@@ -33,4 +33,7 @@ if have(c,predecessor,label="inherited original reverse PCR primer"):
     c("entire reverse primer is in original predecessor table",N.REVERSE_PCR in re.sub(r'\s+','',reverse))
 read=sp.locate(N.FINAL_LIBRARY,N.SEQ_PRIMERS[0],n=N.READ_LENGTHS['Read 1']).reads
 c("variable biological interval prevents fabricated read-through into RT5",read,'N'*6+'…')
+g=N.protocol_graph()
+c("PCR receives the precipitation-recovered circle population",
+  g.producer_of(g.steps["library_pcr"].inputs[0].material).id,"recover_depleted")
 c.report()

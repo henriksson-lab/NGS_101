@@ -9,7 +9,7 @@ from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
 from protocol_model import role
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind, Highlight, DetailView)
+                            StepKind, Highlight, DetailView, Disposition, Terminal)
 
 TITLE = "Human NET-seq — nascent RNA 3′ ends"
 NOTES = "01_human-net-seq.html"
@@ -169,21 +169,44 @@ def protocol_graph():
                 (circle,),geometry=CircularizationGeometry.known(
                     "single-strand intramolecular ligation",
                     statement="CircLigase joins the phosphorylated cDNA 5-prime end to its 3-prime hydroxyl."))
-    depletion=graph.input("depletion_oligos","biotinylated oligos complementary to 3-prime ends of 19 abundant mature RNAs (Table S1; identities route-blocked)",
-                          MaterialKind.SELECTION)
+    circle_aliquot=graph.product("circle_aliquot", "5 µL of the circularization reaction for depletion",
+                                MaterialKind.MOLECULAR,state=CIRCLE)
+    circle_remainder=graph.product("circle_stock_remainder", "Possible untransferred circularization stock",
+                                   MaterialKind.MOLECULAR,state=CIRCLE)
+    graph.react("allocate_depletion","Withdraw 5 µL of the circularization reaction per depletion",
+                StepKind.SPLIT,((circle,InputRole.TEMPLATE),),(circle_aliquot,circle_remainder))
+    graph.mark_terminal(Terminal(circle_remainder.id,Disposition.UNRESOLVED,
+                                 "Total stock volume and fate of any remaining stock are unassigned."))
+    depletion=graph.input("depletion_oligos","Biotinylated oligos for the 3′ ends of 19 abundant mature RNAs (Table S1 remains inaccessible)",
+                          MaterialKind.OLIGO)
     hybridization=graph.input("depletion_hybridization","2x SSC (1 ul 20x in 10 ul); 99 C 90 s, ramp 0.1 C/s to 37 C, 15 min at 37 C",
                               MaterialKind.CONDITION)
-    beads=graph.input("streptavidin_beads","MyOne Streptavidin C1 beads in 2x bind/wash buffer, 15 min 37 C",
+    hybrids=graph.product("depletion_hybrids","Mixture of probe-hybridized and unbound cDNA circles",
+                          MaterialKind.MOLECULAR)
+    graph.react("hybridize_depletion","Anneal depletion probes to complementary cDNA before bead addition",
+                StepKind.HYBRIDIZATION,((circle_aliquot,InputRole.TEMPLATE),
+                                       (depletion,InputRole.STRUCTURAL),(hybridization,InputRole.CONDITION)),
+                (hybrids,))
+    beads=graph.input("streptavidin_beads","MyOne Streptavidin C1 beads resuspended in 15 µL 2× bind/wash buffer",
                       MaterialKind.SELECTION)
-    depleted=graph.product("depleted","mature-RNA-depleted cDNA circles (recovered supernatant)",
-                           MaterialKind.MOLECULAR,state=CIRCLE)
+    supernatant=graph.product("depletion_supernatant","Transferred 20 µL supernatant from the depletion",
+                              MaterialKind.MOLECULAR,state=CIRCLE)
     abundant=graph.product("abundant_cdna","bead-bound probe-hybridized abundant mature-RNA cDNAs",
                            MaterialKind.WASTE)
-    graph.react("deplete","Remove abundant mature-RNA cDNA circles",StepKind.AFFINITY_CAPTURE,
-                ((circle,InputRole.TEMPLATE),(depletion,InputRole.SELECTION),
-                 (hybridization,InputRole.CONDITION),(beads,InputRole.SELECTION)),
-                (depleted,abundant))
-    graph.discard(abundant,"Probe-hybridized circles stay on the streptavidin beads on the magnet; the supernatant is recovered and isopropanol-precipitated. Complete removal is not assumed.")
+    graph.react("deplete","Capture probe-bound circles for 15 min at 37°C and transfer supernatant",
+                StepKind.AFFINITY_CAPTURE,((hybrids,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+                (supernatant,abundant))
+    graph.discard(abundant,"Probe-hybridized material remains with the beads on the magnet. Recovery is unquantified.")
+    isopropanol=graph.input("depletion_isopropanol","Isopropanol for the transferred supernatant",
+                            MaterialKind.SELECTION)
+    depleted=graph.product("depleted","Precipitation-recovered cDNA circles for PCR",
+                          MaterialKind.MOLECULAR,state=CIRCLE)
+    precipitation_waste=graph.product("depletion_precipitation_waste","Removed precipitation supernatant",
+                                     MaterialKind.WASTE)
+    graph.react("recover_depleted","Precipitate the transferred supernatant and recover cDNA",
+                StepKind.CLEANUP,((supernatant,InputRole.TEMPLATE),(isopropanol,InputRole.SELECTION)),
+                (depleted,precipitation_waste))
+    graph.discard(precipitation_waste,"The supernatant is removed during cDNA recovery. Carryover is unassigned.")
     forward=graph.input("index_forward","index-forward PCR strand — actual 2015 ordered member unassigned",
                         MaterialKind.OLIGO, source=SOURCE+" (ordered strand unassigned in this model)")
     reverse=graph.input("reverse_primer","published NET-seq reverse PCR primer",
@@ -222,6 +245,7 @@ def protocol_graph():
         "nascent_rna","linker","linker_ligase","ligate_linker",
         "alkaline_hydrolysis","fragment_rna","rna_size_rule","select_rna","rt_primer",
         "reverse_transcriptase","reverse_transcribe","rna_removal","remove_rna","size_rule","size_select",
-        "circligase","circularize","depletion_oligos","depletion_hybridization","streptavidin_beads","deplete","index_forward",
+        "circligase","circularize","allocate_depletion","depletion_oligos","depletion_hybridization",
+        "hybridize_depletion","streptavidin_beads","deplete","depletion_isopropanol","recover_depleted","index_forward",
         "reverse_primer","pcr_polymerase","library_pcr","final_gel","select_library","library"),SOURCE)
     return graph.require_publishable()

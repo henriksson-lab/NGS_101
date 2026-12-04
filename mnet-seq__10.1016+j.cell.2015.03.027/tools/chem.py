@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import seqprimers as sp
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, MolecularState, Workflow, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, MolecularState, Workflow, workflow_panel, revcomp
 from pcr import PCRGeometry
 from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, AnnotationSlot
 from protocol_model import role
@@ -59,6 +59,18 @@ def oligos():
             +il.TRUSEQ_SMALL_RNA_RA5.replace('T','U'),
             "Manufacturer family comparator only: RA3 (DNA, 5′→3′) "+il.TRUSEQ_SMALL_RNA_RA3]
 
+
+
+def kit_rt_contact():
+    scene = Scene()
+    contact = Segment('RTP complementary arm', revcomp(RA3.top), inferred=True)
+    leading = Segment('Vendor RTP 5′ G', 'G', inferred=True)
+    scene.strand('adapter-ligated RNA', list(LIGATED), label='Conditional kit-family substrate')
+    scene.anneal('RTP', [leading, contact], to='adapter-ligated RNA',
+                 pair=(contact.name, RA3.name), unpaired=(leading.name,),
+                 label='Kit-family RNA RT Primer')
+    scene.note('RTP', 'The leading G is outside the documented RA3 base interval.')
+    return scene
 
 def ra3_ligation_ready():
     scene = Scene()
@@ -232,10 +244,16 @@ def walkthrough():
         ra5_ligated_scene().rows(), name='INFERRED — retain RA3 as the opposite 5′ adapter is added',
         note='The 2011 kit guide describes ligation of the 5′ adapter after RA3. '
              'The exact ordered 5′ adapter sequence and end modifications remain open.')
-    add('8 · Reverse transcribe and amplify the source library',role_scene(FINAL_LIBRARY,'Source DNA-library roles; primer/index geometry unassembled'),
+    add('8 · Anneal the kit-family RT primer',kit_rt_contact(),
+        'INFERRED — conditional RNA RT Primer contact on RA3',
+        'The TruSeq manual combines RTP with the dual-adapter RNA. The manufacturer '
+        'sequence table gives an RTP with a 21-base complementary arm against RA3. '
+        'Its leading G is shown outside the resolved interval. Actual study primer '
+        'revision, complete adapter ends and occupancy remain unassigned.')
+    add('9 · Reverse transcribe and amplify the source library',role_scene(FINAL_LIBRARY,'Source DNA-library roles; primer/index geometry unassembled'),
         'Source prepared DNA library; no invented barcode width or primer sequence',
         'Source RNA is converted to cDNA and PCR library through its named kit boundary. Complete historical RT/PCR primer polymers and read entry remain unassembled. The manufacturer family has a six-base RPI reference, which does not assign an index member or acquisition programme to the selected2015 library. No eight-base default or UMI is introduced.')
-    add('9 · Paired sequencing reports the protected RNA3′end',role_scene(FINAL_LIBRARY,'Same source library roles before acquisition'),
+    add('10 · Paired sequencing reports the protected RNA3′end',role_scene(FINAL_LIBRARY,'Same source library roles before acquisition'),
         'Source Read2 first-base relation; exact cycles/primer footprint unassembled',
         'The defining study reports paired HiSeq2000/2500 data. Read2 first base gives the informative RNA3′end andRead1 gives strand direction. Actual acquired cycle/index masks remain unassigned; the separate ChrRNA-seq51base statement is not borrowed. RNA-processing intermediates can also contribute3′ends, so not every mapped end is equated to an elongating polymerase. Adapter trimming/read filtering do not physically remove library molecules.')
     return w

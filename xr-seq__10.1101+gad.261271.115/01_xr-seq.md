@@ -41,3 +41,15 @@ For each NHF1 library, the published workflow recovers the PCR product, excises 
 Supplemental Table 5 gives 15 PCR cycles for each NHF1 CPD library, and 11 or 10 cycles for NHF1 6-4PP replicates 1 and 2. Individual molecular index assignments remain unresolved.
 
 [Published XR-seq Methods and Supplemental Table 5](https://doi.org/10.1101/gad.261271.115)
+
+Both PCR preparations now show polymerase, dNTPs and buffer from the same
+source-named ReadyMix stock. The manufacturer's technical data sheet
+supports these component classes. Historical lot formulation remains open.
+[ReadyMix technical data sheet](https://elabdoc-prod.roche.com/eLD/api/downloads/20bd78d2-bc2e-f011-2f91-005056a71a5d?countryIsoCode=pk)
+
+The XR-seq Methods label the 6-4PP photolyase with E. coli. The cited
+Selby and Sancar study concerns Drosophila photolyases and describes an
+insect-cell expression system. The model preserves the source-stated
+6-4PP activity and leaves the exact protein and expression-stock provenance
+open. [XR-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4421983/)
+[Selby and Sancar 2012](https://doi.org/10.1021/bi201536w)

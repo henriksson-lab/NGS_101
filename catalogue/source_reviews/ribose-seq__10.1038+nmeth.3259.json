@@ -45,9 +45,15 @@
       "id": "schutz2010",
       "role": "predecessor",
       "locator": "https://doi.org/10.1261/rna.1934910",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Article reference24 identifies original for AtRNL/Tpt1 and related cyclic-phosphate capture. Not inspected within cap; complete RNA library chemistry not inherited."
+      "reason": "Article reference24 identifies original for AtRNL/Tpt1 and related cyclic-phosphate capture. Not inspected within cap; complete RNA library chemistry not inherited.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "RNA 2010 pp. 621–631, discussion and Materials and Methods sections on AtRNL/Tpt1",
+        "finding": "Establishes cyclic-phosphate RNA capture and NAD-dependent Tpt1 precedent. RNA linkers and preparation do not transfer to the DNA circle workflow."
+      }
     },
     {
       "id": "original2015_si",
@@ -85,7 +91,7 @@
       "documents": 3,
       "scope": "Bounded source investigation, no more than3chemistry originals; source qualifications retained. Not a completed review or absence acceptance.",
       "locations": "Manifest author-manuscript status; Results mechanism, library construction Methods lines105-109, sequencing111-121, analysis123-125; reference24.; Full primary publisher2019Addendum notice;19July2019.; Corrected Supplementary Table8, physical PDF page20 rendered and text lines936-1210; Figure1 and chemical capture/bypass captions.",
-      "findings": "Local typed RiboseState separates linear terminal classes from closed circles and junction2primeP status. Source AtRNL geometry does not invoke3primeOH helper. T5 debris stays molecular through Tpt1 until actual AMP\u0443\u0440\u0435 cleanup. Exact circular-PCR endpoint unassembled; printed primer example/index/UMI roles kept positive.",
+      "findings": "Local typed RiboseState separates linear terminal classes from closed circles and junction2primeP status. Source AtRNL geometry does not invoke3primeOH helper. T5 debris stays molecular through Tpt1 until actual AMPуре cleanup. Exact circular-PCR endpoint unassembled; printed primer example/index/UMI roles kept positive.",
       "deferred": [
         "Independent second reader; complete corrected VOR Methods and source-linked predecessor original.",
         "Noncanonical AtRNL site/end/strand preservation relation and exact circular-PCR amplicon/read-primer derivation.",

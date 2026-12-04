@@ -105,3 +105,12 @@ The published Methods carry the MeB reaction through Zymo column purification di
 The published Methods and the referenced 10x CG000209 Rev F Step 4.1 list an initial 98 °C denaturation. The authors' protocols.io v2 step 53 lists a preceding five-minute 72 °C hold and 13 cycles. The graph follows the published 11–15-cycle route.
 
 [Published Methods](https://doi.org/10.1038/s41587-022-01535-4) · [Authors' detailed protocol v2 and attached 10x guide](https://doi.org/10.17504/protocols.io.8epv59o8dg1b/v2)
+
+### Double-sided library selection
+
+The published Methods specify post-index PCR SPRIselect at 0.4× and 1.2×
+and delegate the transfers to CG000209 Rev F Step 4.2. The diagram now
+carries the first supernatant into a second bead binding, keeps the wash
+and rejected fractions separate, and carries the recovered eluate into
+library QC and sequencing. The Qubit and Bioanalyzer contribution has no
+assigned aliquot size and does not enter the sequencing library.

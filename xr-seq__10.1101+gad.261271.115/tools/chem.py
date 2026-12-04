@@ -35,6 +35,10 @@ assert GEOMETRY.reverse_hit.start>=len(A5F)+len(TEMPLATE.segments[1])
 _AMP=Construct((*FORWARD,Segment('retained A5F suffix',A5F[GEOMETRY.forward_hit.end:]),TEMPLATE.segments[1],Segment('retained A3F prefix',A3F[:GEOMETRY.reverse_hit.start-len(A5F)-len(TEMPLATE.segments[1])]),*complement_segments(tuple(REVERSE))),name='INFERRED — XR PCR reference')
 FINAL_LIBRARY=Construct(tuple(replace(s,inferred=True,top=s.top.upper() if s.feature is not None else s.top) for s in _AMP),name='INFERRED — indexed XR reference library')
 FINAL_CAPTION='INFERRED — PCR reference derived from full source primers and retained template interval; source sample index member and genomic sequence remain unassigned.'
+CAVEAT += (' The XR-seq Methods label the 6-4PP reagent with E. coli, while the '
+           '<a href="https://doi.org/10.1021/bi201536w">cited preparation study</a> describes '
+           'Drosophila photolyases. The sketch assigns the repair activity and leaves the '
+           'protein and expression-stock provenance open.')
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE='Source HiSeq2000 single-end50; acquired index mask and exact loaded sequencing primers remain unassigned. Source-known PCR primers are not automatically treated as run primers.'
 SEQUENCING_ENDING='Source collects1x50 reads; adapter-trimmed inserts report the repair-excised strand. Sequencing measures repair products rather than all genomic photolesions.'
@@ -108,10 +112,18 @@ def protocol_graph():
  g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Remaining unselected flowthrough is not a sequencing branch here; no physical disposal or complete depletion is asserted.'))
  forward=g.input('rp1','RP1 PCR primer',K.OLIGO,state=FORWARD)
  reverse=g.input('rpin','RPIn six-base index family',K.OLIGO,state=REVERSE)
- kapa=g.input('kapa','KAPA HiFi HotStart ReadyMix',K.CATALYST)
+ kapa=g.input('kapa','KAPA HiFi HotStart ReadyMix stock',K.MOLECULAR)
+ polymerase=g.product('kapa_polymerase','Polymerase from that ReadyMix',K.CATALYST)
+ nucleotides=g.product('kapa_nucleotides','dNTPs from that ReadyMix',K.MOLECULAR)
+ pcr_buffer=g.product('kapa_buffer','Buffer and magnesium from that ReadyMix',K.CONDITION)
+ g.react('kapa_components','Track copresent ReadyMix components',S.GENERIC,
+         ((kapa,R.TEMPLATE),),(polymerase,nucleotides,pcr_buffer),changes_molecule=False)
+ g.declare_reviewed_scope(('kapa_components','kapa_polymerase','kapa_nucleotides','kapa_buffer'),
+                          'XR-seq Methods and Roche KAPA HiFi HotStart ReadyMix technical data sheet')
  recovered_libraries=[]
  finishing_scope=[]
- for prefix,dna,enzyme in [('cpd',cpd,'20pmol Drosophila CPD photolyase'),('pp',pp,'1.25pmol E.coli6-4PP photolyase')]:
+ for prefix,dna,enzyme in [('cpd',cpd,'20pmol Drosophila CPD photolyase'),
+                          ('pp',pp,'1.25pmol 6-4PP photolyase; expression provenance unresolved')]:
   photo=g.input(prefix+'_photolyase',enzyme,K.CATALYST)
   light=g.input(prefix+'_light','366nm18mW/cm2,2h on ice,sourcePLR buffer',K.CONDITION)
   repaired=g.product(prefix+'_repaired','INFERRED — photorepaired adapter-ligated oligomers',K.MOLECULAR,state=TEMPLATE,inferred=True)
@@ -124,7 +136,11 @@ def protocol_graph():
   amplified=g.product(prefix+'_amplified','INFERRED — indexed XR PCR reference',K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
   cycle_label='15 cycles for both NHF1 CPD replicates' if prefix=='cpd' else '11 or 10 cycles for NHF1 6-4PP replicates 1 and 2'
   cycles=g.input(prefix+'_pcr_cycles',cycle_label+' (Supplemental Table 5)',K.CONDITION)
-  g.react(prefix+'_pcr','INFERRED — source RP1/RPIn KAPA amplification',S.PCR,((purified,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(cycles,R.CONDITION)),(amplified,),geometry=GEOMETRY,relations=(MolecularRelation.PCR_PRODUCT,))
+  g.react(prefix+'_pcr','INFERRED — source RP1/RPIn KAPA amplification',S.PCR,
+          ((purified,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+           (polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(pcr_buffer,R.CONDITION),
+           (cycles,R.CONDITION)),(amplified,),geometry=GEOMETRY,
+          relations=(MolecularRelation.PCR_PRODUCT,))
   # The source runs preparative PAGE on the recovered PCR product.
   extracted=recover(prefix+'_post_pcr_cleanup',amplified,'Recover PCR products by source phenol–chloroform and ethanol workup')
   gel=g.input(prefix+'_gel_condition','10% native PAGE and excision of the 130–155 nt band',K.SELECTION)

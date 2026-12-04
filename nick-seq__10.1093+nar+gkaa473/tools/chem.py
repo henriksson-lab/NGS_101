@@ -7,6 +7,7 @@ sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct,Scene,Segment,feature,complement_segments,MolecularState,Workflow,workflow_panel
 from protocol_graph import InputRole as R,MaterialKind as K,StepKind as S,ProtocolGraph,SequencingPlan
 from protocol_model import molecule,role
+from pcr import PCRGeometry
 from protocol_graph import Terminal,Disposition
 from protocol_views import WorkflowSection,assemble_page
 from page import head,info
@@ -15,6 +16,7 @@ PAGE_FILE='nick-seq.html'
 TITLE='Nick-seq — complementary nick-translation and polyT libraries'
 NOTES='01_nick-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gkaa473">Cao et al. (2020)</a>, published Materials and Methods, mechanism and supplementary source inventory.'
+SMART_SOURCE = 'Clontech DNA SMART ChIP-Seq Kit 030316, Figure 1 and §§V.D–E; Cao et al. (2020), TdT Methods.'
 SUMMARY='Block old extendable ends, generate target nicks, then split DNA into phosphorothioate-protected nick-translation and TdT polyT-tailing branches. Separate libraries provide complementary mapping evidence.'
 CAVEAT='This graph represents non-pathogenic laboratory E. coli DH10B nickase-validation material and the two positive libraries. Corresponding negative-control PCR libraries enter at an explicitly unresolved preparation boundary and are pooled with their positive counterparts; their upstream full chemistry and alternative iodine/EndoIV front ends are not reconstructed. Known end/backbone classes are distinguished from unassigned genomic coordinates and reaction yields. SMART ChIP-seq kit internals/oligos remain explicit unvalidated boundaries. The published AP-site application differs in H2O2 concentration: Methods lists0.1/0.5/1/2mM; Results describes0.2mM. This nickase branch depends on neither value. Original supplemental graphics have now been inspected: S1/S2 show nickase/AP sequence-context analyses and TableS1 shows read-mapping statistics. Historical kit oligos remain separately unassembled; no sequence absence is inferred.'
 def bsm_nick_scene():
@@ -45,6 +47,21 @@ def tdt_tail_scene(*, primed=False):
  sc.note('target','T/A tracts are shown as pairing windows. Total tail and primer-tract lengths remain open.')
  sc.strand('other',[role('other denatured / old-end-blocked DNA strands')],
            label='Other DNA still copresent')
+ return sc
+
+
+def tdt_switched_scene():
+ """Selected duplex after extension from the poly(dA) primer and template switching."""
+ sc=Scene()
+ insert=Segment('nick-derived genomic interval','X'*16,placeholder=True)
+ sc.strand('template',[insert,T_TAIL],label='Original tailed DNA')
+ copied, = complement_segments([insert])
+ sc.anneal('daughter',[role('unassigned 5′ primer handle'),A_PRIMER,copied,
+                       role('unassigned switch-derived 3′ handle')],
+           to='template',pair=(A_PRIMER.name,T_TAIL.name),
+           label='INFERRED — extended daughter with a template-switch handle')
+ sc.note('template','Poly(dA):poly(dT) marks the known pairing window. Exact handle bodies, '
+                    'transition bases and the genomic interval remain open.')
  return sc
 
 
@@ -156,13 +173,38 @@ def protocol_graph():
                   K.MOLECULAR,state=tdt_tail_scene(primed=True))
  g.react('tdt_anneal','Anneal the DNA SMART Poly(dA) primer',S.HYBRIDIZATION,
          ((tailed,R.TEMPLATE),(primer,R.STRUCTURAL)),(primed,))
- for prefix,substrate,library_state in [('nt',purified,NT_LIBRARY),('tdt',primed,TDT_LIBRARY)]:
+ switch_oligo=g.input('tdt_switch_oligo','DNA SMART template-switch oligonucleotide mixture',K.OLIGO,source=SMART_SOURCE)
+ switcher=g.input('tdt_smartscribe','SMARTScribe reverse transcriptase',K.CATALYST,source=SMART_SOURCE)
+ switch_buffer=g.input('tdt_switch_buffer','DNA SMART Buffer for copying and template switching',K.CONDITION,source=SMART_SOURCE)
+ switched=g.product('tdt_switched','Selected switched duplex with partial library handles',
+                    K.MOLECULAR,state=tdt_switched_scene(),inferred=True)
+ g.react('tdt_switch','INFERRED — copy tailed DNA and add a handle by template switching',
+         S.TEMPLATE_SWITCHING,((primed,R.TEMPLATE),(switch_oligo,R.STRUCTURAL),
+                              (switcher,R.CATALYST),(switch_buffer,R.CONDITION)),
+         (switched,),source=SMART_SOURCE)
+ for prefix,substrate,library_state in [('nt',purified,NT_LIBRARY),('tdt',switched,TDT_LIBRARY)]:
   kit=g.input(prefix+'_kit','Clontech SMART ChIP-seq kit; historical revision unassigned',K.CONDITION)
   kit_oligos=g.input(prefix+'_kit_oligos','source kit adapter/primer polymers; exact members unassembled',K.OLIGO,state=molecule('kit oligos',(role('historical SMART ChIP-seq oligo polymers unassigned'),)))
   kit_nt=g.input(prefix+'_kit_nucleotides','Aggregate source kit nucleotide-containing molecular supplies; formulation/packaging/stock count unassigned',K.MOLECULAR)
-  kit_enzyme=g.input(prefix+'_kit_catalysts','Aggregate source kit polymerizing catalyst supplies; individual identities/doses/packaging unassembled',K.CATALYST)
+  catalyst_label=('Aggregate NT kit polymerizing supplies; individual identities unassigned'
+                  if prefix=='nt' else 'SeqAmp PCR polymerase from the named kit; actual dose unassigned')
+  kit_enzyme=g.input(prefix+'_kit_catalysts',catalyst_label,K.CATALYST)
   lib=g.product(prefix+'_kit_product',prefix+' indexed kit PCR library',K.MOLECULAR,state=library_state)
-  g.react(prefix+'_kit_library',('NT recovered-oligo library preparation' if prefix=='nt' else 'TdT-branch DNA synthesis and template switching')+';source kit12-cycle finalPCR',S.MAGIC,((substrate,R.TEMPLATE),(kit,R.CONDITION),(kit_oligos,R.STRUCTURAL),(kit_nt,R.STRUCTURAL),(kit_enzyme,R.CATALYST)),(lib,),reason='Source positively names SMART ChIP-seq kit workflow and12PCR cycles; historical kit chemistry/oligo geometry not reconstructed here. No generic RNA/Nextera recipe imported.')
+  if prefix=='nt':
+   g.react('nt_kit_library','NT recovered-oligo library preparation; source kit 12-cycle final PCR',
+           S.MAGIC,((substrate,R.TEMPLATE),(kit,R.CONDITION),(kit_oligos,R.STRUCTURAL),
+                    (kit_nt,R.STRUCTURAL),(kit_enzyme,R.CATALYST)),(lib,),
+           reason='The NT library uses the named kit. Its precise substrate preparation and occupied geometry remain unresolved.')
+  else:
+   forward=g.product('tdt_pcr_forward','Forward primer from the kit stock',K.OLIGO)
+   reverse=g.product('tdt_pcr_reverse','Reverse primer from the kit stock',K.OLIGO)
+   g.react('tdt_pcr_oligo_inventory','Identify the two PCR primer roles in the kit supply',
+           S.GENERIC,((kit_oligos,R.TEMPLATE),),(forward,reverse),changes_molecule=False)
+   g.react('tdt_kit_library','Amplify the switched TdT library for 12 PCR cycles',
+           S.PCR,((substrate,R.TEMPLATE),(kit,R.CONDITION),(forward,R.STRUCTURAL),
+                  (reverse,R.STRUCTURAL),(kit_nt,R.STRUCTURAL),(kit_enzyme,R.CATALYST)),(lib,),
+           source=SMART_SOURCE,geometry=PCRGeometry.unavailable(
+               substrate.state,reason='Section V.E amplifies the switched duplex. The study-selected kit primer pair and registers remain unassigned.'))
   control=g.input(prefix+'_matched_control','Actual corresponding source negative-control PCR library; upstream preparation/amount/whole polymers unassembled',K.LIBRARY,state=library_state)
   pooled=g.product(prefix+'_positive_control_pool','Source positive plus corresponding negative-control PCR library pool',K.MOLECULAR,state=library_state)
   g.react(prefix+'_control_pool','Combine positive PCR product with its corresponding negative control',S.POOL,((lib,R.TEMPLATE),(control,R.TEMPLATE)),(pooled,))
@@ -172,7 +214,7 @@ def protocol_graph():
  g.declare_reviewed_scope(ADDITIONAL_REVIEWED_SCOPE+tuple(digest_scope)+('dna','sap','old_oh','dephosphorylate_old','pol_i','ddntp','blocked','block_old','processed_block_mix','process_excess_ddntp','blocking_cleanup_condition','blocking_cleanup_dna','blocking_cleanup_waste','blocking_cleanup','nickases','nicked','create_nicks','split_condition','nt_input','tdt_input','split','alpha_thio','nt_product','nick_translate','nt_cleanup_condition','nt_cleanup_dna','nt_cleanup_waste','nt_cleanup','exoiii','exo_product','digest_exoiii','nt_heat','nt_denatured','denature_nt','recjf','nt_digested','digest_recjf','nt_oligo_cleanup_condition','nt_oligo_cleanup_dna','nt_oligo_cleanup_waste','nt_oligo_cleanup','tdt_heat','tdt_denatured','denature_tdt','tdt','tdt_tailed','tail_t','tdt_polyda_primer','tdt_anneal','nt_kit','nt_kit_oligos','nt_kit_product','nt_kit_library','nt_final_cleanup_condition','nt_final_cleanup_dna','nt_final_cleanup_waste','nt_final_cleanup','tdt_kit','tdt_kit_oligos','tdt_kit_product','tdt_kit_library','tdt_final_cleanup_condition','tdt_final_cleanup_dna','tdt_final_cleanup_waste','tdt_final_cleanup'),g.authority)
  return g.require_publishable()
 
-ADDITIONAL_REVIEWED_SCOPE=('blocking_selection_selected','blocking_selection_remaining','blocking_selection','sap_processing','nt_pol_i','tail_nucleotides','nt_kit_nucleotides','nt_kit_catalysts','tdt_kit_nucleotides','tdt_kit_catalysts','nt_matched_control','nt_positive_control_pool','nt_control_pool','tdt_matched_control','tdt_positive_control_pool','tdt_control_pool','nt_loading_selected','nt_loading_remaining','nt_loading','tdt_loading_selected','tdt_loading_remaining','tdt_loading')
+ADDITIONAL_REVIEWED_SCOPE=('blocking_selection_selected','blocking_selection_remaining','blocking_selection','sap_processing','nt_pol_i','tail_nucleotides','nt_kit_nucleotides','nt_kit_catalysts','tdt_kit_nucleotides','tdt_kit_catalysts','nt_matched_control','nt_positive_control_pool','nt_control_pool','tdt_matched_control','tdt_positive_control_pool','tdt_control_pool','nt_loading_selected','nt_loading_remaining','nt_loading','tdt_loading_selected','tdt_loading_remaining','tdt_loading','tdt_switch_oligo','tdt_smartscribe','tdt_switch_buffer','tdt_switch','tdt_pcr_oligo_inventory')
 
 def nick_class(kind):
  sc=Scene()
@@ -200,6 +242,7 @@ def nick_class(kind):
   return sc.rows()
  if kind=='tailed':return tdt_tail_scene().rows()
  if kind=='primed':return tdt_tail_scene(primed=True).rows()
+ if kind=='switched':return tdt_switched_scene().rows()
  if kind=='denatured':
   parts=[role('nick-derived genomic strand',inferred=True)]
   sc.strand('target',parts,mod3='OH',label='INFERRED TdT substrate')
@@ -246,8 +289,10 @@ def molecular_walkthroughs():
       '30 µl: 3 µl DNA SMART buffer, 1 µl TdT and 1 µl DNA SMART T-Tailing Mix; 37°C 20 min, then 70°C 10 min. The source names polyT tailing, but exact tail length and full nucleotide-mix formulation remain unassigned. The tail is a priming handle, not a deduplication UMI or sample index.')
  step(tdt,'6T · Anneal DNA SMART Poly(dA) primer','primed',
       'Clontech DNA SMART ChIP-Seq kit manual 030316, Section V.D, specifies the primer class. The A/T display is restricted to their known pairing pattern.')
- step(tdt,'7T · Historical SMART template switching, indexed PCR and sequencing','tdt_library',
-      'The source SMART ChIP-seq kit supplies primer annealing/template switching and 12 final PCR cycles. Combine each positive PCR product with its corresponding negative-control PCR product, AMPure-size-select and sequence NextSeq500 paired-end75. Whole kit oligos/read landing remain unassembled. Genomic T adjacency can confound tail-based calls; paired NT evidence helps computationally, without physically joining the two library types.')
+ step(tdt,'7T · INFERRED — copy the genomic DNA and switch to the kit oligo','switched',
+      'SMARTScribe uses the poly(dA) primer to copy the tailed DNA. The kit template-switch oligo provides a second handle. The shown duplex keeps the known A:T window; switch-site bases and handle orders remain unassigned.')
+ step(tdt,'8T · Indexed PCR and sequencing','tdt_library',
+      'Amplify the switched duplex for 12 cycles. Combine each positive PCR product with its corresponding negative-control PCR product, AMPure-size-select and sequence on NextSeq 500, paired-end 75 bases. Exact primer landing remains open.')
  return shared,nt,tdt
 
 
@@ -271,6 +316,7 @@ def selftest():
  c('fresh NT polymerase after cleanup','nt_pol_i' in ports('nick_translate'),True)
  c('blocking enzyme not reused after cleanup','pol_i' in ports('nick_translate'),False)
  c('tailing molecular nucleotide supply','tail_nucleotides' in ports('tail_t'),True)
+ c('TdT PCR consumes the switched duplex',ports('tdt_kit_library')[0],'tdt_switched')
  for prefix in ('nt','tdt'):
   c(prefix+' actual matched-control pooling',prefix+'_matched_control' in ports(prefix+'_control_pool'),True)
   c(prefix+' kit nucleotide contribution',prefix+'_kit_nucleotides' in ports(prefix+'_kit_library'),True)

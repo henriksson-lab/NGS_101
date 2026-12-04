@@ -45,9 +45,15 @@
       "id": "gansauge2017",
       "role": "predecessor",
       "locator": "Gansauge et al.2017, Single-stranded DNA library preparation from highly degraded DNA using T4 DNA ligase; cited in defining Results Development",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original not inspected within three-original cap; availability here means cited original identified, retrieval not attempted; linked random-splinter mechanism only, no oligos inherited."
+      "reason": "Original not inspected within three-original cap; availability here means cited original identified, retrieval not attempted; linked random-splinter mechanism only, no oligos inherited.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "NAR 45(10):e79 Figure 1 and Methods ssDNA2.0 section",
+        "finding": "Establishes donor–splinter architecture, warm removal on streptavidin beads, and a Klenow second-strand route. GLOE Methods S1 specify separate NaOH wash and Phusion procedures."
+      }
     },
     {
       "id": "emriboseq_endoseq",

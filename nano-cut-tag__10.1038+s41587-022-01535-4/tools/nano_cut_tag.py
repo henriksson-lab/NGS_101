@@ -11,8 +11,8 @@ from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, oligo, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from tagmentation import loaded_tn5_adapter
-from protocol_graph import (AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
+from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
 
 TITLE = "nano-CUT&Tag — multimodal nanobody–Tn5 chromatin profiling"
@@ -317,17 +317,35 @@ def protocol_graph():
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=pcr_geometry())
-    spri = graph.input("double_sided_spri", "SPRIselect 0.4× / 1.2× double-sided selection",
-                       MaterialKind.SELECTION, source=SOURCE + "; " + ATAC_GUIDE + " Step 4.2")
+    first_beads = graph.input("first_size_selection_beads", "SPRIselect for 0.4× selection",
+                             MaterialKind.SELECTION, source=ATAC_GUIDE + " Step 4.2")
+    supernatant = graph.product("first_size_selection_supernatant",
+                                "Transferred first-selection supernatant",
+                                MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    long_fragments = graph.product("first_size_selection_rejects",
+                                   "Long-fragment bead fraction", MaterialKind.WASTE)
+    graph.react("first_size_selection", "Bind larger fragments and transfer the supernatant",
+                StepKind.CLEANUP,
+                ((library, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+                (supernatant, long_fragments))
+    graph.discard(long_fragments, "Excluded from the transferred supernatant.")
+    second_beads = graph.input("second_size_selection_beads", "Fresh SPRIselect for the 1.2× stage",
+                              MaterialKind.SELECTION, source=ATAC_GUIDE + " Step 4.2")
+    eluate = graph.product("size_selection_eluate", "Recovered double-sided size-selection eluate",
+                           MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    short_fragments = graph.product("second_size_selection_rejects",
+                                    "Short fragments, primers and wash fractions", MaterialKind.WASTE)
+    graph.react("second_size_selection", "Bind the retained library, wash and elute",
+                StepKind.CLEANUP,
+                ((supernatant, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION)),
+                (eluate, short_fragments))
+    graph.discard(short_fragments, "Excluded from the recovered library eluate.")
     selected = graph.product("size_selected_library", "size-selected nano-CT library",
                              MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    spri_waste = graph.product("spri_rejected", "long fragments (0.4× bound) and short fragments/primers (1.2× unbound)",
-                               MaterialKind.WASTE)
-    graph.react("double_sided_spri_cleanup", "Size-select the PCR product with 0.4× and 1.2× SPRIselect",
-                StepKind.CLEANUP,
-                ((library, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
-                (selected, spri_waste))
-    graph.discard(spri_waste, "is removed by the two-sided bead selection")
+    qc = graph.product("library_qc", "Qubit and Bioanalyzer analytical material", MaterialKind.QC)
+    graph.react("library_qc_allocation", "Reserve material for concentration and size checks",
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (selected, qc))
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Outside the sequenced library contribution."))
     graph.sequence(selected, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS))
@@ -337,7 +355,10 @@ def protocol_graph():
         "gel_bead_oligo", "linear_amplification", "post_gem_beads",
         "post_gem_cleanup", "loaded_meb", "standard_tn5", "meb_tagment", "zymo_dcc5",
         "zymo_cleanup", "si_pcr_forward", "si_pcr_reverse", "pcr_polymerase",
-        "library_pcr", "double_sided_spri", "double_sided_spri_cleanup",
+        "library_pcr", "first_size_selection_beads", "first_size_selection",
+        "first_size_selection_supernatant", "first_size_selection_rejects",
+        "second_size_selection_beads", "second_size_selection", "size_selection_eluate",
+        "second_size_selection_rejects", "library_qc_allocation", "library_qc",
         "size_selected_library"), SOURCE)
     graph.annotate(SourceDiscrepancy(
         target="library_pcr", title="Published and detailed PCR programs differ",

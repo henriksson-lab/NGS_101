@@ -72,3 +72,20 @@ follow-up questions, without an accepted publication-absence claim.
 ## RNA preamplification after bead removal
 
 Published Supplementary Table 4 prints PCR Primer 1 and PCR Primer 2. The former binds at the B-ligation outgoing arm, and the latter at the copied template-switch end. The post-bead RNA amplification now computes both inward-facing sites on the representative soluble duplex from the first five cycles. The diagram retains the spatial identifiers, a symbolic transcript, and ordinary copied DNA at the position of the original biotin-dT. The first on-bead copying stage and the later Nextera XT index PCR have separate unresolved geometry.
+
+## First on-bead Primer 2 extension
+
+The published 2023 “RNA library preparation” Methods and original
+Supplementary Table 4 specify the template-switch oligo, PCR Primer 2
+and initial 95 °C hold within the shared five-cycle cDNA amplification
+program. The model now computes Primer 2 pairing to the copied TSO on
+a representative bead-bound first strand. The original molecule
+retains its internal biotin-dT. The daughter copies its base as
+ordinary DNA and retains the spatial identifier and UMI roles.
+[Defining article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)
+
+The first-extension drawing represents a copying event within the
+published PCR, with the remaining paired cycling and molecular fractions
+left open. The bead-associated original and daughter populations stay
+separate through source bead removal. The subsequent Nextera XT PCR
+primer assignments remain unresolved.

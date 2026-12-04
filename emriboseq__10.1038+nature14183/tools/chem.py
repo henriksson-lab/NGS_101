@@ -11,6 +11,10 @@ from protocol_model import molecule,role
 import seqprimers as sp
 PAGE_FILE='emriboseq.html';TITLE='emRiboSeq — original Ion Torrent RNaseH2 end capture';NOTES='01_emriboseq.html'
 SOURCE='<a href="https://doi.org/10.1038/nature14183">Reijns et al. (2015)</a>, associated accepted manuscript PMC4374164, library preparation, adapter design and analysis Methods.'
+RNASE_H2_PREPARATION = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3060506/'
+RNASE_H2_SOURCE = ('Reijns et al. 2011, ref. 60, Experimental Procedures: Cloning, Protein '
+                   'Expression, and Purification and Enzyme Activity Assays; '
+                   'emRiboSeq Methods supplies the local digestion and heat inactivation.')
 SUMMARY='Attach trP1, block old 3′ ends with ddATP, then nick with RNase H2. A phosphorylated adapter ligates new 3′-OH ends through a biotinylated random splint. Release the nonbiotinylated strand, copy with primer A, size-select and perform Ion Torrent emulsion PCR.'
 CAVEAT='INFERRED — strand assemblies derive from printed original Ion adapters; genomic positions and run primers are unassigned. This is PGM/Proton with OneTouch emPCR,not a later Illumina EndoSeq recipe. No pre-sequencing library amplification is inserted before source second-strand synthesis and gel selection. Random6 is splint degeneracy,notUMI. The printed trP1 bottom has a blocked terminal base outside its maximal paired core; that base is retained rather than silently corrected. Full VOR and source-linked originals remain unreviewed.'
 TRP1_CORE='CCTCTCTATGGGCAGTCGGTGAT';TRP1_TOP=TRP1_CORE+'T';TRP1_BOTTOM='ATCACCGACTGCCCATAGAGAGGC'
@@ -44,11 +48,11 @@ def nick_classes(*,stage='before'):
  if stage=='before':
   sc.strand('substrate',[role('upstream DNA',inferred=True),role('embedded rNMP',inferred=True),role('downstream DNA',inferred=True)],
             label='rNMP-containing strand',mod3='old end dd-blocked')
-  sc.strand('opposite',[role('opposite genomic DNA',inferred=True)],label='Opposite strand')
  else:
   sc.strand('upstream',[role('upstream DNA',inferred=True)],label='Upstream nick product',mod3='OH')
   sc.strand('downstream',[role('embedded rNMP / downstream DNA',inferred=True)],label='Downstream nick product',
             mod5='P' if stage=='nick' else 'OH',mod3='old end dd-blocked')
+ sc.strand('opposite',[role('opposite genomic DNA',inferred=True)],label='Uncut opposite strand')
  return sc
 
 
@@ -97,7 +101,13 @@ def walkthrough():
      'TdT with ddATP,20U TdT/µg,37°C2h, thenAMPure purification and remove beads. Dideoxy addition prevents these old ends from accepting the later A-top adapter. It precedes RNaseH2 so the newly generated capture3′OH is not blocked by this treatment. Blocking yield is not assumed quantitative.')
  add('4 · RNaseH2 nicks immediately5′of embedded rNMPs',nick_classes(stage='nick'),
      'INFERRED — upstream3′OH and downstream5′P classes',
-     'Recombinant RNaseH2,10pmol/µg library,37°C2h;80°C20min inactivation,1.8×AMPure. Capture will use the deoxynucleotide3′OH immediately upstream of the embedded ribonucleotide. The rNMP remains on the other nick product; it is not placed on the captured strand terminus. The source Nb.BtsI specificity-control route is separate.')
+     'Recombinant human RNase H2 heterotrimer, 10 pmol/µg library, 37°C for 2 h. Capture uses the '
+     'deoxynucleotide 3′OH immediately upstream of the embedded ribonucleotide. The rNMP remains '
+     'on the downstream product. The source Nb.BtsI specificity-control route is separate.')
+ add('Heat-inactivate RNase H2, then recover the DNA',nick_classes(stage='nick'),
+     'INFERRED — nicked DNA with the same terminal groups',
+     'The source specifies 80°C for 20 min and then 1.8× AMPure purification. The new 3′OH and '
+     'downstream 5′ phosphate persist into the subsequent phosphatase step.')
  add('5 · Remove5′phosphates; denature and snap-cool',nick_classes(stage='sap'),
      'INFERRED — new3′OH retained; phosphate removal is a distinct change',
      'Shrimp alkaline phosphatase5U,37°C1h/µg library,65°C15min inactivation andAMPure. Then95°C5min and snap-cool. SAP removes5′phosphates; it does not remove the new3′OH capture acceptor or silently undo old3′dideoxy blocks. Opposite and downstream strands remain copresent until later physical selection.')
@@ -165,7 +175,17 @@ def protocol_graph():
  g.react('trp1_ligate','LigatetrP1beforeendblocking',S.LIGATION,((current,R.TEMPLATE),(trp1,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_other,R.STRUCTURAL),(ligation_buffer,R.CONDITION)),(joined,),geometry=AdapterLigationGeometry.known('cohesive',trp1_scene(),statement='Source trP1top3-T;blockedbottomterminalCretainedasprinted;genomicsourceA-tailed.'))
  current=op('block','Block old free 3′ ends',S.TAILING,joined,'TdT/ddATP,20Uperµg,37C2h',state('oldfree3-primeendsdd-blocked;notnewRNaseH2nicks',debris='excessddATPandreactionproducts'),rk=K.CATALYST,rr=R.CATALYST)
  current=clean('block_cleanup',current,'AMPurepurification;removebeads',outstate=state('old3-primeendclassdd-blocked'))
- current=op('nick','RNase H2 nicking',S.DIGESTION,current,'RNaseH2,10pmolperµg,37C2h;80C20min',state('new3-OHupstreamofrNMP;newdownstream5-P;oldendsblocked'),rk=K.CATALYST,rr=R.CATALYST)
+ rnase_h2 = g.input('nick_reagent', 'Purified recombinant human RNase H2 heterotrimer', K.CATALYST,
+                    source=RNASE_H2_SOURCE)
+ nick_conditions = g.input('nick_conditions',
+     'Cited RNase H2 reaction buffer; emRiboSeq uses 10 pmol enzyme per µg library at 37°C for 2 h',
+     K.CONDITION, source=RNASE_H2_SOURCE)
+ nicked = g.product('nick_dna', 'Nicked duplex class with new upstream 3′OH and downstream 5′ phosphate',
+                    K.MOLECULAR, state=nick_classes(stage='nick'))
+ g.react('nick', 'Nick immediately 5′ of an embedded ribonucleotide', S.DIGESTION,
+         ((current,R.TEMPLATE),(rnase_h2,R.CATALYST),(nick_conditions,R.CONDITION)), (nicked,))
+ current=op('nick_inactivation','Heat-inactivate RNase H2',S.THERMAL_TREATMENT,nicked,
+            'Source 80°C for 20 min',nicked.state)
  current=clean('nick_cleanup',current,'1.8xAMPure')
  current=op('sap','Remove 5′ phosphates',S.DEPHOSPHORYLATION,current,'SAP5U,37C1hperµg;65C15min',state('new3-OHretained;5-phosphatesremoved',debris='phosphataseproducts'),rk=K.CATALYST,rr=R.CATALYST)
  current=clean('sap_cleanup',current,'AMPurepurification',outstate=state('new3-OHvsoldblockedends;5-OHclass'))
@@ -200,6 +220,8 @@ def protocol_graph():
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,acquired_roles=('Read 1',)))
  g.declare_reviewed_scope(('dna','sonicate_reagent','sonicate_dna','sonicate','fragment_cleanup_condition','fragment_cleanup_retained','fragment_cleanup_waste','fragment_cleanup','endprep_reagent','endprep_dna','endprep','endprep_cleanup_condition','endprep_cleanup_retained','endprep_cleanup_waste','endprep_cleanup','trp1_top','trp1_bottom','trp1','anneal_trp1','ligation_mix','trp1_ligated','trp1_ligate','block_reagent','block_dna','block','block_cleanup_condition','block_cleanup_retained','block_cleanup_waste','block_cleanup','nick_reagent','nick_dna','nick','nick_cleanup_condition','nick_cleanup_retained','nick_cleanup_waste','nick_cleanup','sap_reagent','sap_dna','sap','sap_cleanup_condition','sap_cleanup_retained','sap_cleanup_waste','sap_cleanup','denature_reagent','denature_dna','denature','a_adapter','captured','a_ligate','streptavidin','bound','flowthrough','capture_beads','naoh','released','bead_splint','release','release_cleanup_condition','release_cleanup_retained','release_cleanup_waste','release_cleanup','primer_a','phusion','copied','second_strand','gel_condition','gel_retained','gel_waste','gel','ion_bead_primer','ion_other_primer','ion_mix','ion_library','emulsion_pcr'),g.authority)
  g.declare_reviewed_scope(('release_conditions','endprep_reagent_components', 'block_reagent_components', 'ligation_mix_components', 'phusion_components', 'ion_mix_components', 'nanodrop_qc', 'endprep_input', 'bioanalyzer_qc', 'em_pcr_input'),'Same accepted PMC4374164 Methods149–159: actual NanoDrop/up-to5ug contribution, TdT/ddATP, Quick Ligation supplies, Phusion FLASH prepared master mix, Bioanalyzer and OneTouch emPCR supply classes. Bookkeeping views do not invent stock packaging or extra doses.')
+ g.declare_reviewed_scope(('nick_conditions','nick_inactivation_reagent','nick_inactivation_dna',
+                           'nick_inactivation'),RNASE_H2_SOURCE)
  return g.require_publishable()
 def render_page():
  from page import head,caveat,table
@@ -212,7 +234,7 @@ def render_page():
  '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),
  '<h2>Known adapter geometry</h2>',panel(trp1_scene().rows(),caption='Source printed trP1 pair: terminal T and blocked bottom C retained; the terminal C outside the maximal paired core is not silently removed'),panel(a_scene().rows(),caption='Source A adapter and noncovalent biotinylated random splint; whole occupied genomic binding context remains inferred'),
  '<h2>Read setup and interpretation</h2><p>Ion Torrent PGM or Proton after OneTouch emulsion PCR. Exact flow/read-length configuration, emPCR primer bodies and loaded run primers remain unassembled. The source maps a ribonucleotide one base upstream and on the opposite strand from the read 5′ end; that coordinate is distinct from the captured upstream DNA 3′OH. The downstream ribonucleotide is not assigned to the captured fragment’s terminus.</p>',
- '<h2>Source scope</h2><p>The original trP1 bottom strand contains a blocked terminal base outside its maximal exact duplex. This page keeps that printed base and its separate unpaired position. Modifications on the original adapter/template are not copied onto newly synthesized DNA. Full VOR, RNaseH2 preparation reference and later detailed emRiboSeq/EndoSeq methods remain outside this source pass. No Illumina recipe is substituted.</p>',
+ '<h2>Source scope</h2><p>The original trP1 bottom strand contains a blocked terminal base outside its maximal exact duplex. This page keeps that printed base and its separate unpaired position. Modifications on the original adapter/template are not copied onto newly synthesized DNA. The <a href="'+RNASE_H2_PREPARATION+'">cited RNase H2 preparation</a> identifies a purified human heterotrimer. The emRiboSeq manuscript supplies its library digestion and heat inactivation. The full version of record and later detailed emRiboSeq/EndoSeq methods remain open.</p>',
  '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('INFERRED strand contexts — accepted-source Ion preparation'),'</details></main>'))
 def selftest():
  import re

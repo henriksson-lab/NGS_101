@@ -192,9 +192,15 @@
       "id": "fractionation_2013_table",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/mnet-seq__10.1016+j.cell.2015.03.027/j.celrep.2013.03.012_supp_mmc1.pdf.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Validated original 2013 RNA-linker/DNA-primer Table S1 recovered. Contents not yet read or independently scoped; not substituted for defining 2015 library or result Table S1."
+      "reason": "Validated original 2013 RNA-linker/DNA-primer Table S1 recovered. Contents not yet read or independently scoped; not substituted for defining 2015 library or result Table S1.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Nojima 2013 Cell Reports mmc1 Table S1, RL5/RL3 and PCR order rows",
+        "finding": "Orders are for the predecessor CLIP library. Defining mNET-seq delegates only RNA fractionation to this article; its own library Methods identify TruSeq Small RNA."
+      }
     },
     {
       "id": "vendor_ra3_2015",

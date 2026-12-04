@@ -87,3 +87,21 @@ The defining Results83 also explicitly identifies MNase-generated RNA5′OH. The
 ## RA3 sequence in the original library route
 
 The 2015 article’s extended methods name TruSeq Small RNA, and Illumina’s April 2015 Small RNA v1.0 release notes list the same TruSeq Small RNA adapter bases as the current RA3 sequence table. The workflow now shows the inferred 5′ end of the RA3 DNA attached at the protected RNA 3′ end and retains it during the subsequent 5′ ligation. The 5′ ligation view shows the phosphorylated RNA end meeting the RA5 3′ joining end, followed by a separate product with the junction marked. Exact ordered modifications, RA5 bases, primer and index assignments, and sequencing acquisition remain open. [April 2015 Illumina release notes](https://emea.support.illumina.com/content/dam/illumina-support/documents/documentation/software_documentation/basespace/small-rna-v1-0-release-notes-15061994-a.pdf#page=2) · [Illumina sequence table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+## Kit-family reverse-transcription contact
+
+The Cell Methods name the TruSeq Small RNA manual for library preparation.
+Illumina's 15004197 Rev. C guide, “Perform Reverse Transcription,” combines
+RTP with the doubly adapter-ligated RNA. The vendor oligo table prints an RTP
+whose terminal 21 bases are complementary to the RA3 body. The workflow now
+shows the local duplex, leaving the primer's initial G outside that paired
+window. The diagram does not assign a chemical modification or base beyond
+the documented RA3 body. Exact historical kit assignment, primer occupancy
+and the post-RT PCR product remain open.
+
+The cited 2013 Nojima supplement's Table S1 lists linker and primer orders
+for CLIP-seq and PCR assays. The Cell Methods cite that predecessor for
+chromatin and nucleoplasmic RNA preparation. Its CLIP-seq oligos do not
+establish the 2015 TruSeq library orders.
+[Illumina oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+[Nojima et al. 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3644702/)

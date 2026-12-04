@@ -132,6 +132,14 @@ def cdna_reference():
     return sc
 
 
+
+def rt_product_view():
+    scene = cdna_reference()
+    scene.strand('original RNA template', list(source_template_reference()),
+                 label='INFERRED — original adapter-bearing template, association unassigned',
+                 mod3='ddC: no 3′ OH')
+    return scene
+
 def library_class():
     sc=Scene();sc.strand('library',[role('whole TruSeq PCR ends/index layout unassembled',inferred=True)],label='Source final library class; copied core above')
     return sc
@@ -169,7 +177,7 @@ def walkthrough():
     add('9 · Anneal the full RT primer, including its terminal-ddC match',whole_rt_binding(),
         'INFERRED — exact source adapter/primer relation on a conditional core',
         '5pmol source RT primer,72°C2min/ice2min. Its firstG pairs to the adapter terminalddC template nucleotide. The same primer binds the source DNA body through the rest of its length; a short primer that omits the extra ddC position is not substituted. These base-pair relations do not establish a whole occupied biological transcript.')
-    add('10 · SSIII copies RNA into a UMI-bearing cDNA core',cdna_reference(),
+    add('10 · SSIII copies RNA into a UMI-bearing cDNA core',rt_product_view(),
         'INFERRED — productive-copy reference; exact biological RNA unassigned',
         '200U SSIII50°C1h;70°C15min heat stop. The template terminalC base is represented by the primerG, but its chemical dideoxy block is not copied onto new DNA. Copied UMI is a paired/reverse-oriented stand-in for the same constrained source window. Residual RNA/peptide occupancy and successful traversal remain unassembled; no source-unstated RNaseH step is inserted.')
     add('11 · Fourteen-cycle Phusion PCR, AMPure and paired-end sequencing',library_class(),
@@ -256,12 +264,12 @@ def protocol_graph():
         rt_nt=g.product(prefix+'rt_nts','Copresent RT nucleotide functional class; no extra dose',K.MOLECULAR)
         rt_buf=g.product(prefix+'rt_buffer','Copresent RT buffer class; exact source formulation unassembled',K.CONDITION)
         g.react(prefix+'rt_inventory','Actual RT supply components; bookkeeping, not physical separation or a claimed premix',S.GENERIC,((rt_supply,R.TEMPLATE),),(rt_nt,rt_buf),changes_molecule=False)
-        c.op('rt','Actual SSIII50°C1h; RNAtemplateretainedunlesssourceworkupchangesit',S.REVERSE_TRANSCRIPTION,((primer,R.STRUCTURAL),c.cat('ssiii','Actual 200 U SuperScriptIII'),(rt_nt,R.STRUCTURAL),(rt_buf,R.CONDITION)),chemical_state={'DNA':'ActualcDNApopulation; fullcopies/endlandingunassembled','RNA':'RTsourceRNAtemplatestillcopresent; noseparatevalidationRNaseborrowed','ddC':'OriginaladaptertemplateblockedddCretained; no3blockerassignedtocopiedDNA'})
-        c.op('rt_stop','Actual70°C15minstop',S.THERMAL_TREATMENT,(c.cond('rt_stop_condition','Actual source 70°C15min'),))
+        c.op('rt','Actual SSIII50°C1h; RNAtemplateretainedunlesssourceworkupchangesit',S.REVERSE_TRANSCRIPTION,((primer,R.STRUCTURAL),c.cat('ssiii','Actual 200 U SuperScriptIII'),(rt_nt,R.STRUCTURAL),(rt_buf,R.CONDITION)),chemical_state={'DNA':'ActualcDNApopulation; fullcopies/endlandingunassembled','RNA':'RTsourceRNAtemplatestillcopresent; noseparatevalidationRNaseborrowed','ddC':'OriginaladaptertemplateblockedddCretained; no3blockerassignedtocopiedDNA'},state=rt_product_view())
+        c.op('rt_stop','Actual70°C15minstop',S.THERMAL_TREATMENT,(c.cond('rt_stop_condition','Actual source 70°C15min'),),state=c.x.state)
         stock=g.input(prefix+'phusion','ActualPhusionHighFidelityPCRmastermixstockallocation',K.MOLECULAR);enzyme=g.product(prefix+'phusion_enzyme','CopresentPhusionpolymerasecomponent',K.CATALYST);nts=g.product(prefix+'phusion_nts','CopresentdNTPcomponentofsameactualmastermix',K.MOLECULAR);buffer=g.product(prefix+'phusion_buffer','CopresentPCRbuffercomponentofsameactualmastermix',K.CONDITION)
         g.react(prefix+'phusion_inventory','SamephysicalPhusionmastermixcomponents; noextraindependentdoses',S.GENERIC,((stock,R.TEMPLATE),),(enzyme,nts,buffer),changes_molecule=False)
         forward=g.input(prefix+'pcr_forward','Actual historical TruSeq forward primer functional class; whole order unassembled',K.OLIGO);reverse=g.input(prefix+'pcr_reverse','Actual historical TruSeq reverse primer functional class; whole order/index member unassembled',K.OLIGO)
-        c.op('pcr','Actual 14-cycle library PCR',S.PCR,((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='SourceactualPhusion/TruSeqPCR; wholehistoricalprimerorders/occupiedtemplate/copy/landingunassembled, no modernkitdefault.'))
+        c.op('pcr','Actual 14-cycle library PCR',S.PCR,((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(c.x.state,reason='The post-RT preparation retains a conditional productive cDNA core and original adapter-bearing RNA. Historical TruSeq primer orders, occupied contacts and product geometry remain open.'))
         c.clean('ampure','Actual AMPure primer/adaptor-dimer removal',(c.material('ampure_beads','Actual source AMPurepurificationbeads',K.SELECTION),))
         load=g.product(prefix+'loading','Actual NextSeq PE75 loading contribution; amountunassigned',K.LIBRARY);rest=g.product(prefix+'library_stock','Untransferred prepared library stock; amount/fate unassigned',K.LIBRARY)
         g.react(prefix+'loading_allocate','Allocateactualsequencingcontribution',S.SPLIT,((c.x,R.TEMPLATE),),(load,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source prepared library stock; noinventedQCaliquot'))

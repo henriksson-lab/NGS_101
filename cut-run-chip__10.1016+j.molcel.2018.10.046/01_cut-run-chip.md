@@ -26,3 +26,10 @@ Deferred originals and applicability questions:
 
 - The final article version and Skene et al. 2018 detailed CUT&RUN procedure remain outside this pass.
 - The study's exact KAPA revision, ordered TruSeq-family adapters and indexing primers remain open.
+
+The private schematic now separates warming the stopped material from
+FLAG-peptide displacement and magnetic collection. It also distinguishes
+protein digestion from the solvent workup in the ChIP and input preparations.
+The associated manuscript's native workflow controls the order. The exact
+study adapter and primer assignments remain open, and the schematic does
+not yet meet the visible-sequence publication requirement.

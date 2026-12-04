@@ -44,3 +44,18 @@ A/B fragment. The eight-base barcode region lies in the primer's 5′
 extension. The binding view is conditional on that primer family and
 fragment class. The study-selected i7 member and the universal i5
 primer remain unresolved.
+
+## Physical transposition product and gap filling
+
+The original bulk Methods describe extraction of tagmented fragments and
+gap filling at 72 °C before denaturation. Picelli et al. describe the
+nine-base stagger of Tn5 transfer and provide the loaded ME-A and ME-B
+orders. The selected A/B view now shows the two transferred strands and
+the nine-base region opposite each gap. It carries that same end class
+through extraction. Genomic sequence, gap-fill efficiency, and the
+occupancy of non-transferred mosaic-end strands remain open.
+
+Both PCR primers and the master mix are already present during the
+initial gap-fill incubation in the published bulk protocol. The
+amplification step uses that same reaction. The sketch leaves the exact
+universal i5 oligo and study-selected i7 member unresolved.

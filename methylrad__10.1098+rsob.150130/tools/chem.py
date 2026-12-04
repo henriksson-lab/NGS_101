@@ -26,6 +26,7 @@ INDEX_WIDTH = 6
 INDEX_ORDER = illumina.P7 + 'X' * INDEX_WIDTH + INDEX_TAIL
 READ_LENGTH = 36
 POLARITY_TEXT = 'Published overview2.1: arbitrary four-base 5′ overhangs; Figure1 caption: four-base 3′ overhangs.'
+FSPEI_SOURCE = 'https://www.neb.com/en-us/products/r0662-fspei'
 # Independent whole-ordering fixtures transcribed from rendered TableS5, not a kit recipe.
 SOURCE_ORDERS = {
     'adap1': 'ACACTCTTTCCCTACACGACGCTCTTCCGATCT',
@@ -98,6 +99,8 @@ def protocol_graph():
         if kind == S.MAGIC:
             kw['reason'] = reason or ('Positive published operation; complete occupied molecular products, '
                                       'historical formulation and recovery remain unassembled.')
+        elif reason:
+            kw['reason'] = reason
         if kind == S.GENERIC:
             kw['changes_molecule'] = False
         if geometry is not None:
@@ -135,10 +138,11 @@ def protocol_graph():
 
     split('dna_allocation', 'Actual DNA aliquot for15ul digest; mass within source1–200ng range unassigned',
           'Untransferred extracted genomic DNA stock')
-    operate('digest', 'FspEI digestion37C4h in15ul', S.MAGIC,
+    operate('digest', 'FspEI digestion37C4h in15ul', S.DIGESTION,
             (stock('fspei', 'Actual4U FspEI NEB'), condition('digest_conditions', 'Source37C4h; complete buffer/activator allocation unassembled')),
-            reason=('SourceFspEI cutsmodifiedDNA N12/N16; eligible symmetric sites yield short tags alongside other genomic classes. '
-                    'Genomic site occupancy/distribution, activator/buffer and complete products unassembled; not a digestion simulation.'))
+            reason='The selected paired cut class coexists with other genomic products. '
+                   'Genomic occupancy and historical activator and buffer allocations remain open.',
+            state=fspei_tag_scene())
     split('digest_qc', 'Actual5ul digest analytical1percent agarose gel aliquot',
           'Actual10ul digest remains for production after5of15ul QC removal', qc=True)
     master = g.input('ligation_master', 'Actual10ul source ligation master added to remaining digest', K.MOLECULAR,
@@ -196,10 +200,11 @@ def protocol_graph():
     ), AUTHORITY)
     g.annotate(SourceDiscrepancy('ligate', 'Published overhang polarity wording',
         (SourceClaim('Published overview2.1/XML70', 'Four-base5prime overhangs'),
-         SourceClaim('Published Figure1 caption/XML74/PDFp3', 'Four-base3prime overhangs')),
-        'Adapter scenes retain the source-written5primeNNNN and computedterminal13bp pairing; genomic cut products remain unassembled.',
-        'RenderedTableS5 placesNNNN at the antisense5prime end; overview2.1 also specifies5prime.',
-        'The inspected published caption conflicts with the main wording; complete enzymatic product/end chemistry is not established by this adapter relation.'))
+         SourceClaim('Published Figure1 caption/XML74/PDFp3', 'Four-base3prime overhangs'),
+         SourceClaim('NEB R0662 Product Information', 'Four-base 5′ overhangs')),
+        'The selected FspEI digest class uses opposing four-base 5′ overhangs.',
+        'The NEB cut geometry corroborates §2.1. Table S5 orders the adapter overhang at the antisense 5′ end.',
+        'Occupied genomic termini, exact sequence and adapter seals remain unresolved.'))
     return g
 
 def reference(stage='pcr1'):
@@ -234,14 +239,34 @@ def reference_scene(stage):
     return sc
 
 
+def fspei_tag_scene():
+    """Selected bidirectional cut around a fully methylated CCGG site."""
+    near, far = 12, 16  # Cuts measured from each modified C toward its 3′ end.
+    flank = Segment('unknown paired genomic flank', 'X' * (near - 2), placeholder=True)
+    opposite_flank = replace(flank, name='opposite paired genomic flank')
+    site = Segment('symmetrically methylated CCGG motif', 'CCGG')
+    core = [flank, site, opposite_flank]
+    top_tail = Segment('top 5′ overhang sequence unassigned', 'X' * (far - near), placeholder=True)
+    bottom_tail = replace(top_tail, name='bottom 5′ overhang sequence unassigned')
+    sc = Scene()
+    sc.strand('top', [top_tail, *core], label='Selected FspEI digest tag')
+    sc.anneal('bottom', [bottom_tail, *complement_segments(core)], to='top',
+              pair=(site.name + "'", site.name), label='Selected FspEI digest tag',
+              unpaired=(bottom_tail.name,))
+    sc.overhang('top', top_tail.name, polarity='5-prime', owner='substrate', text='4-base 5′ overhang')
+    sc.overhang('bottom', bottom_tail.name, polarity='5-prime', owner='substrate', text='4-base 5′ overhang')
+    return sc
+
+
 def walkthrough():
     initial=Scene();initial.strand('dna',[role('extracted Col-0 genomic DNA; modification map unassigned')],label='Genomic input')
     w=Workflow(MolecularState('0 · CTAB-extracted genomic DNA, source input range 1–200 ng',tuple(initial.rows())),track_graph=False)
     def add(action,scene,name,note):w.react(action,scene.rows(),name=name,note=note)
-    tags=Scene();tags.strand('tag',[role('32-nt class from symmetrically modified sites',length_bp=32,inferred=True)],label='INFERRED — selected FspEI tag class')
-    add('1 · FspEI digestion: 4 U, 37°C for 4 h in 15 µl',tags,
-        'INFERRED — selected tag class, not the full digest inventory',
-        'The published overview describes bidirectional cleavage around symmetrically methylated sites, producing a 32-base class; native genomic substrates and other cleavage products remain unassigned. FspEI detects source-described modified cytosines, including 5mC/5hmC contexts; this standard preparation does not separately resolve those modifications. The 32-base drawing is a selected class, not a universal product assertion.')
+    add('1 · FspEI digestion: 4 U, 37°C for 4 h in 15 µl', fspei_tag_scene(),
+        'Selected tag class spanning 32 reference bases',
+        'Bidirectional N12/N16 cleavage around the illustrated fully methylated CCGG site gives '
+        'two 4-base 5′ overhangs and a paired interior. Site occupancy and other digest products '
+        'remain open. The assay does not separately resolve 5mC and 5hmC.')
     ready=adapter_scene(1)
     add('2 · Remove a 5 µl digest QC aliquot; supply the standard adapters',ready,
         'Adap-1 component; Adap-2 has a different outer handle and the same paired core',
@@ -307,7 +332,7 @@ def render_page():
     intro = '<div class="wrap" data-protocol-complete="true"><h1>MethylRAD</h1><p>Enrich short methylation-dependent FspEI tags, ligate adapters and add sample indexes by PCR.</p>'
     intro += info('Source: <a href="https://doi.org/10.1098/rsob.150130">Wang et al., Open Biology (2015)</a>, overview §2.1, Figure1, Methods §§5.1–5.3 and published Supplementary TableS5. This page selects the standard NNNN-adapter preparation from extracted Col-0 genomic DNA. The selective RTR branch is separate.')
     intro += caveat('This is a source-qualified preparation with known adapter components. Occupied genomic substrates, cleavage distributions, terminal phosphorylation, sealed ligation/PCR products, sample-index assignments and complete sequencing-primer landings remain unassembled in the physical graph. Conditional copied-end references below are explicitly labelled. The workflow records these limits; it does not establish complete reaction validation or confirmed missing disclosure.')
-    intro += caveat('Published polarity discrepancy: overview §2.1 says four-base 5′ overhangs; Figure1 caption says four-base 3′ overhangs. TableS5 places NNNN at the antisense 5′ end. The adapter views retain that source ordering and computed terminal pairing, while whole genomic cut products remain unresolved.')
+    intro += caveat('Published polarity discrepancy: overview §2.1 says four-base 5′ overhangs; Figure 1 caption says four-base 3′ overhangs. The selected digest diagram follows §2.1 and the <a href="' + FSPEI_SOURCE + '">NEB FspEI cut specification</a>. Table S5 places the compatible NNNN at the antisense 5′ end. Actual fragment sequences and ligation occupancy remain open.')
     intro += caveat('INFERRED — the visible walkthrough includes a conditional 32-nt symmetrically methylated tag with different adapters at its ends. Genomic bases, occupied junctions, complete end chemistry and sample-index values remain unassigned. Known primer footprints validate only this reference; they do not complete the physical reaction graph.')
     intro += '<h2 id="preparation">Preparation, molecule by molecule</h2>'+workflow_panel(walkthrough())
     intro += '<h2>Primer design and copied arms</h2>'+table(('Source primer','5′→3′ ordering pattern','Binding / contributed sequence'),(

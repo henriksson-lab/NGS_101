@@ -1,11 +1,14 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+
+PAGE_FILE = 'cut-run-chip.html'
+TITLE = 'CUT&RUN.ChIP — sequential chromatin release and capture'
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -67,7 +70,11 @@ def protocol_graph():
     b.clean('pamn_wash','3xDigWash; resuspend1.2ml/equilibrate0C')
     b.op('digest','2mMCaCl2 on ice5min; carried antibody-bound pA-MN performs digestion',S.MAGIC,(b.cond('ca','Actual2mMfinalCaCl2; full cut/end contexts unassembled'),))
     b.op('stop','Add1.2ml2xSTOP and first actual referenceDNA',S.QUENCHING,(b.stock('stop_rnase','Actual50ugmlRNaseA source2xSTOP descriptor'),b.stock('stop_glycogen','Actual40ugmlglycogen source2xSTOP descriptor',K.MOLECULAR,R.STRUCTURAL),b.stock('first_reference','Actual5–50pgml mostlymononucleosome DNA from FA-crosslinked MNase Drosophila chromatin; first reference molecular stock',K.MOLECULAR,R.SPIKE_IN),b.cond('stopbuffer','Source2xSTOP150mMNaCl/20mMEDTA/4mMEGTA; descriptor concentration convention preserved')))
-    b.op('release','Source37C20min then13ugmlFLAGpeptide',S.MAGIC,(b.stock('flag_peptide','Actual13ugmlFLAGpeptide',K.MOLECULAR,R.STRUCTURAL),))
+    b.op('warm_release', 'Warm the stopped preparation before FLAG peptide addition',
+         S.THERMAL_TREATMENT, (b.cond('warm_release_conditions', 'Source 37 °C incubation'),))
+    b.op('release','Compete off the first antibody with FLAG peptide',S.GENERIC,
+         (b.stock('flag_peptide','Actual13ugmlFLAGpeptide',K.MOLECULAR,R.STRUCTURAL),),
+         product='Released chromatin and displaced antibody-associated material before magnetic separation')
     sup=g.product('released_supernatant','Actual released supernatant; referenceDNA/capture carryover unassigned',K.MOLECULAR);res=g.product('nuclear_residue','Actual retained ConA/nuclei/bead residue',K.WASTE)
     g.react('release_separate','5min13000rpm4C then remove supernatant on magnet',S.SPLIT,((b.x,R.TEMPLATE),),(sup,res));g.discard(res,'Source residue excluded from serial ChIP production')
     assay=g.product('histone_aliquot','Actual selected H3K4me3 ChIP aliquot',K.MOLECULAR);inp=g.product('input_aliquot','Actual saved input at4C',K.MOLECULAR);other=g.product('other_aliquots','Actual other ChIP aliquots including IgG; source says7–8 and lists6 targets, allocation unassembled',K.MOLECULAR)
@@ -79,7 +86,8 @@ def protocol_graph():
         b.x=start
         extra=[b.stock(name+'_pk','Actual.2mgmlProteinaseK'),b.stock(name+'_second_reference','Actual5–50pgmlS.pombe mostlymononucleosomeDNA after MNase; second reference stock',K.MOLECULAR,R.SPIKE_IN),b.cond(name+'_extraction_buffer','Source.1percentSDS/.2mgmlPK matched input; ChIP150mMNaCl/10mMEDTA/2mMEGTA')]
         if name=='histone':extra.append(b.stock('histone_extract_glycogen','Actual40ugmlglycogen extractionbuffer',K.MOLECULAR,R.STRUCTURAL))
-        b.op(name+'_extract','Source50C20min DNA extraction; input bypasses antibody/bead capture',S.MAGIC,tuple(extra))
+        b.op(name+'_extract','Digest proteins in the DNA extraction mixture',S.DEPROTEINIZATION,tuple(extra),
+             product='DNA-bearing mixture with proteolysis products before solvent extraction')
         b.clean(name+'_pci','Sourcebuffered25:24:1PCI then phase-lockCHCl3 re-extraction')
         b.clean(name+'_ethanol','Fresh2ul2mgmlglycogen/2–2.5volEtOH overnight-20C,13000rpm10min4C/100percentEtOHwash/airdry',extra=(b.stock(name+'_precip_carrier','Actual fresh4ug glycogen',K.MOLECULAR,R.STRUCTURAL),))
         b.op(name+'_elute','Source25ul.1xTE resuspend',S.GENERIC,(b.cond(name+'_te','1mMTris8/.1mMEDTA'),))
@@ -103,6 +111,24 @@ def protocol_graph():
         lib=g.product(name+'_library','Actual '+name+' library for separate sequencing readout; no physical pool asserted',K.LIBRARY);g.react(name+'_load','SourceHiSeq2500 paired-end25cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':25,'R2':25},limitation='Whole adapters/primer landing/index mask unassembled. Actual two referenceDNA additions; cross-species read allocation computational.'))
     g.add_source_item(SourceItem('native_serial_scope','Main Methods123 native targetedMNase release followedbyphysicalhistoneChIP, with savedinput. FA applies to first referenceDNA source, not experimental yeast nuclei.','MouseantiFLAG extracted1:2 00 not silently normalized; source pAMN360ugml1:400 descriptor retained.'))
     return g
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_cut-run-chip.html">Research notes</a></p>',
+        info('Private schematic based on the associated author manuscript. Inferred adapter-end '
+             'geometry is a kit-family reference. Exact study adapters and primer contacts remain open.'),
+        '<h2>Selected histone ChIP preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'histone_library')),
+        '<h2>Saved input preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

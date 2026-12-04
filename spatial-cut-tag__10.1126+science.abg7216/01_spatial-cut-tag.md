@@ -162,3 +162,14 @@ missing-information claim is accepted.
 ## The two barcode-ligation nicks
 
 The 2022 Supplementary Materials give each order and state that the barcode and its linker are annealed before entering the channels. The model now positions both arms on each linker and checks that the 3′ hydroxyl meets the 5′ phosphate. Linker 1 bridges the barcode-A mosaic end to the phosphorylated Tn5ME-A extension. Linker 2 bridges the barcode-B arm to the remaining phosphorylated 5′ end of the A-barcoded fragment. The two joins remain identifiable in the library, and the 2024 Tn5ME-A row still fails the linker-1 pairing check. [Defining Science paper and supplements](https://doi.org/10.1126/science.abg7216) · [Later protocol](https://doi.org/10.1038/s41596-024-01013-y)
+
+## Tissue lysate allocation before library PCR
+
+The original Science Supplementary Materials, “Library preparation,”
+distribute the collected lysate in 5 µL aliquots before adding 15 µL Triton
+neutralization solution and the PCR reagents to each tube. The diagram now
+shows one representative allocation and its separate detergent addition.
+The PCR consumes that preparation and checks primer contacts on the same
+A/B-barcoded DNA representation. The other aliquots and any untransferred
+stock stay separate. The original does not specify how many PCR tubes
+represent the selected tissue.

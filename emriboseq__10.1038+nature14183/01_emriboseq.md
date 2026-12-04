@@ -69,3 +69,23 @@ random-splint genomic bases, RNaseH2-preparation details and historical Ion
 bead/run primer polymers remain unassembled. No library PCR is invented before
 second-strand synthesis/200–300bp selection. The upstream/opposite-strand read
 coordinate is a computational interpretation, not a different molecular nick.
+
+## RNase H2 preparation and local inactivation
+
+The emRiboSeq library Methods delegate enzyme purification and
+reaction conditions to Reijns et al. 2011, ref. 60. The original
+Experimental Procedures, “Cloning, Protein Expression, and
+Purification”, describe a recombinant human RNASEH2A/B/C trimer.
+“Enzyme Activity Assays” identifies the Tris/KCl/MgCl₂ buffer with
+BSA and Triton X-100. Its fluorescent model duplex and measurement
+schedule apply to the characterization assay. The emRiboSeq Methods
+specify the library DNA and their own enzyme dose, digestion time
+and temperature. [Cited RNase H2 preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3060506/)
+
+The graph tracks the heterotrimer and the digestion conditions
+separately. After the nick, the intact opposite strand remains part
+of the illustrated population. An explicit thermal inactivation
+step preserves the new upstream 3′ hydroxyl and downstream 5′
+phosphate before AMPure recovery and later phosphatase treatment.
+The final-version comparison, later protocol and exact OneTouch
+primer bodies remain open.

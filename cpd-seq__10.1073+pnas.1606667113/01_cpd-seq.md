@@ -39,3 +39,11 @@ The limited local fix exposes dideoxyATP as an actual molecular substrate of the
 The cited Ding et al. 2015 emRiboSeq/EndoSeq paper was read at Table 1 and steps 32–72 and 79–89. It establishes the parental adapter scheme, random hexamer splint, biotin selection, alkali release and primer-A copying. CPD-seq uses its own T4 endonuclease V/APE1 cleavage, barcoded A oligos and six-cycle library PCR. The EndoSeq cleavage enzymes, unbarcoded A oligos, size selection, QC cycling and sequencing kit configuration belong to that predecessor. [Ding et al., Nature Protocols (2015)](https://pmc.ncbi.nlm.nih.gov/articles/PMC4876909/).
 
 The A1-top strand is ligated to the lesion-derived genomic 3′ hydroxyl. A1-bottom supplies the random hexamer splint and stays associated with the capture beads after alkali release. The released template has the trP1 top sequence at one end and A1-top at the other. Primer A binds a complementary interval ending one base before the terminal dideoxy C. The copied duplex interval defines the primer-bounded A1 amplicon, which retains the eight-base A1 sample code and excludes the parental terminal dideoxy C. The exact Ion Proton run primer, read length and barcode cycles remain unassigned. The original sequencing study is indexed as GEO GSE79977 and SRA SRP072926. [GEO GSE79977](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE79977).
+
+The lesion-incision panel distinguishes T4 endonuclease V's expected
+β-elimination ends from the ligatable 3′ hydroxyl reported after APE1.
+It shows the upstream unsaturated aldehyde and downstream 5′ phosphate
+as inferred local products, with genomic bases and product fractions
+unassigned. The cited 1989 review was located by DOI. The displayed end
+chemistry comes from the independently accessible mechanistic literature.
+[T4 endonuclease V mechanism](https://www.jbc.org/article/S0021925819788917/pdf)

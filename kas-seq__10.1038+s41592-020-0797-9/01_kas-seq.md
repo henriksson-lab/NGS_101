@@ -119,3 +119,10 @@ retained in the drawing. The exact extended termini, strand populations,
 adduct status after preheating, and primer contacts remain unresolved. The
 associated manuscript's low-input Methods independently describes the same
 temperature order, with the reagent identifier disagreement recorded above.
+
+The low-input workflow now gives the initial extension and PCR cycling the
+same i5 and i7 reagent inputs. The published protocol adds both before the
+72 °C hold. Illumina identifies catalog 20027213 as the IDT Set A
+tagmentation index family. The graph follows the article's listed primer
+contributions and leaves the study's selected pair and historical stock
+configuration open. [Illumina catalog mapping](https://support-docs.illumina.com/LP/IlluminaDNAPrep/Content/LP/Illumina_DNA/DNA-Prep/ProductContents_IDP.htm)

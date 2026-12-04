@@ -1292,3 +1292,13 @@ points. The disabled source queue now reports 78 available original rows
 and 99 unavailable rows. Prioritize unreviewed sources that can establish
 actual reaction geometry or source applicability, and keep analytical
 supplement scope separate from procedural coverage.
+
+Checkpoint 1280 returns to public workflows with source-backed gaps,
+including compound operations that hid distinct material transfers or a
+different PCR input. CUT&RUN.ChIP now has a private schematic and is
+disabled while its ordered adapter and primer assignments remain open.
+The catalogue contains 247 notes-stage entries and 88 disabled entries.
+For the next batch, give notes-stage entries with an available defining
+original and documented oligos priority alongside disabled entries with a
+specific recoverable blocker. Build and verify the resulting workflows
+through the normal protocol entry point before changing status.

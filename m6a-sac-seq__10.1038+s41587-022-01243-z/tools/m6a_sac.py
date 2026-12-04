@@ -68,13 +68,30 @@ def published_adapter_inventory_scene():
     sc.note('stock adapter','/iBiodT/ modifies the final T; 3SpC3 is a non-nucleotide block.')
     return sc
 
+def cdna_adapter_parts():
+    return (
+        Segment('random window', 'N' * 5, placeholder=True,
+                feature=feature('sac_cdna_random', 'inline_barcode', 'random',
+                                note='Random adapter window; identifier role remains unassigned')),
+        Segment('source adapter body', revcomp(il.TRUSEQ_SMALL_RNA_RA5)),
+    )
+
+
 def cdna_adapter_scene():
-    sc=Scene();sc.strand('adapter',[Segment('random window','N'*5,placeholder=True,feature=feature('sac_cdna_random','inline_barcode','random',note='Random adapter window; no automatic UMI or sample assignment')),Segment('source adapter body',revcomp(il.TRUSEQ_SMALL_RNA_RA5))],mod5='P',mod3='SpC3',label='Source Table 1 cDNA adapter; free donor inventory, not mature library')
+    sc=Scene();sc.strand('adapter',cdna_adapter_parts(),mod5='P',mod3='SpC3',label='Source Table 1 cDNA adapter; free donor inventory, not mature library')
     sc.ligation_end('adapter','random window',kind='single-strand',polarity='5-prime',owner='adapter',text='Known source donor 5P; complete cDNA acceptor and sealed product unassembled')
     return sc
 
-def unknown_scene():
-    sc=Scene();sc.strand('context',[Segment('whole occupied molecule unassembled','[unassembled molecule]',placeholder=True,inferred=True)])
+
+def ligated_cdna_reference():
+    """Source-defined order for the selected, successfully ligated cDNA class."""
+    copied = Segment('Copied RNA sequence', '[variable cDNA]', placeholder=True, inferred=True)
+    window, body = cdna_adapter_parts()
+    sc = Scene()
+    sc.strand('ligated cDNA', [Segment('Source RT primer', RT_PRIMER), copied, window, body],
+              mod3='SpC3', label='INFERRED — representative first-strand cDNA with 3′ adapter')
+    sc.junction('ligated cDNA', copied.name, window.name, 'Sealed cDNA 3′-adapter junction')
+    sc.note('ligated cDNA', 'Copy boundaries and the adjacent nucleotide at the junction vary.')
     return sc
 
 class Preparation:
@@ -84,14 +101,14 @@ class Preparation:
     def material(self,key,label,kind=MaterialKind.MOLECULAR):return(self.g.input(key,label,kind),InputRole.SELECTION if kind is MaterialKind.SELECTION else InputRole.STRUCTURAL)
     def catalyst(self,key,label):return(self.g.input(key,label,MaterialKind.CATALYST),InputRole.CATALYST)
     def condition(self,key,label):return(self.g.input(key,label,MaterialKind.CONDITION),InputRole.CONDITION)
-    def op(self,key,label,kind,extra=(),chemical_state=None,geometry=None,inferred=False):
-        out=self.g.product(key+'_product','Actual '+label+' preparation; whole occupied strands, carryover and recovery unassembled',MaterialKind.MOLECULAR,chemical_state=chemical_state,inferred=inferred)
+    def op(self,key,label,kind,extra=(),chemical_state=None,geometry=None,inferred=False,state=None):
+        out=self.g.product(key+'_product','Actual '+label+' preparation; whole occupied strands, carryover and recovery unassembled',MaterialKind.MOLECULAR,chemical_state=chemical_state,inferred=inferred,state=state)
         kw={}
         if geometry is not None:kw['geometry']=geometry
         if kind is StepKind.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,InputRole.TEMPLATE),)+tuple(extra),(out,),**kw);self.x=out;return out
     def clean(self,key,label,extra=(),inferred=False):
-        out=self.g.product(key+'_kept','Actual retained '+label+' material; recovery/carryover unassigned',MaterialKind.MOLECULAR,inferred=inferred)
+        out=self.g.product(key+'_kept','Actual retained '+label+' material; recovery/carryover unassigned',MaterialKind.MOLECULAR,inferred=inferred,state=self.x.state)
         waste=self.g.product(key+'_waste','Actual excluded '+label+' workup fractions',MaterialKind.WASTE,inferred=inferred)
         self.g.react(key,label,StepKind.CLEANUP,((self.x,InputRole.TEMPLATE),)+tuple(extra),(out,waste));self.g.discard(waste,'Actual source workup fractions; no perfect purification asserted');self.x=out
 
@@ -161,11 +178,11 @@ def graph_for_control(control):
     g.react('heat_release','95°C 10 min and recover actual heat eluate',StepKind.CLEANUP,((b.x,InputRole.TEMPLATE),b.condition('heat_conditions','Actual 50 µl water / 95°C 10 min')),(eluate,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual bead fraction separate from collected eluate; no unreported disposal'));b.x=eluate
     b.clean('cdna_cleanup','DNA Clean & Concentrator recovery; elute 10 µl',(b.material('cdna_column','Actual source DNA cleanup materials',MaterialKind.SELECTION),))
     donor=g.input('cdna_adapter','Actual 1 µl 50 µM source cDNA 3′ adapter',MaterialKind.OLIGO,state=cdna_adapter_scene(),chemical_state={'raw_source_order':CDNA_ADAPTER_WRITTEN,'modifications':'5P donor and non-nucleotide 3SpC3 block; no blocker propagated to PCR copies'})
-    b.op('cdna_ligate','Actual cDNA adapter ligation 25°C overnight',StepKind.LIGATION,((donor,InputRole.STRUCTURAL),b.catalyst('rnl1','Actual 1 µl T4 RNA ligase 1'),b.material('ligation_atp','Actual 2 µl 10 mM ATP'),b.material('ligation_peg','Actual 10 µl 50% PEG8000'),b.condition('ligation_buffer','Actual 2 µl 10× T4 RNA ligase buffer')),geometry=AdapterLigationGeometry.known('single-strand',cdna_adapter_scene(),statement='Known source 5P/C3 donor; intended cDNA 3OH acceptor is an inferred constructor view. Whole cDNA/sealed junction unassembled.'))
-    b.clean('ligation_cleanup','DNA Clean & Concentrator recovery; elute 21 µl',(b.material('ligation_column','Actual source DNA cleanup materials',MaterialKind.SELECTION),))
-    qc=g.product('qpcr_template','Actual 1 µl of 21 µl eluate for qPCR testing',MaterialKind.QC)
-    production=g.product('pcr_template','Actual 15 µl of 21 µl eluate for production PCR',MaterialKind.MOLECULAR)
-    stock=g.product('untransferred','Nominal remaining 5 µl eluate; source fate unassigned',MaterialKind.MOLECULAR)
+    b.op('cdna_ligate','INFERRED — cDNA 3′ adapter junction after 25°C overnight ligation',StepKind.LIGATION,((donor,InputRole.STRUCTURAL),b.catalyst('rnl1','Actual 1 µl T4 RNA ligase 1'),b.material('ligation_atp','Actual 2 µl 10 mM ATP'),b.material('ligation_peg','Actual 10 µl 50% PEG8000'),b.condition('ligation_buffer','Actual 2 µl 10× T4 RNA ligase buffer')),geometry=AdapterLigationGeometry.known('single-strand',cdna_adapter_scene(),statement='Source 5′-phosphorylated donor ligates to a selected cDNA 3′ hydroxyl. The adjacent copied base and donor random window vary.'),inferred=True,state=ligated_cdna_reference())
+    b.clean('ligation_cleanup','DNA Clean & Concentrator recovery; elute 21 µl',(b.material('ligation_column','Actual source DNA cleanup materials',MaterialKind.SELECTION),),inferred=True)
+    qc=g.product('qpcr_template','Actual 1 µl of 21 µl eluate for qPCR testing',MaterialKind.QC,state=b.x.state,inferred=True)
+    production=g.product('pcr_template','Actual 15 µl of 21 µl eluate for production PCR',MaterialKind.MOLECULAR,state=b.x.state,inferred=True)
+    stock=g.product('untransferred','Nominal remaining 5 µl eluate; source fate unassigned',MaterialKind.MOLECULAR,state=b.x.state,inferred=True)
     g.react('aliquots','Actual 21 µl eluate allocations:1 µl qPCR +15 µl production +5 µl nominal stock',StepKind.SPLIT,((b.x,InputRole.TEMPLATE),),(qc,production,stock));g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,'Nominal untransferred source stock; no normalization or disposal'))
     qc_parts=source_supplies(b,'qpcr_supplies','Actual aggregate qPCR analytical supplies; stock packaging, identities and amounts unassigned','Actual analytical polymerase functional class',dyed=True)
     measured=g.product('qpcr_readout','Actual qPCR analytical readout; no production library input',MaterialKind.QC)
@@ -175,7 +192,7 @@ def graph_for_control(control):
     pf=g.product('pcr_forward','Forward functional primer class from actual source oligo supplies',MaterialKind.OLIGO)
     pr=g.product('pcr_reverse','Reverse functional primer class from actual source oligo supplies',MaterialKind.OLIGO)
     g.react('pcr_oligo_inventory','Actual copresent functional primer classes; no extra fresh oligo dose',StepKind.GENERIC,((oligos,InputRole.TEMPLATE),),(pf,pr),changes_molecule=False)
-    b.op('pcr','Actual source library amplification; cycles unassigned',StepKind.PCR,supplies+((pf,InputRole.STRUCTURAL),(pr,InputRole.STRUCTURAL)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Actual source PCR, known source supply classes; whole historical primer orders, occupied cDNA and landing/product geometry unassembled.'))
+    b.op('pcr','Actual source library amplification; cycles unassigned',StepKind.PCR,supplies+((pf,InputRole.STRUCTURAL),(pr,InputRole.STRUCTURAL)),geometry=PCRGeometry.unavailable(production.state,reason='The selected ligated first-strand class represents the incoming eluate. Full primer identities, sites and amplified molecules remain unassigned.'))
     b.clean('ampure','Actual 0.8× AMPure library purification',(b.material('ampure_beads','Actual source AMPure cleanup beads',MaterialKind.SELECTION),))
     loading=g.product('loading','Actual selected HiSeq X Ten library loading contribution; amount unassigned',MaterialKind.LIBRARY)
     library_stock=g.product('library_stock','Untransferred prepared library stock; amount/fate unassigned',MaterialKind.LIBRARY)
@@ -231,6 +248,8 @@ def selftest():
     c('Iodine is molecular reactant',g.materials['iodine'].kind,MaterialKind.MOLECULAR)
     c('Actual aliquots preserved',tuple(g.steps['aliquots'].outputs),('qpcr_template','pcr_template','untransferred'))
     c('Production uses actual15ul class',g.steps['pcr'].inputs[0].material,'pcr_template')
+    c('Production input retains the ligated class through cleanup and allocation',
+      g.steps['pcr'].geometry.template, g.materials['cdna_ligate_product'].state)
     c('RNA adapter non-nucleotide block not added to backbone',published_adapter_inventory_scene().strands['stock adapter'].mod3,'SpC3')
     c('No experimental labeling on input','label_0' in graph_for_control('input').steps,False)
     c('FTO control retains erasure and residual paths',sorted(p.fto_erased for p in graph_for_control('FTO+').materials['demethylate_product'].chemical_state.selected_reacted_paths if p.original=='m6A'),[False,True])

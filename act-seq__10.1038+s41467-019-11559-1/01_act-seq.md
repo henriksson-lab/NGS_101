@@ -51,3 +51,20 @@ Spaces within bulk PCR rows preserve source index grouping. Workbook calls `*` p
 ## Bulk PCR material handoff
 
 The bulk Methods add both indexing primers and the Phusion master mix to the extracted DNA before the initial extension. The model now represents that single reaction and carries its components into the cycling stage. Both exact primer footprints are checked on the conditional filled A/B molecule. The manufacturer’s M0531S specification identifies polymerase, dNTPs and HF buffer as components of the same stock. The study lot and native gap occupancy remain unresolved. [Published bulk Methods](https://doi.org/10.1038/s41467-019-11559-1), [NEB M0531S specification](https://www.neb.com/en-us/-/media/catalog/certificates-of-analysis/m/0/m0531s_v2_10289559.pdf)
+
+## Bulk transposition stop and extraction
+
+The published bulk Methods place the EDTA, SDS and Proteinase K treatment
+before phenol/chloroform extraction, ethanol precipitation and pellet
+resuspension. The graph now shows the three reagent roles in the single
+stop incubation and carries the aqueous DNA through precipitation into PCR.
+The recovered DNA ends remain unresolved before the initial extension.
+
+The [cited Protocol Exchange DOI](https://doi.org/10.1038/protex.2019.026)
+did not expose its full text in this pass. The author-linked Research
+Square copy identifies itself as v1 and links to that version of record.
+Its steps 18–21 agree on the separate stop incubation but specify column
+cleanup, 18 PCR cycles and a stated gel range. Those settings remain scoped
+to that source. The selected workflow uses the article's extraction, 15
+cycles and unspecified gel range.
+[Research Square v1, pp. 5–6](https://www.researchsquare.com/article/nprot-7399/latest.pdf)

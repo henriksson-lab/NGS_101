@@ -50,3 +50,21 @@ The PCR input remains the depleted closed cDNA. The predecessor's oNTI231
 base-pairs to the 2015 RT oligo tract next to the circle junction. The local
 view shows that inferred footprint and the extension direction. The selected
 forward primer and complete native first-cycle geometry remain open.
+
+## Physical precursor after mature-RNA depletion
+
+The 2015 Extended Experimental Procedures pp. S1–S2 specify a 5 µL
+circularization aliquot, hybridization to biotinylated probes before bead
+addition, transfer of 20 µL supernatant, and isopropanol precipitation
+before PCR. The graph now follows the closed cDNA through each operation
+and accounts for the bead-bound material, removed precipitation
+supernatant and any untransferred circularization stock. Recovery and
+the identity of individual retained circles remain unquantified.
+
+The cited Ingolia 2012 protocol, steps 47–54, establishes the earlier
+hybridization-subtraction and precipitation strategy. The human
+procedure specifies a different denaturation temperature and volume
+for the recovered supernatant, so the view uses the human study settings.
+The earlier Churchman 2011 “cDNA synthesis” section names its yeast
+oLSC003 and custom oLSC006 roles. It does not assign the human forward
+PCR primer or the human Table S1 probe orders. [Mayer Extended Experimental Procedures](https://www.cecerelab.com/_files/ugd/594009_59c7fec32bcc42cf8c824804675fe319.pdf) · [Ingolia 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3535016/) · [Churchman 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3880149/)

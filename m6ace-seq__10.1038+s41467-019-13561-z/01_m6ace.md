@@ -108,3 +108,15 @@ control pool, perfect purification or extra QC allocation is invented.
 The published 3′-ligation Methods cite Goh et al. (2014, ref. 47) and Goh et al. (2015, ref. 48). The 2015 paper's “Small RNA cloning” section delegates cloning to the 2014 paper after its own size selection. The 2014 “sRNA cloning and csRNA cloning” section in turn delegates standard small-RNA library cloning to Malone et al. (2012). The CIP and TAP additions belong to the 2014 csRNA branch. m6ACE-seq locally specifies its own activated adapter, ligase, buffer, incubation and cleanup. The predecessor chain supplies neither an inferred CIP or TAP step nor a TruSeq primer assignment. [Goh et al. 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4015493/), [Goh et al. 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4441051/)
 
 Review the linked Malone protocol for any applicable residual preparation detail in a later pass. The Poly(A)Purist Mag kit instructions explicitly invoked in the defining Methods and the historical TruSeq PCR primer orders also remain open. [Malone et al. 2012](https://doi.org/10.1101/pdb.prot071431)
+
+## Post-RT material carried into library PCR
+
+The version-of-record PDF's m6ACE-seq Methods and Supplementary Data 1
+(MOESM4, oligo rows 12–14) support carrying the adapter-defined first-strand
+reference through the RT heat stop into PCR. The graph now shows the
+productive cDNA core and the original adapter-bearing RNA in both input
+and enriched preparations. The two strands are shown separately because
+their association after the heat step was not assigned. The original
+terminal ddC is retained on its source strand; the cDNA carries the
+corresponding primer base. The conditional view preserves the N7B UMI.
+The historical TruSeq PCR primer orders and occupied contacts remain open.

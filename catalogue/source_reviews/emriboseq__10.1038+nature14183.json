@@ -24,7 +24,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round04",
         "date": "2026-10-28",
-        "locations": "SupplementaryTables1\u20133: source/runs/straininventory; Table1openingdatasourcerows; no oligo table borrowed from unrelated ChIP/Okazaki datasets.",
+        "locations": "SupplementaryTables1–3: source/runs/straininventory; Table1openingdatasourcerows; no oligo table borrowed from unrelated ChIP/Okazaki datasets.",
         "finding": "Separates experimentalemRiboSeq from reusedChIP/Okazakidata. Does not establish exact Ion runprimers/flowconfiguration."
       }
     },
@@ -64,9 +64,15 @@
       "id": "rnaseh2_preparation",
       "role": "predecessor",
       "locator": "https://doi.org/10.1074/jbc.M110.177394",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Main Methods explicitly cites Reijns2011 ref60 for recombinant RNaseH2 purification/reaction conditions. Original unread within cap; no complete protocol inheritance claimed."
+      "reason": "Main Methods explicitly cites Reijns2011 ref60 for recombinant RNaseH2 purification/reaction conditions. Original unread within cap; no complete protocol inheritance claimed.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Reijns et al. PMC3060506 Experimental Procedures: cloning, protein expression and purification, enzyme activity assays; Figure 2",
+        "finding": "Identifies recombinant human RNASEH2A/B/C. The emRiboSeq Methods provide their own digestion and heat-inactivation conditions."
+      }
     }
   ],
   "linked_information": {
@@ -87,7 +93,7 @@
       "date": "2026-10-28",
       "documents": 2,
       "scope": "Atmost3originalsandboundedsourceinvestigationpermethod;sourceversionsandpartialmodelboundariesexplicit. Noabstract-onlychemicalreview.",
-      "locations": "Manifest author-manuscript status; completed librarypreparation/designMethods149-159; alignment/processing and no-presequencing-amplification paragraph.; SupplementaryTables1\u20133: source/runs/straininventory; Table1openingdatasourcerows; no oligo table borrowed from unrelated ChIP/Okazaki datasets.",
+      "locations": "Manifest author-manuscript status; completed librarypreparation/designMethods149-159; alignment/processing and no-presequencing-amplification paragraph.; SupplementaryTables1–3: source/runs/straininventory; Table1openingdatasourcerows; no oligo table borrowed from unrelated ChIP/Okazaki datasets.",
       "findings": "OriginalIonlibrarygraph; oldendddblock vsRNaseH2newends; 5P removal, biotinsplintretention/nonbiotinDNArelease; actualsecondstrandsynthesis beforegel/OneTouchemPCR. PrintedtrP1blockedunpairedbaseretained.",
       "deferred": [
         "PublishedVOR,publisherSIandrenderedextendedfigures; secondreader.",
@@ -103,7 +109,7 @@
       "date": "2026-11-17",
       "documents": 1,
       "scope": "Associated accepted manuscript Ion-route presentation pass; no final-version equivalence or absence finding.",
-      "locations": "PMC4374164 main61 andMethods149\u2013159; complete originalIonadapter/primer narrative; mandatory scraper rerun.",
+      "locations": "PMC4374164 main61 andMethods149–159; complete originalIonadapter/primer narrative; mandatory scraper rerun.",
       "findings": "Eleven visible steps distinguish pre-existing dd-blocked ends from newRNaseH2 upstream3OH; noncovalent biotin-splint capture/NaOH release; computed source26nt primerA footprint and copying of remaining4nt A-top. Duplex complement derived from parent rather than unrelated placeholder widths.",
       "deferred": [
         "Final-version and linked RNaseH2-method source review",
@@ -118,7 +124,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Capped local repair of the yeast genomic DNA emPCR precursor. No public sequencing reads sampled.",
-      "locations": "Nature version-of-record landing and publisher Methods access attempt (full text unavailable); associated manuscript PMC4374164 Methods 149\u2013159, especially 155 for synthesis, size selection, QC and OneTouch; Thermo Fisher Ion Amplicon Library Preparation Fusion Method Guide PN 4468326 Rev. C, p10, platform templating references.",
+      "locations": "Nature version-of-record landing and publisher Methods access attempt (full text unavailable); associated manuscript PMC4374164 Methods 149–159, especially 155 for synthesis, size selection, QC and OneTouch; Thermo Fisher Ion Amplicon Library Preparation Fusion Method Guide PN 4468326 Rev. C, p10, platform templating references.",
       "findings": "The accepted manuscript explicitly reports making a duplex by primer A extension, size-selecting it, and supplying the selected library to OneTouch. Actual graph material now uses the local inferred duplex through selection and allocation into the emPCR geometry. The contemporaneous vendor Fusion Method document refers trP1/A libraries to separate template-preparation documentation and cannot establish the exact kit or primer polymers for this preparation.",
       "deferred": [
         "Full version-of-record Methods, exact OneTouch and platform template preparation revision and primer/attachment geometry",
@@ -132,7 +138,7 @@
     "date": "2026-10-30",
     "type": "bounded_publication_scope_not_absence_pass_2",
     "documents": 1,
-    "scope": "One existingacceptedPMC4374164 XMLoriginal re-inspectedMethods149\u2013159/printedoligos/sourceIonreadout. No finalVOR/laterEndoSeq/vendor/PPT/sourceacquisitionexpansion. Sourcepassclosed.",
+    "scope": "One existingacceptedPMC4374164 XMLoriginal re-inspectedMethods149–159/printedoligos/sourceIonreadout. No finalVOR/laterEndoSeq/vendor/PPT/sourceacquisitionexpansion. Sourcepassclosed.",
     "changes": "Source-knownmolecularsupplies/selectedDNA/QC/knownparent3primeblockretention andnewcopylimits/PhusionFLASHsamepreparedstockNTs/OneTouchinventoryexplicit; literalreviewedtargetlists. Usefulpublicpagewithactualsourcecaveats.",
     "verification": "14focusedPASS including5wholemodifiedsourceoligos; sourceguard3exact0failed1narrowEnglishPSformattingexception/3unassembledinputstates; chemistry29steps4localrelationestablished30unresolved0contradictory; pagebuild/pairing0/normalpublicationgatepasses."
   }

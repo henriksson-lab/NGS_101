@@ -33,9 +33,15 @@
       "id": "smart_concept",
       "role": "predecessor",
       "locator": "https://doi.org/10.2144/01304pf02",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Article reference9 identifies Zhu2001 SMART concept. Parent original not followed within cap; not evidence of exact historical kit/adapters."
+      "reason": "Article reference9 identifies Zhu2001 SMART concept. Parent original not followed within cap; not evidence of exact historical kit/adapters.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Zhu et al. 2001 Fig. 2 and discussion",
+        "finding": "Original RNA SMART precedent supports the general template-switching concept. The delegated Clontech DNA kit supplies local reaction roles."
+      }
     },
     {
       "id": "software",
@@ -52,7 +58,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files.zip",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "OriginalZIP contains separately namedTable2\u20136 files; mandatory scraper inspected sequence-hit context, but complete source tables not read. Identity/filedates preserved; no source absence accepted."
+      "reason": "OriginalZIP contains separately namedTable2–6 files; mandatory scraper inspected sequence-hit context, but complete source tables not read. Identity/filedates preserved; no source absence accepted."
     },
     {
       "id": "preprint_v2",
@@ -83,7 +89,9 @@
       "scope": "Bounded repair of visible nicking and tail priming in the published laboratory DH10B validation route.",
       "locations": "Defining Materials and Methods and Figure 1; NEB Nb.BsmI specificity; Clontech DNA SMART manual 030316 sections V.C–E.",
       "findings": "Shows the published recognition-site geometry and separate nick ends, followed by the supported regional poly(dT) and poly(dA) pairing.",
-      "deferred": ["Complete kit oligos, tract lengths, and the study's selected Read 2 primer."],
+      "deferred": [
+        "Complete kit oligos, tract lengths, and the study's selected Read 2 primer."
+      ],
       "verification": "Normal page build, all 16 local checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -108,7 +116,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Bounded publication readiness pass on existing closed sources only; no acquisition or expanded source identity. Not complete chemistry/absence review.",
-      "locations": "Published Methods123\u2013153: common restriction/blocking/nickase preparation, NT/TdT, controls/library/readout and analysis.",
+      "locations": "Published Methods123–153: common restriction/blocking/nickase preparation, NT/TdT, controls/library/readout and analysis.",
       "findings": "Distinct fresh SAP and NT PolI additions, source three-reaction restriction/cleanup/pool compound boundary, explicit T-tailing nucleotide mix and aggregate kit catalyst/nucleotide supplies, actual matched-control library contributions and loading remainders. Historical kit identities/whole polymers/control upstream recipe unassembled. Literal reviewed inventory groups extended explicitly.",
       "deferred": [
         "Published main verified, no preprint used. Historical SMART kit revision/full kit polymers unassembled.",
@@ -119,7 +127,7 @@
     },
     {
       "documents": 1,
-      "locations": "Published PMC7337925 main Materials/Methods133\u2013159 NT/TdT procedures and source Figure1 mechanism/caption163; separate nickase, iodine and EndoIV applications read for scope.",
+      "locations": "Published PMC7337925 main Materials/Methods133–159 NT/TdT procedures and source Figure1 mechanism/caption163; separate nickase, iodine and EndoIV applications read for scope.",
       "findings": "Ten visible molecular steps distinguish old dd-blocked ends, new nick3OH/5P ends, PolI PT-backbone copying and exonuclease digestion from the separate denature/TdT polyT branch. Separate nick-side fragments are placed against one intact complementary template using Scene rather than joining DNA across the nick.",
       "deferred": [
         "Historical SMART ChIP kit whole oligos, exact genomic coordinates, nick/copy occupancy, barcode member/index mask and negative-control upstream full production remain unassembled.",

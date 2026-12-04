@@ -34,6 +34,7 @@ class RiboseState:
  terminal_chemistry:str
  junction_2prime_phosphate:bool=False
  linear_debris:bool=False
+ tpt1_carryover:bool=False
  def __post_init__(self):
   if self.topology not in {'linear','circle'}:raise ValueError('unknown Ribose topology')
   if self.topology=='linear' and self.junction_2prime_phosphate:raise ValueError('unclosed fragment cannot have a ligation-junction phosphate')
@@ -41,6 +42,9 @@ class RiboseState:
   if self.topology=='circle':
    rows=circle_rows(CIRCLE_REFERENCE,'AtRNL junction; '+('residual2-primeP' if self.junction_2prime_phosphate else '2-primeP removed by Tpt1'))
    if self.linear_debris:rows.extend(molecule('digestion products still in tube',(role('T5-generated linear DNA digestion fragments; not covalently incorporated in circle'),)).rows())
+   if self.tpt1_carryover:
+    rows.extend(molecule('soluble reaction material',
+                         (role('NAD-derived products and residual reagents'),)).rows())
    return rows
   sc=Scene();sc.strand('linear',list(CIRCLE_REFERENCE),label='INFERRED — rNMP-bearing linear reference',mod5='5Phos',mod3=self.terminal_chemistry)
   sc.note('linear','Compatible rNMP end classes are distinct from nonproductive3-primeP and other linear backgrounds; exact fractions unassigned.')
@@ -144,13 +148,14 @@ def protocol_graph():
  clean_waste=g.product('post_atrnl_waste','AtRNL cleanup removed fractions',K.WASTE)
  g.react('post_atrnl_cleanup','AMPure purification after AtRNL; remaining linears retained for T5 treatment',S.CLEANUP,((circles,R.TEMPLATE),(linear,R.TEMPLATE),(cleanup_condition,R.CONDITION)),(clean_circle,clean_linear,clean_waste));g.discard(clean_waste,'Source AtRNL purification removes wash/supernatant fractions; does not establish complete removal of linear DNA.')
  t5=g.input('t5','T5exonuclease,37C2h',K.CATALYST)
- retained=g.product('exonuclease_resistant','retained closed circles',K.MOLECULAR,state=circles.state)
- degraded=g.product('degraded','T5-digested linear products remaining in reaction tube',K.MOLECULAR,state=molecule('digestion products',(role('linear DNA digestion fragments; not physically removed by catalysis'),)))
- g.react('digest_linear','Degrade unclosed linear DNA while retaining circles',S.DIGESTION,((clean_circle,R.TEMPLATE),(clean_linear,R.TEMPLATE),(t5,R.CATALYST)),(retained,degraded))
+ digested=g.product('exonuclease_resistant','One T5 reaction containing retained circles and digested linear material',K.MOLECULAR,
+                    state=RiboseState('circle','closed',True,True))
+ g.react('digest_linear','Degrade unclosed linear DNA while retaining circles',S.DIGESTION,((clean_circle,R.TEMPLATE),(clean_linear,R.TEMPLATE),(t5,R.CATALYST)),(digested,))
  tpt=g.input('tpt1','Tpt1 1µM;30C1h',K.CATALYST)
  nad=g.input('nad','Source NAD+10mM in Tpt1 reaction',K.MOLECULAR)
- dephos=g.product('dephosphorylated','closed circle with junction2-primeP removed',K.MOLECULAR,state=RiboseState('circle','closed',False,True))
- g.react('remove_2prime_phosphate','Tpt1 removes residual junction2-primephosphate',S.CHEMICAL_CONVERSION,((retained,R.TEMPLATE),(degraded,R.TEMPLATE),(tpt,R.CATALYST),(nad,R.STRUCTURAL)),(dephos,))
+ dephos=g.product('dephosphorylated','Reaction containing circles with the junction phosphate removed',
+                  K.MOLECULAR,state=RiboseState('circle','closed',False,True,True))
+ g.react('remove_2prime_phosphate','Tpt1 removes residual junction 2′ phosphate',S.CHEMICAL_CONVERSION,((digested,R.TEMPLATE),(tpt,R.CATALYST),(nad,R.STRUCTURAL)),(dephos,))
  current=clean('circle_cleanup',dephos,'AMPure purification after Tpt1; remove digestion fragments in discarded fractions',retained_state=RiboseState('circle','closed',False))
  p1=g.input('pcr1','PCR.1.Index1 example; four source index choices',K.OLIGO,state=Construct([Segment('P7',il.P7),Segment('Index1',INDEXES[0],'cbc',feature=INDEX),Segment('PCR1 arm',PCR1_ARM)]))
  p2=g.input('pcr2','PCR.2',K.OLIGO,state=Construct([Segment('PCR2',PCR2)]))
@@ -174,7 +179,7 @@ def protocol_graph():
  g.react('select_loading','Select aliquot from sequencing pool',S.SPLIT,((pooled,R.TEMPLATE),),(loading,pool_remainder),changes_molecule=False)
  g.mark_terminal(Terminal(pool_remainder.id,Disposition.UNRESOLVED,'The source reports pooled sequencing, not consumption of the entire physical stock. Loading and residual volumes unassigned.'))
  g.sequence(loading,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':50},acquired_roles=('Read 1',)))
- g.declare_reviewed_scope(('datp','atp','nad','split_page','page_aliquot','select_pool_contribution','library_remainder','other_libraries','pool','select_loading','pool_remainder','loading_aliquot','dna','restriction_enzymes','fragments','restrict','klenow','a_tailed','a_tail','a_tail_cleanup_condition','a_tail_cleanup_retained','a_tail_cleanup_waste','a_tail_cleanup','long_adapter','short_adapter','adapters','anneal_adapters','t4_ligase','adapter_ligated','adapter_ligation','adapter_cleanup_condition','adapter_cleanup_retained','adapter_cleanup_waste','adapter_cleanup','alkali','cleaved','alkaline_cleave','alkali_cleanup_condition','alkali_cleanup_retained','alkali_cleanup_waste','alkali_cleanup','atrnl','circles','unclosed','close','post_atrnl_condition','post_atrnl_circles','post_atrnl_linear','post_atrnl_waste','post_atrnl_cleanup','t5','exonuclease_resistant','degraded','digest_linear','tpt1','dephosphorylated','remove_2prime_phosphate','circle_cleanup_condition','circle_cleanup_retained','circle_cleanup_waste','circle_cleanup','pcr1','pcr2','polymerase','amplified','pcr','final_cleanup_condition','final_cleanup_retained','final_cleanup_waste','final_cleanup'),g.authority)
+ g.declare_reviewed_scope(('datp','atp','nad','split_page','page_aliquot','select_pool_contribution','library_remainder','other_libraries','pool','select_loading','pool_remainder','loading_aliquot','dna','restriction_enzymes','fragments','restrict','klenow','a_tailed','a_tail','a_tail_cleanup_condition','a_tail_cleanup_retained','a_tail_cleanup_waste','a_tail_cleanup','long_adapter','short_adapter','adapters','anneal_adapters','t4_ligase','adapter_ligated','adapter_ligation','adapter_cleanup_condition','adapter_cleanup_retained','adapter_cleanup_waste','adapter_cleanup','alkali','cleaved','alkaline_cleave','alkali_cleanup_condition','alkali_cleanup_retained','alkali_cleanup_waste','alkali_cleanup','atrnl','circles','unclosed','close','post_atrnl_condition','post_atrnl_circles','post_atrnl_linear','post_atrnl_waste','post_atrnl_cleanup','t5','exonuclease_resistant','digest_linear','tpt1','dephosphorylated','remove_2prime_phosphate','circle_cleanup_condition','circle_cleanup_retained','circle_cleanup_waste','circle_cleanup','pcr1','pcr2','polymerase','amplified','pcr','final_cleanup_condition','final_cleanup_retained','final_cleanup_waste','final_cleanup'),g.authority)
  return g.require_publishable()
 
 def render_page():

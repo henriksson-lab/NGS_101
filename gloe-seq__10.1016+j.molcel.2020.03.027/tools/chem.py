@@ -73,13 +73,38 @@ def protocol_graph():
  fragmented=g.product('fragmented','adapter-bearing sonicated fragments',K.MOLECULAR,state=CAPTURED)
  untagged=g.product('untagged','sonicated fragments lacking captured proximal end',K.MOLECULAR,state=molecule('other sonication fragments',(role('DNA without proximal biotin tag'),)))
  g.react('fragment','Sonicate only after original-end ligation',S.FRAGMENTATION,((ligated,R.TEMPLATE),(sonic,R.CONDITION)),(fragmented,untagged))
- beads=g.input('streptavidin','MyOne C1 streptavidin beads; SSC/NaOH washes, 95 C heat elution',K.SELECTION)
- retained=g.product('retained','eluted adapter-linked DNA after splinter removal',K.MOLECULAR,state=CAPTURED)
- wash_state=Scene()
- wash_state.strand('splinter',[Segment('3898 removed splinter',SPLINT)],label='removed splinter')
- wash_state.strand('other',[role('untagged sonication fragments and other unretained material')],label='other unretained molecules')
- wash=g.product('capture_wash','capture wash material including untagged fragments and removed splinter',K.WASTE,state=wash_state)
- g.react('enrich','AMPure cleanup; streptavidin capture, NaOH splinter removal and heat release',S.AFFINITY_CAPTURE,((fragmented,R.TEMPLATE),(untagged,R.TEMPLATE),(beads,R.SELECTION)),(retained,wash));g.discard(wash,'MethodsS1 steps30-37 separate supernatants and washes; released biotin chemical product not assigned.')
+ bead_cleanup = g.input('fragment_cleanup_reagent', 'AMPure beads with NaCl and PEG', K.SELECTION)
+ recovered_fragments = g.product('clean_fragments', 'Sonicated DNA recovered in water', K.MOLECULAR, state=CAPTURED)
+ cleanup_waste = g.product('fragment_cleanup_waste', 'Separated AMPure cleanup fractions', K.WASTE)
+ g.react('fragment_cleanup', 'Clean sonicated DNA twice with AMPure', S.CLEANUP,
+         ((fragmented, R.TEMPLATE), (untagged, R.TEMPLATE), (bead_cleanup, R.SELECTION)),
+         (recovered_fragments, cleanup_waste))
+ g.discard(cleanup_waste, 'Methods S1 step 30 excludes these physical cleanup fractions.')
+ beads = g.input('streptavidin', 'MyOne C1 streptavidin beads and SSC washes', K.SELECTION)
+ bound = g.product('bound_fragments', 'Bead-bound proximal-adapter-linked fragments', K.MOLECULAR, state=CAPTURED)
+ flowthrough = g.product('capture_flowthrough', 'Capture supernatant and SSC washes', K.WASTE)
+ g.react('enrich', 'Capture tagged fragments and wash the beads with SSC', S.AFFINITY_CAPTURE,
+         ((recovered_fragments, R.TEMPLATE), (beads, R.SELECTION)), (bound, flowthrough))
+ g.discard(flowthrough, 'Methods S1 steps 31–34 remove these fractions.')
+ alkali = g.input('splint_wash_condition', 'NaOH wash followed by water rinse', K.SELECTION)
+ washed = g.product('washed_beads', 'Bead-bound, adapter-linked DNA after the splinter wash',
+                    K.MOLECULAR, state=CAPTURED)
+ wash = g.product('capture_wash', 'Discarded wash with removed splinter', K.WASTE,
+                  state=Construct([Segment('3898 removed splinter', SPLINT)]))
+ g.react('wash_splint', 'Wash away the splinter while DNA stays on the beads', S.CLEANUP,
+         ((bound, R.TEMPLATE), (alkali, R.SELECTION)), (washed, wash))
+ g.discard(wash, 'Methods S1 steps 35–36 remove the wash before heat elution.')
+ elution = g.input('capture_elution_condition', 'Hot water and magnetic separation', K.CONDITION)
+ retained = g.product('retained', 'Eluted adapter-linked DNA after splinter removal', K.MOLECULAR, state=CAPTURED)
+ spent = g.product('capture_beads', 'Beads excluded from the collected eluate', K.WASTE)
+ g.react('elute_capture', 'Collect the heated DNA eluate separately from the beads', S.EXTRACTION,
+         ((washed, R.TEMPLATE), (elution, R.CONDITION)), (retained, spent))
+ g.discard(spent, 'Methods S1 step 37 collects supernatant. The exact released biotin species remains unassigned.')
+ g.declare_reviewed_scope((
+  'fragment_cleanup_reagent', 'fragment_cleanup', 'clean_fragments', 'fragment_cleanup_waste',
+  'bound_fragments', 'capture_flowthrough', 'splint_wash_condition', 'wash_splint',
+  'washed_beads', 'capture_elution_condition', 'elute_capture', 'capture_beads',
+ ), g.authority)
  primer=g.input('second_primer','3790 complementary-strand primer',K.OLIGO,state=Construct([Segment('3790',SECOND)]))
  phusion=g.input('phusion','Phusion FLASH polymerase mix',K.CATALYST)
  duplex=g.product('duplex','INFERRED — complementary strand synthesized from 3790',K.MOLECULAR,state=Construct((Segment('3790',SECOND),role('reverse complement of genomic fragment')),name='INFERRED — complementary strand'),inferred=True)

@@ -99,3 +99,20 @@ unique total. Each control is an independent source preparation; input receives
 no MjDim1/I2, and no control pool or shared labeling stock is fabricated.
 
 The 2026-12-03 recheck compared the original rendered publisher Table 1 with the manuscript’s RNA and cDNA adapter-ligation passages. Whole occupied ligation products, the actual study index assignments and the final-version procedure remain open. No public reads were analyzed.
+
+## Physical cDNA precursor for amplification
+
+The accepted manuscript’s “cDNA 3′-adapter ligation, library construction,
+purification and sequencing” section specifies ligation of the 5′-phosphorylated
+cDNA adapter to the recovered first strands and purification before the 15 µl
+production aliquot is taken. In all three preparations, the schematic now
+retains the source RT primer, variable copied interval and the Table 1
+cDNA adapter in their expected 5′→3′ order. The inferred view marks the
+covalent junction and carries the original adapter’s 3′ C3 block through
+cleanup and aliquoting. This represents one ligated class. Occupied
+molecule boundaries, PCR primers and product duplexes remain unresolved.
+
+The directly cited m1A-MAP Library Construction Methods also ligate an
+adapter to cDNA. Their adapter and RT-primer orders and PCR primers come
+from a different preparation and do not assign the m6A-SAC-seq PCR reagents.
+[Hu et al., associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC9378555/) · [Li et al., m1A-MAP](https://pmc.ncbi.nlm.nih.gov/articles/PMC5722686/)

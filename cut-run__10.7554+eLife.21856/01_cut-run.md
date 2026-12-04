@@ -44,3 +44,14 @@ The extract RTF adds its Drosophila spike after separation; Appendix 2 offers a 
 The located two-reader checklist is maintained in `catalogue/source_reviews/cut-run__10.7554+eLife.21856.json`. Current originals include eLife v3, its appendices, Kasinathan's original supplement, Henikoff's original main article, GEO metadata and all seven deposited RTFs. Henikoff's identified original SI remains route-blocked. The period KAPA manual was found separately from the article's migrated URL. GEO's cross-link extraction filename, actual analysis-repository children and comparative dataset scope remain explicit linked obligations. No missing-information claim is accepted from these incomplete source checks.
 
 No public sequencing reads were examined during this source review.
+
+## Soluble DNA workup
+
+Appendix 2 separates the SDS/Proteinase K incubation from two successive
+organic extractions and the final precipitation. The soluble yeast
+workflow now carries the first aqueous transfer from the phase-lock tube
+into the chloroform re-extraction. Glycogen-assisted precipitation, pellet
+washing and resuspension follow before the library end-repair step. The
+optional pellet QC branch begins in its own 1× STOP formulation. Selected
+adapter orders, occupied ends and PCR contacts remain open.
+[Article Appendix 2](https://elifesciences.org/articles/21856#app2)

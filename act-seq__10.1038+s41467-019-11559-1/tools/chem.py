@@ -78,10 +78,31 @@ def protocol_graph():
  # The washed composite is both the genomic substrate and the carrier of loaded adapters.
  g.react('tagment','INFERRED — end classes after source-reported Mg-activated tagmentation',S.TAGMENTATION,((target,R.TEMPLATE),(target,R.STRUCTURAL),(catalytic,R.CATALYST),(mg,R.CONDITION)),(tagged,same))
  g.mark_terminal(Terminal(same.id,Disposition.UNRESOLVED,'End classes are logical possibilities of the declared pool. Their abundance and physical fate are unassigned; no absolute same-primer amplification prohibition is asserted.'))
- extract=g.input('extraction','EDTA/SDS/Proteinase K; phenol/chloroform and ethanol precipitation',K.CONDITION)
- recovered=g.product('recovered','purified tagmented DNA',K.MOLECULAR,state=tagged.state)
- waste=g.product('extraction_waste','extraction removed fractions',K.WASTE)
- g.react('extract','Stop tagmentation; digest protein and recover DNA',S.EXTRACTION,((tagged,R.TEMPLATE),(extract,R.CONDITION)),(recovered,waste));g.discard(waste,'Removed organic/aqueous fractions and precipitation supernatants.')
+ edta=g.input('stop_edta','Bulk Methods: EDTA contribution',K.MOLECULAR)
+ sds=g.input('stop_sds','Bulk Methods: SDS contribution',K.MOLECULAR)
+ protease=g.input('stop_pk','Bulk Methods: Proteinase K',K.CATALYST)
+ stop_condition=g.input('stop_incubation','Source 60-minute incubation at 55 °C',K.CONDITION)
+ stopped=g.product('stopped','Stopped tagmentation mixture after Proteinase K treatment',
+                   K.MOLECULAR,state=tagged.state)
+ g.react('stop','Quench transposition and digest protein in the same incubation',
+         S.DEPROTEINIZATION,((tagged,R.TEMPLATE),(edta,R.STRUCTURAL),(sds,R.STRUCTURAL),
+                             (protease,R.CATALYST),(stop_condition,R.CONDITION)),(stopped,))
+ solvent=g.input('extraction_solvent','Source phenol/chloroform',K.MOLECULAR)
+ phase=g.input('extraction_condition','Physical extraction and aqueous-phase transfer',K.CONDITION)
+ aqueous=g.product('aqueous_dna','DNA-containing aqueous fraction',K.MOLECULAR,state=stopped.state)
+ organic=g.product('extraction_waste','Excluded nonaqueous extraction fractions',K.WASTE)
+ g.react('extract','Extract and retain aqueous DNA',S.EXTRACTION,
+         ((stopped,R.TEMPLATE),(solvent,R.STRUCTURAL),(phase,R.CONDITION)),(aqueous,organic))
+ g.discard(organic,'Outside the transferred aqueous fraction; exact partition remains open.')
+ ethanol=g.input('precipitation_ethanol','Source ethanol for DNA precipitation',K.MOLECULAR)
+ resuspend=g.input('resuspension_buffer','Source Tris pH 8.0 for pellet resuspension',K.CONDITION)
+ recovered=g.product('recovered','Precipitated then resuspended tagmented DNA',
+                     K.MOLECULAR,state=aqueous.state)
+ precipitation_waste=g.product('precipitation_waste','Excluded precipitation supernatant',K.WASTE)
+ g.react('precipitate','Precipitate the DNA and resuspend the pellet',
+         S.CLEANUP,((aqueous,R.TEMPLATE),(ethanol,R.STRUCTURAL),(resuspend,R.CONDITION)),
+         (recovered,precipitation_waste))
+ g.discard(precipitation_waste,'Excluded during source DNA recovery.')
  mix=g.input('phusion_mix','Source Phusion High-Fidelity PCR Master Mix M0531S',K.MOLECULAR)
  polymerase=g.product('phusion','Phusion polymerase from the single prepared master mix',K.CATALYST)
  nucleotides=g.product('phusion_nts','dNTPs from the same prepared master mix',K.MOLECULAR)
@@ -109,7 +130,7 @@ def protocol_graph():
  outside=g.product('outside_band','material outside excised gel band and purification washes',K.WASTE)
  g.react('gel_select','Gel-excise desired fragment range; QIAquick purification',S.CLEANUP,((amplified,R.TEMPLATE),(gel,R.CONDITION)),(library,outside));g.discard(outside,'Source excises desired gel fragments; universal size range not assigned.')
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','magnesium','tagged','same_ends','tagment','extraction','recovered','extraction_waste','extract','phusion_mix','phusion_components','phusion','phusion_nts','phusion_buffer','pcr_water','assemble_pcr','pcr_setup','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','library','outside_band','gel_select'),g.authority)
+ g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','magnesium','tagged','same_ends','tagment','stop_edta','stop_sds','stop_pk','stop_incubation','stop','extraction_solvent','extraction_condition','aqueous_dna','recovered','extraction_waste','extract','precipitation_ethanol','resuspension_buffer','precipitate','phusion_mix','phusion_components','phusion','phusion_nts','phusion_buffer','pcr_water','assemble_pcr','pcr_setup','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','library','outside_band','gel_select'),g.authority)
  return g.require_publishable()
 
 def render_page():

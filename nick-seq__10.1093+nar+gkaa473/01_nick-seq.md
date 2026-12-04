@@ -82,3 +82,20 @@ remain unassigned.
 The defining Materials and Methods identifies laboratory E. coli DH10B for nickase validation. Figure 1 and the nickase-validation Methods are the scope of the drawn sequence-bearing steps. For one local target class, NEB's Nb.BsmI reference gives 5′-GAATGC-3′ with a nick on the opposite strand one base before the end of the motif. The figure now shows that recognition window and the resulting separate 5′-phosphorylated and 3′-hydroxyl strand fragments. This does not select a genomic coordinate or substitute the Nb.BsmI pattern for Nb.BsrDI. [Published Nick-seq article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7337925/) · [NEB Nb.BsmI reference](https://www.neb.com/en-us/products/r0706-nbbsmi)
 
 The directly delegated Clontech DNA SMART ChIP-Seq Kit manual, document 030316 for kits 634865–634867, sections V.C–E, specifies DNA SMART Poly(dA) pairing to the DNA SMART poly(dT) tail before DNA synthesis and template switching. The native TdT presentation now shows actual T/A pairing windows. The surviving full primer sequence, selected kit package and PCR primer orders remain open. Local 2020 denaturation, tailing and 12-cycle PCR conditions take precedence over the generic manual. The manual's Sequencing Analysis Guidelines explain three Read 1 bases from the kit's template-switch oligo and recommend a custom Read 2 primer. The article establishes trimming and read lengths. Actual use of that custom primer remains open. [Clontech DNA SMART ChIP-Seq manual](https://paperzz.com/doc/8607147/dna-smart%E2%84%A2-chip-seq-kit-user-manual)
+
+## Switched DNA entering TdT-branch PCR
+
+The published TdT Methods invoke the Clontech instructions for primer
+annealing and template switching and specify 12 final PCR cycles. The
+kit manual 030316, Figure 1 and §§V.D–E, identifies SMARTScribe copying
+from the poly(dA) primer and adding a handle from the template-switch
+oligo. The model now shows the resulting representative partial-adapter
+duplex as the actual input class for TdT-branch PCR. It retains the
+known A:T pairing window. Exact handle bodies, the switch junction,
+the selected PCR primer pair and its native annealing geometry remain
+unassigned. NT retains its separate unresolved kit handoff.
+
+Zhu et al. (2001), Figure 2 and its accompanying discussion, describes
+SMART switching from an RNA template. It supplies conceptual precedent
+for terminal addition and switching. The DNA-specific configuration
+comes from the Clontech manual. [Clontech kit original](https://paperzz.com/doc/8607147/dna-smart%E2%84%A2-chip-seq-kit-user-manual) · [Zhu et al., publisher PDF](https://www.tandfonline.com/doi/pdf/10.2144/01304pf02#page=4)

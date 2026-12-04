@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, oligo, panel, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, panel, revcomp
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -85,6 +85,30 @@ def chromatin_scene(label, note=''):
     if note: sc.note('molecule', note)
     return sc
 
+
+def gapped_ab_scene():
+    """Two covalent adapter transfers on one selected A/B fragment."""
+    sc = Scene()
+    core = Segment('genomic duplex interior', 'X' * 24, placeholder=True)
+    gap = nx.TAGMENTATION_GAP
+    for arm, adapter, tag, interior in (
+        ('A', ME_A, 's5', core),
+        ('B', ME_B, 's7', complement_segments([core])[0]),
+    ):
+        entry = Segment(f'{arm} entry', adapter[:-len(nx.ME)], tag, inferred=True)
+        mosaic_end = Segment(f'{arm} mosaic end', adapter[-len(nx.ME):], 'me', inferred=True)
+        exposed = Segment(f'{arm}-side DNA opposite the gap', 'X' * gap, placeholder=True, inferred=True)
+        parts = [entry, mosaic_end, exposed, interior]
+        if arm == 'A':
+            sc.strand(arm, parts, label='INFERRED — A-bearing target strand')
+        else:
+            sc.anneal(arm, parts, to='A', pair=(interior.name, core.name),
+                      label='INFERRED — B-bearing opposite strand')
+        sc.junction(arm, mosaic_end.name, exposed.name, 'Covalent transfer junction')
+        sc.mark(arm, exposed.name, 'Opposite strand contains the 9-nt gap')
+    sc.note('A', 'The genomic sequence and fragment length vary. Only transferred adapter strands are shown.')
+    return sc
+
 def same_end_scene():
     sc = Scene()
     for key, seq in (('AA', ME_A), ('BB', ME_B)):
@@ -116,7 +140,7 @@ def protocol_graph():
     graph.discard(unbound, 'The published bulk method washes away unbound antibodies and pA–Tn5 before activation.')
     magnesium = graph.input('magnesium', 'magnesium activation condition', MaterialKind.CONDITION)
     tagged = graph.product('gapped_ab', 'INFERRED — target-proximal A/B gapped product', MaterialKind.MOLECULAR,
-        state=molecule('gapped DNA; exact strand ends unassembled', (role('A/B-bearing chromatin fragment with transposition gaps'),)),
+        state=gapped_ab_scene(),
         inferred=True, source='Derived A/B end assignment from the source adapter pool; gap filling explicitly reported in bulk Methods')
     same = graph.product('same_end_possibilities', 'INFERRED — A/A and B/B end possibilities; fates unassigned', MaterialKind.MOLECULAR,
         state=same_end_scene(), inferred=True, source='End-identity possibilities of the declared pool; not measured product frequencies or absolute amplification claims')
@@ -132,18 +156,19 @@ def protocol_graph():
     graph.react('extract_dna', 'Stop tagmentation and extract DNA using the published article route', StepKind.CLEANUP,
                 ((tagged, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (recovered, extraction_waste))
     graph.discard(extraction_waste, 'The published article withdraws AMPure supernatant and ethanol wash fractions.')
-    mix = graph.input('pcr_mix', 'NEBNext HiFi 2X PCR Master Mix', MaterialKind.CATALYST)
-    filled = graph.product('gap_filled', 'INFERRED — gap-filled A/B template', MaterialKind.MOLECULAR,
-                            state=PREAMP_TEMPLATE, inferred=True, source='Derived A/B fragment assembly; original bulk protocol reports gap filling before denaturation')
-    graph.react('gap_fill', 'INFERRED — A/B assembly after source-reported gap filling', StepKind.EXTENSION,
-                ((recovered, InputRole.TEMPLATE), (mix, InputRole.CATALYST)), (filled,))
+    mix = graph.input('pcr_mix', '25 µL NEBNext HiFi 2× PCR Master Mix in the shared reaction', MaterialKind.CATALYST)
     i5 = graph.input('universal_i5', 'source universal i5 primer; exact oligo unassigned', MaterialKind.OLIGO,
                      state=molecule('universal i5 PCR primer', (role('exact universal i5 oligo unassigned'),)))
     i7 = graph.input('barcoded_i7', 'source-allowed Buenrostro i7 family; member unassigned', MaterialKind.OLIGO, state=P7_POOL,
                      source='Buenrostro2015 MOESM36 indexed Ad2 family; author v1PCR footnote permits this family')
+    filled = graph.product('gap_filled', 'INFERRED — gap-filled A/B template', MaterialKind.MOLECULAR,
+                            state=PREAMP_TEMPLATE, inferred=True, source='Derived A/B fragment assembly; original bulk protocol reports gap filling before denaturation')
+    graph.react('gap_fill', 'INFERRED — fill the staggered gaps at 72 °C for 5 min with the PCR mix already present',
+                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), (mix, InputRole.CATALYST),
+                                     (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL)), (filled,))
     amplified = graph.product('amplified_library', 'INFERRED — PCR product before bead cleanup', MaterialKind.MOLECULAR, state=FINAL_LIBRARY,
                               inferred=True, source='Conditional endpoint; source-allowed i7 family with universal-i5 architecture unassigned')
-    graph.react('pcr', 'INFERRED — amplify the represented A/B branch with universal i5 and barcoded i7 (article: 98 °C 30 s; 14 cycles 98 °C 10 s / 63 °C 30 s; 72 °C 1 min)', StepKind.PCR,
+    graph.react('pcr', 'INFERRED — amplify the represented A/B branch in the same tube (article: 98 °C 30 s; 14 cycles 98 °C 10 s / 63 °C 30 s; 72 °C 1 min)', StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(PREAMP_TEMPLATE,
                     reason='The supplementary view checks the source-allowed Buenrostro i7 footprint. Exact universal i5 and the study-selected i7 primer remain unassigned.'))

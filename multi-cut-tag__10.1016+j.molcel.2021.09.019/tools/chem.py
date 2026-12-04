@@ -1,10 +1,4 @@
-"""Source-backed bulk Multi-CUT&Tag molecular model.
-
-The defining paper also adapts the chemistry to the 10x scATAC workflow. The exact
-antibody-coded transposon and bulk sequencing geometry are printed in Table S1, whereas
-the vendor cell-barcode oligos are not; this module therefore draws the published bulk
-construct exactly and keeps the single-cell branch explicit but separate.
-"""
+"""Multi-CUT&Tag bulk library and source-qualified single-cell preparation."""
 from __future__ import annotations
 
 import illumina as il
@@ -14,7 +8,7 @@ from batch_ngs import seg
 from chemdraw import Construct, Scene, feature, revcomp
 from tagmentation import loaded_tn5_adapter
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import molecule, role
 
@@ -27,7 +21,7 @@ SOURCE = ('Defining source: <a href="https://doi.org/10.1016/j.molcel.2021.09.01
 SUMMARY = ("Each antibody is coupled to pA–Tn5 loaded with a distinct eight-base adapter "
            "code. Both ends of every chromatin fragment consequently report which "
            "antibody-targeted transposomes made it.")
-CAVEAT = ("The exact construct below is the paper’s bulk Multi-CUT&Tag branch. The "
+CAVEAT = ("The final library diagram shows the paper’s bulk Multi-CUT&Tag branch. The "
           "single-cell branch passes the same target-coded fragments into the 10x Chromium "
           "Single Cell ATAC workflow. The 10x CG000209 guide prints its invariant gel-bead "
           "arms, and vendor software distributes its barcode whitelist; the exact barcode "
@@ -117,6 +111,42 @@ def staggered_fragment() -> Scene:
 
 STAGGERED = staggered_fragment()
 GAP_FILLED = transferred_fragment()
+
+SC_GUIDE = (
+    "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/"
+    "CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf"
+)
+
+
+def single_cell_gem_extension() -> Scene:
+    """Illustrate an A-to-B extension in the single-cycle GEM product mixture."""
+    if not READ1.startswith(nx.S5) or not READ2.startswith(nx.S7):
+        raise ValueError("Table S1 A/B termini must match the CG000209 priming arms")
+    cell_barcode = seg("10x cell barcode", "N" * 16, "cbc", placeholder=True, inferred=True,
+                       feature=feature("tenx_cell_barcode", "cell_barcode", "whitelist",
+                                       whitelist="737K-cratac-v1"))
+    b_site = seg("copied B-side SI-PCR contact", nx.S7_RC, inferred=True)
+    template = [
+        seg("GEM primer P5 arm", il.P5, "p5", inferred=True), cell_barcode,
+        *GAP_FILLED.segments[:-1],
+        seg("remaining B-side read site", revcomp(READ2[len(nx.S7):]), inferred=True),
+        b_site,
+    ]
+    reference = Scene()
+    reference.strand("template", template, label="INFERRED — GEM extension (A-to-B class)")
+    return reference
+
+
+def single_cell_pcr_contact() -> Scene:
+    """Conditional first reverse-primer contact on a GEM extension strand."""
+    reference = single_cell_gem_extension()
+    sample_index = seg("Single Index Plate N member", "N" * 8, "cbc", placeholder=True,
+                       feature=feature("tenx_sample_index", "sample_index", "unknown"))
+    primer_tip = seg("3′ SI-PCR reverse binding arm", nx.S7)
+    reference.anneal("reverse primer", [seg("5′ P7 arm", il.P7, "p7"), sample_index, primer_tip],
+                     to="template", pair=(primer_tip.name, "copied B-side SI-PCR contact"),
+                     label="10x Single Index Plate N reverse primer")
+    return reference
 
 
 def _final_library() -> Construct:
@@ -295,11 +325,12 @@ def protocol_graph():
         source="10x CG000209 v1.1 guide and Cell Ranger ATAC barcode whitelist; experiment-specific barcode assignment")
     sc_polymerase = graph.input("single_cell_polymerase", "Chromium barcoding master mix polymerase",
                                 MaterialKind.CATALYST)
+    gem_population = single_cell_gem_extension()
+    gem_population.strand("other", [role("original templates and other GEM product classes")],
+                          label="Possible copresent molecules; partition unassigned")
     cell_barcoded = graph.product(
         "cell_barcoded", "10x-cell-barcoded target-coded fragments",
-        MaterialKind.MOLECULAR,
-        state=molecule("single-cell Multi-CUT&Tag product", (
-            role("10x cell barcode"), role("A/B antibody-coded chromatin fragment"))),
+        MaterialKind.MOLECULAR, state=gem_population,
         inferred=True, source="10x CG000209 v1.1 guide; experiment-specific barcode assignment")
     graph.react("cell_barcode", "In GEMs: 72 °C 5 min, then only 1 cycle of 98/59/72 °C (vendor: >10)",
                 StepKind.EXTENSION,
@@ -333,7 +364,17 @@ def protocol_graph():
                  (sc_pcr_polymerase, InputRole.CATALYST)), (sc_amplified,),
                 geometry=PCRGeometry.unavailable(
                     gem_clean.state,
-                    reason="The paper uses the 10x scATAC workflow. Its CG000209 guide prints the invariant gel-bead and SI-PCR arms; this graph has not yet assembled the kit's variable barcode and index choices."))
+                    reason="A conditional first reverse-primer contact is shown separately. "
+                           "The one-cycle GEM output does not establish a duplex already carrying "
+                           "both SI-PCR contacts, or the topology of all products."))
+    graph.annotate(DetailView(
+        gem_clean.id, "INFERRED — first SI-PCR reverse-primer contact",
+        f'<a href="{SC_GUIDE}">CG000209 Rev G Appendix A</a> specifies the 10x primer arms. '
+        "On the depicted A-to-B GEM "
+        "extension, the reverse primer can pair to the copied B-end prefix. Its first extension "
+        "would copy the P5-bearing strand before the forward primer has a complementary P5 site. "
+        "This reference leaves the actual cell barcode, index, GEM products and full PCR geometry open.",
+        state=single_cell_pcr_contact()))
     double_select = graph.input("ampure_double", "AMPure XP double size selection (vendor protocol)",
                                 MaterialKind.SELECTION)
     sc_library = graph.product(
@@ -349,7 +390,9 @@ def protocol_graph():
     graph.discard(size_waste, "is discarded with the bead fractions")
     graph.sequence(sc_library, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
-        limitation="The paper establishes the run roles (72/8/16/72 cycles) and the 10x CG000209 guide prints the kit architecture; this model has not yet assembled its variable barcode and index choices."))
+        read_lengths={"Read 1": 72, "Index 1 (i7)": 8, "Index 2 (i5)": 16, "Read 2": 72},
+        limitation="The study uses the 16-cycle Index 2 read for the cell barcode. Exact study "
+                   "sample indexes, occupied primer sites and complete single-cell library remain open."))
     graph.declare_reviewed_scope((
         "loaded_ab_adapters", "pa_tn5", "coded_antibodies", "load_and_couple",
         "his_tag_beads", "purify_complexes", "nuclei", "target_chromatin", "target_washes",

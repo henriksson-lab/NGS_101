@@ -314,20 +314,34 @@ def protocol_graph() -> ProtocolGraph:
     g.react("reverse_crosslinks", "Lyse the region of interest and reverse crosslinks",
             StepKind.DEPROTEINIZATION, ((ab_prod, InputRole.TEMPLATE),
             (pk, InputRole.CONDITION)), (lysate,))
+    aliquot = g.product("pcr_lysate", "One 5 µL lysate aliquot for library PCR",
+                         MaterialKind.MOLECULAR, state=lysate.state)
+    other_lysate = g.product("other_lysate", "Other lysate allocations and any untransferred stock",
+                              MaterialKind.MOLECULAR)
+    g.react("lysate_allocate", "Distribute tissue lysate into 5 µL PCR aliquots",
+            StepKind.SPLIT, ((lysate, InputRole.TEMPLATE),), (aliquot, other_lysate))
+    g.mark_terminal(Terminal(other_lysate.id, Disposition.UNRESOLVED,
+                             "The source does not specify the number or individual fates of the other aliquots."))
+    triton = g.input("triton_neutralization", "15 µL of 0.67% Triton X-100 neutralization solution",
+                     MaterialKind.MOLECULAR)
+    neutralized = g.product("pcr_ready_lysate", "Lysate aliquot with neutralization solution",
+                             MaterialKind.MOLECULAR, state=aliquot.state)
+    g.react("add_neutralization_solution", "Add Triton neutralization solution to the lysate aliquot",
+            StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (triton, InputRole.STRUCTURAL)),
+            (neutralized,), changes_molecule=False)
     p5 = g.input("p5_primer", "New-P5-SMART PCR hybrid oligo", MaterialKind.OLIGO,
                  state=NEW_P5_SMART)
     p7 = g.input("indexed_p7_primer", "Ad2.x indexed primer (Ad2.1 shown)",
                  MaterialKind.OLIGO, state=AD2_1)
-    pol = g.input("pcr_polymerase", "NEBNext High-Fidelity 2X PCR Master Mix (25 µL) with "
-                  "15 µL 0.67% Triton X-100 neutralization per 5 µL lysate; 2 µL of 10 µM each primer",
+    pol = g.input("pcr_polymerase", "NEBNext High-Fidelity 2X PCR Master Mix (25 µL); 2 µL of 10 µM each primer",
                   MaterialKind.CATALYST)
     amplified = g.product("amplified", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
     g.react("library_pcr", "58 °C 5 min, 72 °C 5 min gap fill, 12 cycles (60 °C anneal)",
-            StepKind.PCR, ((lysate, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+            StepKind.PCR, ((neutralized, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
             (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (amplified,),
             geometry=PCRGeometry.exact(
-                ab_barcoded_fragment(), PCRPrimer("New-P5-SMART", NEW_P5_SMART),
+                neutralized.state, PCRPrimer("New-P5-SMART", NEW_P5_SMART),
                 PCRPrimer("Ad2.1", AD2_1),
                 statement="New-P5-SMART ends in the custom Read 1 site carried by barcode B; "
                           "Ad2 ends in S7 plus the first Tn5ME-B mosaic-end bases. The 2022 "
@@ -373,6 +387,8 @@ def protocol_graph() -> ProtocolGraph:
         "tagged_fragment", "same_adapter_fragments", "barcode_a", "ligase",
         "barcode_a_ligation", "a_barcoded", "barcode_b", "barcode_b_ligation",
         "ab_barcoded", "lysis", "reverse_crosslinks", "lysate", "p5_primer",
+        "lysate_allocate", "pcr_lysate", "other_lysate", "triton_neutralization",
+        "add_neutralization_solution", "pcr_ready_lysate",
         "indexed_p7_primer", "pcr_polymerase", "library_pcr", "amplified", "ampure",
         "bead_cleanup", "library", "bead_supernatant"), auth)
     return g.require_publishable()

@@ -91,13 +91,52 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("fractionate","Recover supernatant; retain the separate pellet for optional QC",StepKind.SELECTION,
                 ((slurry,InputRole.TEMPLATE),(separator,InputRole.SELECTION)),(soluble,pellet),changes_molecule=False)
     pk=graph.input("proteinase_k","Proteinase K",MaterialKind.CATALYST)
-    extraction=graph.input("extraction_conditions","0.1% SDS with Proteinase K at 70°C for 10 min, phenol-chloroform-isoamyl in phase-lock tubes, chloroform re-extraction, glycogen-carried ethanol precipitation into 0.1xTE8",MaterialKind.CONDITION)
-    recovered=graph.product("recovered_dna","deproteinized supernatant DNA",MaterialKind.MOLECULAR,state=RELEASED_DNA)
-    graph.react("recover_dna","Deproteinize and extract supernatant DNA for library preparation",StepKind.DEPROTEINIZATION,
-                ((soluble,InputRole.TEMPLATE),(pk,InputRole.CATALYST),(extraction,InputRole.CONDITION)),(recovered,))
+    sds=graph.input("extraction_sds","Appendix 2 SDS contribution for deproteinization",MaterialKind.MOLECULAR)
+    extraction=graph.input("extraction_conditions","70 °C for 10 minutes",MaterialKind.CONDITION)
+    digest=graph.product("deproteinized_dna","Deproteinized supernatant mixture before extraction",
+                         MaterialKind.MOLECULAR,state=RELEASED_DNA)
+    graph.react("recover_dna","Treat soluble DNA with SDS and Proteinase K",StepKind.DEPROTEINIZATION,
+                ((soluble,InputRole.TEMPLATE),(pk,InputRole.CATALYST),
+                 (sds,InputRole.STRUCTURAL),(extraction,InputRole.CONDITION)),(digest,))
+    extraction_scope=[]
+    aqueous=digest
+    for key,label,solvent in (
+        ("phenol_extract","Transfer aqueous DNA from the phase-lock tube",
+         "Phenol–chloroform–isoamyl alcohol"),
+        ("chloroform_extract","Re-extract with chloroform and transfer the aqueous phase",
+         "Chloroform"),
+    ):
+        reagent=graph.input(key+"_solvent",solvent,MaterialKind.MOLECULAR)
+        spin=graph.input(key+"_spin","Phase-separation centrifugation",MaterialKind.CONDITION)
+        retained=graph.product(key+"_aqueous","Transferred aqueous DNA",MaterialKind.MOLECULAR,
+                               state=RELEASED_DNA)
+        other=graph.product(key+"_excluded","Excluded nonaqueous fractions",MaterialKind.WASTE)
+        graph.react(key,label,StepKind.EXTRACTION,((aqueous,InputRole.TEMPLATE),
+                    (reagent,InputRole.STRUCTURAL),(spin,InputRole.CONDITION)),(retained,other))
+        graph.discard(other,"Excluded during the source aqueous transfer.")
+        aqueous=retained
+        extraction_scope.extend((key,reagent.id,spin.id))
+    ethanol=graph.input("precipitation_ethanol","Source ethanol precipitation and pellet wash",
+                        MaterialKind.MOLECULAR)
+    glycogen=graph.input("precipitation_glycogen","Glycogen added to the recovery tube",
+                         MaterialKind.MOLECULAR)
+    resuspend=graph.input("precipitation_resuspend","Redissolve dried pellet in 0.1× TE8",
+                          MaterialKind.CONDITION)
+    recovered=graph.product("recovered_dna","Recovered supernatant DNA for library preparation",
+                            MaterialKind.MOLECULAR,state=RELEASED_DNA)
+    waste=graph.product("precipitation_waste","Removed precipitation and wash liquids",
+                        MaterialKind.WASTE)
+    graph.react("precipitate","Precipitate, wash and redissolve the soluble DNA",
+                StepKind.CLEANUP,((aqueous,InputRole.TEMPLATE),(ethanol,InputRole.STRUCTURAL),
+                (glycogen,InputRole.STRUCTURAL),(resuspend,InputRole.CONDITION)),(recovered,waste))
+    graph.discard(waste,"Removed after recovering the DNA pellet.")
+    graph.declare_reviewed_scope(extraction_scope,SOURCE)
+    pellet_conditions=graph.input("pellet_conditions","Separate Appendix 2 pellet workup beginning "
+                                  "in 1× STOP without RNase or glycogen",MaterialKind.CONDITION)
     qc=graph.product("pellet_qc","optional extracted pellet DNA for gel analysis",MaterialKind.QC)
     graph.react("pellet_qc_extraction","Optional — extract pellet DNA for gel QC",StepKind.DEPROTEINIZATION,
-                ((pellet,InputRole.TEMPLATE),(pk,InputRole.CATALYST),(extraction,InputRole.CONDITION)),(qc,))
+                ((pellet,InputRole.TEMPLATE),(pk,InputRole.CATALYST),
+                 (pellet_conditions,InputRole.CONDITION)),(qc,))
     graph.mark_terminal(Terminal(qc.id,Disposition.QC,"Appendix 2 explicitly offers pellet-fraction gel analysis: the bead pellet is taken up in 1XSTOP without RNase or glycogen, extracted, dissolved in 0.1xTE8 and spun 10 min to pellet insoluble bead material. This optional branch is not mandatory physical discard."))
     repair=graph.input("end_repair_enzymes","source-referenced library end-repair enzymes",MaterialKind.CATALYST)
     repaired=graph.product("end_repaired_dna","blunt end-repaired DNA; terminal modifications unassigned",
@@ -151,7 +190,9 @@ def protocol_graph() -> ProtocolGraph:
         "nuclei","cona_beads","primary_antibody","secondary_antibody","pa_mnase",
         "target_chromatin","calcium","targeted_cleavage","stop_buffer","rnase_a",
         "spike_in_dna","stop_digest","release_condition","release","fractionation",
-        "fractionate","proteinase_k","extraction_conditions","recover_dna","pellet_qc_extraction",
+        "fractionate","proteinase_k","extraction_sds","extraction_conditions","recover_dna",
+        "precipitation_ethanol","precipitation_glycogen","precipitation_resuspend","precipitate",
+        "pellet_conditions","pellet_qc_extraction",
         "end_repair_enzymes","end_repair","a_tailing_enzyme","a_tail","library_adapters",
         "dna_ligase","adapter_ligation","library_forward_primer","library_reverse_primer",
         "library_polymerase","library_pcr","cut_run_library"),SOURCE)

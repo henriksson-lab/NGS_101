@@ -70,3 +70,11 @@ view checks a 19-base 3′ PCR.1 contact on the copied Adaptor.L interval
 outside the first primer's footprint, conditional on PCR.2 reaching that
 interval. Complete extension lengths, occupied sites and the mature
 library remain unresolved.
+
+The 2010 predecessor shows AtRNL capture of terminal RNA cyclic phosphates
+and NAD-dependent Tpt1 treatment. Ribose-seq uses the related junction
+chemistry for a DNA circle containing the retained ribonucleotide. The
+workflow now carries circles and the T5-digested linear material together
+into Tpt1. The NAD-derived material stays in the reaction until AMPure
+cleanup. The predecessor's RNA linker and sequencing orders are outside
+this DNA workflow's source scope. [Schutz et al., 2010](https://doi.org/10.1261/rna.1934910)

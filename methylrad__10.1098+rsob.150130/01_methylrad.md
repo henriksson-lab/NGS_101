@@ -84,3 +84,19 @@ reports single-end36 acquisition. No full chemistry or missing-information audit
 is claimed by this presentation follow-up.
 
 Both PCRs now use typed reactions with checked contacts on the selected, differently adapted tag class. The P1/P2 representative product is carried through gel recovery and the actual aliquot into P3/index PCR. The genomic cut and occupied ligation junctions, the particular tag, and the sample-index member remain unresolved.
+
+## FspEI cleavage geometry
+
+Wang et al. §2.1 describes N12/N16 cleavage and four-base 5′
+overhangs. Figure 1 prints 3′ overhangs. The NEB R0662 product
+specification confirms 5′ geometry for the named enzyme. The digest
+now shows the selected fully methylated CCGG class with opposing
+four-base 5′ ends and a paired interior. Its footprint spans 32
+reference positions across both strands. The overhang sequences,
+actual genomic occupancy, and other products remain unassigned.
+The 5′/3′ discrepancy remains visible on the schematic.
+[NEB FspEI product specification](https://www.neb.com/en-us/products/r0662-fspei)
+
+The preparation uses the article's conditions. The current supplier
+document supports cut geometry and does not establish historical buffer
+or activator allocations, adapter seals or product fractions.

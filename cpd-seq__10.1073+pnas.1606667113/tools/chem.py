@@ -111,8 +111,15 @@ class LesionState:
                           unpaired=tuple(segment.name for segment in bottom if segment.placeholder))
                 sc.strand('templates', RELEASED_TEMPLATE, label='Original template population; recovery unquantified')
             return sc.rows()
-        descriptions={'input':'source UV-damaged genomic DNA; actual CPD coordinates/sequence unknown','a_tail':'source end-repaired 3-prime-A-tailed genomic DNA','blocked':'trP1-bearing DNA; pre-existing free3-prime ends TdT/ddA-blocked, incomplete blocking possible','endoV':'T4endoV lesion-cleavage products; intermediate terminal chemical group unassembled','ape1':'source APE1-generated free3-prime-OH immediately upstream of lesion','sap':'new source3-prime-OH with genomic5-prime phosphate removed by SAP','denatured':'separated DNA strands; source new3-prime-OH retained','ligated':'nonbiotin genomic strand covalently joined at new3-prime-OH to A1-top5-prime phosphate','captured':'A1-top/genomic strand associated with biotin-A1-bottom on streptavidin'}
-        if self.stage in {'ligated', 'captured'}:
+        descriptions={'input':'source UV-damaged genomic DNA; actual CPD coordinates/sequence unknown','a_tail':'source end-repaired 3-prime-A-tailed genomic DNA','blocked':'trP1-bearing DNA; pre-existing free3-prime ends TdT/ddA-blocked, incomplete blocking possible','ape1':'source APE1-generated free3-prime-OH immediately upstream of lesion','sap':'new source3-prime-OH with genomic5-prime phosphate removed by SAP','denatured':'separated DNA strands; source new3-prime-OH retained','ligated':'nonbiotin genomic strand covalently joined at new3-prime-OH to A1-top5-prime phosphate','captured':'A1-top/genomic strand associated with biotin-A1-bottom on streptavidin'}
+        if self.stage == 'endoV':
+            sc.strand('genomic', [role('genomic DNA upstream of the lesion')],
+                      mod3='α,β-unsaturated aldehyde',
+                      label='INFERRED — expected upstream β-elimination product')
+            sc.strand('downstream', [role('genomic DNA downstream of incision')],
+                      mod5='phosphate', label='INFERRED — expected downstream end')
+            sc.note('genomic', 'The aldehyde end is distinct from the ligatable 3′ hydroxyl after APE1.')
+        elif self.stage in {'ligated', 'captured'}:
             sc.strand('genomic', RELEASED_TEMPLATE, label='Selected ligated genomic strand')
             sc.junction('genomic', LIBRARY.segments[1].name, LIBRARY.segments[2].name,
                         'lesion-derived 3′ end joined to A1-top')
@@ -149,7 +156,9 @@ def protocol_graph():
     clean=cleanup(g,'block_clean','AMPure cleanup after TdT/ddATP',blocked,blocked.state)
     endov=g.input('endov','30U T4endoV,37C2h',K.CATALYST)
     cleaved=g.product('endov_cut','lesion-associated breaks and other DNA retained',K.MOLECULAR,state=LesionState('endoV'))
-    g.react('endov_digest','T4endoV creates lesion-associated single-strand breaks',S.DIGESTION,((clean,R.TEMPLATE),(endov,R.CATALYST)),(cleaved,))
+    g.react('endov_digest','INFERRED ends — T4 endonuclease V incises the lesion-bearing strand',
+            S.DIGESTION,((clean,R.TEMPLATE),(endov,R.CATALYST)),(cleaved,),
+            source='Mao et al. CPD-seq Methods and T4 endonuclease V β-elimination literature')
     clean=cleanup(g,'endov_clean','Source purification after T4endoV',cleaved,cleaved.state)
     ape=g.input('ape1','15U APE1,37C1.5h',K.CATALYST)
     hydroxyl=g.product('hydroxyl','new source ligatable3-prime-OH upstream of lesion',K.MOLECULAR,state=LesionState('ape1'))

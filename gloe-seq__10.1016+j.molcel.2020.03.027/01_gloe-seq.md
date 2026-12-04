@@ -51,3 +51,17 @@ Full exact reaction validation, including native-end splint geometry across rand
 Methods S1 steps 39–46 keep the DNA eluate on the original AMPure beads. A 17 µl portion of that suspension enters end polishing, and the same suspension proceeds to distal adaptor ligation. Salt and PEG rebind the ligated DNA to the carried beads for the first post-ligation wash and elution. The second cleanup uses fresh AMPure beads. Step 47 specifies a 7.25 µl PCR aliquot from the resulting 20 µl eluate. The model leaves the fates of the untransferred portions unresolved.
 
 [Published article and Methods S1](https://doi.org/10.1016/j.molcel.2020.03.027)
+
+### Capture, splinter wash and release
+
+Methods S1 steps 30–37 describe separate AMPure cleanups, streptavidin
+capture with SSC washes, NaOH removal of the splinter, and collection of
+the heated DNA eluate. The workflow now follows the bead-bound DNA between
+these operations and gives each separated fraction its own destination.
+The exact biotin-containing species in the eluate remains unassigned.
+
+Gansauge et al. describe a related randomized splinter and biotinylated
+donor, but their ssDNA2.0 method uses a warm splinter wash and a different
+second-strand synthesis procedure. Those details establish the predecessor
+scope without changing the source GLOE wash or copying step.
+[ssDNA2.0 Methods and Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5449542/)

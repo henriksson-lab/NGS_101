@@ -3,15 +3,16 @@
 All molecular choices below belong to this declared assay. The 2023 paper explicitly
 assigns RT/ligations/cDNA processing to both assays; no later protocol is substituted.
 """
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature,revcomp,oligo,complement_segments
-from protocol_model import role
+from protocol_model import Drawing,role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from multimodal_spatial import HybridizationLigationRound
-from pcr import PCRGeometry,PCRPrimer
+from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -214,13 +215,40 @@ def protocol_graph():
  tso=inp('tso','physical sourceTSO withterminalrGrG+G',M.OLIGO,ss('modifiedTSO',[Segment('TSO',TSO_DNA,note='terminalRNA/RNA/LNA-G; modificationsnotcopied')]))
  cdna=op('switch','On-beadtemplate switch;MaximaHMinus/RT30min/42°C90min',K.TEMPLATE_SWITCHING,cdna,native_state(2,tagged=False,rt=True,switched=True,rna_only=True),((tso,I.STRUCTURAL),(rt,I.CATALYST)))
  cdna=recover('switch_wash','Tris/Tween thenwater bead washes',cdna)
- f=inp('rna_f','sourcePCRPrimer1',M.OLIGO,ss('PCRPrimer1',[Segment('P1',B_PREFIX)]));r=inp('rna_r','sourcePCRPrimer2',M.OLIGO,ss('PCRPrimer2',[Segment('P2',PCR2)]));kapa=inp('kapa','KAPAHiFiHotStart;source5initialcycles',M.CATALYST)
+ f=inp('rna_f','source PCR Primer 1',M.OLIGO,ss('PCR Primer 1',[Segment('P1',B_PREFIX)]))
+ p2_reference=Construct([Segment('PCR Primer 2',PCR2)],name='Table 4 PCR Primer 2')
+ r=inp('rna_r','source PCR Primer 2',M.OLIGO,p2_reference)
+ kapa=inp('kapa','KAPA HiFi HotStart Master Mix; source five-cycle program',M.CATALYST)
  original_bound=cdna
+ bound_reference=Construct([
+  replace(part,note='The template retains biotin; the new DNA copies only the base')
+  if part.name=='internal biotin-dT' else part
+  for part in cdna.state.strands['cDNA'].segs
+ ],name='Representative bead-bound switched first strand')
+ open_hold=inp('rna_pcr_open_hold','Source 95 °C initial hold within the five-cycle PCR')
+ opening=g.product('rna_denatured_reference','Representative denatured bead-bound PCR template',
+                   M.MOLECULAR,state=Drawing(tuple(cdna.state.rows())),chemical_state=bound_reference)
+ g.react('rna_pcr_open','Denature bead-bound cDNA within the source PCR',K.THERMAL_TREATMENT,
+         ((cdna,I.TEMPLATE),(open_hold,I.CONDITION)),(opening,))
+ extension=PrimerExtension(bound_reference,p2_reference,len(PCR2),
+     'Table 4 PCR Primer 2 pairs to the copied TSO on a representative bead-bound first strand. '
+     'The primer extends across the transcript and barcode arms; the copied DNA carries no biotin.')
+ first_copy=extension.product('First RNA-library Primer 2 copy')
+ cohort=native_state(2,tagged=False,rt=True,switched=True,rna_only=True)
+ cohort.strand('primer 2 copy',list(first_copy),label='representative new daughter strand')
+ seeded=g.product('rna_initial_copy','First Primer 2 daughter with the bead-bound original',
+                  M.MOLECULAR,state=cohort,chemical_state=first_copy)
+ g.react('rna_pcr_first_extension','Extend Primer 2 on the switched strand within the source PCR',
+         K.EXTENSION,((opening,I.TEMPLATE),(r,I.STRUCTURAL),(kapa,I.CATALYST)),(seeded,),geometry=extension)
  free_template=rna_copy_template()
  first_mixture=rna_copies(free_template)
  first_mixture.strand('bead originals',[role('original biotinylated cDNA/RNA and possible co-carried classes; remain on beads')],label='original bead-associated population retained through first5cycles')
  first=g.product('rna_first_mixture','first5cycle PCR mixture with original beads and free daughterDNA',M.MOLECULAR,state=first_mixture,chemical_state=free_template)
- g.react('rna_first_pcr','Amplify actual bead-boundss/hybrid cDNA;5cycles',K.PCR,((cdna,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(kapa,I.CATALYST)),(first,),geometry=PCRGeometry.unavailable(cdna.state,reason='Actual incoming on-bead ssDNA/RNA-hybrid original is explicit; first-cycle completion unassigned. Original bead-associated material remains in the output until physical removal.'))
+ g.react('rna_first_pcr','Continue amplification within the source five-cycle on-bead PCR',K.PCR,
+         ((seeded,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(kapa,I.CATALYST)),(first,),
+         geometry=PCRGeometry.unavailable(seeded.state,
+             reason='The first Primer 2 copy and bead-associated original are explicit. Full paired '
+                    'cycling and relative populations remain unresolved before bead removal.'))
  cdna=first
  bead_rule=inp('bead_removal_selection','Source removebeads after5PCRcycles',M.SELECTION)
  free=g.product('free_cdna','free daughterDNA inPCRsolution',M.MOLECULAR,
@@ -255,6 +283,6 @@ def protocol_graph():
 # Explicit source inventory, not generated from graph nodes. Each named recovery
 # contributes its known selection reagent and physical operation.
 RECOVERY_SHARED=('fix_wash','tag_wash','rt_wash','lig_a_wash','lig_b_wash','lysate_cleanup','dna_cleanup','dna_final_cleanup','bound_wash','switch_wash','rna_preamp_cleanup','rna_final_cleanup')
-REVIEWED_SHARED=('tissue','fixative','fix','perm','permeabilize','transposome','tn5','activation','tagment','edta','stop_tn5','rt_primer','rt_enzyme','rt','ligase','barcode_a','lig_a','barcode_b','lig_b','proteinase','reverse_crosslink','streptavidin','separate','dna_p5','dna_p7','dna_pol','dna_initial','dna_initial_extension','dna_pcr','dna_library','retain_dna','tso','switch','rna_f','rna_r','kapa','rna_first_pcr','bead_removal_selection','remove_beads','rna_qpol','rna_more_pcr','rna_1ng_rule','sample_rna','xt','xt_tn5','rna_tagment','nt','rna_stop','rna_index_p5','rna_index_p7','npm','rna_index_pcr','rna_library','retain_rna')+tuple(x for key in RECOVERY_SHARED for x in (key+'_selection',key))
+REVIEWED_SHARED=('tissue','fixative','fix','perm','permeabilize','transposome','tn5','activation','tagment','edta','stop_tn5','rt_primer','rt_enzyme','rt','ligase','barcode_a','lig_a','barcode_b','lig_b','proteinase','reverse_crosslink','streptavidin','separate','dna_p5','dna_p7','dna_pol','dna_initial','dna_initial_extension','dna_pcr','dna_library','retain_dna','tso','switch','rna_f','rna_r','kapa','rna_pcr_open_hold','rna_pcr_open','rna_pcr_first_extension','rna_first_pcr','bead_removal_selection','remove_beads','rna_qpol','rna_more_pcr','rna_1ng_rule','sample_rna','xt','xt_tn5','rna_tagment','nt','rna_stop','rna_index_p5','rna_index_p7','npm','rna_index_pcr','rna_library','retain_rna')+tuple(x for key in RECOVERY_SHARED for x in (key+'_selection',key))
 REVIEWED_CUT=('primary_antibody','bind_primary','secondary','bind_secondary','antibody_wash_selection','antibody_wash','tether_tn5','tn5_wash_selection','tn5_wash','cut_hold','dna_prehold')
 REVIEWED_ATAC=('qpcr_rule','qpcr_sample','qpcr_p5','qpcr','additional_cycles','dna_additional')
