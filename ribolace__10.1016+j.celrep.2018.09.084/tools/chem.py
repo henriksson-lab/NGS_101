@@ -47,10 +47,27 @@ def protocol_graph():
     graph.react("extract", "Release and recover footprint RNA from the washed complexes", StepKind.EXTRACTION,
                 ((washed, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (footprints, remainder))
     graph.discard(remainder, "Outside the recovered RNA preparation.")
-    graph.mark_terminal(Terminal(
-        footprints.id, Disposition.UNRESOLVED,
-        "Input for the adapted Ingolia et al. library preparation. Local library and read geometry remain open.",
-    ))
+    amplified = graph.product("amplified_library", "Source amplified footprint library",
+                              MaterialKind.MOLECULAR)
+    graph.react("library_preparation", "Apply the adapted footprint library procedure",
+                StepKind.MAGIC, ((footprints, InputRole.TEMPLATE),), (amplified,),
+                reason="The article cites Ingolia 2012 and prints local final size selection. "
+                       "The exact local adaptations and Table S2 primers remain open.")
+    gel = graph.input("native_page", "8% native TBE polyacrylamide", MaterialKind.SELECTION)
+    selected = graph.product("selected_library", "Recovered approximately 175 nt library class",
+                             MaterialKind.LIBRARY)
+    excluded = graph.product("gel_remainder", "Other gel fractions", MaterialKind.WASTE)
+    graph.react("select_library", "Recover the reported library band", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (selected, excluded))
+    graph.discard(excluded, "Only the selected band was recovered for downstream work.")
+    assay = graph.product("bioanalyzer_aliquot", "Agilent High Sensitivity DNA aliquot", MaterialKind.QC)
+    library = graph.product("retained_library", "Library stock after the Bioanalyzer allocation",
+                            MaterialKind.LIBRARY)
+    graph.react("allocate_qc", "Allocate a separate Bioanalyzer aliquot", StepKind.SPLIT,
+                ((selected, InputRole.TEMPLATE),), (assay, library))
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Source library characterization."))
+    graph.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
+                                 "Reported Ribo-seq continuation; exact library and read geometry remain open."))
     graph.declare_reviewed_scope(
         ("quenched_digest", "capture_beads", "capture", "wash_buffer", "wash", "extraction", "extract"),
         SOURCE,
@@ -69,7 +86,7 @@ def render_page():
         '<p><a href="01_chem.html">Research notes</a></p>',
         info(SOURCE),
         info("Private preview of the mammalian footprint recovery path."),
-        workflow_panel(workflow_from_protocol_graph(graph, "footprint_rna")),
+        workflow_panel(workflow_from_protocol_graph(graph, "retained_library")),
         info("The defining study reports selection of the amplified library at 175 nt. "
              "The delegated library protocol and study primer table remain open."),
         "</main>",
@@ -85,7 +102,7 @@ def selftest():
           Disposition.DISCARD)
     check("Footprint extraction takes the washed retained beads", graph.steps["extract"].inputs[0].material,
           "washed_beads")
-    check("Recovered RNA remains the unresolved library precursor", graph.terminals["footprint_rna"].disposition,
-          Disposition.UNRESOLVED)
+    check("Library preparation uses recovered footprint RNA",
+          graph.steps["library_preparation"].inputs[0].material, "footprint_rna")
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

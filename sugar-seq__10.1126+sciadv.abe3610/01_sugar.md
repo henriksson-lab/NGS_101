@@ -40,3 +40,23 @@ The required `unassembled` linked-original/full-geometry item remains uncovered.
 Lectin–glycan association and subsequent antibody staining are physical binding operations, without glycan→DNA conversion. Protein and DNA-tag component classes derive from the same aggregate actual conjugate supplies; component views are not physical conjugate dissociation or extra fresh free-DNA additions. Whole tag bodies, component multiplicity, link geometry and kit inventories remain unassembled. A literal staining-stage reviewed target list replaces runtime graph enumeration and does not cover unread manufacturer library operations by their presence in the graph.
 
 The historical5′ guides, cited CITE-seq staining source and exact published DC1 supplementary index remain real follow-up targets. The figure-only PMC ZIP is not that chemistry supplement; its historical access limitation is not a new failure claim. Selected SUGAR Methods do not authorize importing75bp RNA/ATAC or screen sequencing settings from separate validation branches. One existing published main original only; no source acquisition or expanded reading. Notes status remains a source-scope hold, not an absence finding.
+
+## Matched tumor-infiltrating-cell deposit
+
+GSE166326 identifies one Chromium capture of pooled B16-Ova and MC38-Ova
+tumor-infiltrating lymphocytes, distinguishable by hashtags 1 and 2.
+It lists GEX GSM5068563, the feature sample GSM5068564 and TCR
+GSM5068565 on NextSeq 500. The feature record’s Characteristics section
+reports five 15-base barcode intervals: PD-1, TIM3, anti-biotin and
+the two hashtags. These now appear in the private staining workflow.
+Their flanking handles and exact capture contacts remain open.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE166326) · [Feature sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5068564)
+
+The same record’s Extraction protocol describes 3′ v3 cDNA processing
+and separate ADT and HTO PCRs. Published Methods 162 specifies the
+5′ workflow and a combined HTO/ADT library. The preview retains the
+published library route, with the disagreement shown explicitly. This
+record supports barcode identities and the reported instrument while
+leaving the actual primer contacts, cycle settings and precise study
+preparation unresolved. The defining local bundle scraper returned no
+candidates. No public read sequences were sampled.

@@ -6,23 +6,24 @@ from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
 from circular import circularize_ssdna
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from page import head,info
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
 def cleanup(g,key,x,label,procedure,state=None):
     sel=g.input(key+'_selection',procedure,K.SELECTION)
-    kept=g.product(key+'_kept',label,K.MOLECULAR,state=state)
+    kept=g.product(key+'_kept',label,K.MOLECULAR,state=state,chemical_state=x.chemical_state)
     waste=g.product(key+'_waste','Physically separated '+key+' rejects',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(kept,waste))
     g.discard(waste,'Source-described physical separation; purity and quantitative recovery are not assumed')
     return kept
 
 def aliquot(g,key,x,label):
-    chosen=g.product(key+'_chosen',label,K.MOLECULAR)
-    rest=g.product(key+'_remainder','Untransferred '+key+' material',K.MOLECULAR)
-    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(chosen,rest))
+    chosen=g.product(key+'_chosen',label,K.MOLECULAR,state=x.state,chemical_state=x.chemical_state)
+    rest=g.product(key+'_remainder','Untransferred '+key+' material',K.MOLECULAR,
+                   state=x.state,chemical_state=x.chemical_state)
+    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(chosen,rest),changes_molecule=False)
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source aliquot remainder fate is not specified in the inspected section; no disposal inferred'))
     return chosen
 
@@ -37,6 +38,7 @@ def render_page():
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
         info('Private incomplete source model. '+LIMIT),detail(),
+        panel(detector_reference().rows(), caption='INFERRED — detector contacts on TP53 RefSeqGene'),
         ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
         panel(smrtbell_topology().rows(), caption='INFERRED — kit-family blunt-hairpin topology'),
         '</main>'])
@@ -57,12 +59,38 @@ def selftest():
 TITLE='Xdrop — TP53 detection, sorting and droplet MDA'
 NOTE='01_xdrop.html'
 SOURCE='Published DOI10.1002/humu.24063; canonical PMCCloudPDF, Methods2.1,2.5–2.9,Results3.2/3.4; original renderedp1672 verified'
-LIMIT='Source-local TP53 branch stops at amplified enriched DNA. The separate kit-family diagram projects the compatible blunt-hairpin topology for the reported Jurkat library. Exact 5 kb procedure revision, oligo and loading details, full dMDA formulation and target landing remain open.'
+LIMIT='Source-local TP53 branch stops at amplified enriched DNA. The separate kit-family diagram projects the compatible blunt-hairpin topology for the reported Jurkat library. Exact 5 kb procedure revision, oligo and loading details, and full dMDA formulation remain open. The TP53 detector contact drawing uses the reference sequence; the study-sample template remains unresolved.'
 SOURCE_FILE='humu.24063_PMC7496172.pdf.txt'
 FORWARD='GGTGTGATGGGATGGATAAA'
 REVERSE='CCCTGCATTTCTTTTGTTTG'
+TP53_REFERENCE = "NG_017013.2"
+# Reverse complement of the inclusive RefSeq interval 16612–16773.
+TP53_DETECTOR_START = 16612
+TP53_DETECTOR_END = 16773
+TP53_DETECTOR_REFERENCE = (
+    "GGTGTGATGGGATGGATAAAAGCCCAAATTCAAGGGGGGAATATTCAACTTTGGGACAGGAGTCAGAGATCA"
+    "CACATTAAGTGGGTAAACTATAAAAAAACACTGACAGGAAGCCAAAGGGTGAAGAGGAATCCCAAAGTTCCA"
+    "AACAAAAGAAATGCAGGG"
+)
 TRANSCRIBED=('GGTGTGAT','GGGATGGATAAA','CCCTGCATTTCTT','TTGTTTG')
 ENDPOINTS=('second_release_kept',)
+
+
+def detector_reference():
+    """Conditional PCR contacts on the deposited reference interval, not a Jurkat haplotype."""
+    sequence = TP53_DETECTOR_REFERENCE
+    expected_length = TP53_DETECTOR_END - TP53_DETECTOR_START + 1
+    if len(sequence) != expected_length or not sequence.startswith(FORWARD) or not sequence.endswith(revcomp(REVERSE)):
+        raise ValueError("The Xdrop detector primers no longer delimit the TP53 reference interval")
+    template = Construct([Segment("TP53 intron 4 reference interval", sequence, inferred=True)],
+                         name=f"{TP53_REFERENCE}:{TP53_DETECTOR_START}-{TP53_DETECTOR_END} (reverse strand)")
+    return PCRGeometry.exact(
+        template, PCRPrimer("TP53 detector forward", FORWARD, anneal_nt=len(FORWARD)),
+        PCRPrimer("TP53 detector reverse", REVERSE, anneal_nt=len(REVERSE)),
+        statement="The published primers face inward on the reference. "
+                  "The actual Jurkat fragment and its allelic state remain unassigned.")
+
+
 @dataclass(frozen=True)
 class DetectionMixture:
     long_genomic_population:bool=True
@@ -92,13 +120,15 @@ def protocol_graph():
     enzyme=g.input('detector_mix','Samplix2×dPCR mix;40cycles94°C3s/60°C30s after94°C2min',K.CATALYST)
     detected_state=DetectionMixture().detect()
     detected=g.product('detected','Double-emulsion PCR mixture retains long template and short detector products',K.MOLECULAR,state=detected_state.scene(),chemical_state=detected_state)
-    g.react('detect','Target-detection PCR in double-emulsion droplets',S.PCR,((dna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(detected,),geometry=PCRGeometry.unavailable(unknown('TP53 genomic template'),reason='Source intron4 detector primers are known, but complete genomic landing/product geometry is unassembled. Detection amplicon is not the long library insert.'))
+    g.react('detect','Target-detection PCR in double-emulsion droplets',S.PCR,((dna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(detected,),geometry=PCRGeometry.unavailable(dna.state,reason='The companion TP53 reference view verifies both primer contacts. Actual Jurkat fragment geometry and alleles remain unassigned.'))
     stain=g.input('stain','Source DropletStain and dPCR buffer; TP53 intercalating-dye branch',K.MOLECULAR)
-    stained=g.product('stained','Stained double-emulsion reaction populations',K.MOLECULAR,state=detected_state.scene())
+    stained=g.product('stained','Stained double-emulsion reaction populations',K.MOLECULAR,
+                      state=detected_state.scene(),chemical_state=detected_state)
     g.react('stain_drops','Add DNA-intercalating droplet stain afterPCR',S.BINDING,((detected,R.TEMPLATE),(stain,R.STRUCTURAL)),(stained,),changes_molecule=False)
     gate=g.input('sorter','Source S3e FACS gates; enrich positive double-emulsion droplets',K.SELECTION)
     selected_state=detected_state.sort_positive()
-    selected=g.product('selected','Positive-gated droplets and all their carried DNA species',K.MOLECULAR,state=selected_state.scene())
+    selected=g.product('selected','Positive-gated droplets and all their carried DNA species',K.MOLECULAR,
+                       state=selected_state.scene(),chemical_state=selected_state)
     reject=g.product('sort_reject','Uncollected gating fractions',K.WASTE)
     g.react('sort','Physically collect gated fluorescent droplets',S.SELECTION,((stained,R.TEMPLATE),(gate,R.SELECTION)),(selected,reject));g.discard(reject,'Physical FACS collection boundary; positive gating does not prove all selected molecules contain target')
     recovered=cleanup(g,'first_release',selected,'Recovered aqueous DNA after droplet coalescence','20µl PicoBreak;mix/centrifuge;aqueous transfer',selected_state.scene())

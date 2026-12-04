@@ -1,10 +1,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -51,8 +51,54 @@ class PhysicalOligo:
         sc.source_oligo=self;return sc
 BLOCK=PhysicalOligo('T'*25,'T23*T*T*/3InvdT/',('terminal phosphorothioate linkages as printed','3-prime inverted dT'),'inverted dT (blocked)')
 ADDITIVE=PhysicalOligo('CCTTGGCACCCGAGAATTCCA','CCTTGGCACCCGAGAATT*C*C*A',('three printed phosphorothioate linkages',))
+CD4_BARCODE = "AACAAGACCCTTGAG"
+CD4_FEATURE = feature("spots.cd4", "feature_barcode", "fixed")
+RPI_INDEX_EXAMPLE = "AAGATTAC"
+RPI_ARM = "GTGACTGGAGTT" + ADDITIVE.bases
+
+
+def rpi_example():
+    return Construct([
+        Segment("P7", il.P7),
+        Segment("Example sample index", RPI_INDEX_EXAMPLE,
+                feature=feature("spots.sample", "sample_index", "fixed")),
+        Segment("Source RPI arm", RPI_ARM),
+    ], name="RPI_B1")
+
+
+def blocker_contact():
+    """Local pairing for the study's blocker on a representative TotalSeq-A capture tract."""
+    scene = Scene()
+    tag_parts = [
+        Segment("TotalSeq-A family PCR handle", ADDITIVE.bases, inferred=True),
+        Segment("CD4 barcode", CD4_BARCODE, feature=CD4_FEATURE),
+        Segment("Tag boundary", "[boundary]", placeholder=True, inferred=True),
+        Segment("Local poly(A) contact", "A" * len(BLOCK.bases), inferred=True),
+    ]
+    scene.strand("tag", tag_parts, label="Partial TotalSeq-A reference")
+    scene.anneal("blocker", [Segment("dT25 blocker", BLOCK.bases)], to="tag",
+                 pair=("dT25 blocker", "Local poly(A) contact"),
+                 label="Published blocker", mod3=BLOCK.terminal3)
+    scene.note("blocker", "Representative pairing window. The physical blocking oligo retains its "
+               "three reported phosphorothioates and terminal inverted dT.")
+    return scene
+
+
+def adt_reverse_contact():
+    """A checked local RPI_B1 site on a conditional CD4-derived duplex."""
+    template = Construct([
+        Segment("Remaining ADT precursor", "X" * 24, placeholder=True, inferred=True),
+        Segment("CD4 barcode complement", revcomp(CD4_BARCODE), feature=CD4_FEATURE, inferred=True),
+        Segment("Copied TotalSeq-A handle", revcomp(ADDITIVE.bases), inferred=True),
+    ], name="Conditional CD4 ADT duplex")
+    return PCRGeometry.single_contact(
+        template, PCRPrimer("Example RPI_B1", rpi_example().top(), anneal_nt=len(ADDITIVE.bases)),
+        strand="top", statement="The example 3′ arm can bind the copied TotalSeq-A handle. "
+                                "The study precursor and opposite SI-PCR site remain unresolved.")
+
+
 def tag_inventory():
-    sc=Scene();sc.strand('tag',[Segment('CD4 antibody identity example','AACAAGACCCTTGAG',feature=feature('spots.cd4','feature_barcode','fixed'))]);sc.note('tag','Published MOESM3 CD4 RM4-5 identity only; whole antibody-conjugated oligo and conjugation geometry unassembled.');return sc
+    sc=Scene();sc.strand('tag',[Segment('CD4 antibody identity example',CD4_BARCODE,feature=CD4_FEATURE)]);sc.note('tag','Published MOESM3 CD4 RM4-5 identity only; whole antibody-conjugated oligo and conjugation geometry unassembled.');return sc
 
 def adt_precursor():
     """Conditional, source-defined order of the amplified ADT reporter regions."""
@@ -111,7 +157,7 @@ def protocol_graph():
                 "Add 95 µl beads directly to the resuspension; wash, elute and transfer clear supernatant",
                 kept_label="45 µl bead-cleared ADT eluate for indexing PCR")
     f=g.input('si_pcr','Published SI-PCR',K.OLIGO,state=Construct([Segment('SI-PCR',il.P5+'TCTTTCCCTACACGACGCTC')]))
-    r=g.input('rpi','Published RPI_B1 example;no assignment to experiment',K.OLIGO,state=Construct([Segment('P7',il.P7),Segment('index','AAGATTAC',feature=feature('spots.sample','sample_index','fixed')),Segment('sourceRPI arm','GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA')]))
+    r=g.input('rpi','Published RPI_B1 example;no assignment to experiment',K.OLIGO,state=rpi_example())
     y=g.product('adt_pcr_product','ADT PCR population;primer modifications are not copied as phosphorothioates',K.MOLECULAR)
     mix = g.input("adt_amp_mix", "Source Amp Mix 2000047 (50 µl in the 100 µl reaction)",
                   K.CATALYST)
@@ -119,8 +165,8 @@ def protocol_graph():
             S.PCR, ((adt, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (mix, R.CATALYST)), (y,),
             geometry=PCRGeometry.unavailable(
-                adt.state, reason="Source primer bodies and precursor region order are available; "
-                                  "exact primer footprints and full molecular product remain unresolved."))
+                adt.state, reason="The companion view verifies the local RPI_B1 contact on a "
+                                  "conditional CD4 reference. The study precursor and SI-PCR site remain unresolved."))
     adt = clean("adt_final", y, "1× SPRI; two ethanol washes and transfer the bead-cleared eluate")
     qc = g.product("adt_library_qc", "Analytical aliquot for library quantification", K.QC)
     library = g.product("adt_sequencing_library", "Recovered ADT library for sequencing", K.LIBRARY)
@@ -151,4 +197,10 @@ def selftest():
 
 def render_page():
     g=protocol_graph()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_spots.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('gene_library_product','adt_sequencing_library'))+'</main>'
+    return (head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)
+            + '<p><a href="01_spots.html">Research notes</a></p>'
+            + ''.join(workflow_panel(workflow_from_protocol_graph(g,x))
+                      for x in ('gene_library_product','adt_sequencing_library'))
+            + panel(blocker_contact().rows(), caption='INFERRED — blocker pairing on a TotalSeq-A reference')
+            + panel(adt_reverse_contact().rows(), caption='INFERRED — RPI_B1 on the copied CD4 tag handle')
+            + '</main>')

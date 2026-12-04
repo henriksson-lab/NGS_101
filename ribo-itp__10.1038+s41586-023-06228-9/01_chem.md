@@ -50,3 +50,9 @@ in the reaction. Both half-allocations retain that precursor representation.
 The later kit guide supports the operation order. The exact study revision,
 RT primer and TSO sequences, physical UMI placement and PCR footprints remain
 open. [D-Plex guide v2](https://www.diagenode.com/files/products/kits/MA-D-Plex.pdf)
+
+The selected amplified footprint class is represented as a paired insert
+with unresolved D-Plex ends. The production library retains that class
+through Bioanalyzer allocation, pooling and the branch-specific size
+selection. The schematic leaves the physical UMI and index boundaries
+open.

@@ -26,3 +26,20 @@ It models 95% formamide as the physical elution condition. Residual
 bead-associated material follows a separate unresolved path. The figure
 leaves extraction reagents, fraction composition, and the adduct state
 during elution open.
+
+## Selected RNA through the RT handoff
+
+The private preview now follows a representative guanosine-origin site
+on a selected RNA fragment through click labeling, streptavidin recovery
+and formamide elution. The guanosine label records the residue's origin.
+Its modified structure, exact fragment boundaries, and cDNA coverage
+are open. The RT view shows the original RNA and a separate cDNA class
+with symbolic ends.
+
+Supplementary Figure 20 reports a comparison of ProtoScript II, ReverTra
+Ace, SuperScript III and SuperScript IV on enriched mitochondrial RNA
+for qPCR. That comparison leaves the sequencing-library enzyme and
+priming geometry unassigned. The published Methods could not be opened
+through the article or PDF route in this pass. The library-specific
+reagent list, any delegated preparation sources, and the acquired read
+layout remain open. No public sequencing reads were sampled.

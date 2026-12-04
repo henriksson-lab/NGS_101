@@ -71,3 +71,24 @@ was fetched; there is no accepted absence or complete molecular/source audit.
 ## Transcriptome cDNA handoff
 
 The private graph also shows the downstream analytical route for prepared, methanol-fixed human and mouse samples. The source authors' patent publication describes SPRI separation after joint amplification of cDNA and ClickTags. The size-selected long cDNA goes to transcriptome library preparation, while the short ClickTag-containing supernatant is retained for separate recovery. Its species-mixing section explicitly reuses that library preparation. Published Supplementary Figure 19 independently shows fragmented cDNA libraries and ClickTag amplicon libraries from methanol-fixed ClickTag samples. The graph exposes the split and routes only the long cDNA to fragmentation. Exact fragmentation conditions, subsequent library geometry and the applicable Chromium v2 manual revision remain open. [Published Supplementary Figure 19](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-019-0372-z/MediaObjects/41587_2019_372_MOESM1_ESM.pdf) · [Source-author patent publication, Example 5](https://patents.google.com/patent/US20190276818A1/en)
+
+## Short ClickTag recovery and candidate primer contact
+
+🟢 Published Supplementary Figure 19 identifies a separate short ClickTag
+amplicon library from the methanol-fixed species-mixing experiment. The
+source-author patent's preparation retains the first SPRI supernatant,
+recovers its short DNA in a second bead cleanup, and amplifies it with
+R1-P5 and a staggered reverse primer. The example's species-mixing table
+assigns 3′-modified BC41 to the mouse-only sample. The published oligo
+workbook independently gives the BC41 order and the full R1-P5 and
+P7+A1.2 orders. [Patent application, Table 2 and species-mixing methods](https://patents.google.com/patent/US20190276818A1/en)
+
+🟡 The private workflow now carries the short fraction through recovery and
+checks the 11-base 3′ contact of candidate P7+A1.2 on the copied ClickTag
+handle. The source does not assign that reverse primer member to BC41.
+The Chromium-side site, final size selection and complete library/read
+geometry remain unassembled. The separately named P7+A1.3 order has a
+different internal arm in the published workbook and patent Table 2.
+Neither order is used by this local contact view. The version-of-record
+Methods was still inaccessible through the publisher route. No public reads
+were sampled.

@@ -70,7 +70,15 @@ TITLE='G4-seq'
 NOTES='01_g4-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/nbt.3295">Defining article</a>; Cambridge author manuscript, Online Methods pp. 12–14; published SI MOESM27Fig1–7/captions,MOESM28Tables1–3 and experimental-result scope'
 CAVEAT='Selected original2015 DNA-sequencing interference assay; not RNA reverse transcription or2019G4-seq2. The Online Methods identify the genomic TruSeq kit and the reset to the original template before HP10 reprimes for the second read. Kit revision, exact native adapter/PCR geometry, and HP10 coordinates remain unassigned. Conditions change DNA conformation and sequencing observations, not the original DNA base identity.'
-READOUT='Source controls compare first-readNa+ with second-readNa++PDS orK+-stabilized conditions; the second read interrogates the original template after first-read product removal.'
+ACQUIRED_READ_LENGTHS = {'MiSeq': 250, 'HiSeq 2500 Rapid Run': 150}
+READOUT = (
+    'Online Methods specify two reads of the same original template: '
+    f'{ACQUIRED_READ_LENGTHS["MiSeq"]} bases per read on MiSeq or '
+    f'{ACQUIRED_READ_LENGTHS["HiSeq 2500 Rapid Run"]} bases per read on HiSeq 2500 Rapid Run. '
+    'Read 1 uses sodium conditions. After its '
+    'extension strand is removed, Read 2 uses the selected stabilizing condition. Exact HP10 '
+    'landing coordinates and index acquisition remain open.'
+)
 PREVIEWS=(("Source-qualified molecular operation route","library"),)
 
 @dataclass(frozen=True)
@@ -112,9 +120,9 @@ def graph_for_condition(condition='Na++PDS'):
     final=g.product('library','Source second-read sequencing population; original genomic DNA template retained',K.LIBRARY,state=SequencingPopulation('stabilized'))
     system=g.input('second_read_system','Source second-read sequencing polymerase',K.CATALYST)
     g.react('second_read','Source stabilized second-read DNApolymerase interference; mismatch/quality is measured data, not a template mutation',S.EXTENSION,((current,R.TEMPLATE),(system,R.CATALYST)),(final,))
-    g.mark_terminal(Terminal(final.id,Disposition.UNRESOLVED,'Source G4-seq genomic array readout; do not assign a standard paired-end orientation or complete library.'))
+    g.mark_terminal(Terminal(final.id,Disposition.UNRESOLVED,'Two condition-specific acquisitions interrogate the same original template. Instrument-specific read lengths are reported; exact primer and index geometry remains open.'))
     g.add_source_item(SourceItem('kit_geometry','Study-specific TruSeq revision and complete genomic library geometry','Cambridge author manuscript, Online Methods p. 12, Genomic library preparation.'))
-    g.add_source_item(SourceItem('unreviewed_scripts','Original sequencing XML scripts and complete physical read geometry','Published MOESM31/32/33 exact originals fetched but unreviewed within cap; scripts differ by instrument/condition.'))
+    g.add_source_item(SourceItem('unreviewed_scripts','Original sequencing XML scripts and complete physical read geometry','MOESM31 and MOESM33 acquisition and primer actions inspected. MOESM32 and exact source-qualified primer coordinates remain open.'))
     return g
 
 def protocol_graph():return graph_for_condition()

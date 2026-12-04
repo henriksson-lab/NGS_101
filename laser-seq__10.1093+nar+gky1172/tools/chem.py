@@ -109,6 +109,19 @@ def rt_primer():
 def linker_scene():
     # ddC is a cytidine nucleotide as well as a 3-prime block; it is not deleted from the template.
     sc=Scene();sc.strand('linker',[Segment('body',LINKER_BODY),Segment('terminal_ddc','C',note='source terminal dideoxycytidine nucleotide')],mod5='pre-adenylated',mod3='ddC: no3OH');sc.ligation_end('linker','body',through='terminal_ddc',kind='single-strand',owner='adapter',polarity='5-prime');return sc
+def rt_linker_contact():
+    linker = Segment('ligated oBZ191 including terminal ddC', LINKER_BODY + 'C')
+    sequence = rt_primer().nodes[-1].sequence
+    contact = Segment('oBZ192 3′ priming interval', sequence[-len(linker):])
+    scene = Scene()
+    scene.strand('linker', (linker,), mod3='ddC: no 3′ OH')
+    scene.anneal('primer', (
+        Segment('adjacent 3′ primer block', sequence[:-len(linker)]), contact,
+    ), to='linker', pair=(contact.name, linker.name))
+    scene.note('primer', 'The upstream primer blocks and two C18 spacers remain in the full reagent inventory.')
+    return scene
+
+
 @dataclass(frozen=True)
 class ProbedRNA:
     sequence:str
@@ -145,7 +158,7 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     if rt=='ssii':
         anneal_buffer=g.input('rt_anneal_buffer','Actual source MaPBasic buffer for6ulRNA/primerannealing preparation',K.CONDITION)
         retained=g.product('retained_rt_primer','Same source oBZ192 carriedthroughannealing; notfreshaddition',K.OLIGO,state=rt_primer().scene(),chemical_state=rt_primer())
-        prepared=g.product('annealed_rna','Source RNA/annealingcontext, copresentprimerrepresentedseparately; no physicalfractionation',K.MOLECULAR)
+        prepared=g.product('annealed_rna','Source RNA/annealing context; no physical fractionation',K.MOLECULAR,state=rt_linker_contact())
         temp=g.input('rt_anneal_temperature','Source65C4min/55C2min/45C2min/42C2min/ice',K.CONDITION)
         g.react('rt_anneal','SourceRNA+primer annealing BEFOREfresh6ulextensionmix',S.HYBRIDIZATION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(anneal_buffer,R.CONDITION),(temp,R.CONDITION)),(prepared,retained));x=prepared;primer=retained
     stock=g.input('rt_supplies','Actual source6ulSSIIextensionmix' if rt=='ssii' else 'Actual sourceTGIRT10ulreaction reagentinventory; stockcount/packagingunassigned',K.MOLECULAR)
@@ -179,7 +192,7 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     amp=clean(g,'final_gel',amp,'Source finalPCR gel purification')
     loaded=g.product('loading_selected','Actualsource selectedsequencinglibrary contribution; amountunassigned',K.MOLECULAR);remaining=g.product('loading_remainder','UntransferredfinalDNAstock; amount/fateunassigned',K.MOLECULAR)
     g.react('loading','Source selectedlibrary contribution, noentirestockconsumptionassumption',S.SPLIT,((amp,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
-    g.sequence(loaded,SequencingPlan(acquisition='unspecified',limitation='Published mainMethods76 HiSeq2500 single-end50bp; exact sequencing-primer landing and circle-to-PCR topology remain unassembled.'))
+    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50}, limitation='Published mainMethods76 HiSeq2500 single-end50bp; exact sequencing-primer landing and circle-to-PCR topology remain unassembled.'))
     g.add_source_item(SourceItem('predecessors','Actual directly cited library and synthesis predecessors','MainMethods52 and76 references8,22,23,31; source library/linker traversal detail unreviewed at three-original cap.'))
     return g
 

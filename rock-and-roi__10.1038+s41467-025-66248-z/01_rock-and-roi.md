@@ -24,3 +24,9 @@ This capped pass is not a complete source, linked-information, chemistry or abse
 🟡 The private diagram follows the selected eGFP splint on Enhanced Cell Capture Beads V2. The published splint suffix anneals to the TSO end. T4 polymerase extends the bead-linked strand by copying the exposed splint segment. Lambda exonuclease removes the phosphorylated splint, revealing the new capture sequence. The diagram shows one representative factory vial and leaves the rest of the bead oligo, its protected dT population, and the recoveries unassigned. [Published Figure 1 and Supplementary Table 11](https://www.nature.com/articles/s41467-025-66248-z)
 
 The cited detailed protocol is v2, printed 2 September 2025, protocol 226168. Its bead modification sections distinguish the V2 and V3 splint suffixes. Its library sections confirm the separate BD dependencies, additions of the ROI and T primers, and substitutions during TSO indexing. Its 62-base R2 recommendation matches the selected read configuration. The separately reported 180-base experiments remain distinct. The cited BD originals and complete molecular products and read geometry are still pending. [Detailed protocol v2](https://doi.org/10.17504/protocols.io.rm7vzjyb5lx1/v2)
+
+The Table 11 custom Read 1 primer matches the last 37 bases of the RoCK
+indexing primer. The preview pairs it to the complementary copy of that
+tract in the selected RoCK library. This local contact leaves the sequence
+and position of downstream features open. The selected cell-line/Pdgfra
+branch records the reported 60- and 62-base paired reads.

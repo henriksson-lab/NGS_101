@@ -30,3 +30,13 @@ Methods76 explicitly adapts library preparation from references22,23,31, not a w
 ## Bounded publication follow-up (2026-10-30)
 
 Bounded corrections declare NAz/ZnCl2/EDTA/NaOH molecular contributions separately from source UV/temperature conditions and retain source precipitation-carrier material. EcoliRNA has separate selected RTbranch and companion allocation. SSII RNA and actual oBZ192 primer pass through the source65/55/45/42C annealing sequence before fresh6ulextensionmix; the same produced retained primer entersRT. Actual source RT enzyme/nucleotide/protective/buffer components and CircLigaseI/ATP/Mn-buffer components derive from their actual source preparations, not extra fresh doses. PCR is represented through completed source preparation components with actual forward/reverse classes, catalytic/nucleotide functions and supply provenance unassembled; no source-unverified fresh polymerase identity or commercial premix is inferred. FinalDNA loading leaves an untransferredstock. Both18atom spacers, terminalphysicalddC, RNA/remnant companions, RTstop/MaP distinctions and actualSE50 endpoint remain. The existing required predecessors item remains uncovered; no circle-to-PCR spacer traversal recipe, kitdefault, source waiver or public promotion.
+
+The Table S1 oBZ192 primer pairs over the full 18-base oBZ191 linker,
+including its terminal dideoxycytidine. The display shows the local
+SuperScript II annealing contact. The full reagent model retains both
+upstream C18 spacers. The selected graph records the reported
+single-end 50-base HiSeq 2500 acquisition.
+
+```
+{{scene: chem.rt_linker_contact()}}
+```

@@ -43,3 +43,13 @@ The source 3–10 µl first-dMDA input, about 6 µl second-round transfer, 30°C
 The [published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7496172/) (§2.9) reports the preparation of a nominal 5 kb SMRTbell library from 1 µg enriched Jurkat DNA. The [manufacturer’s kit 1.0 insert](https://www.pacb.com/wp-content/uploads/2015/09/Insert-SMRTbell-Template-Prep-Kit-1.0.pdf), PN 100-222-300 rev. 02, identifies the blunt adapter (PN 100-348-100), end repair, ligase and exonuclease components. The [contemporary PacBio guide](https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf#page=24) describes end repair and blunt ligation of pre-annealed hairpins (printed pp. 21–23, figs. 9–10). This supports a kit-family topology. The 5 kb checklist and exact revision applied by the authors remain open.
 
 🟡 A representative doubly ligated library molecule has one continuous backbone traversing one insert strand, the first hairpin, the reciprocal insert strand and the second hairpin. The private page shows this ordered circle alongside the study’s enrichment workflow. The hairpin sequence, sequencing primer, loading handoff and precise size-selection conditions remain unresolved for the study. The topology projection is limited to the reported Jurkat library.
+
+## TP53 detector contact on the reference
+
+The bounded recheck used the published article's Methods 2.1, 2.5–2.9 and Results 3.5, the published supplemental breakpoint and validation-sequence context, and the versioned human TP53 RefSeqGene record. The mandatory scraper was rerun on the local bundle. The two printed detector primers match opposite strands uniquely within NG_017013.2 and delimit a 162-base reference amplicon on the reverse orientation of inclusive coordinates 16612–16773. This reference interval supports the reported intron 4 detector. The model leaves the actual Jurkat fragment and haplotype unassigned and does not infer a 162-base sequencing insert. [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7496172/), [TP53 RefSeqGene](https://www.ncbi.nlm.nih.gov/nuccore/NG_017013.2)
+
+```
+{{scene: chem.detector_reference()}}
+```
+
+Coalescence and aliquot transfer now carry the known long-template and short-detector population roles into droplet MDA. The source lists sequencing data under PRJNA596918, but the contact check used only the public reference record. No study reads were sampled. The study's exact SMRTbell 5 kb kit procedure revision and sequencing primer geometry still require original-source review. [Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA596918)

@@ -86,6 +86,19 @@ class RTMixture:
 THREE_LINKER = "CTGTAGGCACCATCAAT"
 
 
+def rt_linker_contact():
+    """Local source-stated priming site on the ligated 3′ cloning linker."""
+    sequence = rt_primer().nodes[-1].sequence
+    flank, contact = sequence[:-len(THREE_LINKER)], sequence[-len(THREE_LINKER):]
+    scene = Scene()
+    linker = Segment('ligated 3′ cloning linker', THREE_LINKER)
+    site = Segment('RT primer 3′ contact', contact)
+    scene.strand('linker', (linker,), mod3='NH2')
+    scene.anneal('rt', (Segment('adjacent 3′ DNA block', flank), site), to='linker',
+                 pair=(site.name, linker.name))
+    return scene
+
+
 def edited_rna(*, three_ligated=False, five_ligated=False):
     sc = Scene()
     body = Segment("RNA fragment", "[modified RNA with variable ends]", placeholder=True)

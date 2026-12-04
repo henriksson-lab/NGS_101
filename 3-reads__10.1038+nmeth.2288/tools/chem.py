@@ -3,7 +3,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -55,6 +57,45 @@ class CaptureOligo:
     def selected_rna_release(self,body,tail,remain):
         if not body or set(body)-set('ACGU') or type(tail)is not int or type(remain)is not int or not 0<=remain<=tail:raise ValueError('Explicitselectedtailcleavageboundaryrequired,notperfectRNaseHprediction')
         return (body+'A'*remain,'A'*(tail-remain))
+
+def selected_tail_capture(oligo):
+    (dna_kind, dna_tail), (rna_kind, rna_tail) = oligo.ordered_sugars
+    captured = Scene()
+    captured.strand('RNA', [
+        role('RNA body'),
+        Segment('Proximal poly(A) region', 'A' * len(rna_tail), inferred=True),
+        Segment('Distal poly(A) region', 'A' * len(dna_tail), inferred=True),
+    ], label='INFERRED — selected fully paired poly(A) interval')
+    captured.anneal('capture oligo', [
+        Segment(dna_kind + ' capture region', dna_tail),
+        Segment(rna_kind + ' capture region', rna_tail),
+    ], to='RNA', pair=(rna_kind + ' capture region', 'Proximal poly(A) region'),
+                    mod5='bead-bound biotin')
+    captured.note('RNA', 'The proximal RNA–RNA contact can protect terminal adenosines. '
+                       'The drawing leaves fragment and cleavage distributions open.')
+    return captured
+
+
+PAGE_FILE = '3-reads.html'
+TITLE = '3′READS — poly(A) selection and sequencing'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private preview of the reverse-labelled route. INFERRED — one RNA '
+             'tail is shown paired across the published capture oligo. Its cleavage '
+             'position and the actual RT primer assignment remain open.'),
+        info('The reverse RT primer printed in Supplementary Table 1 matches the '
+             'forward 3′ adapter, including its terminal ddC base. The preview '
+             'retains the source labels and leaves the branch-specific RT and PCR '
+             'geometry unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 @dataclass(frozen=True)
 class BlockedAdapter:
     direction:str='reverse'
@@ -120,7 +161,8 @@ def graph_for_direction(direction='reverse'):
     x=op(g,'fragment',x,'SourceAmbionRNAfragmentation70C5min',S.FRAGMENTATION,reagent='SourceRNAfragmentationbuffer',product='AllRNAfragments/shorttails/remnantsuntilsourcecaptureselection')
     oligo=CaptureOligo();a=g.input('capture_oligo','Source5biotin-DNA45T/RNA5Uchimera',K.OLIGO,state=oligo.scene(),chemical_state=oligo);beads=g.input('beads','SourceMyOnestreptavidinC1beads',K.SELECTION);coated=g.product('coated_beads','Sourcebiotin-oligoassociatedbeads;freeoligocarryoverunquantified',K.SELECTION)
     g.react('coat_beads','Sourcecaptureoligoboundthrough5biotin',S.BINDING,((a,R.TEMPLATE),(beads,R.SELECTION)),(coated,))
-    bound=g.product('bound','SourcepolyAtail/captureoligo/beadcomplexesplusnonidealcarryover',K.MOLECULAR);unbound=g.product('capture_unbound','Sourcephysicallyseparatedunboundcapturefraction',K.WASTE);g.react('capture','SourceRT1hRNAcapture/low-saltformamidewash',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(coated,R.SELECTION)),(bound,unbound));g.discard(unbound,'Sourcecapturedfractionselected,notperfectpolyAtailclassifier.')
+    bound=g.product('bound','SourcepolyAtail/captureoligo/beadcomplexesplusnonidealcarryover',K.MOLECULAR,
+                    state=selected_tail_capture(oligo));unbound=g.product('capture_unbound','Sourcephysicallyseparatedunboundcapturefraction',K.WASTE);g.react('capture','INFERRED — show the selected poly(A) contact during capture and washing',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(coated,R.SELECTION)),(bound,unbound));g.discard(unbound,'Sourcecapturedfractionselected,notperfectpolyAtailclassifier.')
     x=op(g,'rnase_h',bound,'SourceRNaseH37C1htailcleavage/release',S.DIGESTION,reagent='SourceRNaseH5U',catalyst=True,product='ReleasedRNAwithselectedterminalAspluscleavedRNAresidues/beads/chimericcaptureoligos/reagents;exactcleavageboundarynotfixedtofiveAs')
     released=g.product('released','SourcecollectedelutedRNAfraction',K.MOLECULAR);remains=g.product('capture_remains','Remainingbead/captureoligo/tailfragmentcompanions;laterfateunassigned',K.MOLECULAR);g.react('collect','SourceelutedRNAphysicalrecovery',S.CLEANUP,((x,R.TEMPLATE),),(released,remains));g.mark_terminal(Terminal(remains.id,Disposition.UNRESOLVED,'Nofabricatedbead/remnantstorageordiscard.'))
     x=clean(g,'organic',released,'Sourcephenol/chloroformandEtOH')
@@ -175,7 +217,8 @@ def graph_for_direction(direction='reverse'):
             ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST)),
             (y,), geometry=geometry)
     lib=g.product('library','Sourcephysical3READSDNAsequencingpreparation;fulltemplategeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinalpreparationidentity',S.GENERIC,((y,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='AssociatedmainGAIIx1x72nt;publishedTable1forward/reverseinventoriesretainedbutcompleteRT/PCRlandingunassembled. SourceN4israndomfragmentidentifier/clusteringaid;PASSclassificationdoesnotphysicallyselectperfectpolyAsites.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 72},
+                                 limitation='AssociatedmainGAIIx1x72nt;publishedTable1forward/reverseinventoriesretainedbutcompleteRT/PCRlandingunassembled. SourceN4israndomfragmentidentifier/clusteringaid;PASSclassificationdoesnotphysicallyselectperfectpolyAsites.'))
     g.add_source_item(SourceItem('pending','Finalmainapplicability/wholeTable1orientation/linkedhistoricalsources','AssociatedmainandpublishedSIreadseparately;noassumedfullversionequivalence. AdjacentCLIP/RNAseqrecipesnotimported.'));return g
 def protocol_graph():return graph_for_direction()
 def selftest():

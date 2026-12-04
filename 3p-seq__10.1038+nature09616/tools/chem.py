@@ -40,7 +40,7 @@ def qc_split(g,key,x,label):
     assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
     kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
-SOURCE='AssociatedacceptedmanuscriptPMC3057491 Methods3P-SeqLibraries84–86 andoverview38–42. Finalfirst-partyPDFstandardretrievalcurl60;publishedfinalapplicabilityunreviewed. NoV2detailedprotocolimport.'
+SOURCE='AssociatedacceptedmanuscriptPMC3057491 Methods3P-SeqLibraries84–86 andoverview38–42. Final journal PDF mirrored by the authors; linked November 2010 protocol supplies the finishing oligos.'
 RNA_ARM='AGCGUGUAGGGCACCAU'
 DNA_ARM='GCACATAC'
 SPLINT='ATGGTGCCCTACACGCTTTTTTTTT'
@@ -143,17 +143,56 @@ def protocol_graph():
                 statement="The source ligates the 5′ preadenylated adapter to the released RNA. "
                           "The active RNA 3′ hydroxyl is drawn without assigning the residual A count."))
     x=clean(g,'rna_gel',y,'Sourcegelpurify75–300ntRNAs')
-    finishing_source = ("3P-seq Methods ref. 31; Guo et al. Small-RNA library preparation; "
-                        "Grimson et al. Small RNA sequencing, limited to finishing order.")
-    x = op(g, "finishing_phosphate", x, "INFERRED — prepare RNA 5′ phosphates for adapter ligation",
-           S.END_REPAIR, reagent="PNK in the cited Guo library preparation", catalyst=True,
-           product="RNA with ligation-competent 5′ ends in the representative route")
-    x = op(g, "finishing_five_prime", x, "INFERRED — add the 5′ adapter for library finishing",
-           S.LIGATION, reagent="Cited small-RNA library ligation system",
-           product="RNA bearing both adapters and possible accompanying remnants")
-    x = op(g, "finishing_rt", x, "INFERRED — reverse-transcribe the adapter-flanked RNA",
-           S.REVERSE_TRANSCRIPTION, reagent="Cited library reverse-transcription system",
-           product="DNA copy along with original RNA and RT reaction material")
+    finishing_source = (
+        "Bartel Lab November 2010 3P-Seq protocol, oligonucleotide list and steps 5b–5d; "
+        "linked by the defining Methods."
+    )
+    x = op(g, "finishing_phosphate", x, "Prepare RNA 5′ phosphates for adapter ligation",
+           S.END_REPAIR, reagent="T4 polynucleotide kinase in the authors’ detailed protocol",
+           catalyst=True, product="RNA with ligation-competent 5′ ends in the representative route")
+    five_prime = Segment("Solexa 5′ RNA adapter", "GUUCAGAGUUCUACAGUCCGACGAUC")
+    two_adapter = Scene()
+    two_adapter.strand("template", [five_prime, rna_tail, adapter_body],
+                       label="Representative RNA flanked by the two source adapters", mod3="C3 spacer")
+    two_adapter.junction("template", five_prime.name, rna_tail.name)
+    x = op(g, "finishing_five_prime", x, "Ligate the 5′ Solexa RNA adapter",
+           S.LIGATION, reagent="T4 RNA ligase 1 in the authors’ detailed protocol",
+           product="RNA bearing both adapters and possible accompanying remnants", state=two_adapter)
+    x = clean(g, "finishing_rna_gel", x, "Gel-purify the doubly adapted RNA")
+    rt_sequence = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACG"
+    rt_primer = Segment("Source Solexa RT primer", rt_sequence)
+    contact = Scene()
+    paired = Segment("3′ adapter binding interval", revcomp(rt_sequence[-18:]))
+    start = adapter_body.top.index(paired.top)
+    prefix = Segment("3′ adapter before the binding interval", adapter_body.top[:start])
+    contact.strand("template", [five_prime, rna_tail, prefix, paired], mod3="C3 spacer")
+    contact.anneal("primer", [Segment("RT primer 5′ extension", rt_sequence[:-18]),
+                              Segment("RT primer paired 3′ tract", rt_sequence[-18:])],
+                   to="template", pair=("RT primer paired 3′ tract", paired.name))
+    primer_view = Scene()
+    primer_view.strand("primer", [rt_primer])
+    primer = g.input("finishing_rt_primer", "Bartel Lab Solexa RT primer", K.OLIGO,
+                     state=primer_view, source=finishing_source)
+    polymerase = g.input("finishing_rt_enzyme", "SuperScript III", K.CATALYST, source=finishing_source)
+    output = g.product("finishing_rt_product", "cDNA plus original RNA and RT reaction material",
+                       K.MOLECULAR, state=scene("RT product", "[cDNA and retained RNA]"))
+    from protocol_graph import DetailView, SourceClaim, SourceDiscrepancy
+    g.annotate(SourceDiscrepancy(
+        "splint_ligate",
+        "Published article and detailed protocol give different splint tails",
+        (SourceClaim("Journal article, 3P-Seq Libraries", "Nine terminal Ts"),
+         SourceClaim("November 2010 protocol, oligonucleotide list", "Ten terminal Ts")),
+        "The model uses the journal article’s sequence.",
+        "The journal reprint and detailed protocol identify DOI 10.1038/nature09616.",
+        "The actual splint order remains open.",
+    ))
+    g.annotate(DetailView(x.id, "INFERRED — Solexa RT primer on the 3′ adapter",
+                          "The 18-base primer tract pairs to the matching 3′ adapter interval.",
+                          state=contact.rows()))
+    g.react("finishing_rt", "Reverse-transcribe the adapter-flanked RNA", S.REVERSE_TRANSCRIPTION,
+            ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST)), (output,),
+            source=finishing_source)
+    x = output
     x = op(g, "finishing_hydrolysis", x, "INFERRED — hydrolyze the RNA template",
            S.CHEMICAL_CONVERSION, reagent="Cited alkaline hydrolysis",
            product="cDNA and hydrolyzed RNA remnants")
@@ -163,11 +202,10 @@ def protocol_graph():
            catalyst=True, product="Amplified DNA library with unassigned full boundaries")
     x = clean(g, "finishing_gel", x, "INFERRED — purify the amplified library by gel")
     g.add_source_item(SourceItem("finishing_sources", finishing_source,
-                                 "3P-seq uses a different 3′ adapter. The cited RT primer and "
-                                 "the predecessor's size window and cycle count are not assigned to this study."))
+                                 "The original lab protocol resolves the finishing reagents; complete PCR and sequencing contact assembly remains open."))
     lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='AssociatedoriginalexplicitIllumina;source-sequencingbeginsatRNA3endadenylatecomplements,reverse-complementreadsusedastags. Exactrunlength/primergeometryunreviewed;latermiddle-imagebasecallingimprovementseparatefromoriginalruns.'))
-    g.add_source_item(SourceItem('pending','Finalpublishedmainapplicability,citedprotocol31,historicaldetailed3Pprotocolrevision','AuthorfinalPDFretrievalcurl60;sourceAMexplicit. NoV2webprotocolsilentlysubstituted.'));return g
+    g.add_source_item(SourceItem('pending','Remaining library PCR and run contact geometry','Final article and 2010 lab protocol are identified. Complete library primer contacts, run schedule and modified adaptor inventory remain open.'));return g
 
 def selftest():
     from checks import Check,Source,have

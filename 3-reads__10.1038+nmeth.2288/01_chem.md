@@ -13,3 +13,25 @@ The4Ns explicitly help cluster separation and distinguish RNA fragments/remove P
 Twelve local checks pass. Source table and canonical bodies support actual modified inputs, while incomplete geometry and final main applicability prevent finished/publication claims.
 
 The source-text guard does not expand CU5T45/its prose descriptor into the full mixed50nt capture strand. On2026-10-29 the coordinator independently read original associated-manuscript Results73/Methods131 and approved only the capture_oligo macro exemption:45DNAthymidines at5′portion,5RNAuridines at3′portion,5′biotin. The whole descriptor and biotin are checked with Source/have; all actual sugar/order/length semantics remain. This is selected positive transcription review, not a full source/absence pass.
+
+## Capture contact and acquisition follow-up
+
+🟡 The private reverse-route preview now shows a selected fully paired
+poly(A) contact with the published chimera. The proximal five As pair
+to the RNA U region and the distal portion pairs to the DNA T region.
+The diagram models one binding register. The amount of tail remaining
+after RNase H stays unassigned. The associated manuscript reports
+single-end 72-nt Genome Analyzer IIx acquisition. The graph records
+that read role and length while leaving priming and index cycles open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC3560312/)
+
+The authors' patent application repeats the published supplemental table's
+forward and reverse adapter and RT-primer labels, including the reported
+reverse-primer sequence that complements the forward adapter. It does
+not resolve the study-specific branch assignments. The publisher's final
+Methods and applicable historical kit originals remain open. No public
+sequencing reads were sampled.
+[Author patent application, oligo table](https://patents.justia.com/patent/20140329700)
+
+The publisher lists GSE42398 as the primary accession. Its PDF link
+returned the subscription preview in this pass.

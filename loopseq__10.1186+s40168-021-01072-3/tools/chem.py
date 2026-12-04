@@ -2,15 +2,15 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,workflow_from_protocol_graph,workflow_panel,panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from chemdraw import Scene,Segment,feature,workflow_from_protocol_graph,workflow_panel,panel,oligo
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from adapter_ligation import AdapterLigationGeometry
 from page import head,info
 PAGE_FILE='chem.html'
 TITLE='LoopSeq — historical SSC v1.7 operational library model'
 SOURCE='Published DOI10.1186/s40168-021-01072-3 PMC8179091 Methods; directly linked LoopSeq16S/16S18S MicrobiomeSSC24Plex manual printedVersion1.7(July2019),SectionsI–IV'
 MANUAL='gh_LoopSeq_16S_16S18S_Microbiome_SSC_Manual_v1p7.pdf.txt'
-LIMIT='Private partial historical v1.7 model. Kit polymers, barcode widths, mix/enzyme identities, full strand/end geometry and final library/read layout remain unassembled. Barcode distribution is the source-declared operation, not a computed transposase, circularization or nicking mechanism. The current vendor protocol is not substituted.'
+LIMIT='Private partial historical v1.7 model. Kit polymers, barcode widths, mix/enzyme identities, full strand/end geometry and exact read-primer and index placement remain unassembled. Barcode distribution is the source-declared operation, not a computed transposase, circularization or nicking mechanism. The current vendor protocol is not substituted.'
 
 def unknown_scene():
     sc=Scene();sc.strand('unknown',[Segment('source polymers','[unassembled kit and molecular geometry]',placeholder=True)])
@@ -23,9 +23,9 @@ def identity_components():
     sc.note('molecule','Separate feature classes established in published Methods; not a sequence or junction reconstruction.')
     return sc
 
-def cleanup(g,key,x,label):
+def cleanup(g,key,x,label,*,kind=K.MOLECULAR):
     sel=g.input(key+'_selection',label,K.SELECTION)
-    out=g.product(key+'_kept','Eluted DNA after '+label,K.MOLECULAR)
+    out=g.product(key+'_kept','Eluted DNA after '+label,kind)
     waste=g.product(key+'_waste','Removed unbound/wash fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(out,waste));g.discard(waste,'Discard unbound supernatant/washes at bead separation; retained DNA eluted into fresh tube')
     return out
@@ -80,8 +80,14 @@ def protocol_graph():
     indexmix=g.input('index_mix','Aggregate actual25uL Index Master Mix plus5uL of ONE Index Primer P1,P2,P3 orP4; physical stock allocations, not one invented premix. Whole internal priming species unassembled',K.MOLECULAR)
     indexed=g.product('indexed','Section4.4 indexPCR reaction after12cycles',K.MOLECULAR)
     g.react('index_pcr','Section4.4 Library Index PCR,12cycles; kit molecular priming geometry unassembled',S.GENERIC,((clean,R.TEMPLATE),(indexmix,R.STRUCTURAL)),(indexed,))
-    final=cleanup(g,'postindex_cleanup',indexed,'Section4.5 SPRIselect cleanup')
-    g.mark_terminal(Terminal(final.id,Disposition.UNRESOLVED,LIMIT+' Source library operation order modeled throughSection4.5;exact sequenced molecules and run geometry unassembled.'))
+    final = cleanup(g, 'postindex_cleanup', indexed, 'Section 4.5 SPRIselect cleanup', kind=K.LIBRARY)
+    g.sequence(final, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='The published mock-community 16S run demonstrates NextSeq 500 paired-end 150 bp '
+                   'acquisition. This is a reference acquisition for the illustrative kit workflow. '
+                   'Exact read-primer contacts, UMI cycle placement and acquired index roles remain open.',
+    ))
     # Literal source-reviewed recipe inventory, parameterized only over the two
     # explicitly illustrative sample classes; never discovered from graph nodes.
     for k in ('a','b'):
@@ -94,8 +100,18 @@ def render_page():
     from model_completeness import markup
 
     g=protocol_graph()
+    reads = info('The published 16S mock-community run used NextSeq 500 paired-end 150 bp. '
+                 'The v1.7 manual identifies P5, P7 and both read regions. Exact primer and index '
+                 'placement remains open.')
+    targets = [
+        '<h2>Reported LoopSeq 16S targeting sequences</h2>',
+        oligo('16S forward region', [Segment('Published forward sequence', 'AGAGTTTGATCMTGGC', placeholder=True)]),
+        oligo('16S reverse region', [Segment('Published reverse sequence', 'TACCTTGTTACGACTT')]),
+        info('The comparison with PacBio reports these targeting sequences. Complete historical '
+             'kit primer bodies and their relation to the barcode stock remain open.'),
+    ]
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),info('ILLUSTRATIVE EXAMPLE — two symbolic sample classes a/b demonstrate the up-to24well source workflow; no actual sample identities or occupied well count are asserted.'),'<p><a href="01_loopseq.html">Research notes</a></p>',
-        markup(g), workflow_panel(workflow_from_protocol_graph(g,'postindex_cleanup_kept')),panel(identity_components().rows(),caption='Source-defined identifier meanings only; no inferred sequence joins'),'</main>'])
+        markup(g), workflow_panel(workflow_from_protocol_graph(g,'postindex_cleanup_kept')),panel(identity_components().rows(),caption='Source-defined identifier meanings only; no inferred sequence joins'), reads, *targets, '</main>'])
 
 def selftest():
     from checks import Check

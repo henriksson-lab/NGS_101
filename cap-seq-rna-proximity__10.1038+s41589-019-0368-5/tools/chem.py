@@ -3,7 +3,9 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from page import head, info
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -14,13 +16,13 @@ def clean(g,key,x,procedure):
     waste=g.product(key+'_separated','Actual separated source workup fractions; no ideal molecular partition assumed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((x,R.TEMPLATE),(reagent,R.CONDITION)),(out,waste));g.discard(waste,'Actual source physical workup only.');return out
 
-def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',changes_molecule=True,molecular=False):
+def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',changes_molecule=True,molecular=False,state=None):
     ports=[(x,R.TEMPLATE)]
     if reagent:
         stock=g.input(key+'_reagent',reagent,K.CATALYST if catalyst else K.MOLECULAR if molecular else K.CONDITION);ports.append((stock,R.CATALYST if catalyst else R.STRUCTURAL if molecular else R.CONDITION))
     if molecular and kind in {S.CHEMICAL_CONVERSION,S.CROSS_LINKING}:
         cond=g.input(key+'_conditions',label+'; sourceconditions, notanotherphysicaldose',K.CONDITION);ports.append((cond,R.CONDITION))
-    out=g.product(key+'_product',product or label+'; reaction remnants/carryover remain unassigned',K.MOLECULAR)
+    out=g.product(key+'_product',product or label+'; reaction remnants/carryover remain unassigned',K.MOLECULAR,state=state)
     g.react(key,label,kind,ports,(out,),reason=reason,changes_molecule=changes_molecule);return out
 
 def unknown_adapter(label):
@@ -40,6 +42,32 @@ class SelectedRNA:
         if any(type(i)is not int or not 0<=i<len(self.sequence) or self.sequence[i]!='G' or self.marks[i]!=from_mark for i in positions):raise ValueError('actual supplied substrate chemical class required')
         return replace(self,marks=tuple(to_mark if i in positions else m for i,m in enumerate(self.marks)))
 
+
+PAGE_FILE = 'cap-seq.html'
+TITLE = 'CAP-seq — RNA proximity labeling'
+
+
+def selected_fragment(note):
+    scene = Scene()
+    site = Segment('G-origin labeling site', 'G', inferred=True)
+    scene.strand('Selected RNA', [role('RNA flank'), site, role('RNA flank toward 3′ end')],
+                 label='INFERRED — RNA origin at a selected guanosine')
+    scene.note('Selected RNA', note)
+    return scene
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_cap_seq.html">Research notes</a></p>',
+        info('Private preview of the route shown in Supplementary Figure 16. INFERRED — '
+             'G denotes the original residue at one selected labeling site. Its exact '
+             'modified structure and the study RT primer remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 def protocol_graph():
     g=ProtocolGraph('CAP-seq RNA proximity — published SI Fig16 route',authority=SOURCE,representation='published_instance')
     cells=g.input('cells','Source miniSOG-expressing cells; compartment/probe/illumination conditions for exact sequencing samples unassembled',K.MOLECULAR,primary=True)
@@ -48,13 +76,19 @@ def protocol_graph():
          reagent='Fig. 16 RNA extraction conditions; reagents unassigned',
          product='Recovered RNA preparation containing labeled and unlabeled RNA; carryover unassigned',
          reason='The figure establishes RNA recovery before fragmentation. Remaining cellular fractions and extraction chemistry are open.')
-    x=op(g,'fragment',x,'Source Fig16 RNA fragmentation BEFORE click conjugation',S.FRAGMENTATION,reagent='source RNA-fragmentation conditions unreviewed',product='Fragmented modified/unmodified RNA and reaction remnants; no exact sizes/termini assigned')
-    x=op(g,'click',x,'Source biotin-azide conjugation of extracted fragmented alkynyl RNA',S.CHEMICAL_CONVERSION,reagent='Actual source biotin-azide/click molecularsupplies; exactsequencing-sampleconditions/packagingunassembled',molecular=True,product='Selected clicked-biotin RNA adducts, residual PA/unmodified RNA and free reagent/products retained')
+    x=op(g,'fragment',x,'Source Fig16 RNA fragmentation BEFORE click conjugation',S.FRAGMENTATION,reagent='source RNA-fragmentation conditions unreviewed',product='Fragmented modified/unmodified RNA and reaction remnants; no exact sizes/termini assigned',
+         state=selected_fragment('Selected RNA fragment carrying a PA-derived alkyne.'))
+    x=op(g,'click',x,'Source biotin-azide conjugation of extracted fragmented alkynyl RNA',S.CHEMICAL_CONVERSION,reagent='Actual source biotin-azide/click molecularsupplies; exactsequencing-sampleconditions/packagingunassembled',molecular=True,product='Selected clicked-biotin RNA adducts, residual PA/unmodified RNA and free reagent/products retained',
+         state=selected_fragment('Click chemistry adds biotin to the selected RNA-associated label.'))
     beads=g.input('beads','Source streptavidin-coated beads',K.SELECTION)
-    bound=g.product('bound','Source biotin-associated RNA fraction plus possible nonspecific/carryover species',K.MOLECULAR);other=g.product('capture_other','Source nonselected companion fraction; exact further workup/disposal unassembled',K.MOLECULAR)
+    bound=g.product('bound','Source biotin-associated RNA fraction plus possible nonspecific/carryover species',
+                    K.MOLECULAR, state=selected_fragment('Selected biotin-associated RNA retained on streptavidin.'))
+    other=g.product('capture_other','Source nonselected companion fraction; exact further workup/disposal unassembled',K.MOLECULAR)
     g.react('capture','Source Fig16 streptavidin enrichment',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'No uninspected washing/disposal recipe assumed.'))
     fa = g.input('formamide', '95% formamide eluent', K.CONDITION)
-    eluate = g.product('eluate', 'Recovered RNA-containing eluate', K.MOLECULAR)
+    eluate = g.product('eluate', 'Recovered RNA-containing eluate', K.MOLECULAR,
+                        state=selected_fragment('Selected material transferred to the formamide eluate. '
+                                                'The precise adduct state during elution remains open.'))
     residual = g.product('residual', 'Remaining bead-associated preparation', K.MOLECULAR)
     g.react('elute', 'Elute enriched RNA from the beads', S.EXTRACTION,
             ((bound, R.TEMPLATE), (fa, R.CONDITION)), (eluate, residual),
@@ -64,7 +98,11 @@ def protocol_graph():
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
                              'Residual bead material and its downstream fate are unassigned.'))
     primer=g.input('rt_primer','Source RT primer, exact body/member/end unreviewed',K.OLIGO);rt=g.input('rt_enzyme','Source RT enzyme/recipe unreviewed',K.CATALYST)
-    cdna=g.product('cdna','Source RNA-derived cDNA plus original RNA/adduct/reagent remnants; copying outcomes unassigned',K.MOLECULAR)
+    copied = selected_fragment('Original RNA remains in the source reaction view. The G-origin '
+                               'marker makes no claim about polymerase read-through or base call.')
+    copied.strand('cDNA class', [role('RNA-derived DNA; coverage and ends unresolved')])
+    cdna=g.product('cdna','Source RNA-derived cDNA plus original RNA/adduct/reagent remnants; copying outcomes unassigned',
+                   K.MOLECULAR, state=copied)
     g.react('rt','Source Fig16 reverse transcription',S.REVERSE_TRANSCRIPTION,((eluate,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
     prep=g.input('ngs_reagents','Actual source-delegated NGS molecularsupplies; identities/packaging blockedonunreviewedmain, notqPCRrecipe',K.MOLECULAR)
     library=g.product('library','Source CAP-seq cDNA library; full ends/strands/primer/run geometry unassembled',K.LIBRARY)

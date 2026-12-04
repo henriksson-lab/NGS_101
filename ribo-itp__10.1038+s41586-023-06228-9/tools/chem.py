@@ -13,7 +13,7 @@ def scene(name,text):
 
 def clean(g,key,x,label,*,library=False):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.LIBRARY if library else K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.LIBRARY if library else K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -97,6 +97,24 @@ def converted_footprint():
     return sc
 
 
+def amplified_footprint(*, pooled=False):
+    sc = Scene()
+    sc.strand('library', (
+        Segment('first library end', '[D-Plex end]', placeholder=True),
+        Segment('footprint-derived DNA', 'XXXX', placeholder=True),
+        Segment('opposite library end', '[D-Plex end]', placeholder=True),
+    ), label='Representative amplified footprint duplex')
+    sc.anneal('footprint complement', (
+        Segment('copied footprint', 'xxxx', placeholder=True),
+    ), to='library', pair=('copied footprint', 'footprint-derived DNA'))
+    sc.note('library', 'The insert is paired; exact adapter, UMI and index boundaries remain open.')
+    if pooled:
+        sc.strand('other libraries', (
+            Segment('other selected library molecules', '[other pool members]', placeholder=True),
+        ))
+    return sc
+
+
 def graph_for_mode(mode='single_cell_mnase'):
     if mode not in {'single_cell_mnase','single_cell_rnasei','100_cell_mnase','mouse_mnase_single','mouse_mnase_udi'}:raise ValueError('Selectedsource sample/nuclease/indexbranch required')
     rnasei=mode=='single_cell_rnasei';mouse=mode.startswith('mouse');single_index=mode in {'100_cell_mnase','mouse_mnase_single'}
@@ -127,11 +145,11 @@ def graph_for_mode(mode='single_cell_mnase'):
     g.react('rt','INFERRED — reverse-transcribe and template-switch the tailed RNA',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nts,R.STRUCTURAL),(rt_primer,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(cdna,),source='Ribo-ITP Methods; D-Plex C05030001 v2 steps 2–3 as a later guide for the named kit')
     amplified_half=g.product('cdna_half','Sourcehalf-cDNAallocation for17cyclePCR',K.MOLECULAR,state=cdna.state);saved=g.product('cdna_remainder','Sourceotherhalf-cDNA reactionallocation, laterfateunassigned',K.MOLECULAR,state=cdna.state)
     g.react('halve_cdna','Sourcehalf-cDNAusedforPCR',S.SPLIT,((cdna,R.TEMPLATE),),(amplified_half,saved));g.mark_terminal(Terminal(saved.id,Disposition.UNRESOLVED,'IndependentremainderofphysicalcDNA/RNA/marker/reagentmixture; source laterfate/storageunassigned.'))
-    x=op(g,'pcr',amplified_half,'SourceD-Plex17cyclePCR; modulechoice '+('singleindex' if single_index else ('uniquedualindex' if mode=='mouse_mnase_udi' else 'single-cellhumanindexmoduleunassigned')),S.PCR,reagent='SourceD-PlexPCRmix; exactindexmembers/primerendsunassembled',product='PCRDNAcopies plusoriginalRNA/cDNA/blockedmarkers/reagents; no perfectmarkerexclusionasserted')
-    assay=g.product('bioanalyzer_aliquot','Source1:4dilutedlibraryanalyticalaliquot; volumeunassigned',K.QC);xkeep=g.product('production_library','Retained production library separate from Bioanalyzer-assayed material',K.LIBRARY)
+    x=op(g,'pcr',amplified_half,'SourceD-Plex17cyclePCR; modulechoice '+('singleindex' if single_index else ('uniquedualindex' if mode=='mouse_mnase_udi' else 'single-cellhumanindexmoduleunassigned')),S.PCR,reagent='SourceD-PlexPCRmix; exactindexmembers/primerendsunassembled',product='PCRDNAcopies plusoriginalRNA/cDNA/blockedmarkers/reagents; no perfectmarkerexclusionasserted',state=amplified_footprint())
+    assay=g.product('bioanalyzer_aliquot','Source1:4dilutedlibraryanalyticalaliquot; volumeunassigned',K.QC,state=x.state);xkeep=g.product('production_library','Retained production library separate from Bioanalyzer-assayed material',K.LIBRARY,state=x.state)
     g.react('assay_split','SourceBioanalyzerHSassessment ofdilutedlibrary',S.SPLIT,((x,R.TEMPLATE),),(assay,xkeep));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Analyticallyassayedfractionisnotproductionpool.'))
     other_libraries=g.input('other_libraries','Other source libraries selected for approximately equimolar pooling; actual membership and sequences unassigned',K.MOLECULAR)
-    x=g.product('pooled_library','Physical pool of retained production library and other source libraries; exact members/amounts unresolved',K.LIBRARY)
+    x=g.product('pooled_library','Physical pool of retained production library and other source libraries; exact members/amounts unresolved',K.LIBRARY,state=amplified_footprint(pooled=True))
     g.react('pool','Source approximately equimolar library pooling guided by target-peak concentration',S.POOL,((xkeep,R.TEMPLATE),(other_libraries,R.TEMPLATE)),(x,))
     x=clean(g,'ampure',x,'Source1.8xAMPureXPcleanup',library=True)
     if rnasei:selection='SourceRNaseIsingle-cell200bpproduct PAGEpurification'

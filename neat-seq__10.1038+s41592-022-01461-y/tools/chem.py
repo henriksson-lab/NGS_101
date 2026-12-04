@@ -15,7 +15,7 @@ def operations(g):
         g.react(key,label,kind,inputs,(y,));return y
     def clean(key,x,label):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=x.state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -92,6 +92,17 @@ def reporter_pcr_geometry(which, precursor):
     )
 
 
+def reporter_indexed_copy(which, precursor, geometry):
+    """Retain the printed primer-derived end and copied reporter features."""
+    copied_interior = list(precursor.segments[1:])
+    if geometry.forward_hit.end != len(precursor.segments[0]):
+        raise ValueError('The selected reporter contact must end at the handle boundary')
+    return Construct([
+        *(replace(part, inferred=True) for part in index_primer(which + '_p7').parts),
+        *copied_interior,
+    ], name=f'Inferred {which.upper()} copy with P7-derived end')
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     cells=g.input('cells','Source protocol cell preparation;not assigned a particularacceptedmanuscript sample',K.BIOLOGICAL,primary=True)
@@ -154,21 +165,23 @@ def protocol_graph():
         nts=g.product(which+'_nts','dNTPs co-present in same actual master stock; exact composition unassembled',K.MOLECULAR)
         buffer=g.product(which+'_pcr_buffer','Buffer co-present in same actual master stock',K.CONDITION)
         g.react(which+'_master_components','Expose actual master-stock components; no fresh duplicate additions',S.GENERIC,((master,R.STRUCTURAL),),(polymerase,nts,buffer),changes_molecule=False)
-        y=g.product(which+'_pcr_product','ReporterDNAamplificationmixture;originalmodifiedprimersandunmodifiedcopiesnotconflated',K.MOLECULAR)
+        geometry = reporter_pcr_geometry(which, x.state)
+        y=g.product(which+'_pcr_product','Reporter DNA amplification mixture',K.MOLECULAR,
+                    state=reporter_indexed_copy(which, x.state, geometry), inferred=True)
         g.react(which+'_index_pcr','INFERRED — reporter-side indexing primer match',
                 S.PCR, ((x,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
                         (polymerase,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),
-                (y,),geometry=reporter_pcr_geometry(which,x.state))
+                (y,),geometry=geometry)
         sel=g.input(which+'_spri06','0.6xSPRI30uL',K.SELECTION)
-        sup=g.product(which+'_supernatant','Source0.6xSPRI supernatant includingreporterproducts',K.MOLECULAR)
+        sup=g.product(which+'_supernatant','Source0.6xSPRI supernatant includingreporterproducts',K.MOLECULAR,state=y.state)
         beads=g.product(which+'_large_beads','NonretainedlargefragmentSPRIbeadfraction;compositionnotpure',K.WASTE)
         g.react(which+'_size06','FirstSPRIselection;retainsupernatant',S.CLEANUP,((y,R.TEMPLATE),(sel,R.SELECTION)),(sup,beads));g.discard(beads,'Source transferssupernatanttoanother tube.')
-        used=g.product(which+'_used75','Source75uLsupernatanttransferred',K.MOLECULAR)
-        left=g.product(which+'_leftover','Untransferredsupernatantvolumeunassembled',K.MOLECULAR)
+        used=g.product(which+'_used75','Source75uLsupernatanttransferred',K.MOLECULAR,state=sup.state)
+        left=g.product(which+'_leftover','Untransferredsupernatantvolumeunassembled',K.MOLECULAR,state=sup.state)
         g.react(which+'_take75','Transfer75uLselectedsupernatant;noassumedquantitativerecovery',S.SPLIT,((sup,R.TEMPLATE),),(used,left));g.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Sourceuntransferredsupernatantnotassignedtolibraryordisposal.'))
         y=clean(which+'_size12',used,'Add28uLSPRI forsource1.2xfinal;80%ethanolwash/elute20uLEB;removebeads')
-        qa=g.product(which+'_qc_material','Source TapeStation/Bioanalyzer analytical allocation; amount and assay internals unassembled',K.QC)
-        production=g.product(which+'_production','Remaining source reporter DNA library; whole molecules, stock/loading amounts unassembled',K.LIBRARY)
+        qa=g.product(which+'_qc_material','Source TapeStation/Bioanalyzer analytical allocation; amount and assay internals unassembled',K.QC,state=y.state)
+        production=g.product(which+'_production','Remaining source reporter DNA library; whole molecules, stock/loading amounts unassembled',K.LIBRARY,state=y.state)
         g.react(which+'_qc_allocation','Separate source analytical aliquot from retained production library',S.SPLIT,((y,R.TEMPLATE),),(qa,production))
         g.mark_terminal(Terminal(qa.id,Disposition.QC,'Source analytical library assessment, not production sequencing material.'))
         y=production

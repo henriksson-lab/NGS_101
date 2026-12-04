@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, revcomp, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
@@ -66,6 +66,19 @@ def splint_scene(*, extended=False, stripped=False):
     return scene
 
 
+def inferred_read1_contact():
+    if not INDEX_PRIMER.endswith(SEQ_PRIMER):
+        raise ValueError('Custom Read 1 must match the indexing-primer-derived tract')
+    scene = Scene()
+    scene.strand('copied_library', (
+        role('unassigned library interior'),
+        Segment('copied indexing-primer tract', revcomp(SEQ_PRIMER), inferred=True),
+    ))
+    scene.anneal('read1', (Segment('custom Read 1 primer', SEQ_PRIMER),),
+                 to='copied_library', pair=('custom Read 1 primer', 'copied indexing-primer tract'))
+    return scene
+
+
 def render_page():
     from page import head, info
 
@@ -80,6 +93,9 @@ def render_page():
              'The cited protocols.io v2 describes the ROI and library changes. '
              'Complete capture, cDNA and read geometry still requires the exact BD originals.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'v0_lambda_product')),
+        info('INFERRED — the custom Read 1 contact assumes retention of the copied RoCK indexing handle. '
+             'The nearby barcode and library junctions remain unassigned.'),
+        panel(inferred_read1_contact().rows(), caption='INFERRED — selected RoCK Read 1 contact'),
         f'<p><a href="{V2}">Detailed protocol v2</a> · '
         '<a href="01_rock-and-roi.html">Research notes and remaining source review</a></p></main>',
     ))
@@ -129,7 +145,7 @@ def protocol_graph():
     pool=g.product('paired_library_pool','Source1:1WTA:TSO selectedlibrarypool',K.MOLECULAR);g.react('pool','Source actual two-library pool, not whole-stock consumption',S.POOL,tuple((x,R.TEMPLATE)for x in selected),(pool,))
     lib=g.product('sequencing_library','Source pool plus actualPhiXDNAcontrol',K.LIBRARY)
     g.react('loading','Source3percentPhiX and customRead1primer addition',S.GENERIC,((pool,R.TEMPLATE),add(g,'phix','Source PhiXDNAsequencinglibrary',K.MOLECULAR,R.SPIKE_IN),add(g,'custom_read1','Source customRead1sequencingprimer',K.OLIGO,R.STRUCTURAL,state=strand(SEQ_PRIMER,'custom_read1'))),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Selected cell-line/Pdgfra runNovaSeq6000R1:60/R2:62; leukemia/HeLaR2:180 are separate run branches. Full bead/index/read landing and vendor library structures unassembled; custom primer literal retained without invented landing.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 60, 'Read 2': 62}, limitation='Selected cell-line/Pdgfra runNovaSeq6000R1:60/R2:62; leukemia/HeLaR2:180 are separate run branches. Full bead/index/read landing and vendor library structures unassembled; custom primer literal retained without invented landing.'))
     g.add_source_item(SourceItem('unassembled','Cited protocols.io v2 reviewed in bounded sections; exact BD Doc 210966 and 23-21711-00 still unreviewed; whole beadfactory/polymerase products and read structures unassembled. FluorescentQC20ul/scaledreactions sourcepositive but not imported as production losses.','Not absence/full chemistry audit.'));return g
 
 def selftest():

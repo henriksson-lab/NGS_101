@@ -27,15 +27,29 @@ def incomplete(g):
 
 from dataclasses import dataclass
 TITLE='SUGAR-seq — lectin-linked glycan reporters with RNA, TCR and epitopes'
-SOURCE='Published PMC7895430 Results78–90/Fig1A and Methods160–162;main linked SI identityDC1 is distinct from downloaded figure-only zip'
+SOURCE='Published PMC7895430 Results78–90/Fig1A and Methods160–162; matched TIL feature metadata GSM5068564 and GSE166326'
 LIMIT='Private source-limited operational graph. Glycans are detected via affinity-bound biotin-L-Pha/anti-biotin DNA reporter,not converted into DNA or covalently joined to RNA. Exact reporter/barcoding/library polymers,historical5prime kitversion and linked chemistrySI remain unassembled.'
 @dataclass(frozen=True)
 class ReporterComplex:
     lectin_bound:bool=False
     reporter_bound:bool=False
     def rows(self):
-        sc=Scene();sc.strand('reporter',[Segment('Source anti-biotin antibody reporter','[DNA reporter polymer unassembled]',placeholder=True,feature=feature('sugar.glycan_reporter','feature_barcode','unknown'))],label='DNA tag belongs to anti-biotin antibody;not glycan backbone')
-        sc.note('reporter','Source affinity complex:cellglycan—L-Pha carryingbiotin—anti-biotin antibody withDNA tag. Binding geometry/stoichiometry/recovery unassembled;not covalentglycan→DNA conversion. State lectinbound='+str(self.lectin_bound)+', reporterbound='+str(self.reporter_bound));return sc.rows()
+        sc = Scene()
+        for key, label, sequence, kind in (
+            ('reporter', 'Anti-biotin antibody tag', 'CGGTATATCAACAGA', 'feature_barcode'),
+            ('pd1', 'PD-1 antibody tag', 'GAAAGTCAAAGCACT', 'feature_barcode'),
+            ('tim3', 'TIM3 antibody tag', 'ATTGGCACTCAGATG', 'feature_barcode'),
+            ('hash1', 'B16-Ova TIL hashtag', 'ACCCACCAGTAAGAC', 'sample_index'),
+            ('hash2', 'MC38-Ova TIL hashtag', 'GGTCGAGAGCATTCA', 'sample_index'),
+        ):
+            feature_key = 'glycan_reporter' if key == 'reporter' else key
+            sc.strand(key, [Segment(label, sequence,
+                                    feature=feature('sugar.' + feature_key, kind, 'fixed'))],
+                      label=label + ' barcode interval (GSM5068564)')
+        sc.note('reporter', 'Glycan binds L-Pha; biotin on L-Pha recruits the tagged anti-biotin '
+                            'antibody. These are barcode intervals within longer tag polymers. '
+                            'Their complete bodies and binding occupancy remain open.')
+        return sc.rows()
 
 STAINING_SCOPE=('cells','biotin_lpha','native_lpha','lectin_bind','lectin_wash_selection','lectin_wash','antibodies','conjugate_inventory','antibody_stain','antibody_wash_selection','antibody_wash')
 
@@ -80,7 +94,20 @@ def protocol_graph():
         end(g,x,label+' acquisitionexplicitlyreported;sequencer/readcycles/indexorientation/wholeprimersunassembledinselectedSUGARsource. NoRNAseq75SE orCRISPRscreenNextSeqrunborrowedfromseparatevalidationbranches.')
     return incomplete(g)
 def render_page():
-    g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_sugar.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('gex_library_product','tcr_enrichment_product','feature_library_product'))+'</main>'
+    graph = protocol_graph()
+    discrepancy = info(
+        'The published Methods specify 5′ library preparation and one combined HTO/ADT library. '
+        'The matched GSM5068564 extraction record describes 3′ v3 cDNA processing and separate '
+        'ADT and HTO PCRs. The preview follows the published route, uses the deposit’s reported '
+        'tag intervals, and leaves the exact library preparation and PCR contacts open.'
+    )
+    return ''.join((
+        head(TITLE), '<main class="wrap"><h1>', TITLE, '</h1>', info(LIMIT), discrepancy,
+        '<p><a href="01_sugar.html">Research notes</a></p>',
+        *(workflow_panel(workflow_from_protocol_graph(graph, terminal))
+          for terminal in ('gex_library_product', 'tcr_enrichment_product', 'feature_library_product')),
+        '</main>',
+    ))
 def selftest():
     from checks import Check
     from storage import sources_root

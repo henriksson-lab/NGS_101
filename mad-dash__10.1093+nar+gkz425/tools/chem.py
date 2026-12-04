@@ -1,5 +1,5 @@
 """Published MAD-DASH study route; incomplete molecular geometry stays explicit."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
@@ -7,9 +7,9 @@ sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
 from chemdraw import Construct,Segment,Scene,feature,revcomp
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
-    StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition)
+    StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 
 SOURCE='Published2019 DOI10.1093/nar/gkz425 VORPMC6698666 Methods52–62; publishedSupplementalMaterials_v3 Methods1085–1468 and originalTables_v2 workbookTableS1. Supersededpreprintexcluded.'
 A3='ACGGGCTAATATTTATCGGTGG'
@@ -66,6 +66,25 @@ def first_copy():
     return scene
 
 
+def pcr1_copying_reference():
+    """Derive two local priming events on a small-RNA library reference."""
+    incoming = Construct([
+        Segment("Retained RT primer", RT_PRIMER, inferred=True),
+        Segment("Copied small-RNA insert", "X" * 24, placeholder=True, inferred=True),
+        Segment("Copy of one example adapter's variable arm", revcomp(DIVERSITY[0]), inferred=True),
+        Segment("Copy of shared 5′ RNA adapter arm", revcomp(A5_CORE), inferred=True),
+    ], name="Conditional extended cDNA")
+    first = PrimerExtension(
+        incoming, body("Published Reverse PCR primer", il.NEBNEXT_UNIVERSAL_PRIMER), len(A5_CORE),
+        "The Reverse PCR primer pairs to the copied shared 5′ adapter arm. "
+        "The variable 5′ adapter bases are outside this contact.")
+    second = PrimerExtension(
+        first.product("Reference copy carrying the RT-primer complement"), indexed_primer(), len(RT_PRIMER),
+        "The indexed Forward PCR primer pairs to the RT-primer complement on the copy. "
+        "Index01 is an example of primer inventory.")
+    return first, second
+
+
 def operation(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete chemistry unassembled'):
     catalytic=kind in {S.DIGESTION,S.DEPROTEINIZATION}
     stock=g.input(key+'_reagent',reagent,K.CATALYST if catalytic else K.CONDITION)
@@ -74,17 +93,28 @@ def operation(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete chem
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalytic else R.CONDITION)),(y,),**kw);return y
 def separate(g,key,x,label):
     cond=g.input(key+'_selection',label,K.SELECTION)
-    y=g.product(key+'_kept','Actual source-retained fraction: '+label,K.MOLECULAR)
+    y=g.product(key+'_kept','Actual source-retained fraction: '+label,K.MOLECULAR,
+                state=x.state,inferred=x.inferred)
     waste=g.product(key+'_removed','Actual source-separated fraction; imperfect partition/carryover not predicted',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(cond,R.SELECTION)),(y,waste));g.discard(waste,'Source physical separation only, not quantitative selectivity.');return y
-def pcr(g,key,x,cycles):
+def pcr(g,key,x,cycles,*,reference=()):
     f=g.input(key+'_f','Published ReversePCRprimer; fresh aliquot of same source species in PCR1/PCR2',K.OLIGO,state=body('source PCR primer',il.NEBNEXT_UNIVERSAL_PRIMER))
     r=g.input(key+'_r','Published ForwardPCRIndex01; same sample index retained in PCR1/PCR2',K.OLIGO,state=indexed_primer())
     enzyme=g.input(key+'_phusion','Source Phusion2xHighFidelity mix',K.CATALYST)
-    y=g.product(key+'_product','New PCR descendants plus original templates, cleavage remnants, primers and reagents; no physical deletion of non-amplifying fragments',K.MOLECULAR)
+    state = None
+    if reference:
+        for copy in reference:
+            g.annotate(DetailView(x.id, "INFERRED — " + copy.primer.name, copy.statement, state=copy.rows()))
+        state = Scene.duplex(
+            [replace(part, inferred=True) for part in reference[-1].product()],
+            label="INFERRED — selected indexed small-RNA library duplex")
+    y=g.product(key+'_product','New PCR descendants plus original templates, cleavage remnants, primers and reagents; no physical deletion of non-amplifying fragments',K.MOLECULAR,
+                state=state,inferred=bool(reference))
     g.react(key,'Source '+str(cycles)+'cycle '+key,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(
         x.state if x.state is not None else missing_scene('Incoming DNA mixture; full duplex geometry unresolved'),
-        reason='Source primer bodies and cycle counts are known; complete binding footprints and duplex products remain unresolved.'))
+        reason=('Companion views verify a copying path on a conditional RNA-derived reference. '
+                'Actual occupied templates and full reaction products remain unresolved.' if reference else
+                'Source primer bodies and cycle counts are known; complete binding footprints and duplex products remain unresolved.')))
     return y
 
 def protocol_graph():
@@ -116,7 +146,7 @@ def protocol_graph():
     g.react("rt", "Extend the retained RT primer on ligated small RNA",
             S.MAGIC, ((used, R.TEMPLATE), (rt, R.CATALYST)), (x,),
             reason="The primer is carried in the existing ligation mixture; full template and primer geometry is unresolved.")
-    x=pcr(g,'pcr1',x,4)
+    x=pcr(g,'pcr1',x,4,reference=pcr1_copying_reference())
     x=separate(g,'pre_mad_clean',x,'Source1.8xAMPure cleanup; retain source10ul eluate forMAD-DASH')
     guides=g.input('guide_pool','Source separately IVT-generated four adapter-dimer sgRNAs, normalized/equimolar pooled single-use stocks; whole RNA/scaffold/terminal inventory unassembled',K.MOLECULAR)
     cas=g.input('cas9','Source Cas9 protein binding stock plusNEBuffer3.1/BSA; not SI NEBuffer3/20min variant',K.MOLECULAR)

@@ -72,7 +72,9 @@ def protocol_graph():
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(reagents),(y,),geometry=geometry,**({'reason':reason} if reason else {}));return y
     def clean(key,x,label):
         reagent=inp(key+'_reagents','Source extraction/cleanup reagents',K.SELECTION)
-        keep=g.product(key+'_kept',label+' retained preparation',K.MOLECULAR,state=unknown('Retained nucleic-acid preparation; class purity not assumed'))
+        state = x.state if isinstance(x.state, UracilFates) else unknown(
+            'Retained nucleic-acid preparation; class purity not assumed')
+        keep=g.product(key+'_kept',label+' retained preparation',K.MOLECULAR,state=state)
         waste=g.product(key+'_waste','Actually nonretained extraction/wash fractions; composition unresolved',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(keep,waste));g.discard(waste,'Actual source phase transfer, wash or column separation.');return keep
     cell=inp('cells','Source IMR-90 cells; fixation/FISH/EMSA and bisulfite validation excluded',K.BIOLOGICAL,primary=True)
@@ -98,30 +100,30 @@ def protocol_graph():
     synthesis=inp('second_mix','SI E.coli DNA polymerase+ligase,RNaseH,dUTP,second-strand buffer;16°C2h')
     x=op('second_strand',x,'RNaseH-dependent priming/replacement and dUTP-marked DNA copying from native hybrid;not first-strand RT',S.MAGIC,((synthesis,R.CATALYST),),state=UracilFates(),reason='Main operation/strand attribution and SI reagent order known;primer fragments,replacement extent,nucleotide-mixture formulation and end geometry unassembled.')
     polish=inp('polish_mix','T4 DNApolymerase16°C10min,75°C20min,37°C15min')
-    x=op('polish',x,'Source T4DNApolymerase processing and thermal program',S.MAGIC,((polish,R.CATALYST),),reason='Exact end processing across original/copied/RNA-remnant classes unassembled.')
+    x=op('polish',x,'Source T4DNApolymerase processing and thermal program',S.MAGIC,((polish,R.CATALYST),),state=x.state,reason='Exact end processing across original/copied/RNA-remnant classes unassembled.')
     x=clean('second_cleanup',x,'ZymoDNA Clean&Concentrator cleanup')
     repair=inp('repair_mix','T4DNApolymerase,T4PNK,dNTP,T4ligasebuffer+ATP;1h roomtemperature')
-    x=op('end_repair',x,'Source end repair/phosphorylation',S.MAGIC,((repair,R.CATALYST),),reason='Source operational end repair known;exact substrate ends and sealed/phosphorylated products unassembled.')
+    x=op('end_repair',x,'Source end repair/phosphorylation',S.MAGIC,((repair,R.CATALYST),),state=x.state,reason='Source operational end repair known;exact substrate ends and sealed/phosphorylated products unassembled.')
     x=clean('repair_cleanup',x,'Zymo cleanup after end repair')
     tail=inp('tail_mix','Source AddA step:exo-minusKlenow/NEB2/printed1mMATP;37°C30min')
-    x=op('a_step',x,'Source AddA-overhang operation;printed ATP reagent retained unresolved',S.MAGIC,((tail,R.CATALYST),),reason='SI prints ATP,not dATP;no silent nucleotide correction or established A-tailed DNA product.')
+    x=op('a_step',x,'Source AddA-overhang operation;printed ATP reagent retained unresolved',S.MAGIC,((tail,R.CATALYST),),state=x.state,reason='SI prints ATP,not dATP;no silent nucleotide correction or established A-tailed DNA product.')
     x=clean('tail_cleanup',x,'Zymo cleanup after source AddA step')
     index_state=Scene();index_state.strand('index_component',[Segment('TableS4 sample index class;not a joined whole adapter','[printed index window; full placement/width unassigned]',placeholder=True,feature=SAMPLE)])
     adapters=inp('truseq_adapters','Historical TruSeq indexed adapters;complete polymers/ends unassembled',K.ADAPTER,state=index_state)
     ligase=inp('quick_ligase','Quickligase/2xligationbuffer;roomtemperature15min')
-    geom=AdapterLigationGeometry('unavailable','unavailable',(unknown('Source substrate/adapter junctions unassembled'),),'Source ligation reported;exact ends/historical polymers and ATP-step outcome unassembled,not claimed unreported.')
-    x=op('adapter_ligation',x,'Source indexed adapter ligation',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST)),geometry=geom)
+    geom=AdapterLigationGeometry('unavailable','unavailable',(x.state.scene(), index_state),'Source ligation reported;exact ends/historical polymers and ATP-step outcome unassembled,not claimed unreported.')
+    x=op('adapter_ligation',x,'Source indexed adapter ligation',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST)),state=replace(x.state,adapter_ligated=True),geometry=geom)
     x=clean('ligation_cleanup',x,'Zymo cleanup after adapter ligation')
     f=inp('forward','Source10µMforwardPCRprimer;full polymer unreviewed',K.OLIGO)
     r=inp('reverse','Source10µMreversePCRprimer;full polymer unreviewed',K.OLIGO)
     ung=inp('ung_enzyme','UNG37°C15min')
-    ungstate=selected_ung_event(UracilFates(adapter_ligated=True))
+    ungstate=selected_ung_event(x.state)
     x=op('ung',x,'INFERRED eligible strand — UNG excises uracil; AP and RNA-remnant classes remain',S.DIGESTION,((ung,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),state=ungstate)
     heat=inp('heat','98°C10min',K.CONDITION)
     x=op('ung_heat',x,'INFERRED eligible strand — heat the post-UNG mixture',S.THERMAL_TREATMENT,((heat,R.CONDITION),),state=heat_treatment(ungstate))
     pol=inp('phusion','SourcePhusionHF:98°C2min,18cycles98/60/72,72°C10min')
     x=op('pcr',x,'Source18cycle library PCR;strand survival/recovery not predicted',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),geometry=PCRGeometry.unavailable(
-        x.state.scene(),
+        x.state,
         reason="The representative post-UNG substrate retains an eligible adapter-bearing original DNA strand "
                "and separate products of uracil excision and heating. Historical adapter and primer sequences "
                "remain unassigned, so no exact annealing footprints are drawn."))

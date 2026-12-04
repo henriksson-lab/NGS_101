@@ -52,6 +52,12 @@ def selftest():
         source=''.join(p.read_text().split()).upper()
         for seq in TRANSCRIBED:c('Original transcription '+seq,seq.upper() in source,True)
     else:c.skip('Source transcription','External original unavailable')
+    supplement = p.with_name("s41598-018-37977-7_supp_41598_2018_37977_MOESM1_ESM.pdf.txt")
+    if supplement.exists():
+        c("Complete printed RT example, including terminal V",
+          g.materials["rt_primers"].state.top() in "".join(supplement.read_text().split()), True)
+    else:
+        c.skip("Printed RT example transcription", "External supplement unavailable")
     source_checks(c,g)
     c.report()
 from adapter_ligation import AdapterLigationGeometry
@@ -64,12 +70,64 @@ def unreviewed_ligation_geometry(reason):
 TITLE='RAID — fixed-cell RNA reporter capture and amplified RNA preparation'
 NOTE='01_raid.html'
 SOURCE='Published PMC6365588 DOI10.1038/s41598-018-37977-7 Methods62–90; published SI FigS2 and DetailedProtocol2018-05-15 pp. 8–10 through amplified RNA cleanup'
-LIMIT='Source RNA reporter and reversible fixation/conjugation are local. Full pCp/linker atom geometry, historical CEL-seq2 full templates, exact second-strand and IVT polymers, the IVT nucleotide-table ambiguity, and downstream PCR/read landing remain unresolved. SI prints N8+cellbarcode8 but main reports Read2=14; full primer/run compatibility is unresolved, not silently changed to a usual CEL-seq2 primer.'
+LIMIT='Source RNA reporter and reversible fixation/conjugation are local. The selected ARC primer contact drawings are inferred from the printed orders. Full pCp/linker geometry, the exact cell-primer repertoire, complete IVT and library products, and run-primer assignments remain unresolved.'
 SOURCE_FILE='s41598-018-37977-7_PMC6365588.xml.txt'
 COMPENSATION='GGGAGACCGACGAAACTGTTAACG'
 ARC_MARKER='ATCAGTCAACAG'
-TRANSCRIBED=(COMPENSATION,ARC_MARKER)
+REPORTER_BEFORE_POLYA = "GCGACGGATGC"
+RT_EXAMPLE_HANDLE = "GCCGGTAATACGACTCACTATAGGGGTTCAGACGTGTGCTCTTCCGATCT"
+RT_EXAMPLE_CELL_CODE = "CGTCTAAT"
+RT_EXAMPLE_TAIL = "T" * 24
+SOURCE_OLIGO_EXCEPTIONS = {
+    "rt_primers": "The general matcher converts the physical terminal V ambiguity to N. "
+                  "The local test compares the full order, including V, with the published supplement p. 8."
+}
+TRANSCRIBED=(COMPENSATION,ARC_MARKER,REPORTER_BEFORE_POLYA + "A" * 28)
 ENDPOINTS=('library_rt_input_chosen','arc_mixture')
+
+
+def example_cell_primer(*, anchor="V"):
+    return [
+        Segment("Source T7 and library handle", RT_EXAMPLE_HANDLE),
+        Segment("Printed random window", "N" * 8, placeholder=True,
+                feature=feature("raid.cell_rt_umi", "umi", "random",
+                                note="Printed random-window width; exact acquired UMI coverage unresolved.")),
+        Segment("Printed example cell barcode", RT_EXAMPLE_CELL_CODE,
+                feature=feature("raid.cell_barcode", "cell_barcode", "fixed")),
+        Segment("Source RT poly(dT)", RT_EXAMPLE_TAIL),
+        Segment("3′ anchor", anchor, placeholder=anchor == "V", inferred=anchor != "V"),
+    ]
+
+
+def first_rt_contact():
+    """Conditional contact of the G-anchored primer species on the reporter tail."""
+    scene = Scene()
+    body = REPORTER_BEFORE_POLYA.replace("T", "U")
+    scene.strand("reporter", [
+        Segment("Reporter sequence before the contact", body[:-1], inferred=True),
+        Segment("C anchor and A24 contact", body[-1] + "A" * len(RT_EXAMPLE_TAIL), inferred=True),
+        Segment("Remaining poly(A)", "A" * (28 - len(RT_EXAMPLE_TAIL)), inferred=True),
+    ], label="Representative ARC RNA 3′ region")
+    scene.anneal("primer", example_cell_primer(anchor="G"), to="reporter",
+                 pair=("3′ anchor", "C anchor and A24 contact"),
+                 unpaired=("Source T7 and library handle", "Printed random window", "Printed example cell barcode"),
+                 label="Compatible G member of the printed V-anchored primer")
+    return scene
+
+
+def compensation_contact():
+    """Derive the local complement on first-strand DNA and the antisense IVT RNA."""
+    scene = Scene()
+    for label, sequence in (
+        ("First-strand ARC cDNA", revcomp(COMPENSATION)),
+        ("Antisense ARC IVT RNA", revcomp(COMPENSATION).replace("T", "U")),
+    ):
+        primer = Segment("Source compensation primer", COMPENSATION)
+        target = Segment("Derived compensation footprint", sequence, inferred=True)
+        scene.strand(label, [target], label=label)
+        scene.anneal(f"{label} primer", [primer], to=label,
+                     pair=(primer.name, target.name), label="Source Barcode Compensation Primer")
+    return scene
 @dataclass(frozen=True)
 class Reporter:
     label3:str='OH'
@@ -96,7 +154,9 @@ class Reporter:
         sc=Scene();sc.strand('reporter',[Segment('unassembled5prime regions','[reporter5prime regions]',placeholder=True),
             Segment('reporter-template UMI','N'*15,'umi',placeholder=True,feature=feature('raid.arc_umi','umi','random',note='Source reporter-template identifier; IVT copies need not have distinct sequences')),
             Segment('antibody identity','N'*10,'cbc',placeholder=True,feature=feature('raid.antibody','feature_barcode','unknown')),
-            Segment('identification marker',ARC_MARKER.replace('T','U')),Segment('unassembled extension','[extension]',placeholder=True),Segment('polyA tail','A'*28)],mod5='source cap',mod3=self.label3,label='RNA reporter; pCp/linker chemistry is a separate typed annotation, not an extra DNA sequence guess')
+            Segment('identification marker',ARC_MARKER.replace('T','U')),Segment('unassembled extension','[extension]',placeholder=True),
+            Segment('Known reporter end before poly(A)',REPORTER_BEFORE_POLYA.replace('T','U')),
+            Segment('polyA tail','A'*28)],mod5='source cap',mod3=self.label3,label='RNA reporter; pCp/linker chemistry is a separate typed annotation, not an extra DNA sequence guess')
         return sc
 
 def protocol_graph():
@@ -137,7 +197,8 @@ def protocol_graph():
     dtt=g.input('dtt','Source DTT reverse-crosslinking additive;25°C45min then65°C5min',K.CONDITION)
     released=g.product('released','Released endogenousRNA and reporterRNA with reduced RNA-side linker; reduced protein/fixative material remains',K.MOLECULAR,chemical_state={'reporter':Reporter().pcp().tco().conjugate().reduce(),'RNA_classes':'endogenous and synthetic RNA remain physically distinct'})
     g.react('release','Reduce source crosslinks and SS-containing ARC connection',S.CHEMICAL_CONVERSION,((well,R.TEMPLATE),(dtt,R.CONDITION)),(released,))
-    primers=g.input('rt_primers','Original CEL-seq2-compatible cell-barcode primers; N8/CBC8/run-width compatibility unresolved',K.OLIGO)
+    primers=g.input('rt_primers','Printed example of the source cell-barcode RT primer family',
+                    K.OLIGO,state=Construct(example_cell_primer()))
     rt=g.input('rt','MaximaHminus source reverse transcriptase',K.CATALYST)
     cdna=g.product('firststrand','Gene/ARC first strands; original RNA and reaction species still coexist',K.MOLECULAR)
     g.react('first_rt','Source first-strand synthesis links source cell identity without fusing RNA species',S.REVERSE_TRANSCRIPTION,((released,R.TEMPLATE),(primers,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
@@ -181,7 +242,14 @@ def protocol_graph():
     final=aliquot(g,'library_rt_input',cleaned,'Collect 5 µl amplified RNA for library RT',store_remainder=True)
     return limit(g,final)
 
-def detail():return info('Published SI printed primer has N8 plus highlighted8nt CBC; main reports14cycleRead2. Exact primer landing and field coverage are unresolved; source ARC15nt UMI is separate. No ordinary CEL-seq2 N6 substitution is made.')+panel(Reporter().scene().rows(),caption='Capped RNA reporter identifiers and polyA tail; exact end-label polymer unassembled')
+def detail():
+    return (
+        info("The printed primer carries an eight-base random window and eight-base cell barcode. "
+             "The main article reports 14 Read 2 cycles. Physical read coverage remains unresolved.")
+        + panel(Reporter().scene().rows(), caption="Capped RNA reporter and poly(A) tail")
+        + panel(first_rt_contact().rows(), caption="INFERRED — anchored RT contact on the ARC reporter")
+        + panel(compensation_contact().rows(), caption="INFERRED — local Barcode Compensation Primer contacts")
+    )
 def source_checks(c,g):
     p=Reporter().pcp().tco().conjugate();q=p.reduce()
     c('Reduction releases reporter without deleting RNA/cap',(p.antibody_attached,q.antibody_attached,q.rna_backbone_retained,q.capped5),(True,False,True,True))

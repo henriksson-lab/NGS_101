@@ -47,3 +47,24 @@ components in one preparation. The PCR boundary uses those same
 components as its template reference. Nextera acts on the co-amplified
 preparation, with no physical separation of the two library classes at
 that step. Exact occupied products and downstream priming remain open.
+
+## Cited bead capture and downstream handoff
+
+The defining Methods and its Supplementary Tables 1–2 were checked against
+the cited Drop-seq laboratory protocol v3.1, dated 28 December 2015. The
+protocol's p. 3 primer table specifies the bead-side SMART handle,
+12-position cell barcode, eight-position UMI, and 30-base dT region.
+The private view uses that reference to show a selected 21-base contact
+between the 3′ dT footprint and the TD05 tail. It preserves the printed
+constrained B before the aptamer tail and leaves the distribution of
+binding registers unresolved. Cell and molecule identities remain
+separate from the aptamer's own feature identity.
+
+Pages 18–19 specify the predecessor's Nextera neutralization and
+continuation with the P5-SMART hybrid primer, N70X indexing primer and
+AMPure cleanup. The local view adds the neutralization stage upstream of
+the remaining finishing boundary. Acquisition roles follow the defining
+article's paired-end MiSeq v3 statement. The study's cycle mask and
+selected N70X member, full mixed products and applicable original Cell
+paper scope remain open. No public sequencing reads were sampled.
+[Cited Drop-seq v3.1 protocol](https://mccarrolllab.org/wp-content/uploads/2015/05/Online-Dropseq-Protocol-v.-3.1-Dec-2015.pdf)

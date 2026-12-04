@@ -23,3 +23,17 @@ The selected-break helper conserves both pieces of caller-supplied DNA and is in
 ### First-copy precursor
 
 The PCR1 input shows a representative extended cDNA carrying the published RT primer at its 5′ end. The copied RNA and adapter tract remains a placeholder. Main Methods and Supplementary Methods steps 8–10 put PCR1 directly after reverse transcription in the same reaction mixture, which also carries the original RNA and other remaining ligation components. Roberts et al. reference 22 was checked for the conventional adapter, RT and PCR order. The current model uses the MAD-DASH study’s own PCR allocation and leaves exact primer footprints and full duplex geometry open. [Roberts et al. 2015](https://doi.org/10.1093/nar/gkv724)
+
+### Conditional PCR1 contacts in the human-brain library
+
+The bounded recheck used the published main small-RNA sequencing Methods, Supplementary Methods reverse transcription and PCR1 steps 8–11, and the published Table S1 adapter and primer rows after rerunning the local oligo scraper. A reference cDNA derived from a successfully ligated small RNA carries the copied 5′ adapter at its 3′ end. The published Reverse PCR primer pairs to the copied shared adapter arm. Its contact excludes the six-base variable region. The resulting copy exposes the complement of the RT primer for the indexed Forward PCR primer. The diagrams show one member of the four-adapter pool and Index01 as examples. The representative indexed duplex is carried into the first bead purification.
+
+```
+{{scene: chem.pcr1_copying_reference()[0]}}
+```
+
+```
+{{scene: chem.pcr1_copying_reference()[1]}}
+```
+
+These conditional contacts leave the source's 3′ adapter terminal-polarity discrepancy, actual ligation products, and run-primer geometry unresolved. The study lists GSE116029. No reads were sampled. [Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE116029)

@@ -22,3 +22,24 @@ RT primer sequence, PCR cycle count and final size window remain outside
 the 3P-seq assignment.
 [Guo et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC2990499/) ·
 [Grimson et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3837422/).
+
+## November 2010 original protocol follow-up
+
+The authors’ journal-paginated reprint confirms the defining Methods and
+points to the detailed protocol site. The linked Bartel Lab protocol is
+dated November 2010 and identifies the same DOI. Its oligo table and
+steps 5b–5d establish RNA 5′ phosphorylation, ligation of the ordered
+Solexa RNA adapter, gel selection of doubly adapted RNA, and reverse
+transcription with the listed Solexa primer. The local view now computes
+an 18-base contact between that primer’s 3′ tract and the DNA adapter
+ligated to the RNA 3′ end. The lab protocol also names separate Solexa
+PCR primers and describes the final gel cleanup. Complete PCR and
+sequencing contacts remain open.
+
+The earlier splint step retains the article’s printed run of nine terminal
+Ts, whereas the detailed lab protocol’s oligo list prints ten. The page
+follows the journal article for that step. Step 6 identifies the Illumina
+gDNA sequencing primer by role and the final article names deposit
+GSE24924. Exact run geometry and primer landing remain unassigned. No read
+sequences were sampled.
+[Journal reprint](https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf) · [November 2010 protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)

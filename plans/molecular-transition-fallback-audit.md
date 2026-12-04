@@ -1120,3 +1120,14 @@ Continue with notes-status workflows and prioritize concrete gaps that
 previously prevented publication. Where a consulted original resolves a
 specific step, carry its molecular output into subsequent reactions and
 verify the complete route before changing publication status.
+
+The [post-1100 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1100.tsv)
+starts with existing private graphs where a kit version, input intermediate,
+or occupied contact is unresolved. Establish which step each available
+original supports and verify the resulting route before changing its status.
+
+Checkpoint 1120 records twenty reviews. The linked Drop-seq and 3P-seq
+protocol revisions established specific molecular contacts during this pass.
+Prioritize similarly identifiable originals for notes-status and disabled
+protocols. Record the scope of each source claim at the step it supports
+and check the full publication gate once the local correction is in place.

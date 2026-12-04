@@ -40,3 +40,12 @@ linker’s RNA 3′ hydroxyl to the target’s 5′ phosphate. The capture probe
 pairs across the mixed-sugar linker. Elution restores the representative
 probe-free two-adapter material that enters reverse transcription. The
 source does not quantify the occupancy or recovery of these classes.
+
+The source RT primer's 3′ DNA block pairs over the full 16-base cloning
+linker. This local view omits the upstream C18 nodes, which remain in the
+full primer model. The circular cDNA PCR still requires a verified path
+through its spacer-containing regions.
+
+```
+{{scene: chem.rt_linker_contact()}}
+```

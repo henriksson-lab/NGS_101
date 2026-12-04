@@ -5,7 +5,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+from protocol_model import role
 from page import head,info
 PAGE_FILE='chem.html'
 
@@ -55,13 +56,18 @@ import nextera as nx
 TITLE='ClickTags — independent probe assay and cDNA handoff'
 NOTE='01_clicktags.html'
 SOURCE='Published SI DOI10.1038/s41587-019-0372-z; MOESM1 SupplementaryFig1c, renderedPDFp2; MOESM4 modified-oligo inventory'
-LIMIT='The probe activity assay and the downstream transcriptome-library handoff are separate routes. Main published Methods remain unavailable. Actual assay DNA sequence/lane identity, DNA activation workup, fixed-cell tagging, capture, library and run chemistry remain unassembled; BC21 inventory is not asserted to be an assayed lane. Its variable8base sample-tag interpretation is derived from the source oligo family, not a source-assigned assay-lane sequence.'
+LIMIT='The probe activity assay is separate from the downstream cDNA and ClickTag workups. The short-fragment route shows a conditional tag-side primer contact. Main published Methods remain unavailable. Actual assay DNA sequence/lane identity, DNA activation workup, fixed-cell tagging, capture, library and run chemistry remain unassembled; BC21 inventory is not asserted to be an assayed lane. Its variable8base sample-tag interpretation is derived from the source oligo family, not a source-assigned assay-lane sequence.'
 SOURCE_FILE='s41587-019-0372-z_41587_2019_372_MOESM4_ESM.xlsx.txt'
 HANDLE=nx.ADAPTOR_S5[:23]
 TAG='AGCAGTTA'
 BC21=HANDLE+TAG+'CAGB'+'A'*25
-TRANSCRIBED=('/5AmMC6/'+BC21,)
-ENDPOINTS=('assay_product', 'fragmented_cdna')
+BC41_TAG = 'GGTAATGT'
+BC41 = HANDLE + BC41_TAG + 'CAGB' + 'A' * 25
+TAG_REVERSE_PRIMER = ('CAAGCAGAAGACGGCATACGAGATCTAAACGGGTGACTGGAGTTCAGACGTGTGCTCTTCCG'
+                      'ATCTATGGGATTCGTCGGCAGC')
+TAG_FORWARD_PRIMER = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGAT'
+TRANSCRIBED = ('/5AmMC6/' + BC21, BC41 + '/3AmMO/', TAG_FORWARD_PRIMER, TAG_REVERSE_PRIMER)
+ENDPOINTS=('assay_product', 'fragmented_cdna', 'amplified_clicktag')
 @dataclass(frozen=True)
 class ProbePath:
     methyltetrazine:bool=True
@@ -100,8 +106,7 @@ def add_transcriptome_handoff(graph):
     supernatant = graph.product("tag_supernatant", "Short ClickTag-containing supernatant", K.MOLECULAR)
     graph.react("split_cdna_and_tags", "Separate amplified cDNA and ClickTags by SPRI size selection",
                 S.SPLIT, ((amplified, R.TEMPLATE), (beads, R.SELECTION)), (retained, supernatant))
-    graph.mark_terminal(Terminal(supernatant.id, Disposition.UNRESOLVED,
-                                 "Retained for separate ClickTag recovery and amplification."))
+    add_clicktag_recovery(graph, supernatant, authority)
     condition = graph.input("cdna_fragmentation_condition", "Fragmentation method unresolved", K.CONDITION, inferred=True)
     fragmented = graph.product("fragmented_cdna", "Fragmented transcriptome cDNA", K.MOLECULAR)
     graph.react("fragment_cdna", "Fragment retained transcriptome cDNA", S.FRAGMENTATION,
@@ -112,12 +117,45 @@ def add_transcriptome_handoff(graph):
                                   "fragment_cdna"), authority)
 
 
+def add_clicktag_recovery(graph, supernatant, authority):
+    template = Construct([
+        role('Chromium-derived region and remainder of copied ClickTag'),
+        Segment('Complement of BC41 sample tag', revcomp(BC41_TAG), inferred=True,
+                feature=feature('clicktags.bc41', 'sample_index', 'fixed')),
+        Segment('Complement of copied ClickTag handle', revcomp(HANDLE), inferred=True),
+    ], name='Selected BC41-derived duplex from the recovered short fraction')
+    recovered = cleanup(graph, 'recover_short_tags', supernatant,
+                        'Recover short ClickTag products from the supernatant',
+                        'SPRI recovery, ethanol washes and water elution', state=template)
+    forward = graph.input('tag_pcr_forward', 'R1-P5 forward PCR primer', K.OLIGO,
+                          state=Construct([Segment('R1-P5', TAG_FORWARD_PRIMER)]))
+    reverse = graph.input('tag_pcr_reverse', 'Candidate staggered P7+A1.2 primer',
+                          K.OLIGO, state=Construct([Segment('P7+A1.2', TAG_REVERSE_PRIMER)]),
+                          source=authority, inferred=True)
+    enzyme = graph.input('tag_pcr_enzyme', 'Source KAPA HiFi PCR enzyme', K.CATALYST)
+    geometry = PCRGeometry.single_contact(
+        template, PCRPrimer('Staggered P7+A1.2', TAG_REVERSE_PRIMER, anneal_nt=11),
+        strand='top', statement='The selected supplementary primer pairs to the copied ClickTag '
+                                'handle. Its actual use and the Chromium-side primer site remain open.')
+    products = graph.product('amplified_clicktag', 'ClickTag amplification reaction',
+                             K.MOLECULAR)
+    graph.react('tag_pcr', 'INFERRED — check the ClickTag-side contact during separate tag PCR',
+                S.PCR, ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL),
+                        (reverse, R.STRUCTURAL), (enzyme, R.CATALYST)),
+                (products,), geometry=geometry)
+    graph.mark_terminal(Terminal(products.id, Disposition.UNRESOLVED,
+                                 'Final tag size selection, complete library and run geometry remain open.'))
+    graph.declare_reviewed_scope(
+        ('recover_short_tags_selection', 'recover_short_tags', 'tag_pcr_forward',
+         'tag_pcr_reverse', 'tag_pcr_enzyme', 'tag_pcr'), authority)
+
+
 def detail():return info('Published Fig1a/b yeast assay uses NHS-TCO then MTZ-Cy5; Fig1c instead couples MTZ-DNA to TCO-Cy5. Those assays are not merged into an invented full cell-DNA labeling recipe.')+panel(inventory().rows(),caption='INFERRED — BC21 variable8base sample-tag interpretation; source oligo/modification is verbatim, assay-lane mapping unassigned')
 def source_checks(c,g):
     c('Fragmentation consumes retained transcriptome cDNA',
       g.steps['fragment_cdna'].inputs[0].material, 'retained_cdna')
     c('ClickTag supernatant remains on its own recovery route',
-      g.terminals['tag_supernatant'].disposition, Disposition.UNRESOLVED)
+      g.steps['recover_short_tags'].inputs[0].material, 'tag_supernatant')
     p=ProbePath().couple()
     c('IEDDA labeling retains DNA while consuming selected handle',(p.cy5_appended,p.methyltetrazine,p.dna_backbone_retained),(True,False,True))
     c('BC21 retains constrained B rather than a UMI declaration',next(s.top for s in inventory().strands['BC21'].segs if s.name=='source CAGB window'),'CAGB')

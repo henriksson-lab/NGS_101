@@ -49,3 +49,9 @@ The runtime all-node source declaration was removed: enumerating model nodes is 
 
 
 The private model now follows the ADT and HTO tag regions into their separate 22 µl reporter PCR aliquots. Appendix IV’s P7 indexing primers end in sequences that match the corresponding reporter handles. The model calculates those reporter-side matches on conditional duplex precursors. It retains a symbolic Multiome-side region because the source-reviewed material does not establish a complete P5 footprint or full library junction. The two indexing reactions retain their independently prepared reagent mixes. [NEAT-seq Supplementary Protocol v1.0, steps 10–11 and Appendix IV](https://www.nature.com/articles/s41592-022-01461-y)
+
+The private v1.0 workflow retains the inferred P7 primer-derived end and
+reporter features after ADT and HTO indexing PCR, through selection and
+library QC. The selected index value and the opposite Multiome-side
+junction are still unassigned. The phosphorothioate links belong to the
+supplied primers and are not assigned to copied DNA.

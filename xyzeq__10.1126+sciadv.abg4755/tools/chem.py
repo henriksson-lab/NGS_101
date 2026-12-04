@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Segment,feature,panel,revcomp,workflow_from_protocol_graph,workflow_panel
 from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
@@ -29,7 +29,7 @@ def pcr(g,key,x,label,primers):
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(x.state or unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2', 'Index 1', 'Index 2'), read_lengths={'Read 1': 26, 'Read 2': 98, 'Index 1': 8, 'Index 2': 8}, limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
 from illumina import P5,TRUSEQ_READ1
 SOURCE='Published XYZeq main PMC8059935, Results136/Fig1A-B and Methods210–222/238; rendered original Fig1B p3. Selected tissue route; complete supplementary cocktail/template-switch/tagmentation geometry remains unassembled.'
@@ -47,6 +47,23 @@ def primer_derived_cdna():
     return scene
 
 
+def inferred_well_index_contact():
+    contact = rt_primer().strands['well_rt'].segs[0]
+    primer = pcr_index_primer().strands['indexing_primer'].segs
+    read_arm = primer[-1].top
+    if not read_arm.endswith(contact.top):
+        raise ValueError('The well-indexing primer must end with the spatial RT primer handle')
+    scene = Scene()
+    site = Segment('complementary spatial RT handle', revcomp(contact.top), inferred=True)
+    paired = Segment('well-index primer 3′ tract', contact.top, inferred=True)
+    scene.strand('candidate', (site,))
+    scene.anneal('indexing_primer', (
+        *primer[:-1], Segment('additional Read 1 bases', read_arm[:-len(contact.top)]), paired,
+    ), to='candidate', pair=(paired.name, site.name),
+        label='INFERRED — contact on a complementary copy of the spatial RT handle')
+    return scene
+
+
 PAGE_FILE = "xyzeq.html"
 
 
@@ -56,7 +73,9 @@ def render_page():
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_xyzeq.html">Research notes</a></p>',
         info("The representative spatial first strand retains the published primer. "
-             "Transcript sequence, the second RT products and PCR landing geometry remain unresolved."),
+             "INFERRED — the displayed indexing contact requires a complementary handle copy. "
+             "Other PCR contacts and the second RT products remain unresolved."),
+        panel(inferred_well_index_contact().rows(), caption="INFERRED — conditional well-index primer contact"),
         workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
         "</main>",
     ))

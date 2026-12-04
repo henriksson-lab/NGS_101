@@ -48,3 +48,19 @@ Closed inspected scopes: Published PMC8179091 main XML/PDF: Intro62–66 parent-
 Remaining actual obligations: Document original full-polymer/library model hold. Keep known operational evidence, do not exclude original item to publish opaque endpoint. The a/b classes remain explicitly illustrative. A future actual-sample page must replace them with faithful actual sample-collection scope without asserting24occupied wells or inventing experiment identities. Literal source inventory is now recorded; full molecular source obligations remain uncovered. Source BarcodingAdapters and IndexMasterMix/IndexPrimer supplies contain actual molecular/oligo components, not only conditions. Represent known polymerase/nucleotide/primer class inventory from actual named stocks without inventing exact enzyme identities or extra fresh doses. Actual calibrationqPCR aliquots must remain separate; keep count-based selected inputs,5ul pooling aliquots and stock remainders. Final concentration/QC/loading and exact kit geometry/source widths remain declared model obligations. Parent UMI, within-kit sample label and finalP1–P4 pool index are distinct source identities. One selected final index does not mean four simultaneous index-primer additions. No speculative circularization/transposase/nicking mechanism for distribution or recipes imported from BAsE/Stapleton ancestry.
 
 All original broad required source items remain uncovered. The contained fixes do not rename, exclude or satisfy them through an opaque library endpoint. The actual normal publication gate remains false, and no source information is claimed confirmed absent. No additional originals were acquired or shared architecture changed.
+
+## 16S readout follow-up
+
+Results (PMC8179091 JATS line 72) report an Illumina NextSeq 500
+paired-end 150 bp run for the 16S mock community. The v1.7 manual’s
+Sequencing section confirms P5/P7 and both read regions. The illustrative
+kit graph now uses that published two-mate acquisition, with exact
+primer landings, UMI cycle placement and acquired index roles left open.
+The defining comparison with PacBio (JATS line 220) separately reports
+the LoopSeq 16S targeting sequences shown in the preview. The bundle
+scraper found eight candidates across the PDF and XML representations,
+which include the PacBio counterparts. The targeting sequences do not
+provide complete barcoding or sequencing-oligo bodies.
+
+PRJNA644197 is the study deposit. No read sequences were sampled while
+the historical kit’s proprietary library and run geometry remained open.

@@ -50,3 +50,21 @@ template. Changing the conditions precedes the second extension. This
 supports typed extension, strand separation and hybridization steps
 without assigning a nucleotide-resolved primer landing or using a
 standard paired-end template switch.
+
+## Acquisition schedule follow-up
+
+The defining Online Methods’ “G4-seq protocol” gives 250 bases per read
+on MiSeq or 150 on HiSeq 2500 Rapid Run. Both observations are on the
+original immobilized template. The renderer now reports both instrument
+settings alongside the Na⁺ first read, removal of its extension strand,
+and second read under the selected stabilizing condition.
+
+The original MOESM33 XML names first-read and second-read preparation
+separately, followed by the corresponding read blocks. The latter use
+NumCycles for their configured imaging length. MOESM31 has separate
+first-base and complete-cycle imaging entries and uses HP10 in its
+turnaround block. Script labels and repeat attributes alone do not assign
+a different acquisition length or show a physical primer sequence. The
+protocol follows Online Methods for read lengths and keeps MOESM32,
+historical kit geometry, HP10 sequence and index acquisition open. No
+reads were sampled. [Defining article](https://doi.org/10.1038/nbt.3295)

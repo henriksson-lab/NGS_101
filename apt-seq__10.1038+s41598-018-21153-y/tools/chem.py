@@ -20,16 +20,18 @@ def operations(g):
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
 
-def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
+def end(g,x,label):g.sequence(x,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=label))
 def incomplete(g):
     g.declare_reviewed_scope(REVIEWED_INPUT_STEPS,SOURCE)
+    g.declare_reviewed_scope(('neutralize_reagent', 'neutralize'), DROPSEQ_REFERENCE +
+                             '; pp. 18–19, post-tagmentation neutralization/continuation.')
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 from dataclasses import dataclass
 import nextera as nx
 TITLE='Apt-seq — original polyadenylated affinity aptamers and transcripts'
 SOURCE='Published PMC5811598 Methods85–99 and Fig1; published SI MOESM1 Tables1–2 (original pp3–4)'
-LIMIT='Private partial model. Source DNA aptamer copying differs from RNA reverse transcription. Published B-before-A-tail notation remains a constrained nucleotide class; no biotin modification inferred. Drop-seq linked original/protocol and complete bead,product and read-primer geometry remain unassembled.'
+LIMIT='Private partial model. INFERRED — the bead geometry follows the cited Drop-seq v3.1 reference. Source DNA aptamer copying differs from RNA reverse transcription. Published B-before-A-tail notation remains a constrained nucleotide class; no biotin modification inferred. Complete occupied products and study-specific sequencing primer geometry remain open.'
 APT_HANDLE='AAGGAGCAGCGTGGAGGATA'
 TD05_CORE='AACACCGTGGAGGATAGTTCGGTGGCTGTTCAGGGTCTCCTCCCGGTG'
 APT_RIGHT='TTAGGGTGTGTCGTCGTGGT'
@@ -54,6 +56,37 @@ class AptamerPopulation:
                       label='DNA copy of the captured transcript')
         sc.aptamer_population=self;return sc
 
+
+DROPSEQ_REFERENCE = 'Cited Drop-seq laboratory protocol v3.1, 28 December 2015, p. 3'
+
+
+def bead_reference_parts():
+    return [
+        Segment('Bead-side dT spacer', 'T' * 7, inferred=True),
+        Segment('Bead SMART handle', SMART + 'AC', inferred=True),
+        Segment('Cell barcode', 'J' * 12, placeholder=True,
+                feature=feature('aptseq.cell', 'cell_barcode', 'unknown')),
+        Segment('UMI', 'N' * 8, placeholder=True,
+                feature=feature('aptseq.umi', 'umi', 'random')),
+        Segment('Remaining dT region', 'T' * 9, inferred=True),
+        Segment('Selected 3′ dT footprint', 'T' * 21, inferred=True),
+    ]
+
+
+def bead_reference():
+    scene = Scene()
+    scene.strand('Bead primer', bead_reference_parts(), mod5='bead tether')
+    return scene
+
+
+def captured_aptamer_reference():
+    scene = AptamerPopulation(False).scene()
+    scene.anneal('Bead primer', bead_reference_parts(), to='aptamer',
+                 pair=('Selected 3′ dT footprint', 'source polyA tail'), mod5='bead tether')
+    scene.note('Bead primer', 'Selected pairing register. The study does not report the '
+                             'occupancy or distribution of registers in droplets.')
+    return scene
+
 REVIEWED_INPUT_STEPS=('aptamers','fold_reagent','fold','cells','stain','five_washes_selection','five_washes','dilute','bead_primer','encapsulate','capture','tso','maxima','copy_supplies','copy','aptamer_primer','smart','pcr_supplies','pcr_inventory','preamplify','nextera_reagent','nextera_enzyme','nextera')
 
 def protocol_graph():
@@ -65,13 +98,14 @@ def protocol_graph():
     g.react('stain','31.25nM each aptamer;30min onice',S.BINDING,((cells,R.TEMPLATE),(folded,R.STRUCTURAL)),(stained,),changes_molecule=False)
     x=clean('five_washes',stained,'Five cold binding-buffer centrifugation/resuspension washes;retain cell pellet')
     x=op('dilute',x,'Dilute inicePBS/0.1%BSA tosource cell concentration',changes_molecule=False)
-    bead=g.input('bead_primer','Historical Drop-seq bead/polyT/cell identifier/UMI components;whole strand unassembled',K.OLIGO)
+    bead=g.input('bead_primer', 'Drop-seq reference bead primer', K.OLIGO,
+                 source=DROPSEQ_REFERENCE, state=bead_reference(), inferred=True)
     drops=g.product('droplets','Source cell/bead/lysis droplets;DNA aptamers andcellRNA coexist',K.MOLECULAR)
-    retained_bead=g.product('retained_bead','Same-droplet bead primer component retained from one actual bead supply; not an isolated physical fraction',K.OLIGO)
+    retained_bead=g.product('retained_bead','Same-droplet bead primer component retained from one actual bead supply; not an isolated physical fraction',K.OLIGO,state=bead.state)
     g.react('encapsulate','Source Drop-seq encapsulation andcelllysis; componentsremaincopresent',S.GENERIC,((x,R.TEMPLATE),(bead,R.STRUCTURAL)),(drops,retained_bead),changes_molecule=False)
-    x=g.product('capture_product','Co-present captured RNA and DNA aptamer classes; emulsion/bead workup geometry unassembled',K.MOLECULAR)
-    capture_bead=g.product('capture_bead','Same bead primer component retained in captured mixture, not a new stock',K.OLIGO)
-    g.react('capture','Source polyA RNA/DNA aptamer binding to retained bead polyT',S.BINDING,((drops,R.TEMPLATE),(retained_bead,R.STRUCTURAL)),(x,capture_bead),changes_molecule=False)
+    x=g.product('capture_product','Co-present captured RNA and DNA aptamer classes; emulsion/bead workup geometry unassembled',K.MOLECULAR,state=captured_aptamer_reference())
+    capture_bead=g.product('capture_bead','Same bead primer component retained in captured mixture, not a new stock',K.OLIGO,state=bead.state)
+    g.react('capture','INFERRED — show the selected TD05 tail contact during poly(A) capture',S.BINDING,((drops,R.TEMPLATE),(retained_bead,R.STRUCTURAL)),(x,capture_bead),changes_molecule=False)
     tso=g.input('tso','Published mixed DNA/RNA template-switch oligo',K.OLIGO,state=tso_inventory())
     rt=g.input('maxima','MaximaHMinus RT;RNA-dependentandDNA-dependent copying classes distinct',K.CATALYST)
     copied=g.product('copied','Source barcoded cDNA–RNA hybrids AND double-strandedaptamerDNA;freeoligos/reagents remain',K.MOLECULAR,state=AptamerPopulation(False,True).scene())
@@ -94,7 +128,10 @@ def protocol_graph():
     x = g.product('nextera_product', 'Mixed preparation after Nextera treatment', K.MOLECULAR)
     g.react('nextera', 'Treat the co-amplified preparation with Nextera', S.TAGMENTATION,
             ((product,R.TEMPLATE), (adapter,R.STRUCTURAL), (transposase,R.CATALYST)), (x,))
-    x=op('downstream',x,'Continue source-referenced Drop-seq library processing;exact later recipe unreviewed','Historical referenced Drop-seq indexing/cleanup components')
+    x = op('neutralize', x, 'INFERRED — neutralize tagmentation before downstream amplification',
+           'Drop-seq v3.1 Nextera neutralization reagent', kind=S.QUENCHING)
+    x=op('downstream',x,'Continue with the cited Drop-seq indexing and recovery route',
+         'Drop-seq v3.1 pp. 18–19: P5-SMART hybrid primer, N70X indexing primer and AMPure cleanup')
     end(g,x,'Published MiSeqReagentKitv3 paired-end;aptamersandtranscripts sequencedjointly,computationallyseparated. Exactindex/runlength/readprimerlandingsunassembled.')
     return incomplete(g)
 @dataclass(frozen=True)
