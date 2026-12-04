@@ -29,3 +29,16 @@ the beads. The magnetic partition after heat recovery supplies the
 single-stranded library supernatant for the first indexing PCR.
 The exact ligating genomic end and the composition of the bead
 remainder remain open. [Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)
+
+## Bead capture and 5′ end preparation
+
+The published yeast Methods (pp. S6–S7) and Fig. S7 distinguish heat
+denaturation, capture of the biotinylated strand, washing, and ATP-dependent
+T4 PNK phosphorylation before L-P7 ligation. The private workflow now
+connects those operations from the click-labelled preparation and
+carries the representative 5′-phosphorylated strand through the
+post-PNK wash into the adapter ligation. The unbound DNA and washes
+are separate physical fractions. The local genomic–adapter alignment,
+earlier lesion-marking reactions, sample index and exact sequencing
+primer remain open. No reads were sampled.
+[Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)

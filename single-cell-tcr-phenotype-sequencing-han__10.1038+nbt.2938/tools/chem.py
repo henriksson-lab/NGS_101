@@ -19,12 +19,13 @@ def clean(g,key,material,label,selection,kind=K.MOLECULAR):
     g.discard(waste,'Removed only at this source-described physical separation; recovery is not predicted')
     return kept
 
-def pcr(g,key,template,forward,reverse,label,conditions,*,state=None,geometry=None):
+def pcr(g,key,template,forward,reverse,label,conditions,*,state=None,geometry=None,extra_primers=()):
     f=g.input(key+'_forward',forward,K.OLIGO)
     r=g.input(key+'_reverse',reverse,K.OLIGO)
     cat=g.input(key+'_enzyme',conditions,K.CATALYST)
     out=g.product(key+'_product',label,K.MOLECULAR,state=state)
-    g.react(key,label,S.PCR,((template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(out,),
+    g.react(key,label,S.PCR,((template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
+        *((primer,R.STRUCTURAL) for primer in extra_primers),(cat,R.CATALYST)),(out,),
         geometry=geometry or PCRGeometry.unavailable(unknown_template('unassigned target sequence'),
             reason='This capped model does not assign the study-specific target substrate and complete primer-pool landing geometry.'))
     return out
@@ -40,6 +41,11 @@ TITLE='Single-cell TCR/phenotype sequencing (Han)'
 LIMIT='Cell identity links separate TCR and phenotype molecules. Full primer-pool/target geometry and Illumina endpoint bases remain unassigned; no molecular chimera or UMI is implied.'
 HANDLE5='CCAGGGTTTTCCCAGTCACGAC'
 HANDLE3='AGCGGATAACAATTTCACACAGGA'
+PE_ORDERS = (
+    'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT',
+    'AAGCAGAAGACGGCATACGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT',
+)
+CORRIGENDUM = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5800857/'
 def barcode_components():
     # Components only: this is not a contiguous final sequencing-library strand.
     return [Segment(name,'N'*5,'cbc',placeholder=True,
@@ -74,15 +80,19 @@ def barcoding_geometry(phenotype):
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     cell=g.input('cell','Sorted single T cell in RT-PCR buffer',K.BIOLOGICAL,primary=True)
-    f=g.input('rt_forward','Multiplex V-region and phenotype forward primers',K.OLIGO)
-    r=g.input('rt_reverse','Multiplex C-region and phenotype reverse primers',K.OLIGO)
+    v=g.input('rt_forward','TCR V-region primers, 0.06 µM each in the first reaction',K.OLIGO,
+              source=CORRIGENDUM)
+    r=g.input('rt_reverse','TCR C-region primers, 0.3 µM each in the first reaction',K.OLIGO)
+    phenotype_f=g.input('rt_phenotype_forward','Phenotype forward primers, 0.1 µM each',K.OLIGO)
+    phenotype_r=g.input('rt_phenotype_reverse','Phenotype reverse primers, 0.1 µM each',K.OLIGO)
     rt=g.input('rt_enzyme','Qiagen OneStep RT-PCR mix;50°C30min',K.CATALYST)
     cdna=g.product('cdna','First-strand TCR and phenotype cDNA in original well',K.MOLECULAR)
     g.react('rt','Reverse transcribe sorted-cell transcripts',S.REVERSE_TRANSCRIPTION,
-        ((cell,R.TEMPLATE),(r,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
+        ((cell,R.TEMPLATE),(r,R.STRUCTURAL),(phenotype_r,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
     first=g.product('first','Multiplex first-PCR products in original well',K.MOLECULAR)
     g.react('first_pcr','First multiplex amplification:25cycles',S.PCR,
-        ((cdna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(rt,R.CATALYST)),(first,),
+        ((cdna,R.TEMPLATE),(v,R.STRUCTURAL),(r,R.STRUCTURAL),
+         (phenotype_f,R.STRUCTURAL),(phenotype_r,R.STRUCTURAL),(rt,R.CATALYST)),(first,),
         geometry=PCRGeometry.unavailable(unknown_template('cell transcript targets'),reason='Multiplex target/primer-pool geometry is unassigned.'))
     tcr=g.product('tcr_aliquot','1µl first-PCR aliquot for TCR nestedPCR',K.MOLECULAR)
     pheno=g.product('phenotype_aliquot','Separate1µl first-PCR aliquot for phenotype nestedPCR',K.MOLECULAR)
@@ -93,10 +103,15 @@ def protocol_graph():
     p_geometry = barcoding_geometry(True)
     t2=pcr(g,'tcr_nested',tcr,'Nested V primers with common5prime handle','Nested Cα/Cβ primers','Nested TCR products','HotStarTaq;25cycles',state=t_geometry.template)
     p2=pcr(g,'phenotype_nested',pheno,'Phenotype5prime primers with common handle','Phenotype3prime primers with common handle','Nested phenotype products','HotStarTaq;35cycles',state=p_geometry.template)
+    pe_primers = tuple(
+        g.input(f'pe_primer_{n}', f'Table 3 PEprimer{n}, 0.5 µM in the barcoding reaction',
+                K.OLIGO, state=Construct([Segment(f'PEprimer{n}', order)]))
+        for n, order in enumerate(PE_ORDERS, start=1)
+    )
     t3=pcr(g,'tcr_barcoding',aliquot(g,'tcr_transfer',t2,'1µl nestedTCR transfer'),
-        'Plate5+row5 barcode primer pool','Column5+C-region primer pool','Cell-identified TCR products','HotStarTaq;36cycles; combinedα/β tumor/colon branch',geometry=t_geometry)
+        'Plate5+row5 barcode primer pool','Column5+C-region primer pool','Cell-identified TCR products','HotStarTaq;36cycles; combinedα/β tumor/colon branch',geometry=t_geometry, extra_primers=pe_primers)
     p3=pcr(g,'phenotype_barcoding',aliquot(g,'phenotype_transfer',p2,'1µl nestedphenotype transfer'),
-        'Same plate5+row5 barcode primer pool','Column5+phenotype common-handle primer pool','Cell-identified phenotype products','HotStarTaq;36cycles',geometry=p_geometry)
+        'Same plate5+row5 barcode primer pool','Column5+phenotype common-handle primer pool','Cell-identified phenotype products','HotStarTaq;36cycles',geometry=p_geometry, extra_primers=pe_primers)
     pool=g.product('pooled','Equal-volume combined TCR and phenotype PCR products',K.MOLECULAR)
     g.react('pool','Combine separate branch products',S.POOL,((t3,R.TEMPLATE),(p3,R.TEMPLATE)),(pool,))
     lib=clean(g,'gel',pool,'Pooled TCR/phenotype MiSeq library','1.2% agarose gel; excise350–380bp; QIAquick gel extraction',K.LIBRARY)
@@ -110,7 +125,7 @@ def detail():
     for i,s in enumerate(barcode_components()):sc.strand(s.name,[s],label=s.name+' (identity component, not a complete strand)')
     return panel(sc.rows(),caption='Three source-defined components jointly identify a cell')
 
-REVIEWED=('cell', 'rt_forward', 'rt_reverse', 'rt_enzyme', 'cdna', 'first', 'tcr_aliquot', 'phenotype_aliquot', 'first_remainder', 'tcr_nested_forward', 'tcr_nested_reverse', 'tcr_nested_enzyme', 'tcr_nested_product', 'phenotype_nested_forward', 'phenotype_nested_reverse', 'phenotype_nested_enzyme', 'phenotype_nested_product', 'tcr_transfer_selected', 'tcr_transfer_remainder', 'tcr_barcoding_forward', 'tcr_barcoding_reverse', 'tcr_barcoding_enzyme', 'tcr_barcoding_product', 'phenotype_transfer_selected', 'phenotype_transfer_remainder', 'phenotype_barcoding_forward', 'phenotype_barcoding_reverse', 'phenotype_barcoding_enzyme', 'phenotype_barcoding_product', 'pooled', 'gel_selection', 'gel_kept', 'gel_waste', 'rt', 'first_pcr', 'branch', 'tcr_nested', 'phenotype_nested', 'tcr_transfer', 'tcr_barcoding', 'phenotype_transfer', 'phenotype_barcoding', 'pool', 'gel')
+REVIEWED=('cell', 'rt_forward', 'rt_reverse', 'rt_phenotype_forward', 'rt_phenotype_reverse', 'pe_primer_1', 'pe_primer_2', 'rt_enzyme', 'cdna', 'first', 'tcr_aliquot', 'phenotype_aliquot', 'first_remainder', 'tcr_nested_forward', 'tcr_nested_reverse', 'tcr_nested_enzyme', 'tcr_nested_product', 'phenotype_nested_forward', 'phenotype_nested_reverse', 'phenotype_nested_enzyme', 'phenotype_nested_product', 'tcr_transfer_selected', 'tcr_transfer_remainder', 'tcr_barcoding_forward', 'tcr_barcoding_reverse', 'tcr_barcoding_enzyme', 'tcr_barcoding_product', 'phenotype_transfer_selected', 'phenotype_transfer_remainder', 'phenotype_barcoding_forward', 'phenotype_barcoding_reverse', 'phenotype_barcoding_enzyme', 'phenotype_barcoding_product', 'pooled', 'gel_selection', 'gel_kept', 'gel_waste', 'rt', 'first_pcr', 'branch', 'tcr_nested', 'phenotype_nested', 'tcr_transfer', 'tcr_barcoding', 'phenotype_transfer', 'phenotype_barcoding', 'pool', 'gel')
 def extra_checks(c,g):
     from storage import sources_root
     source=sources_root()/Path(__file__).resolve().parents[1].name
@@ -124,7 +139,7 @@ def extra_checks(c,g):
 
 
 SOURCE_FILE='nbt.2938_41587_2014_BFnbt2938_MOESM24_ESM.pdf.txt'
-TRANSCRIBED=(HANDLE5,HANDLE3)
+TRANSCRIBED=(HANDLE5,HANDLE3,*PE_ORDERS)
 def source_checks(c,g):
     c('Three barcode components form one cell identity',tuple(x.feature.part for x in barcode_components()),('plate','row','column'))
     c('Phenotype and TCR aliquots remain separate',tuple(g.steps['branch'].outputs),('tcr_aliquot','phenotype_aliquot','first_remainder'))
@@ -132,7 +147,8 @@ def source_checks(c,g):
 def render_page():
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_han_tcr.html">Research notes</a></p>',
-        info(LIMIT),info('Source wording discrepancy: main Methods calls the common5′ handle23bases, while its printed literal and SupplementaryFigure1 give '+str(len(HANDLE5))+'bases. This model retains the literal '+HANDLE5+' and does not infer an omitted base. The combined TCR primer concentration ratio is also left unassigned because the main text gives conflicting prose and numeric values.'),detail(),''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),endpoint)) for endpoint in ['gel_kept', 'phenotype_barcoding_product']),'</div>'])
+        info(LIMIT),info(f'The <a href="{CORRIGENDUM}">published correction</a> gives 0.06 µM '
+             'per V-region primer in the first reaction. The nested TCR reaction retains its separately reported 0.6 µM.'),info('Source wording discrepancy: main Methods calls the common5′ handle23bases, while its printed literal and SupplementaryFigure1 give '+str(len(HANDLE5))+'bases. This model retains the literal '+HANDLE5+' and does not infer an omitted base. The combined TCR primer concentration ratio is also left unassigned because the main text gives conflicting prose and numeric values.'),detail(),''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),endpoint)) for endpoint in ['gel_kept', 'phenotype_barcoding_product']),'</div>'])
 
 def selftest():
     from checks import Check

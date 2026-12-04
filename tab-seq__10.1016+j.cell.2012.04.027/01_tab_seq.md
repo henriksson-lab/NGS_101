@@ -52,3 +52,16 @@ physical modified templates remain a separate unresolved population.
 The cited Rev A URL and publisher supplemental attachment routes were retried.
 They did not return the needed originals. The entry remains disabled pending
 the original preparation sources and whole-genome library oligo assignments.
+
+## Human H1 library preparation before bisulfite
+
+The source authors' patent describes the human H1 conversion controls and
+gives the associated whole-genome library sequence of operations: end
+repair, adenylation, attachment of methylated TruSeq genomic adapters and
+gel recovery before bisulfite conversion. The private workflow now shows
+those steps as an inferred H1 reference and carries the selected physical
+gel fraction into conversion. The exact study adapter orders, paired ends
+and methylated positions require the original Extended Experimental
+Procedures and the cited Illumina Rev A guide. No public sequencing reads
+were sampled.
+[Source-author patent, H1 controls and Library Generation](https://patents.google.com/patent/US9611510B2/en)

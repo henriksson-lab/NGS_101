@@ -3,6 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
                       revcomp, workflow_from_protocol_graph, workflow_panel)
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DetailView, AnnotationSlot
 from page import head,info
@@ -16,9 +17,9 @@ def operations(g):
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
         g.react(key,label,kind,inputs,(y,));return y
-    def clean(key,x,label):
+    def clean(key,x,label,*,state=None):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -84,6 +85,37 @@ def first_index_extension(template):
     )
 
 
+
+PROBE_1_ACCEPTOR = 'AAAAACGATTCGAGAACGTGACTGCCATGGCTATTATGATGTCTGAGGCCCTATCCCTG'
+PROBE_1_DONOR = 'AGTCTATATGCCCGATGCTGAATTAGTATCGATCGATACCGGACCAGGTTTCGCAAAAA'
+PAIR_1_SPLINT = 'GGAUAGGGACUCAGAUAUAC'[::-1]
+
+
+def probe_1_join():
+    """Figure S1 pair 1, with exact local template and unassigned occupancy."""
+    acceptor = Segment('Probe 1 free 3′ arm', PROBE_1_ACCEPTOR[-10:])
+    donor = Segment('Probe 1 free 5′ arm', PROBE_1_DONOR[:10])
+    donor_splint = Segment('Splint interval at donor side', PAIR_1_SPLINT[:10])
+    acceptor_splint = Segment('Splint interval at acceptor side', PAIR_1_SPLINT[10:])
+    annealed = Scene()
+    annealed.strand('splint', (donor_splint, acceptor_splint))
+    annealed.anneal('acceptor', (acceptor,), to='splint', pair=(acceptor.name, acceptor_splint.name),
+                    label='Probe 1 acceptor, local window', mod3='OH')
+    annealed.anneal('donor', (donor,), to='splint', pair=(donor.name, donor_splint.name),
+                    label='Probe 1 donor, local window', mod5='p')
+    annealed.ligation_end('acceptor', acceptor.name, kind='splinted', polarity='3-prime',
+                         owner='substrate')
+    annealed.ligation_end('donor', donor.name, kind='splinted', polarity='5-prime',
+                         owner='adapter')
+    joined = Scene()
+    joined.strand('probe pair 1', (
+        Segment('Acceptor upstream sequence', PROBE_1_ACCEPTOR[:-10]), acceptor,
+        donor, Segment('Donor downstream sequence', PROBE_1_DONOR[10:]),
+    ), label='INFERRED — selected joined reporter from probe pair 1',
+        mod5='antibody-linked end', mod3='antibody-linked end')
+    joined.junction('probe pair 1', acceptor.name, donor.name, 'Sealed probe junction')
+    return annealed, joined
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     x=g.input('sample','Source diluted protein/plasma preparation',K.BIOLOGICAL,primary=True)
@@ -91,10 +123,23 @@ def protocol_graph():
     x=clean('capture_wash',x,'Two magnetic PBS/0.05%Tween washes;keep beads and associated classes')
     x=op('probe',x,'50µL paired antibody–DNA probe mix,1.5h RT rotation','Source antibody conjugates carrying5′ or3′ thiol-associated DNA;sequences/conjugation geometry unreviewed',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
     x=clean('probe_wash',x,'Two magnetic washes;keep bead fraction,do not assert perfect binding specificity')
-    splint=g.input('splint','100nM source sliding splint;whole sequence unreviewed; inspected TableS7 is the qPCR primer table, not the splint table',K.OLIGO)
-    y=g.product('ligation_product','Source ligation preparation;associated DNA/protein/beads,unligated probes/splint and reaction remnants retained',K.MOLECULAR)
-    g.react('ligation','50µL AmpLigase/NAD/sliding-splint reaction50°C10min;source intended cognate ligation',S.GENERIC,((x,R.TEMPLATE),(splint,R.STRUCTURAL)),(y,));x=y
-    x=clean('ligation_wash',x,'One source bead wash after ligation;associated DNA and proteins remain')
+    annealed, joined = probe_1_join()
+    splint_stock = Scene()
+    splint_stock.strand('splint', (Segment('Figure S1 pair 1 splint interval', PAIR_1_SPLINT),))
+    splint = g.input('splint', 'Sliding splint with the Figure S1 pair 1 window',
+                    K.OLIGO, state=splint_stock)
+    ligase = g.input('ampligase', 'Source AmpLigase', K.CATALYST)
+    nad = g.input('ligation_nad', 'Source NAD in ligation mixture', K.MOLECULAR)
+    y = g.product('ligation_product', 'Ligation preparation with a selected sealed reporter',
+                  K.MOLECULAR, state=joined, inferred=True)
+    g.react('ligation', 'INFERRED — seal a cognate probe pair on the sliding splint',
+            S.LIGATION, ((x,R.TEMPLATE),(splint,R.STRUCTURAL),(ligase,R.CATALYST),
+                         (nad,R.STRUCTURAL)), (y,),
+            geometry=AdapterLigationGeometry.known(
+                'splinted', annealed,
+                statement='Figure S1 places both 10-base terminal contacts at the same nick '
+                          'for pair 1. Tables S5 and S6 establish the probe orders.'))
+    x=clean('ligation_wash',y,'One source bead wash after ligation;associated DNA and proteins remain',state=joined)
     uf=g.input('universal_forward','100nM source universal forward primer;whole body unreviewed',K.OLIGO);ur=g.input('universal_reverse','100nM source universal reverse primer;whole body unreviewed',K.OLIGO)
     y=g.product('universal_pcr_product','New DNA PCR copies plus original bead/protein/DNA classes and reaction components',K.MOLECULAR,state=indexing_precursor(),inferred=True,source=SOURCE)
     g.react('universal_pcr','Published NGS universalPCR35cycles;PlatinumTaq/dNTPmix/UNG,dNTPcompositionunassembled,noimportedqPCRdUTPrecipe',S.GENERIC,((x,R.TEMPLATE),(uf,R.STRUCTURAL),(ur,R.STRUCTURAL)),(y,));x=y
@@ -117,9 +162,35 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 x.state, reason="Actual preamplified template ends and occupied sites remain unresolved."))
     x=save(g,'indexed_split',y,'10µL indexed preparation for enrichment')
-    ef=g.input('enrich_forward','Published TableS8 enrichment forward primer',K.OLIGO,state=Construct([Segment('source enrichment forward',P7)]));er=g.input('enrich_reverse','Published TableS8 enrichment reverse primer',K.OLIGO,state=Construct([Segment('source enrichment reverse',P5[:25])]))
-    y=g.product('enrich_product','Source enrichment PCR new DNA and original template/reagent classes retained',K.MOLECULAR)
-    g.react('enrich','Add40µL enrichmentmix;3PCRcycles95/65/72°C',S.GENERIC,((x,R.TEMPLATE),(ef,R.STRUCTURAL),(er,R.STRUCTURAL)),(y,));x=y
+    ef = g.input('enrich_forward', 'Published Table S8 enrich forward primer', K.OLIGO,
+                 state=Construct([Segment('Enrich forward', P7)]))
+    er = g.input('enrich_reverse', 'Published Table S8 enrich reverse primer', K.OLIGO,
+                 state=Construct([Segment('Enrich reverse', P5[:25])]))
+    enriched_template = Construct([
+        *index_primer().segments[:-1],
+        *indexing_precursor().segments,
+        Segment('Copied reverse-primer tail', revcomp(P7), inferred=True),
+    ], name='Conditional duplex copied through both indexing tails')
+    enrichment_reference = PCRGeometry.exact(
+        enriched_template,
+        PCRPrimer('Enrich reverse on the P5 side', er.state.top(), len(er.state)),
+        PCRPrimer('Enrich forward on the P7 side', ef.state.top(), len(ef.state)),
+        statement='Both contacts require complementary copies of the corresponding '
+                  'indexing-primer tails. This duplex is a reference for that product class.',
+    )
+    g.annotate(DetailView(
+        x.id, 'INFERRED — enrichment contacts after copying the indexing tails',
+        enrichment_reference.statement, state=enrichment_reference.rows(),
+    ))
+    enrich_mix = g.input('enrich_mix', 'Platinum Taq in enrichment mix', K.CATALYST)
+    y = g.product('enrich_product', 'Enrichment PCR products and residual material', K.MOLECULAR)
+    g.react('enrich', 'Amplify the indexed aliquot for three cycles', S.PCR,
+            ((x, R.TEMPLATE), (ef, R.STRUCTURAL), (er, R.STRUCTURAL),
+             (enrich_mix, R.CATALYST)), (y,),
+            geometry=PCRGeometry.unavailable(
+                x.state, reason='The incoming preparation includes newly extended indexing strands. '
+                'Its occupied enrichment primer sites and complete complementary copies are unverified.'))
+    x = y
     x=clean('gfx',x,'GFX column purification;retained DNA eluate')
     x=clean('egel',x,'2%E-gel selection of199bp product;retain selected DNA fraction')
     x=measure(g,'quantify',x,'Source qPCR quantification of separate analytical aliquot;amount unreviewed')
@@ -142,6 +213,12 @@ def selftest():
     c('Pooled library is retained production preparation,not qPCR tube',g.steps['pool'].inputs[0].material,'quantify_production')
     c('Private incomplete source scope',g.publishable,False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'journal.pone.0025583_supp_pone.0025583.s012.docx.txt'
-    if p.exists():c('Whole printed index and reverse primers',all(v in p.read_text() for v in (INDEX1,REVERSE)),True)
+    if p.exists():
+        table = p.read_text()
+        c('Whole printed index and reverse primers', all(v in table for v in (INDEX1, REVERSE)), True)
+        rows = [line.split() for line in table.splitlines()]
+        c('Whole printed enrichment primers',
+          (['Enrich', 'forward', 'primer', P7] in rows and
+           ['Enrich', 'reverse', 'primer', P5[:25]] in rows), True)
     else:c.skip('Original TableS8','External original absent')
     c.report()

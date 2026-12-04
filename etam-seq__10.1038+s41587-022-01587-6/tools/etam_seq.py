@@ -93,6 +93,48 @@ def released_cdna():
     return scene
 
 
+def deamination_rounds(graph, bound_rna, sample, scope):
+    """Track fresh reagent batches and physical drains on the host RNA beads."""
+    selected = replace(
+        sample,
+        selected_site_paths=tuple(site.deaminate_selected_site()
+                                  for site in sample.selected_site_paths),
+        stage='selected deamination outcomes after the three rounds',
+    )
+    prior = bound_rna
+    for number, temperature in enumerate((53, 44, 44), start=1):
+        reaction = f'deaminate_{number}'
+        catalyst = graph.input(f'tada_{number}', f'TadA contribution for round {number}',
+                               MaterialKind.CATALYST)
+        conditions = graph.input(f'deamination_conditions_{number}',
+                                 f'Fresh deamination buffer with RNase inhibitor for round {number}',
+                                 MaterialKind.CONDITION)
+        result = graph.product(f'deamination_mixture_{number}' if number < 3 else 'deaminated',
+                               f'Bead-bound RNA and soluble reaction companions after round {number}',
+                               MaterialKind.MOLECULAR,
+                               chemical_state=selected if number == 3 else None)
+        graph.react(reaction,f'Deaminate bead-bound RNA in round {number} at {temperature} °C for 1 h',
+                    StepKind.CHEMICAL_CONVERSION,
+                    ((prior,InputRole.TEMPLATE),(catalyst,InputRole.CATALYST),
+                     (conditions,InputRole.CONDITION)),(result,))
+        scope.extend((reaction, catalyst.id, conditions.id))
+        if number == 3:
+            continue
+        retained = graph.product(f'deamination_beads_{number}',
+                                 f'Bead-bound RNA retained after round {number}',
+                                 MaterialKind.MOLECULAR)
+        drained = graph.product(f'deamination_supernatant_{number}',
+                                f'Drained reaction supernatant from round {number}',
+                                MaterialKind.WASTE)
+        drain = f'deamination_drain_{number}'
+        graph.react(drain,'Collect the beads on a magnet and drain the supernatant',
+                    StepKind.CLEANUP,((result,InputRole.TEMPLATE),),(retained,drained))
+        graph.discard(drained,'Source physical drain before resuspension in fresh reagents.')
+        scope.append(drain)
+        prior = retained
+    return result, selected
+
+
 def render_page():
     from page import head, info
     graph = protocol_graph()
@@ -123,11 +165,7 @@ def graph_for_control(control):
         washed_fto=g.product('fto_washed','RNA after source FTO bead washing',MaterialKind.MOLECULAR,chemical_state=state)
         fto_waste=g.product('fto_waste','FTO wash fractions',MaterialKind.WASTE)
         g.react('wash_fto','Source FTO wash before TadA treatment',StepKind.CLEANUP,((prior,InputRole.TEMPLATE),),(washed_fto,fto_waste));g.discard(fto_waste,'Physical FTO wash reject');prior=washed_fto;scope+=['wash_fto']
-    tada=g.input('tada','TadA8.20',MaterialKind.CATALYST)
-    state=replace(state,selected_site_paths=tuple(x.deaminate_selected_site() for x in state.selected_site_paths),stage='selected reacted RNA paths; native/unconverted material retained as unassigned fractions')
-    changed=g.product('deaminated','selected RNA A→I path and resistant m6A path; no DNA-base substitution in RNA',MaterialKind.MOLECULAR,chemical_state=state)
-    g.react('deaminate','On beads:53°C1h, then two fresh44°C1h rounds',StepKind.CHEMICAL_CONVERSION,
-            ((prior,InputRole.TEMPLATE),(tada,InputRole.CATALYST)),(changed,));scope+=['tada','deaminate']
+    changed,state=deamination_rounds(g,prior,state,scope)
     washed=g.product('washed','washed bead-bound RNA after deamination',MaterialKind.MOLECULAR,chemical_state=state)
     reject=g.product('wash_waste','deamination supernatants and washes',MaterialKind.WASTE)
     g.react('wash','Actual source bead washing; soluble material not automatically waste before separation',StepKind.CLEANUP,

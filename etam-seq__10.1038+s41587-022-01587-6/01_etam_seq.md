@@ -135,3 +135,21 @@ The final-version Methods comparison,
 historical E6440S primer geometry, selected index members and exact
 run acquisition remain open. No study reads were sampled.
 [Publisher supplementary file list](https://www.nature.com/articles/s41587-022-01587-6)
+
+## Transcriptome-wide bead handoff between reaction rounds
+
+The associated manuscript's “eTAM-seq library preparation” Methods
+describe three rounds on the bead-bound sample. The first two rounds
+each end with a magnetic bead recovery and supernatant drain before
+the retained beads receive a fresh reaction mixture. The private
+workflow now shows those as separate physical transfers and carries
+the third reaction into the stated bead wash and reverse transcription.
+Selected RNA outcomes are assigned after the series; the model leaves
+their round of conversion and the conversion fractions open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC10625715/)
+
+This trace applies to the transcriptome-wide host RNA preparation.
+The separate locus-specific protocol has its own conditions. Exact
+final published procedural equivalence, the historical primer
+configuration and the library's acquisition mask remain open. No
+reads were sampled.

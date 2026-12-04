@@ -62,10 +62,70 @@ def protocol_graph():
     native_view = Scene()
     native_view.strand("released", list(native), mod3="TEG-biotin")
     native_view.junction("released", "Propargyl-dG", "L-P5-azido locator arm",
-                         "INFERRED — triazole junction at the copied locator")
-    phosphorylated = graph.input(
-        "phosphorylated_bead_dna", "Washed bead-associated yeast DNA after T4 PNK",
-        MaterialKind.MOLECULAR, primary=True, source=SOURCE)
+                         "INFERRED — triazole junction at the attached locator")
+    clicked = graph.input("clicked_yeast_dna",
+                          "Purified click-labelled yeast DNA before heat denaturation",
+                          MaterialKind.MOLECULAR, primary=True, source=SOURCE)
+    tagged_parts = list(native)[1:]
+    separated_view = Scene()
+    separated_view.strand("tagged", tagged_parts, mod3="TEG-biotin",
+                          label="Selected coded and biotinylated strand")
+    separated_view.junction("tagged", "Propargyl-dG", "L-P5-azido locator arm",
+                            "INFERRED — triazole junction at the attached locator")
+    separated_view.strand("other", [role("complementary and background DNA")],
+                          label="Other denatured strands")
+    denature_conditions = graph.input("denature_capture_conditions", "Heat in TE and chill on ice",
+                                      MaterialKind.CONDITION, source=SOURCE)
+    single = graph.product("denatured_yeast_dna", "Denatured click-labelling preparation",
+                           MaterialKind.MOLECULAR, state=separated_view, inferred=True)
+    graph.react("denature_capture_input", "Heat-denature the purified DNA before bead capture",
+                StepKind.THERMAL_TREATMENT,
+                ((clicked, InputRole.TEMPLATE), (denature_conditions, InputRole.CONDITION)),
+                (single,), source=SOURCE)
+    tagged_view = Scene()
+    tagged_view.strand("tagged", tagged_parts, mod3="TEG-biotin",
+                       label="Representative bead-bound coded strand")
+    tagged_view.junction("tagged", "Propargyl-dG", "L-P5-azido locator arm")
+    streptavidin = graph.input("streptavidin_capture", "Dynabeads MyOne C1 and binding buffer",
+                               MaterialKind.SELECTION, source=SOURCE)
+    captured = graph.product("captured_yeast_dna", "Bead-associated coded DNA",
+                             MaterialKind.MOLECULAR, state=tagged_view, inferred=True)
+    unbound = graph.product("unbound_yeast_dna", "Removed capture fraction",
+                            MaterialKind.WASTE)
+    graph.react("capture_coded_dna", "Capture biotinylated DNA on streptavidin beads",
+                StepKind.AFFINITY_CAPTURE,
+                ((single, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
+                (captured, unbound), source=SOURCE)
+    graph.discard(unbound, "Excluded physical capture fraction; recovery remains unquantified.")
+    wash = graph.input("bead_wash_buffer", "Source bead-washing buffer",
+                       MaterialKind.SELECTION, source=SOURCE)
+    washed = graph.product("washed_coded_dna", "Washed bead-associated coded DNA",
+                           MaterialKind.MOLECULAR, state=tagged_view, inferred=True)
+    capture_waste = graph.product("capture_wash_waste", "Removed capture washes",
+                                  MaterialKind.WASTE)
+    graph.react("wash_coded_dna", "Wash the captured DNA before phosphorylation",
+                StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+                (washed, capture_waste), source=SOURCE)
+    graph.discard(capture_waste, "Removed bead washes.")
+    pnk = graph.input("t4_pnk", "T4 polynucleotide kinase", MaterialKind.CATALYST, source=SOURCE)
+    atp = graph.input("pnk_atp", "ATP phosphate donor", MaterialKind.MOLECULAR, source=SOURCE)
+    phosphorylated_view = Scene()
+    phosphorylated_view.strand("tagged", tagged_parts, mod5="phosphate", mod3="TEG-biotin",
+                                label="Representative phosphorylated coded strand")
+    phosphorylated_view.junction("tagged", "Propargyl-dG", "L-P5-azido locator arm")
+    pnk_product = graph.product("pnk_reaction_product", "Phosphorylated bead-associated preparation",
+                                MaterialKind.MOLECULAR, state=phosphorylated_view, inferred=True)
+    graph.react("phosphorylate_coded_dna", "Phosphorylate the captured strand's 5′ end",
+                StepKind.PHOSPHORYLATION,
+                ((washed, InputRole.TEMPLATE), (pnk, InputRole.CATALYST), (atp, InputRole.STRUCTURAL)),
+                (pnk_product,), source=SOURCE)
+    phosphorylated = graph.product("phosphorylated_bead_dna", "Washed bead-associated DNA after T4 PNK",
+                                   MaterialKind.MOLECULAR, state=phosphorylated_view, inferred=True)
+    pnk_waste = graph.product("pnk_wash_waste", "Removed post-phosphorylation washes", MaterialKind.WASTE)
+    graph.react("wash_after_pnk", "Wash the phosphorylated preparation before L-P7 ligation",
+                StepKind.CLEANUP, ((pnk_product, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+                (phosphorylated, pnk_waste), source=SOURCE)
+    graph.discard(pnk_waste, "Removed post-phosphorylation bead washes.")
     adapter = graph.input("lp7_adapter", "Pre-annealed L-P7 and L-P7-c duplex",
                           MaterialKind.ADAPTER, state=lp7_adapter_scene(), source=SOURCE)
     ligase = graph.input("t4_ligase", "T4 DNA ligase", MaterialKind.CATALYST, source=SOURCE)
@@ -75,7 +135,7 @@ def protocol_graph():
                  (ligase, InputRole.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The pre-annealed adaptor is defined. The exact joined genomic end is unresolved.",
-                    lp7_adapter_scene()), source=SOURCE)
+                    phosphorylated.state, adapter.state), source=SOURCE)
     workup = graph.input("release_conditions", "Wash, heat in water and use the magnetic rack",
                          MaterialKind.CONDITION, source=SOURCE)
     template = graph.product("released_strand", "Yeast supernatant after bead release",
@@ -164,7 +224,10 @@ def protocol_graph():
                                         limitation="Published yeast Methods report MiSeq single-end 150 "
                                                    "and the locator in the first eight cycles. Physical "
                                                    "sequencing oligo and sample index assignment remain open."))
-    graph.declare_reviewed_scope(("phosphorylated_bead_dna", "lp7_adapter", "t4_ligase", "attach_lp7",
+    graph.declare_reviewed_scope(("clicked_yeast_dna", "denature_capture_conditions", "denature_capture_input",
+                                  "streptavidin_capture", "capture_coded_dna", "bead_wash_buffer",
+                                  "wash_coded_dna", "t4_pnk", "pnk_atp", "phosphorylate_coded_dna",
+                                  "wash_after_pnk", "phosphorylated_bead_dna", "lp7_adapter", "t4_ligase", "attach_lp7",
                                   "release_conditions", "collect_library", "released_strand", "p5_first", "p7_first", "vent_exo", "index_pcr",
                                   "spriselect", "index_cleanup", "p5_second", "p7_second",
                                   "q5", "second_pcr", "final_beads", "final_cleanup"), SOURCE)

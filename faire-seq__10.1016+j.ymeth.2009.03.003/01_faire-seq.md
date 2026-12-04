@@ -85,3 +85,15 @@ The one-page cultured-cell bench supplement and exact study sequencing
 geometry remain open.
 [2007 FAIRE original](https://pmc.ncbi.nlm.nih.gov/articles/PMC1891346/)
 [2009 associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/)
+
+## Conditional GAII read start
+
+Illumina's Genomic DNA oligo listing, document 1000000002694 v22, gives the
+legacy sequencing primer. Its entire sequence pairs with the bottom strand
+under the forward primer-derived arm of the modeled library, with the read
+starting at the representative insert. The private page now computes and
+shows this conditional contact alongside the reported 36-base acquisition.
+The study run primer, read orientation for individual library molecules
+and original cultured-cell supplement remain unverified. No reads were
+sampled.
+[Illumina legacy Genomic DNA oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)

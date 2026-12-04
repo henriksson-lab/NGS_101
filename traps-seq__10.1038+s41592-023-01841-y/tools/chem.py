@@ -29,7 +29,7 @@ def incomplete(g):
 from dataclasses import dataclass
 from protocol_graph import Terminal,Disposition
 TITLE='TRAPS-seq — source reporter interface and unresolved joint-library continuation'
-SOURCE='Published SI MOESM1 Fig3caption202–203,SupplementaryMethodsselectedvalidationsections andTable2originalPDFp28;definingpublishedabstract/identityscreened,publishedFig1e and source deposition GSE200690 library inventory; fullmainMethodsunread'
+SOURCE='Published SI MOESM1 Fig3caption202–203,SupplementaryMethodsselectedvalidationsections andTable2originalPDFp28;definingpublishedabstract/identityscreened,publishedFig1e and source deposit GSM6042328 library preparation; fullmainMethodsunread'
 LIMIT='Private partial source graph. PublishedSIprovidesreportersandvalidationassays;corelibraryorder/pulseassignment/captureattachmentfromdefiningmainremainunread. NoCITE-seq/SEC-seq/kitrecipefilledbyanalogy. ReporterDNA,proteinsecretionandcellRNAareseparatephysicalclasses.'
 HANDLE='CCTTGGCACCCGAGAATTCCA'
 IFNG1='ACGAGTAGCTCGAGAC'
@@ -73,26 +73,96 @@ def protocol_graph():
             (partitioned, other_droplets), changes_molecule=False)
     g.mark_terminal(Terminal(other_droplets.id, Disposition.UNRESOLVED,
         "The inspected figure establishes partitioning without assigning other droplet fates."))
-    products = (
-        ("mrna_library", "mRNA-derived library"),
-        ("hto_library", "Hashtag-derived library"),
-        ("surface_library", "Surface-marker-derived library"),
-        ("cytokine_library", "Cytokine-reporter-derived library"),
-    )
-    libraries = tuple(g.product(key, label, K.LIBRARY) for key, label in products)
-    g.react("joint_processing", "Convert partitioned material into the reported library classes",
-            S.MAGIC, ((partitioned, R.TEMPLATE),), libraries,
-            reason="Figure 1e shows droplet barcoding and the source deposition reports separate "
-                   "library classes. The exact copying, physical split, amplification and pooling "
-                   "remain open pending the defining Methods and applicable linked protocol.")
+    libraries = library_preparation(g, partitioned, barcode_primers)
     for library in libraries:
+        platform = ('Illumina HiSeq' if library.id in {'mrna_library', 'hto_library'}
+                    else 'Illumina MiSeq, Reagent Kit v3')
         g.sequence(library, SequencingPlan(
-            acquisition="unspecified", limitation="This study library class is reported separately. "
-            "Exact adapter, primer and run geometry remain open."))
+            acquisition='unspecified', limitation=f'GSM6042328 reports {platform}. '
+            'Exact adapter, primer and run geometry remain open.'))
     g.declare_reviewed_scope(('detection_dna','antibody_sa_coupling','reporter_assembly','probe','droplet_primers','partition'),SOURCE)
     g.add_source_item(SourceItem('defining_methods_unread','Definingpublishedcorecapture/pulse/libraryMethods','Fullarticle notavailablethroughinitialpublisheraccess;do notfillbyCITE-seq/SEC-seqanalogy.'))
     g.add_source_item(SourceItem('other_sources','Exactlibrary/primer/end geometry andlinkedoriginals','SourceSIvalidationandreporterTable2onlyinspected;nodeclarationofmissinginformation.'))
     return g
+
+
+def bead_cleanup(graph, key, template, label):
+    beads = graph.input(key + '_beads', label, K.SELECTION)
+    eluate = graph.product(key + '_eluate', 'Recovered DNA preparation', K.MOLECULAR)
+    waste = graph.product(key + '_discard', 'Separated bead cleanup fractions', K.WASTE)
+    graph.react(key, label, S.CLEANUP, ((template,R.TEMPLATE),(beads,R.SELECTION)),
+                (eluate,waste))
+    graph.discard(waste, 'Separated in the reported cleanup.')
+    return eluate
+
+
+def library_preparation(graph, partitioned, barcode_primers):
+    from pcr import PCRGeometry
+    from protocol_model import molecule, role
+
+    precursor = molecule('Selected DNA precursor', (role('Native end geometry unresolved'),))
+    rt = graph.input('rt_mix', 'Chromium 3′ v3.1 RT preparation', K.CATALYST)
+    copying = graph.product('copied_pool', 'cDNA and copied DNA tag preparation', K.MOLECULAR)
+    graph.react('gem_rt', 'Copy RNA and reporter templates within the partitions',
+                S.REVERSE_TRANSCRIPTION, ((partitioned,R.TEMPLATE),(barcode_primers,R.STRUCTURAL),
+                                          (rt,R.CATALYST)), (copying,))
+    recovered = bead_cleanup(graph, 'silane', copying, 'Recover barcoded DNA using Silane beads')
+    aliquot = graph.product('preamp_aliquot', '35 µL of Silane eluate for preamplification',
+                            K.MOLECULAR, state=precursor)
+    remainder = graph.product('preamp_remainder', 'Untransferred Silane eluate, if any', K.MOLECULAR)
+    graph.react('take_preamp', 'Use 35 µL of the recovered material',
+                S.SPLIT, ((recovered,R.TEMPLATE),), (aliquot,remainder))
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'Source gives the transferred volume only.'))
+    primers = tuple(graph.input('preamp_' + key, label, K.OLIGO) for key, label in (
+        ('kit_primers', 'Chromium v3.1 cDNA amplification primers'),
+        ('protein_primer', 'Added surface protein primer'),
+        ('hashtag_primer', 'Added hashtag primer'),
+    ))
+    mix = graph.input('preamp_mix', 'Preamplification enzyme mixture', K.CATALYST)
+    amplified = graph.product('preamp_product', 'Preamplified cDNA and reporter products', K.MOLECULAR)
+    graph.react('preamp', 'Preamplify the joint preparation for 12 cycles', S.PCR,
+                ((aliquot,R.TEMPLATE),(mix,R.CATALYST),*((p,R.STRUCTURAL) for p in primers)),
+                (amplified,), geometry=PCRGeometry.unavailable(
+                    aliquot.state, reason='Native cDNA and reporter primer contacts remain unassigned.'))
+    clean = bead_cleanup(graph, 'preamp_cleanup', amplified, 'Clean up the first-round PCR')
+    spri = graph.input('fractionation_beads', 'Double SPRIselect size selection', K.SELECTION)
+    cdna = graph.product('cdna_fraction', 'Recovered transcript-derived fraction', K.MOLECULAR)
+    tags = graph.product('tag_fraction', 'Recovered oligo-tag library fraction', K.MOLECULAR)
+    discarded = graph.product('spri_waste', 'Separated SPRI workup fractions', K.WASTE)
+    graph.react('fractionate', 'Separate the transcript-derived and tag fractions',
+                S.CLEANUP, ((clean,R.TEMPLATE),(spri,R.SELECTION)), (cdna,tags,discarded))
+    graph.discard(discarded, 'Excluded physical workup fractions; exact partition remains open.')
+    mrna = graph.product('mrna_library', 'mRNA-derived library', K.LIBRARY)
+    graph.react('gex_finish', 'Construct the gene expression library following the kit',
+                S.MAGIC, ((cdna,R.TEMPLATE),), (mrna,),
+                reason='The deposited sample delegates these steps to the kit. '
+                       'The precise stock, geometry and study edition remain open.')
+    protein = graph.product('protein_aliquot', '5 µL for surface-marker and cytokine library',
+                            K.MOLECULAR, state=precursor)
+    hashtag = graph.product('hashtag_aliquot', 'Separate 5 µL for hashtag library',
+                            K.MOLECULAR, state=precursor)
+    tag_remainder = graph.product('tag_remainder', 'Untransferred tag fraction, if any', K.MOLECULAR)
+    graph.react('allocate_tags', 'Transfer two 5 µL tag aliquots to separate preparations',
+                S.SPLIT, ((tags,R.TEMPLATE),), (protein,hashtag,tag_remainder))
+    graph.mark_terminal(Terminal(tag_remainder.id, Disposition.UNRESOLVED,
+                                 'Source gives the transferred volumes only.'))
+    kapamix = graph.input('tag_kapa', 'KAPA HiFi Master Mix', K.CATALYST)
+    hto = graph.product('hto_library', 'Hashtag-derived library', K.LIBRARY)
+    surface = graph.product('surface_library', 'Surface-marker-derived library class', K.LIBRARY)
+    cytokine = graph.product('cytokine_library', 'Cytokine-reporter-derived library class', K.LIBRARY)
+    for key, aliquot, products in (
+        ('finish_hashtag', hashtag, (hto,)), ('finish_protein', protein, (surface,cytokine)),
+    ):
+        library_primer_5 = graph.input(key + '_p5', 'P5-side tag library primer', K.OLIGO)
+        library_primer_7 = graph.input(key + '_p7', 'Preparation-specific P7-side primer', K.OLIGO)
+        graph.react(key, 'Amplify the allocated tag library fraction', S.PCR,
+                    ((aliquot,R.TEMPLATE),(kapamix,R.CATALYST),
+                     (library_primer_5,R.STRUCTURAL),(library_primer_7,R.STRUCTURAL)), products,
+                    geometry=PCRGeometry.unavailable(
+                        aliquot.state, reason='The matched deposit identifies the fraction and primer '
+                                               'roles but leaves native structures unassigned.'))
+    return mrna, hto, surface, cytokine
 
 def render_page():return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_traps.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),'cytokine_library'))+'</main>'
 def selftest():
@@ -105,8 +175,11 @@ def selftest():
     c('Source tag identities notUMIs',g.materials['detection_dna'].state.strands['tag'].segs[1].feature.role,'feature_barcode')
     c('No qPCRvalidationstep inserted','q_pcr' in g.steps,False)
     c('BiotinDNA association is physical binding, not DNA copying',(g.steps['reporter_assembly'].kind,g.steps['reporter_assembly'].changes_molecule),(S.BINDING,False))
-    c("Library finishing receives the source droplet partition",
-      g.steps["joint_processing"].inputs[0].material, "partitioned_cells")
+    c("Barcoding receives the source droplet partition",
+      g.steps["gem_rt"].inputs[0].material, "partitioned_cells")
+    c("Protein and hashtag amplification use separate transfers",
+      tuple(g.steps[key].inputs[0].material for key in ("finish_protein", "finish_hashtag")),
+      ("protein_aliquot", "hashtag_aliquot"))
     c("Source reports four distinct sequencing library classes",
       tuple(g.sequencing), ("mrna_library", "hto_library", "surface_library", "cytokine_library"))
     c('Mainunreadpreventsfinishedpublication',g.publishable,False)

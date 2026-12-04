@@ -69,3 +69,16 @@ and required source/model scope prevent promotion in this bounded pass; this
 is not an accepted missing-information claim.
 
 The third PCR now shows the two common-handle contacts on a representative nested phenotyping duplex. The TCR branch uses the same forward contact and a regional Cα/Cβ contact. These views show the ends carried by the separate nested products through the physical aliquots before barcoding. Full primer tails, selected well indexes, and the native TCR reverse register remain open.
+
+## Corrigendum and third-PCR primer inventory
+
+The linked 2015 corrigendum was recovered. It corrects the
+first-reaction V-region primer concentration to 0.06 µM per
+primer. The nested TCR reaction retains the 0.6 µM reported
+separately in Online Methods. The correction leaves the printed
+handle-length and combined Cα/Cβ concentration discrepancies open.
+Both third reactions now declare the two printed Supplementary Table 3
+paired-end primers alongside their distinct barcoding primers. The
+native landing sites, barcode members and acquisition remain open.
+No reads were sampled.
+[Corrigendum](https://pmc.ncbi.nlm.nih.gov/articles/PMC5800857/)

@@ -3,11 +3,14 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
-from chemdraw import Scene, Segment, feature, revcomp
-from protocol_graph import (DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
+from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition)
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from protocol_views import render_annotations
+
+PAGE_FILE = "3-t-fill.html"
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
@@ -69,6 +72,22 @@ def pe2_contact(sealed_end):
     scene.anneal('pe2', [primer], to='joined', pair=(primer.name, 'opposite P7 PE arm'))
     return scene
 
+
+
+def pe1_contact(rt_primer):
+    """Selected PE1 contact conditional on second-strand copying through P5."""
+    arm, poly_t, _ = rt_primer.strands['BioP5_dT16VN'].segs
+    copied_arm = Segment('Complementary copy of the RT-primer P5 arm', revcomp(arm.top),
+                         inferred=True)
+    copied_tail = Segment('Complementary copy of added dT tract', revcomp(poly_t.top),
+                          inferred=True)
+    scene = Scene()
+    scene.strand('second strand', (copied_tail, copied_arm),
+                 label='Conditional second-strand P5-side interval')
+    pe1 = Segment('PE PCR Primer 1.0', il.TRUSEQ_P5_FULL)
+    scene.anneal('pe1', (pe1,), to='second strand', pair=(pe1.name, copied_arm.name),
+                 label='PE1 on the complementary copy')
+    return scene
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
@@ -143,6 +162,11 @@ def protocol_graph():
         'The full primer pairs to the P7-derived region on the selected strand after denaturation. '
         'This local view does not assign both occupied contacts or the complete PCR product.',
         state=pe2_contact(sealed_end)))
+    g.annotate(DetailView(
+        prod.id, 'INFERRED — PE Primer 1.0 on a copied P5 arm',
+        'The full primer pairs with the complement of the printed RT-primer arm '
+        'if second-strand copying reached that arm. Native occupancy remains open.',
+        state=pe1_contact(rt_state)))
     # Illumina PE DNA (Obsolete), document 1000000002694 v22.
     primers = []
     for key, name, sequence in (
@@ -158,15 +182,32 @@ def protocol_graph():
             ((prod, R.TEMPLATE), (phusion, R.CATALYST),
              (primers[0], R.STRUCTURAL), (primers[1], R.STRUCTURAL)), (x,),
             geometry=PCRGeometry.unavailable(
-                prod.state, reason='The local PE2 contact is checked separately. The complete bead-bound '
-                'duplex, PE1 register and PCR product remain unresolved.'))
-    x=clean(g,'pcr_clean',x,'1.8xAMPurefollowedbyeGel2percentSizeSelect300bp')
+                prod.state, reason='The PE2 contact and conditional PE1 contact are checked separately. '
+                'The complete native bead-bound duplex and PCR product remain unresolved.'))
+    x=clean(g,'pcr_clean',x,'Recover the amplified library with 1.8× AMPure')
+    x=clean(g,'library_size_selection',x,'Recover the 300 bp fraction from the 2% eGel')
     x=op(g,'cluster',x,'LoadfinallibrariesontocBot;clusterpreparationinternalsunassembled',reagent='SourcecBotflowcell/clusterreagents',product='Surface-boundclustertemplatesplusphysicalcompanions;no liquidlibraryidentitysubstitution')
     x=op(g,'t_fill',x,'Replaceprimingbuffer;genomicV2primerannealanddT-onlyextension60C5min',S.EXTENSION,reagent='SourceunlabeleddTTP/nonhotstartPhusion/TaqE/HFbuffer',structural=(g.input('seq_primer','GenomicDNASequencingprimerV2;historicalwholesequenceunassembled',K.OLIGO,state=scene('seq_primer','[source genomic V2]')),),product='OnclusterprimerextendedthroughpolyAstretch;remainingtemplates/reagentsretained;stop/slippageefficiencynotpredicted')
     lib=g.product('library','PhysicalT-filledsurface-boundclustermaterial',K.LIBRARY);g.react('library_identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='PublishedHiSeq2000;barcodeviaoppositepaired-endread. Exactrungeometryunassembled;noexactread-cycleclaim. Mapping/polyA/internalprimingfilters occurafteracquisition.'))
     g.add_source_item(SourceItem('pending', 'Historical genomic sequencing primer V2 and remaining read geometry',
                                'Exact sequencing primer and acquisition geometry remain open.'));return g
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    title = '3′T-fill'
+    return '\n'.join((
+        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private preview. The selected P7 junction and primer contacts are inferred. '
+             'Native template occupancy and the exact cluster sequencing geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check,Source,have

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct,Scene,Segment,feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Terminal,Disposition
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
@@ -16,16 +16,39 @@ PAGE_FILE='damage-seq.html';TITLE='Damage-seq — copy the boundary before a bul
 SOURCE='<a href="https://doi.org/10.1073/pnas.1614430113">Hu et al. (2016)</a>, published main PMC5068337, Results, Figure 1 and Methods. The chemistry-relevant SI Appendix remains unavailable in the current source bundle.'
 SUMMARY='Fragment genomic DNA, ligate an adapter and select Pt-adduct-bearing strands, then extend a biotinylated primer with Q5. Stalled and unblocked products both proceed to library preparation; full-length background reads are filtered after sequencing.'
 CAVEAT='This is a source-limited partial model from full main text,not a complete chemistry review. SIAppendix download is blocked by the source gate; exact oligos,ligatingends/conditions,strand-separationdetails and runmask remain unassembled,not claimed unpublished. New primer-derived DNA does not contain the template Pt adduct. Antibody enrichment and polymerase stalling are not modeled as perfect or quantitative. Both stalled and unblocked classes remain sequenced; computational filtering is not molecular disposal.'
+
+
+def stalled_contact():
+    """Selected lesion-side interval abstracted from the reported A–GG context."""
+    adduct = Segment("Selected A–GG context", "AGG", inferred=True)
+    window = Segment("Genomic interval reached by extension", "X" * 12, placeholder=True)
+    copied, = complement_segments([window])
+    scene = Scene()
+    scene.strand("original template", [
+        role("upstream genomic interval"), adduct, window, role("first adapter"),
+    ], label="Representative original template with Pt-d(GpG)")
+    scene.anneal("stalled strand", [role("biotinylated primer"), copied],
+                 to="original template", pair=(copied.name, window.name),
+                 unpaired=("biotinylated primer",), mod3="OH",
+                 label="New strand ending beside the template adduct")
+    scene.mark("original template", adduct.name, "Pt linked to the two G residues in this example")
+    scene.note("stalled strand", "The paired insert is symbolic. Primer sequence, biotin position, "
+               "adapter register and the actual genomic coordinate remain open.")
+    return scene
+
+
 @dataclass(frozen=True)
 class DamageState:
  stage:str
  def __post_init__(self):
   if self.stage not in {'template','stalled','unblocked','associated','tagged','library'}:raise ValueError('unknownDamage-seqstate')
  def scene(self):
+  if self.stage == 'stalled':
+   return stalled_contact()
   sc=Scene()
   if self.stage in {'template','associated','tagged'}:
    sc.strand('template',[role('Original Pt-adduct-bearing DNA; lesion position unassigned')],label='Original template; Pt adduct is not copied')
-  if self.stage in {'stalled','associated'}:
+  if self.stage == 'associated':
    sc.strand('stalled',[role('Biotin-primer-derived DNA ending near a blocking adduct')],label='Stalled new strand; does not contain the template adduct')
    sc.note('stalled','Biotin position and exact nascent 3-prime geometry uninspected; no genomic coordinate assigned.')
   if self.stage in {'unblocked','associated'}:sc.strand('unblocked',[role('Biotin-primer-derived full-length extension product')],label='Unblocked background new strand')
@@ -77,7 +100,8 @@ def protocol_graph():
  stalled=g.product('stalled','Biotinylated stalled-extension class',K.MOLECULAR,state=DamageState('stalled'))
  unblocked=g.product('unblocked','Biotinylated unblocked-extension class',K.MOLECULAR,state=DamageState('unblocked'))
  templates=g.product('remaining_templates','Original templates and possible free primer remain in preparation',K.MOLECULAR,state=DamageState('template'))
- g.react('extend','Q5 primer extension; damaged template can stall the new strand',S.EXTENSION,((selected,R.TEMPLATE),(primer,R.STRUCTURAL),(q5,R.CATALYST),(extension_supply,R.STRUCTURAL)),(stalled,unblocked,templates))
+ g.react('extend','INFERRED — representative Q5 stall beside a Pt-linked GG site',S.EXTENSION,((selected,R.TEMPLATE),(primer,R.STRUCTURAL),(q5,R.CATALYST),(extension_supply,R.STRUCTURAL)),(stalled,unblocked,templates),
+         source='Published Hu et al., Results and Figure 1A. Figure 2A–D assigns the enriched upstream GG and preferred A immediately before it.')
  beads=g.input('streptavidin','Streptavidin-coated beads; exact separation conditions await SI',K.SELECTION)
  recovered=g.product('extension_products','Selected biotin-extension product pool; associated template/free-primer fates unassigned',K.MOLECULAR,state=DamageState('associated'))
  nonselected=g.product('extension_flowthrough','Nonretained capture fraction',K.MOLECULAR,state=molecule('unretainedfraction',(role('nonretainedmaterial;cannotassigneveryoriginaltemplatehere'),)))
@@ -111,7 +135,10 @@ def render_page():
   '<h2>Copy the lesion boundary</h2>',
   '<p>Damage-seq maps bulky cisplatin adducts by extending a primer until the polymerase stalls. The platinum adduct stays on the original genomic template. The newly synthesized strand reports the nearby boundary without containing the adduct itself.</p>',
   '<p>Genomic DNA is fragmented, end-repaired and given a first adapter. Anti-Pt enrichment selects damaged strands after denaturation. A biotinylated adapter-binding primer is extended with Q5; streptavidin recovery is followed by a second adapter and indexed PCR.</p>',
-  caveat('Source-limited published preparation: the main article and Figure 1 establish this order, while the detailed SI Appendix remains behind the recorded download gate. Exact oligo bases, end geometry, separation conditions, sequencing platform and run mask remain unassembled. They are not claimed absent from publication. Unassigned molecular reagent supplies expose model gaps; they do not specify a buffer or kit formulation.'),
+  caveat('The main article and Figure 1 establish the preparation order. INFERRED — the stall panel '
+         'uses a representative A–GG context supported by Figure 2. The detailed SI Appendix remains '
+         'behind the recorded download gate. Exact oligo orders, end geometry, separation conditions, '
+         'sequencing platform and run mask remain open.'),
   '<h2>Keep molecular background separate from read filtering</h2>',
   table(('Material or output','Interpretation'),(
    ('Stalled extension','Primer-derived DNA ends near a blocking template lesion; exact molecular geometry remains unresolved.'),

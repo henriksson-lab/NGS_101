@@ -160,3 +160,20 @@ The catalogue entry is disabled pending resolution of the physical acquisition r
 The final Online Methods describes High Sensitivity Bioanalyzer assessment after column purification. The graph allocates analytical material separately from the retained library stock. The sequencing plan records each 51-base genomic read and keeps the Figure 4 index windows visible as reported metadata. The Index 1 primer site is known, while the physical reads across both index windows still need the custom HiSeq recipe.
 
 The article points to [BioProject PRJNA241346](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA241346) for per-partition FASTQ files for NA12878, NA12891 and NA12892. The paper describes these files after demultiplexing. Their partition assignments do not reconstruct how the instrument treated connector bases or switched primers. No public read subset was examined in this pass.
+
+## Physical contributions to the two pools
+
+The final Online Methods specify a 20 µL transposition reaction followed
+by 20 µL EDTA, then transfer of 20 µL per well into the first pool. The
+graph carries the selected portion forward while keeping the untransferred
+20 µL represented. Tn5 and the transferred adapter ends are shown as
+components of the same loaded transposome stock.
+
+The second pool receives 50 µL per 100 µL PCR. The representative A/B
+arrangement illustrates one product within that reaction mixture. The
+aliquot can carry other co-present products forward, and the graph keeps
+the untransferred PCR stock separate. The published physical cycle map
+still requires the custom HiSeq recipe, and the linked NIHMS681868
+Word supplement remains unread after the checked retrieval route
+returned no inspectable document. No reads were sampled.
+[Final online methods](https://web.stanford.edu/class/gene211/pdfs/Amini-haplotype-resolved-whole-genome-nature-genetics-2014.pdf#page=8)

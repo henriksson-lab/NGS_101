@@ -19,3 +19,27 @@ This is a private incomplete graph, not a finished schematic/full source or abse
 🟡 The defining miCLIP Methods and the deposited HEK293 replicate both describe annealing a cut oligo across a BamHI site in circular cDNA. The private preview shows the local recognition duplex and the two cDNA termini derived from the enzyme's cut positions. The remaining cut oligo and the inverse adapter-arm sequences are still open. The older iCLIP primer body remains outside the 2013 model. [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3730056/), [BamHI site](https://www.neb.com/en-au/products/r0136-bamhi)
 
 The defining Methods and supplemental Methods report 3.5 M urea for RNA recovery. The depositor's GSM1084150 record gives 7 M and also lists TruSeq mRNA library preparation alongside the custom circularization and BamHI workflow. The model uses the defining miCLIP Methods for urea recovery and library assembly. The reason for the differing urea concentration and applicability of the GEO TruSeq field remain unresolved. The 25- and 35-cycle branches are separate in the study, and exact deposited read masks and indexed primers remain open. [Author-deposited HEK293 sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1084150)
+
+## Cited iCLIP cut-oligo reference
+
+König et al. (2010), Supplementary Methods pp. 2–4, print the fixed
+RT-primer body, cut oligo and paired-end PCR primers. Their 3-base
+random barcode and two-base experiment code belong to that study.
+The 2013 Extended Methods independently specify five random bases
+for the NSUN2 reporter and use the same circularization and BamHI
+strategy. Under the conditional fixed-handle example, the cited
+cut oligo pairs over 23 bases across the restriction site, with four
+tail bases outside the matched interval. The opened strand has the
+two derived RT-handle ends and retains the 2013 five-base UMI. The
+private graph follows it into the reported 25-cycle PCR with the
+native primer contacts still unassigned.
+[Cited 2010 Supplementary Methods](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf)
+
+The cited Sugimoto et al. (2012) Methods describe the earlier COS7
+C271A NSUN2 iCLIP experiment using anti-Myc 9E10 and a GAIIx, and
+refer back to standard iCLIP for library preparation. Its Figure 3
+describes the relationship of the read start to cDNA truncation in
+that experiment. It does not settle the 2013 HEK293 fixed orders or
+acquisition settings. The 2013 linker, RT, cut and PCR orders remain
+unconfirmed for this preparation. No reads were sampled.
+[Sugimoto et al., Figure 3 and Materials and methods](https://edoc.mdc-berlin.de/id/eprint/21800/1/21800oa.pdf)

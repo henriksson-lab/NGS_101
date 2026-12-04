@@ -19,6 +19,8 @@ PAGE_FILE = 'nome-seq.html'
 SOURCE = ('Kelly et al.2012 DOI10.1101/gr.143008.112; published PMC3514679 '
           'Results JATS63/75 and Methods119–135; selected IMR90 branch')
 READ1_CYCLES = 76
+ZYMO_WORKUP = "Zymo EZ DNA Methylation Kit D5001/D5002 manual v1.2.2, Protocol steps 6–12"
+ZYMO_CHEMISTRY = "Zymo bisulfite chemistry poster, Figure 2"
 
 
 @dataclass(frozen=True)
@@ -65,17 +67,24 @@ class MethylatedReference:
 
 
 def reference_scene(stage):
-    if stage not in {'marked', 'converted', 'copied'}:
-        raise ValueError('Unknown conditional base-class stage')
+    unmarked = {
+        'marked': ('selected unmodified C class', 'C'),
+        'sulphonated': ('selected deaminated base bearing sulphonate', 'U'),
+        'converted': ('selected desulphonated DNA uracil', 'U'),
+        'copied': ('selected U-derived thymine in copied DNA', 'T'),
+    }
+    label, base = unmarked[stage]
     sc = Scene()
     for ident, label, value in [
-        ('unmarked', 'selected unmodified C class', 'U' if stage == 'converted' else 'T' if stage == 'copied' else 'C'),
+        ('unmarked', label, base),
         ('marked', 'selected m5C class; methylation origin not determined from C alone', 'C')]:
         sc.strand(ident, [Segment('genomic flank', '[genomic flank]', placeholder=True),
-                         Segment('physical base', value),
+                         Segment('physical base', value, inferred=stage == 'sulphonated'),
                          Segment('genomic flank', '[genomic flank]', placeholder=True)], label=label)
         if ident == 'marked':
             sc.note(ident, 'Physical base is ' + ('newly copied C' if stage == 'copied' else '5mC') + '; selected idealized relation, not conversion yield.')
+        elif stage == 'sulphonated':
+            sc.mark(ident, 'physical base', 'Uracil sulphonate on the DNA strand')
     sc.strand('carryover', [Segment('other material', '[reaction mixture]', placeholder=True)],
               label='other molecules remain until source workup; composition unquantified')
     return sc
@@ -135,15 +144,41 @@ def protocol_graph():
     ligated = g.product('ligated', 'Methylated adapter-bearing genomic DNA; possible other molecular classes unquantified', K.MOLECULAR, state=dna.state)
     g.react('ligate', 'Ligate methylated adapters BEFORE bisulfite conversion', S.LIGATION,
             ((repaired, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,), geometry=unknown_ligation())
-    bisulfite = g.input('bisulfite', 'Zymo EZ DNA Methylation source procedure', K.CONDITION)
-    converted = g.product('converted', 'Bisulfite-treated DNA; selected unmodified-C→U reference class', K.MOLECULAR, state=reference_scene('converted'))
-    g.react('convert', 'Bisulfite conversion before PCR; physical U distinct from reported T', S.CHEMICAL_CONVERSION,
-            ((ligated, R.TEMPLATE), (bisulfite, R.CONDITION)), (converted,))
-    workup = g.input('kit_workup', 'Historical Zymo kit workup and pre-PCR recovery not read', K.CONDITION)
-    ready = g.product('ready', 'Source bisulfite material supplied to PCR; exact carryover/ends unassigned', K.MOLECULAR, state=converted.state)
-    g.react('workup', 'Unassembled historical kit workup boundary', S.MAGIC,
-            ((converted, R.TEMPLATE), (workup, R.CONDITION)), (ready,),
-            reason='Source names the bisulfite kit; no undocumented wash, debris disposal, end repair or final purity is invented.')
+    bisulfite = g.input('bisulfite', 'Zymo EZ DNA Methylation conversion reagent', K.CONDITION)
+    treated = g.product('sulphonated', 'Selected DNA bearing uracil sulphonate before workup',
+                        K.MOLECULAR, state=reference_scene('sulphonated'), inferred=True)
+    g.react('convert', 'INFERRED — sulphonate and deaminate unmodified cytosine',
+            S.CHEMICAL_CONVERSION,
+            ((ligated, R.TEMPLATE), (bisulfite, R.CONDITION)), (treated,),
+            source=SOURCE + '; ' + ZYMO_CHEMISTRY)
+    column = g.input('kit_column', 'EZ DNA Methylation reference binding and wash supplies',
+                     K.SELECTION, source=ZYMO_WORKUP, inferred=True)
+    bound = g.product('kit_bound', 'Column-retained bisulfite-treated DNA',
+                      K.MOLECULAR, state=treated.state, inferred=True)
+    flowthrough = g.product('kit_flowthrough', 'Reference binding and first-wash fractions', K.WASTE)
+    g.react('kit_bind', 'INFERRED — retain treated DNA through the first column wash',
+            S.CLEANUP, ((treated, R.TEMPLATE), (column, R.SELECTION)), (bound, flowthrough),
+            source=ZYMO_WORKUP)
+    g.discard(flowthrough, 'The reference procedure separates these fractions before desulphonation.')
+    desulphonation = g.input('kit_desulphonation', 'Reference M-Desulphonation Buffer',
+                             K.CONDITION, source=ZYMO_WORKUP, inferred=True)
+    converted = g.product('converted', 'Selected DNA with desulphonated uracil',
+                          K.MOLECULAR, state=reference_scene('converted'), inferred=True)
+    g.react('desulphonate', 'INFERRED — remove the sulphonate from selected deaminated DNA',
+            S.CHEMICAL_CONVERSION, ((bound, R.TEMPLATE), (desulphonation, R.CONDITION)),
+            (converted,), source=ZYMO_WORKUP + '; ' + ZYMO_CHEMISTRY)
+    workup = g.input('kit_workup', 'Reference final wash and elution supplies',
+                     K.CONDITION, source=ZYMO_WORKUP, inferred=True)
+    ready = g.product('ready', 'Recovered bisulfite DNA supplied to PCR',
+                      K.MOLECULAR, state=converted.state, inferred=True)
+    washes = g.product('kit_final_washes', 'Reference final washes and column residue', K.WASTE)
+    g.react('workup', 'INFERRED — wash and elute converted DNA before PCR',
+            S.CLEANUP, ((converted, R.TEMPLATE), (workup, R.CONDITION)), (ready, washes),
+            source=ZYMO_WORKUP, reason='The study names this kit family. Exact edition, '
+                                       'format, conditions and recovery are unassigned.')
+    g.discard(washes, 'The reference preparation separates these fractions from the DNA eluate.')
+    g.declare_reviewed_scope(('kit_column', 'kit_bind', 'kit_desulphonation', 'desulphonate',
+                              'kit_workup', 'workup'), ZYMO_WORKUP)
     f = g.input('forward', 'Historical source PCR forward primer; polymer unreviewed', K.OLIGO)
     r = g.input('reverse', 'Historical source PCR reverse primer; polymer unreviewed', K.OLIGO)
     pcr = g.input('pcr_condition', 'Source PCR formulation/program not inspected in directly linked originals', K.CONDITION)
@@ -154,12 +189,12 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 ready.state,
                 reason='The incoming view shows representative bisulfite base classes. '
-                       'Historical adapter and primer sequences, strand assembly and kit workup remain unresolved.'))
+                       'Historical adapter and primer sequences, strand assembly and exact kit edition remain unresolved.'))
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
                                      limitation='IMR90 source HiSeq2000 single-end76; complete library/run-primer/index geometry unassembled. Separate GBM paired-end50/100 runs are not merged into this plan.'))
     g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
                              'extraction','extract','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
-                             'ligate','bisulfite','convert','kit_workup','workup','forward','reverse','pcr_condition','pcr','library'), SOURCE)
+                             'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library'), SOURCE)
     g.add_source_item(SourceItem('linked_source_boundaries', 'Nuclear isolation, complete historical adapter/end/library/run geometry and supplemental originals',
                                 'Miranda 2010 Basic Protocol 1 materials and Fig. 21.17.3 are available, '
                                 'while the isolation procedure remains unchecked. Berman 2012 supports '
@@ -174,7 +209,8 @@ def render_page():
             '<p><a href="01_nome-seq.html">Research notes</a></p>' +
             info('Private incomplete model. Conditional methylation/base classes, not a prediction of nucleosome occupancy or conversion efficiency. '
                  'GCG origin is ambiguous and source-reported CCG off-target marking is not excluded. '
-                 'Historical end/library geometry and linked originals remain unassembled.') +
+                 'INFERRED — the Zymo reference shows in-column desulphonation before the recovered '
+                 'DNA enters PCR. Study kit edition and historical library geometry remain open.') +
             workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')) +
             '<p>GCH accessibility, HCG/CCG caveats, SNP checks, duplicate removal and GCG exclusion are computational interpretation; they do not remove physical bases. '
             'Source IMR90 uses single-end76. Glioblastoma libraries have separate paired-end50/100 schedules.</p></main></html>')

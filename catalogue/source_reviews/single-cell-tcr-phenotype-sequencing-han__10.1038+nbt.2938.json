@@ -29,10 +29,10 @@
       "id": "corrigendum",
       "role": "other",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5800857/",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Direct primary page returned reCAPTCHA; not bypassed. PMID25658286, NatBiotechnol33(2):210(2015); applicability unresolved.",
-      "inspection_scope": "Identity/link recorded from defining article; correction text not read."
+      "inspection_scope": "Full correction paragraph, PMC lines 69–70. The correction changes the first-reaction TCR V-region primer concentration from 0.6 µM to 0.06 µM each.",
+      "source_identity": "Authors’ corrigendum; Nat Biotechnol 33:210 (2015), DOI 10.1038/nbt0215-210c"
     }
   ],
   "bounded_checks": [
@@ -65,6 +65,20 @@
       ],
       "verification": "6 focused checks, build and zero pairing problems",
       "oligo_scraper": "23 hits across three files"
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1500",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-04",
+      "documents": 3,
+      "scope": "First and third PCR primer inventory",
+      "locations": "Full PMC5800857 correction paragraph, Online Methods 124 and Supplementary Table 3 PEprimer1/2.",
+      "findings": "Use first-reaction 0.06 µM per V-region primer and record both printed PE primers in the third reactions.",
+      "deferred": [
+        "Native primer landing and barcode/PCR assembly, cited three-PCR predecessor and run cycles."
+      ],
+      "verification": "8 self-checks, private build and pairing lint.",
+      "oligo_scraper": "Bundle scraper run; verified the two PE orders in the original table."
     }
   ],
   "linked_information": {
@@ -73,11 +87,10 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Linked Corrigendum PMC5800857 applicability (direct PMC challenge).",
     "Complete Tables1–3 primer pools and barcode whitelists, study-specific final strands and read cycles.",
     "Cited three-PCR predecessor: identity/component scope not resolved in this capped pass."
   ],
-  "blocking_condition": "Published linked corrigendum applicability remains uninspected after actual challenged request; source-read partial model retained.",
+  "blocking_condition": "Complete primer pool and barcode assignments, native final strands and read cycles, version of record and cited three-PCR predecessor remain open.",
   "implementation_verification": {
     "date": "2026-10-28",
     "scope": "Code/source-transcription guard follow-up, not a second independent source or absence review.",

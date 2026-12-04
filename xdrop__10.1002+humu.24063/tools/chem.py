@@ -5,7 +5,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
-from circular import circularize_ssdna
+from adapter_ligation import AdapterLigationGeometry
+from protocol_model import closed_circle, role
 from pcr import PCRGeometry, PCRPrimer
 from page import head,info
 PAGE_FILE='chem.html'
@@ -40,7 +41,6 @@ def render_page():
         info('Private incomplete source model. '+LIMIT),detail(),
         panel(detector_reference().rows(), caption='INFERRED — detector contacts on TP53 RefSeqGene'),
         ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
-        panel(smrtbell_topology().rows(), caption='INFERRED — kit-family blunt-hairpin topology'),
         '</main>'])
 
 def selftest():
@@ -59,7 +59,11 @@ def selftest():
 TITLE='Xdrop — TP53 detection, sorting and droplet MDA'
 NOTE='01_xdrop.html'
 SOURCE='Published DOI10.1002/humu.24063; canonical PMCCloudPDF, Methods2.1,2.5–2.9,Results3.2/3.4; original renderedp1672 verified'
-LIMIT='The TP53 workflow follows enriched Jurkat DNA into the reported 1 µg SMRTbell preparation input. The kit-family diagram shows a compatible blunt-hairpin topology for the reported library. Exact 5 kb procedure revision, oligo and loading details, and full dMDA formulation remain open. The TP53 detector contact drawing uses the reference sequence; the study-sample template remains unresolved.'
+SMRTBELL_GUIDE = (
+    'PacBio Template Preparation and Sequencing Guide, 2015, pp. 17–24, '
+    'and SMRTbell Template Prep Kit 1.0 insert PN 100-222-300 rev. 02'
+)
+LIMIT='The TP53 workflow follows enriched Jurkat DNA into the reported 1 µg SMRTbell preparation input. The inferred kit-family steps show a compatible blunt-hairpin topology and enrichment for closed templates. Exact 5 kb procedure revision, oligo and loading details, and full dMDA formulation remain open. The TP53 detector contact drawing uses the reference sequence; the study-sample template remains unresolved.'
 SOURCE_FILE='humu.24063_PMC7496172.pdf.txt'
 FORWARD='GGTGTGATGGGATGGATAAA'
 REVERSE='CCCTGCATTTCTTTTGTTTG'
@@ -73,7 +77,7 @@ TP53_DETECTOR_REFERENCE = (
     "AACAAAAGAAATGCAGGG"
 )
 TRANSCRIBED=('GGTGTGAT','GGGATGGATAAA','CCCTGCATTTCTT','TTGTTTG')
-ENDPOINTS=('smrtbell_input_chosen',)
+ENDPOINTS=('smrtbell_cleanup_kept',)
 
 
 def detector_reference():
@@ -142,18 +146,69 @@ def protocol_graph():
         if n==1:prior=aliquot(g,'second_transfer',prior,'About6µl first dMDA template for second round')
     library_input = aliquot(g, 'smrtbell_input', prior,
                             'Select 1 µg of enriched Jurkat DNA for the nominal 5 kb SMRTbell 1.0 library')
-    return limit(g,library_input)
+    return limit(g, prepare_smrtbell(g, library_input))
+
+def prepare_smrtbell(graph, library_input):
+    """Regional kit-family path on the selected Jurkat DNA input."""
+    damage_mix = graph.input('smrtbell_damage_mix', 'Kit 1.0 DNA Damage Repair Mix',
+                             K.CATALYST, inferred=True, source=SMRTBELL_GUIDE)
+    damage_repaired = graph.product('smrtbell_damage_repaired',
+                                    'Damage-repair-treated template preparation; fragment distribution open',
+                                    K.MOLECULAR, inferred=True)
+    graph.react('smrtbell_damage_repair', 'INFERRED — treat sheared-library DNA with damage repair mix',
+                S.CHEMICAL_CONVERSION,
+                ((library_input, R.TEMPLATE), (damage_mix, R.CATALYST)),
+                (damage_repaired,), source=SMRTBELL_GUIDE)
+    repair = graph.input('smrtbell_repair_mix', 'Kit 1.0 End Repair Mix',
+                         K.CATALYST, inferred=True, source=SMRTBELL_GUIDE)
+    blunt = Scene.duplex([Segment('Representative duplex insert', 'N' * 24, placeholder=True,
+                                   note='Insert sequence and length unresolved')],
+                         label='Representative blunt end-repaired insert')
+    repaired = graph.product('smrtbell_repaired', 'End-repaired template population',
+                             K.MOLECULAR, state=blunt, inferred=True)
+    graph.react('smrtbell_repair', 'INFERRED — polish the fragment ends for blunt ligation',
+                S.END_REPAIR, ((damage_repaired, R.TEMPLATE), (repair, R.CATALYST)),
+                (repaired,), source=SMRTBELL_GUIDE)
+    cleaned = cleanup(graph, 'smrtbell_repair_cleanup', repaired,
+                      'Retained end-repaired library DNA', 'Kit-family bead cleanup', blunt)
+    hairpin_view = Scene.duplex(
+        [Segment('Representative paired hairpin stem', 'N' * 10, placeholder=True)],
+        label='Blunt proximal end of the hairpin adapter')
+    hairpin_view.ligation_end('top', 'Representative paired hairpin stem', kind='blunt',
+                              polarity='5-prime', owner='adapter')
+    hairpin_view.note('top', 'The distal loop is outside this view. Exact adapter sequence is unresolved.')
+    hairpin = graph.input('smrtbell_hairpin', 'Pre-annealed blunt hairpin adapter, PN 100-348-100',
+                          K.ADAPTER, state=hairpin_view, inferred=True, source=SMRTBELL_GUIDE)
+    ligase = graph.input('smrtbell_ligase', 'Kit 1.0 ligase supply', K.CATALYST,
+                         inferred=True, source=SMRTBELL_GUIDE)
+    circle = smrtbell_topology()
+    ligated = graph.product('smrtbell_ligated', 'Selected hairpin-closed template and other ligation products',
+                            K.MOLECULAR, state=circle, inferred=True)
+    graph.react('smrtbell_ligation', 'INFERRED — ligate blunt hairpins to both insert ends',
+                S.LIGATION, ((cleaned, R.TEMPLATE), (hairpin, R.STRUCTURAL), (ligase, R.CATALYST)),
+                (ligated,), source=SMRTBELL_GUIDE,
+                geometry=AdapterLigationGeometry.known(
+                    'blunt', blunt, hairpin_view,
+                    statement='The named kit contains pre-annealed blunt hairpins; the guide '
+                              'shows their orientation against the polished fragment.'))
+    nucleases = graph.input('smrtbell_exonucleases', 'Kit 1.0 exonuclease III and VII supplies',
+                            K.CATALYST, inferred=True, source=SMRTBELL_GUIDE)
+    treated = graph.product('smrtbell_digested', 'Closed templates and material from exposed-end digestion',
+                            K.MOLECULAR, state=circle, inferred=True)
+    graph.react('smrtbell_exonuclease', 'INFERRED — digest molecules with accessible ends',
+                S.DIGESTION, ((ligated, R.TEMPLATE), (nucleases, R.CATALYST)),
+                (treated,), source=SMRTBELL_GUIDE)
+    return cleanup(graph, 'smrtbell_cleanup', treated, 'Library enriched for closed SMRTbell templates',
+                   'Kit-family post-exonuclease bead cleanup', circle)
+
 
 def smrtbell_topology():
     """Compatible Kit 1.0 architecture, independent of exact oligo identity."""
-    circle = Construct([
-        Segment("Jurkat insert strand", "[Jurkat insert]", placeholder=True),
-        Segment("first hairpin", "[hairpin]", placeholder=True, inferred=True),
-        Segment("reciprocal insert strand", "[complementary Jurkat insert]", placeholder=True),
-        Segment("second hairpin", "[hairpin]", placeholder=True, inferred=True),
-    ], "Representative Kit 1.0 SMRTbell")
-    return circularize_ssdna(circle, five_prime_phosphate=True)
-
+    return closed_circle(
+        'Representative Kit 1.0 SMRTbell',
+        (role('Jurkat insert strand'), role('first hairpin', inferred=True),
+         role('reciprocal insert strand'), role('second hairpin', inferred=True)),
+        closure_label='INFERRED — continuous strand through both blunt-ligated hairpins')
 
 def detail():return panel(DetectionMixture().detect().scene().rows(),caption='Long genomic molecules and detector-PCR products are separate species')
 def source_checks(c,g):

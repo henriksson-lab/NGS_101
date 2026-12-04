@@ -48,3 +48,20 @@ interchangeable, so the selected schematic leaves the study probe mixture
 unassigned.
 [NEB library kit comparison](https://www.neb.com/en-us/faqs/what-is-the-difference-between-the-nebnext-ultra-ii-directional-rna-library-prep-kit-neb-e7760-an)
 [NEB depletion product identifiers](https://www.neb.com/en/protocols/appendix-a)
+
+## Common cDNA recovery and end preparation
+
+Both NEB kit references list bead recovery of the second-strand cDNA
+before end repair and dA tailing. The private workflows carry the wild-type
+and NAT10-null duplexes separately through those handoffs. The recovered
+eluate feeds end preparation, and the graph shows the selected duplex with
+a 3′ dA overhang at each end. The end-prep enzyme and buffer are tracked as
+components of the original kit inventory.
+
+The local depiction uses only the stages shared by E7760 and E7770. The
+guides are reference revisions. The study's exact kit version, actual
+strand marking, ligation adapters, PCR and reading geometry remain open.
+The publisher version-of-record PDF and full-text routes still could
+not be opened in this pass. No reads were sampled.
+[NEB E7760 manual, workflow and sections 4.4–4.5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+[NEB E7770 manual, workflow and sections 4.4–4.5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7770.pdf?hash=A989A3888DBD4BD9618C079300F0171D&rev=e03976a8a5dd4e499832ae79efa0c105)

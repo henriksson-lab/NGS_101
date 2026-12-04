@@ -21,3 +21,19 @@ The cited [FLASH v1 XF2 recipe](https://www.protocols.io/view/flash-zv9f696.pdf)
 Follow-up originals are the applicable NEBNext multiplex oligo guides for the candidate production primer families and the cited SuperScript III kit manual (18080051) for the delegated mix. Study-specific production primer/index use and sequencing run settings remain open. Public reads were not analyzed in this pass.
 
 Main150 literally prints the processing pattern `NNB1B2NT1T2T3T4T5T6NN`; TableS1 literally orders RNA as `NN+[fixed6]+N+[YY/RR]+NN`. Both are retained. The source-qualified tag roles do not establish an actual processing-coordinate map or sequencing read mask in this partial model. The Scene shows nucleotide tracts on either side of iSp18 as parts of one covalent oligo, with no direct nucleotide adjacency across that nonnucleotide spacer.
+
+## Selected XF2 circularization
+
+The paper's Figure 1 and mechanism description identify a 5′ phosphate
+at the first DNA residue after removal of the RNA adapter tract, with a
+3′ hydroxyl at the other end of the cDNA. Lucigen's July 2019 MA298E
+manual identifies both termini as substrates for direct intramolecular
+ligation by CL9021K. The model now follows the compatible, representative
+linear cDNA through purification into a circularization step and carries
+that selected topology into both analytical and production allocations.
+The spacer is shown as a nonnucleotide component. The copied condition
+and replicate codes and molecule identifier retain their separate roles.
+The actual insert, any residual linear material, primer occupancy and
+physical read layout remain open. No reads were sampled.
+[Defining article, Figure 1 and XF2 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7026646/) ·
+[Lucigen CL9021K manual, Introduction and General Considerations](https://www.cambio.co.uk/library/images/html_images/2022%20protocols/manual_CircLigase-II-ssDNA-Ligase.pdf)

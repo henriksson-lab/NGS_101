@@ -30,3 +30,13 @@ points toward the barcode and cDNA. Whole-template occupancy, the
 opposite PE1 register, and the final amplicon remain open.
 [Published article and Supplementary Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
 [Illumina historical PE primer table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
+## Conditional PE1 contact and PCR cleanup
+
+The new private preview checks the PE1 primer against the complement of
+the Table 3 RT primer's P5 arm. This placement requires second-strand
+copying to reach the P5 arm and leaves native occupancy unresolved.
+The PCR product passes through AMPure recovery before the separate
+300 bp eGel selection, as specified by the published Methods.
+[Published article and Supplementary Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/) ·
+[Illumina paired-end primer table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)

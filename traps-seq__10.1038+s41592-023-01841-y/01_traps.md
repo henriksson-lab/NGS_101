@@ -45,3 +45,19 @@ One existing published SI original only; no acquisition or new source expansion.
 ### Reporter-to-library handoff
 
 Figure 1e shows antibody-reporter-stained cells entering droplets with barcoded primers. The private model carries the physical reporter DNA into that partition. The original study deposition reports distinct mRNA, hashtag, surface-marker and cytokine reporter library classes for both sample groups. Those classes are recorded independently; their exact copying reactions, physical separation and pooling still require the defining Methods and applicable historical protocol. This pass used sample metadata and did not analyze reads. [Published Figure 1](https://www.nature.com/articles/s41592-023-01841-y) · [Study deposition](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE200690)
+
+## Deposited library fractionation
+
+The GSM6042328 extraction record in the author-deposited GSE200690 SOFT
+file names Chromium 3′ v3.1 and describes Silane cleanup before joint
+preamplification with separate surface-protein and hashtag primer
+additions. The private model now follows the 35 µL preamplification
+input through 12 cycles and double SPRIselect separation. The short
+oligo-tag fraction supplies distinct 5 µL preparations for the
+combined surface-marker/cytokine library and the hashtag library.
+The transcript-derived fraction goes to the delegated kit procedure.
+The record assigns HiSeq to the transcript and hashtag libraries and
+MiSeq v3 to the protein libraries. The defining full Methods,
+study-era kit revision and native oligo and run geometry remain open.
+No sequencing reads were sampled.
+[GSM6042328 sample metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042328)

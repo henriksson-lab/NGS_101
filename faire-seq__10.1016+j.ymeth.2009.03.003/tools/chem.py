@@ -43,6 +43,11 @@ def render_page():
     sc = Scene(); sc.strand('final', list(FINAL_LIBRARY), label='source library roles')
     parts.extend([panel(sc.rows(), caption=FINAL_CAPTION), '<h2>Sequencing boundary</h2>',
                   '<p>' + html.escape(SEQUENCING_UNAVAILABLE) + '</p>',
+                  sp.section(FINAL_LIBRARY, SEQ_PRIMERS,
+                             heading='INFERRED — legacy GAII genomic read primer on the kit reference',
+                             intro='The listed primer starts the read inside the representative '
+                                   'genomic insert. The study run primer remains unverified.',
+                             required_roles=('Read 1',), read_lengths={'Read 1': 36}),
                   '<p>' + html.escape(SEQUENCING_ENDING) + '</p>', '</main>'])
     return '\n'.join(parts)
 
@@ -124,7 +129,9 @@ TOPOLOGY_PANELS = tuple(
     ("INFERRED — " + extension.primer.name + " contact", panel(extension.rows(), caption=extension.statement))
     for extension in PCR_REFERENCE
 )
-SEQ_PRIMERS = ()
+SEQ_PRIMERS = (
+    sp.custom('Read 1', 'Legacy Genomic DNA sequencing primer', TRUSEQ_READ1, OLIGO_SOURCE),
+)
 SEQUENCING_UNAVAILABLE = ('GAII genomic end sequencing, 36 bp. The vendor listing gives the '
                           'Genomic DNA sequencing primer; its assignment to the study run remains inferred.')
 SEQUENCING_ENDING = 'The paper computationally extends mapped 36 bp reads to 200 bp for density estimation. That operation does not synthesize DNA or acquire 200 sequenced bases.'

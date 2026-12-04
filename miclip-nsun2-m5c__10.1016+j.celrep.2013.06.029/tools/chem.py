@@ -9,13 +9,18 @@ from protocol_model import role
 from restriction import RestrictionEnzyme
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 PAGE_FILE = 'miclip-nsun2-m5c.html'
 TITLE = 'NSUN2 m5C miCLIP — cDNA circle opening'
 BAMHI = RestrictionEnzyme('BamHI', 'GGATCC', 1, 5)
 BAMHI_REFERENCE = 'https://www.neb.com/en-au/products/r0136-bamhi'
+ICLIP_REFERENCE = ('https://media.springernature.com/original/springer-static/esm/art%3A'
+                   '10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf')
+ICLIP_RT_BODY = 'AGATCGGAAGAGCGTCGTGGATCCTGAACCGCTC'
+ICLIP_CUT_OLIGO = 'GTTCAGGATCCACGACGCTCTTCAAAA'
 DEPOSITED_SAMPLE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1084150'
 UMI_LENGTH=5
-AUTHORITY='PublishedPMC3730056 main86–90/134/158; consolidatedmmc9extendedmethods595–611/FigS1actualp11; citedpublishedKönig2010SI2098–2121 barcodecomparison only. Closed3originals.'
+AUTHORITY='Published PMC3730056 main 86–90, 134, 158 and mmc9 Extended Methods 595–611/Fig. S1; cited König 2010 Supplementary Methods, pp. 2–4 (conditional RT and cut-oligo reference).'
 @dataclass(frozen=True)
 class TrappedClass:
     attacking_cysteine:int=321
@@ -30,31 +35,47 @@ class TrappedClass:
                     protein_is_nucleotide=False,covalent_connection_retained=True,
                     peptide_remnant_class=self.peptide_remnant,uv_crosslinking=False,
                     scope='Selected qualitative protein/peptide–cytosine-ring class, not complete occupied molecules or atom mapping; exact linkage atom/methylation occupancy/remnant unassembled')
+def umi_region():
+    return Segment('Five random UMI bases', 'N' * UMI_LENGTH, placeholder=True,
+                   feature=feature('nsun2_miclip.umi','umi','random'))
+
+
 def rt_scene():
-    s=Scene();s.strand('RT primer',[Segment('unknown5flank','[unassembled5flank]',placeholder=True),
-        Segment('source5randomUMI','N'*UMI_LENGTH,feature=feature('nsun2_miclip.umi','umi','random',note='2013explicitfive-random cDNA tracing; completeprimerposition/featurecyclesunassigned')),
+    s=Scene();s.strand('RT primer',[role('unassigned 5′ flank'), umi_region(),
         Segment('inverseadapter1','[unassembledadapter1]',placeholder=True),
         Segment('BamHI recognition site', BAMHI.site, inferred=True),
         Segment('inverseadapter2','[unassembledadapter2]',placeholder=True)])
     return s
 
 def bamhi_duplex():
+    """Conditional local pairing using the two oligos of the cited iCLIP method."""
+    prefixes = (ICLIP_CUT_OLIGO[:n] for n in range(len(ICLIP_CUT_OLIGO), 5, -1))
+    paired = next((prefix for prefix in prefixes if revcomp(prefix) in ICLIP_RT_BODY), '')
+    target = revcomp(paired)
+    if ICLIP_RT_BODY.count(target) != 1 or target.count(BAMHI.site) != 1:
+        raise ValueError('the cited cut oligo must match one BamHI-bearing RT window')
     scene = Scene()
-    site = Segment('cDNA recognition site', BAMHI.site, inferred=True)
-    complement = Segment('cut-oligo recognition site', revcomp(BAMHI.site), inferred=True)
-    scene.strand('cDNA', (site,), label='Local cDNA circle window')
-    scene.anneal('cut_oligo', (complement,), to='cDNA',
-                 pair=(complement.name, site.name), label='Local cut-oligo window')
+    site = Segment('RT-derived cDNA window', target, inferred=True)
+    complement = Segment('cut-oligo paired bases', paired, inferred=True)
+    tail = Segment('cut-oligo 3′ tail', ICLIP_CUT_OLIGO[len(paired):], inferred=True)
+    scene.strand('cDNA', (site,), label='INFERRED — cited iCLIP cDNA circle window')
+    scene.anneal('cut_oligo', (complement, tail), to='cDNA',
+                 pair=(complement.name, site.name), label='Cited iCLIP cut oligo',
+                 unpaired=(tail.name,))
     return scene
 
 
 def opened_circle():
     scene = Scene()
+    cut = ICLIP_RT_BODY.index(BAMHI.site) + BAMHI.top_cut
+    copied = role('copied cDNA; stop position unassigned')
+    upstream = role('unassigned 5′ primer flank')
     scene.strand('cDNA', (
-        Segment('new 5′ site bases', BAMHI.site[BAMHI.top_cut:], inferred=True),
-        role('remaining cDNA'),
-        Segment('new 3′ site base', BAMHI.site[:BAMHI.top_cut], inferred=True),
-    ), label='Linear cDNA')
+        Segment('RT handle at new 5′ end', ICLIP_RT_BODY[cut:], inferred=True),
+        copied, upstream, umi_region(),
+        Segment('RT handle at new 3′ end', ICLIP_RT_BODY[:cut], inferred=True),
+    ), label='INFERRED — cDNA reopened with the cited fixed handle')
+    scene.junction('cDNA', copied.name, upstream.name, 'Former circularization junction')
     return scene
 
 
@@ -65,15 +86,16 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Private partial preview. The selected bases follow from the reported '
-             'BamHI operation and its recognition and cleavage site. The full '
-             'RT primer, cut oligo and sequencing library remain unresolved.'),
+             'BamHI operation and a conditional alignment from the cited iCLIP method. '
+             'The studied fixed handles and whole sequencing library remain unresolved.'),
         info('The article reports 3.5 M urea for RNA recovery; the GEO record says '
              '7 M and also lists TruSeq mRNA library preparation alongside the '
              'miCLIP-specific route. The model follows the article for RNA recovery '
              'and uses its custom cDNA preparation. The deposited wording remains unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'bamhi_cut_product',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library',
                                                    stop_steps={'circle'})),
         f'<p><a href="{BAMHI_REFERENCE}">BamHI recognition and cut site</a> · '
+        f'<a href="{ICLIP_REFERENCE}">Cited iCLIP supplement</a> · '
         f'<a href="{DEPOSITED_SAMPLE}">Deposited sample</a> · '
         '<a href="01_miclip-nsun2-m5c.html">Research notes</a></p></main>',
     ))
@@ -95,7 +117,7 @@ def protocol_graph():
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Physicalsourceworkup, no perfect purity claim');x=y
     def split(k,label,qc=False):
         nonlocal x
-        y=g.product(k+'_used',label,K.MOLECULAR);r=g.product(k+'_rest','Otheractualstockfraction; amount/fateunassigned',K.MOLECULAR)
+        y=g.product(k+'_used',label,K.QC if qc else K.MOLECULAR);r=g.product(k+'_rest','Otheractualstockfraction; amount/fateunassigned',K.MOLECULAR)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(y,r))
         g.mark_terminal(Terminal((y if qc else r).id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else 'Untransferredstock; amount/fateunassigned'));x=r if qc else y
     op('express_trap','SourceMycNSUN2C271A/Lipofectamine2000;24hharvest, noUV',(
@@ -159,7 +181,7 @@ def protocol_graph():
         product='SourcecDNAcirclepreparation pluslinear/offproductclasses; 5P/3OH/wholecirclesunassembled')
     op('bamhi_anneal','INFERRED — the cut oligo pairs across the BamHI site',(
         inp('bamhi_oligo','Reported cut oligo; full 2013 order unresolved',K.OLIGO,R.STRUCTURAL),),
-        kind=S.HYBRIDIZATION, product='Local duplex across BamHI site',
+        kind=S.HYBRIDIZATION, product='Conditional local duplex from the cited iCLIP oligos',
         state=bamhi_duplex())
     op('bamhi_cut','INFERRED — BamHI opens the cDNA circle',(
         inp('bamhi','Actual BamHI nuclease',K.CATALYST,R.CATALYST),
@@ -169,12 +191,14 @@ def protocol_graph():
     pcrsup=g.input('pcr_inventory','ActualPCRreagents; packaging andidentities/dosesunassembled',K.MOLECULAR)
     f=g.product('pcr_f','Sourceadapter-complementaryforwardprimerclass',K.OLIGO);r=g.product('pcr_r','Sourceadapter-complementaryreverseprimerclass',K.OLIGO);pol=g.product('pcr_pol','ActualDNApolymeraseclass',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclass',K.MOLECULAR)
     g.react('pcr_components','ActualPCRinventorycomponents; no inventedkit/premix/freeprimerextraaddition',S.GENERIC,((pcrsup,R.TEMPLATE),),(f,r,pol,nt),changes_molecule=False)
-    op('pcr','Source25cyclebranch;35cycleconditionseparate',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(nt,R.STRUCTURAL)),product='SourceamplifiedmiCLIPcDNApreparation; completeamplicons/indexesunassembled')
+    op('pcr','Amplify the selected 25-cycle branch',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(nt,R.STRUCTURAL)),
+       kind=S.PCR, product='Amplified miCLIP library population; complete products unresolved',
+       geometry=PCRGeometry.unavailable(x.state,reason='The opened reference uses the cited iCLIP handle. Actual miCLIP primer orders, occupied contacts and full products remain open.'))
     split('gel_qc','ActualsourcepostPCRgel/EtBranalyticalallocation; amountunassigned',qc=True)
     split('loading','ActualGA2sequencingallocation; volumeunassigned')
     lib=g.product('library','SourceNSUN2miCLIPNGSlibrary; wholeconstruct/readlayoutunassembled',K.LIBRARY)
     g.react('load','SourceIlluminaGA2; cycles/loadingdetailsunassembled',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='2013five-randomUMI reported, completeprimerlanding/readcycles/sourcewholeRTsequenceunassembled; no2010barcode/GA2runlengthorTruSeqvalidationkitinheritance.'))
+    g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='The 2013 workflow reports five random UMI bases and the GA2 platform. Complete primer landings, cycle counts and the original RT order remain unresolved.'))
     g.add_source_item(SourceItem('version_boundary','2013Methods158/mmc9five-random cDNA tracing; cited2010publishedSI2098–2121three-random+two-experiment.', 'Differentmethodversions, no publication-errorclaim or silentthree-for-five replacement; wholepredecessorprimer/catalystrecipesnotinherited.'))
     g.add_source_item(SourceItem('chemical_scope','Main86/Fig1: Cys321attacksRNAcytosinering; C271Aimpairsrelease; noUV.', 'Qualitative protein/peptide–RNAclassonly; Ala271isnotdeclarednucleophile, peptideisnotnucleotide, preciseatoms/methylationoccupancyunassembled.'))
     return g

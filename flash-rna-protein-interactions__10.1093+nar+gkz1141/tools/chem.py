@@ -1,12 +1,20 @@
 """Private source-qualified partial preparation; no complete molecular/absence claim."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import (Scene, Segment, feature, iupac_complement, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
+from circular import CircularizationGeometry
+from protocol_model import closed_circle, role
 from page import head,info
 
 PAGE_FILE = "flash.html"
 TITLE = "FLASH selected human QKI XF2 library preparation"
+CIRCLIGASE_GUIDE = (
+    "https://www.cambio.co.uk/library/images/html_images/2022%20protocols/"
+    "manual_CircLigase-II-ssDNA-Ligase.pdf"
+)
 XF2_V1 = "https://www.protocols.io/view/flash-zv9f696.pdf"
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
@@ -15,16 +23,16 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,inputs=()):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+    def clean(self,key,label,inputs=(),state=None):
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(inputs),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
-    def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+    def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False,state=None):
+        y=self.g.product(key+'_selected',kept,K.MOLECULAR,state=state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -44,7 +52,9 @@ def polymer(name):
     raw=re.sub(r'/[^/]+/','',SOURCE_ORDERINGS[name]);return ''.join(re.findall(r'r?([ACGUTNRY])',raw))
 def adapter_parts(name='r2A-P'):
     seq=polymer(name);tag=seq[:13]
-    return [Segment('random_first',tag[:2],feature=feature('flash.molecule','umi','random',group='flash.molecule',note='SelectedXF1–8 main150 fiveNdeduplicationpositions, twohere')),Segment('pulldown_condition',tag[2:8],feature=feature('flash.pulldown','sample_index','whitelist',whitelist='PublishedTableS1sevenRNAfixedsixconditioncodes')),Segment('random_middle',tag[8:9],feature=feature('flash.molecule','umi','random',group='flash.molecule',note='Oneoffiverandomdeduppositions')),Segment('replicate_code',tag[9:11],placeholder=True,feature=feature('flash.replicate','sample_index','degenerate',note='SourceRY-spacebiologicalreplicatetags; notselectedpipelineUMI')),Segment('random_last',tag[11:13],feature=feature('flash.molecule','umi','random',group='flash.molecule',note='Twooffiverandomdeduppositions')),Segment('left_stem',LEFT[:13]),Segment('left_loop_flank',LEFT[13:]),Segment('right_loop_flank',RIGHT[:6],note='Non-nucleotideiSp18connectspreviousDNAflankandthisflank; itisnot18DNA/RNAbases'),Segment('right_stem',RIGHT[6:])]
+    umi_feature = feature('flash.molecule', 'umi', 'random', group='flash.molecule',
+                          note='Selected XF1–8 processing uses five random positions for deduplication')
+    return [Segment('random_first',tag[:2],feature=umi_feature),Segment('pulldown_condition',tag[2:8],feature=feature('flash.pulldown','sample_index','whitelist',whitelist='PublishedTableS1sevenRNAfixedsixconditioncodes')),Segment('random_middle',tag[8:9],feature=umi_feature),Segment('replicate_code',tag[9:11],placeholder=True,feature=feature('flash.replicate','sample_index','degenerate',note='SourceRY-spacebiologicalreplicatetags; notselectedpipelineUMI')),Segment('random_last',tag[11:13],feature=umi_feature),Segment('left_stem',LEFT[:13]),Segment('left_loop_flank',LEFT[13:]),Segment('right_loop_flank',RIGHT[:6],note='Non-nucleotideiSp18connectspreviousDNAflankandthisflank; itisnot18DNA/RNAbases'),Segment('right_stem',RIGHT[6:])]
 def oligo_scene(name='r2A-P'):
     s=Scene()
     if name in ('410a','410b'):
@@ -56,6 +66,19 @@ def oligo_scene(name='r2A-P'):
     if ''.join(p.top for p in parts)!=polymer(name):raise ValueError('Sourcepolymerorderingchanged')
     s.strand('oligo',parts[:7],mod5='P',mod3='iSp18 continuation');s.strand('oligo_after_spacer',parts[7:],mod5='iSp18 continuation',mod3='P');s.note('oligo','ONE covalent source oligo: RNA13 plus leftDNA18 → nonnucleotide iSp18 → rightDNA19. Separate linker-connected nucleotide tracts, not free oligos or direct nucleotide adjacency across spacer.');s.ligation_end('oligo','random_first',kind='single-strand',polarity='5-prime',owner='adapter',text='KnownsourceRNA5P/s-oligolocalend; fulloccupiedRNA/hairpinjunctionunassembled')
     return s
+
+def circle_precursor_parts():
+    """Representative full-length first strand with the RNA tract removed."""
+    source = adapter_parts()
+    copied_tags = tuple(
+        replace(segment, name='Copied ' + segment.name,
+                top=iupac_complement(segment.top)[::-1], inferred=True)
+        for segment in reversed(source[:5])
+    )
+    return (Segment('First s-oligo DNA arm', LEFT, inferred=True),
+            role('nonnucleotide iSp18 spacer'),
+            Segment('Self-priming s-oligo DNA arm', RIGHT, inferred=True),
+            *copied_tags, role('Variable copied target interval'))
 
 def protocol_graph():
     b=B('FLASH selectedXF2 dual-affinity/RNAhairpin/selfprimedcDNAcircle preparation',AUTHORITY,'SourcepreparedinducedQKI3xFlag-HBHcells; constructengineering/upstreamcultureunassembled',K.BIOLOGICAL);g=b.g
@@ -86,11 +109,32 @@ def protocol_graph():
     b.aliquot('rt_input','Actual9of9.5ulRNAeluate','Actual9ulRNAforRT','Actual.5uluntransferredRNAeluate')
     rt=g.product('rt_product','Sourceintramoleculars-oligoselfprimedcDNA/RNAhybridclasses',K.MOLECULAR,chemical_state={'primer_provenance':'Covalentlyretaineds-oligoDNA3OHaftersecondPNK; nofreshRTprimer','copied_tags':'Source13ntRNAadaptersegmentcopiedintoDNA; fullwholecDNAsequenceunassembled','self_priming_geometry':'Sourcepositivehairpincontext; completeoccupiedstructureunassembled'})
     g.react('rt','Source20ulSSIII42/50/55C10mineach',S.MAGIC,((b.x,R.TEMPLATE),b.cat('ssiii','Actual1ulSuperScriptIII'),b.stock('rt_dntp','Actual1ul10mMdNTP'),b.cond('rt_conditions','Actual2ul10xbuffer/4ul25mMMg/2ul.1MDTT/1ulRNaseOUT')),(rt,),reason='Actualintramolecularhairpinpriming; fullRNA/cDNAhybrid/branchendgeometriesunassembled. Noexternaloligoprimeraddition.');b.x=rt
-    b.op('rnase_h','SelectedXF2direct1ulRNaseH37C20minthen54ulwater',S.DIGESTION,(b.cat('rnase_h_enzyme','Actual1ulRNaseH'),b.cond('rnase_h_conditions','Actual37C20min/add54ulwater→75ul')),product='Sourceintended5PcDNAafterRNAhybridandoriginalRNAadaptersegmentdigestion; incompleteconversion/fullproductsunassembled')
-    b.clean('cdna_column','SourceZymo150ulbinding/300ulEtOH/elute6.5ul')
-    b.aliquot('circle_input','Actual6of6.5ulcDNAeluate','Actual6ulforcircle','Actual.5uluntransferredcDNAeluate')
-    b.op('circle','Source10ulCircLigaseII60C~16h',S.MAGIC,(b.cat('circligase','Actual.5ulCircLigaseII'),b.cond('circle_conditions','Actual1ulbuffer/.5ul50mMMn/2ul5Mbetaine')),product='SourcecircularizedcDNA/unreacted/offproductclasses; occupiedendjunctionandconversionunassembled')
-    circ=b.x;q=g.product('qpcr_aliquot','Actual1ulcircleforcycle-estimatingqPCR',K.MOLECULAR);prod=g.product('production_aliquot','Actual9ulcircleforproductionPCR',K.MOLECULAR);g.react('circle_allocation','SelectedsourceqPCRguidedroute1ulqPCR/9ulproduction',S.SPLIT,((circ,R.TEMPLATE),),(q,prod))
+    parts = circle_precursor_parts()
+    precursor = Scene()
+    precursor.strand('cDNA', parts, mod5='phosphate', mod3='OH',
+                     label='Representative 5′-phosphorylated first strand after RNase H')
+    precursor.note('cDNA', 'The copied tags are DNA. The original RNA tract is removed in this selected class.')
+    b.op('rnase_h','SelectedXF2direct1ulRNaseH37C20minthen54ulwater',S.DIGESTION,(b.cat('rnase_h_enzyme','Actual1ulRNaseH'),b.cond('rnase_h_conditions','Actual37C20min/add54ulwater→75ul')),product='Sourceintended5PcDNAafterRNAhybridandoriginalRNAadaptersegmentdigestion; incompleteconversion/fullproductsunassembled',state=precursor)
+    b.clean('cdna_column','SourceZymo150ulbinding/300ulEtOH/elute6.5ul',state=precursor)
+    b.aliquot('circle_input','Actual6of6.5ulcDNAeluate','Actual6ulforcircle',
+              'Actual.5uluntransferredcDNAeluate',state=precursor)
+    circle = closed_circle('Representative FLASH cDNA circle', parts,
+                           closure_label='INFERRED — cDNA 3′ end joined to the first DNA arm')
+    circ = b.op('circle', 'INFERRED — close the compatible first-strand cDNA',
+                S.CIRCULARIZATION,
+                (b.cat('circligase','Actual.5ulCircLigaseII'),
+                 b.cond('circle_conditions','Actual1ulbuffer/.5ul50mMMn/2ul5Mbetaine')),
+                product='Circularized cDNA with possible unreacted and off-product classes',
+                state=circle,
+                geometry=CircularizationGeometry.known(
+                    'single-strand intramolecular ligation',
+                    statement='Article Methods and Figure 1 describe joining the 5′-phosphate and '
+                              '3′-OH with CL9021K. The Lucigen MA298E July 2019 manual independently '
+                              'specifies those termini for intramolecular ligation.'))
+    q = g.product('qpcr_aliquot', 'Actual1ulcircleforcycle-estimatingqPCR', K.MOLECULAR, state=circle)
+    prod = g.product('production_aliquot', 'Actual9ulcircleforproductionPCR', K.MOLECULAR, state=circle)
+    g.react('circle_allocation', 'SelectedsourceqPCRguidedroute1ulqPCR/9ulproduction', S.SPLIT,
+            ((circ,R.TEMPLATE),), (q,prod), changes_molecule=False)
     qpf=g.input('qpcr_410a','Source410aqPCRonly',K.OLIGO,state=oligo_scene('410a'),chemical_state={'source_ordering':SOURCE_ORDERINGS['410a']});qpr=g.input('qpcr_410b','Source410bqPCRonly',K.OLIGO,state=oligo_scene('410b'),chemical_state={'source_ordering':SOURCE_ORDERINGS['410b']});qdone=g.product('qpcr_readout','SourceqPCRusedforestimatingPCRcyclenumber',K.MOLECULAR)
     g.react('qpcr','Source410aqPCRprequantification; Ctusedasproductioncyclenumber',S.MAGIC,((q,R.TEMPLATE),(qpf,R.STRUCTURAL),(qpr,R.STRUCTURAL),b.stock('qpcr_supplies','ActualqPCRsupplies, reactioncompositionunassembled')),(qdone,),reason='ActualqPCRcontrol; detailedprogramme/formulation/Ctreadoutunassigned. Notproductionprimerbodyevidence.');g.mark_terminal(Terminal(qdone.id,Disposition.QC,'Actualcycle-estimatingqPCRaliquot'))
     b.x=prod
@@ -112,7 +156,7 @@ def render_page():
              '<a href="https://doi.org/10.1093/nar/gkz1141">the article</a>. '
              'The hairpin ligation step shows the source s-oligo with its nonnucleotide linker. '
              'The analytical qPCR primers and production PCR stocks follow separate aliquots. '
-             'The production primer orders, complete circle and final read layout remain open.'),
+             'The circle shows one inferred topology. Native inserts, production primer orders and final read layout remain open.'),
         info(f'The cited <a href="{XF2_V1}">XF2 v1 recipe</a> gives separate protocol settings. '
              'For example, step 19 lists 10 µL Q5 mix and 19 µL water, while the article lists '
              '20 µL mix and 8 µL water. The schematic follows the article formulation. '
@@ -120,6 +164,7 @@ def render_page():
              'The study-specific processing rule distinguishes replicate positions from its UMI, '
              'and their exact coordinate mapping remains open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        f'<p><a href="{CIRCLIGASE_GUIDE}">Lucigen CircLigase II manual</a></p>',
         '</main>',
     ))
 

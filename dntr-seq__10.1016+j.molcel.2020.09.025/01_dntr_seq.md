@@ -13,7 +13,7 @@ The 28 October pass reached only the publisher's indexed summary. The journal-pa
 - The transferred cytosol proceeds through oligo-dT priming and template-switch reverse transcription, then preamplification with a lambda exonuclease treatment. Cleaned cDNA is sampled for tagmentation and a separate barcoding PCR, with its own pooled aliquots and bead cleanups.
 - The mRNA branch delegates the Smart-Seq2 design to Picelli et al. 2014. The cited procedure establishes the tailed oligo-dT, template switch and universal preamplification design. The DNTR-seq Methods supply the local compartment, reagent and handoff choices. [Cited Smart-Seq2 protocol](https://doi.org/10.1038/nprot.2014.006)
 
-The published Key Resources Table lists the universal PCR primer, modified TSO and three transposome oligos. It delegates the indexed families to Table S4, which is still pending along with the step-by-step supplement. The author’s later protocols.io v3 has a different date and requires its own applicability review. The entry remains notes-only pending the oligo and library model. Public reads were not analyzed.
+The published Key Resources Table lists the universal PCR primer, modified TSO and three transposome oligos. It delegates the indexed families to Table S4, which is still pending along with the step-by-step supplement. The author’s later protocols.io v3 has a different date and requires its own applicability review. The protocol remains disabled pending the complete library model. Public reads were not analyzed.
 
 The analysis repository cited by the paper links the study-era [DNTR-seq protocol](https://doi.org/10.17504/protocols.io.bdthi6j6). That exact record was inaccessible in the browser pass. The later v3 export does not establish the study-era revision or supply the missing original Table S4. [Author repository](https://github.com/EngeLab/DNTRseq)
 
@@ -27,3 +27,17 @@ the intact nucleus stays in the original well. Only that retained nuclear
 fraction enters Proteinase K treatment. Both fractions retain their shared
 cell provenance. The model leaves fraction purity, the downstream library
 architecture, and exact indexed products open.
+
+## Nuclear tagmentation through quenching
+
+The published Key Resources Table (p. e2) prints ME-A, ME-B and the
+5′-phosphorylated ME-Rev. The private page now computes pairing of each
+long adapter with the common reverse strand. It then follows the retained
+genomic preparation through Proteinase K inactivation, tagmentation and
+SDS quenching in the same well. A representative product shows ME-A
+and ME-B transferred to opposite strands with the pre-PCR stagger.
+The selected combination illustrates local geometry. The actual
+end-combination distribution, Table S4 primer assignments and native
+PCR products remain open. The separately collected cytosolic fraction
+is still a distinct library input. No public reads were sampled.
+[Published article mirror, STAR Methods pp. e2–e3](https://www.researchgate.net/publication/346252820_A_Highly_Scalable_Method_for_Joint_Whole-Genome_Sequencing_and_Gene-Expression_Profiling_of_Single_Cells)

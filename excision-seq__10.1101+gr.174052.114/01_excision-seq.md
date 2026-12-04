@@ -100,3 +100,21 @@ The final publisher PDF identifies the original Supplemental Material landing
 page. A fresh request to that page and the full-article supplement references
 returned inaccessible responses. The attached Supplemental Methods remain
 unread and the publication gate still holds the protocol. [Publisher supplemental landing page](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)
+
+## Strand continuity in the Figure 1 examples
+
+Figure 1A shows the selected interval after excision with three
+consecutive A bases on one strand and one surviving opposite T at
+their center. The model pairs these printed bases and keeps other
+released material in the digest. The following end-preparation
+boundary still carries unresolved chemistry outside that interval.
+
+In Figure 1B, the original shows one adapter-bearing strand with
+five uninterrupted genomic bases after excision. The model follows
+that printed strand and shows its conditional duplex copy after
+amplification. The interrupted opposite strand and released
+molecules remain co-present. The original methods supplement
+still had no readable body through the publisher landing page.
+Exact enzymes, termini and occupied amplification/sequence primer
+sites remain open. No reads were sampled.
+[Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/)

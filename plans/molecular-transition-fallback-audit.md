@@ -1445,3 +1445,12 @@ reopen the row when a new source can establish the actual material or close a
 specific unresolved handoff. Keep broader catalogue coverage in the rolling
 queue, including notes-only records with a source-backed route to a first
 connected workflow.
+
+Checkpoint 1520 records verification of selected primer contacts, physical
+library splits and additional private workflows in the
+[post-1500 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1500.tsv).
+Prioritize the next protocol when a newly available original can verify its
+native reaction or settle a publication blocker. For a notes-only entry with
+a suitable defining source, establish a connected workflow and run the visible
+sequence and library checks before considering promotion. Record the specific
+unresolved molecule, acquisition detail or procedural original in the ledger.

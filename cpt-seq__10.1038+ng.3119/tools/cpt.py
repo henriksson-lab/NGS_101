@@ -146,22 +146,33 @@ def protocol_graph():
     dna=g.input('hmw_dna','High-molecular-weight human DNA; one of96 transposition reactions',K.BIOLOGICAL,primary=True)
     stock=g.input('adapter_stock','Representative corrected Table4 A1/B1 oligos annealed to pMENTS',K.ADAPTER,state=adapters())
     protein=g.input('tn5_protein','EZ-Tn5 protein; source adapter loading37C1h',K.MOLECULAR)
-    enzyme=g.input('tn5_activity','Catalytic Tn5 activity in the source-loaded complexes',K.CATALYST)
     loaded=g.product('loaded','Loaded transposome stock; exact dimer composition unassigned',K.MOLECULAR,state=adapters())
     g.react('load','Anneal adapters and load indexed transposome stocks',S.BINDING,((stock,R.TEMPLATE),(protein,R.STRUCTURAL)),(loaded,))
+    adapter_ends=g.product('loaded_ends','Transferred ends in the loaded transposome stock',K.ADAPTER,state=loaded.state)
+    enzyme=g.product('tn5_activity','Tn5 catalyst in the same loaded transposome stock',K.CATALYST)
+    g.react('loaded_components','Identify the catalyst and ends in the same transposome stock',S.GENERIC,
+            ((loaded,R.TEMPLATE),),(adapter_ends,enzyme),changes_molecule=False)
     condition=g.input('tagment_condition','1ng DNA/20uL TD buffer;2.5pmol complex;55C10min',K.CONDITION)
     complex_state=ContiguityState(True,'transposed')
     complexes=g.product('complexes','Transposed DNA retaining protein-held contiguity',K.MOLECULAR,state=complex_state.scene(),chemical_state=complex_state)
     g.react('transpose','Transpose before pooling or dilution; bound transposase remains',S.TAGMENTATION,
-            ((dna,R.TEMPLATE),(loaded,R.STRUCTURAL),(enzyme,R.CATALYST),(condition,R.CONDITION)),(complexes,))
+            ((dna,R.TEMPLATE),(adapter_ends,R.STRUCTURAL),(enzyme,R.CATALYST),(condition,R.CONDITION)),(complexes,))
     edta=g.input('edta','Equal volume40mM EDTA pH8;37C15min; no SDS yet',K.CONDITION)
     quenched_state=complex_state.advance('quenched')
     stopped=g.product('stopped','EDTA-quenched associated complexes',K.MOLECULAR,state=quenched_state.scene(),chemical_state=quenched_state)
     g.react('quench','Quench transposition without assuming protein dissociation',S.QUENCHING,((complexes,R.TEMPLATE),(edta,R.CONDITION)),(stopped,))
+    transfer=g.product('transposition_transfer','20 µL from the representative quenched well',K.MOLECULAR,
+                       state=stopped.state,chemical_state=quenched_state)
+    transposition_remainder=g.product('transposition_remainder','Remaining 20 µL of the quenched well',
+                                      K.MOLECULAR,state=stopped.state,chemical_state=quenched_state)
+    g.react('allocate_transposition_pool','Transfer 20 µL from the 40 µL quenched well',S.SPLIT,
+            ((stopped,R.TEMPLATE),),(transfer,transposition_remainder))
+    g.mark_terminal(Terminal(transposition_remainder.id,Disposition.UNRESOLVED,
+                             'Untransferred stock after aliquoting; its fate remains open.'))
     others=g.input('other_transposition_wells','Corresponding products of other95 source transposition reactions',K.MOLECULAR)
     pooled_state=quenched_state.advance('pooled')
     pooled=g.product('pooled','Pool of96 transposition-index pairs; contiguity preserved operationally',K.MOLECULAR,state=pooled_state.scene(),chemical_state=pooled_state)
-    g.react('pool_transposition','Pool source transposition wells before dilution',S.POOL,((stopped,R.TEMPLATE),(others,R.TEMPLATE)),(pooled,))
+    g.react('pool_transposition','Pool the source transposition aliquots before dilution',S.POOL,((transfer,R.TEMPLATE),(others,R.TEMPLATE)),(pooled,))
     allocation=g.input('allocation','25pg/uL pool diluted to1pg/uL TE;10pg per physical well;96wells',K.CONDITION)
     allocated_state=pooled_state.advance('physical_well')
     aliquot=g.product('aliquot','Representative physical-well aliquot',K.MOLECULAR,state=allocated_state.scene(),chemical_state=allocated_state)
@@ -181,19 +192,26 @@ def protocol_graph():
                        K.MOLECULAR,state=adapter_template(),inferred=True)
     g.react('initial_extension','INFERRED — complete the adapter-bearing duplex in the initial extension',
             S.EXTENSION,((released,R.TEMPLATE),(npm,R.CATALYST)),(extended,))
-    amplified=g.product('amplified','INFERRED — representative A/B PCR library',K.MOLECULAR,state=final_reference(),inferred=True)
-    other_products=g.product('other_products','Possible other end/amplification classes; source distribution unassigned',K.MOLECULAR)
+    amplified=g.product('amplified','PCR mixture with a conditional A/B product shown',K.MOLECULAR,
+                        state=final_reference(),inferred=True)
     g.react('pcr','INFERRED — add physical-compartment PCR index pair',S.PCR,
-            ((extended,R.TEMPLATE),(i5,R.STRUCTURAL),(blocker,R.STRUCTURAL),(npm,R.CATALYST)),(amplified,other_products),
+            ((extended,R.TEMPLATE),(i5,R.STRUCTURAL),(blocker,R.STRUCTURAL),(npm,R.CATALYST)),(amplified,),
             geometry=PCRGeometry.exact(extended.state, FORWARD, REVERSE,
                 statement="Figure 3 and the corrected Table 4 specify the A/B connector order. "
                           "The 2012 Illumina FC-121-1012 letter gives both connector-binding primer "
                           "ends. The duplex is the intended A1/B1 example after initial extension. "
                           "N501/N701 illustrate kit members, and no experimental well is assigned."))
-    g.mark_terminal(Terminal(other_products.id,Disposition.UNRESOLVED,'No absolute same-primer amplification prohibition or physical deletion is asserted.'))
     other_libs=g.input('other_libraries','Corresponding indexed PCR products from other physical wells',K.MOLECULAR)
     all_libs=g.product('all_libraries','Pooled physical-well PCR products',K.MOLECULAR,state=final_reference(),inferred=True)
-    g.react('pool_pcr','Pool50uL from each source PCR reaction',S.POOL,((amplified,R.TEMPLATE),(other_libs,R.TEMPLATE)),(all_libs,))
+    pcr_transfer=g.product('pcr_transfer','50 µL from the representative PCR',K.MOLECULAR,
+                           state=amplified.state,inferred=True)
+    pcr_remainder=g.product('pcr_remainder','Remaining 50 µL of the representative PCR',
+                            K.MOLECULAR,state=amplified.state,inferred=True)
+    g.react('allocate_pcr_pool','Transfer 50 µL from the 100 µL PCR well',S.SPLIT,
+            ((amplified,R.TEMPLATE),),(pcr_transfer,pcr_remainder))
+    g.mark_terminal(Terminal(pcr_remainder.id,Disposition.UNRESOLVED,
+                             'Untransferred PCR stock; its fate remains open.'))
+    g.react('pool_pcr','Pool the 50 µL contributions from the indexed wells',S.POOL,((pcr_transfer,R.TEMPLATE),(other_libs,R.TEMPLATE)),(all_libs,))
     column=g.input('column','Zymo Clean&Concentrator500;two washes;2mL elution',K.SELECTION)
     library=g.product('library','Purified pooled CPT library; conditional assembly only',K.LIBRARY,state=final_reference(),inferred=True)
     waste=g.product('column_waste','Actual column flowthrough and washes',K.WASTE)
@@ -214,7 +232,7 @@ def protocol_graph():
     g.sequence(for_sequence,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
         acquired_roles=tuple(GENOMIC_READ_LENGTHS),read_lengths=GENOMIC_READ_LENGTHS,limitation=RUN_LIMIT,
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
-    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','tagment_condition','complexes','transpose','edta','stopped','quench','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','other_products','pcr','other_libraries','all_libraries','pool_pcr','column','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)
+    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)
     g.add_source_item(SourceItem('historical_pcr_and_cycle_map','Historical custom physical-cycle recipe',SOURCE+'; explicit unresolved model/source-version boundary'))
     return g
 

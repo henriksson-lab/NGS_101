@@ -49,6 +49,22 @@ PREVIEWS = (('Predigestion uracil branch', 'pre_output'), ('Post-digestion uraci
 PREPARATION_SOURCE = "Bryan et al. 2014, Figure 1A–B and Results"
 
 
+def predigestion_gap_figure():
+    """Selected paired interval after excision in Figure 1A."""
+    scene = Scene()
+    scene.strand('upper', [
+        Segment('upstream retained A', 'A'),
+        Segment('paired central A', 'A'),
+        Segment('downstream retained A', 'A'),
+    ], label='Upper DNA interval between gaps in Figure 1A')
+    scene.anneal('lower', (Segment('retained central T', 'T'),), to='upper',
+                 pair=('retained central T', 'paired central A'),
+                 label='Retained opposite-strand base')
+    scene.strand('other products', (role('Excised bases and molecules outside the selected interval'),),
+                 label='Other material in the digest')
+    return scene
+
+
 def post_adapter_figure():
     scene = Scene()
     flank = Segment('Unassigned adapter interval', 'N', placeholder=True)
@@ -64,24 +80,42 @@ def post_adapter_figure():
     return scene
 
 
+def post_digest_figure():
+    """The intact selected strand from Figure 1B and co-present broken material."""
+    scene = Scene()
+    scene.strand('intact strand', (
+        role('adapter interval'),
+        Segment('Figure 1B surviving DNA sequence', 'ATTTA'),
+        role('opposite adapter interval'),
+    ), rev=True, label='Intact adapter-bearing strand in Figure 1B')
+    scene.strand('interrupted material', (
+        role('Excision-interrupted opposite strand and released products'),
+    ), label='Co-present material after digestion')
+    return scene
+
+
+def post_pcr_reference(digest):
+    """Conditional copy of the Figure 1B surviving strand."""
+    retained = digest.strands['intact strand'].segs[1]
+    return Scene.duplex([
+        Segment('Adapter interval', 'N', placeholder=True),
+        Segment(retained.name, retained.top, inferred=True),
+        Segment('Opposite adapter interval', 'N', placeholder=True),
+    ], label='INFERRED — product if the intact strand can seed amplification')
+
+
 @dataclass(frozen=True)
 class ExcisionState:
     stage: str
     def __post_init__(self):
-        if self.stage not in {'input','abasic','gap','post_mixture','pre_library','post_library'}:
+        if self.stage not in {'input','abasic','pre_library'}:
             raise ValueError('unsupported Excision-seq state')
     def rows(self):
         if self.stage == 'input':
             return molecule('source uracil-containing DNA class', (role('genomic flank'),Segment('embedded deoxyuridine base symbol','U'),role('genomic flank'))).rows()
         if self.stage == 'abasic':
             return mixture(('abasic DNA', (role('genomic flank'),role('abasic DNA site; scaffold/end chemistry unassigned'),role('genomic flank'))),('excised nucleobase', (role('free uracil nucleobase; not a DNA polymer'),))).rows()
-        if self.stage == 'gap':
-            return mixture(('DNA cleavage population', (role('gap-containing DNA and possible released genomic fragments; complementary strand geometry unassigned'),)),('reaction products', (role('excised base/abasic-site products; retained until documented separation'),))).rows()
-        if self.stage == 'post_mixture':
-            return mixture(('PCR-competent class', (role('intact adapter-bearing DNA strands'),)),('interrupted class', (role('excision-interrupted adapter-bearing strands and small products; remain in tube'),))).rows()
-        if self.stage == 'pre_library':
-            return mixture(('source amplicon library roles',(role('unassembled source adapter end'),role('genomic fragment derived from excision-associated boundary'),role('opposite unassembled end'))),('unassigned carryover',(role('nonamplified DNA and reaction components; final workup not reconstructed'),))).rows()
-        return mixture(('source amplicon library roles',(role('amplified intact original strand-derived genomic sequence'),)),('nonamplified physical molecules',(role('broken DNA, residual templates and reaction components; no physical disposal established'),))).rows()
+        return mixture(('source amplicon library roles',(role('unassembled source adapter end'),role('genomic fragment derived from excision-associated boundary'),role('opposite unassembled end'))),('unassigned carryover',(role('nonamplified DNA and reaction components; final workup not reconstructed'),))).rows()
 
 def protocol_graph():
     g = ProtocolGraph(TITLE,authority='Published PMC4158761 Results/Figure1 and Methods; detailed recipes deferred')
@@ -93,7 +127,8 @@ def protocol_graph():
     ap = g.product('abasic','UDG-treated DNA and released nucleobases',K.MOLECULAR,state=ExcisionState('abasic'))
     g.react('base_excision','Remove uracil nucleobase with UDG',S.DIGESTION,((pre,R.TEMPLATE),(udg,R.CATALYST)),(ap,))
     endo = g.input('gap_enzyme','main-text “T4 endonuclease IV”; exact source identity requires Supplemental Methods',K.CATALYST)
-    gaps = g.product('gaps','source single-base-gap/fragment population and excision products',K.MOLECULAR,state=ExcisionState('gap'))
+    gaps = g.product('gaps','Selected DNA fragment interval and co-present excision products',
+                     K.MOLECULAR,state=predigestion_gap_figure())
     g.react('gap_creation','Source gap-producing enzyme treatment; preserve all physical products',S.DIGESTION,((ap,R.TEMPLATE),(endo,R.CATALYST)),(gaps,))
     repaired_region = Segment("representative duplex fragment", "XXXXXXXX", placeholder=True)
     repair = g.input("pre_repair_mix", "Predigestion end-repair reagents, stock unresolved", K.CATALYST)
@@ -139,11 +174,16 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 "Figure 1B shows ligation after polishing. Complete substrate "
                 "termini and adapter ends remain unresolved.", polished.state))
-    interrupted = g.product('post_interrupted','intact and excision-interrupted DNA coexist',K.MOLECULAR,state=ExcisionState('post_mixture'))
+    interrupted = g.product('post_interrupted','Intact and excision-interrupted DNA coexist',
+                            K.MOLECULAR,state=post_digest_figure())
     g.react('post_digest','Interrupt modified-base-bearing strands; do not physically discard them',S.DIGESTION,((adapted,R.TEMPLATE),(udg,R.CATALYST),(endo,R.CATALYST)),(interrupted,))
     amplification = g.input('post_pcr_recipe','source PCR and library workup, exact primers/conditions unassembled',K.CONDITION)
-    post_library = g.product('post_output','amplicons from intact strands plus unassigned physical carryover',K.LIBRARY,state=ExcisionState('post_library'))
-    g.react('post_pcr_boundary','Amplify intact strands without treating digestion as physical purification',S.MAGIC,((interrupted,R.TEMPLATE),(amplification,R.CONDITION)),(post_library,),reason='PCR-competent intact strands are preferentially amplified; broken DNA remains physical material. Exact PCR and any actual workup await Supplemental Methods.')
+    post_product = post_pcr_reference(interrupted.state)
+    post_product.strand('carryover', (role('Possible broken DNA and other reaction components'),),
+                        label='Physical carryover in the amplification mixture')
+    post_library = g.product('post_output','Amplicons from intact strands plus unassigned physical carryover',
+                             K.LIBRARY,state=post_product)
+    g.react('post_pcr_boundary','INFERRED — copy of an intact strand that can seed amplification',S.MAGIC,((interrupted,R.TEMPLATE),(amplification,R.CONDITION)),(post_library,),reason='PCR-competent intact strands are preferentially amplified; broken DNA remains physical material. Exact PCR and any actual workup await Supplemental Methods.')
     for product in (pre_library, post_library):
         g.sequence(product, SequencingPlan(
             limitation='Methods report Illumina MiSeq or HiSeq 2000. Per-library '

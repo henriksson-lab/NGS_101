@@ -33,3 +33,23 @@ primer supplies the extendable 3′ end. Copying toward the CHO can create
 a second site for the indexed primer. Both contacts are regional and
 leave actual CHO/index combinations, occupied sites and complete PCR
 products open.
+
+## Conditional Read 2 library and barcode placement
+
+The selected workbook orders support a conditional duplex from the
+multiplex primer through the six variable L2 bases, the RNA-derived
+insert, the copied CHO and the indexed PCR primer. The exact workbook
+orders place the full TruSeq Read 2 primer site immediately adjacent to
+the copied CHO barcode. Read 2 begins with the four-base barcode of the
+example, followed by the CHO's terminal bases and the variable insert.
+This agrees with the published decomposition of the Read2 CHO family
+and the read-processing Methods, which set demultiplexing according to
+the selected CHO design.
+
+The private workflow carries the conditional off-bead product through
+column cleanup, gel selection and into the terminal library. Its CHO
+and I1 index retain separate feature identities. The actual combination
+used in a study library, complete native inserts, physical Read 1
+placement and baseline cycle/index mask remain open. No reads were
+sampled.
+[Published Methods and Supplementary Data 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC9072684/)

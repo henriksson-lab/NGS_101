@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
@@ -31,8 +31,9 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 from hairpin import Hairpin
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import re
+import seqprimers as sp
 PAGE_FILE = 'msr-seq.html'
 TITLE = 'MSR-seq — capture hairpin ligation and self-priming'
 
@@ -131,6 +132,30 @@ def conditional_indexed_contact():
     return sc
 
 
+def conditional_library():
+    """Selected workbook example after copying L2 and the relevant CHO end."""
+    forward = SOURCE_ORDERS['pcr_f']
+    if not forward.endswith(revcomp(tokens('l2')[6:])):
+        raise ValueError('the multiplex primer must cover the fixed L2 sequence and terminal ddC')
+    # The indexed primer overlaps the next 21 bases beyond these three CHO
+    # elements. The full indexed primer supplies that interval in the product.
+    cho_before_contact = complement_segments(cho_parts()[-3:])
+    indexed = complement_segments(oligo_scene('pcr_r').strands['oligo'].segs)
+    segments = [
+        Segment('Multiplex PCR primer', forward),
+        Segment('Copied L2 diversity window', revcomp(tokens('l2')[:6]), placeholder=True),
+        Segment('Sample-derived insert; length unassigned', 'N', placeholder=True),
+        *cho_before_contact,
+        *indexed,
+    ]
+    library = Construct([replace(s,inferred=True) for s in segments],
+                        name='Conditional Read2 four-base CHO and I1 product')
+    r2 = sp.locate(library,sp.TRUSEQ['R2'])
+    if r2 is None or r2.free5 or r2.strand != 'top' or not r2.reads.startswith(cho_parts()[-3].top):
+        raise ValueError('the Read 2 primer must read the selected CHO barcode first')
+    return library
+
+
 def source_oligo(b,key,name):
     chem={'source_ordering':SOURCE_ORDERS[name]}
     if name=='cho':chem.update({'sugar_blocks':[{'start':0,'end':1,'sugar':'RNA'},{'start':1,'end':55,'sugar':'DNA'},{'start':55,'end':56,'sugar':'RNA'}],'modified_bases':[{'index':27,'base':'T','modification':'biotin'}],'five_prime':'P','three_prime':'P','hairpin_core_candidate':{'inferred':True,'five_prime_overhang':7,'stem':18,'loop':6,'three_prime_overhang':7}})
@@ -164,12 +189,14 @@ def protocol_graph():
     b.op('second_dilute','Sourceadd50ulwater',S.GENERIC,(b.cond('second_water','Actualsourcewateraddition'),),state=b.x.state);b.clean('second_wash','Sourcehighsalt/lowsaltwash,resuspend6ulperoriginalsample; samplecountunassigned')
     b.aliquot('pcr_template','Actual5–10percentbeadslurryPCRallocation','Actualselected5–10percentbeadslurry','Actualuntransferredbarcodedbeadstock')
     pf=source_oligo(b,'pcr_f','pcr_f');pr=source_oligo(b,'pcr_r','pcr_r')
-    b.op('pcr','Source50ulQ5PCR9–15cycles98C10s55C15s72C20s',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Sourceoff-beadPCRamplicons/beads/unreactedclasses; wholePCRproductsunassembled',geometry=PCRGeometry.unavailable(b.x.state,reason='The selected on-bead construct supports the L2 contact. The indexed site uses a complementary CHO copy. Occupancy and complete products remain open.'))
-    libstock=g.product('off_bead_dna','SourceZymoDNAcleanedoff-beadPCRproduct',K.MOLECULAR);beadremain=g.product('post_pcr_beads','Residualbeads/otherclasses duringoff-beadDNAworkup; exactseparationscheduleunassembled',K.MOLECULAR);waste=g.product('column_waste','Actualexcludedcolumnworkupfractions',K.WASTE)
+    reference = conditional_library()
+    schematic = Scene.duplex(list(reference),label=reference.name)
+    b.op('pcr','INFERRED — selected product of the source 9–15-cycle Q5 PCR',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Off-bead PCR products and residual bead-bound molecules; one conditional product shown',state=schematic,geometry=PCRGeometry.unavailable(b.x.state,reason='The selected on-bead construct supports the L2 contact. The indexed site uses a complementary CHO copy. Occupancy and complete products remain open.'))
+    libstock=g.product('off_bead_dna','SourceZymoDNAcleanedoff-beadPCRproduct',K.MOLECULAR,state=schematic);beadremain=g.product('post_pcr_beads','Residualbeads/otherclasses duringoff-beadDNAworkup; exactseparationscheduleunassembled',K.MOLECULAR);waste=g.product('column_waste','Actualexcludedcolumnworkupfractions',K.WASTE)
     g.react('pcr_cleanup','SourceDNAcleanconcentratorafterPCR, productoffbead; exactbeadseparationunassembled',S.MAGIC,((b.x,R.TEMPLATE),b.cond('pcr_cleanup_condition','ActualZymoDNAcleancolumn')),(libstock,beadremain,waste),reason='Sourceoff-beadPCRendpoint/columncleanup, no extra magneticrelease timing invented.');g.discard(waste,'Actualsourcecolumnworkupfractions.');g.mark_terminal(Terminal(beadremain.id,Disposition.UNRESOLVED,'Actualresidualbeadfate outsidepartialtrace.'));b.x=libstock
-    b.op('gel','Source10percentnativeTBEdesiredproductsizecut/crush/500mMNaOAc5/overnightextract',inputs=(b.cond('gel_conditions','Actualsourcegel/extractionconditions'),),product='Sourcegel-selectedPCRproducts; exactsizewindowunassigned, TdT/offproductrejectionnotperfectlyvalidated');b.clean('gel_precip','Sourceethanolprecipitationofgel-extractedDNA')
+    b.op('gel','Source10percentnativeTBEdesiredproductsizecut/crush/500mMNaOAc5/overnightextract',inputs=(b.cond('gel_conditions','Actualsourcegel/extractionconditions'),),product='Sourcegel-selectedPCRproducts; exactsizewindowunassigned, TdT/offproductrejectionnotperfectlyvalidated',state=b.x.state);b.clean('gel_precip','Sourceethanolprecipitationofgel-extractedDNA')
     b.aliquot('loading','Actualsequencingloadingallocation, pool/massvolumeunassigned')
-    lib=g.product('library','SourceMSRsmallRNA-seqbarcodedlibraryclass',K.LIBRARY);g.react('load','SourceHiSeq/NEXTseqpaired-endsequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='Publishedmain301baselineHiSeq/NextSeqpaired-end; exactbaselinecycles/indexmask/primerlandingunassembled. CMCspecific100bpandN6UMIcontextnotautomaticallyinherited.'))
+    lib=g.product('library','SourceMSRsmallRNA-seqbarcodedlibraryclass',K.LIBRARY,state=b.x.state);g.react('load','SourceHiSeq/NEXTseqpaired-endsequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Publishedmain301baselineHiSeq/NextSeqpaired-end; exactbaselinecycles/indexmask/primerlandingunassembled. CMCspecific100bpandN6UMIcontextnotautomaticallyinherited.'))
     return g
 
 def render_page():
@@ -187,11 +214,13 @@ def render_page():
              'the subsequent Results text describes an extended DNA 3′ end as eligible. '
              'The model follows those experiments and reserves the requirement for '
              'a ribose 2′,3′ diol for the oxidation step.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         panel(initial_multiplex_contact().rows(),
               caption='INFERRED — multiplex PCR primer on L2, including its terminal ddC'),
         panel(conditional_indexed_contact().rows(),
               caption='INFERRED — indexed primer contact on a complementary CHO copy'),
+        sp.diagram(conditional_library(), (sp.TRUSEQ['R2'],),
+                   caption='INFERRED — Read 2 begins at the CHO barcode on the selected workbook product.'),
         '<p><a href="01_msr-seq.html">Research notes and remaining source review</a></p></main>',
     ))
 

@@ -45,3 +45,22 @@ post-PCR cleanup, whereas the study reports 0.9×. Appendix I also specifies
 The model retains the study's reported values.
 
 The private graph shows a conditional NEB E7335 Set 1 primer contact. After denaturation, the vendor Index 1 example pairs over 32 bases of the representative USER-opened Bar1 strand. Its six-base index window belongs to the vendor example. The exact study primer set, selected index and occupied PCR sites remain open. [NEB multiplex oligos, Set 1](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf)
+
+## Sequential PCR contacts and analytical allocations
+
+The published Methods and Supplementary Figure 1C place the primers
+in the mix with the USER-opened adapters. Set 1 of NEB manual v8.0
+(6/24) provides both the index 1 and universal primer orders. A
+conditional 32-base indexed contact on the opened Bar1 strand is
+carried into its calculated daughter. If extension copies the
+opposite arm, that daughter presents a 33-base contact for the
+universal primer. The diagrams preserve the nuclear barcode and the
+separate example index through these copies. They leave the actual
+study primer set, index and occupied products open.
+[NEB Set 1 order table](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf)
+
+The nuclei estimate, digestion QC, Qubit and Fragment Analyzer
+branches now designate their assay outputs as analytical materials.
+The aliquot operations preserve the drawn material and the remaining
+production stocks continue separately. No public sequencing reads
+were sampled.

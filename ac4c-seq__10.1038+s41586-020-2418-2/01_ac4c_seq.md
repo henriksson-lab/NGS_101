@@ -10,7 +10,7 @@ Sas-Chen et al.(2020), *Dynamic RNA acetylation revealed by quantitative cross-e
 
 🟢 The manuscript identifies acidic NaCNBH3 reduction of ac4C to N4-acetyltetrahydrocytidine. Mild-alkali pretreatment hydrolyses the acetyl group and suppresses the ac4C-dependent readout. Selected reference-oriented C>T calls result from copying altered RNA, not from RNA physically becoming thymidine. The local site object distinguishes native ac4C, reduced RNA residue, complementary first-strand DNA A on the selected mismatch path and reference-oriented reported T. Nonmutant-copy paths and background outcomes remain unassigned; no efficiency or every-site conversion is predicted. Deacetylation-derived material remains part of the reaction mixture until an inspected separation.
 
-The local graph covers reduction/mock/alkali-control site classes, explicitly unresolved chemical workup, FastAP treatment, reported3′RNA adapter ligation and TGIRT copying. Unknown adapters/primer geometry remain uncovered source items. No RNaseH or RNA disappearance is inserted: the copied RNA template remains in the hybrid. The manuscript's library Methods give a second adapter ligation at the cDNA 3′ end, followed by 9–12 PCR cycles on the single-stranded product. The graph shows the two regional cDNA components and passes that precursor into PCR. RNA/cDNA workup, adapter identity and both PCR landings remain open. The sequencing endpoint records the stated paired reads of 25–55 bases per end on NextSeq 500 or NovaSeq 6000.
+The local graph covers reduction/mock/alkali-control site classes, explicitly unresolved chemical workup, FastAP treatment, reported3′RNA adapter ligation and TGIRT copying. Unknown adapters/primer geometry remain uncovered source items. The copied RNA template remains in the hybrid after RT. The cited workup is covered below. The manuscript's library Methods give a second adapter ligation at the cDNA 3′ end, followed by 9–12 PCR cycles on the single-stranded product. The graph shows the two regional cDNA components and passes that precursor into PCR. RNA/cDNA workup, adapter identity and both PCR landings remain open. The sequencing endpoint records the stated paired reads of 25–55 bases per end on NextSeq 500 or NovaSeq 6000.
 
 The manuscript's numerical20min/20°C and specific TGIRT/dNTP conditions in the Sanger-validation subsection are not silently substituted for NGS treatment conditions. Exact sequencing-branch reduction/alkali conditions and full original SI must be reconciled first. No family recipe is imported from a similarly named ligation library.
 
@@ -28,3 +28,35 @@ Seven focused checks pass and chemical claims remain scoped. The original
 workup and primer scope. The library endpoint remains source-limited and private. Actual reduced RNA, complementary DNA and reference-oriented T remain
 distinct; no RNA thymidine or physical RNA deletion is invented. No new source,
 access failure or confirmed absence claim was added.
+
+## Cited library preparation and first-strand handoff
+
+The associated ac4C-seq Methods cite Shishkin et al. (ref. 39) and Engreitz
+et al. (ref. 40) for the stranded library preparation. Shishkin's
+RNAtag-Seq Online Methods explicitly retain RNA through reverse transcription,
+then degrade it before attaching the second adapter to single-stranded cDNA.
+This supports an inferred intervening RNA degradation stage in the private
+ac4C-seq workflow. The borrowed relationship covers the order and the
+single-stranded substrate. It leaves the actual RNA degradation chemistry,
+residual products, adapter orders and stock assignments open. The associated ac4C-seq manuscript explicitly names TGIRT-III.
+[Shishkin et al., library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4712044/) ·
+[Associated ac4C-seq manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC8130014/)
+
+The Engreitz published main article describes a separate RAP-DNA sequencing
+route. Its supplementary preparation remains inaccessible at the checked
+publisher attachment. The protocol is maintainer-facing pending review of
+the original supplement and the applicable ac4C-seq library orders. No
+public sequencing reads were sampled.
+[Engreitz et al., published article](https://guttmanlab.caltech.edu/wp-content/uploads/2021/08/1237973.full_.pdf)
+
+## Later ac4C-seq protocol comparison
+
+The later Thalalla Gamage et al. protocol reuses GSE135826 in its
+results and provides a detailed library workflow. Its steps before the
+second ligation specify RNA hydrolysis, neutralization and bead recovery
+of cDNA. It then prints a 5′-phosphorylated, 3′-ddC adapter for attachment
+to the cDNA 3′ end. A separate reference diagram shows the ordered adapter
+and the selected sealed end. The later workflow supports the plausibility
+of that end chemistry. The exact adapter and workup of the 2020 preparation
+remain open pending defining-source confirmation.
+[Later detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC9103714/)

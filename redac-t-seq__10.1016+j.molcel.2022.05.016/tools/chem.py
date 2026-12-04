@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy,AnnotationSlot
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -16,7 +17,7 @@ class B:
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,inputs=()):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(inputs),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
@@ -27,6 +28,8 @@ class B:
 
 
 AUTHORITY='AssociatedAMNIHMS1809916/PMC9361928main95–101/231/keyresources1081–1085 plusactualassociatedcorrectionNIHMS1822996PMC9365200. Finalpublishedmain403; noSTAR/vendor/predecessorrecipeequivalence.'
+END_PREP_REFERENCE = ("NEB E7760/E7765 manual v7.0_4/25, §4.4–4.5, and NEB E7770 manual, "
+                      "Workflow and §4.4–4.5, rRNA-depleted RNA: common cDNA recovery and end preparation")
 def protocol_graph():
     b=B('RedaC:T-seq selectedWT/NAT10-null reduction preparations',AUTHORITY,'SourceWTHeLatotalRNAafterTRIzol; preparedbiologicalstock, upstreamcultureunassembled');g=b.g
     ko=g.input('nat10_null','SourceNAT10-nullHeLatotalRNAafterseparateTRIzolpreparation; notaliquotofWTstock',K.BIOLOGICAL,primary=True)
@@ -47,8 +50,12 @@ def protocol_graph():
         enzyme=g.product(key+'_kit_rt','ActualRTcatalystclasswithinlibraryreagentinventory; exactidentityunassembled',K.CATALYST)
         nt=g.product(key+'_kit_nt','Actualcopied-DNAnucleotideinventoryofkit; preciseformulationunassembled',K.MOLECULAR)
         oligos=g.product(key+'_kit_oligos','Actualkitoligoinventory; counts/polymer/wholebodies/endsandindexassignmentunassembled',K.OLIGO,chemical_state={'sample_identity':feature('redac.sample_'+key,'sample_index','unknown',note='Sourcemultiplexedsampleidentity; exactindexarchitecture/sequence/coordinateunassembled')})
+        prep_enzyme = g.product(key+'_kit_end_prep_enzyme', 'Reference end-prep enzyme mix',
+                               K.CATALYST, inferred=True, source=END_PREP_REFERENCE)
+        prep_buffer = g.product(key+'_kit_end_prep_buffer', 'Reference end-prep reaction buffer',
+                               K.CONDITION, inferred=True, source=END_PREP_REFERENCE)
         other=g.product(key+'_kit_other','Otheractuallibrarykitreagents/conditions; fullreactionorderingunassembled',K.MOLECULAR)
-        g.react(key+'_kit_components','Inventorydecompositiononly, notclaimedonepremixoradditionalfreshsupplies',S.GENERIC,((inventory,R.TEMPLATE),),(enzyme,nt,oligos,other),changes_molecule=False)
+        g.react(key+'_kit_components','Inventorydecompositiononly, notclaimedonepremixoradditionalfreshsupplies',S.GENERIC,((inventory,R.TEMPLATE),),(enzyme,nt,oligos,prep_enzyme,prep_buffer,other),changes_molecule=False)
         rt_state = Scene()
         rt_state.strand('RNA template', [Segment('reduced RNA and remaining modifications',
                                                  'XXXXXX', placeholder=True)])
@@ -62,19 +69,37 @@ def protocol_graph():
                  b.cond(key+'_rt48','Source 48 °C reverse-transcription step')), (first,))
         synthesis = b.cat(key+'_second_strand_enzyme',
                           'Second-strand synthesis enzyme activity common to the two candidate kit families')
+        duplex = Construct([
+            Segment('cDNA duplex body, sequence unspecified', 'XXXXXX', placeholder=True),
+        ])
         second = g.product(key+'_second_strand', 'Representative second-strand cDNA product',
-                           K.MOLECULAR, state=Scene.duplex([
-                               Segment('cDNA duplex body, sequence unspecified', 'XXXXXX', placeholder=True)
-                           ]))
+                           K.MOLECULAR, state=Scene.duplex(list(duplex)))
         g.react(key+'_second_strand_synthesis', 'INFERRED — produce double-stranded cDNA',
                 S.EXTENSION, ((first,R.TEMPLATE), synthesis, (other,R.STRUCTURAL)), (second,),
                 source='NEB E7760 and E7770 manufacturer protocols, Second Strand cDNA Synthesis.')
         b.x = second
-        b.op(key+'_library_finish', 'Complete the NEBNext library from double-stranded cDNA',
+        cleaned = b.clean(
+            key+'_second_strand_cleanup', 'INFERRED — recover the double-stranded cDNA eluate',
+            inputs=(b.stock(key+'_second_strand_beads', 'Reference cDNA cleanup beads',
+                            K.SELECTION, R.SELECTION, source=END_PREP_REFERENCE, inferred=True),),
+        )
+        prepared = g.product(
+            key+'_end_prepared', 'Representative end-prepared cDNA', K.MOLECULAR, inferred=True,
+            state=dA_tailed_scene(EndPreparedDuplex(
+                duplex, five_prime_phosphate=False, overhang_inferred=True),
+                label='Prepared cDNA with opposed 3′ dA overhangs'),
+        )
+        g.react(key+'_end_prepare', 'INFERRED — repair and dA-tail the recovered cDNA', S.END_REPAIR,
+                ((cleaned, R.TEMPLATE), (prep_enzyme, R.CATALYST), (prep_buffer, R.CONDITION)),
+                (prepared,), source=END_PREP_REFERENCE,
+                reason='The two named kit references share this handoff. '
+                       'Study-specific end-group measurements and second-strand marking remain open.')
+        b.x = prepared
+        b.op(key+'_library_finish', 'Complete the NEBNext library from end-prepared cDNA',
              inputs=((other,R.STRUCTURAL), (oligos,R.STRUCTURAL)),
              product='DNA sequencing library; exact adapter, strand selection and PCR geometry unresolved',
-             reason='Both named kit families produce duplex cDNA. Their second-strand chemistry '
-                    'and strand-selection consequences differ, leaving the full original route open.')
+             reason='The two candidate kits differ in second-strand chemistry and downstream strand '
+                    'selection. Study ligation, USER pathway, and indexed PCR remain open.')
         b.aliquot(key+'_pool_input','Actualselectedmultiplexingcontribution; volume/proportionunassigned','Actualsourcegenotypelibrarycontribution','Anyuntransferredpreparedlibrarystock')
         contributions.append(b.x)
     others=g.input('other_biological_library_contributions','Otheractualbiologicalreplicatelibrarycontributions; source2biologicalreplicatesmentioned, exactpools/stocks/volumesunassembled',K.MOLECULAR)
@@ -90,7 +115,7 @@ def protocol_graph():
                      'E7760, NEBNext Ultra II Directional RNA.'),
          SourceClaim('Associated manuscript Key Resources Table',
                      'E7770S, which NEB identifies as the non-directional kit.')),
-        'The schematic shows first- and second-strand synthesis common to both kit families.',
+        'The schematic shows cDNA synthesis, cleanup and end preparation shared by both kit families.',
         'Both catalog numbers are printed by the study. NEB documents dUTP marking of the '
         'second strand for E7760.',
         'The used kit, second-strand marking, and strand selection remain unresolved.',
@@ -122,7 +147,8 @@ def render_page():
         head('RedaC:T-seq'), '<main class="wrap"><h1>RedaC:T-seq</h1>',
         '<p><a href="01_redac-t-seq.html">Research notes</a></p>',
         info('Private schematic of the separate wild-type and NAT10-null HeLa RNA preparations. '
-             'The cDNA duplex is a kit-family reference with unresolved strand marking.'),
+             'INFERRED — the cDNA duplex and its dA-tailed ends are kit-family reference views. '
+             'Study-specific strand marking remains open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>Wild-type library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'wt_pool_input_selected')),

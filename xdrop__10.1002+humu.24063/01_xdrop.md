@@ -62,3 +62,16 @@ private graph now allocates that input from the final recovered aqueous
 dMDA preparation and keeps the untransferred stock separate. Both branches
 preserve the possible co-carried DNA species. The study's exact library
 construction and loading steps remain open.
+
+## Jurkat SMRTbell end preparation and purification
+
+The private Jurkat workflow now connects the selected enriched DNA to
+the Kit 1.0 DNA damage repair, end repair, blunt hairpin ligation, exposed-end exonuclease
+treatment and bead cleanup. The closed-template topology is carried through
+these steps with a distinct physical cleanup reject. The manufacturer guide
+and insert support these operations at kit-family scope. The historical 5 kb
+checklist is named in PacBio's training material but remains unread. Its
+study-specific fragmentation, adapter sequences, primer and loading details
+remain unresolved. No public sequencing reads were sampled.
+[PacBio template preparation guide, pp. 17–24](https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf) ·
+[Kit 1.0 insert, rev. 02](https://www.pacb.com/wp-content/uploads/2015/09/Insert-SMRTbell-Template-Prep-Kit-1.0.pdf)

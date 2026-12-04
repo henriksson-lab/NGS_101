@@ -45,3 +45,25 @@ The current pass inspected only published main197–262/FigS1caption270–272 an
 ### Indexing precursor
 
 The 24 µl preamplification aliquot now carries a representative reporter duplex into indexing. Figure S3 places the sample index and bridge-PCR handles outside the preamplified region. The model uses the 3′ arms of the Table S8 Index 1 and reverse primers to derive inward sites on that reference. It shows newly extended strands with unpaired 5′ tails before the separate enrichment aliquot is taken. Index 1 is an example, and the reporter interior and precise strand population entering enrichment remain open. [Published library preparation](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0025583) · [Figure S3](https://doi.org/10.1371/journal.pone.0025583.s003) · [Table S8](https://doi.org/10.1371/journal.pone.0025583.s012)
+
+### Enrichment after indexing
+
+The selected indexing strands initially have unpaired tails. The
+private companion view now shows that complementary copies of those
+tails provide the two Table S8 enrichment-primer contacts. The
+three-cycle Platinum Taq reaction consumes the actual 10 µL indexing
+aliquot, with exact contact assignment limited to the conditional
+duplex. The complete native reporter assembly, occupied precursor
+and run geometry remain open. No reads were sampled.
+[Published library preparation](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0025583) · [Table S8](https://doi.org/10.1371/journal.pone.0025583.s012)
+
+### Sliding-splint ligation for probe pair 1
+
+The rendered Figure S1 shows two adjacent 10-base contacts on its
+RNA splint for pair 1. Tables S5 and S6 print the matching full DNA
+probe strands. The private page now computes both contacts and
+marks the sealed phosphodiester junction in a selected reporter
+that continues into the bead wash. This local reaction leaves native
+occupancy, antibody linkage chemistry, other pool members, and the
+connection from the full reporter to its preamplified form open.
+[Figure S1](https://doi.org/10.1371/journal.pone.0025583.s001) · [Table S5](https://doi.org/10.1371/journal.pone.0025583.s009) · [Table S6](https://doi.org/10.1371/journal.pone.0025583.s010)

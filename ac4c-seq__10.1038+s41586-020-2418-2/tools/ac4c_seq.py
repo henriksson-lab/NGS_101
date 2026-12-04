@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment
+from chemdraw import Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
 from pcr import PCRGeometry
 
 def unreviewed_geometry(reason):
@@ -13,6 +13,9 @@ def unreviewed_geometry(reason):
     sc.strand("unassembled end",[Segment("source geometry not assembled","[unreviewed molecular geometry]",placeholder=True)],label="Local reading/assembly boundary")
     sc.note("unassembled end",reason+" This is not a claim that the original source fails to report an end.")
     return AdapterLigationGeometry("unavailable","unavailable",(sc,),reason)
+PAGE_FILE = 'ac4c-seq.html'
+RNATAG = ('Shishkin et al. 2015, DOI 10.1038/nmeth.3313, Online Methods '
+          '“Generation and sequencing of cDNA libraries”, PMC4712044 lines 234–239')
 SOURCE='Sas-Chen et al.2020 DOI10.1038/s41586-020-2418-2; accepted manuscript PMC8130014 Results100, library Methods228–230; VOR/SI applicability unverified'
 
 @dataclass(frozen=True)
@@ -73,6 +76,21 @@ def graph_for_control(control='reduced'):
     copied=site.copy_selected('A' if site.residue=='N4-acetyltetrahydrocytidine' else 'G')
     hybrid=g.product('hybrid','Selected complementary DNA path with original RNA retained; C>T is a reference-oriented report, not RNA thymidine',K.MOLECULAR,chemical_state={'site':copied,'RNA_retained':True},inferred=True)
     g.react('rt','Source TGIRT copying; selected mismatch/nonmutation class only',S.REVERSE_TRANSCRIPTION,((tagged,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(hybrid,));scope+=['tgirt','rt']
+    separated = Scene()
+    separated.strand('cDNA', [
+        Segment('first-strand cDNA', '[cDNA sequence unresolved]', placeholder=True),
+    ], label='Single-stranded first-strand cDNA for the later 3′ ligation')
+    separated.strand('RNA products', [
+        Segment('RNA-derived products', '[RNA-derived material]', placeholder=True),
+    ], label='Possible RNA fragments remain in the reaction')
+    cdna = g.product('ss_cdna', 'Single-stranded cDNA-containing preparation after RNA degradation',
+                     K.MOLECULAR, state=separated, chemical_state=copied, inferred=True)
+    degradation = g.input('rna_degradation_mix', 'RNA degradation supply; source mechanism unassigned',
+                       K.CONDITION, inferred=True)
+    g.react('release_cdna', 'INFERRED — degrade the RNA in the first-strand preparation',
+            S.CHEMICAL_CONVERSION, ((hybrid, R.TEMPLATE), (degradation, R.CONDITION)), (cdna,),
+            source=RNATAG)
+    g.declare_reviewed_scope(('release_cdna',), RNATAG)
     adapter = g.input('cdna_adapter', 'Second adapter for the cDNA 3′ end', K.ADAPTER)
     ligase = g.input('cdna_ligase', 'Source T4 ligase for cDNA adapter attachment', K.CATALYST)
     precursor = Scene()
@@ -83,9 +101,10 @@ def graph_for_control(control='reduced'):
     ligated = g.product('ligated_cdna', 'Single-stranded ligated cDNA PCR precursor',
                         K.MOLECULAR, state=precursor, chemical_state=copied)
     g.react('cdna_ligation', 'Ligate the second adapter at the cDNA 3′ end', S.LIGATION,
-            ((hybrid, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            ((cdna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=unreviewed_geometry(
-                'The manuscript identifies the cDNA 3′ end; adapter and RNA/cDNA workup are unassembled.'))
+                'The manuscript identifies the cDNA 3′ end. The exact adapter and the extent '
+                'of RNA removal remain unresolved.'))
     forward = g.input('pcr_forward', 'Source PCR forward primer, identity open', K.OLIGO)
     reverse = g.input('pcr_reverse', 'Source PCR reverse primer, identity open', K.OLIGO)
     polymerase = g.input('pcr_enzyme', 'Source PCR polymerase, identity open', K.CATALYST)
@@ -97,6 +116,7 @@ def graph_for_control(control='reduced'):
                 precursor, reason='The manuscript gives the actual ss-cDNA precursor and PCR range; '
                 'primer identities and landing sites remain open.'))
     g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
         limitation='Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
                    'or NovaSeq 6000. Exact library and read geometry remain open.'))
     scope += ['cdna_adapter', 'cdna_ligase', 'cdna_ligation',
@@ -106,6 +126,40 @@ def graph_for_control(control='reduced'):
     return g
 
 def protocol_graph():return graph_for_control()
+
+
+def later_adapter_reference():
+    """Selected single-strand ligation in the later ac4C-seq protocol."""
+    cdna = Segment('First-strand cDNA', '[cDNA]', placeholder=True)
+    adapter = Segment('Printed later-protocol adapter body', 'AGATCGGAAGAGCGTCGTGTAG')
+    ready = Scene()
+    ready.strand('cDNA', (cdna,), label='Single-stranded cDNA after RNA hydrolysis and cleanup',
+                 mod3='OH')
+    ready.strand('adapter', (adapter,), label='Later ac4C-seq adapter', mod5='Phos', mod3='ddC')
+    joined = Scene()
+    joined.strand('cDNA', (cdna, adapter), label='Selected ligated cDNA', mod3='ddC')
+    joined.junction('cDNA', cdna.name, adapter.name, 'cDNA 3′ to adapter 5′')
+    return ready, joined
+
+def render_page():
+    from page import head, info
+
+    ready, joined = later_adapter_reference()
+    return '\n'.join((
+        head('ac4C-seq — selection and library preparation'),
+        '<main class="wrap"><h1>ac4C-seq — selection and library preparation</h1>',
+        '<p><a href="01_ac4c_seq.html">Research notes</a></p>',
+        info('Private preview of the reduced-RNA route. The RNA degradation step is inferred '
+             'from the cited RNAtag-Seq library method and the downstream single-stranded cDNA '
+             'substrate. Exact oligo orders, study cleanup and sequencing primer sites are open.'),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')),
+        '<h2>Later ac4C-seq protocol reference</h2>',
+        panel(ready.rows(), caption='Later reference workflow after RNA hydrolysis and cleanup'),
+        panel(joined.rows(), caption='INFERRED — selected 3′ adapter junction from the later protocol. '
+                                  'The original study adapter assignment remains open.'),
+        '</main>',
+    ))
+
 def selftest():
     from checks import Check
     c=Check();p=Site().reduce_selected().copy_selected('A')

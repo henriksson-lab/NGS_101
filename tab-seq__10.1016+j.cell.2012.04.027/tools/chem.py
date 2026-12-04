@@ -4,6 +4,7 @@ from chemdraw import Construct, Scene, Segment
 from protocol_model import role
 from base_conversion import BasePath
 from pcr import PCRGeometry
+from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
 
@@ -13,11 +14,12 @@ def tab_path(base):
  return BasePath(paths[base])
 GLUCOSYLATION_MIN=60
 OXIDATION_2012_MIN=90
+H1_LIBRARY_SOURCE = 'Source-author US9611510B2, H1 controls and Library Generation, endogenous human DNA'
 TITLE='TAB-seq — TET-assisted bisulfite sequencing'
 NOTES='01_tab_seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.cell.2012.04.027">Yu et al., Cell2012</a>, ExperimentalProcedures144–146; authors\' later published2012 detailed protocol PMC3641661 is a separately scoped companion reference.'
 SUMMARY='βGT protects5hmC as5gmC; mTet1 oxidizes5mC to5caC. After bisulfite conversion and DNA copying, original5hmC positions preferentially reportC while C/5mC positions reportT.'
-CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. Native WGBS adapter/index/primer assembly and acquisition remain unassigned; the2012 whole-genome protocol points to Illumina guide15021861A, which was not inspected in this capped pass. No canonical TruSeq shell or fixed index width is substituted. The2012 locus-specific PfuTurboCx assay is not silently assigned to whole-genome libraries.'
+CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native WGBS adapter/index/primer assembly and acquisition remain unassigned; the2012 whole-genome protocol points to Illumina guide15021861A, which was not inspected in this capped pass. No canonical TruSeq shell or fixed index width is substituted. The2012 locus-specific PfuTurboCx assay is not silently assigned to whole-genome libraries.'
 FINAL_LIBRARY=Construct([role('native WGBS endA; sequence/geometry unassigned'),role('daughter DNA:original5hmC can readC; originalC/5mC can readT'),role('native opposite/index end; identity/count/width unassigned')],name='TAB native WGBS readout reference')
 FINAL_CAPTION='Native endpoint roles; original modification is not copied as a glucose group onto daughter DNA.'
 SEQ_PRIMERS=()
@@ -56,7 +58,7 @@ def clean(g,key,template,label):
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
- dna=g.input('dna','genomic DNA',MaterialKind.BIOLOGICAL,state=sites('initial',include_controls=False),primary=True)
+ dna=g.input('dna','Human H1 genomic DNA',MaterialKind.BIOLOGICAL,state=sites('initial',include_controls=False),primary=True)
  shear=g.input('shear','source sonication; native fragment-size distribution unassigned',MaterialKind.CONDITION)
  fragmented=g.product('fragmented','sonicated genomic DNA',MaterialKind.MOLECULAR,state=sites('initial',include_controls=False))
  g.react('sonicate','Sonicate genomic DNA before treatment',StepKind.FRAGMENTATION,((dna,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(fragmented,))
@@ -78,9 +80,38 @@ def protocol_graph():
  g.react('proteolyse','ProteinaseK treatment after oxidation',StepKind.DEPROTEINIZATION,((oxidized,InputRole.TEMPLATE),(protease,InputRole.CATALYST)),(deprot,))
  purified=clean(g,'biospin',deprot,'MicroBioSpin30 columns')
  purified=clean(g,'qiagen',purified,'2012 QIAquick PCRPurification;2012 companion specifies NucleotideRemoval instead')
- native=g.input('native_wgbs_reagents','native whole-genome library preparation context;2012 companion points to Illumina15021861A',MaterialKind.CONDITION)
- prepared=g.product('native_template','native WGBS preconversion context; exact end/adapter order unassigned',MaterialKind.MOLECULAR,state=sites('oxidized',True))
- g.react('wgbs_context','Bounded native WGBS template preparation before conversion',StepKind.MAGIC,((purified,InputRole.TEMPLATE),(native,InputRole.CONDITION)),(prepared,),reason='Detailed2012 whole-genome Step25B delegates library construction to historicalIllumina15021861A. Its endprep/adapter/index order and native strands were not inspected; no generic ligation recipe is supplied. This node records unassigned preconversion template context, not proven adapter ligation.')
+ repair=g.input('wgbs_repair_mix','End repair supply for the H1 library reference',MaterialKind.CATALYST,
+                inferred=True,source=H1_LIBRARY_SOURCE)
+ repaired=g.product('wgbs_repaired','End-repaired genomic and spike-in DNA',
+                    MaterialKind.MOLECULAR,state=purified.state,inferred=True)
+ g.react('wgbs_repair','INFERRED — end-repair treated human DNA before bisulfite',
+         StepKind.END_REPAIR,((purified,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),
+         (repaired,),source=H1_LIBRARY_SOURCE)
+ tail=g.input('wgbs_tail_mix','Adenylation supply for the H1 library reference',MaterialKind.CATALYST,
+              inferred=True,source=H1_LIBRARY_SOURCE)
+ tailed=g.product('wgbs_tailed','Adenylated pre-conversion fragments',
+                  MaterialKind.MOLECULAR,state=sites('oxidized'),inferred=True)
+ g.react('wgbs_tail','INFERRED — adenylate the ends of the repaired DNA',
+         StepKind.TAILING,((repaired,InputRole.TEMPLATE),(tail,InputRole.CATALYST)),
+         (tailed,),source=H1_LIBRARY_SOURCE)
+ adapter=g.input('wgbs_adapter','Methylated TruSeq genomic adapter class; strand orders unresolved',
+                 MaterialKind.ADAPTER,inferred=True,source=H1_LIBRARY_SOURCE)
+ ligase=g.input('wgbs_ligase','Ligation supply for the H1 library reference',
+                MaterialKind.CATALYST,inferred=True,source=H1_LIBRARY_SOURCE)
+ ligated=g.product('wgbs_ligated','Adapter-bearing pre-conversion fragment classes',
+                   MaterialKind.MOLECULAR,state=sites('oxidized',True),inferred=True)
+ g.react('wgbs_ligate','INFERRED — attach methylated sequencing adapters',
+         StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
+                            (ligase,InputRole.CATALYST)),(ligated,),
+         geometry=AdapterLigationGeometry.unavailable(
+             'The H1 library example names the methylated adapter class. Exact adapter '
+             'strands, mating ends and protected methylcytosine positions remain open.'),
+         source=H1_LIBRARY_SOURCE)
+ prepared=clean(g,'wgbs_gel',ligated,
+                'INFERRED — gel-purify adapter-ligated molecules before bisulfite')
+ g.declare_reviewed_scope(('wgbs_repair_mix','wgbs_repair','wgbs_tail_mix','wgbs_tail',
+                           'wgbs_adapter','wgbs_ligase','wgbs_ligate','wgbs_gel_reagent','wgbs_gel'),
+                          H1_LIBRARY_SOURCE)
  bisulfite=g.input('bisulfite','TAB bisulfite conversion; whole-genome native implementation unassigned',MaterialKind.CONDITION)
  converted=g.product('converted','physicalU/U/5gmC converted template strands',MaterialKind.MOLECULAR,state=sites('converted',True))
  g.react('bisulfite_convert','Bisulfite-convert treated DNA: finished unprotected sitesU, protected5gmC retained',StepKind.CHEMICAL_CONVERSION,((prepared,InputRole.TEMPLATE),(bisulfite,InputRole.CONDITION)),(converted,))
@@ -95,5 +126,5 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 
-REVIEWED=('dna','shear','sonicate','controls','beta_gt','udp_glucose','glucosylation_buffer','glucosylate','glucose_cleanup_reagent','glucose_cleanup','mtet1','tet_cofactors','oxidize','proteinase','proteolyse','biospin_reagent','biospin','qiagen_reagent','qiagen','native_wgbs_reagents','wgbs_context','bisulfite','bisulfite_convert','forward','reverse','polymerase','library_pcr','library')
+REVIEWED=('dna','shear','sonicate','controls','beta_gt','udp_glucose','glucosylation_buffer','glucosylate','glucose_cleanup_reagent','glucose_cleanup','mtet1','tet_cofactors','oxidize','proteinase','proteolyse','biospin_reagent','biospin','qiagen_reagent','qiagen','bisulfite','bisulfite_convert','forward','reverse','polymerase','library_pcr','library')
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},protocol_graph=protocol_graph,oligos=lambda:())

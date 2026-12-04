@@ -71,3 +71,21 @@ insufficient to transfer the UV-XR-seq adapter or PCR primer assignments.
 The defining article's SI Materials and Methods remains the outstanding
 original for the Damage-seq handoff.
 [Reference 13, published UV-XR-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC4421983/)
+
+## Representative lesion and stalled daughter
+
+The published “Cisplatin Damage-seq and XR-seq Products” section and
+Figure 2 report an upstream GG enrichment and a preference for A
+immediately before GG. The extension panel now depicts a selected
+Pt-d(GpG) context with that upstream A. It shows the original
+5′→3′ template, its strand-local Pt mark and the opposing copied
+interval ending beside the damaged bases. The copied genomic interval
+and the primer stay symbolic. The two products remain part of the
+preparation alongside the unblocked background class.
+
+This local view uses sequence evidence from the original figure and
+Results. It does not assign a genomic coordinate, original primer
+order or universal stall position. Publisher and PMC supplementary
+routes remain blocked in the source review. No sequencing reads were
+sampled.
+[Published article, Figures 1 and 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/)
