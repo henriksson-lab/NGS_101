@@ -8,7 +8,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, SequencingPlan, SourceItem,
-                            Terminal, Disposition)
+                            Terminal, Disposition, DetailView)
+from chemdraw import Scene, Segment, feature
 from protocol_model import molecule, role
 PHOTOACTIVATION_NM = 820
 IMAGING_NM = 940
@@ -17,6 +18,17 @@ AUTHORITY = ('Associated author manuscript PMC7234837/EMS86422, main47/49/51, '
              'The final published Results corroborate the naive lymph-node MARS-seq handoff.')
 MARS_SOURCE = ('Jaitin et al. 2014, doi:10.1126/science.1247651, Results and supplementary Table S7; '
                'the NICHE-seq Results identify this delegate for sorted cells.')
+
+def mars_reference_contact():
+    """Representative subinterval of the cited MARS-seq poly(A) contact."""
+    poly_a = Segment('mRNA poly(A) contact interval', 'A' * 8)
+    poly_t = Segment('oligo(dT) contact interval', 'T' * 8)
+    scene = Scene()
+    scene.strand('mRNA', [poly_a])
+    scene.anneal('reference MARS-seq RT primer', [poly_t],
+                 to='mRNA', pair=(poly_t.name, poly_a.name))
+    return scene
+
 
 def protocol_graph():
     g = ProtocolGraph('NICHE-seq: naive inguinal lymph-node niche selection',
@@ -59,10 +71,21 @@ def protocol_graph():
                  K.CATALYST, source=MARS_SOURCE)
     cdna = g.product('first_strand_cdna', 'Barcoded first-strand cDNA from sorted niche-cell mRNA',
                      K.MOLECULAR,
-                     state=molecule('Delegated first-strand precursor', (role('barcoded cellular cDNA'),)))
+                     state=molecule('Delegated first-strand precursor', (
+                         Segment('cell barcode', '[cell barcode]', placeholder=True,
+                                 feature=feature('niche.mars_cell', 'cell_barcode', 'unknown')),
+                         Segment('molecular tag', '[molecular tag]', placeholder=True,
+                                 feature=feature('niche.mars_umi', 'umi', 'unknown')),
+                         role('transcript-derived cDNA'),
+                     )))
     g.react('mars_first_strand', 'Copy sorted-cell mRNA into barcoded first-strand cDNA',
             S.REVERSE_TRANSCRIPTION,
             ((selected, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)), (cdna,))
+    g.annotate(DetailView(
+        'mars_rt_primer', 'Cited MARS-seq poly(A) contact',
+        'Jaitin et al. Table S7 supplies the reference oligo(dT) geometry. '
+        'The drawing shows a subinterval, with exact NICHE-seq oligo lengths and identities open.',
+        state=mars_reference_contact()))
     stocks = g.input('mars_stocks', 'Downstream MARS-seq library-preparation stocks; exact local implementation open',
                      K.MOLECULAR)
     library = g.product('library', 'Source MARS-seq library from physically selected niche cells',

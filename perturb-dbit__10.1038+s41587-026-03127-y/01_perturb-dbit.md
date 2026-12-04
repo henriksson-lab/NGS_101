@@ -11,3 +11,13 @@
 🟢 PACPCR200ul uses PCR1/PCR2 and is distributed into fourtubes for13cycles. The source0.7xSPRI fractionation physically separates WTApellet fromsgRNAsupernatant; per-tube cleanup/pooling timing is unassigned. WTAelute20ul andsgRNA1.2xcleanup/elute20ul precedeTapeStation. Each selected20ng preparation receives two vendorSEQuoiaribodepletion rounds. Seven-cycle finalPCR adds sourceP5/P7primerfamilies in100ulusing~42ulprocessedsolution. WTAfinal0.7x;sgRNAfinal0.6xthen1.2x cleanuporder retainedwithoutassuming intermediatefraction. Separate libraries undergoQC andNovaSeq6000PE150; unreported librarypool ratios are not invented.
 
 🟡 Full tissue preprocessing, complete100×100barcode distribution, vendor ribodepletion chemistry, polymerase/TSO products, specificexperimental index values and whole read landing remain unassembled. Sourcewording 'directlyligate sequencingprimers' occurs duringPCR, not an extra inventedligasestep. ComputationalUMIwhitelisting/rRNAfiltering are not perfect physicalpurification. Capped source-positive/privatepartialgraph only, not a fullsource/chemistry/absenceaudit.
+
+## Host transcriptome acquisition
+
+The published polyadenylated-capture Methods describes separate final
+libraries and specifies NovaSeq 6000 paired-end 150-base sequencing after
+TapeStation QC. The host transcriptome graph records both read lengths and
+defines loading as a physical handoff of the finished library after the
+analytical aliquot. Loading allocation, index acquisition and primer landing
+remain unresolved.
+[Published PAC Methods](https://www.nature.com/articles/s41587-026-03127-y)

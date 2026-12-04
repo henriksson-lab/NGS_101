@@ -62,3 +62,11 @@ This pass reread one existing associated-manuscript original, Methods233–243, 
 The accepted Methods assigns Figure 6 whole-transcriptome libraries to Chromium 3′ v3. This downstream model starts with already amplified mouse cDNA. The vendor-authored [CG000183 Rev A v3 guide](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf), §§3.1–3.2, describes combined fragmentation, end repair and A-tailing, followed by double-sided SPRIselect size selection. The private v3 transcriptome graph renders those steps with a representative paired cDNA fragment bearing one 3′ dA overhang at each end. The guide then places adapter ligation and sample-index PCR on the retained fraction.
 
 Guide §4 supports the v3 read roles for the manuscript’s 28/8/91-cycle NextSeq 500 transcriptome acquisition. Read 1 contains the 16-nt cell barcode followed by the 12-nt UMI. The 8-cycle i7 read captures the sample index and Read 2 measures cDNA. The study's v3 shortlink did not resolve during this pass. The guide supports the v3 kit-family model, with the study’s exact revision, index members, oligo and full product sequences still open. The separate v2 transcriptome handoff remains open.
+
+The v3 reference follows CG000183 Rev A §§3.3–3.6 from the adapter reaction
+through post-ligation cleanup, sample-index PCR and post-PCR size
+selection. The appendix on p. 55 identifies forward primer PN-2000095
+and reverse primer PN-220103 with an eight-base sample-index window.
+These are kit reference orders. The actual study index member and
+occupied primer contacts remain open.
+[10x CG000183 Rev A guide, §§3.3–3.6 and p. 55](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf)

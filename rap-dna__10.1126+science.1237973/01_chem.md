@@ -34,3 +34,14 @@ pool. Its input diagram shows the 120-nt target region of a representative
 member. Complete synthesis handles, oligo ends and occupied primer sites
 remain unresolved. The recorded Caltech supplemental PDF attachment was
 inaccessible in this review.
+
+## DNA sequencing acquisition
+
+The 2013 Methods identify two 25-base reads per DNA fragment after
+standard Illumina library preparation. The selected loading fraction
+carries both acquired read roles and lengths. The 2013 supplement is
+listed at Caltech as *Engreitz.SM.pdf*. The download was inaccessible
+and the preview did not expose its text in this pass. The original
+library chemistry, index acquisition and primer placement remain open.
+[Defining paper](https://doi.org/10.1126/science.1237973)
+[Caltech supplementary attachment](https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1)

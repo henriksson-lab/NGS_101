@@ -41,3 +41,13 @@ The red eight-base sample identifiers are A:GAGTCCAT/TAGTCGAG/CCGATACG/TTGCACTG/
 🟢 A15%PAGE-urea/TBE aliquot is analytical; the production library undergoes2%agarose and QIA gel extraction. These are separate physical allocations. GENEWIZ Amplicon-EZ supplies the reported NGS. Historical service finishing, full P5/P7 geometry, actual index-acquisition/read layout and run length are unassembled. Current vendor documentation is not substituted for the historical service.
 
 🟡 Source order and intended conversion classes are modeled. Whole Z/P-containing molecular products, exact copying/primer landing and population yields are not validated. No missing-information or source-absence claim is made. Shared handles do not establish ancestry; linked historical service and component-method reading remains deferred.
+
+## Sequencing service handoff
+
+The published Methods identify gel-purified amplicons as the material
+submitted to GENEWIZ Amplicon-EZ. The model records the submission before
+acquisition and leaves internal service preparation and loading unassigned.
+The analysis merges reads before filtering by the internal amplicon
+barcode. That filtering step does not establish a separate index read.
+Instrument, cycle counts and acquired index roles remain open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11094070/)

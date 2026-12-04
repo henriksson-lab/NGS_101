@@ -84,9 +84,8 @@ Cas12a-positive single cells”, “Library purification and sequencing”
 
 🟡 Still open: the index member per well; whether the SNP-specific amplicons
 are deliberately retained in the tagmented library or only in the targeted
-readout; Smart-seq3 v3 revision details beyond the inspected oligo list.
-Deferred originals: Smart-seq3 v3 protocols.io body steps beyond the oligo
-list, the Hagemann-Jensen Smart-seq3 paper, NEB M0653 and IDT reporter product
+readout. The Smart-seq3 v3 downstream library steps are reviewed below.
+Deferred originals: the Hagemann-Jensen Smart-seq3 paper, NEB M0653 and IDT reporter product
 documentation, and the code repository named in Code Availability.
 
 
@@ -95,3 +94,26 @@ documentation, and the code repository named in Code Availability.
 The defining original inspected here is explicitly **bioRxiv v1, posted8July2026, not certified by peer review**. Its listing in a catalogue section is not evidence of a peer-reviewed successor. The actual source endpoint is **Element Aviti paired-end150cycles**; it must not be relabelled Illumina merely because some adapters match familiar sequences.
 
 The cached exact cited Smart-seq3 Protocol V.3 prints19February2020 and DOI10.17504/protocols.io.bcq4ivyw. The source positively establishes inherited RT/WTA, SELECT-specific SNP amplification, Cas12a fluorescence and downstream tagmented/indexed DNA library. There is still no source-owned molecular graph or page builder. Constructing that inherited front-end with actual optical reporter and library allocations is substantive model work; this remains a **model-scope hold**, not evidence that the original or its primers are unavailable. Ordinary unread operative V.3 sections and unassigned per-well index values remain separate from unavailable documents. The separate genotyping libraries must not be merged with the transcriptome-library trace.
+
+## Exact Smart-seq3 v3 downstream library review
+
+The cited [Smart-seq3 Protocol V.3](https://doi.org/10.17504/protocols.io.bcq4ivyw)
+is the 19 February 2020 export. Its Tagmentation section (pp. 14–18)
+starts from normalized cDNA, introduces Nextera-compatible tagmentation
+arms, strips Tn5 with SDS, and adds distinct S50X and N70X indexing
+primer families. Its indexing program starts with gap fill and uses
+12 amplification cycles. The custom and commercial primer options are
+alternatives, and the delegate does not identify which index member
+was used in a SELECT-seq well.
+
+The SELECT-seq v1 Methods “Purification and library preparation”
+override the inherited index PCR cycle count with **14 cycles** and
+state that tagmentation was stopped with **0.1% SDS**. The parent
+protocol instead describes adding a measured volume of a **0.2% SDS
+solution**. The SELECT-seq wording leaves the stock versus final
+concentration basis open. The study's own “Library purification and
+sequencing” section specifies AMPure XP cleanup and Element AVITI
+paired-end 150-cycle sequencing. The parent protocol's Illumina
+sequencing recommendations apply to its own run setup. The study's
+exact index members and AVITI index-read layout remain open. No reads
+were sampled.

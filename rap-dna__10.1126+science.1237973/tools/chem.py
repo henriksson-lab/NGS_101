@@ -103,9 +103,17 @@ def protocol_graph():
     x=clean(g,'wash',yes,'Sourcesix45Cwashes retainingbeadprobe/chromatinpreparation')
     x=op(g,'proteinase_release',x,'SourceProteinaseK65Covernightrelease/de-crosslinking',S.DEPROTEINIZATION,reagent='SourceProteinaseK/65Cconditions',product='ReleasedchromatinDNAplusendogenousRNA/RNAprobes/protein/peptide/beadcompanions untilactualworkup; capturedDNAdoesnotinheritprobebiotin',state=released_library_input())
     x=op(g,'dna_library',x,'SourcestandardIlluminaDNA-librarypreparationincludingrequiredDNAsampleworkup; detailedSIunreviewed',reagent='ActualDNAisolation/endprep/adapter/PCR/indexgeometryunreviewed; noRNA-libraryorRAPRNA2014recipeborrowed')
-    loaded=g.product('loading_selected','ActualselectedsourceDNA-librarysequencingcontribution; amountunassigned',K.MOLECULAR);rest=g.product('loading_remainder','UntransferredsourceDNA-librarypreparation, laterfateunassigned',K.MOLECULAR)
-    g.react('loading','ActualsourceDNAsequencingcontribution afterrealDNA-libraryproducer',S.SPLIT,((x,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'UntransferredsourceDNAlibrary stock.'))
-    g.sequence(loaded,SequencingPlan(acquisition='unspecified',limitation='PublishedMethods25bp paired-endreads, >5millionpersample; exactinstrument/index/primer/endgeometryunassembled. DNAcontacts areRNA-associatedenrichment, notproofdirectRNA-DNAbasepairing.'))
+    loaded = g.product('loading_selected', 'Selected DNA sequencing library fraction', K.LIBRARY)
+    rest = g.product('loading_remainder', 'Untransferred DNA library preparation', K.MOLECULAR)
+    g.react('loading', 'Allocate the selected DNA library fraction for sequencing', S.SPLIT,
+            ((x, R.TEMPLATE),), (loaded, rest))
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'The untransferred library stock has no assigned fate.'))
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 25, 'Read 2': 25},
+        limitation='The published Methods specify paired-end DNA sequencing. '
+                   'The instrument, index acquisition and primer landing sites remain open.',
+    ))
     g.add_source_item(SourceItem('pending','PublishedScienceSIandactualassociatedSupplementary_Material.doc; authorsRAPprotocol andhistoricalIlluminakitguides','Corefinalpublishedoperationsread, completeprobe/manufacturing/end/librarygeometry andcontrolworkupsremainunassembled; actualSIroutePMC-gated, noacceptedabsence.'))
     return g
 

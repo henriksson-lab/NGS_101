@@ -98,8 +98,8 @@ def protocol_graph():
     x=o.op('econi',x,'EcoNIblockingdigestcleavessite-containinggermlineclasses; site-freeclassesremainintact,allfragmentsremainuntilphysicalworkup','EcoNI',chemical_state=(DigestClass(True).digest(),DigestClass(False).digest()))
     f=g.input('p5','SourceTable8P5PCRIII whole primer body; occupied library landing unassembled',K.OLIGO,state=Construct([Segment('source P5 PCRIII',PCRIII_P5)]));r=g.input('p7','SourceTable8P7PCRIII whole primer body; occupied library landing unassembled',K.OLIGO,state=Construct([Segment('source P7 PCRIII',PCRIII_P7)]))
     x=o.join('final_pcr',(x,f,r),'Source10–15cyclesP5/P7step-outPCRreconstructsMiSeqsequencearms; intact/cuttemplates/reagentsremainwithoutinventedcleanup')
-    x=o.opaque('loading',x,'KnownMiSeqlibraryacquisitionhandoff; productioncleanup/QC/sizeallocationunreviewedinselectedparagraph')
-    return finish(g,x,'PublishedassociatedsourceMiSeqpaired-end;runlength/fullprimerlandingunreviewed. Molecularrearrangementjunctionsareexistinggenomictemplates;mapping/duplicatefiltersnotchemicalseparations.')
+    x=o.opaque('loading',x,'MiSeq-directed library handoff; production cleanup, QC and loading allocation remain open')
+    return finish(g,x,'The LAM Methods identify the MiSeq sequence tags. The adjacent emulsion-PCR method explicitly names paired-end sequencing. The selected LAM library run layout, read lengths and primer landings remain unassigned.')
 
 def selftest():
     from checks import Check

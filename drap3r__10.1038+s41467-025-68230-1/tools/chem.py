@@ -25,7 +25,11 @@ class B:
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
     def finish(self,key,label,plan):
-        y=self.g.product(key,label,K.LIBRARY);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
+        library = self.g.product(key, label, K.LIBRARY)
+        self.g.react(key + '_load', label, S.GENERIC, ((self.x, R.TEMPLATE),),
+                     (library,), changes_molecule=False)
+        self.g.sequence(library, plan)
+        return library
 
 def oligo(seq,name='whole source oligo',mod5=None,mod3=None):
     import re
@@ -116,7 +120,12 @@ def protocol_graph():
     b.op('rla','SourceRLAadapterligation/standardintermediateworkupboundary, detailedscheduleunassembled',inputs=(b.stock('rla_stock','ActualsourceRLA/motorligationpreparedmolecularstock; fullends/enzyme/NTformulationunassembled'),),product='SourceRNA-adaptedmotorlibrarypreparation; wholeRLAendgeometry/productsunassembled')
     b.clean('final_cleanup','SourceAMPureXPpurifications2xconcentration; finalrecoveryboundarywithintermediatecleanupplacementsunassembled')
     b.aliquot('loading','ActualRAflowcellloadingallocation, mass/volumeunassigned')
-    b.finish('library','DRAP3RselectedpolyURNA nanoporelibrary','PublishedRNA-specificRAflowcell/MinIONMk1b24h. MinKNOWqscorefilterdisabled/minreadretention20nt arecomputationalreadretention, notphysicalRNA20ntsizeselection. WholeRNA/RTA/RLAreadlandingunassembled.')
+    b.finish('library', 'DRAP3R selected poly(U) RNA nanopore library', SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Variable-length direct RNA read'},
+        limitation='The published MinKNOW 20 nt setting is a read-retention threshold. '
+                   'The native RNA/RTA/RLA landing remains unresolved.',
+    ))
     return g
 
 

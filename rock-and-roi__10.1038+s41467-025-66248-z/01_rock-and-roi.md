@@ -30,3 +30,15 @@ indexing primer. The preview pairs it to the complementary copy of that
 tract in the selected RoCK library. This local contact leaves the sequence
 and position of downstream features open. The selected cell-line/Pdgfra
 branch records the reported 60- and 62-base paired reads.
+
+## Endogenous patient RNA sequencing
+
+The published leukemia results describe a primary B-cell precursor acute
+lymphoblastic leukemia specimen analyzed for endogenous BCR::ABL1 fusion
+transcripts. Supplementary Information lists both WTA and TSO libraries for
+that specimen. The Sequencing Methods assign the leukemia experiments to
+NovaSeq 6000 and specify a 180-base Read 2. They give a 60-base Read 1 for the
+cell-line mixing and Pdgfrα experiments. The patient specimen’s Read 1 length,
+index acquisition and exact primer landing remain unassigned in this review.
+The private eGFP preview does not supply those details.
+[Published patient experiment and Sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12695968/)

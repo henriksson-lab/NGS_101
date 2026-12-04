@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,feature,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry
+from illumina import P5, P7, TRUSEQ_READ1
 from page import head,info
 PAGE_FILE='chem.html'
 TITLE='CARLIN — genomic,bulk RNA and single-cell array recovery'
@@ -109,14 +110,39 @@ def variant_graph(variant):
             gene = clean('gene_fragment_size_selection', gene,
                          'INFERRED — v3 post-fragmentation double-sided SPRIselect',
                          v3_transcriptome_ends())
-        kit = inp('gene_kit', 'Historical Chromium transcriptome library reagents', K.CONDITION)
         gene_product = g.product('gene_library', 'Whole-transcriptome library; complete ends unresolved',
                                  K.MOLECULAR)
-        reason = ('CG000183 Rev A describes later adapter ligation, sample-index PCR and cleanup; '
-                  'exact study revision and oligos remain open.' if v3 else
-                  'Manuscript links a v2 protocol; the exact linked revision remains unresolved.')
-        g.react('transcriptome_kit', 'Historical transcriptome library continuation', S.MAGIC,
-                ((gene, R.TEMPLATE), (kit, R.CONDITION)), (gene_product,), reason=reason)
+        if v3:
+            adapter = inp('gene_adapter', 'CG000183 Rev A v3 gene-expression adapter reference', K.ADAPTER)
+            ligated = g.product('gene_ligated', 'Adapter-ligated transcriptome reference', K.MOLECULAR,
+                                inferred=True)
+            g.react('gene_ligate', 'INFERRED — ligate transcript library adapters',
+                    S.MAGIC, ((gene, R.TEMPLATE), (adapter, R.STRUCTURAL)), (ligated,),
+                    reason='Rev A supplies the reference adapter and step order. The exact study '
+                           'adapter geometry and captured products remain open.')
+            adapted = clean('gene_ligation_cleanup', ligated, 'INFERRED — post-ligation SPRIselect cleanup')
+            forward = g.input('gene_index_forward', 'Rev A PN-2000095 primer reference', K.OLIGO,
+                              state=Segment('P5 and partial Read 1', P5[:25] + TRUSEQ_READ1[:24]),
+                              inferred=True)
+            reverse = g.input('gene_index_reverse', 'Rev A PN-220103 indexed primer reference', K.OLIGO,
+                              state=[Segment('P7', P7),
+                                     Segment('Sample index', 'N' * 8, placeholder=True,
+                                             feature=feature('carlin.v3_gex_index', 'sample_index', 'unknown')),
+                                     Segment('Partial Read 2', 'GTGACTGGAGTTCAGACGTGT')],
+                              inferred=True)
+            mix = inp('gene_index_mix', 'Rev A sample-index amplification mix reference')
+            indexed = op('gene_index_pcr', adapted, 'INFERRED — amplify and index the transcript library',
+                         S.PCR, ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (mix, R.CATALYST)),
+                         PCRGeometry.unavailable(adapted.state, reason='Rev A primer references are known. '
+                                                 'The study-specific precursor and i7 member remain open.'))
+            selected = clean('gene_final_cleanup', indexed, 'INFERRED — post-index SPRIselect size selection')
+            g.react('gene_library_ready', 'Retain the transcriptome sequencing fraction', S.GENERIC,
+                    ((selected, R.TEMPLATE),), (gene_product,), changes_molecule=False)
+        else:
+            kit = inp('gene_kit', 'Historical Chromium transcriptome library reagents', K.CONDITION)
+            g.react('transcriptome_kit', 'Historical transcriptome library continuation', S.MAGIC,
+                    ((gene, R.TEMPLATE), (kit, R.CONDITION)), (gene_product,),
+                    reason='Manuscript links a v2 protocol; the exact linked revision remains unresolved.')
         read_scope = ('CG000183 Rev A v3: Read 1 is 16-nt cell barcode then 12-nt UMI; i7 is the '
                       'sample index and Read 2 is cDNA.' if v3 else
                       'Historical v2 primer binding and read subdivision remain open.')

@@ -108,7 +108,22 @@ def protocol_graph():
         # P5/P7 whole-family assignment stays unknown, rather than guessing plainN501 versus N501direct.
         part=pcr_from_mixture(g,name+'_final_pcr',mix,'Sourcesevencyclesusingaforementionedprogramme, PCRattachmentnotanextraligasestep',None,None)
         part=cleanup(g,name+'_final_clean','Source'+('0.7xSPRI'if name=='wta'else'0.6xthen1.2xSPRI; intermediatefractionselectionunassembled'),part);part=qc(g,name+'_final_qc','SourceTapeStationlibraryQCaliquot',part)
-        lib=g.product(name+'_library','Source'+name+'PACsequencinglibrary',K.LIBRARY);g.react(name+'_load','Sourcelibraryloadingallocationunassembled',S.MAGIC,((part,R.TEMPLATE),),(lib,),reason='SourceNGSpositive; actualloadingaliquot/fullmoleculesunassembled,notabsence.');g.sequence(lib,SequencingPlan(limitation='PublishedPACNovaSeq6000PE150. SourceRNA/cDNARead1/UMI+spatialRead2overview; completeproducedmolecules/primersites/runlandingsunassembled. DistinctDCbranch/experimentalindicesnotinherited.'))
+        lib = g.product(name + '_library', 'Source ' + name + ' PAC sequencing library', K.LIBRARY)
+        if name == 'wta':
+            g.react('wta_load', 'Load the QC-checked host transcriptome library',
+                    S.GENERIC, ((part, R.TEMPLATE),), (lib,), changes_molecule=False)
+            plan = SequencingPlan(
+                acquired_roles=('Read 1', 'Read 2'),
+                read_lengths={'Read 1': 150, 'Read 2': 150},
+                limitation='Published host WTA acquisition on NovaSeq 6000. The loading allotment, '
+                           'index acquisition, and full library and primer contacts remain open.',
+            )
+        else:
+            g.react(name + '_load', 'Sourcelibraryloadingallocationunassembled', S.MAGIC,
+                    ((part, R.TEMPLATE),), (lib,),
+                    reason='SourceNGSpositive; actualloadingaliquot/fullmoleculesunassembled,notabsence.')
+            plan = SequencingPlan(limitation='PublishedPACNovaSeq6000PE150. SourceRNA/cDNARead1/UMI+spatialRead2overview; completeproducedmolecules/primersites/runlandingsunassembled. DistinctDCbranch/experimentalindicesnotinherited.')
+        g.sequence(lib, plan)
     g.add_source_item(SourceItem('unassembled','ExactwholecDNA/TSOsealedproducts/allchannelallocations/vendorSEQuoiadepletion/actualP5familymapping andrunlandingunassembled.','LocalA/Bsplintedinterfacesknown;notwholeligationorcompletechemistryproof.'));return g
 
 def selftest():

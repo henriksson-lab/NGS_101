@@ -23,7 +23,7 @@ The source common core is21nt; upper carriesTNNNNN after it and a3′amino block
 5. Nested-locus15cyclePCR adds sourceI5/I7-related sequence tails. EcoNI blocking digestion follows; only recognition-site-containing molecular classes are selected as cut, site-free classes remain intact and digestion fragments are **not physically discarded**. The source's intended suppression of germline amplification is not a perfect-removal claim.
 6. P5/P7 step-outPCR10–15cycles reconstructs the MiSeq sequence tags. New daughter DNA does not inherit the manufacturing biotin/amino-blocker chemistry. Production cleanup/QC/loading remain an explicit unassembled handoff after the last known PCR.
 
-Source acquisition is MiSeq paired-end; selected Methods do not yet establish modeled full primer landing/run lengths. Mapping and duplicate filtering are computations, not physical separations.
+The LAM Methods describe reconstructing MiSeq tags. The adjacent emulsion-PCR paragraph explicitly calls out paired-end sequencing. The selected LAM library’s run assignment, read lengths and full primer landings remain open. Mapping and duplicate filtering are computational steps.
 
 ## Pending sources and ancestry
 

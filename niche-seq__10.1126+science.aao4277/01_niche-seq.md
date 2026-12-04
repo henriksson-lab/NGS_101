@@ -46,3 +46,12 @@ applicability remain unreviewed; no predecessor constructor is imported.
 The final *Science* Results and Figure 1 corroborate that physically sorted, photoactivated cells from naive lymph nodes supplied the stated MARS-seq workflow. Jaitin et al. (2014) describes plate-based molecular and cell barcoding, and its original supplementary Table S7 identifies the barcoded oligo(dT) first-strand primer. NICHE-seq now tracks the first-strand cDNA precursor made from the sorted cells through that delegated reaction. Exact site-specific primer sequences, local plate and lysis details, actual pooling, and later library and read geometry remain open. No predecessor constructor or exact oligo is imported. [NICHE-seq final Results](https://weizmann.elsevierpure.com/files/111311168/zs_Science_SpatialReconstructionOfImmune_PV2017.pdf) · [Cited MARS-seq](https://doi.org/10.1126/science.1247651)
 
 The institutional mirror supplied browser-readable final Results. Direct fetching of the same PDF returned HTTP 403. The original NICHE-seq supplement remains gated in the local manifest and is still required for the exact local library preparation.
+
+The cited MARS-seq supplement’s Table S7 distinguishes the cell barcode
+and random molecular tag in its first-strand primer. The NICHE-seq
+precursor now carries both identifier roles with unspecified local
+sequences and lengths. A separate reference drawing shows a subinterval
+of the oligo(dT)–poly(A) contact. The Supplementary Materials PDF linked
+from PMC7234837 returned a download interstitial on this pass. It
+remains unread, so exact NICHE-seq implementation and downstream
+assembly stay open. No reads were sampled.

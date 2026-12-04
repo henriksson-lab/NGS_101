@@ -32,4 +32,10 @@ primer landing remain open.
 
 ## Open reading and ancestry
 
-Published Table4, directly cited RD backbone methods and historical kit details are pending. The publication explicitly builds a Gateway-compatible vector from a ribosome-display backbone (SI OnlineMethods); this is a component-level inheritance claim, not evidence that an existing PhIP-Seq or modern ribosome-display recipe applies. No unverified catalogue ancestry edge is proposed. No missing-information or whole-protocol completion claim is made.
+The published Supplementary Table 4 workbook, “Primers for PLATO
+system,” confirms the complete Read 1 primer order and the INDEX primer’s
+seven-base barcode window. The custom Read 1 primer is
+`CTCTTCAGCTTGCTTCTGAAGCTTGACAACTTTGTACAAGAAAGTTGG` (5′→3′).
+The Online Methods confirm single-end 50-cycle acquisition. The exact
+barcode member, native read-primer footprint, directly cited RD backbone
+methods, and historical kit details remain open. The publication explicitly builds a Gateway-compatible vector from a ribosome-display backbone (SI OnlineMethods); this is a component-level inheritance claim, not evidence that an existing PhIP-Seq or modern ribosome-display recipe applies. No unverified catalogue ancestry edge is proposed. No missing-information or whole-protocol completion claim is made.

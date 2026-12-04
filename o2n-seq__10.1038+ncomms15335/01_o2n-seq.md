@@ -23,7 +23,16 @@ The internalU is DNA deoxyuridine, retained as a nicking substrate. Equimolar st
 
 🟢 Standard NGS finishing is another endprep/ligation:18.5µlDNA+2.17µlbuffer+1µlenzyme20°C30min/65°C30min, then5µlligasemix+0.33µlenhancer+0.17µlNEXTflex514102barcodeadapter20°C30min;0.8×AMPure.50µlPCR contains24µlDNA,1µlNEXTflexPrimerMix,25µlKAPAHiFiHotStartReadyMix.98°C45s;5–11cycles98°C15s/65°C30s/72°C1min;72°C4min/4°Chold. Twice0.8×AMPure or2%gel size selection precedes optional capture/sequencing. Source o2n acquisition is HiSeq2500PE125; comparatorCir-seqPE250 and validationAmpliSeqPE150 are separate. Computational first5base/internaladapter trimming and PE-copy consensus do not remove physical DNA.
 
-🟢 Optional HCC0.42MbRocheNimbleGen capture adds an o2n-blocker1000µM to the manufacturer's capture conditions; it is not imposed on every library. Exact second-strand primer/blocker and historical NEXTflex adapter/index/primer geometry remain open. The main intro explicitly contrasts Cir-seq and Droplet-CirSeq, but this does not authorize chemistry inheritance; source-specific curated parent relations need further scoped evidence.
+## Human tumor DNA capture
+
+The Methods section “Targeted capture” applies the Roche NimbleGen panel to
+human tumor genomic loci. It prints the custom capture blocker as
+`5′-AGATCAGTCGTACGTGCTTACTCTCAATAGCAGCTTGTGGGCAGTCGGTGAACGACTGATCT-3′`.
+This oligo belongs to the separate human capture branch and is used during
+target capture. The actual capture kit instructions and blocker contact on
+the host library remain open, as do the second-strand primer and historical
+NEXTflex adapter and index geometry.
+[Published o2n-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5458117/)
 
 ## First adapter and original-strand closure
 

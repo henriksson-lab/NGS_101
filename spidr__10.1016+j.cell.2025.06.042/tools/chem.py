@@ -7,6 +7,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
+from pcr import PCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
 
@@ -52,12 +53,48 @@ def protocol_graph():
     graph.react("clean_cdna", "Clean the recovered cDNA on Silane beads", StepKind.CLEANUP,
                 ((retained, InputRole.TEMPLATE), (silane, InputRole.CONDITION)), (purified, separated))
     graph.discard(separated, "Outside the recovered cDNA preparation.")
+    forward = graph.input("cdna_forward", "cDNA library indexing primer, forward arm",
+                          MaterialKind.OLIGO)
+    reverse = graph.input("cdna_reverse", "cDNA library indexing primer, reverse arm",
+                          MaterialKind.OLIGO)
+    q5 = graph.input("cdna_q5", "Q5 Hot-Start Master Mix", MaterialKind.CATALYST)
+    amplified = graph.product("indexed_cdna", "PCR copies with indexed Illumina adapter arms",
+                              MaterialKind.MOLECULAR)
+    graph.react("index_cdna", "Amplify the cleaned cDNA with indexed library primers",
+                StepKind.PCR,
+                ((purified, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)),
+                (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    purified.state, reason="Exact primer orders and contacts on the cDNA are unresolved."))
+
+    cleanup = graph.input("ampure", "AMPure XP SPRI cleanup", MaterialKind.SELECTION)
+    cleaned = graph.product("cleaned_indexed_cdna", "SPRI-cleaned cDNA amplicons",
+                            MaterialKind.MOLECULAR)
+    cleanup_waste = graph.product("ampure_waste", "SPRI-separated material", MaterialKind.WASTE)
+    graph.react("clean_amplified_cdna", "Clean the indexed cDNA amplicons",
+                StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (cleaned, cleanup_waste))
+    graph.discard(cleanup_waste, "Outside the retained SPRI fraction.")
+
+    gel = graph.input("cdna_gel", "2% agarose gel and Zymoclean recovery", MaterialKind.SELECTION)
+    recovered = graph.product("recovered_cdna", "Recovered 300–1000 nt cDNA library fraction",
+                              MaterialKind.LIBRARY)
+    gel_waste = graph.product("cdna_gel_waste", "Gel material outside the recovered cDNA fraction",
+                              MaterialKind.WASTE)
+    graph.react("recover_cdna", "Recover the 300–1000 nt cDNA gel fraction",
+                StepKind.CLEANUP,
+                ((cleaned, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (recovered, gel_waste))
+    graph.discard(gel_waste, "Outside the recovered cDNA size fraction.")
     graph.mark_terminal(Terminal(
-        purified.id, Disposition.UNRESOLVED, "Source input for the distinct cDNA indexing PCR.",
+        recovered.id, Disposition.UNRESOLVED, "Exact sequencing and index layout remain open.",
     ))
     graph.declare_reviewed_scope(
         ("mixed_eluate", "tag_capture_beads", "capture_tags", "anti_rpm", "depletion_beads",
-         "deplete_empty", "silane", "clean_cdna"),
+         "deplete_empty", "silane", "clean_cdna", "cdna_forward", "cdna_reverse", "cdna_q5",
+         "index_cdna", "ampure", "clean_amplified_cdna", "cdna_gel", "recover_cdna"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("local_oligos", "Study-specific oligo and indexed PCR layouts",
@@ -76,9 +113,9 @@ def render_page():
         '<p><a href="01_identity.html">Research notes</a></p>',
         info(SOURCE),
         info("Private preview of separate library precursors in the endogenous mammalian RNA measurement."),
-        workflow_panel(workflow_from_protocol_graph(graph, "cdna_pcr_input")),
+        workflow_panel(workflow_from_protocol_graph(graph, "recovered_cdna")),
         info("The first magnet-retained antibody-tag fraction feeds its own on-bead PCR. "
-             "The Silane-cleaned second supernatant is the cDNA indexing-PCR input."),
+             "The Silane-cleaned second supernatant feeds the cDNA indexing PCR and size selection."),
         "</main>",
     ])
 

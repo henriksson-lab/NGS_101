@@ -28,7 +28,11 @@ Computed local duplex for the separate single-cell TableS2 component (not the bu
 
 🟡 Whole occupied chromatin substrates, adapter integration/end processing, copy/readout geometry, deamination distributions and all unreacted classes remain unassembled. Naked-DNA controls and computational mapping/deduplication do not physically purify the production library. Historical kit documents and predecessor methods are ordinary unread sources; no source-absence audit was accepted. Source comparison/control branches were inspected as boundaries, not inherited recipes.
 
-The directly linked published CommentIn [10.1073/pnas.2425203122](https://doi.org/10.1073/pnas.2425203122) remains an ordinary unread original. Its content, relevance and effect on interpretation have not been assessed; identity alone does not make it a correction, an irrelevant source or a separate protocol. It is a deferred source-review target, not an access-failure request.
+Chang and Ren’s linked commentary reviews the assay’s genomic-footprinting
+interpretation and applications (pp. 1–2 and Fig. 1). The commentary is
+context for interpreting reads. It supplies no amendment or procedural
+source for the bulk library or sequencing run.
+[Published commentary](https://pmc.ncbi.nlm.nih.gov/articles/PMC11804588/)
 
 ## Bulk PCR material before and after the qPCR split
 
@@ -37,3 +41,12 @@ The bulk PCR starts from cleaned adapter-bearing DNA. The graph shows the origin
 ## TruePrep comparison
 
 The published “DNA Deamination Activity Assays” Methods direct readers to the TruePrep DNA Library Prep Kit V2 manual for a separate purified-DNA preparation and specify a replacement polymerase mix. The [Vazyme manufacturer manual v6.2](https://cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf), “Library Structure” and §2.2, supplies the adapter-facing regions and names the N5/N7 index-primer families. The private bulk diagram adds a conditional view that checks both 3′ footprints on an end-completed TruePrep reference duplex. The actual bulk S111 oligos, primer choices and end-completion state remain open. The TruePrep programme and the custom single-cell oligos do not establish those assignments. No public reads were sampled.
+
+## Ordinary bulk sequencing
+
+The published Library Amplification Methods (PMC11670102 JATS line 294)
+specify two 150-base reads for the ordinary bulk library. The 250-base
+read pairs are assigned to a separate genome-wide cooperativity library.
+The private bulk model records the 150-base paired-end acquisition.
+The bulk primer sites and separate index acquisition remain unassigned.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11670102/)

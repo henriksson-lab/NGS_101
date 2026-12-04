@@ -51,3 +51,12 @@ the original Methods. No sequencing reads were sampled.
 [Transcript sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6244176) ·
 [Protein sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6244191) ·
 [10x guide CG000331 Rev E](https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000331_ChromiumNextGEMSingleCell5-v2_UserGuide_RevE.pdf)
+
+The transcript reference now separates Rev E steps 5.3–5.4, adapter
+ligation and recovery, from step 5.5, sample-index PCR. The oligonucleotide
+appendix on page 75 shows distinct dual-index i5 and i7 primer orders with
+ten-base index windows. The graph shows these orders as kit references.
+The exact guide revision used for PhoTag and index members assigned to the
+donor library remain unresolved. The matched protein preparation remains
+outside this transcript-library reference.
+[10x guide CG000331 Rev E, steps 5.3–5.5 and p. 75](https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000331_ChromiumNextGEMSingleCell5-v2_UserGuide_RevE.pdf#page=75)

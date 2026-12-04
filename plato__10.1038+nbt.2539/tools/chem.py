@@ -52,7 +52,9 @@ class Operations:
         g.react(key,label,S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Selected originals establish this operational continuation; full molecular inventory/geometry remains unassembled.');return y
 
 def finish(g,x,readout):
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=readout))
+    g.sequence(x, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 50}, limitation=readout,
+    ))
     g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
@@ -119,13 +121,13 @@ def protocol_graph():
                 state=Construct([Segment('P5-PRDREV', 'AATGATACGGCGACCACCGACTCTTCAGCTTGCTTCTGAAGCTT')]))
     x=o.join('pcr1',(x,f),'Add forwardprimer/additional25µLmixture;30cyclesHerculaseII creates new dsDNA')
     x=o.clean('pcr1_column',x,'QIAquickPCRpurification of firstPCR')
-    index=g.input('index','Source INDEX primer;7nt sample barcode,not moleculeUMI; exact member/Table4body uninspected',K.OLIGO,chemical_state=SampleIndexInventory())
+    index=g.input('index','Source INDEX primer;7nt sample barcode,not moleculeUMI; Table 4 gives primer architecture; actual barcode member unassigned',K.OLIGO,chemical_state=SampleIndexInventory())
     x=o.join('pcr2',(x,index),'Source100ngfirstPCR+P5-PRDREV/INDEX,HerculaseII10cycles')
     x=o.clean('pcr2_column',x,'QIAquickPCRpurification of secondPCR')
     x=o.qc('quantify',x,'Separate source7500Fast qPCR analytical aliquot,P5/P7_2; productionDNA retained')
     others=g.input('other_libraries','Other source independently prepared/quantified secondPCR libraries; actual batch identities unassembled',K.MOLECULAR)
     x=o.join('pool',(x,others),'Equal source secondPCR product amounts combined; samplebarcode,not moleculardeduplication')
-    return finish(g,x,'PublishedHiSeq2000,multiplexSE50,customPRDREV-attB2-SP; exactTable4primer/fullstrandlanding not assembled.7ntsamplebarcodes assigned computationally,not additional chemical steps.')
+    return finish(g,x,'PublishedHiSeq2000,multiplexSE50,customPRDREV-attB2-SP; Table 4 confirms the primer order; native full-strand landing remains unresolved.7ntsamplebarcodes assigned computationally,not additional chemical steps.')
 
 def selftest():
     from checks import Check

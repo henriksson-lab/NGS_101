@@ -15,3 +15,15 @@ i107 treatment assignment and read intervals. The exact published Methods
 and original Table S1, the other three preparation arms, and full
 reverse-transcription and amplification geometry remain under review.
 The figure covers only a local RNA joining reaction.
+
+## Sequencing acquisition
+
+The 2018 associated manuscript’s “High-throughput sequencing” section
+(PMC5935523, text line 261) reports pooled barcoded libraries run on an
+Illumina NextSeq in high-output mode with the custom primer s1115. Its
+“Analysis of sequencing reads derived from cDNA” section (lines 282–286)
+assigns the first 15 bases to in-line identifiers and places the RNA
+start at base 16. The private page now shows these intervals as part of
+the transcript read. Total cycles, the separate library index
+acquisition and s1115 placement on the final library remain open.
+[Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5935523/)

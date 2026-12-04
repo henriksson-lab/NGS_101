@@ -65,9 +65,15 @@ def protocol_graph():
     split('page_qc','Production DNA retained','Source separate analytical15percentPAGE-urea/TBE aliquot; allocation unassigned',Disposition.QC)
     cc=g.input('gel_condition','Source2percentagarose/QIAgel extraction',K.CONDITION);kept=g.product('gel_kept','Source gel-recovered production DNA',K.MOLECULAR);w=g.product('gel_waste','Physically separated gel/workup fractions',K.WASTE)
     g.react('gel_extract','Source physical gel extraction after PCR',S.CLEANUP,((x,R.TEMPLATE),(cc,R.CONDITION)),(kept,w));g.discard(w,'Source physical extraction, no perfect molecular purity assumed.');x=kept
-    op('service','Source GENEWIZ Amplicon-EZ NGS; historical service finishing, P5/P7/index acquisition geometry and instrument/read lengths unassembled',S.MAGIC)
-    lib=g.product('library','Source sequenced amplicon preparation; complete library geometry unassembled',K.LIBRARY);g.react('loading','Source service loading preparation',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Published Fig3 compares untreated/deaminated five-triphosphate transliteration. Z:P expected to read C:G; ordinary C:G deamination expected T:A. Conversion probabilities, original-template carryover, service read/index geometry remain unassembled.'))
+    lib = g.product('library', 'Gel-purified amplicons submitted for sequencing', K.LIBRARY)
+    g.react('service', 'Submit the gel-purified amplicons to GENEWIZ Amplicon-EZ',
+            S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        acquisition='unspecified',
+        limitation='The published Methods identify Amplicon-EZ and describe computational '
+                   'read merging followed by internal barcode filtering. The historical service '
+                   'handling, sequencer, cycle lengths and acquired index roles remain unverified.',
+    ))
     g.add_source_item(SourceItem('pending','Historical Amplicon-EZ finishing and exact Z/P-containing whole product/primer geometry unassembled; main279 premix vs Results five-nucleotide supplement bookkeeping unassigned.','Selected source-positive private scope; no missing-information claim or full linked-source audit.'))
     return g
 

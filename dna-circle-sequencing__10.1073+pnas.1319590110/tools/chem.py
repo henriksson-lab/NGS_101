@@ -66,10 +66,17 @@ def protocol_graph():
     pol=g.input('phi29','SourcePhi29DNApolymerase',K.CATALYST);ppase=g.input('pyrophosphatase','Sourceinorganicpyrophosphatase',K.CATALYST);glyco=g.input('glycosylases','MainselectedUDG+Fpg; earlier/noenzyme comparator remains separate; excision is not faithful base repair',K.CATALYST);mix=g.input('rca_mix','Source reaction buffer and BSA; exact composition unreviewed',K.CONDITION);nts=g.input('rca_dntps','Source dNTPs',K.MOLECULAR)
     x=g.product('rca_mixture','Source tandemcopy ss/dsDNA products, original circles/otherDNA, primers and reagent/lesion-processing remnants; no copy-number/yield/independent-error guarantee',K.MOLECULAR,state=concatemer_population())
     g.react('rca','INFERRED — Phi29 strand displacement and secondary priming; UDG/Fpg co-treatment',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(ppase,R.CATALYST),(glyco,R.CATALYST),(mix,R.CONDITION),(nts,R.STRUCTURAL)),(x,))
-    # Main gives no complete downstream template conversion/adapter sequence recipe.
-    stock=g.input('downstream_stock','Historical source-compatible Illumina library conversion components; actual workup/end/adapter chemistry unassembled',K.CONDITION);lib=g.product('library','Source MiSeq sequencing preparation; full concatemer-to-library molecule and companions unassembled',K.LIBRARY)
-    g.react('ngs_boundary','Unassembled downstream workup/adapter/library/acquisition boundary',S.MAGIC,((x,R.TEMPLATE),(stock,R.CONDITION)),(lib,),reason='Definingmain says protocol precedes standardlibrarypreparation; actualsourceSIunavailable. No modern kit or Duplex comparator constructor imported.')
-    g.sequence(lib,SequencingPlan(limitation='SourceMiSeq PE150/PE250 reported; selected run/cycles/indices/full primer geometry unassigned. Consensus/periodicity/reference filters computational. No proven error-rate, molecular independence or perfectdamage removal claim.'))
+    library = g.product('library', 'MiSeq library prepared from the yeast tandem-copy reaction',
+                        K.LIBRARY)
+    g.react('ngs_boundary', 'Prepare a sequencing library from the tandem-copy products',
+            S.MAGIC, ((x, R.TEMPLATE),), (library,),
+            reason='The article identifies ordinary library preparation after circle copying. '
+                   'The linked supplement remains needed to establish workup and adapter chemistry.')
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='The published yeast experiment reports MiSeq 2 × 150 and 2 × 250 configurations. '
+                   'The run assignment for this library, index cycles and primer contacts remain open.',
+    ))
     g.add_source_item(SourceItem('pending','ActualSI MaterialsMethods/FigS1 detailed preparation and end/workup/library inventories','Printed supplement index returned403; main repositoryoriginalread. Randomprimer resistance not silently translated to PS/hexamer.2014comment/reply identities noted,not inspected; no performance claim.'))
     return g
 

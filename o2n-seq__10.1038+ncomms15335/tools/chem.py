@@ -13,7 +13,7 @@ TITLE='o2n-seq — nick-controlled single-strand circle copying'
 AUTHORITY='Published NatureCommunications2017 PMC5458117 main Methods121–151/Results65–67/analysis165–172; published SI Fig1 caption read. Full SI graphical geometry deferred rather than inferred from caption.'
 INITIAL='Source1–4ug genomic DNA; selected standard uncaptured o2n route, distinct from comparison Cir-seq/AmpliSeq'
 READOUT='Source o2n HiSeq2500 PE125, tandem-copy PE consensus after computational initial5base/internaladapter trimming. Single original strand circle copied, not proof of independent original duplex agreement. ComparatorCir-seqPE250 and AmpliSeqPE150 are not adopted.'
-DEFERRED='Published SI Fig1 original graphical layout; exact second-strand primer/o2n-blocker and NEXTflex514102 historical primer/adapter geometry; third-party vendor originals; optional0.42MbRoche capture is separate from selected uncaptured route.'
+DEFERRED='Published SI Fig1 original graphical layout; exact second-strand primer and NEXTflex514102 historical primer/adapter geometry; third-party vendor originals; optional0.42MbRoche capture is separate from selected uncaptured route.'
 
 FIRST_ADAPTER=('GATCAGTCGTACGTGCTTACTCTCAATAGCAGCTT','GTGGGCAGTCGGTGAACGACTGAUCT')
 def inventory_chemistry(label):

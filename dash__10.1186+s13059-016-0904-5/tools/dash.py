@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Row, Scene, Segment
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from protocol_handoff import declare_input_origin
 SOURCE='Gu et al.2016 DOI10.1186/s13059-016-0904-5; published PMC4778327 Fig1, Methods191–211; published Additionalfile1 guide table'
@@ -109,9 +109,18 @@ def protocol_graph():
                 'individual product boundaries are unresolved.'))
     other=g.input('other_libraries','Other source separately prepared, quantified libraries for sequencing pool',K.LIBRARY)
     pooled=g.product('pooled_library','Pooled source DASH/control libraries; mixing ratios and residual material unassigned',K.LIBRARY)
-    g.react('pool','Source library pooling/quantification handoff',S.POOL,((reamplified,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,))
-    g.sequence(pooled,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':135,'Read 2':135},limitation='Source HiSeq4000PE135; exact final-library/run-primer/index landing remains unassembled.'))
-    g.declare_reviewed_scope(['tagmented_cdna','cas9','guide_pool','rnp_buffer','assemble_rnp','cut','proteinase','proteolyze','organic_extract_reagent','organic_extract','ethanol_recovery_reagent','ethanol_recovery','index_forward','index_reverse','kapa','index_pcr','size_selection_reagent','size_selection','dna_cleanup_reagent','dna_cleanup','q_pcr_kapa','q_pcr_forward','q_pcr_reverse','q_pcr','other_libraries','pool','pooled_library'],SOURCE)
+    g.react('pool', 'Pool reamplified libraries', S.POOL,
+            ((reamplified, R.TEMPLATE), (other, R.TEMPLATE)), (pooled,))
+    qc = g.product('pool_qc', 'Pooled DNA allocated to ddPCR quantification', K.QC)
+    loading = g.product('sequencing_pool', 'Pooled library retained for sequencing', K.LIBRARY)
+    g.react('allocate_pool_qc', 'Allocate pooled library for ddPCR and sequencing', S.SPLIT,
+            ((pooled, R.TEMPLATE),), (qc, loading))
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical ddPCR allocation.'))
+    g.sequence(loading, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 135, 'Read 2': 135},
+        limitation='HiSeq 4000 paired-end sequencing. Exact run-primer contacts and index acquisition remain unresolved.',
+    ))
+    g.declare_reviewed_scope(['tagmented_cdna','cas9','guide_pool','rnp_buffer','assemble_rnp','cut','proteinase','proteolyze','organic_extract_reagent','organic_extract','ethanol_recovery_reagent','ethanol_recovery','index_forward','index_reverse','kapa','index_pcr','size_selection_reagent','size_selection','dna_cleanup_reagent','dna_cleanup','q_pcr_kapa','q_pcr_forward','q_pcr_reverse','q_pcr','other_libraries','pool','pooled_library','allocate_pool_qc','pool_qc','sequencing_pool'],SOURCE)
     declare_input_origin(g,'tagmented_cdna',protocol='ovation-rna-seq-v2__10.1093+nar+gkr547',page='ovation-rna-seq-v2.html',
         stage='Ovation v2 amplified cDNA after a separately described Nextera partial-adapter preparation',
         source='Published PMC4778327, Preparation of cDNA from HeLa RNA and CSF samples, text191 (HeLa input).',

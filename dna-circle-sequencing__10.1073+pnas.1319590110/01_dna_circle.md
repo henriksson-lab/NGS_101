@@ -25,3 +25,13 @@ Needed next: actualSI MaterialsMethods/FigS1, full source library/oligo/end inve
 ## Strand topology review, 3 December 2026
 
 The graph now represents both original phosphorylated strand classes as co-present after denaturation. Both feed circularization, with residual material accounted for. The amplification output illustrates selected single-stranded and secondary-primed duplex tandem copies. Displayed repeat lengths and counts are symbolic. The nucleotide input is distinct from the reaction buffer.
+
+## Yeast sequencing handoff
+
+The original S288C workflow reports paired-end MiSeq sequencing of libraries
+prepared from the tandem-copy reaction. The model records the two acquired
+read roles separately from library conversion. The Discussion reports both
+2 × 150 and 2 × 250 bp configurations, with the run assignment for the
+modeled preparation still open. The linked SI Materials and Methods remains
+inaccessible through the publisher supplement index used in this review.
+[Published article](https://escholarship.org/uc/item/3gt268r9)

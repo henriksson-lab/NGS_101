@@ -5,11 +5,11 @@ Associated AM is separately scoped; no claim it equals inaccessible final Method
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 TITLE='DAF-seq selected published SI targeted cell-input route'
-AUTHORITY='PublishedSI MOESM1 SupplementaryNote pp9–15, actualprimerrecipeprintedp14/physicalp15 andcontinuationphysicalp16; finalNaturemainpreview/maps only; associatedAM PMC13063407 main150–168/244–250 separatelyread, no final-equivalence claim. Three originals closed.'
+AUTHORITY='PublishedSI MOESM1 SupplementaryNote pp9–15, actualprimerrecipeprintedp14/physicalp15 andcontinuationphysicalp16; finalNaturemainpreview/maps only; associatedAM PMC13063407 main150–168/244–250 separatelyread, no final-equivalence claim. Three originals in the original bounded pass. Product end intervals are inferred from published PCR primer incorporation.'
 FORWARD='AATCACTATATTTCCATACTACTCA'
 REVERSE='TACACCTAATRCAATAACARCCT'
 TARGET='hg38 chr3:179229955-179234791'
@@ -33,20 +33,37 @@ def selected_pcr_precursor():
     duplex.note('top','Binding and conversion profiles vary across the original template population.')
     return duplex
 
+def primer_bounded_product():
+    """Expected full-length product class; original primer binding is separate."""
+    parts = [Segment('forward-primer interval', FORWARD, inferred=True),
+             Segment('variable host-derived DNA', 'N' * 24, placeholder=True)]
+    # On the forward-oriented strand, each reverse-primer R corresponds to Y.
+    reverse_complement = revcomp(REVERSE).replace('R', 'Y')
+    for index, fixed in enumerate(reverse_complement.split('Y')):
+        if index:
+            parts.append(Segment(f'copied primer class {index}', 'Y',
+                                 placeholder=True, inferred=True, bottom='R',
+                                 note='Y = C/T opposite A/G in the reverse primer'))
+        if fixed:
+            parts.append(Segment(f'reverse-primer complement {index}', fixed, inferred=True))
+    unknown = tuple(part.name + "'" for part in parts if part.placeholder)
+    return Scene.duplex(parts, label='INFERRED primer-bounded amplicon class', unpaired=unknown)
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('nuclei','Selected source100000 permeabilized cells/nuclei; particularbenchmarkspecimen unassigned; upstreampermeabilization outside selected publishedSIrecipe',K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,inputs=(),product='Source reaction mixture including incompletelyprocessed substrate andfree reagents',geometry=None):
+    def op(key,label,kind,inputs=(),product='Source reaction mixture including incompletelyprocessed substrate andfree reagents',geometry=None,state=None):
         nonlocal x
         kw={}
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.MAGIC:kw['reason']='Historicalsource-specific sequencer-service finish and whole library geometry unassembled.'
         if geometry is not None:kw['geometry']=geometry
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def input(key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(key,label,kind,**kw),role)
-    def clean(key,label):
+    def clean(key,label,*,state=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source physically recovered DNA; exact recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Source separated extraction/workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical extraction/workup, not an assumed sequence-specific exclusion.');x=y
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source physically recovered DNA; exact recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Source separated extraction/workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical extraction/workup, not an assumed sequence-specific exclusion.');x=y
     op('deaminate','Source4uMSsDddA25C10min; selected100k input, higherinputs separatebenchmarkbranches',S.CHEMICAL_CONVERSION,(input('ssddda','SourceSsDddA family(namedinpublishedSInote),4uM;WTvsSsDddA5variantunassigned inselectedcell-inputparagraph'),input('deam_condition','Source stateddeaminationconditions; reactionbufferrecipe notassembled from inaccessiblefinalMethods',K.CONDITION,R.CONDITION)),product='Source chromatin-stenciled DNA carryingC-to-U lesions at accessiblecytidines plusprotected/unconvertedDNA; no100percentconversion or directbaseTclaim')
     op('quench','Source20percentSDSstockaddedto5percentfinal',S.QUENCHING,(input('sds','SourceSDS',K.CONDITION,R.CONDITION),))
     clean('extract','SourceMonarchSpinGenomicDNAExtractionT3010 afterquench; historicalinternalfractionrecipeunassembled')
@@ -54,8 +71,9 @@ def protocol_graph():
     chosen=g.product('pcr_input','Source15–70ngDddA-treatedgDNAselectedforPCR',K.MOLECULAR,state=selected_pcr_precursor());rest=g.product('dna_remainder','UntransferredsourceDNAstock;amount/laterfateunassigned',K.MOLECULAR);g.react('pcr_aliquot','SourceDNAaliquotforselectedtargetedPCR',S.SPLIT,((x,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'SourceDNAstocknotentirelyconsumedbyPCR.'));x=chosen
     f=input('forward','Source1.5ul10uMforwardprimer',K.OLIGO,R.STRUCTURAL,state=primer_scene(FORWARD),chemical_state={'polymer':'DNA','source_ordering':FORWARD})
     r=input('reverse','Source1.5ul10uMreverseprimer;R=A/G',K.OLIGO,R.STRUCTURAL,state=primer_scene(REVERSE),chemical_state={'polymer':'DNA','source_ordering':REVERSE,'degenerate_base_classes':{'R':'A/G'},'purpose':'priming convertedDNA, not UMI'})
-    op('pcr','PublishedSI50ul:25ulrepliQaHiFiToughMix95200,1.5uleach10uMprimer,15–70ngDNA;98C30s,30x98C10s53C5s68C25s,68C1min',S.PCR,(f,r,input('repliqa','SourcefreshrepliQaHiFiToughMix')),product='Source targeted '+TARGET+' ampliconpopulations plus off-target/truncated/chimericproducts and residualoriginalDNA/freeprimers; UreadasT aftercopying, not perfectchemicalconversion',geometry=PCRGeometry.unavailable(x.state,reason='The actual extracted genomic DNA aliquot carries the selected target interval. Exact primer binding across variable original strands remains unresolved.'))
-    clean('pcr_clean','SourceMonarchSpinPCRandDNACleanupT1130')
+    amplicon = primer_bounded_product()
+    op('pcr','INFERRED — PublishedSI50ul:25ulrepliQaHiFiToughMix95200,1.5uleach10uMprimer,15–70ngDNA;98C30s,30x98C10s53C5s68C25s,68C1min',S.PCR,(f,r,input('repliqa','SourcefreshrepliQaHiFiToughMix')),product='Source targeted '+TARGET+' ampliconpopulations plus off-target/truncated/chimericproducts and residualoriginalDNA/freeprimers; UreadasT aftercopying, not perfectchemicalconversion',state=amplicon,geometry=PCRGeometry.unavailable(x.state,reason='The actual extracted genomic DNA aliquot carries the selected target interval. Exact primer binding across variable original strands remains unresolved.'))
+    clean('pcr_clean','SourceMonarchSpinPCRandDNACleanupT1130',state=amplicon)
     op('service','Source standardPremiumPCRservicePlasmidsaurus; historicallibraryadapters/indexes/runconditionsunassembled',S.MAGIC)
     lib=g.product('library','Source long-readservice sequencing preparation',K.LIBRARY);g.react('loading','Source service loading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Selected publishedSIPlasmidsaurusPremiumPCRroute; no currentservicekit substitution. Other demonstrated routes include targetedONT/PacBio andsingle-cellcustomPTA; notimposedhere. C->U marking vsPCR-reportedT and computationalY/Rrecoding/deduplication are distinct; no barcode/UMI invented from deaminationpatterns.'))

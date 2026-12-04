@@ -27,7 +27,21 @@ class B:
         y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
     def finish(self,limitation):
         self.split('loading_split','Source library aliquot for loading/pooling; amounts unassembled',[('aliquot','Selected library loading aliquot',None),('remainder','Untransferred library stock',Disposition.UNRESOLVED)])
-        lib=self.g.product('library','Selected source productionlibrary aliquot; other loading contributions unassigned',K.LIBRARY);self.g.react('loading_boundary','Represent source sequencing aliquot without inferred pool recipe',S.GENERIC,((self.x,R.TEMPLATE),),(lib,),changes_molecule=False);self.g.sequence(lib,SequencingPlan(limitation=limitation));self.g.add_source_item(SourceItem('pending','Whole molecular products/history-specific kit internals/read landing unassembled.','Selected bounded pass only; no confirmed absence/full chemistry proof.'));return self.g
+        library = self.g.product(
+            'library', 'Selected source production library aliquot', K.LIBRARY,
+        )
+        self.g.react('loading_boundary', 'Select source sequencing aliquot', S.GENERIC,
+                     ((self.x, R.TEMPLATE),), (library,), changes_molecule=False)
+        self.g.sequence(library, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 150, 'Read 2': 150},
+            limitation=limitation,
+        ))
+        self.g.add_source_item(SourceItem(
+            'pending', 'Whole molecular products, historical kit internals and read landing',
+            'Selected bounded source review.',
+        ))
+        return self.g
 
 def blunt_adapter_end():
     s=Scene();s.strand('adapter',[Segment('unknown_adapter','[source Adapter2 duplex]',placeholder=True)],mod5='Unassembled',mod3='Unassembled');s.ligation_end('adapter','unknown_adapter',kind='blunt',polarity='3-prime',owner='adapter',text='SourceFigS1D Adapter2double-strand blunt end; exact terminalbase/modificationunassembled');return s

@@ -28,3 +28,16 @@ The final main page returned a subscription preview, not complete Methods. Assoc
 ## Targeted PCR precursor
 
 The published cell-input comparison takes an aliquot of the extracted genomic DNA into targeted PCR. The graph now shows the original DNA duplex with the selected genomic interval and its two flanking regions. The printed primer orderings remain available separately. The binding sites and sequence of each experimental template remain unresolved. [Published paper and Supplementary Note](https://doi.org/10.1038/s41587-025-02914-3)
+
+## Primer-bounded product sent for sequencing
+
+The published Supplementary Note specifies the two PCR primers and sends
+the purified host-derived amplicons to the historical PremiumPCR service
+(MOESM1, printed pp. 14–15). The model derives the ends of the intended
+full-length duplex class from primer incorporation and carries that
+class through cleanup to the service input. The variable host-derived
+interval stays unassigned. On the forward-oriented strand, each copied
+reverse-primer purine corresponds to a C/T class. The drawing leaves
+the original genomic primer footprints and any polymerase-dependent
+terminal structure unresolved. The historical service's library
+chemistry and acquisition remain open. No reads were sampled.

@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from illumina import P5, TRUSEQ_READ1
+from illumina import P5, P7, TRUSEQ_READ1
 from pcr import PCRGeometry
 from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
 from protocol_model import role
@@ -42,7 +42,7 @@ def protocol_graph():
     poly_dt = graph.input("rt_primer", "Guide-reference poly(dT) RT primer", K.OLIGO,
                           state=Construct([Segment("RT handle", RT_HANDLE),
                                            Segment("Poly(dT)", "T" * 30),
-                                           Segment("VN anchor", "VN", placeholder=True)]))
+                                           Segment("VN anchor", "VN", placeholder=True)]), inferred=True)
     enzyme = graph.input("rt_enzyme", "5′ v2 RT mix", K.CATALYST)
     amplified_segments = (
         Segment("Partial Read 1 handle", READ1_PARTIAL),
@@ -70,7 +70,7 @@ def protocol_graph():
     graph.discard(waste, "Source physical separation, with unresolved composition.")
     primer_specs = (("forward", READ1_PARTIAL), ("reverse", RT_HANDLE[:21]))
     primers = tuple(graph.input("cdna_" + key, "Guide cDNA " + key + " primer", K.OLIGO,
-                                state=Construct([Segment(key, seq)]))
+                                state=Construct([Segment(key, seq)]), inferred=True)
                     for key, seq in primer_specs)
     mix = graph.input("cdna_mix", "cDNA amplification mix", K.CATALYST)
     amplified = graph.product("amplified_cdna", "Amplified cDNA reference", K.MOLECULAR,
@@ -79,7 +79,25 @@ def protocol_graph():
                 ((eluate, R.TEMPLATE), (mix, R.CATALYST),
                  *((primer, R.STRUCTURAL) for primer in primers)), (amplified,),
                 geometry=PCRGeometry.unavailable(first, reason="Actual native primer occupancy remains open."))
-    finish = graph.input("gex_reagents", "Guide gene-expression library finishing reagents", K.MOLECULAR)
+    finish = graph.input("gex_reagents", "Guide fragmentation, end repair and adapter reagents", K.MOLECULAR)
+    adapted = graph.product("gex_adapted", "Guide reference for adapter-ligated transcript DNA",
+                            K.MOLECULAR, inferred=True)
+    graph.react("gex_finish", "INFERRED — fragment, ligate and recover adapted transcript DNA",
+                S.MAGIC, ((amplified, R.TEMPLATE), (finish, R.STRUCTURAL)), (adapted,),
+                reason="The guide defines the reference adapter and cleanup. Study-specific "
+                       "fragment ends and ligation occupancy remain open.")
+    index_primers = []
+    for arm, outer, footprint in (
+        ("i5", P5, "ACACTCTTTCCCTACACGACGCTC"),
+        ("i7", P7, "GTGACTGGAGTTCAGACGTGT"),
+    ):
+        index_primers.append(graph.input(
+            arm + "_primer", "Rev E dual-index " + arm + " primer reference", K.OLIGO,
+            state=Construct([Segment("Outer arm", outer),
+                             Segment("Sample index", "N" * 10, placeholder=True,
+                                     feature=feature("photag." + arm, "sample_index", "unknown")),
+                             Segment("Partial sequencing handle", footprint)]), inferred=True))
+    index_mix = graph.input("index_mix", "Guide sample index PCR mix", K.CATALYST)
     library = graph.product("library", "Indexed transcript library reference", K.LIBRARY,
                             state=Construct([
                                 Segment("P5", P5),
@@ -93,10 +111,12 @@ def protocol_graph():
                                         feature=feature("photag.i7", "sample_index", "unknown")),
                                 Segment("Opposite outer arm", "ATCTCGTATGCCGTCTTCTGCTTG"),
                             ]), inferred=True)
-    graph.react("gex_finish", "INFERRED — fragment, ligate and index the transcript library",
-                S.MAGIC, ((amplified, R.TEMPLATE), (finish, R.STRUCTURAL)), (library,),
-                reason="The guide defines the reference end structure. Study-specific reaction "
-                       "states, occupied primer contacts and index members remain open.")
+    graph.react("index_pcr", "INFERRED — index the adapted transcript library", S.PCR,
+                ((adapted, R.TEMPLATE), (index_mix, R.CATALYST),
+                 *((primer, R.STRUCTURAL) for primer in index_primers)), (library,),
+                geometry=PCRGeometry.unavailable(
+                    adapted.state, reason="The Rev E primer orders describe the kit reference. "
+                    "The actual PhoTag precursor and index members remain unassigned."))
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Index 1", "Index 2", "Read 2"),
         limitation="GSM6244176 names NovaSeq 6000 and gives the RNA processing mask "

@@ -1622,3 +1622,11 @@ cited supplement or historical kit version that could close each gap.
 Separate study-wide instrument lists from run assignments for the modeled
 library. If a biological subset was defined computationally, verify the
 actual source preparation before modeling that subset as a physical route.
+
+Checkpoint 1820 records twenty source reviews and repairs. For the next
+batch, review the remaining notes entries alongside disabled entries where
+the cited originals are already available. Prioritize a verified library
+handoff or primer contact that can remove a specific publication blocker.
+Keep evidence from adjacent library branches separate, including run
+settings reported for a different preparation. A partial repair stays
+private until its source, molecular workflow and publication checks pass.

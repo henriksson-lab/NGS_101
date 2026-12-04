@@ -148,7 +148,12 @@ def protocol_graph():
     selected=g.product('loading_aliquot','Actualselectedloadingfraction; volumeunassigned',K.MOLECULAR);remaining=g.product('library_remainder','Untransferredpurifiedlibrarystock; actualfateunassigned',K.MOLECULAR)
     g.react('loading_split','Sourcephysicalsequencerloadingallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Sourceuntransferredstocknotautomaticallydiscardedorpooled.'));x=selected
     lib=g.product('library','SelectedfreshbulkFOODIEIlluminalibrary',K.LIBRARY);g.react('load','SourcebulkFOODIEordinary2x150PEreadout',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Sourceordinarybulk2x150PE, separatecooperativitylibrary2x250PEnotmerged. Fullbulkindexidentities/primerlanding/runmaskunassembled. ProtectedC/unconvertedstatesandcopiedTreadoutsarenotdirectTFoccupancyproof; nakedDNAcontrols/mapping/deduplicationareseparatecontrols/computationaloperations, notphysicalcleanup.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='The published ordinary bulk route reports paired-end acquisition. '
+                   'Bulk primer sites, sample indexes and separate index acquisition remain unassigned.',
+    ))
     g.add_source_item(SourceItem('branches','CustomTableS2singlecellTn5oligosareknownlocalcomponents butnotidentitiesofbulkS111stock.','High-throughputbranch96tagwells/pool/deaminate/10nucleipersecondwell/indexPCRwithcustomprimers remainsoutside selectedbulkgraph. Mainliteral10mMprimer/dosesnottransferredtobulk.'));return g
 
 def selftest():

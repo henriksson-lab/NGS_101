@@ -112,7 +112,14 @@ def protocol_graph():
     half=g.product('final_half','SourcehalfpurifiedsecondPCRproduct',K.MOLECULAR,state=x.state);other=g.product('other_half','Sourceotherhalfpurifiedproduct',K.MOLECULAR,state=x.state);g.react('half_for_index','Sourcehalfproductallocation',S.SPLIT,((x,R.TEMPLATE),),(half,other));terminal(other,'Untransferredhalf;lateruseunassigned');x=half
     pcr('index','Source10cyclefinalindexPCR',('P5','Spatial_Lib_Prep_i7_index'),state=indexed,geometry=index_geometry);clean('size_select','Source.5x/1.2xdouble-sidedSPRIselect;retainedfraction/sideclassesnotsequence-assigned')
     qc=g.product('qc','SourceQubit/BioAnalyzeranalyticalallocations;volumesunassigned',K.QC);prod=g.product('production','Sourceproductionlibraryafteranalyticalallocations',K.MOLECULAR);g.react('qc_split','Actualsourceanalyticalallocations',S.SPLIT,((x,R.TEMPLATE),),(prod,qc));terminal(qc,'Actualanalyticalmaterialnotreturned',Disposition.QC);x=prod
-    phix=g.input('phix','SourcePhiXControlv3DNAsequencing-libraryspike10percent;normalizationvolumeunassigned',K.MOLECULAR);lib=g.product('library','SourceDARLINlibraryplusPhiX;wholeDNA/readlandinggeometryunassembled',K.LIBRARY);g.react('sequence_mix','SourcephysicalPhiXspike',S.GENERIC,((x,R.TEMPLATE),(phix,R.SPIKE_IN)),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='AssociatedMS254selectedspatialDARLIN: R1=50/I1i7=8/R2=350;MiSeqv2500orNextSeq1k/2kP1600;10percentPhiX. Transcriptome50/8/50andbulk250/8/2505percentPhiXareseparatebranches. '+NOTICE))
+    phix=g.input('phix','SourcePhiXControlv3DNAsequencing-libraryspike10percent;normalizationvolumeunassigned',K.MOLECULAR);lib=g.product('library','SourceDARLINlibraryplusPhiX;wholeDNA/readlandinggeometryunassembled',K.LIBRARY);g.react('sequence_mix','SourcephysicalPhiXspike',S.GENERIC,((x,R.TEMPLATE),(phix,R.SPIKE_IN)),(lib,),changes_molecule=False)
+    read_lengths = {'Read 1': 50, 'Index 1 (i7)': 8, 'Read 2': 350}
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=tuple(read_lengths),
+        read_lengths=read_lengths,
+        limitation='Associated manuscript Methods, spatial DARLIN branch. Exact read footprints '
+                   'and sample-index values are unassigned. ' + NOTICE,
+    ))
     g.add_source_item(SourceItem('selected',AUTHORITY,NOTICE));return g
 
 def selftest():
