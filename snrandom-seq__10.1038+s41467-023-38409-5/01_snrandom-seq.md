@@ -66,3 +66,9 @@ and identifies the kit-family ligase role. It retains Xu et al.’s
 published incubation and AMPure workup. The study’s exact adapter
 stock and complete sealed product remain open.
 [Vazyme ND607 v8.1, Figure 2](https://cellagentech.com/content/product_files/Vazyme/ND607_VAHTS_Universal_Library_Prep-Kit_V3.pdf#page=6)
+
+The ND607 v8.1 components and Step 3 distinguish the universal Primer
+Mix 3 for full-length adapters from the separate indexed primers for
+N321/N322. The study identifies the kit and a working adapter but leaves
+the adapter and primer choices open. The workflow shows the two primer
+roles as views of the selected contribution, with neither contact assigned.

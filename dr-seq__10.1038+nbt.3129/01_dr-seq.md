@@ -77,3 +77,17 @@ historical terminal modifications and the genomic junction base remain
 unassigned.
 [Illumina TruSeq Small RNA oligo reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm) The
 CEL-Seq fragmentation step belongs to the predecessor's preparation.
+
+## First PCR contact in the delegated CEL-Seq finish
+
+The original CEL-Seq detailed protocol names TruSeq RNA RT Primer (RTP)
+for reverse transcription and RP1 plus an indexed RPIX primer for PCR.
+Illumina document 1000000002694 v22, pp. 83–84, prints those oligos.
+The 3′ end of RTP is complementary to the inferred RA3 adapter. Copying
+the selected adapter-bearing antisense RNA gives an inferred single
+cDNA strand that can pair with the 21-base 3′ end of RP1 at its
+RA5-derived site. The diagram checks that contact on this selected
+cDNA. The exact RPIX member, both physical contacts in a later cycle,
+and the full amplicon remain open. No reads were sampled.
+[CEL-Seq, detailed protocol](https://doi.org/10.1016/j.celrep.2012.08.003)
+[Illumina adapter sequences, TruSeq Small RNA](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm)

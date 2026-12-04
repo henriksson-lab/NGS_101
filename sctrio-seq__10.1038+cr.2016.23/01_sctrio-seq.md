@@ -73,8 +73,12 @@ Table 1 prints the UP1 and UP2 component oligos. The inferred model
 checks UP2 on a selected 24-base window of a variable terminal dA tract,
 then UP1 on the opposite copy. Both complete primers face inward on the
 derived duplex. The tail window sets no native tail length or species
-frequency. The exact working Tang 2010 recipe, amine-primer product
-distribution and historical library-kit geometry remain unassigned.
+frequency. Tang 2010 step 36 specifies AUP1 and AUP2 for a second
+PCR on the first PCR products. Their base sequences match UP1 and UP2
+with added 5′ amines in Tang 2009 Supplementary Table 1. The model
+checks both sites on the selected first-PCR duplex. The scTrio-specific
+settings, end retention and historical E7370 library contacts remain open.
+[Cited Tang 2010 protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC3847604/)
 
 ## Transcriptome library PCR reference
 

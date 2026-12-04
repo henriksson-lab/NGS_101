@@ -298,10 +298,26 @@ def protocol_graph() -> ProtocolGraph:
     polymerase = graph.input("pcr_polymerase", "KAPA HiFi Uracil+ hot-start polymerase",
                              MaterialKind.CATALYST)
     dye = graph.input("evagreen", "EvaGreen for proxy qPCR", MaterialKind.CONDITION)
+    qc_duplex = graph.product(
+        "proxy_qpcr_first_duplex", "Representative first duplex in the proxy qPCR",
+        MaterialKind.MOLECULAR, state=PCR_DUPLEX, inferred=True)
+    graph.react("proxy_qpcr_first_copy", "INFERRED — first NexteR1 copy in the proxy qPCR",
+                StepKind.EXTENSION,
+                ((qc_input, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST), (dye, InputRole.CONDITION)),
+                (qc_duplex,), geometry=FIRST_COPY)
+    production_duplex = graph.product(
+        "family_pcr_first_duplex", "Representative first duplex in the production PCR",
+        MaterialKind.MOLECULAR, state=PCR_DUPLEX, inferred=True)
+    graph.react("family_pcr_first_copy", "INFERRED — first NexteR1 copy in the production PCR",
+                StepKind.EXTENSION,
+                ((production, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)),
+                (production_duplex,), geometry=FIRST_COPY)
     qc = graph.product("proxy_qpcr", "Analytical proxy qPCR product", MaterialKind.QC,
                        state=AMP)
     graph.react("proxy_qpcr_assay", "Use proxy qPCR to guide production cycling",
-                StepKind.PCR, ((qc_input, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
+                StepKind.PCR, ((qc_duplex, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
                                (r2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                                (dye, InputRole.CONDITION)), (qc,), geometry=FAMILY_PCR)
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical aliquot stays separate."))
@@ -309,7 +325,7 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.MOLECULAR, state=AMP)
     graph.react("family_pcr", "PCR-amplify to create UMI families for consensus correction",
                 StepKind.PCR,
-                ((production, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
+                ((production_duplex, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
                  (r2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (families,), geometry=FAMILY_PCR)
     pcr_beads = graph.input("pcr_cleanup_beads", "Post-PCR AMPure XP", MaterialKind.SELECTION)
@@ -362,7 +378,8 @@ def protocol_graph() -> ProtocolGraph:
         "identifier_ligation", "nextera_r1", "nextera_r2", "pcr_polymerase",
         "proteinase_k", "post_ligation_proteinase", "other_cell_products", "pool_cdna",
         "pool_cleanup_beads", "pool_cleanup", "allocate_pcr", "evagreen",
-        "proxy_qpcr_assay", "family_pcr", "pcr_cleanup_beads", "pcr_cleanup",
+        "proxy_qpcr_first_copy", "proxy_qpcr_first_duplex", "family_pcr_first_copy",
+        "family_pcr_first_duplex", "proxy_qpcr_assay", "family_pcr", "pcr_cleanup_beads", "pcr_cleanup",
         "ont_end_mix", "ont_end_prepare", "motor_ligase", "ont_adapter", "ont_ligation",
         "ont_cleanup_beads", "ont_cleanup", "library"), source)
     return graph.require_publishable()

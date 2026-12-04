@@ -67,7 +67,10 @@ adapter 1, extension, ligation of truncated adapter 2 on the newly copied
 strand, and indexing PCR. Appendix D, pp. 18–19, gives the fixed P5
 sequence and multiple Set A P7 index variants. Appendix E distinguishes
 the Adaptase tail from the input fragment. The guide supports the
-representative P5-bearing product shown in the indexing PCR step.
+representative P5 and shared P7 regions shown in the indexing PCR product.
+The two Appendix D P7 families differ next to the index. The model
+leaves this region and the study index unassigned. The first-cycle primer
+contacts on the truncated-adapter precursor remain open.
 The exact revision used by the study, its chosen index, the occupied
 intermediate ends and its instrument acquisition mask remain open.
 [Swift v2.0 guide](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf)

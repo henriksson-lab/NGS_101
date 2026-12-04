@@ -182,7 +182,7 @@ def protocol_graph():
     r=inp('pcr_reverse','adapter-binding PCR reverse primer; bases unassigned',M.OLIGO)
     pol=inp('pcr_catalyst','PCR catalyst; identity deferred to cited procedure',M.CATALYST)
     library=g.product('library','amplified DNA and native residual mixture',M.LIBRARY,state=native('library'))
-    g.react('library_pcr','PCR of actual native ligated ssDNA mixture',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(library,),geometry=PCRGeometry.unavailable(x.state,reason='Actual native ssDNA, terminal C3 and residual classes enter PCR; primer identities/sites and first-cycle assembly remain unassigned. Final read-site reference is not the incoming template.'))
+    g.react('library_pcr','PCR of actual native ligated ssDNA mixture',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(library,),geometry=PCRGeometry.unavailable(x.state,reason='The reaction receives native ssDNA with a terminal C3 spacer and residual classes. Ingolia ref. 5 uses a distinct primer pair on relinearized ribosome-profiling cDNA. The standard paired-end contacts shown here are candidates for the SHAPE adapters. Study primer orders and first-cycle assembly remain unassigned.'))
     x=clean('library_cleanup','AMPure XP post-PCR cleanup; no size selection',library)
     g.sequence(x,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,read_lengths=READ_LENGTHS,limitation='Component/read-site reference from published adapter arms; exact PCR-primer-bounded assembly is unresolved. '+SEQUENCING_ENDING+' Bioanalyzer QC sampling and eventual treated/control pooling allocations remain unassigned.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)

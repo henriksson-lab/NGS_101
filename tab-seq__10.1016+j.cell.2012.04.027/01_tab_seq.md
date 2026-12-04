@@ -77,3 +77,19 @@ through the web reader. The download listing leads to Rev B, whose
 printed revision was checked. The actual study adapter order, methylated
 positions and sealed junctions remain unassigned.
 [Illumina WGBS guide, Rev B](https://sapac.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf)
+
+## Whole-genome PCR in the H1 reference
+
+The same source-author *Library Generation* example used to model the
+human H1 preparation specifies PfuTurbo Cx Hotstart DNA polymerase and
+qPCR-guided cycle selection after bisulfite conversion. The inferred
+whole-genome PCR panel now identifies this catalyst. Its input still
+carries the physical converted bases and the unassigned adapter ends.
+[Source-author patent, H1 controls and Library Generation](https://patents.google.com/patent/US9611510B2/en)
+
+The accessible Illumina Rev B guide describes two primers annealing to
+the adapter ends and supplied together in one TruSeq DNA Sample Prep
+Kit v2 PCR Primer Cocktail. This describes the vendor reference. The
+cited Rev A PDF still failed retrieval, and the original Cell
+supplement and selected PCR footprints remain open.
+[Illumina WGBS guide Rev B, pp. 17–18](https://sapac.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf#page=17)

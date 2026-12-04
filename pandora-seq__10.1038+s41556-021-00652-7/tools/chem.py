@@ -1,9 +1,10 @@
 """PANDORA source-owned native pretreatment and historical-kit boundaries."""
-from chemdraw import Construct,Scene,Segment,feature
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
+from pcr import PCRGeometry,PrimerExtension
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
+from illumina import P5
 import seqprimers as sp
 TITLE='PANDORA-seq — pan-small-RNA sequencing'
 NOTES='01_pandora_seq.html'
@@ -20,13 +21,26 @@ FINAL_LIBRARY=Construct([role('E7330S flow-cell/read end; historical bases unass
 FINAL_CAPTION='Expected kit endpoint only; actual first-strand cDNA is the PCR input. No2025 index sequence or width is assigned.'
 SR3_BASES = 'AGATCGGAAGAGCACACGTCT'
 SR5_BASES = 'GUUCAGAGUUCUACAGUCCGACGAUC'
+SR_PCR_CONTACT = 'GTTCAGAGTTCTACAGTCCGA'
+
+
+def forward_copy_reference():
+ template=Construct([
+     role('RT-primer-derived region'),
+     Segment('small-RNA-derived cDNA', 'X' * 12, placeholder=True),
+     Segment('copied 5′ SR adapter', revcomp(SR5_BASES.replace('U','T')), inferred=True),
+ ], name='Representative full 5′-adapter copy')
+ primer=Construct([Segment('2025 SR PCR primer', P5+SR_PCR_CONTACT, inferred=True)],
+                  name='E7330 forward PCR comparator')
+ return PrimerExtension(template, primer, len(SR_PCR_CONTACT),
+                        'NEB E7330 manual p. 20; conditional on copying through the 5′ SR adapter.')
 
 oligos = lambda: ('2025 comparator only — NEBNext E7330 3′ SR adapter — 5′-rApp'+SR3_BASES+'-NH2-3′',
  '2025 comparator only — NEBNext E7330 5′ SR adapter — '
  '5′-' + ''.join('r' + base for base in SR5_BASES) + '-3′',
  '2025 comparator only — NEBNext E7330 SR RT primer — 5′-AGACGTGTGCTCTTCCGATCT-3′',
  '2025 comparator only — NEBNext E7330 SR PCR primer — '
- '5′-AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG*A-3′',
+ '5′-' + P5 + SR_PCR_CONTACT[:-1] + '*A-3′',
  "2025 comparator only — NEBNext E7330 index 1 PCR primer (kit example; experiment's index choice unstated) — "
  '5′-CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T-3′')
 
@@ -117,6 +131,10 @@ def protocol_graph():
  pol=g.input('pcr_mix','PCR MasterMix;11–22cycles94/62/70°C',MaterialKind.CATALYST)
  amp=g.product('amplified','amplified historical kit endpoint',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  g.react('library_pcr','Amplify actual first-strand cDNA target population',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason='Actual ss first-strand target, not completed library. Historical2021 cocktail/primer sites and native first-copy geometry remain unassigned.'))
+ g.annotate(DetailView('library_pcr', 'INFERRED — 2025 E7330 forward primer contact',
+                      'The comparator primer pairs if reverse transcription copied the 5′ adapter. '
+                      'Historical primer identity and the opposite contact remain open.',
+                      state=forward_copy_reference()))
  page=g.input('final_page','Source postPCR PAGE purification;exact selected window unassigned',MaterialKind.SELECTION)
  lib=g.product('library','PAGE-purified PANDORA library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  waste=g.product('final_offsize','postPCR fractions outside selected gel band',MaterialKind.WASTE)

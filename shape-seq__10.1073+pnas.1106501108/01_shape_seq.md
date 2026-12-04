@@ -112,3 +112,17 @@ supports the inferred 5′ monophosphate on the ligating adapter and the
 The workflow now marks the two reactive ends and shows the sealed junction.
 The stock preparation route remains open.
 [Original Epicentre CircLigase manual, Introduction](https://biosearchtech.a.bigcontent.io/v1/static/manual_NXGENZ-002_circligase-ssdna-ligase#page=2)
+
+## Scope of the cited PCR reference
+
+Reference 5 follows the bead-cleanup clause in the defining supplement
+(p. 2). Ingolia et al., Supporting Online Material §1.2, “cDNA Synthesis”
+and “Sequencing,” specifies oNT1200 and oNT1201 for its relinearized
+ribosome-profiling cDNA. The full oNT1200 order can pair within the
+printed SHAPE A_adapter_b. The full oNT1201 order lacks a corresponding
+site on the resulting representative SHAPE copy. The citation gives
+no basis for assigning that pair or the ribosome-profiling PCR reagent
+to SHAPE-seq. The paired-end adapter-compatible diagrams are conditional.
+No reads were sampled.
+[Defining SHAPE-seq and supplement](https://doi.org/10.1073/pnas.1106501108)
+[Ingolia et al., Supporting Online Material](https://genetics.bwh.harvard.edu/courses/Biophysics205_2017_archive/Papers/All_papers/Ingolia_2009_supp.pdf)

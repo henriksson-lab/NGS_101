@@ -64,3 +64,8 @@ product carries that adapter and retains its earlier blocked 3′
 adapter. The exact study lot and native RT-primer pairing remain
 open.
 [NEB E7330 manual, p. 20](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=b5bb668e4a334d62afc95086500dfe5e#page=20)
+
+The E7330 manual's forward SR PCR primer has a 3′ tract complementary
+to the cDNA copy of the kit's 5′ SR adapter. The PCR panel checks that
+contact on a representative first strand that reached the adapter.
+The historical 2021 primer cocktail and the opposite contact remain open.

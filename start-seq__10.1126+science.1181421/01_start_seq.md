@@ -70,3 +70,10 @@ The workflow now marks this single-strand junction while leaving the exact
 kit and linker activation unassigned. The custom branch retains its own
 unresolved linker stocks.
 [Original sample methods](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463298) · [Illumina v1 and v1.5 oligo reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+For the standard 5′-read preparation, the Illumina v1/v1.5 reference
+PCR Primer 2 has a checked terminal contact on the copied standard
+5′ linker. This requires first-strand synthesis to reach that linker.
+The study-era primer stock and opposite binding site remain open.
+The custom 3′-read preparation has a separate primer assignment.
+[Illumina v1/v1.5 oligo reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)

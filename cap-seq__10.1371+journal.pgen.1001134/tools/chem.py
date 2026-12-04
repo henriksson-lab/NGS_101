@@ -81,11 +81,18 @@ def pe_primer_contact(name, primer, copied_interval):
     ], to="Reference template", pair=("3′ primer contact", "Adapter-derived interval"))
     return scene
 
-def dna_state(adapted=False,enriched=False):
- sc=Scene();parts=[role('native genomicDNA; CpGmethylation retained; enrichment is not conversion')]
- if adapted:parts=[role('native Solexa adapterA; predecessorgeometry unassigned'),*parts,role('native Solexa adapterB; predecessorgeometry unassigned')]
- sc.strand('DNA',parts,label='CXXC-enriched population; not a pureunmethylated class' if enriched else 'original genomicDNA')
- sc.strand('opposite',[role('opposite original genomicDNA strand; native ends/adapterconnectivity unassigned')],label='independent opposite strand')
+def dna_state(adapted=False,enriched=False,*, amplified=False):
+ sc=Scene()
+ if amplified:
+  amplicon = Segment('Selected CAP amplicon; adapter and insert bases unassigned',
+                     'N' * 24, placeholder=True)
+  sc.strand('DNA', [amplicon], label='Selected duplex CAP PCR product')
+  sc.anneal('opposite', [amplicon], to='DNA', pair=(amplicon.name, amplicon.name))
+ else:
+  parts=[role('native genomicDNA; CpGmethylation retained; enrichment is not conversion')]
+  if adapted:parts=[role('native Solexa adapterA; predecessorgeometry unassigned'),*parts,role('native Solexa adapterB; predecessorgeometry unassigned')]
+  sc.strand('DNA',parts,label='CXXC-enriched population; not a pureunmethylated class' if enriched else 'original genomicDNA')
+  sc.strand('opposite',[role('opposite original genomicDNA strand; native ends/adapterconnectivity unassigned')],label='independent opposite strand')
  sc.strand('residuals',[role('possible co-carried inputpolymers and off-affinity DNA; class-specific recovery unassigned')],label='independent residualpopulations')
  if enriched:sc.strand('reagent_residuals',[role('possible CXXC-preparation bacterialDNA/DNase-generatedfragments or residualDNaseI; physicalcarryover unassigned')],label='independent reagent-origin residuals')
  return sc
@@ -173,12 +180,16 @@ def protocol_graph():
  primer_a = g.input("primer_a", "Adapter-complementary PCR primer at end A", M.OLIGO)
  primer_b = g.input("primer_b", "Adapter-complementary PCR primer at end B", M.OLIGO)
  polymerase = g.input("polymerase", "Phusion PCR premix from the cited Solexa preparation", M.CATALYST)
- amplified = g.product("amplified", "Amplified CAP library", M.MOLECULAR, state=recovered.state)
+ amplified = g.product("amplified", "Amplified CAP library", M.MOLECULAR,
+                       state=dna_state(enriched=True, amplified=True))
  g.react("library_pcr", "Amplify the recovered adapter-ligated DNA", K.PCR,
          ((recovered, I.TEMPLATE), (primer_a, I.STRUCTURAL), (primer_b, I.STRUCTURAL),
           (polymerase, I.CATALYST)), (amplified,),
          geometry=PCRGeometry.unavailable(recovered.state,
-                                          reason="Exact PCR oligos and their binding sites remain open."))
+                                          reason="The recovered CAP adapter DNA is the PCR template. "
+                                                 "The conditional legacy PE primer views leave both "
+                                                 "contacts on that native template and the exact "
+                                                 "primer orders open."))
  g.annotate(DetailView("library_pcr", "INFERRED — legacy PE PCR Primer 1.0 contact",
              "This is the conditional site on a complementary copy of the vendor's PE Read 1 adapter strand.",
              state=pe_primer_contact("PE PCR Primer 1.0", il.TRUSEQ_P5_FULL, revcomp(il.TRUSEQ_READ1))))

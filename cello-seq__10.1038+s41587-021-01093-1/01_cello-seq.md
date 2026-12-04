@@ -58,3 +58,15 @@ handoff. LSK109 uses AMX for the hiPSC and 2-cell blastomere libraries;
 LSK110 uses AMX-F for the mESC libraries. The guides show alternative
 wash buffers, and the study leaves the selected wash and resulting
 size preference unassigned along with the adapter strands and junction.
+
+## First copy in the proxy and production PCRs
+
+The original Methods describe a proxy qPCR aliquot and a separate production
+PCR. Supplementary Table 5 prints NexteR1 and NexteR2. The model shows the
+first NexteR1 copy within each reaction on its own ligated cDNA aliquot.
+This inferred contact uses the complement of the first TSO riboguanosine.
+The first copy creates the duplex with an inward NexteR2 site, so the
+two-primer geometry describes amplification after that copy. The Methods
+identify the primers only by direction in the PCR recipe, so assignment
+to the printed NexteR1/NexteR2 pair remains inferred.
+[Defining CELLO-seq Methods and Supplementary Table 5](https://doi.org/10.1038/s41587-021-01093-1)

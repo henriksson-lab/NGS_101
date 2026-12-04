@@ -1,6 +1,6 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
+from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_model import molecule, role
 from pcr import PCRGeometry
@@ -189,8 +189,16 @@ def protocol_graph():
                               MaterialKind.CATALYST, source=DEADENYLASE_SOURCE)
     peg = graph.input("ligation_peg", "10% (w/v) PEG 8000 in the step 4 mix (55 µL), RT 1 h",
                       MaterialKind.CONDITION)
+    precursor = Scene()
+    insert, = REPAIRED_INSERT
+    opposite, = complement_segments((insert,))
+    precursor.strand("ligated fragment", (final.segments[0], insert, final.segments[-1]),
+                     label="Adapter-bearing clinical fragment before PCR")
+    precursor.anneal("insert complement", (opposite,), to="ligated fragment",
+                     pair=(opposite.name, insert.name), label="Paired insert window")
+    precursor.note("insert complement", "Only the insert duplex is shown. Both adapter ends remain unresolved.")
     adapted = graph.product("adapted_dna", "duplex-UMI adapter-ligated DNA",
-                            MaterialKind.MOLECULAR, state=final)
+                            MaterialKind.MOLECULAR, state=precursor)
     graph.react("adapter_ligation", "Ligate custom duplex-UMI adapters in the step 4 mix",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
@@ -224,8 +232,10 @@ def protocol_graph():
                 ((adapted_clean, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    final,
-                    reason="The custom duplex-library primer sequences remain unassigned."))
+                    adapted_clean.state,
+                    reason="The input is the AMPure-retained adapter-ligation product. The ddPCR primers "
+                           "in the supplement belong to a separate conversion assay; clinical library PCR "
+                           "primer orders and contacts remain open."))
     captured = amplified
     for capture_round in (1, 2):
         suffix = "" if capture_round == 2 else "_first"
@@ -258,8 +268,11 @@ def protocol_graph():
                 ((captured, InputRole.TEMPLATE), (post_forward, InputRole.STRUCTURAL),
                  (post_reverse, InputRole.STRUCTURAL), (post_polymerase, InputRole.CATALYST)),
                 (post_capture,), geometry=PCRGeometry.unavailable(
-                    final,
-                    reason="The article states that libraries were amplified after the second hybrid selection but gives no primers."))
+                    captured.state,
+                    reason="The 2020 xGen guide uses xGen Library Amplification Primer and KAPA HiFi "
+                           "HotStart ReadyMix for its post-capture reaction. The study names the xGen "
+                           "capture kit and reports PCR after round two. It leaves PCR reagent selection "
+                           "and contacts on the custom adapters open."))
     quantification = graph.product("quantification_aliquot", "Library aliquot for quantification", MaterialKind.QC)
     quantified = graph.product("quantified_library", "Quantified library stock", MaterialKind.LIBRARY, state=final)
     graph.react("quantify", "Quantify after post-capture PCR (assay aliquot inferred)", StepKind.SPLIT,

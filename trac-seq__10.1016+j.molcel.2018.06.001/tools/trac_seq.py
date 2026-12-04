@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, TRIM_SEEN_IN_READ1, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from pcr import PCRGeometry, PrimerExtension
@@ -171,6 +171,21 @@ def inferred_library(g, rna):
         'pcr', 'INFERRED — conditional SR primer contact on first-strand cDNA',
         first_contact.statement + ' The 2018 study lot and index are unverified.',
         state=first_contact.rows(),
+    ))
+    index_reference = Construct([
+        Segment('NEB Set 1 upstream primer arm', 'CAAGCAGAAGACGGCATACGAGAT', inferred=True),
+        Segment('NEB Set 1 index example', 'CGTGAT', inferred=True,
+                feature=feature('trac_reference_index', 'sample_index', 'fixed')),
+        Segment('NEB Set 1 primer 3′ arm', 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT', inferred=True),
+    ], name='NEB Index 1 primer reference')
+    second_contact = PrimerExtension(
+        first_contact.product(), index_reference, len(RT_PRIMER.top),
+        'In the vendor comparator, Index Primer 1 pairs to the copied RT-primer region.',
+    )
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — conditional indexed primer contact after the first copy',
+        second_contact.statement + ' The terminal bond is phosphorothioate. This index is a vendor example.',
+        state=second_contact.rows(),
     ))
     purification = g.input('library_cleanup_reagent', 'QIAquick PCR purification workup', K.SELECTION)
     final = g.product('library', 'Purified DNA library preparation', K.LIBRARY)

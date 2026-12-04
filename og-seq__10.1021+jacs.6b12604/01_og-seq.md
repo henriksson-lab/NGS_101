@@ -88,10 +88,7 @@ Bio-Spin P-6 exchange before labeling. After alkaline strand release, it
 again separates Bio-Spin P-6 exchange from the final Zymo concentration.
 The graph now preserves the retained DNA and distinct physical reject
 fractions at each of these boundaries, then passes the concentrated
-complementary strand to the Qubit and library allocations. The paired-end
-statement supports explicit Read 1 and Read 2 acquisition. Per-read cycles,
-index acquisition and the exact Swift primer and adapter contacts remain
-unresolved. No public reads were sampled in this review.
+complementary strand to the Qubit and library allocations. The Supporting Information specifies an Illumina HiSeq “125 cycle paired-end v 4” run and supports explicit Read 1 and Read 2 acquisition. Index acquisition and the exact Swift primer and adapter contacts remain unresolved. No public reads were sampled in this review.
 [Published Supporting Information, pp. S2–S3](https://ndownloader.figshare.com/files/7563712)
 
 ## Extension-assisted 5′ ligation
@@ -104,3 +101,18 @@ sealed attachment on the recovered genomic strand. The copy is drawn
 locally because its terminal extent, the second adapter’s strand order and
 the exact chemical end register remain unassigned. The guide names Enzyme
 B3 in the same ligation mixture. [Swift 1S Plus manual, pp. 5 and 8](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf#page=7)
+
+
+## PCR input and indexing reagents
+
+The historical Swift DL-IL1SP-12/48 manual’s *Indexing PCR* section
+offers one R1 reagent for SI-IL1SP-12A or separate D50X and D7XX reagents
+for DI-IL1SP-48. The appendix reports the index motifs. The study supplement
+names the 1S Plus kit and delegates to the manufacturer's protocol but
+does not identify the indexing option used. The model exposes the two primer
+functions from one inventory with stock allocation unresolved. PCR takes
+the eluate of post-ligation SPRI, which already carries both truncated arms.
+Neither the index motifs nor the downstream read direction establishes a
+primer annealing tract on that molecule. The template and contact
+availability are shown at the PCR step.
+[Swift 1S Plus manual, pp. 9 and 11–12](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf#page=11)

@@ -51,7 +51,7 @@ SPEC = SimpleNamespace(
     TITLE=DEFINITION.title, NOTES="01_plac_seq.html",
     SOURCE=('<a href="https://doi.org/10.1038/cr.2016.137">Fang et al. 2016</a>, Data S1. '
             '<a href="https://doi.org/10.1016/j.cell.2014.11.021">Rao et al. 2014</a>, '
-            'Extended Experimental Procedures I.a.1 steps 37–60.'),
+            'Extended Experimental Procedures I.a.1 steps 37–70.'),
     SUMMARY=DEFINITION.summary, CAVEAT=DEFINITION.caveat,
     FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(),
     FINAL_CAPTION=DEFINITION.sequencing, SEQUENCING_INTRO=DEFINITION.sequencing,
@@ -229,15 +229,34 @@ def _local_graph(d, final, primers):
     forward = graph.input("library_forward", "delegated in situ Hi-C forward PCR primer (identity unresolved)", MaterialKind.OLIGO)
     reverse = graph.input("library_reverse", "delegated in situ Hi-C reverse PCR primer (identity unresolved)", MaterialKind.OLIGO)
     polymerase = graph.input("library_polymerase", "library PCR polymerase (identity unresolved in inspected Data S1)", MaterialKind.CATALYST)
-    library = graph.product("library_library", "PLAC-seq contact sequencing library", MaterialKind.LIBRARY, state=final)
+    amplified = graph.product("library_amplified", "PCR mixture with amplified contacts and T1 beads",
+                              MaterialKind.MOLECULAR, state=final)
     graph.react("library_pcr", "Amplify PLAC-seq contacts with a qPCR-chosen minimal cycle number", StepKind.PCR,
                 ((washed_contacts, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
-                    washed_contacts.state, reason="Data S1 lines 57–61 delegates library construction to Rao 2014 and specifies qPCR cycle selection; exact primer sites on this pre-PCR substrate remain unresolved in Rao 2014 step 60, which refers to Illumina 2007 (1003492 Rev. A)."))
+                (amplified,), geometry=PCRGeometry.unavailable(
+                    washed_contacts.state, reason="Data S1 lines 57–61 delegates library construction to Rao 2014 and specifies qPCR cycle selection; exact primer sites on this pre-PCR substrate remain unresolved in Rao step 60, which refers to Illumina 2007 (1003492 Rev. A). The available 11251892 Rev. A is a distinct guide."))
+    cleanup_source = "Fang Data S1 lines 57–61; delegated Rao I.a.1 steps 61–70."
+    supernatant = graph.product("amplicon_solution", "Amplified contacts transferred from the T1 beads",
+                                MaterialKind.MOLECULAR, state=amplified.state)
+    spent_t1 = graph.product("spent_t1", "T1 beads separated after amplification", MaterialKind.WASTE)
+    graph.react("remove_t1", "Separate T1 beads and collect the PCR solution", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE),), (supernatant, spent_t1), source=cleanup_source)
+    graph.discard(spent_t1, "The delegated procedure discards the T1 beads after transferring the solution.")
+    spri = graph.input("library_spri_supplies", "AMPure XP, ethanol washes and Tris elution",
+                       MaterialKind.CONDITION, source=cleanup_source)
+    library = graph.product("library_library", "Eluted PLAC-seq contact sequencing library",
+                            MaterialKind.LIBRARY, state=supernatant.state)
+    removed = graph.product("library_spri_reject", "Clear solutions, washes and spent AMPure beads",
+                            MaterialKind.WASTE)
+    graph.react("purify_library", "Bind PCR products to AMPure XP, wash and elute",
+                StepKind.CLEANUP, ((supernatant, InputRole.TEMPLATE), (spri, InputRole.CONDITION)),
+                (library, removed), source=cleanup_source)
+    graph.discard(removed, "Combined removed fractions from the delegated post-PCR cleanup.")
     graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
         limitation=SPEC.SEQUENCING_UNAVAILABLE))
-    reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "library_pcr", "library_library"))
+    reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "library_pcr"))
+    graph.declare_reviewed_scope(("remove_t1", "library_spri_supplies", "purify_library", "library_library"), cleanup_source)
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 

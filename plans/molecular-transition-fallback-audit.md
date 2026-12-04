@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
-Status: All 839 catalogue protocols have a recorded first pass. The last CI-verified
-checkpoint was 840, and the original first 40 entries all
+All 839 catalogue protocols have a recorded first pass. Checkpoint 1680
+passed Pages build and deployment. The original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers and
 matched against catalogue directories. The earlier count included the shared
@@ -1575,3 +1575,13 @@ stock, reaction and recovered product states. Where an adapter is
 obscured by a kit name, look for a source-qualified original figure or
 ordering table before assigning it. Continue to the ranked PCR geometry
 queue alongside adapter entries awaiting an identified original.
+
+The checkpoint 1700 inventory matches all 839 catalogue entries to a first-pass
+ledger. It includes 135 notes-only and 200 disabled entries. The direct search
+for calls to `PCRGeometry.unavailable` found 717 across 531 catalogue
+directories, including 77 notes-only entries. In the next batch, give
+priority to notes-only entries where the defining and delegated originals
+are available and the PCR fallback is a concrete publication blocker.
+Verify which contacts belong to the incoming strand and which appear on
+the first copied product. Keep exact sealed products and publication
+decisions tied to their own evidence.

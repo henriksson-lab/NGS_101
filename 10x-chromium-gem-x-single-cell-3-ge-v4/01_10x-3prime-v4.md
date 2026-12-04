@@ -83,3 +83,9 @@ diagram places the Read 2-side tract on the duplex before sample-index
 PCR. The workflow retains those identifiers during end preparation
 and adds an inferred TruSeq Read 2-side tract in the resulting duplex.
 The placeholder junction has unassigned length and chemistry.
+
+CG000731 Rev A describes each TT Set A well as containing an i5 and
+an i7 oligo and specifies one selected well per sample in §3.5.
+The two primers in the workflow are views of that single contribution.
+The index table identifies the index pairs. The full PCR oligos and
+occupied contacts remain open.

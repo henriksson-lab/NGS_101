@@ -165,13 +165,24 @@ def protocol_graph():
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
  kitpcr=g.input('kit_pcr','native kit PCR reagents/primers; identities unassigned',MaterialKind.CATALYST)
  libraryamp=g.product('library_amp','amplified native library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- kitf=g.input('kit_forward','native kit PCR primer A',MaterialKind.OLIGO)
- kitr=g.input('kit_reverse','native kit PCR primer B',MaterialKind.OLIGO)
- g.react('library_pcr','Kit library amplification',StepKind.PCR,((selected,InputRole.TEMPLATE),(kitf,InputRole.STRUCTURAL),(kitr,InputRole.STRUCTURAL),(kitpcr,InputRole.CATALYST)),(libraryamp,),geometry=PCRGeometry.unavailable(selected.state,reason='Actual size-selected native adapted precursor; no generic final duplex substituted.'))
+ primer_reference = 'Vazyme ND607 v8.1 components and Step 3, historical comparator'
+ kit_primers=g.input('kit_primers','Library-PCR primer contribution; stock assignment unresolved',
+                     MaterialKind.OLIGO, source=primer_reference)
+ kitf=g.product('kit_forward','Forward primer function of the selected stock',MaterialKind.OLIGO)
+ kitr=g.product('kit_reverse','Reverse primer function of the selected stock',MaterialKind.OLIGO)
+ g.react('kit_primer_inventory','Identify both primer roles; stock packaging unresolved',
+         StepKind.GENERIC,((kit_primers,InputRole.TEMPLATE),),(kitf,kitr),changes_molecule=False)
+ g.react('library_pcr','Kit library amplification',StepKind.PCR,
+         ((selected,InputRole.TEMPLATE),(kitf,InputRole.STRUCTURAL),(kitr,InputRole.STRUCTURAL),(kitpcr,InputRole.CATALYST)),
+         (libraryamp,),geometry=PCRGeometry.unavailable(
+             selected.state, reason='The guide lists Primer Mix 3 for full-length adapters and '
+             'separate DM5XX/DM7XX primers for N321/N322. The study leaves its working adapter '
+             'and primer stock unspecified, so neither contact can be assigned on this precursor.'))
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  waste=g.product('final_cleanup_waste','final AMPure non-retained fraction; composition unassigned',MaterialKind.WASTE)
  g.react('final_cleanup','Final AMPure XP purification; Qubit/Qsep QC',StepKind.CLEANUP,((libraryamp,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(library,waste))
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='PE150 and identifier extraction source-declared; exact native sequencing primer landing and index allocation unassigned.'))
- g.declare_reviewed_scope(('preamp_reverse','kit_forward','kit_reverse','nucleus','block_primer','block_polymerase','block_dna','blocked','wash_buffer','wash_block','washed_block','rt_primers','reverse_transcriptase','reverse_transcribe','cdna','wash_rt','washed_rt','tdt','da_tail','tailed','wash_tail','washed_tail','barcoded_bead','extension_mix','bead_extend','barcoded','pfo','break_emulsion','aqueous','ampure','purify_preamp','purified','preamp_primers','preamp','amplified','clean_amplicon','clean_amp','fragment','fragmented','endprep','endprep_reagents','endprepped','adapter','ligase','ligate_adapter','adapted','select_library','selected','kit_pcr','library_pcr','library_amp','final_cleanup','library'),SOURCE)
+ g.declare_reviewed_scope(('kit_primers','kit_primer_inventory'),primer_reference)
+ g.declare_reviewed_scope(('preamp_reverse','nucleus','block_primer','block_polymerase','block_dna','blocked','wash_buffer','wash_block','washed_block','rt_primers','reverse_transcriptase','reverse_transcribe','cdna','wash_rt','washed_rt','tdt','da_tail','tailed','wash_tail','washed_tail','barcoded_bead','extension_mix','bead_extend','barcoded','pfo','break_emulsion','aqueous','ampure','purify_preamp','purified','preamp_primers','preamp','amplified','clean_amplicon','clean_amp','fragment','fragmented','endprep','endprep_reagents','endprepped','adapter','ligase','ligate_adapter','adapted','select_library','selected','kit_pcr','library_pcr','library_amp','final_cleanup','library'),SOURCE)
  return g.require_publishable()

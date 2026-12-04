@@ -70,3 +70,10 @@ state remain open. The specific v1.5 donor and distal block appear in the
 conditional reference.
 [Original SOM, Materials and Methods](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf#page=3)
 [NEB T4 RNA Ligase 1](https://www.neb.com/products/m0204-t4-rna-ligase-1-ssrna-ligase)
+
+The selected first-strand cDNA now includes the derived copy of the
+shared Illumina 5′ RNA adapter and carries it into PCR. This represents
+a copy that reaches the adapter, with the original RT-priming end
+unassigned. The SOM names the standard Illumina RT primer for
+PRO-cap and says its excess is reused in PCR. Exact PRO-cap primer
+orders and their occupied contacts remain open.

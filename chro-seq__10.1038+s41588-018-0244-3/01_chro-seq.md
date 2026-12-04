@@ -150,3 +150,17 @@ remain open. The cited Wuarin and Schibler 1994 methods body and Mahat
 2016 supplement remain unread. No public sequencing reads were examined.
 [Published article](https://doi.org/10.1038/s41588-018-0244-3)
 [NEB M0491 PCR protocol](https://www.neb.com/en-us/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491)
+
+## Primer contact in the cited TruSeq option
+
+The two original Jurkat sample records delegate library preparation to
+Kwak et al. (2013). Its PRO-seq supplement describes two alternatives.
+The TruSeq option uses RP1 for reverse transcription and combines excess
+RP1 with an indexed RPI primer for PCR. The other option uses GX2/GX1.
+The companion panel checks the shared 21-base RPI 3′ contact on the
+single-stranded cDNA derived under the TruSeq option. The ChRO-seq
+Methods specify Q5 for PCR. The sample records leave the historical
+primer option and indexed oligo unassigned, so the checked contact
+remains conditional. No reads were sampled.
+[Cited PRO-seq method](https://doi.org/10.1126/science.1229386)
+[Original Jurkat sample GSM3309956](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309956)

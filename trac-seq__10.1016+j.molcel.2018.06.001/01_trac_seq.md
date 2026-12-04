@@ -106,3 +106,8 @@ Discussion. The RT primer is already annealed on the opposite adapter
 arm at that point. These geometries follow the dataset-linked authors’
 protocol and the period E7300 guide. The study lot and the distribution
 of ligation-compatible RNA termini remain unresolved.
+
+The same kit reference prints Index Primer 1 on p. 18. The model
+copies the selected first strand from the SR primer and checks the
+indexed primer's 3′ tract on the copied RT-primer region. Index 1 is
+a vendor example. The exact study oligos and occupied sites remain open.

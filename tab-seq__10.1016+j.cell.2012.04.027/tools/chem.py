@@ -20,7 +20,7 @@ TITLE='TAB-seq — TET-assisted bisulfite sequencing'
 NOTES='01_tab_seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.cell.2012.04.027">Yu et al., Cell2012</a>, ExperimentalProcedures144–146; authors\' later published2012 detailed protocol PMC3641661 is a separately scoped companion reference.'
 SUMMARY='βGT protects5hmC as5gmC; mTet1 oxidizes5mC to5caC. After bisulfite conversion and DNA copying, original5hmC positions preferentially reportC while C/5mC positions reportT.'
-CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native WGBS adapter/index/primer assembly and acquisition remain unassigned; The authors’ whole-genome protocol cites Illumina guide 15021861 Rev A, which remains inaccessible. A separate reference shows the geometry in Rev B. No canonical TruSeq shell or fixed index width is substituted. The2012 locus-specific PfuTurboCx assay is not silently assigned to whole-genome libraries.'
+CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native WGBS adapter/index/primer assembly and acquisition remain unassigned; The authors’ whole-genome protocol cites Illumina guide 15021861 Rev A, which remains inaccessible. A separate reference shows the geometry in Rev B. No canonical TruSeq shell or fixed index width is substituted. The source authors’ H1 whole-genome library example names PfuTurbo Cx Hotstart polymerase; the original Cell supplement remains open.'
 FINAL_LIBRARY=Construct([role('native WGBS endA; sequence/geometry unassigned'),role('daughter DNA:original5hmC can readC; originalC/5mC can readT'),role('native opposite/index end; identity/count/width unassigned')],name='TAB native WGBS readout reference')
 FINAL_CAPTION='Native endpoint roles; original modification is not copied as a glucose group onto daughter DNA.'
 SEQ_PRIMERS=()
@@ -156,10 +156,18 @@ def protocol_graph():
  g.react('bisulfite_convert','Bisulfite-convert treated DNA: finished unprotected sitesU, protected5gmC retained',StepKind.CHEMICAL_CONVERSION,((prepared,InputRole.TEMPLATE),(bisulfite,InputRole.CONDITION)),(converted,))
  f=g.input('forward','native whole-genome library primerA; strand unassigned',MaterialKind.OLIGO)
  r=g.input('reverse','native whole-genome library primerB; index member/width unassigned',MaterialKind.OLIGO)
- pol=g.input('polymerase','native whole-genome amplification enzyme; not inferred from locus assay',MaterialKind.CATALYST)
+ pol=g.input('polymerase','PfuTurbo Cx Hotstart DNA polymerase in the H1 whole-genome library reference',
+             MaterialKind.CATALYST, inferred=True, source=H1_LIBRARY_SOURCE)
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=sites('copied',True))
  originals=g.product('originals','modified original genomic/control strands and byproducts; recovery unassigned',MaterialKind.MOLECULAR,state=converted.state)
- g.react('library_pcr','Copy/amplify native converted templates',StepKind.PCR,((converted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,originals),geometry=PCRGeometry.unavailable(converted.state,reason='Actual physical convertedU/5gmC native template strands; expected normalC/T daughter endpoint is not the PCR substrate.'))
+ g.react('library_pcr','INFERRED — Amplify converted adapter-bearing templates in the H1 reference',
+         StepKind.PCR,((converted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
+                       (pol,InputRole.CATALYST)),(library,originals),
+         geometry=PCRGeometry.unavailable(
+             converted.state, reason='The source-author H1 library example names PfuTurbo Cx Hotstart '
+             'but leaves the two PCR footprints open. Rev B describes two primer functions at adapter '
+             'ends in a single cocktail; the cited Rev A and original study primer orders remain open.'),
+         source=H1_LIBRARY_SOURCE)
  g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCR readout doesnot establish destruction/removal of modified original strands or spike controls.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(REVIEWED,SOURCE)

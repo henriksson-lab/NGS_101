@@ -50,6 +50,7 @@ NOTES='01_og-seq.html'
 SOURCE='<a href="https://doi.org/10.1021/jacs.6b12604">Ding et al. (2017)</a>; associated accepted manuscriptPMC5440228 main24–36 and ACS Supporting Information DOI 10.1021/jacs.6b12604.s001, pp. S2–S3.'
 CAVEAT='Selected WT-MEF enrichment route. OG-containing and complementary DNA are separate molecules. Tagging creates an oxidized-OG/amine-biotin conjugate, not unchanged OG; the ACS Supporting Information specifies the WT-MEF genomic labeling and sample workup. No quantitative tagging/capture or perfect purity is predicted. Source sequencing uses complementary DNA released from captured molecules. A historical Swift 1S Plus manual supplies the library reaction order. Complete adapter/primer sequences and the study’s index and read layout remain unassigned.'
 READOUT=('Source HiSeq 125-cycle paired-end v4, with enrichment at roughly 150 bp resolution. '
+         'Supporting Information reports an Illumina HiSeq 125-cycle paired-end v4 run. '
          'Reads reflect the complementary strand. The historical Swift guide predicts an untrimmed '
          'Adaptase tail at the start of Read 2 and potentially near the end of Read 1 if it reaches '
          'the far end of the insert. Tail length and trimming for this study remain unverified. '
@@ -64,8 +65,8 @@ SECOND_STUB = role('5′ truncated adapter')
 KIT_SCOPE = (
     'denaturation', 'denature', 'adaptase_mix', 'adaptase', 'extension_mix', 'extension',
     'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligation_enzyme', 'ligate_second',
-    'ligation_cleanup_condition', 'ligation_cleanup_step', 'index_forward', 'index_reverse',
-    'pcr_mix', 'index_pcr',
+    'ligation_cleanup_condition', 'ligation_cleanup_step', 'index_reagents', 'index_components',
+    'index_forward', 'index_reverse', 'pcr_mix', 'index_pcr',
     'polish_condition', 'polish_step', 'polish',
 )
 
@@ -129,10 +130,14 @@ def swift_library(g, template):
                 ready.state, adapter.state), source=KIT_SOURCE)
     ready = cleanup(g, 'ligation_cleanup', 'Post-ligation SPRI cleanup', ligated, ligated.state)
 
-    forward = g.input('index_forward', 'Swift forward PCR reagent; index member and format unassigned',
-                      K.OLIGO)
-    reverse = g.input('index_reverse', 'Swift reverse PCR reagent; index member and format unassigned',
-                      K.OLIGO)
+    index_reagents = g.input('index_reagents',
+        'Swift indexing reagents; allocation between single-index R1 and dual-index D50X/D7XX unassigned',
+        K.MOLECULAR, source=KIT_SOURCE)
+    forward = g.product('index_forward', 'Forward primer function of the selected indexing reagents', K.OLIGO)
+    reverse = g.product('index_reverse', 'Reverse primer function of the selected indexing reagents', K.OLIGO)
+    g.react('index_components', 'Identify the two indexing PCR primer functions',
+            S.GENERIC, ((index_reagents, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
+            source=KIT_SOURCE)
     pcr = g.input('pcr_mix', 'Swift guide indexing PCR reagents', K.CONDITION)
     # Main Results line 36 reports telomere repeat reads in the experiment.
     # This is an observed library motif, with length and fragment ends left unspecified.
@@ -146,8 +151,10 @@ def swift_library(g, template):
                         K.LIBRARY, state=indexed_state)
     g.react('index_pcr', 'Amplify and complete the library adapter ends', S.PCR,
             ((ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION)),
-            (indexed,), geometry=PCRGeometry.unavailable(ready.state, reason='The manual gives '
-                'index sequences for several options; study-specific primer sites and index choice are unassigned.'),
+            (indexed,), geometry=PCRGeometry.unavailable(
+                ready.state, reason='The manual specifies PCR on DNA carrying both truncated adapters. '
+                'Its appendix lists index motifs; the primer annealing tracts and their contacts on the '
+                'cleaned precursor are unresolved, as is the study’s selection of indexing reagents.'),
             source=KIT_SOURCE)
     return cleanup(g, 'polish', 'Post-PCR SPRI cleanup', indexed, indexed.state)
 

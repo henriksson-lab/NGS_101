@@ -45,3 +45,21 @@ Figure S7 examines ligation with the two enzymes. The detail views show
 the possible end conversion in that mixture. Its occurrence on a
 particular clinical adapter or insert strand, and the exact clinical
 ligation junctions, remain unassigned. [NEB M0331](https://www.neb.com/en-us/products/m0331-5-deadenylase)
+
+### PCR precursor and vendor reference
+
+The first clinical library PCR consumes the AMPure-retained
+adapter-ligation product. The drawing now carries the paired insert
+window and the reported adapter roles into that reaction separately
+from its amplified library product. The outer strand register remains
+open. Supplementary Text and Figure S11 establish the ddPCR control
+contacts on that assay substrate. They leave the clinical PCR contacts
+open.
+
+The January 2020 xGen guide, *Perform post-capture PCR* (pp. 18 and 28),
+uses xGen Library Amplification Primer and KAPA HiFi HotStart ReadyMix
+with bead-retained material in its reference workflow. The clinical
+paper names the xGen capture and wash kit and describes PCR after
+the second hybrid selection. It leaves the post-capture PCR reagents,
+transfer from the capture beads and primer contacts on the clinical
+adapters open. [IDT xGen guide](https://idtsfprod.blob.core.windows.net/sitefinity/docs/default-source/protocol/xgen-hybridization-capture-of-dna-libraries.pdf#page=18)

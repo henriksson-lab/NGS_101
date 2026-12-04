@@ -112,3 +112,18 @@ selected kit remain open.
 The ligation product now retains the paired cDNA insert through
 post-ligation purification. The outer adapters are shown by role because
 the study leaves their exact stock and barcode position unassigned.
+
+## PCR substrate and the comparison libraries
+
+Tariq et al., “Library preparation for cDNA,” assigns the Illumina
+TruSeq low-throughput kit to the TruSeq and RiboMinus enrichment
+comparisons. It describes the Ovation-derived library separately,
+using NEB preparation reagents, platform-specific barcoded adapters
+and a 15-cycle manual PCR. The model preserves the paired insert
+through the PCR boundary. The NEB E6040 end-user-oligo option also
+shows why a candidate reagent kit would leave the adapter and
+primer stocks unassigned. The native PCR contacts, primer-defined
+product ends and relative order of manual gel purification and
+PCR remain open. No reads were sampled.
+[Defining library-preparation Methods](https://doi.org/10.1093/nar/gkr547)
+[NEB E6040 user-supplied oligo option](https://www.neb.com/protocols/protocol-for-use-with-end-user-supplied-primers-and-adaptors-e6040)

@@ -4,7 +4,7 @@ from __future__ import annotations
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       complement_segments, duplex_rows, feature)
-from illumina import TRUSEQ_SMALL_RNA_RA3
+from illumina import P5, TRUSEQ_SMALL_RNA_RA3
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SourceClaim, SourceDiscrepancy, StepKind, SequencingPlan, Disposition, Terminal)
@@ -399,14 +399,21 @@ def protocol_graph():
             statement="The inferred TruSeq RA3 arm follows the named historical reagent. "
                       "RA3 joins at its 5′ end to the aRNA 3′ hydroxyl. "
                       "The ligating modifications and genomic junction base remain unassigned."))
+    rtp = Construct((seg("TruSeq RTP", "GCCTTGGCACCCGAGAATTCCA", inferred=True),),
+                    name="TruSeq RNA RT primer")
     rna_rt_primer = g.input(
-        "rna_rt_primer", "CEL-Seq library RT primer", MaterialKind.OLIGO, inferred=True,
-        source=SOURCE + " (main text line 89-90 names reverse transcription; primer not printed)")
+        "rna_rt_primer", "CEL-Seq library RT primer (RTP)", MaterialKind.OLIGO, inferred=True,
+        state=rtp, source=cel_ligation_source)
+    rtp_copy = PrimerExtension(
+        Construct((*ARNA, ra3), name="RA3-ligated antisense RNA"),
+        rtp, len(ra3.top),
+        "The cited CEL-Seq protocol uses TruSeq RTP, whose 3′ end spans the RA3 adapter.")
+    cdna_reference = rtp_copy.product("Inferred CEL-Seq library cDNA")
     library_rt_enzyme=g.input("rna_library_rt_enzyme","historical CEL-Seq library reverse transcriptase; exact component unassigned",MaterialKind.CATALYST,
         source=SOURCE+" cites historical CEL-Seq finishing; no component-specific enzyme inheritance established")
     rna_adapted = g.product(
         "rna_adapted", "reverse-transcribed CEL-Seq library template",
-        MaterialKind.MOLECULAR, state=molecule("single-strand CEL-Seq library cDNA",(role("reverse-transcribed adapter-ligated aRNA; native primer/end species unassigned"),)), inferred=True,
+        MaterialKind.MOLECULAR, state=cdna_reference, inferred=True,
         source=SOURCE + " (CEL-Seq finishing delegated)")
     g.react(
         "rna_library_rt", "Reverse-transcribe the adapter-ligated aRNA",
@@ -423,13 +430,29 @@ def protocol_graph():
         "second_strand", "t7_polymerase", "ivt", "cel_adapter", "cel_ligase", "adapt_rna",
         "rna_ligated", "rna_rt_primer", "rna_library_rt_enzyme", "rna_library_rt",
     ]
-    rna_forward=g.input("rna_forward","CEL-Seq finishing PCR primer; physical species unassigned",MaterialKind.OLIGO)
-    rna_reverse=g.input("rna_reverse","CEL-Seq opposite PCR primer; physical species unassigned",MaterialKind.OLIGO)
+    rp1_contact = seg("RP1 3′ annealing region", RA5[:21], inferred=True)
+    rp1 = Construct((seg("RP1 5′ P5 arm", P5, inferred=True), rp1_contact),
+                    name="TruSeq RP1")
+    first_pcr_copy = PrimerExtension(
+        cdna_reference, rp1, len(rp1_contact.top),
+        "RP1 can copy the selected single-stranded cDNA from the inferred RA5-derived "
+        "region. The indexed primer member and full amplicon remain unassigned.")
+    rna_forward = g.input("rna_forward", "CEL-Seq RP1 reference primer",
+                          MaterialKind.OLIGO, state=rp1, inferred=True, source=cel_ligation_source)
+    rna_reverse = g.input("rna_reverse", "CEL-Seq RPIX indexed primer family; member unassigned",
+                          MaterialKind.OLIGO, source=cel_ligation_source)
     rna_pol=g.input("rna_polymerase","CEL-Seq library PCR reagent; versioned recipe not reconstructed",MaterialKind.CATALYST)
     rna_library=g.product("rna_library","cell-barcoded transcriptome sequencing library",MaterialKind.LIBRARY,state=RNA)
     g.react("rna_library_pcr","PCR-complete the CEL-Seq-derived library",StepKind.PCR,
         ((rna_adapted,InputRole.TEMPLATE),(rna_forward,InputRole.STRUCTURAL),(rna_reverse,InputRole.STRUCTURAL),(rna_pol,InputRole.CATALYST)),(rna_library,),
-        geometry=PCRGeometry.unavailable(rna_adapted.state,reason="Actual input is single-stranded library cDNA; the cited historical CEL-Seq primer/reaction recipe remains a review target, not a finished-duplex PCR template."))
+        geometry=PCRGeometry.unavailable(
+            rna_adapted.state,
+            reason="The incoming cDNA is single-stranded. The cited RP1 reference can "
+                   "copy the depicted strand. The indexed primer identity, its physical "
+                   "contact and full PCR product remain unassigned."))
+    g.annotate(DetailView(
+        "rna_library_pcr", "INFERRED — first PCR copy from the CEL-Seq RP1 contact",
+        first_pcr_copy.statement, state=first_pcr_copy.rows()))
     g.sequence(rna_library,SequencingPlan(library=RNA,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":100,"Read 2":100},limitation="Published paired100 RNA run retained; actual CEL-Seq primer/index geometry and exact read allocations remain unassigned."))
     reviewed.extend(("rna_forward","rna_reverse","rna_polymerase","rna_library_pcr","rna_library"))
     g.annotate(SourceDiscrepancy(

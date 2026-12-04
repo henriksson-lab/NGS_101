@@ -190,16 +190,22 @@ def protocol_graph():
     graph.discard(rejected5, 'lacks the run-on biotin label')
     rt_primer = graph.input('rt_primer', 'original standard Illumina RT primer (25 pmol); exact sequence unassigned; excess also primes PCR', MaterialKind.OLIGO)
     rt = graph.input('reverse_transcriptase', 'source reverse-transcription enzyme', MaterialKind.CATALYST)
+    copied_adapter = Segment('Copied 5′ RNA adapter',
+                             revcomp(ADAPTER_5.top.replace('U', 'T')), inferred=True)
     cdna = graph.product('cdna', 'reverse-transcribed PRO-cap RNA', MaterialKind.MOLECULAR,
-        state=Construct((role('original primer-derived region unassigned'),role('reverse-transcribed nascent RNA'),role('copied opposite adapter region unassigned')), name='PRO-cap first-strand cDNA'))
-    graph.react('reverse_transcribe', 'Reverse-transcribe with original standard Illumina primer', StepKind.REVERSE_TRANSCRIPTION,
+        state=Construct((role('original primer-derived region unassigned'),
+                         role('reverse-transcribed nascent RNA'), copied_adapter),
+                        name='Selected first-strand cDNA reaching the 5′ RNA adapter'), inferred=True)
+    graph.react('reverse_transcribe', 'INFERRED — selected cDNA copy from the original standard Illumina RT reaction', StepKind.REVERSE_TRANSCRIPTION,
         ((enriched5,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
     pcr_reverse = graph.input('pcr_reverse', 'second PCR primer for PRO-cap; SOM names GX1 or RPI-index for PRO-seq, PRO-cap identity unassigned', MaterialKind.OLIGO)
     polymerase = graph.input('pcr_polymerase', 'Phusion polymerase (original SOM)', MaterialKind.CATALYST)
     library = graph.product('library', final.name, MaterialKind.LIBRARY, state=final)
     graph.react('library_pcr', 'Amplify 12-18 cycles (trial PCR on an RT portion sets cycles); excess RT primer is one PCR primer', StepKind.PCR,
         ((cdna,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(pcr_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-        geometry=PCRGeometry.unavailable(cdna.state,reason='The exact original standard Illumina RT/PCR oligos and selected indexing variant are unassigned; later comparator sequences are not substituted.'))
+        geometry=PCRGeometry.unavailable(cdna.state,reason='The selected first strand carries '
+            'the copied 5′ RNA adapter. The original PRO-cap primer orders, occupied contacts '
+            'and selected indexing variant remain unassigned.'))
     page = graph.input('page_selection','source PAGE library purification',MaterialKind.SELECTION)
     purified = graph.product('purified_library',final.name,MaterialKind.LIBRARY,state=final)
     excluded = graph.product('page_excluded','material outside selected PAGE library band',MaterialKind.WASTE)

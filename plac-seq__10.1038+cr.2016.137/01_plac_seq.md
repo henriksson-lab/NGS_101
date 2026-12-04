@@ -112,3 +112,22 @@ The bead-bound product of the delegated indexed-adapter ligation retains
 the paired contact DNA and its internal biotinylated junction. The
 workflow carries that contact through the washes to the PCR input.
 The adapter stock strands and the outer sealed junctions remain open.
+
+## PCR source identity and cleanup
+
+Rao step 60 cites the 2007 Illumina *Genomic DNA Sample Prep Oligo Only
+Kit* guide, part **1003492 Rev. A**. The accessible manufacturer PDF
+mirrored by UMass Chan identifies itself as **11251892 Rev. A** on its
+printed pages and describes the complete Genomic DNA Sample Prep Kit.
+The matching revision letter and overlapping part numbers do not establish
+identity with the cited Oligo Only guide. Illumina’s Oligo Only support
+entry identifies catalog FC-102-1003 and FC-102-1004, but the exact guide
+remains open. PCR primer identities and contacts therefore remain open.
+[Full-kit manual, printed pp. 5–7](https://www.umassmed.edu/globalassets/deep-sequencing-core/protocols/11251892_genomic_dna_sample_prep.pdf#page=5)
+· [Oligo Only Kit support](https://support.illumina.com/sequencing/sequencing_kits/genomic_dna_sample_prep_kit_oligo.html)
+
+The documented delegated cleanup in Rao steps 61–70 transfers the PCR
+solution off the T1 beads, then binds the amplified library to AMPure XP,
+washes it and elutes it in Tris. The schematic now shows the discarded
+T1 beads separately from the later AMPure cleanup fractions. [Rao
+Extended Experimental Procedures, section I.a.1](https://web.stanford.edu/class/gene211/pdfs/Rao-3D-map-human-genome-cell-2014-extended.pdf)

@@ -58,6 +58,11 @@ The CAP graph now shows that workup, with the column-recovered material
 entering the gel. The defining methods delegate this portion of library
 construction to Skene.
 
+The PCR output is shown as a selected duplex amplicon with symbolic
+bases. Column purification and gel selection carry that product forward.
+The conditional legacy PE primer contacts remain separate from the
+unassigned primer contacts on the recovered CAP template.
+
 The defining JATS supporting-information inventory (lines 254–334) lists CpG
 island datasets, result figures and Table S1. The Table S1 worksheet identifies
 sample and lane metadata and analysis parameters. Skene’s supplement identifies

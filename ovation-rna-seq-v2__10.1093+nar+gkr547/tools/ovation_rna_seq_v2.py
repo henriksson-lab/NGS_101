@@ -227,14 +227,27 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     reverse = g.input("pcr_reverse", "library PCR reverse primer", MaterialKind.OLIGO, inferred=True,
                       source=source + " (primer not named or printed)")
     pcr_polymerase = g.input("pcr_polymerase", "library PCR polymerase (not named)", MaterialKind.CATALYST)
+    amplified_view = Scene()
+    amplified_view.strand("amplified adapter-bearing DNA",
+                           (OVATION_LIBRARY.segments[0], insert, OVATION_LIBRARY.segments[-1]),
+                           label="INFERRED — representative library PCR daughter")
+    amplified_view.anneal("copied insert strand", [opposite], to="amplified adapter-bearing DNA",
+                          pair=(opposite.name, insert.name))
+    amplified_view.note("amplified adapter-bearing DNA",
+                        "The interior remains paired. The adapter-derived PCR endpoints and "
+                        "copied barcode position remain unassigned.")
     library = g.product("library", "Illumina library from Ribo-SPIA cDNA",
-                        MaterialKind.LIBRARY, state=OVATION_LIBRARY, inferred=True,
+                        MaterialKind.LIBRARY, state=amplified_view, inferred=True,
                         source=source + " (native adapter strands and index position unassigned)")
     g.react("library_pcr", "Amplify the library (15 cycles, manual)", StepKind.PCR,
             ((gel_library, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)), (library,),
             geometry=PCRGeometry.unavailable(
-                gel_library.state, reason="Library PCR primer identities and native ligation-product strands remain unresolved."))
+                gel_library.state,
+                reason="The representative PCR input retains the paired cDNA insert. The "
+                       "Ovation library uses NEB preparation reagents. The study's named "
+                       "TruSeq kit covers its comparison libraries. Exact historical "
+                       "primer stock and native adapter contacts remain unresolved."))
     g.sequence(library, SequencingPlan(
         OVATION_LIBRARY, OVATION_PRIMERS,
         ("Read 1", "Read 2"),

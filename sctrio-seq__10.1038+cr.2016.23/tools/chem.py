@@ -12,7 +12,7 @@ TITLE="scTrio-seq — genome copy number, methylome and transcriptome"
 NOTES="01_sctrio-seq.html"
 SOURCE='<a href="https://doi.org/10.1038/cr.2016.23">Hou etal., CellResearch2016</a>, Methods152–166; explicitly cited Guo2013 scRRBS Methods105 and Tang component scope named locally.'
 SUMMARY="Soft lysis and centrifugation separate4µl cytoplasm/ERCC RNA from3µl nuclear fraction. Tang-lineage cDNA is size-selected, Covaris-sheared and processed with NEBNextUltraE7370; nuclear/lambda DNA enters native scRRBS and supplies both CNV and methylation reads."
-CAVEAT="No canonical TruSeq shell, fixed index width or borrowed cell barcode is supplied. Native NEBNextE7370 oligo/strand assembly and premethylated scRRBS adapters remain unassigned. INFERRED — the nuclear DNA branch shows an Illumina methylated dT adapter contact as a reference. Tang2009 UP1/UP2 and5′amine variants are exact component references; the defining2016 paper cites the2010 Tang method, whose detailed order is retained from existing inherited scope, not newly reread in this three-original pass. Historical SOLiD adapters are not substituted for E7370."
+CAVEAT="No canonical TruSeq shell, fixed index width or borrowed cell barcode is supplied. Native NEBNextE7370 oligo/strand assembly and premethylated scRRBS adapters remain unassigned. INFERRED — the nuclear DNA branch shows an Illumina methylated dT adapter contact as a reference. The cited Tang 2010 second PCR uses AUP1 and AUP2 on first-round cDNA. Their sites are checked on the inferred scTrio precursor. The native scTrio reaction settings and end retention remain open. Historical SOLiD adapters are not substituted for E7370."
 METHYLATED_ADAPTER_REFERENCE = (
     "https://support.illumina.com/content/dam/illumina-support/documents/documentation/"
     "chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf#page=2"
@@ -204,7 +204,16 @@ def protocol_graph():
  a2=g.input("aup2","Tang2009 NH2-UP2 reference",MaterialKind.OLIGO,state=oligo_state("NH2-UP2",UP2,True))
  blocked=g.product("blocked","amine-primer-derived cDNA reference population",MaterialKind.MOLECULAR,state=rt_state(tailed=True,second=True,amine=True))
  retained_unmodified=g.product("unmodified_cdna_precursors","unmodified UP1/UP2 precursors co-carried through amine-primer PCR",MaterialKind.MOLECULAR,state=amp.state)
- g.react("amine_pcr","INFERRED inherited Tang amine-primer amplification stage",StepKind.PCR,((amp,InputRole.TEMPLATE),(a1,InputRole.STRUCTURAL),(a2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(blocked,retained_unmodified),geometry=PCRGeometry.unavailable(amp.state,reason="Existing inherited Tang stage; table verifies primer bases/5′NH2 but2010 detailed method and2016 end retention remain deferred."))
+ amine_geometry = PCRGeometry.exact(
+     geometry.template, PCRPrimer("NH2-UP1", UP1), PCRPrimer("NH2-UP2", UP2),
+     statement="Tang 2010 step 36 adds AUP1 and AUP2 to first-round PCR products. "
+               "The Tang 2009 orders retain the UP1 and UP2 bodies with 5′ amines. "
+               "Both contacts are checked on the duplex carried from the first PCR."
+ )
+ g.react("amine_pcr","INFERRED — inherited Tang amine-primer amplification",
+         StepKind.PCR, ((amp,InputRole.TEMPLATE),(a1,InputRole.STRUCTURAL),
+                        (a2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
+         (blocked,retained_unmodified), geometry=amine_geometry)
  g.mark_terminal(Terminal(retained_unmodified.id,Disposition.UNRESOLVED,"Amine-primer PCR creates modified copies without chemically replacing all unmodified originals. Their recovery through the column/gel/native-kit route is unassigned; no physical isolation is implied."))
  selected=cleanup(g,"cdna_column",blocked,"DNA Clean&Concentrator5 column")
  selected=cleanup(g,"cdna_gel",selected,"2%agarose500–3000bp selection;VisClean recovery; source removes amplification primers")

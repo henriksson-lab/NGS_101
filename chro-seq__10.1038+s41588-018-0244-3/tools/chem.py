@@ -2,8 +2,9 @@
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import revcomp, Construct, Scene, Segment
-from pcr import PCRGeometry
-from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
+from illumina import P5, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
 from protocol_model import molecule, role
 
@@ -216,6 +217,31 @@ def protocol_graph():
                             "The final Methods refer to NEB for Q5 PCR and name Illumina for sequencing. "
                             "The current NEB reaction component and product descriptions support the "
                             "representative Q5 duplex. Exact study cycling and primer orders remain open."))
+    rp1_contact = TRUSEQ_SMALL_RNA_RA5[:21]
+    rp1 = Construct((Segment("RP1", P5 + rp1_contact, inferred=True),),
+                    name="Kwak TruSeq RP1 reference")
+    vra5 = revcomp(TRUSEQ_SMALL_RNA_RA3)
+    rna_reference = Construct((
+        Segment("TruSeq VRA5 bases", vra5, inferred=True),
+        role("nascent RNA"),
+        Segment("VRA3 bases", VRA3.replace("U", "T"), inferred=True),
+    ), name="Kwak TruSeq RNA sequence in DNA notation")
+    rt_reference = PrimerExtension(
+        rna_reference, rp1, len(rp1_contact),
+        "The TruSeq option uses RP1 in RT and carries excess primer into PCR.",
+        template_mod3="inverted dT")
+    rpi_contact = Construct((
+        Segment("RPI family 3′ annealing region", vra5, inferred=True),
+    ), name="Kwak TruSeq RPI family 3′ contact")
+    pcr_reference = PrimerExtension(
+        rt_reference.product("Candidate TruSeq-derived single-stranded cDNA"),
+        rpi_contact, len(vra5),
+        "Kwak et al. describe a TruSeq RP1/RPI option and an alternative GX2/GX1 "
+        "option. This view checks the shared RPI 3′ landing if the TruSeq option "
+        "was used. The Jurkat sample record does not choose the chemistry option.")
+    graph.annotate(DetailView(
+        "library_pcr", "INFERRED — first copy in the cited TruSeq option",
+        pcr_reference.statement, state=pcr_reference.rows()))
     graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))

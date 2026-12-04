@@ -164,8 +164,13 @@ def protocol_graph():
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§3.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")
-    index_f = graph.input("index_forward", "Dual Index Kit TT Set A forward oligo", MaterialKind.OLIGO)
-    index_r = graph.input("index_reverse", "Dual Index Kit TT Set A reverse oligo", MaterialKind.OLIGO)
+    index_pair = graph.input("index_well", "One Dual Index TT Set A well contribution",
+                             MaterialKind.OLIGO)
+    index_f = graph.product("index_forward", "i5 oligo in the selected well", MaterialKind.OLIGO)
+    index_r = graph.product("index_reverse", "i7 oligo in the selected well", MaterialKind.OLIGO)
+    graph.react("index_inventory", "Identify the two co-present index oligos (§3.5)",
+                StepKind.GENERIC, ((index_pair, InputRole.TEMPLATE),),
+                (index_f, index_r), changes_molecule=False)
     index_pol = graph.input("index_polymerase", "Library Amp Mix PN-2000531 or Amp Mix PN-2000047/2000103", MaterialKind.CATALYST)
     final = final_library()
     indexed = graph.product("indexed", "sample-index PCR product", MaterialKind.LIBRARY, state=final)
@@ -183,7 +188,7 @@ def protocol_graph():
         "tso", "template_switch", "gem_recovery", "recover", "dynabeads_cleanup", "dynabeads_cleanup_beads", "preamp_forward", "preamp_reverse",
         "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "allocate_cdna", "fragmentase", "end_prep",
         "fragment_size_selection", "fragment_size_selection_beads", "read2_adapter", "ligase", "ligate", "ligation_cleanup", "ligation_cleanup_beads",
-        "index_forward", "index_reverse", "index_polymerase", "index_pcr", "library_size_selection", "library_size_selection_beads", "library"], authority)
+        "index_well", "index_inventory", "index_polymerase", "index_pcr", "library_size_selection", "library_size_selection_beads", "library"], authority)
     return graph.require_publishable()
 
 

@@ -6,8 +6,8 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 from illumina import TRUSEQ_SMALL_RNA_RA5
-from pcr import PCRGeometry
-from protocol_graph import Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import DetailView, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 TITLE="Start-seq — start-site-associated RNA sequencing"
@@ -200,6 +200,22 @@ def protocol_graph():
         react('library_pcr','Amplify the branch-specific cDNA library',StepKind.PCR,
               ((cdna,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
               geometry=PCRGeometry.unavailable(cdna.state,reason='The model has not assigned the ordered experimental PCR strands and binding sites. This is not a claim that no source prints a primer.'))
+        if prefix == 'five':
+            reference = PrimerExtension(
+                Construct(next(iter(cdna_state.strands.values())).segs,
+                          name="Representative standard first strand"),
+                Construct([Segment("Historical Small RNA PCR Primer 2",
+                                   "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA",
+                                   inferred=True)], name="Illumina v1/v1.5 reference primer"),
+                anneal_nt=21,
+                statement="Illumina Small RNA v1/v1.5 oligo reference, conditional on copying the standard 5′ linker.",
+            )
+            g.annotate(DetailView(
+                'five_library_pcr', 'INFERRED — historical Small RNA PCR Primer 2 contact',
+                'The reference primer pairs to the copied standard 5′ linker. The historical '
+                'study primer assignment and the opposite contact remain open.',
+                reference,
+            ))
         reviewed.append(library.id)
         g.sequence(library,SequencingPlan(library=final,primers=(),limitation='Separate end-reading library; exact acquired mask, physical primer and molecular entry geometry remain unassigned.'))
         return library

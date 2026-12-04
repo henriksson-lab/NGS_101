@@ -1,11 +1,11 @@
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, complement_segments
+from chemdraw import Construct, Scene, complement_segments, revcomp
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
 from chemdraw import Segment, feature, oligo
 from base_conversion import BasePath
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from illumina import TRUSEQ_P5_FULL
+from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from pcr import PCRGeometry
 
 
@@ -56,8 +56,11 @@ SWIFT_MANUAL = (
 FINAL_LIBRARY = Construct([
     Segment("Set A P5 arm", TRUSEQ_P5_FULL, inferred=True),
     role("PCR copy of ACE-treated insert", inferred=True),
-    role("Set A P7 and unassigned study index", inferred=True,
+    Segment("Set A shared Read 2 arm sequence", revcomp(TRUSEQ_READ2)[1:], inferred=True),
+    role("Unassigned study index", inferred=True,
          molecular_feature=feature("ace_sample_index", "sample_index", "unknown")),
+    role("Variant-specific bases next to the index", inferred=True),
+    Segment("Shared Set A P7 arm sequence", P7_RC[2:], inferred=True),
 ], name="ACE-seq Set A library (representative model)")
 SEQ_PRIMERS = ()
 SPEC = SimpleNamespace(
@@ -65,7 +68,7 @@ SPEC = SimpleNamespace(
     SOURCE=f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source}</a>. Publisher Supplementary Protocol 2 (MOESM6).',
     SUMMARY=DEFINITION.summary, CAVEAT=DEFINITION.caveat,
     FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=SEQ_PRIMERS,
-    FINAL_CAPTION="INFERRED — representative Set A library with the kit guide’s P5 arm; native adapter assignments and insert length remain open.",
+    FINAL_CAPTION="INFERRED — representative Set A library with shared P5 and P7 regions; native adapter assignments and insert length remain open.",
     SEQUENCING_INTRO=DEFINITION.sequencing, READ_LENGTHS=None,
     SEQUENCING_ENDING=DEFINITION.sequencing,
     SEQUENCING_UNAVAILABLE="Exact study kit revision, index member, occupied primer footprints and acquisition mask remain open.",
@@ -179,8 +182,8 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                 ((cleaned_ligation, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    cleaned_ligation.state, reason='The guide prints the completed P5 arm. The first-cycle '
-                    'primer footprints on these study molecules remain unresolved.'),
+                    cleaned_ligation.state, reason='Swift Appendix D prints completed arms. The first-cycle '
+                    'primer footprints on the truncated-adapter precursor remain unresolved.'),
                 source=SWIFT_MANUAL)
     beads = graph.input('library_cleanup', 'Post-PCR bead purification', MaterialKind.SELECTION,
                         source=SWIFT_MANUAL)

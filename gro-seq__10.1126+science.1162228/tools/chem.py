@@ -37,6 +37,7 @@ ADAPTER_5_RNA = Segment(
 ADAPTER_5_CDNA = Segment(
     "cDNA copy of 5′ RNA adapter", revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True
 )
+GX2_REFERENCE = "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA"
 RNA_INSERT = role("BrU-containing RNA")
 ADAPTER_3_RNA = role("3′ RNA adapter")
 V1_ADAPTER_3 = Segment("candidate Illumina Small RNA v1 3′ adapter RNA body",
@@ -254,6 +255,20 @@ def protocol_graph():
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (phusion, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(template.state,
                     reason="Historical primer sequences and initial cDNA priming geometry remain unassigned; later 2018 primers are not substituted."))
+    contact_bases = TRUSEQ_SMALL_RNA_RA5[:21]
+    primer_arm = Segment("GX2 3′ contact", GX2_REFERENCE[-len(contact_bases):], inferred=True)
+    primer_tail = Segment("GX2 5′ tail", GX2_REFERENCE[:-len(contact_bases)], inferred=True)
+    copied_arm = Segment("Copied 5′ RNA adapter window", revcomp(contact_bases), inferred=True)
+    gx2_window = Scene()
+    gx2_window.strand("cDNA reference", [copied_arm])
+    gx2_window.anneal("GX2 reference", [primer_tail, primer_arm], to="cDNA reference",
+                      pair=(primer_arm.name, copied_arm.name), unpaired=(primer_tail.name,))
+    graph.annotate(DetailView(
+        "pcr", "INFERRED — period GX2 contact on the copied 5′ adapter",
+        "The contemporaneous miRNA study prints GX2. Its terminal arm pairs with the "
+        "selected copied 5′ adapter in this reference. The exact GRO-seq order and "
+        "the opposite PCR contact stay unassigned.", state=gx2_window,
+    ))
     gel = graph.input("gel", "native 8% TBE PAGE; excise cDNA greater than 90 nt", MaterialKind.SELECTION)
     library = graph.product("library", "GRO-seq 2008 sequencing library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     gel_removed = graph.product("gel_removed", "material outside selected gel fraction", MaterialKind.WASTE)

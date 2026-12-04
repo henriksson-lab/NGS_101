@@ -92,6 +92,13 @@ adapter stock is shown separately. Exact GRO-seq kit revision, distal adapter
 modifications, 3′ adapter and primer assignments remain open. No public
 reads were sampled.
 
+The Science SOM reports Phusion amplification of the IMR90 cDNA
+after RNA digestion. Illumina 11251913 Rev. A lists GX1 and GX2
+for this kit family, and the 2008-era miRNA study prints their orders.
+In the conditional reference, the 21-base terminal GX2 arm pairs
+with the copy of the inferred GRO-seq 5′ RNA adapter. The exact
+GRO-seq primer order and the opposite contact remain open.
+
 The later PMC5880289 method uses poly(A) tailing, oligo(dT)-containing NTI223, circularization
 and abasic-spacer cleavage. Those operations and oligos are not a reconstruction of the
 2008 ligation route. The earlier repository's generic “RNA adapter → RT → PCR” graph and
