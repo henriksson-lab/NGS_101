@@ -165,8 +165,24 @@ def protocol_graph():
                                  'stubby and truncated primer sequences and landing footprints remain open.'))
     dna=amplified
     dna=qc_split(g,'dna_qc',dna,'SourceqPCR/BioAnalyzer analyticalaliquots andretainedDNAderivedlibrary')
-    g.sequence(dna,SequencingPlan(acquisition='unspecified',limitation='SourcePE150HiSeqXTen/NovaSeqS6000. Exactstubby/index/primergeometryunassembled; computationalHCG/GCHcontexts,GCG/CCGfilters,SNPimputation do not physicallyalterDNA. SourceRNAseqorPhiX20%balancing spike not part ofsameDNA construct. '+ALLOCATION))
+    balancing_library = g.input(
+        'balancing_library', 'Separately prepared RNA-seq or PhiX balancing library',
+        K.LIBRARY,
+    )
+    load = g.product('dna_sequencing_pool', 'Multiplexed NOMe-HiC DNA sequencing pool',
+                     K.LIBRARY, state=dna.state)
+    g.react('balance_dna_pool', 'Combine the DNA library and the selected balancing library',
+            S.POOL, ((dna, R.TEMPLATE), (balancing_library, R.TEMPLATE)), (load,))
+    g.sequence(load, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='HiSeq X Ten or NovaSeq S6000. The sample-specific balancing library choice, '
+                   'index reads, and original primer and adapter contacts remain unassigned. '
+                   + ALLOCATION,
+    ))
     g.declare_reviewed_scope(('cells','crosslink_reagent','crosslink_conditions','crosslink','quench_reagent','quench_conditions','quench','sam','mcvi','footprint_buffer','footprint_first','sam_second','mcvi_second','footprint_second_conditions','footprint','stop_footprint_reagent','stop_footprint_conditions','stop_footprint','split_branches','rna_digestion_buffer','rna_decrosslink_reagent','rna_decrosslink','rna_library_allocation'),'Published main preparativeMethods and published SI text73–104. Literal inspected subset only; internal kit recipes, whole products and source allocation discrepancy remain unresolved.')
+    g.declare_reviewed_scope(('balancing_library', 'balance_dna_pool', 'dna_sequencing_pool'),
+                             'Published main Methods and Additional file 1, DNA library sequencing.')
     g.add_source_item(SourceItem('pending','OriginalNOMe-seq/MethylHiC methods andhistoricalMagMAX/SMARTerv2/IDTstubby/TruSeq/Zymoguides','Cited componentpredecessors/vendors not read within cap; fullsource/oligo/end/acquisitiongeometry unassembled. No absenceclaim.'))
     return g
 

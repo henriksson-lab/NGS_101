@@ -269,7 +269,17 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.react("purify_circles", "Purify circularization products before PmeI", StepKind.CLEANUP,
                 ((circles, InputRole.TEMPLATE), (circle_cleanup, InputRole.CONDITION)), (purified_circles, circle_waste), changes_molecule=False)
     graph.discard(circle_waste, "Removed by the stated DNA clean & concentrator purification; molecular composition not assigned.")
+    pmei_input = graph.product("pmei_aliquot", "14 µL purified circularization mixture for PmeI",
+                               MaterialKind.MOLECULAR,state=purified_circles.state)
+    rest = graph.product("pmei_eluate_remainder", "Remaining circularization eluate",
+                         MaterialKind.MOLECULAR,state=purified_circles.state)
+    graph.react("allocate_pmei_input", "Select 14 µL from the 16 µL circularization eluate",
+                StepKind.SPLIT, ((purified_circles,InputRole.TEMPLATE),), (pmei_input,rest),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"Untransferred eluate; later fate unassigned."))
     pmei = graph.input("pmei", "PmeI restriction endonuclease", MaterialKind.CATALYST)
+    pmei_buffer = graph.input("pmei_buffer", "CutSmart buffer in the PmeI reaction",
+                              MaterialKind.CONDITION)
     pmei_templates = graph.product(
         "pmei_treated_templates", "PmeI-treated HiCAR circle pool",
         MaterialKind.MOLECULAR,
@@ -277,7 +287,8 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
             role("circularized contact molecules and PmeI cleavage products"),)))
     graph.react("pmei_digest", "Digest circularized material with PmeI before PCR",
                 StepKind.DIGESTION,
-                ((purified_circles, InputRole.TEMPLATE), (pmei, InputRole.CATALYST)),
+                ((pmei_input, InputRole.TEMPLATE), (pmei, InputRole.CATALYST),
+                 (pmei_buffer,InputRole.CONDITION)),
                 (pmei_templates,))
     i501 = graph.input("i501_primer", "published NEB i501 inverse-PCR primer",
                        MaterialKind.OLIGO, source="Lu et al., 2023 Table 2; application to defining 2022 source unresolved",
@@ -287,6 +298,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                      state=Construct([Segment("Nextera i7-10-L", NEXTERA_I7_10_L)]))
     polymerase = graph.input("pcr_polymerase", "Q5 DNA polymerase",
                              MaterialKind.CATALYST)
+    pcr_buffer = graph.input("pcr_buffer", "Q5 buffer and water added to the PmeI mixture",
+                             MaterialKind.CONDITION)
+    pcr_dntps = graph.input("pcr_dntps", "dNTPs added for inverse PCR", MaterialKind.MOLECULAR)
     library = graph.product("sequencing_library", "linear dual-index HiCAR amplicon",
                             MaterialKind.LIBRARY, state=final)
     geometry = PCRGeometry.unavailable(pmei_templates.state,
@@ -294,7 +308,8 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.react("inverse_pcr", "INFERRED — 12-cycle Q5 PCR; later-source compatible final arms",
                 StepKind.PCR,
                 ((pmei_templates, InputRole.TEMPLATE), (i501, InputRole.STRUCTURAL),
-                 (i7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                 (i7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (pcr_buffer,InputRole.CONDITION), (pcr_dntps,InputRole.STRUCTURAL)),
                 (library,), geometry=geometry)
     gel = graph.input("gel_selection", "300–750 bp gel extraction with Zymo DNA recovery", MaterialKind.SELECTION)
     selected = graph.product("selected_library", "300–750 bp recovered HiCAR library", MaterialKind.LIBRARY, state=final)
@@ -312,11 +327,11 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "cviqi_digest", "truseq_r1_splint", "proximity_ligase", "proximity_ligation",
         "crosslink_reversal", "reverse_crosslinks", "gap_fill_polymerase", "gap_fill",
         "nlaiii", "nlaiii_digest", "circle_ligase", "circularize", "pmei", "pmei_digest", "i501_primer",
-        "i7_primer", "pcr_polymerase", "inverse_pcr", "sequencing_library",
+        "i7_primer", "pcr_polymerase", "pcr_buffer", "pcr_dntps", "inverse_pcr", "sequencing_library",
         "tagment_quench", "stop_tagmentation", "nuclei_wash_buffer", "wash_tagmented_nuclei",
         "permeabilization_buffer", "permeabilize_nuclei", "recover_tagmented_nuclei",
         "sds_quench_buffer", "quench_sds", "digestion_wash_buffer", "wash_before_digest", "polymerase_heat_stop", "inactivate_polymerase",
-        "spri_condition", "purify_nlaiii", "circle_cleanup", "purify_circles",
+        "spri_condition", "purify_nlaiii", "circle_cleanup", "purify_circles", "allocate_pmei_input", "pmei_buffer",
         "gel_selection", "gel_extract", "selected_library",
     ), source)
     return graph.require_publishable()

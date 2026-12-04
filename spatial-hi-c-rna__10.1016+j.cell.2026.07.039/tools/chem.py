@@ -19,9 +19,14 @@ class B:
     def clean(self,key,label,extra=()):
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
-    def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
-        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
+    def split(self, key, label, selected, remainder, disposition=Disposition.UNRESOLVED):
+        kept = self.g.product(key + '_selected', selected, K.MOLECULAR)
+        remainder_kind = K.QC if disposition is Disposition.QC else K.MOLECULAR
+        rest = self.g.product(key + '_remainder', remainder, remainder_kind)
+        self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), (kept, rest))
+        self.g.mark_terminal(Terminal(rest.id, disposition, remainder))
+        self.x = kept
+        return kept
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
@@ -143,7 +148,15 @@ def protocol_graph():
     for name,start in (('hic',hic),('rna',rna)):
         b.x=start;b.split(name+'_qc','ActualD5000analyticalallocation, amountunassembled','ActualproductionstockafterQCallocation','ActualQCaliquotnotreturned',Disposition.QC)
         b.split(name+'_loading','ActualNGSloadingallocation, amount/poolingunassembled','ActualNGScontribution','Actualuntransferredlibrary stock')
-        lib=g.product(name+'_library','Actual'+name+'libraryclassfromphysicalpartition; noDNA/RNAmergeclaimed',K.LIBRARY);g.react(name+'_load','SourceNovaSeqXPlusPE150',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':150,'R2':150},limitation='Wholeprimers/barcodes/biotinpositions/indexmask/replicatepoolingunassembled. gDNAsupernatantandcDNAbeadsphysicalseparate; spatialassignmentcomputed.'))
+        lib = g.product(name + '_library', 'Separate ' + name + ' sequencing library', K.LIBRARY)
+        g.react(name + '_load', 'Allocate selected library to NovaSeq X Plus acquisition',
+                S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False)
+        g.sequence(lib, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 150, 'Read 2': 150},
+            limitation='The manuscript reports paired-end 150-base acquisition. '
+                       'Exact primer sites, index reads and replicate pooling remain unassigned.',
+        ))
     g.add_source_item(SourceItem('mixture_limits','RNA-TSOdescribed200ulbutcomponents220ul; barcodeprepared5.5ulversusloaded4.5ul retainedasstock/aliquot; RTandP5recipeNT/volumeclosureunassembled.','No silentunit/volumeclosure or publicationerrorclaim; TableS7SD8gated, N10suffixnotUMIproof.'));return g
 
 def selftest():

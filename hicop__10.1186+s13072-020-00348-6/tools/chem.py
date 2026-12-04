@@ -97,7 +97,10 @@ def protocol_graph():
  g.react('joining_inventory','Bookkeeping copresentendclasses; no physicalsplit/purification',S.GENERIC,((b.x,R.TEMPLATE),),(current,partners),changes_molecule=False);b.x=current
  b.op('contact_join','ActualT4ligasecontactjoining',((partners,R.STRUCTURAL),b.inp('t4_ligase','ActualT4DNA ligase;doseunassigned',K.CATALYST,R.CATALYST)),kind=S.LIGATION,geometry=contact_geometry())
  b.clean('contact_wash','Actualsourcewashbefore400ulTEsonication; detailedworkupunassembled')
- b.op('sonicate','400ulcoldTE;20min15son25soff/Q800R2/60percentamplitude',(b.inp('sonication_conditions','Sourceactualmechanicalprogramme'),),chemical_state={'DNA':'Sonicatedcontactfragments withbiotin class; exactfragmentends/breakpositionsunassembled'})
+ b.op('sonicate','Sonicate the washed contact material in cold TE buffer',
+      (b.inp('sonication_conditions','Q800R2 for 20 min, 15 s on/25 s off, at 60% amplitude'),),
+      kind=S.FRAGMENTATION,
+      chemical_state={'DNA':'Sonicated contact fragments; exact break positions unassigned'})
  selected=g.product('column_input','Actual360ulremainingchromatin forCoPcolumn',K.MOLECULAR);saved=g.product('saved_input','Actual40ulsparedinputfrom400ulsonicate; separatecontrolstock',K.MOLECULAR)
  g.react('input_split','Actual40ulinput/360ulcolumnallocation',S.SPLIT,((b.x,R.TEMPLATE),),(selected,saved));g.mark_terminal(Terminal(saved.id,Disposition.UNRESOLVED,'Savedsourceinputcontrolprocessedseparately; notpooled intoselectedHiCoPlibrary'));b.x=selected
  column=g.input('cop_column','ActualPCRpurificationcolumn silica selection;sourceDongShengN1093, not generic DNAcleanupsubstitution',K.SELECTION)
@@ -106,7 +109,9 @@ def protocol_graph():
  b.clean('column_elute','Actual40ulEBelution; retainedcolumnmaterial excluded, not magicallydecrosslinked')
  b.op('rnase','Actual1ul100mgmlRNase A37C30min',(b.inp('rnase_a','ActualRNase A1ul100mgml',K.CATALYST,R.CATALYST),),kind=S.DIGESTION)
  b.op('pk','Actual5ul10mgmlProteinaseK55C30min',(b.inp('proteinase_k','ActualProteinaseK5ul10mgml',K.CATALYST,R.CATALYST),),kind=S.DEPROTEINIZATION)
- b.op('reverse_crosslinks','Actual65Covernight afterPK',(b.inp('reverse_conditions','Actualsourceovernight65C'),))
+ b.op('reverse_crosslinks','Reverse crosslinks at 65 °C overnight',
+      (b.inp('reverse_conditions','Source overnight heat treatment following proteinase K'),),
+      kind=S.DEPROTEINIZATION)
  b.clean('dna_purify','ActualPCRcolumnDNApurification/elute50ulEB')
  b.aliquot('dna_qc','ActualQubitDNAquantificationallocation;volumeunassigned',True)
  raw=g.input('c1_raw','Actual5ul10mgmlC1streptavidinbeads',K.MOLECULAR)

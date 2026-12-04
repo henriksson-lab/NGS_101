@@ -389,7 +389,23 @@ def protocol_graph() -> ProtocolGraph:
                  (polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
                     captured.state, reason="The post-capture pre-PCR contact ends and primer pair are not printed as one exact molecule."))
-    graph.sequence(library, SequencingPlan(
+    peer_pcrs = graph.input("other_library_pcrs", "Products from the other two library PCR reactions",
+                            MaterialKind.LIBRARY)
+    pooled = graph.product("pooled_pcr_library", "Combined products from the three PCR reactions",
+                           MaterialKind.LIBRARY, state=final)
+    graph.react("pool_library_pcrs", "Pool the three library PCR products", StepKind.POOL,
+                ((library, InputRole.TEMPLATE), (peer_pcrs, InputRole.TEMPLATE)), (pooled,))
+    cleanup = graph.input("post_pcr_beads", "AMPure beads and buffer for the repeated library workup",
+                          MaterialKind.SELECTION)
+    cleaned = graph.product("sequencing_pool", "Purified sci-Hi-C PCR pool in EB",
+                            MaterialKind.LIBRARY, state=final)
+    waste = graph.product("post_pcr_waste", "Nonretained bead cleanup material",
+                          MaterialKind.WASTE)
+    graph.react("clean_library_pool", "Purify pooled PCR products with repeated AMPure workup",
+                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (cleaned, waste))
+    graph.discard(waste, "Removed with cleanup supernatants and washes.")
+    graph.sequence(cleaned, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=REQUIRED_ROLES,
         read_lengths=READ_LENGTHS, limitation="The published ten-base PCR barcode has no acquired index-read recipe assigned here; the printed reverse-primer junction differs from the canonical Read-2 arm shown."))
     graph.declare_reviewed_scope((
@@ -407,5 +423,7 @@ def protocol_graph() -> ProtocolGraph:
             "end_repair_", "da_tail_")),
         "pcr_forward",
         "pcr_reverse", "pcr_polymerase", "library_pcr", "library",
+        "other_library_pcrs", "pool_library_pcrs", "post_pcr_beads", "clean_library_pool",
+        "sequencing_pool",
     ), source)
     return graph.require_publishable()

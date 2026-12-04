@@ -60,3 +60,7 @@ supernatant and the subsequently collected release supernatant are
 separate physical outputs. Loaded oligo orders and occupied DNA ends
 remain unresolved.
 [Published HiCuT Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/)
+
+### DNA release before column purification
+
+The [published HiCuT Methods, Chromatin cleavage and tagmentation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/) remove the tagmentation supernatant, incubate the retained material with Proteinase K and Release Buffer, then collect a new DNA-containing supernatant for column purification. The private model represents the protease treatment and the later physical transfer separately. The source's two EDTA values remain unresolved.

@@ -81,3 +81,11 @@ The 2024 Methods report cytoplasmic cDNA preamplification using KAPA HiFi and IS
 ## META20 preamplification primer pool
 
 The cited v1 protocol's preamplification section adds each META20 primer in one amplification mix. Its workbook prints 20 distinct tag-bearing oligos that share a terminal arm. The nuclear PCR graph now accounts for two opposing primer roles from that one addition. The examples identify the pool and leave the occupied member at either end, native strand paths and first-copy geometry unresolved.
+
+
+The published “Single-nucleus chromosome conformation capture”
+Methods distinguish paraformaldehyde fixation, a glycine quench
+containing magnetic beads, recovery of the pellet, and a second pellet
+recovery after washing with Hi-C lysis buffer (PMC11166570). The retained
+3 µL preparation feeds SDS permeabilization. The schematic does not
+assign a nucleus–bead bond or recovery yield.

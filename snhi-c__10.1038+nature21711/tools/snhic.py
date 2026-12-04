@@ -153,7 +153,14 @@ def protocol_graph() -> ProtocolGraph:
     g.react("library_prep", "Convert MDA material to paired-end library",
             StepKind.MAGIC, ((cleaned, InputRole.TEMPLATE),), (library,),
             reason="VBCF library preparation with 300–1300 bp selection is source-described; exact transition order, adapter and primer assignment remain unverified in this model.")
-    g.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+    peers = g.input("peer_cell_libraries", "Prepared libraries from other nuclei on the lane",
+                    MaterialKind.MOLECULAR, source=CITATION)
+    lane_pool = g.product("lane_pool", "Multiplexed HiSeq lane pool (10–24 nuclei)",
+                          MaterialKind.LIBRARY, state=final, inferred=True)
+    g.react("pool_for_lane", "Pool independent single-nucleus libraries for the HiSeq lane",
+            StepKind.POOL, ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+            (lane_pool,), source=CITATION)
+    g.sequence(lane_pool, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
                                        read_lengths=READ_LENGTHS, limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), CITATION)
     return g.require_publishable()

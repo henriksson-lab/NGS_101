@@ -48,7 +48,7 @@ T4 DNA ligase, and library amplification uses Platinum Pfx for 25 cycles.
 The two printed library primers, each with a terminal phosphorothioate
 linkage, now have source-derived graph states. PCR is followed by removal
 of streptavidin beads, AMPure XP purification and 300–700 bp recovery from a
-2% agarose gel. The graph now includes these recovery boundaries. Both
+2% agarose gel. The graph carries forward the PCR product liquid after streptavidin removal, then the AMPure eluate and gel-recovered library as separate fractions. Both
 source-stated 40-base reads are declared, with separate index acquisition unassigned.
 
 🟡 The local CAA adapter and historical paired-end shell are unchanged.

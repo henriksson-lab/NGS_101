@@ -56,3 +56,10 @@ partially filled, unligated or other products remain open. This local
 junction precedes GpC footprinting and later library adaptation.
 [Defining paper and Additional file 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/)
 [DpnII cleavage specificity](https://www.neb.com/en/products/r0543-dpnii)
+
+The published Methods add a separately prepared RNA-seq or PhiX
+library to the bisulfite DNA sequencing pool to balance base
+composition. The private graph records that physical contribution
+as a separate library input and declares both 150-base DNA reads.
+The actual balancing-library choice and index acquisition remain open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/)

@@ -1721,3 +1721,10 @@ chromatin-contact workflows and their analytical branches. Next, prioritize
 cited predecessor gaps and logical product classes that disappear without
 a reported physical separation. Keep analytical results distinct from
 the material carried into production or sequencing.
+
+Checkpoint 2080 resolved several compressed chromatin-contact workups
+and independently prepared sequencing inputs. For the next batch, look
+for remaining unsupported carryover and recovery claims in source-backed
+ligation and enrichment workflows. Check directly cited procedural
+originals before assigning kit-specific ends or making use of public
+sequencing reads.

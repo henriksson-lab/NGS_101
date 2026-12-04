@@ -297,11 +297,14 @@ def protocol_graph():
                    state=bamhi_reopened_cdna(cDNA_body),
                    reason='The derived strand assumes cleavage at the Cut_oligo-paired site. '
                           'Other circles, Cut_oligo fragments and carryover remain unresolved.')
+    heat = g.input('bamhi_heat_condition', '80 °C for 10 min', K.CONDITION)
+    stopped = stage('stop_bamhi', 'Heat-inactivate BamHI before ethanol precipitation',
+                    S.QUENCHING, linear, ((heat,R.CONDITION),), state=linear.state)
     ethanol = g.input('linear_precipitation', 'Ethanol precipitation workup', K.SELECTION)
     prec = g.product('linear_recovered', 'Recovered linearized cDNA stock', K.MOLECULAR, state=linear.state)
     supernatant = g.product('linear_waste', 'Physically removed precipitation fractions', K.WASTE)
     g.react('recover_linear', 'Recover cDNA by ethanol precipitation', S.CLEANUP,
-            ((linear, R.TEMPLATE), (ethanol, R.SELECTION)), (prec, supernatant))
+            ((stopped, R.TEMPLATE), (ethanol, R.SELECTION)), (prec, supernatant))
     g.discard(supernatant, 'Removed during source precipitation and wash.')
 
     allocation = g.product('pcr_allocation', '5 µL recovered cDNA for PCR', K.MOLECULAR, state=prec.state)
@@ -339,7 +342,7 @@ def protocol_graph():
         'high_rnase_rt_primer',
         'superscript_iii', 'rt_nucleotides', 'reverse_transcribe', 'alkali', 'hydrolyze_rna',
         'gel_size_selection', 'select_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
-        'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'linear_precipitation', 'recover_linear', 'allocate_pcr', 'p5_solexa',
+        'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'bamhi_heat_condition', 'stop_bamhi', 'linear_precipitation', 'recover_linear', 'allocate_pcr', 'p5_solexa',
         'solexa_mix', 'solexa_components', 'p3_solexa', 'pcr_polymerase', 'library_pcr', 'library',
     ), SOURCE)
     g.add_source_item(SourceItem('unreviewed_final_vor','Final published procedure applicability and remaining preparation/read scope','https://doi.org/10.1038/nature14280'))

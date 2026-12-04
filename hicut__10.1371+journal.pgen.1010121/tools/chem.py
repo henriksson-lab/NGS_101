@@ -92,9 +92,18 @@ def protocol_graph():
        reason='The bound stock comes from the earlier targeting step. The actual retained adapter '
               'strand orders and occupied DNA ends remain open.')
     clean('tagment_supernatant','SourceREMOVEactualposttagmentationsupernatant; RETAINmaterialforrelease')
-    op('release','Source50ulReleaseBuffer/1ul20mgmlPK58C1h68C2h',(inp('release_pk','Actual1ul20mgmlproteinaseK',K.CATALYST,R.CATALYST),inp('release_buffer','Source10mMTAPS8.5/.5percentSDS/BOTH.2mMEDTAand22.5mMEDTA; intendedconcentrationunassigned')))
-    released=g.product('release_supernatant','ActualNEWrelease-supernatantCOLLECTEDforDNApurification',K.MOLECULAR);pellet=g.product('release_pellet','Actualresidualmaterialafterrelease; fateunassigned',K.MOLECULAR)
-    g.react('collect_release','PhysicallycollectNEWrelease-supernatant; distinctfromremovedtagmentationsupernatant',S.SPLIT,((x,R.TEMPLATE),),(released,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'ResidualreleasefractionnotPCRinput'));x=released
+    op('release','Release tagged DNA with Proteinase K and Release Buffer at 58 °C for 1 hour, then 68 °C for 2 hours',
+       (inp('release_pk','1 µL of 20 mg/mL Proteinase K for DNA release',K.CATALYST,R.CATALYST),
+        inp('release_buffer','50 µL TAPS/SDS Release Buffer. The source lists two EDTA values; concentration unresolved.')),
+       kind=S.DEPROTEINIZATION,
+       product='Tagged DNA in the post-Proteinase K release mixture with other tissue and reagent components')
+    released=g.product('release_supernatant','Collected DNA-containing release supernatant',K.MOLECULAR)
+    pellet=g.product('release_pellet','Residual material after release',K.MOLECULAR)
+    g.react('collect_release','Collect the new supernatant after DNA release',S.SPLIT,
+            ((x,R.TEMPLATE),),(released,pellet),changes_molecule=False)
+    g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,
+                             'Residual material outside the collected supernatant; subsequent fate unassigned.'))
+    x=released
     clean('dna_clean','SourceZymoD5210/elute21ulPCRreadyDNA')
     f=g.input('universal_i5','Actual2ulsourceuniversal i5',K.OLIGO,state=primer_scene('i5'));i=g.input('indexed_i7','Actualsource10uMi7primer, VOLUMEunassigned/notassumed2ul; studyindexunassigned',K.OLIGO,state=primer_scene('i7'))
     pm=components('pcr_master','ONEactual25ulCUTANAHighFidelity2xPCRMasterMix',[

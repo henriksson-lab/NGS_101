@@ -40,3 +40,7 @@ from the second A-tailing step. It preserves the Y-F 5′ phosphate
 and leaves the complete sealed junction, four primer contacts and
 study index-read geometry open.
 [Published Supplementary Information, oligo list and §9](https://pmc-oa-opendata.s3.amazonaws.com/PMC5696378.1/41467_2017_1754_MOESM1_ESM.pdf)
+
+### DNA recovery after crosslink reversal
+
+[Published Supplementary Methods, section 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC5696378/) specify aqueous-phase separation in a MaXtract tube, then cold isopropanol precipitation, then centrifugal pellet collection and washes before resuspension. The private model follows the retained aqueous fraction through these separate boundaries. Species-specific retention and carryover remain unresolved.

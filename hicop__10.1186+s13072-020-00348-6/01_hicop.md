@@ -65,3 +65,9 @@ analytical material for Qubit before sequencing. The paired 150-base
 reads are recorded separately. Exact fragment recovery and index
 acquisition remain open.
 [Published HiCoP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7329539/)
+
+The published HiCoP Methods place sonication before silica-column
+selection and overnight crosslink reversal after the proteinase K
+treatment. These are now typed as fragmentation and deproteinization
+in the graph. The contact fragment breakpoints and completeness of
+reversal remain open. [Published HiCoP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7329539/)

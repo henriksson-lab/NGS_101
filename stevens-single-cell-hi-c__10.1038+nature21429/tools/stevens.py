@@ -257,15 +257,39 @@ def protocol_graph() -> ProtocolGraph:
     g.react("post_pcr_cleanup", "Purify adapter-route library with 0.7x AMPure XP", StepKind.CLEANUP,
             ((library, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (cleaned, waste))
     g.discard(waste, "not retained in library eluate; exact composition unrepresented")
-    selection = g.input("size_selection", "concentrated AMPure double selection, 300–700 bp", MaterialKind.SELECTION)
-    selected = g.product("library", final.name, MaterialKind.LIBRARY, state=amplified_scene())
-    offsize = g.product("offsize", "products outside pooled library-size interval", MaterialKind.WASTE)
-    g.react("recover_size_window", "Recover pooled 300–700 bp libraries by double AMPure selection", StepKind.SELECTION,
-            ((cleaned, InputRole.TEMPLATE), (selection, InputRole.SELECTION)), (selected, offsize))
-    g.discard(offsize, "outside recovered size interval")
+    checked = g.product("checked_library", "Single-cell library retained after QC allocation",
+                        MaterialKind.MOLECULAR,state=cleaned.state)
+    analyzer = g.product("prepool_bioanalyzer", "High Sensitivity DNA chip aliquot", MaterialKind.QC)
+    g.react("allocate_prepool_qc", "Take the single-cell library quality-check aliquot",
+            StepKind.SPLIT, ((cleaned,InputRole.TEMPLATE),), (checked,analyzer),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(analyzer.id,Disposition.QC,"Analytical Bioanalyzer allocation."))
+    peers = g.input("other_pooled_libraries", "Other independently prepared single-cell libraries",
+                    MaterialKind.MOLECULAR)
+    pooled = g.product("pooled_adapter_libraries", "Combined libraries before size selection",
+                       MaterialKind.MOLECULAR,state=cleaned.state)
+    g.react("pool_adapter_libraries", "Pool single-cell libraries before the size selection",
+            StepKind.POOL, ((checked,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)), (pooled,))
+    first_beads = g.input("first_size_selection", "First concentrated AMPure aliquot",
+                          MaterialKind.SELECTION)
+    first_supernatant = g.product("first_size_supernatant", "Clear solution transferred from first beads",
+                                  MaterialKind.MOLECULAR,state=pooled.state)
+    first_excluded = g.product("first_size_beads", "Excluded first bead-bound fraction", MaterialKind.WASTE)
+    g.react("recover_first_supernatant", "Retain the first supernatant at the 0.5× stage",
+            StepKind.SELECTION, ((pooled,InputRole.TEMPLATE),(first_beads,InputRole.SELECTION)),
+            (first_supernatant,first_excluded),changes_molecule=False)
+    g.discard(first_excluded,"Left in the first selection tube.")
+    selection = g.input("size_selection", "Second concentrated AMPure aliquot",
+                        MaterialKind.SELECTION)
+    selected = g.product("library", final.name, MaterialKind.LIBRARY,state=amplified_scene())
+    offsize = g.product("offsize", "Second supernatant and ethanol wash fractions", MaterialKind.WASTE)
+    g.react("recover_size_window", "Recover the second bead-bound fraction from the 300–700 bp selection",
+            StepKind.SELECTION, ((first_supernatant,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),
+            (selected,offsize),changes_molecule=False)
+    g.discard(offsize,"Outside the final bead eluate. Exact species recovery remains open.")
     g.sequence(selected, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                                        acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS))
-    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'mboi', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'crosslink_reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'fragment', 'alui_wash', 'alui_wash_selection', 'end_prep', 'agarose', 'tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'pcr_initial_heat', 'pcr_denature', 'pcr_reverse_allocation', 'pcr_first_reverse', 'pcr_remaining_reverse', 'pcr_polymerase', 'pcr_first_copy', 'pcr_paired_region', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'size_selection', 'recover_size_window', 'library'), CITATION)
+    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'mboi', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'crosslink_reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'fragment', 'alui_wash', 'alui_wash_selection', 'end_prep', 'agarose', 'tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'pcr_initial_heat', 'pcr_denature', 'pcr_reverse_allocation', 'pcr_first_reverse', 'pcr_remaining_reverse', 'pcr_polymerase', 'pcr_first_copy', 'pcr_paired_region', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'allocate_prepool_qc', 'prepool_bioanalyzer', 'other_pooled_libraries', 'pool_adapter_libraries', 'first_size_selection', 'recover_first_supernatant', 'size_selection', 'recover_size_window', 'library'), CITATION)
     return g.require_publishable()
 
 SOURCE=CITATION

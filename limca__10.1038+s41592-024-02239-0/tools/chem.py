@@ -146,7 +146,15 @@ def protocol_graph():
  rna=clean('rna_dcc','SourceDCC5purification',pool);rna=clean('rna_size1','Primary2024RNA0.6×selection',rna);rna=clean('rna_size2','Primary2024RNA0.2×recovery',rna)
  rf=g.product('rna_library',RNA_LIB.name,M.LIBRARY,state=rna.state);g.react('rna_retain','RetainRNAfraction',K.GENERIC,((rna,I.TEMPLATE),),(rf,),changes_molecule=False)
  # Nuclear3C then source-defined META20/META40/index operations.
- fix=inp('pfa','8µl2.5%PFA10minRT;glycinequench');nuc=op('fix','Fix isolatednucleus',K.CROSS_LINKING,nuc,((fix,I.CONDITION),),nuc.state);nuc=clean('nuc_wash','Pellet/wash/remove17µlsupernatants',nuc)
+ fix=inp('pfa','8 µL 2.5% paraformaldehyde; 10 min at room temperature')
+ nuc=op('fix','Fix the nuclear fraction',K.CROSS_LINKING,nuc,((fix,I.CONDITION),),nuc.state)
+ glycine=inp('nuclear_glycine','10 µL 0.25 M glycine quench')
+ quench_beads=inp('nuclear_quench_beads','0.2 µL magnetic beads in the glycine addition',M.MOLECULAR)
+ nuc=op('quench_nuclear_fix','Quench fixation with the glycine and bead mixture',K.QUENCHING,nuc,
+        ((glycine,I.CONDITION),(quench_beads,I.STRUCTURAL)),nuc.state)
+ nuc=clean('recover_quenched_nucleus','Pellet the quenched nucleus and remove 17 µL supernatant',nuc)
+ nuc=clean('nuc_wash','Wash with Hi-C lysis buffer, repellet, and retain the 3 µL preparation',nuc)
+
  perm=inp('nuc_permeabilization','0.3%SDS62°C10min;Triton37°C15min');nuc=op('permeabilize','Permeabilize nuclearpellet',K.PERMEABILIZATION,nuc,((perm,I.CONDITION),),nuc.state)
  nl=inp('nlaiii','NlaIII37°C2h',M.CATALYST);nuc=op('digest','DigestNlaIII3′CATGends',K.DIGESTION,nuc,((nl,I.CATALYST),),cut_scene());nuc=clean('digest_wash','Pellet/remove17µl;T4bufferwash',nuc)
  lig=inp('ligase','T4DNA ligaseRT2.5h',M.CATALYST);nuc=op('ligate','Ligate original3Ccontacts without fill-in',K.PROXIMITY_LIGATION,nuc,((lig,I.CATALYST),),contact_scene());nuc=clean('ligate_wash','Pellet/remove18µlsupernatant',nuc)
@@ -186,5 +194,6 @@ def protocol_graph():
  for x,lib in ((rf,RNA_LIB),(df,DNA_LIB)):g.sequence(x,SequencingPlan(library=lib,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('cell','soft_lysis','separate','rt_primer','ssii','rt','tso','switch','ispcr','ispcr_allocation','kapa','rna_preamp_first','rna_preamp','rna_pre_cleanup','rna_pre_cleanup_selection','rna_loaded','rna_tn5','rna_tag','rna_stop','rna_stop_step','rna_i5','rna_i7','rna_q5','rna_extend','rna_index','rna_others','rna_pooling','rna_dcc','rna_dcc_selection','rna_size1','rna_size1_selection','rna_size2','rna_size2_selection','rna_retain','rna_library','pfa','fix','nuc_wash','nuc_wash_selection','nuc_permeabilization','permeabilize','nlaiii','digest','digest_wash','digest_wash_selection','ligase','ligate','ligate_wash','ligate_wash_selection','qp','lyse','meta_adapter','meta_tn5','meta_tag','meta_protease','meta_remove','meta20_primers','meta20_roles','meta_q5','meta_extend','meta_pcr','exo1','exo_step1','meta40_f','meta40_r','meta40_pcr','exo2','exo_step2','dm5','dm7','dna_index','dna_dcc','dna_dcc_selection','dna_others','dna_pooling','dna_cleanup','dna_cleanup_selection','dna_retain','dna_library')
+REVIEWED=('cell','soft_lysis','separate','rt_primer','ssii','rt','tso','switch','ispcr','ispcr_allocation','kapa','rna_preamp_first','rna_preamp','rna_pre_cleanup','rna_pre_cleanup_selection','rna_loaded','rna_tn5','rna_tag','rna_stop','rna_stop_step','rna_i5','rna_i7','rna_q5','rna_extend','rna_index','rna_others','rna_pooling','rna_dcc','rna_dcc_selection','rna_size1','rna_size1_selection','rna_size2','rna_size2_selection','rna_retain','rna_library','pfa','fix','nuclear_glycine','nuclear_quench_beads','quench_nuclear_fix',
+          'recover_quenched_nucleus','recover_quenched_nucleus_selection','nuc_wash','nuc_wash_selection','nuc_permeabilization','permeabilize','nlaiii','digest','digest_wash','digest_wash_selection','ligase','ligate','ligate_wash','ligate_wash_selection','qp','lyse','meta_adapter','meta_tn5','meta_tag','meta_protease','meta_remove','meta20_primers','meta20_roles','meta_q5','meta_extend','meta_pcr','exo1','exo_step1','meta40_f','meta40_r','meta40_pcr','exo2','exo_step2','dm5','dm7','dna_index','dna_dcc','dna_dcc_selection','dna_others','dna_pooling','dna_cleanup','dna_cleanup_selection','dna_retain','dna_library')
 def oligos():return ('oligo-dT—5′-'+RT_HANDLE+'T30VN-3′','TSO-LNA—5′-'+TSO_DNA+'rGrG+G-3′','ISPCR—5′-'+ISPCR+'-3′','META20-1—5′-'+META20_1+'-3′','19bpME—5′-'+ME19+'-3′','META40-1—5′-'+META40_1+'-3′','META40-2—5′-'+META40_2+'-3′','UDP0001i5—5′-'+UDP5+'-3′','UDP0001i7—5′-'+UDP7+'-3′')

@@ -251,23 +251,34 @@ def protocol_graph() -> ProtocolGraph:
             (library,), geometry=PCRGeometry.unavailable(
                 first_scene, reason="The representative first-copy strand is the physical "
                 "precursor displayed. Subsequent paired occupancy and other forked classes remain unresolved."))
-    ampure = g.input("ampure", "AMPure XP magnetic beads after removal of streptavidin beads", MaterialKind.SELECTION)
-    cleaned = g.product("cleaned", "AMPure-purified amplified contact library", MaterialKind.MOLECULAR, state=amplified_scene())
-    cleanup_waste = g.product("cleanup_waste", "material not recovered from post-PCR AMPure purification", MaterialKind.WASTE)
-    g.react("post_pcr_cleanup", "Remove streptavidin beads and purify PCR library with AMPure XP",
-            StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
-            (cleaned, cleanup_waste))
-    g.discard(cleanup_waste, "not recovered in the library eluate; exact molecular composition not assigned")
+    bead_removal = g.input("streptavidin_removal", "Magnetic separation of carried streptavidin beads",
+                           MaterialKind.SELECTION)
+    released_pcr = g.product("released_pcr_products", "PCR product liquid after streptavidin removal",
+                             MaterialKind.MOLECULAR, state=library.state)
+    residual_beads = g.product("streptavidin_residue", "Removed streptavidin bead fraction",
+                               MaterialKind.WASTE)
+    g.react("remove_capture_beads", "Separate the PCR product liquid from streptavidin beads",
+            StepKind.CLEANUP, ((library, InputRole.TEMPLATE),(bead_removal, InputRole.SELECTION)),
+            (released_pcr,residual_beads), changes_molecule=False)
+    g.discard(residual_beads, "Separated after PCR; retained material on the beads remains unassigned.")
+    ampure = g.input("ampure", "AMPure XP magnetic beads", MaterialKind.SELECTION)
+    cleaned = g.product("cleaned", "AMPure-purified contact library in 15 µL 10 mM Tris-HCl (pH 8.5)",
+                        MaterialKind.MOLECULAR, state=amplified_scene())
+    cleanup_waste = g.product("cleanup_waste", "Excluded AMPure supernatant and washes", MaterialKind.WASTE)
+    g.react("post_pcr_cleanup", "Purify separated PCR products with AMPure XP",
+            StepKind.CLEANUP, ((released_pcr, InputRole.TEMPLATE),(ampure, InputRole.SELECTION)),
+            (cleaned,cleanup_waste))
+    g.discard(cleanup_waste, "Excluded during library recovery; molecular composition remains open.")
     gel = g.input("size_gel", "2% agarose gel, 300–700 bp recovery window", MaterialKind.SELECTION)
     selected = g.product("library", final.name, MaterialKind.LIBRARY, state=amplified_scene())
     offsize = g.product("offsize", "products outside the recovered gel interval", MaterialKind.WASTE)
-    g.react("size_selection", "Recover 300–700 bp libraries from 2% agarose gel",
+    g.react("size_selection", "Recover 300–700 bp libraries from 2% agarose gel; elute in 10–20 µL Tris-HCl",
             StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
             (selected, offsize))
     g.discard(offsize, "outside the recovered 300–700 bp gel interval")
     g.sequence(selected, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                                        acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS))
-    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'bgl2', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'alui_digest', 'alui_wash', 'alui_wash_selection', 'datp', 'klenow_exo', 'da_tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'allocate_pcr_reverse', 'pcr_polymerase', 'library_initial_copy', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'size_gel', 'size_selection', 'library'), CITATION)
+    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'bgl2', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'alui_digest', 'alui_wash', 'alui_wash_selection', 'datp', 'klenow_exo', 'da_tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'allocate_pcr_reverse', 'pcr_polymerase', 'library_initial_copy', 'library_pcr', 'streptavidin_removal', 'remove_capture_beads', 'ampure', 'post_pcr_cleanup', 'size_gel', 'size_selection', 'library'), CITATION)
     return g.require_publishable()
 
 SOURCE=CITATION

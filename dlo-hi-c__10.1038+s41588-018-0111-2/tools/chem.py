@@ -165,7 +165,9 @@ def protocol_graph():
     mixed=g.product('pellet','Sourcecentrifugedlinker-bearingchromatinpellet;purityandA/Bcompositionunquantified',K.MOLECULAR);sup=g.product('supernatant','Actualsourceexcludedexcess-linkersupernatantwithpossiblecompanions',K.WASTE)
     g.react('spin','Sourcecentrifugationremovesexcesslinkersbeforenextligation',S.CLEANUP,((linked,R.TEMPLATE),),(mixed,sup));g.discard(sup,'Sourcephysicallyexcludedfraction;notallunligatedDNAassumedremoved.')
     x=op(g,'proximity',mixed,'Sourcein-gelT4DNAligaseproximityligation',S.LIGATION,reagent='SourceT4DNAligase;genomicintermolecularproductsnotpredicted',product='Sourcecontact-junctionclassesAA/AB/BA/BBplusunjoinedDNA/linkers/proteinsandreagents',catalyst=True)
-    x=op(g,'reverse_crosslink',x,'SourceTable2reversecrosslinking;exactmainconditionsunread',product='DNAcontactproductsplusreleasedproteins/cellular/reagentcompanions;noinstantpurification')
+    x = op(g, 'reverse_crosslink', x, 'Reverse crosslinks before DNA purification',
+           S.DEPROTEINIZATION, reagent='Crosslink-reversal conditions; exact recipe unresolved',
+           product='Contact DNA with released protein, cellular material and residual reagents')
     x=cleanup(g,'dna_purification',x,'SourceTable2DNApurificationafterreversecrosslinking')
     tag = mmei_contact_tag()
     x=op(g,'mmei',x,'SourceMmeIdigestionreleasesapproximately80bpcontacttags',S.DIGESTION,reagent='SourceMmeI;FigS2two-base3primegenomiccohesiveends',catalyst=True,state=tag,product='Selected20bpgenomic+40bplinkercore+20bpgenomiccontactclassesplusothercleavedDNA/remnants/undigestedmaterial')

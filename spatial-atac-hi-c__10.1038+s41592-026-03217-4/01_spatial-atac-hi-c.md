@@ -71,3 +71,11 @@ primers and the instrument index acquisition open.
 ```
 
 [Published Methods and Supplementary Tables 1–2](https://pmc.ncbi.nlm.nih.gov/articles/PMC13645645/)
+
+
+The published Methods distinguish proteinase K treatment on the slide
+from overnight incubation after collecting the lysate into a 1.5 mL
+tube (PMC13645645, line 279). The graph preserves that whole-region
+transfer as a separate step. The two spatial identifiers remain on
+molecules in the same lysate. The source also places proximity ligation
+before transposition, with complete contact junctions unresolved.

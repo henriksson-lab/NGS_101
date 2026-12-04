@@ -130,3 +130,7 @@ denaturing purification paragraph cites Kiel et al. (reference 31).
 The Kiel original and the final publisher Methods remain open. No reads
 were sampled.
 [Huppertz et al., published article](https://edoc.mdc-berlin.de/id/eprint/21794/1/21794oa.pdf)
+
+### BamHI stop before cDNA recovery
+
+The [accepted manuscript, Methods, Circulization and linearization of cDNAs](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/pdf/#page=13), places heat inactivation between BamHI digestion and ethanol precipitation. The private graph preserves the reopened cDNA mixture through this separate stop. Final published revision applicability and the complete first PCR geometry remain unresolved.

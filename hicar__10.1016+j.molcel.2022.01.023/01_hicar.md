@@ -94,3 +94,7 @@ quenching and the NEBuffer wash before CviQI. The schematic now shows
 those physical fates. Occupied tagmented ends and the molecular
 composition of the wash fractions remain open.
 [Study STAR Methods, steps 1–2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8934281/)
+
+### PmeI-to-PCR handoff
+
+The [2022 HiCAR Methods, steps 4–5](https://pmc.ncbi.nlm.nih.gov/articles/PMC8934281/) elute the cleaned circularization reaction in 16 µL, take 14 µL into the PmeI digest, and add the inverse-PCR reagents to that same mixture. The schematic now shows the selected aliquot, remaining eluate and PCR reagent additions. The exact Table S1 oligo orders and occupied contacts remain unresolved.

@@ -139,10 +139,27 @@ def protocol_graph():
     g.react('preamp', 'Amplify contact DNA and transcript cDNA in one well (9 stepped random-priming cycles, then 14 cycles)', StepKind.PCR, ((lysed, InputRole.TEMPLATE), (gat5, InputRole.STRUCTURAL), (gat5_7n, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(lysed.state, reason='Actualmixed contactDNA/ss-cDNA/possibleRNA precursor; native randompriming/firstcycle geometry bounded.'))
     transposome = g.input('transposome', 'TruePrep V2 TTE Mix V50 in TTBL', MaterialKind.ADAPTER, inferred=True, source=source + ' (native adapter oligos unassigned)')
     tn5 = g.input('tn5', 'TruePrep transposase (55 °C 10 min; 0.2% SDS stop)', MaterialKind.CATALYST)
-    tagged = g.product('tagged', 'tagmented joint amplicons', MaterialKind.MOLECULAR, inferred=True, source=source + ' (native adapter oligos unassigned)', state=mixture('tagged'))
-    tagment_waste = g.product('tagment_waste', 'nonproductive tagmentation classes; recovery unassigned', MaterialKind.MOLECULAR)
-    g.react('tagment', 'Tagment 2 µl diluted preamplification product', StepKind.TAGMENTATION, ((amplified, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (tagged, tagment_waste))
-    g.mark_terminal(Terminal(tagment_waste.id, Disposition.UNRESOLVED, 'Nonproductive/end-ineligible molecules are not physically disposed by tagmentation; actual cleanup recovery unassigned.'))
+    water = g.input('preamplification_diluent', 'Water for dilution of the per-well PCR product', MaterialKind.CONDITION)
+    diluted = g.product('diluted_preamplification', 'Diluted per-well PCR preparation',
+                        MaterialKind.MOLECULAR, state=amplified.state)
+    g.react('dilute_preamplification', 'Dilute the per-well preamplification product',
+            StepKind.GENERIC, ((amplified, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+            (diluted,), changes_molecule=False)
+    selected = g.product('tagment_input', '2 µl diluted preamplification product',
+                         MaterialKind.MOLECULAR, state=diluted.state)
+    remainder = g.product('preamplification_remainder', 'Untransferred diluted PCR stock',
+                          MaterialKind.MOLECULAR, state=diluted.state)
+    g.react('allocate_tagment_input', 'Withdraw the library preparation aliquot',
+            StepKind.SPLIT, ((diluted, InputRole.TEMPLATE),), (selected, remainder),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Use of the remaining stock is unassigned.'))
+    g.declare_reviewed_scope(('preamplification_diluent', 'dilute_preamplification', 'allocate_tagment_input'), source)
+    tagged = g.product('tagged', 'Tagmentation mixture containing candidate joint library products',
+                       MaterialKind.MOLECULAR, inferred=True,
+                       source=source + ' (native adapter oligos unassigned)', state=mixture('tagged'))
+    g.react('tagment', 'Tagment the selected aliquot', StepKind.TAGMENTATION,
+            ((selected, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
+             (tn5, InputRole.CATALYST)), (tagged,))
     stop = g.input('sds_stop', '1.25µl0.2%SDS;RT10min', MaterialKind.CONDITION)
     stopped = g.product('stopped', 'SDS-stopped native taggedmixture', MaterialKind.MOLECULAR, state=tagged.state)
     g.react('stop_tagment', 'Stop source tagmentation withSDS', StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped,))

@@ -88,3 +88,7 @@ This local repair applies to the custom CAA adapter route. The separate
 Nextera XT library preparations still have unresolved native primer
 assignments and landing sites.
 [Stevens et al. article and Supplementary Methods](https://doi.org/10.1038/nature21429)
+
+### Pooling and size selection for the standard adapter route
+
+The [published Supplementary Methods, Combining libraries for sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5385134/), place a Bioanalyzer check before pooling. The pooled library is transferred from the first concentrated AMPure aliquot as a supernatant. The second aliquot retains the final library on the beads for washing and elution. The schematic shows these physically distinct fractions for the standard adapter route.

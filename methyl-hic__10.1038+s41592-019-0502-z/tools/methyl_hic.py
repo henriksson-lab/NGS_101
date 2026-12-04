@@ -104,12 +104,30 @@ def protocol_graph():
  x=wash('adapter_wash','TWB washes/Tris resuspension20µl',x)
  lam=inp('lambda','0.5%same-adapter-ligated unmethylated lambda; independent molecules',M.MOLECULAR);bs=inp('bisulfite','EZDNA Methylation-Gold kit native conversion',M.CONDITION)
  x=op('convert','Bisulfite-convert on beads with lambda spike',K.CHEMICAL_CONVERSION,x,((lam,R.SPIKE_IN),(bs,R.CONDITION)),converted_scene())
- recovery=inp('conversion_recovery_conditions','source column eluate/beads pooling boundary; exact component retention unassigned')
- y=out('purified_converted','actual recovered converted mixture',converted_scene());g.react('conversion_recovery','Recover convertedDNA for PCR',K.MAGIC,((x,R.TEMPLATE),(recovery,R.CONDITION)),(y,),reason='Main Methods purifiedDNA vs supplement column-plus-beads instruction; full transfer/retention unresolved, no physical source class discarded.');x=y
+ supernatant=out('conversion_supernatant','Converted material transferred from the magnet to the column')
+ retained_beads=out('conversion_beads','Retained beads from the same bisulfite reaction')
+ g.react('separate_conversion','Separate post-conversion supernatant and bead fractions',
+         K.SPLIT,((x,R.TEMPLATE),),(supernatant,retained_beads),changes_molecule=False)
+ column=inp('conversion_recovery_conditions','Purification column for converted supernatant',M.SELECTION)
+ eluate=out('conversion_eluate','Eluate recovered from the transferred supernatant')
+ excluded=out('conversion_column_waste','Excluded conversion-column workup fractions',k=M.WASTE)
+ g.react('recover_conversion_eluate','Purify the transferred supernatant on the column',
+         K.CLEANUP,((supernatant,R.TEMPLATE),(column,R.SELECTION)),(eluate,excluded))
+ g.discard(excluded,'Excluded by physical column workup; exact class-specific recovery remains open.')
+ bead_buffers=inp('conversion_bead_buffers','Supplement binding, wash and dephosphorylation buffers for beads')
+ treated=out('treated_conversion_beads','Treated bead preparation for recombination')
+ g.react('treat_conversion_beads','Treat the retained bead fraction with the named buffers',
+         K.GENERIC,((retained_beads,R.TEMPLATE),(bead_buffers,R.CONDITION)),(treated,),
+         changes_molecule=False)
+ y=out('purified_converted','Recombined column eluate and bead preparation',converted_scene())
+ g.react('conversion_recovery','Recombine the recovered eluate and beads before PCR',
+         K.POOL,((eluate,R.TEMPLATE),(treated,R.TEMPLATE)),(y,),changes_molecule=False)
+ x=y
  f=inp('forward','native TruSeq-named PCR forward primer; sequence unassigned',M.OLIGO);r=inp('reverse','native TruSeq-named PCR reverse primer; member/extent unassigned',M.OLIGO);pol=inp('pcr_polymerase','KAPA HiFi HotStart Uracil+; supplement starts10cycles',M.CATALYST)
  amp=out('amplified','normal daughterDNA and possible original/control carryover',daughter_scene(),M.LIBRARY)
  g.react('library_pcr','Uracil-tolerant PCR on actual converted SS substrates',K.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Actual converted U-bearing contact/lambda strands; exact adapter protection and PCR primer boundaries unassigned.'))
  x=wash('size_selection','AMPure double0.6–0.15 selection mainly400–700bp',amp)
  g.sequence(x,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=('Read 1','Read 2'),limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(('sample','dpnii','digest','heat','heat_inactivate','klenow_fill','fill','contact_ligase','contact_ligation','pk','reverse_crosslinks','precipitate','precipitate_selection','sonication','sonicate','spri','spri_selection','beads','capture','capture_wash','capture_wash_selection','end_repair_mix','end_repair','repair_wash','repair_wash_selection','tail_mix','da_tail','tail_wash','tail_wash_selection','control_split','control_partition','adapter','adapter_ligase','adapter_ligation','adapter_wash','adapter_wash_selection','lambda','bisulfite','convert','conversion_recovery_conditions','conversion_recovery','forward','reverse','pcr_polymerase','library_pcr','size_selection','size_selection_selection','size_selection_out'),SOURCE)
+ g.declare_reviewed_scope(('sample','dpnii','digest','heat','heat_inactivate','klenow_fill','fill','contact_ligase','contact_ligation','pk','reverse_crosslinks','precipitate','precipitate_selection','sonication','sonicate','spri','spri_selection','beads','capture','capture_wash','capture_wash_selection','end_repair_mix','end_repair','repair_wash','repair_wash_selection','tail_mix','da_tail','tail_wash','tail_wash_selection','control_split','control_partition','adapter','adapter_ligase','adapter_ligation','adapter_wash','adapter_wash_selection','lambda','bisulfite','convert','separate_conversion','conversion_recovery_conditions','recover_conversion_eluate',
+                          'conversion_bead_buffers','treat_conversion_beads','conversion_recovery','forward','reverse','pcr_polymerase','library_pcr','size_selection','size_selection_selection','size_selection_out'),SOURCE)
  return g.require_publishable()

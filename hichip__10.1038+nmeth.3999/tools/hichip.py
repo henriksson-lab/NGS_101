@@ -98,10 +98,42 @@ def protocol_graph():
                 ((sheared, InputRole.TEMPLATE), (antibody, InputRole.SELECTION)),
                 (enriched, flowthrough))
     graph.discard(flowthrough, "is not retained by the target-directed immunoprecipitation")
-    proteinase = graph.input("proteinase_k", "Proteinase K and reverse-crosslinking conditions", MaterialKind.CATALYST)
-    purified = graph.product("purified_dna", "eluted, reverse-crosslinked and column-purified post-ChIP DNA", MaterialKind.MOLECULAR)
-    graph.react("release_dna", "Elute from IP beads, reverse crosslinks and column-purify DNA",
-                StepKind.MAGIC, ((enriched, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)), (purified,), reason="Elution, proteolysis, reverse crosslinking and column recovery are source-stated; their molecular transitions and removed populations are not reconstructed.")
+    eluted = []
+    bead_fraction = enriched
+    for pass_number in (1, 2):
+        prefix = f"ip_elution_{pass_number}"
+        elution_buffer = graph.input(prefix + "_buffer", "Fresh DNA Elution Buffer",
+                                     MaterialKind.CONDITION)
+        supernatant = graph.product(prefix + "_liquid", f"ChIP supernatant from elution {pass_number}",
+                                    MaterialKind.MOLECULAR, state=enriched.state)
+        residual = graph.product(prefix + "_beads", f"IP beads remaining after elution {pass_number}",
+                                 MaterialKind.MOLECULAR if pass_number == 1 else MaterialKind.WASTE)
+        graph.react(prefix, f"Transfer ChIP supernatant after elution {pass_number}",
+                    StepKind.CLEANUP, ((bead_fraction, InputRole.TEMPLATE),
+                                       (elution_buffer, InputRole.CONDITION)),
+                    (supernatant, residual))
+        graph.declare_reviewed_scope((prefix, elution_buffer.id), SOURCE)
+        eluted.append(supernatant)
+        bead_fraction = residual
+    graph.discard(bead_fraction, "Remaining on the magnet after both supernatant transfers.")
+    pooled = graph.product("combined_ip_eluate", "Combined ChIP eluates",
+                           MaterialKind.MOLECULAR, state=enriched.state)
+    graph.react("combine_ip_eluates", "Combine the two transferred eluates", StepKind.POOL,
+                tuple((fraction, InputRole.TEMPLATE) for fraction in eluted), (pooled,))
+    proteinase = graph.input("proteinase_k", "Proteinase K", MaterialKind.CATALYST)
+    treated = graph.product("reverse_crosslinked_dna", "Post-ChIP DNA and digestion products",
+                            MaterialKind.MOLECULAR)
+    graph.react("release_dna", "Treat with Proteinase K and heat to reverse crosslinks",
+                StepKind.DEPROTEINIZATION, ((pooled, InputRole.TEMPLATE),
+                                            (proteinase, InputRole.CATALYST)), (treated,))
+    column = graph.input("post_chip_column", "Zymo DNA Clean & Concentrator column",
+                         MaterialKind.SELECTION)
+    purified = graph.product("purified_dna", "Column-recovered post-ChIP DNA", MaterialKind.MOLECULAR)
+    excluded = graph.product("post_chip_column_excluded", "Fractions not recovered from the column",
+                             MaterialKind.WASTE)
+    graph.react("recover_post_chip_dna", "Recover post-ChIP DNA from the column", StepKind.CLEANUP,
+                ((treated, InputRole.TEMPLATE), (column, InputRole.SELECTION)), (purified, excluded))
+    graph.discard(excluded, "Excluded during column recovery; molecular-class recovery remains unassigned.")
     streptavidin = graph.input("streptavidin", "streptavidin capture beads",
                                MaterialKind.SELECTION)
     captured = graph.product("captured_contacts", "biotin-bearing purified contact DNA",
@@ -166,7 +198,8 @@ def protocol_graph():
         "cells", "formaldehyde", "crosslink", "mboi", "digest", "biotin_datp",
         "fill_polymerase", "fill_ends", "proximity_ligase", "proximity_ligation",
         "sonication", "shear", "target_antibody", "immunoprecipitate",
-        "proteinase_k", "release_dna", "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",
+        "combine_ip_eluates", "proteinase_k", "release_dna", "post_chip_column", "recover_post_chip_dna",
+        "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",
         "capture_biotin", "pcr_forward", "pcr_reverse", "pcr_polymerase",
         "gap_fill", "library_pcr", "size_gel", "size_selection", "sequencing_library"), SOURCE)
     return graph.require_publishable()

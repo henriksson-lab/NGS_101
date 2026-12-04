@@ -316,13 +316,28 @@ def protocol_graph() -> ProtocolGraph:
             (library,), geometry=PCRGeometry.unavailable(
                 first_p5.state, reason="The P5L footprint is computed above; the exact "
                 "2019 Adaptase junction and full PCR geometry remain unresolved."))
-    final_spri = g.input("final_spri", "two rounds of 0.8x SPRI purification", MaterialKind.SELECTION)
-    selected = g.product("library", final_library().name, MaterialKind.LIBRARY, state=final_library(), inferred=True)
-    final_waste = g.product("final_waste", "unrecovered final SPRI material", MaterialKind.WASTE)
-    g.react("final_cleanup", "Purify indexed libraries twice with 0.8x SPRI beads", StepKind.CLEANUP,
-            ((library, InputRole.TEMPLATE), (final_spri, InputRole.SELECTION)), (selected, final_waste))
-    g.discard(final_waste, "not recovered in final library eluate")
-    g.sequence(selected, SequencingPlan(
+    selected = library
+    for pass_number in (1, 2):
+        prefix = f"final_cleanup_{pass_number}"
+        beads = g.input(prefix + "_beads", f"Fresh SPRI beads for round {pass_number}",
+                        MaterialKind.SELECTION, source=SUPPLEMENT)
+        eluate = g.product(prefix + "_eluate", f"Indexed DNA recovered in round {pass_number}",
+                           MaterialKind.MOLECULAR, state=library.state, inferred=True)
+        excluded = g.product(prefix + "_excluded", "Fractions not recovered in the SPRI eluate",
+                             MaterialKind.WASTE)
+        g.react(prefix, f"Recover indexed DNA in SPRI round {pass_number}", StepKind.CLEANUP,
+                ((selected, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (eluate, excluded), source=SUPPLEMENT)
+        g.discard(excluded, "Excluded during bead cleanup.")
+        selected = eluate
+    peers = g.input("peer_indexed_libraries", "Other independently prepared indexed libraries",
+                    MaterialKind.MOLECULAR, source=SOURCE)
+    sequencing_pool = g.product("library", "Multiplexed scMethyl-HiC library pool",
+                                MaterialKind.LIBRARY, state=library.state, inferred=True)
+    g.react("pool_libraries", "Pool recovered indexed libraries for sequencing",
+            StepKind.POOL, ((selected, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+            (sequencing_pool,), source=SOURCE)
+    g.sequence(sequencing_pool, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         limitation="The 2019 Adaptase junction and selected PCR index members are unresolved; only Read 1 has a source-derived exact site in this representative shell."))
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), SOURCE)

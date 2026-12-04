@@ -237,23 +237,44 @@ def protocol_graph() -> ProtocolGraph:
                               "bead-binding and wash supernatants")
         last = n == 2
         amplified = graph.product(
-            "sequencing_library" if last else f"capture_round{n}_amplified",
-            TITLE + " captured library" if last else "round-1 amplified captured library",
-            MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR, state=final)
-        residual=graph.product(f"capture_round{n}_residual",f"round-{n} original bead/probe/template material after PCR; recovery unassigned",MaterialKind.MOLECULAR,state=bound.state)
+            f"capture_round{n}_amplified", f"Round-{n} PCR mixture with amplified and residual material",
+            MaterialKind.MOLECULAR, state=final)
         graph.react(f"post_capture_pcr_round{n}",
-                    f"Amplify round-{n} captured material from the beads (two reactions, AMPure XP cleanup)",
+                    f"Amplify round-{n} captured material from the beads",
                     StepKind.PCR,
                     ((bound, InputRole.TEMPLATE),
                      (lm_forward, InputRole.STRUCTURAL),
                      (lm_reverse, InputRole.STRUCTURAL),
-                     (lm_polymerase, InputRole.CATALYST)), (amplified,residual),
+                     (lm_polymerase, InputRole.CATALYST)), (amplified,),
                     geometry=PCRGeometry.unavailable(
                         bound.state, reason=(
                             "Figure 1a identifies the P5 and P7 adapter regions used for PCR from beads. "
                             "The exact SeqCap primer oligos and footprints on those regions remain unassigned.")))
-        graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"PCR copies captured templates without consuming their probe-bound original strands; their exact partition through AMPure recovery is unassigned."))
-        template = amplified
+        cleanup_id = f"post_capture_cleanup_{n}"
+        cleanup_beads = graph.input(cleanup_id + "_beads", "AMPure XP", MaterialKind.SELECTION)
+        recovered = graph.product("sequencing_library" if last else "first_capture_eluate",
+                                  f"Recovered round-{n} library",
+                                  MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR, state=final)
+        excluded = graph.product(cleanup_id + "_excluded", "Fractions not recovered in the eluate",
+                                 MaterialKind.WASTE)
+        graph.react(cleanup_id, f"Recover round-{n} PCR products with AMPure",
+                    StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
+                                       (cleanup_beads, InputRole.SELECTION)),
+                    (recovered, excluded))
+        graph.discard(excluded, "Excluded during AMPure cleanup; class-specific recovery is unassigned.")
+        graph.declare_reviewed_scope((cleanup_id, cleanup_beads.id), source)
+        template = recovered
+        if not last:
+            template = graph.product("second_capture_input", "Selected library portion for recapture",
+                                     MaterialKind.MOLECULAR, state=final)
+            remainder = graph.product("first_capture_remainder", "Recovered library outside recapture",
+                                      MaterialKind.MOLECULAR, state=final)
+            graph.react("allocate_recapture", "Select the reported portion for the second capture",
+                        StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (template, remainder),
+                        changes_molecule=False)
+            graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                         "Fate of the remaining library is unassigned."))
+            graph.declare_reviewed_scope(("allocate_recapture",), source)
     graph.sequence(template,SequencingPlan(final,acquired_roles=("Read 1","Read 2"),limitation=SEQUENCING))
     graph.annotate(SourceDiscrepancy(
         target="capture_round2_step",

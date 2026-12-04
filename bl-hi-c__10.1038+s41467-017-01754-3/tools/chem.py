@@ -120,7 +120,11 @@ def protocol_graph():
     x=cleanup(g,'postligation_pellet',y,'Source3500g5min4C pellet retained/remove supernatant')
     x=op(g,'exo',x,'Sourcelambdaexonuclease/ExoI37C1h',S.DIGESTION,reagent='Sourcelambdaexonuclease/ExoI',catalyst=True,product='ContactDNA plus unprocessedDNA and free-linker digestion debris; no debris disappears before extraction')
     x=op(g,'proteinase',x,'SourcePK/SDS55Catleast2h;NaCl68C2h',S.DEPROTEINIZATION,reagent='SourceProteinaseK/SDS/NaCl',catalyst=True,product='DNA and proteolytic fragments/crosslink remnants until physical extraction')
-    x=cleanup(g,'extract',x,'SourcePCI/MaXtractaqueous→GlycoBlue/NaOAc/isopropanol−80C1h→pellet/75%EtOHwash2→130ulEB')
+    x=cleanup(g,'partition_pci',x,'Separate and retain the aqueous phase after phenol–chloroform–isoamyl alcohol in the MaXtract tube')
+    x=op(g,'precipitation_incubation',x,'Incubate the precipitation mixture at −80 °C for 1 hour',
+         S.THERMAL_TREATMENT,reagent='GlycoBlue, sodium acetate and isopropanol added to retained aqueous phase',
+         product='Precipitation mixture before centrifugation; recovery and carryover unassigned')
+    x=cleanup(g,'extract',x,'Centrifuge, remove the supernatant, wash the DNA pellet twice in 75% ethanol and resuspend in 130 µL EB')
     x=op(g,'shear',x,'SourceCovaris400bptarget',S.FRAGMENTATION,product='Biotin-linker-bearing and untagged genomic fragments; no immediate capture selection')
     beads=g.input('beads','SourceM280streptavidin beads',K.MOLECULAR);beads=cleanup(g,'bead_wash',beads,'SourceB&Wwash2/I-Block45minRT/B&Wwash2')
     block=g.input('salmon_dna','Source1ugSalmonSpermDNA blocking stock; independent DNA remains possible carryover',K.MOLECULAR);b=g.product('blocked','Blocked beads plus blocking DNA; no covalent genomic linkage asserted',K.MOLECULAR);g.react('block','SourceSalmonSpermDNA30minRT',S.BINDING,((beads,R.TEMPLATE),(block,R.STRUCTURAL)),(b,));b=cleanup(g,'block_wash',b,'SourceB&Wwash2 after DNA blocking; recovery/carryover not quantified')

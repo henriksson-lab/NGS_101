@@ -79,3 +79,11 @@ Inspected 3 verified originals: Published PMC6765429 JATS Methods78–96 bulk/si
 Native local graph removes ContactWorkflow/inferredTruSeq endpoint. Source ordered endprep/washes and actual optional10/40control split explicit; capture supernatant control stored. Exact bulk adapter/index/protection and primers remain roles. Actual physical convertedSS contact/lambda U-bearing templates feed uracil-tolerantPCR; daughter readout and residual modifiedoriginal/control populations distinct. Published SpringerMOESM1 says inactivateDpnII consistently withmain; prior MboI wording was from a distinct archived supplementary original, not promoted over publishedversion. Column/bead conversionrecovery remains bounded. Main positivepaired-end retained, but preparation noteForPE2x100 does not assignactual readcycles.
 
 Deferred: Full bulk native adapter methylation/protection, index member/count/width and PCR primer boundaries; Exact conversion column/bead transfer, original/control/offproduct component recovery; Actual study run cycle mask; linked Rao/vendor originals and other source sections not freshly reread; Archived author-protocol versus published Springer protocol identity/comparison beyond inspected publishedsections; source0.4nMbiotin wording retained unassigned. This source-capped pass is not a complete protocol review or an acceptance of source absence. Historical audit paragraphs above retain their original scope; this entry states the current model.
+
+
+The published bulk Supplementary Protocol, “Bisulfite Conversion”
+(MOESM1, lines 627–634), instructs transferring the post-conversion
+supernatant to a column, treating the retained beads with the named
+buffers, and combining the column eluate with the beads for PCR.
+The graph follows these paths explicitly. The main Methods’ shorter
+description does not resolve class-specific bead or column recovery.

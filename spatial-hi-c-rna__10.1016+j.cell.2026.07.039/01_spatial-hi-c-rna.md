@@ -82,3 +82,9 @@ ligation and amplification, with both primer contributions in the
 single Hi-C PCR stock. Table S7, the complete splint and primer bodies,
 and their contacts on the genomic DNA remain unverified.
 [Accepted manuscript STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
+
+The accepted manuscript reports D5000 library QC and paired 150-base
+acquisition on NovaSeq X Plus. Both library plans now record Read 1
+and Read 2 explicitly. The QC aliquots are typed as analytical
+material, and the Hi-C and RNA loading stocks stay separate. The
+index run mask remains open. [Accepted manuscript, STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)

@@ -77,3 +77,10 @@ and groups the other aliquots under the same reaction. Both groups
 contribute to the pool before bead fractionation. The actual number of
 tubes, their individual yields and the occupied primer sites stay open.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4281301/)
+
+
+In the accepted Methods (PMC4281301, line 136), proteinase treatment
+precedes GlycoBlue-assisted isopropanol precipitation. The recovered
+precipitate then enters QIAquick purification before the dangling-end
+treatment. These are separate physical recoveries. Exact carrier
+carryover and the discarded molecular composition remain open.

@@ -77,3 +77,10 @@ The model pairs each conserved tip to its corresponding recipient and shows
 A1 as the complete adapter example. It leaves individual barcode sequences
 outside the cropped view. The downstream PCR-arm discrepancy discussed
 above remains open.
+
+The published supplementary protocol, steps 13.1–13.10, performs three
+library PCR reactions, pools their products, and repeatedly cleans the
+pool with AMPure before final EB elution. The graph follows one modeled
+PCR product and the other two contributions into the purified sequencing
+pool. The right-arm primer discrepancy and QC allocation remain open.
+[Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4155/MediaObjects/41592_2017_BFnmeth4155_MOESM254_ESM.pdf)
