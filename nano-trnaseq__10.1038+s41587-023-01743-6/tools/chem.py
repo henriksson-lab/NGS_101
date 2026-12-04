@@ -258,12 +258,12 @@ def protocol_graph():
        kind=S.REVERSE_TRANSCRIPTION, state=native_rta_contact(copied=True))
     clean('rt_cleanup', 'Source2xRNACleanXP as prior ligation cleanup; elution unassigned',
           recovered_state=x.state)
-    rmx = g.input('rmx', 'Actual6ul historicalRNA002 RMX motor-adapter oligo class; whole strands/mods unassembled', K.ADAPTER)
+    rmx = g.input('rmx', 'Actual6ul historicalRNA002 RMX motor-adapter oligo class; whole strands/mods unassembled', K.ADAPTER, state=rmx_stock_scene())
     op('rmx_ligate', 'Source40ul/1xQuickbuffer/3ulT4DNA ligase/6ulRMX;RT30min',
        ((rmx, R.STRUCTURAL), inp('rmx_ligase', 'Actual fresh3ulT4DNA ligase M0202M; distinct post-cleanup addition', K.CATALYST, R.CATALYST),
         inp('rmx_buffer', 'Actual QuickLigation buffer')),
        product='Source motor-adapted nativeRNA/cDNA-containing library mixture; whole RMX geometry unassembled',
-       geometry=AdapterLigationGeometry.unavailable('Known padding/RTA donor geometry retained separately; historical RMX recipient/strand ends and full motor joining geometry unassembled.'))
+       geometry=rmx_ligation_geometry(x.state, rmx.state))
     clean('rmx_cleanup', 'Source2xRNACleanXP/RT10min;two150ulWSB washes/elute20ulELB10min')
     op('loading_mix', 'Source add17.5ulwater+37.5ulvortexedRRB; keepice',
        (inp('loading_supplies', 'Actual17.5ulwater/37.5ulRRB'),), kind=S.GENERIC)
@@ -363,6 +363,20 @@ def tRNA_class(kind):
     return sc.rows()
 
 
+def rmx_stock_scene():
+    scene = Scene()
+    scene.strand("RNA002 RMX", [
+        Segment("RMX stock", "[motor-adapter strands and ends unassigned]", placeholder=True),
+    ])
+    return scene
+
+
+def rmx_ligation_geometry(prepared, stock):
+    return AdapterLigationGeometry.unavailable(
+        "The RMX stock enters after protective RT and cleanup. The receiving strand, "
+        "stock ends and sealed junction remain open.", prepared, stock)
+
+
 def molecular_walkthroughs():
     reagents=Workflow(MolecularState('Separate source padding oligos',tuple(oligo_scene('rna5').rows()+oligo_scene('rna3').rows())),track_graph=False)
     reagents.react('1R · Anneal RNA5 and mixed RNA3:DNA padding oligos',padding_scene().rows(),
@@ -381,7 +395,8 @@ def molecular_walkthroughs():
         note='Approximately 4.3 pmol / 200 ng padded tRNA plus 8.6 pmol RTA (RNA:RTA 1:2). In 15 µl: 1× Quick Ligation buffer, fresh 1.5 µl T4 DNA ligase and 0.5 µl RNasin; room temperature 30 min. The source 3′ padding poly(A) segment supports RTA annealing. The nick-adjacent 10-base pairing and seal are inferred for the productive complex.')
     sample.react('6 · Protective RT is added directly to the ligation reaction',tRNA_class('rt'),
         note='Add the entire 25 µl master (13 µl water, 2 µl 10 mM dNTPs, 8 µl 5× Maxima buffer and 2 µl Maxima H Minus RT) directly to the 15 µl ligation reaction. Incubate 60°C 1 h, 85°C 5 min, then 4°C; clean with 2× RNAClean XP. Native RNA persists. cDNA may truncate at modified bases and is protective support, not an assertion of complete copying or an RNA-to-DNA readout switch.')
-    sample.react('7 · INFERRED — add historical RNA002 RMX sequencing adapters',tRNA_class('motor'),
+    sample.ligate_adapter('7 · INFERRED — add historical RNA002 RMX sequencing adapters',
+        rmx_ligation_geometry(native_rta_contact(copied=True), rmx_stock_scene()), tRNA_class('motor'),
         note='After RT cleanup, perform a separate 40 µl ligation with fresh 3 µl T4 DNA ligase, 6 µl RMX and 1× Quick Ligation buffer; room temperature 30 min. This is distinct from the earlier 1.5 µl ligase addition. Whole historical RMX/motor geometry remains unassembled; no current RNA004 reagent is substituted.')
     sample.react('8 · Recover and load the native-RNA library',tRNA_class('motor'),
         note='2× RNAClean XP, 10 min; two 150 µl WSB washes; elute in 20 µl ELB for 10 min. Add 17.5 µl water and 37.5 µl vortexed RRB; keep on ice. QC/prime/load FLO-MIN106 using SQK-RNA002. There is no source PCR in this selected route; protective cDNA is not the native RNA that passes through the pore.')

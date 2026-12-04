@@ -32,12 +32,12 @@ as raw selectable ordering text.
 
 ## Final library boundary
 
-🟢 The defining article's Online Methods (lines 1369–1404) specify Covaris shearing to
-approximately 200 bp, NEBNext end repair, Klenow exo− dA tailing, ligation of Illumina
-TruSeq adapters with T4 DNA Quick Ligase, five cycles of KAPA HiFi PCR with a TruSeq PCR
-primer, and NextSeq 500 sequencing. The exact selected TruSeq adapter/index oligo and
-ligation-ready end geometry are 🔴 unavailable in the checked materials. The page
-now uses source-limited TruSeq endpoint roles with no canonical terminal bases or invented index widths; native library-PCR geometry is unavailable on its actual adapter-ligated precursor.
+🟢 The defining article's Online Methods (lines 1369–1404) specify Covaris shearing,
+NEBNext end repair and double-sided AMPure size selection before Klenow exo− dA tailing.
+The ligation view shows the selected duplex with its opposed 3′ dA ends alongside the
+named Illumina TruSeq adapter stock. The Methods identify T4 DNA Quick Ligase and
+a bead cleanup before library PCR. The exact TruSeq variant, stock strand ends and
+sealed junction remain open, as does primer placement on the purified PCR precursor.
 The author protocol preprint links a `supplement0.docx` attachment that remains
 inaccessible; the source review keeps this missing-detail claim blocked.
 

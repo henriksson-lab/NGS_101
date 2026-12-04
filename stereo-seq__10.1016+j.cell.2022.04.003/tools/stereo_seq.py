@@ -192,20 +192,26 @@ def protocol_graph():
             reason="Methods delegate circularization, rolling-circle amplification and chip loading to the MGI DNBSEQ-Tx sequencer manual, whose revision is unidentified. No circularizing splint, polymerase or DNB strand is assigned by analogy.")
     cid_primer = g.input("cid_seq_primer", "CID sequencing primer", MaterialKind.OLIGO,
                          state=Construct([Segment("CID sequencing primer", CID_SEQ_PRIMER)], name="CID sequencing primer"))
+    dnb_view = Scene()
+    dnb_view.strand("decoded CID DNB array", list(roles("surface strand and exposed register unassigned")))
     dnb = g.product("decoded_dnb", "CID-decoded DNB array (SE25), split into chips", MaterialKind.MOLECULAR,
-                    state=roles("decoded CID DNB array"))
+                    state=dnb_view)
     g.react("decode_cid", "Decode CIDs by SE25 sequencing from the CID primer", StepKind.HYBRIDIZATION,
             ((patterned, InputRole.TEMPLATE), (cid_primer, InputRole.STRUCTURAL)), (dnb,),
             reason="Methods: single-end SE25 on DNBSEQ-Tx with the CID sequencing primer, whose 3′ end abuts the 25-nt CID in oligo1; duplicated CIDs at non-adjacent spots are filtered computationally.")
+    capture_view = Scene()
+    capture_view.strand("short capture oligo", list(capture_oligo()), mod5="p")
     capture = g.input("capture_extension", "Short phosphorylated capture oligo", MaterialKind.ADAPTER,
-                      state=capture_oligo())
+                      state=capture_view)
     ligase = g.input("surface_ligase", "T4 DNA ligase", MaterialKind.CATALYST)
     surface = g.product("capture_surface", "CID–MID–poly(dT) capture array", MaterialKind.MOLECULAR,
                         state=roles("CID-bearing surface with ligated capture oligo"))
     g.react("extend_surface", "Ligate capture oligo to decoded DNB", StepKind.LIGATION,
             ((dnb, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
             (surface,), geometry=AdapterLigationGeometry.unavailable(
-                "Both source oligos are known, but the exposed surface-DNB strand and complete nick are not constructed here. This is a model limitation."))
+                "The published Methods specify hybridization before sealing. The capture oligo "
+                "is shown with its 5′ phosphate. The exposed surface strand and occupied nick "
+                "register remain open.", dnb.state, capture.state))
     rna = g.input("tissue_rna", "Polyadenylated RNA of a methanol-fixed 10-µm cryosection", MaterialKind.MOLECULAR)
     pepsin = g.input("pepsin", "0.1% pepsin in 0.01 M HCl, 37 °C 12 min", MaterialKind.CONDITION)
     captured = g.product("captured", "Surface-hybridized tissue RNA", MaterialKind.MOLECULAR)

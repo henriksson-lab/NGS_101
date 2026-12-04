@@ -193,21 +193,53 @@ def protocol_graph():
     shear=g.input("shear_condition","CovarisS220~200bp;prior defining OnlineMethods scope retained",MaterialKind.CONDITION)
     fragments=g.product("fragments","sheared cDNA fragments",MaterialKind.MOLECULAR,state=molecule("fragment target population",(role("sheared MATQ cDNA; inherited handle classes not retained whole"),)))
     g.react("shear","Shear converted amplicons",StepKind.FRAGMENTATION,((amplified,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(fragments,))
-    er=g.input("end_repair_mix","NEBNext EndRepairModule",MaterialKind.CATALYST)
-    repaired=g.product("repaired","end-repaired fragments",MaterialKind.MOLECULAR,state=fragments.state)
-    g.react("end_repair","Repair fragment ends",StepKind.END_REPAIR,((fragments,InputRole.TEMPLATE),(er,InputRole.CATALYST)),(repaired,))
-    k=g.input("klenow_exo","Klenow exo− dA-tailing",MaterialKind.CATALYST)
-    tailed2=g.product("da_tailed","dA-tailed fragments",MaterialKind.MOLECULAR,state=dA_tailed_scene(repair_and_dA_tail(Construct([role("sheared MATQ cDNA")]))))
-    g.react("da_tail","dA-tail repaired fragments",StepKind.TAILING,((repaired,InputRole.TEMPLATE),(k,InputRole.CATALYST)),(tailed2,))
-    adapter=g.input("illumina_adapter","historical TruSeq adapter; selected species unassigned",MaterialKind.ADAPTER)
-    ligase=g.input("adapter_ligase","T4DNA QuickLigase",MaterialKind.CATALYST)
-    ligated=g.product("ligated","adapter-ligated fragments",MaterialKind.MOLECULAR,state=molecule("actual pre-index fragment",(role("TruSeq-adapter-bearing fragment; native strands/ends unassigned"),)))
-    g.react("ligate_adapter","Ligate source-named TruSeq adapters",StepKind.LIGATION,((tailed2,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable("Historical TruSeq variant/physical adapter ends remain unassigned in prior article source scope; native geometry is not supplied by a canonical shell."))
+    er = g.input("end_repair_mix", "NEBNext End Repair Module", MaterialKind.CATALYST)
+    insert = Segment("sheared MATQ cDNA", "XXXX", placeholder=True)
+    repaired = g.product("repaired", "blunt, end-repaired fragments",
+                         MaterialKind.MOLECULAR, state=Scene.duplex((insert,)))
+    g.react("end_repair", "Repair fragment ends", StepKind.END_REPAIR,
+            ((fragments, InputRole.TEMPLATE), (er, InputRole.CATALYST)), (repaired,))
+    size_beads = g.input("fragment_size_beads", "AMPure beads", MaterialKind.SELECTION)
+    selected = g.product("size_selected", "size-selected repaired fragments",
+                         MaterialKind.MOLECULAR, state=repaired.state)
+    oversize = g.product("oversize_fragments", "first bead fraction", MaterialKind.WASTE)
+    undersize = g.product("undersize_fragments", "second supernatant", MaterialKind.WASTE)
+    g.react("fragment_size_selection", "Size-select the repaired cDNA", StepKind.SELECTION,
+            ((repaired, InputRole.TEMPLATE), (size_beads, InputRole.SELECTION)),
+            (selected, oversize, undersize))
+    g.discard(oversize, "Discard beads from the 0.75× selection")
+    g.discard(undersize, "Discard supernatant from the 1.2× selection")
+    k = g.input("klenow_exo", "Klenow exo− dA-tailing", MaterialKind.CATALYST)
+    tailed2 = g.product("da_tailed", "dA-tailed fragments", MaterialKind.MOLECULAR,
+                        state=dA_tailed_scene(repair_and_dA_tail(Construct((insert,)))))
+    g.react("da_tail", "dA-tail the size-selected fragments", StepKind.TAILING,
+            ((selected, InputRole.TEMPLATE), (k, InputRole.CATALYST)), (tailed2,))
+    adapter_view = molecule("historical TruSeq adapter stock", (role("selected strands and ends unassigned"),))
+    adapter = g.input("illumina_adapter", "historical TruSeq adapter; selected species unassigned",
+                      MaterialKind.ADAPTER, state=adapter_view)
+    ligase = g.input("adapter_ligase", "T4 DNA Quick Ligase", MaterialKind.CATALYST)
+    ligated = g.product("ligated", "adapter-ligated fragments", MaterialKind.MOLECULAR,
+                        state=molecule("adapter-ligated fragment", (
+                            role("TruSeq-adapter-bearing fragment; native strands and ends unassigned"),)))
+    g.react("ligate_adapter", "Ligate source-named TruSeq adapters", StepKind.LIGATION,
+            ((tailed2, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+             (ligase, InputRole.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.unavailable(
+                "The Online Methods establish the prepared cDNA and TruSeq adapter family. "
+                "The historical adapter strands, ligating ends and sealed junction remain open.",
+                tailed2.state, adapter.state))
+    cleanup_beads = g.input("ligation_beads", "1× AMPure beads", MaterialKind.SELECTION)
+    cleaned_ligation = g.product("cleaned_ligation", "purified adapter-ligated fragments",
+                                 MaterialKind.MOLECULAR, state=ligated.state)
+    cleanup_waste = g.product("ligation_cleanup_waste", "AMPure supernatant and washes", MaterialKind.WASTE)
+    g.react("ligation_cleanup", "Purify adapter-ligated fragments before PCR", StepKind.CLEANUP,
+            ((ligated, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
+            (cleaned_ligation, cleanup_waste), changes_molecule=False)
+    g.discard(cleanup_waste, "Discard bead-cleanup supernatant and washes")
     f=g.input("library_forward","TruSeqPCR primer mix first binding role; species unassigned",MaterialKind.OLIGO)
     r=g.input("library_reverse","same supplied primer mix opposite binding role; species unassigned",MaterialKind.OLIGO)
     pol=g.input("library_polymerase","KAPAHiFi HotStart;5cycles from prior defining OnlineMethods review",MaterialKind.CATALYST)
     lib=g.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    g.react("library_pcr","INFERRED ends — amplify sequencing library for5cycles",StepKind.PCR,((ligated,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(ligated.state,reason="Actual adapter-ligated fragment is the input, with historical primer/end geometry unassigned."))
+    g.react("library_pcr","INFERRED ends — amplify sequencing library for5cycles",StepKind.PCR,((cleaned_ligation,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(cleaned_ligation.state,reason="Actual adapter-ligated fragment is the input, with historical primer/end geometry unassigned."))
     g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
     g.annotate(SourceDiscrepancy("library","Source run alternatives remain unresolved",(SourceClaim("Prior defining OnlineMethods cost paragraph","NextSeq5002×75 midoutput kit"),SourceClaim("Published SupplementaryFig21","paired85×2 bases")),"Select2×75; keep85×2 as separate source claim.","Existing article/facet source review retained; Supplementary figure source inspected in this round.","Exact relation between those statements remains unassigned."))
     g.annotate(SourceDiscrepancy(
@@ -220,5 +252,5 @@ def protocol_graph():
         "Both versions use the printed GAT27 sequence and 24 cycles.",
         "The study-wide assignment of these program variants remains unassigned."
     ))
-    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tdt","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","gat24_primer","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
+    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tdt","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","gat24_primer","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
     return g.require_publishable()

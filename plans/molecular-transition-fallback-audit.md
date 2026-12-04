@@ -1034,3 +1034,14 @@ Use the geometry view to show known substrate ends and a distinct stock where
 the source names it. Extend exact contact declarations when a matching original
 establishes them, as in the v3 ZipSeq transcript branch. Follow up on blocked
 historical stock revisions and delegated methods before assigning junctions.
+
+The [next ligation batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-960.tsv)
+covers unresolved regional contacts and kit-adapter inputs. Reuse the exact
+graph material at the ligation entry, including selected aliquots and prepared
+complexes. Keep source-reported local recognition tracts visible where their
+complete oligos or occupied registers remain open.
+
+Checkpoint 980 records twenty more reviews. Keep upstream preparation warnings
+out of reactions that consume the already prepared material, as in DNBSEQ
+denaturation. Continue checking local contacts and historical adapter stocks
+where their resolution changes the molecular diagram or publication status.

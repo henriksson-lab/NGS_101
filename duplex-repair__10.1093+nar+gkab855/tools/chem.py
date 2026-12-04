@@ -149,8 +149,9 @@ def protocol_graph():
                 StepKind.TAILING,
                 ((sealed_clean, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
                  (tailing, InputRole.CATALYST)), (tailed,))
+    stock = molecule("Custom IDT duplex-UMI adapter stock", (role("native strands and ends unassigned"),))
     adapters = graph.input("duplex_umi_adapters", "custom dual-index duplex-UMI adapters (IDT)",
-                           MaterialKind.ADAPTER)
+                           MaterialKind.ADAPTER, state=stock)
     adapter_ligase = graph.input("adapter_ligase", "T4 DNA ligase (1000 U) and 5′-deadenylase",
                                  MaterialKind.CATALYST)
     peg = graph.input("ligation_peg", "10% (w/v) PEG 8000 in the step 4 mix (55 µL), RT 1 h",
@@ -162,7 +163,8 @@ def protocol_graph():
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
                  (adapter_ligase, InputRole.CATALYST), (peg, InputRole.CONDITION)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The ligating ends of the reported custom duplex-UMI adapters remain unassigned."))
+                    "The source identifies the dA-tailed duplex and custom IDT stock. "
+                    "Stock strands and sealed junctions remain open.", tailed.state, adapters.state))
     adapted_clean = _cleanup(graph, "ligation_cleanup", "1.2X Ampure cleanup after ligation",
                              adapted, "purified adapter-ligated DNA", reviewed)
     forward = graph.input("pcr_forward", "custom duplex-library PCR forward primer (sequence unassigned)",

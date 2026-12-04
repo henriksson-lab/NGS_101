@@ -169,9 +169,11 @@ def protocol_graph():
     adapter5 = graph.input("adapter5", "5′ adapter, historical Illumina Small RNA Isolation Kit",
                            MaterialKind.ADAPTER)
     ligase5 = graph.input("ligase5", "T4 RNA ligase-1 with source PEG mix", MaterialKind.CATALYST)
+    adapted5 = molecule("5′-adapted RNA", (ADAPTER_5_RNA, RNA_INSERT),
+                        junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),))
+    adapted5.strands["molecule"].mod3 = "OH"
     ligated5 = graph.product("ligated5", "5′-adapter-ligated RNA", MaterialKind.MOLECULAR,
-                            state=molecule("5′-adapted RNA", (ADAPTER_5_RNA, RNA_INSERT),
-                                           junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),)))
+                            state=adapted5)
     graph.react("ligate5", "INFERRED — historical 5′ adapter body at the first ligation", StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
                 (ligated5,), geometry=AdapterLigationGeometry.known(
@@ -179,15 +181,18 @@ def protocol_graph():
                     statement="T4 RNA ligase joins the adapter 3′ hydroxyl to the prepared RNA 5′ phosphate. "
                               "The donor body is assigned by historical kit inference; its distal end is unassigned."))
     second = _capture_elute(graph, "second", ligated5)
-    adapter3 = graph.input("adapter3", "3′ adapter, historical Illumina Small RNA Isolation Kit", MaterialKind.ADAPTER)
+    adapter3 = graph.input("adapter3", "3′ adapter, historical Illumina Small RNA Isolation Kit",
+                           MaterialKind.ADAPTER, state=molecule("Historical 3′ adapter stock", (ADAPTER_3_RNA,)))
     ligase3 = graph.input("ligase3", "T4 RNA ligase-1 with source PEG mix", MaterialKind.CATALYST)
     ligated3 = graph.product("ligated3", "RNA bearing both adapters", MaterialKind.MOLECULAR,
                             state=molecule("Doubly adapted RNA", (ADAPTER_5_RNA, RNA_INSERT, ADAPTER_3_RNA),
                                            junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),
                                                       (RNA_INSERT.name, ADAPTER_3_RNA.name, "ligation"))))
-    graph.react("ligate3", "Ligate the 3′ RNA adapter SECOND", StepKind.LIGATION,
+    graph.react("ligate3", "INFERRED 5′ adapter body — ligate the 3′ RNA adapter second", StepKind.LIGATION,
                 ((second, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
-                (ligated3,), geometry=AdapterLigationGeometry.unavailable("Historical 3′ adapter sequence/modifications remain open source questions."))
+                (ligated3,), geometry=AdapterLigationGeometry.unavailable(
+                    "The recaptured RNA retains its 3′ hydroxyl. The historical 3′ adapter "
+                    "sequence and terminal modifications remain open.", second.state, adapter3.state))
     third = _capture_elute(graph, "third", ligated3)
     rt_primer = graph.input("rt_primer", "RT primer, historical Illumina Small RNA Isolation Kit", MaterialKind.OLIGO)
     rtase = graph.input("rtase", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)

@@ -24,8 +24,10 @@ and *TruSeq Universal Adapter*) shows the same 33-base interval in both
 families. The June 2016 KAPA Hyper Prep data sheet (KR0961 v5.16), checked
 at *Adapter Design*, *Library Amplification* and the kit workflow, supports
 the A-tailing/ligation and amplification route and permits user-selected
-adapters. The complete ordered library ends, native adapter-ligation
-geometry, PCR primer binding geometry and index acquisition remain open.
+adapters. The ligation view shows a representative dA-tailed duplex and the
+adapter stock separately. The complete ordered stock strands, adapter ligating
+ends, sealed junction, PCR primer binding geometry and index acquisition
+remain open.
 [Illumina Adapter Sequences, v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
 [KAPA Hyper Prep technical data sheet, June 2016](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)
 

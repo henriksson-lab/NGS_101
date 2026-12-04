@@ -43,7 +43,9 @@ Inspected: Published PMC10182092 JATS Methods230–266: DNA block, RT, dA tailin
 
 Removed generic TruSeq dual-index shell, fixed12-A TdT tract and unsupported enzymatic fragmentation inference. Preserved source-specific barcode/UMI features through role-level fragments, native adapter ends and library. Separate genome/RNA/cDNA populations, three washes after each nuclear operation, source deoxyuridine/acrydite bead tether, PFO aqueous recovery, AMPure before/after cDNA PCR, native endprep/ligation/size-selection/PCR/final cleanup. Both PCR geometries use actual precursors. Nonamplified genomic DNA/RNA remains unresolved; cleanup fractions do not assert species-specific removal. Native release site and fragmentation mechanism remain unassigned.
 
-Deferred: Vazyme ND607-01 version-matched adapter and PCR source; exact fragmentation mechanism and native read-primer geometry; Bead predecessor Delley2021, full five-member RT primer population/whitelist scope and source-data workbook; no new absence claim accepted. This capped pass is not a complete source review and does not accept publication-wide absence.
+The published library-preparation Methods describe end repair and adenylation before addition of the working adapter. The [Vazyme ND607 v8.1 manual](https://cellagentech.com/content/product_files/Vazyme/ND607_VAHTS_Universal_Library_Prep-Kit_V3.pdf), Fig. 2, illustrates opposite 3′ dA overhangs for this kit family. The study does not pin the guide revision or adapter catalogue member.
+
+Deferred: study-revision-specific Vazyme ND607-01 adapter and PCR source; exact fragmentation mechanism and native read-primer geometry; Bead predecessor Delley2021, full five-member RT primer population/whitelist scope and source-data workbook; no new absence claim accepted. This capped pass is not a complete source review and does not accept publication-wide absence.
 
 🟢 The bead-primer Table1 line is `NNNNNNNNTTTTTTTTTTTTTTTTTTTT`: N8 followed by T20. This corrects this repository's earlier T21 transcription; it is not a publication discrepancy.
 

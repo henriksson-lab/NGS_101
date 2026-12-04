@@ -32,6 +32,26 @@ class NativeRNA:
         return replace(self,supporting_cdna=True)
 
 
+def tailed_rna_view(tail):
+    from chemdraw import Scene
+    from protocol_model import role
+
+    scene = Scene()
+    scene.strand("tailed RNA", [role("native transcript"), role(f"poly({tail}) tail; length unknown")],
+                 label="Native RNA with the source-reported 3′ tail")
+    return scene
+
+
+def splint_region_view(tail):
+    from chemdraw import Scene, Segment
+
+    base = "C" if tail == "I" else "T"
+    scene = Scene()
+    scene.strand("splint", [Segment("recognition tract", base * 10)],
+                 label=f"Local {base}10 tract; stock flanks and pairing extent open")
+    return scene
+
+
 def graph_for_tail(tail):
     if tail not in {'A','I','none'}: raise ValueError('source branches are A,I,none')
     g=ProtocolGraph('nano-COP — '+tail+' tail branch',authority=SOURCE,representation='published_instance')
@@ -66,16 +86,18 @@ def graph_for_tail(tail):
         enzyme=g.input('pap','yeast poly(A) polymerase37°C30min' if tail=='I' else 'E.coli PAP/NEB37°C1h (unperturbed branch)',MaterialKind.CATALYST)
         ntp=g.input('ntp','ITP' if tail=='I' else 'ATP required for poly(A) synthesis; exact buffer not curated',MaterialKind.MOLECULAR,inferred=tail=='A')
         tailed_state=NativeRNA().tailed(tail)
-        tailed=g.product('tailed','native RNA with artificial poly('+tail+') tail; tail length unassigned',MaterialKind.MOLECULAR,chemical_state=tailed_state)
+        tailed=g.product('tailed','native RNA with artificial poly('+tail+') tail; tail length unassigned',MaterialKind.MOLECULAR,chemical_state=tailed_state,state=tailed_rna_view(tail))
         g.react('tail','Source enzymatic RNA tailing',StepKind.TAILING,
                 ((depleted,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST),(ntp,InputRole.STRUCTURAL)),(tailed,))
-        adapter=g.input('adapter','custom C10 splinted adapter (TableS4)' if tail=='I' else 'SQK-RNA001/002 T10 splinted adapter',MaterialKind.ADAPTER)
+        adapter=g.input('adapter','custom C10 splinted adapter (TableS4)' if tail=='I' else 'SQK-RNA001/002 T10 splinted adapter',MaterialKind.ADAPTER,state=splint_region_view(tail))
         ligase=g.input('ligase','T4 DNA ligase',MaterialKind.CATALYST)
         joined_state=tailed_state.ligated()
         joined=g.product('adapter_rna','RNA with source splinted3′adapter; full adapter sequence unreviewed',MaterialKind.MOLECULAR,chemical_state=joined_state)
         g.react('ligate','Source3′ adapter ligation15min at room temperature',StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(joined,),
-                geometry=AdapterLigationGeometry.unavailable('Reported C10/poly(I) or T10/poly(A) recognition is known; full source oligos/end geometry not reviewed (custom TableS4 gated).'))
+                geometry=AdapterLigationGeometry.unavailable(
+                    'The source reports tail recognition. Full adapter oligos, joining ends and the occupied register remain open.',
+                    tailed.state,adapter.state))
         rt=g.input('rt','SuperScript III',MaterialKind.CATALYST)
         rt_primer=g.input('rt_primer','source RT primer role; exact kit oligo identity unreviewed',MaterialKind.OLIGO,inferred=True)
         endpoint=g.product('supported_rna','native RNA with supportive cDNA; RNA is the sequenced polymer',MaterialKind.MOLECULAR,chemical_state=joined_state.reverse_transcribed())
@@ -105,12 +127,7 @@ PAGE_FILE='nano_cop.html'
 SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','dtt','release_conditions','release','column_reagents','column_dnase','purify','rrna_kit','rrna_deplete','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
 
 def c10_recognition_scene():
-    from chemdraw import Scene, Segment
-
-    scene = Scene()
-    scene.strand('C10 splint', [Segment('C10 recognition tract', 'C' * 10)],
-                 label='Local tract of ONT_oligoB_C10; flanks and pairing extent open')
-    return scene
+    return splint_region_view("I")
 
 
 def prepared_rna_scene(*, supportive_cdna=False, motor_attached=False):
@@ -145,7 +162,6 @@ def motor_ligation_geometry():
 
 def selected_graph():
     from protocol_graph import MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan
-    from chemdraw import Scene,Segment
     g=ProtocolGraph('nano-COP — source poly(I) native-RNA sequencing',authority=SOURCE,representation='published_instance')
     def inp(k,label,kind=K.MOLECULAR,**kw):return g.input(k,label,kind,**kw)
     def clean(k,x,supply,label):
@@ -176,9 +192,9 @@ def selected_graph():
     g.react('rrna_deplete','Source rRNA-depletion handoff',S.MAGIC,((purified,R.TEMPLATE),(rrna,R.SELECTION)),(depleted,other),reason='Two source named kit alternatives; no modern molecular recipe or unverified sample assignment.');g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Depletion-side material not carried into selected trace'))
     pap=inp('pap','Actual source yeast poly(A)polymerase forpoly(I)route',K.CATALYST);itp=inp('itp','Actual source inosine triphosphate substrate; dose unassigned')
     tc=inp('tail_conditions','Source37C30min; historical manufacturer-internal recipe not reconstructed',K.CONDITION)
-    tailed=g.product('tailed','NativeRNA withartificialpoly(I)tail plusreactioncomponents; length/occupancy unassigned',K.MOLECULAR,chemical_state=NativeRNA().tailed('I'))
+    tailed=g.product('tailed','NativeRNA withartificialpoly(I)tail plusreactioncomponents; length/occupancy unassigned',K.MOLECULAR,chemical_state=NativeRNA().tailed('I'),state=tailed_rna_view('I'))
     g.react('tail','Source poly(I)tailing',S.TAILING,((depleted,R.TEMPLATE),(pap,R.CATALYST),(itp,R.STRUCTURAL),(tc,R.CONDITION)),(tailed,))
-    chosen=g.product('ligation_input','Actual source500ngRNA contribution foradapterligation; amount relative totailingstock unassigned',K.MOLECULAR)
+    chosen=g.product('ligation_input','Actual source500ngRNA contribution foradapterligation; amount relative totailingstock unassigned',K.MOLECULAR,state=tailed.state)
     rest=g.product('rna_stock','Untransferred RNA stock class; amount/presence/finalfate unassigned',K.MOLECULAR)
     g.react('ligation_allocate','Select source500ngRNA forligation without assumingwhole-stock transfer',S.SPLIT,((tailed,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'RNA stock outside selectedligationcontribution'))
     oligos=inp('custom_adapter_stock','Actual source ONT_oligoA/ONT_oligoB_C10 supplies; wholeorderings in unreadTableS4; stockcount/packaging unassigned',K.ADAPTER)
@@ -191,9 +207,9 @@ def selected_graph():
     ligase=inp('ligase','Actual source T4DNA ligaseM0202M; exactligationstockvolume unassigned',K.CATALYST)
     ligsup=inp('ligation_supplies','Actual source ligation molecular supplies; internal recipe and stockpackaging unassigned')
     lc=inp('ligation_conditions','Source15min roomtemperature',K.CONDITION)
-    sc=Scene();sc.strand('rna',[Segment('nativeRNA','[unassemblednativeRNA]',placeholder=True),Segment('polyI','[sourcepolyI;lengthunassigned]',placeholder=True)],label='Source substrate class; exact terminal/junction state unassembled')
-    sc.strand('adapter',[Segment('adapter5context','[5primecontextunassembled]',placeholder=True),Segment('C10recognition','C'*10),Segment('adapter3context','[3primecontextunassembled]',placeholder=True)],label='SourceC10 recognition, not a reconstructed ordered adapter or assigned polarity')
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(sc,),'PolyI/C10 recognition is source-positive; actual TableS4 fulloligos, ends and occupied junction remain unassembled, not asserted absent.')
+    geometry=AdapterLigationGeometry.unavailable(
+        "The source reports poly(I)/C10 recognition. Complete Table S4 oligos, "
+        "joining ends and the occupied register remain open.", chosen.state, adapter.state)
     joined=g.product('adapter_rna','Source adapter-ligated nativeRNA mixture; exact junction and retained species unassigned',K.MOLECULAR,
                      state=prepared_rna_scene(),chemical_state=NativeRNA().tailed('I').ligated())
     g.react('ligate','Source C10adapter ligation topolyI RNA',S.LIGATION,((chosen,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligsup,R.STRUCTURAL),(lc,R.CONDITION)),(joined,),geometry=geometry)

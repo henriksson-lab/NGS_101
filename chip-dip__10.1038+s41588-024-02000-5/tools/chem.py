@@ -1,7 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import Construct, Scene, Segment, feature
+from endprep import dA_tailed_scene, repair_and_dA_tail
+from protocol_model import molecule, role
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole as R,
                             MaterialKind as K, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind as S, Terminal)
@@ -93,31 +95,40 @@ def protocol_graph():
     g.react('pool_beads','Source selected equal-bead pooling; titrated alternative not merged',S.POOL,((selected,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
     b.x=chromatin;b.op('pooled_ip','Source labeled beadpool added lysate1hRT',S.BINDING,((pool,R.STRUCTURAL),b.stock('ip_biotin_fc','ActualPBSt+10mMbiotin+1xPIC+2.5ugHumanIgGFc per10ulbeads',K.MOLECULAR,R.STRUCTURAL)))
     b.clean('ip_washes','2xIPwashI150mMNaCl/2xII500mMNaCl/2xM2; retain physical antibody/bead/oligo/chromatin complexes')
+    insert = Segment("bead-associated genomic DNA", "XXXX", placeholder=True)
+    repaired = Scene.duplex((insert,), mod5="p", label="Representative blunt genomic duplex")
+    tailed = dA_tailed_scene(repair_and_dA_tail(Construct((insert,))),
+                             label="Representative dA-tailed genomic duplex")
     b.op('end_repair', 'Repair and phosphorylate bead-bound DNA ends', S.END_REPAIR, (
         b.stock('repair_mix', 'E6050L enzyme cocktail containing T4 DNA polymerase and T4 PNK'),
         b.cond('repair_buffer', 'NEBNext End Repair Reaction Buffer'),
         b.stock('repair_blockers', 'Biotin and human IgG Fc', K.MOLECULAR, R.STRUCTURAL),
-    ))
-    b.clean('repair_stop','3xvolPBSt+100mMEDTA quench/2xPBSt wash')
+    ), state=repaired)
+    b.clean('repair_stop','3xvolPBSt+100mMEDTA quench/2xPBSt wash', state=b.x.state)
     b.op('da_tail', 'A-tail the repaired DNA', S.TAILING, (
         b.stock('tail_mix', 'E6053L Klenow preparation; SI exonuclease descriptions conflict'),
         b.cond('tail_buffer', 'NEBNext dA-tailing reaction buffer'),
         b.stock('tail_blockers', 'Biotin and human IgG Fc', K.MOLECULAR, R.STRUCTURAL),
-    ))
-    b.clean('tail_stop','3xvolPBSt+100mMEDTA quench/2xPBSt wash')
+    ), state=tailed)
+    b.clean('tail_stop','3xvolPBSt+100mMEDTA quench/2xPBSt wash', state=b.x.state)
+    dpm = molecule('DPM tag stock', (role('ordered strands and ends unassigned'),))
     b.op('dpm_tag', 'Ligate the DPM tag to bead-associated genomic DNA', S.LIGATION, (
-        b.stock('dpm_stock', 'Source DPM tag', K.ADAPTER, R.STRUCTURAL),
+        b.stock('dpm_stock', 'Source DPM tag', K.ADAPTER, R.STRUCTURAL, state=dpm),
         b.stock('dpm_ligase', 'Ligase activity of the DPM reaction'),
         b.stock('dpm_blockers', 'Biotin and Protein G', K.MOLECULAR, R.STRUCTURAL),
     ), geometry=AdapterLigationGeometry.unavailable(
-        'The source reports a genomic DNA tag with a common sticky end. The occupied native DPM junction remains open.'))
+        'The source reports acquisition of a common sticky end. The DPM stock strands '
+        'and occupied junction remain open.', b.x.state, dpm),
+        state=molecule('DPM-tagged genomic DNA', (role('genomic fragment'), role('common sticky end'))))
+    tags = molecule('Odd, Even and Terminal tag stocks', (role('round-specific strands and ends unassigned'),))
     b.op('split_pool', 'Ligate successive Odd, Even and Terminal split-pool tags', S.LIGATION, (
-        b.stock('tag_plates', 'Round-specific Odd, Even and Terminal tags', K.ADAPTER, R.STRUCTURAL),
+        b.stock('tag_plates', 'Round-specific Odd, Even and Terminal tags', K.ADAPTER, R.STRUCTURAL, state=tags),
         b.stock('tag_ligase', 'Ligase activity of the split-pool reactions'),
         b.stock('tag_blockers', 'Biotin and Protein G per round', K.MOLECULAR, R.STRUCTURAL),
     ), geometry=AdapterLigationGeometry.unavailable(
         'Genomic and antibody-ID molecules on the same bead receive matching barcode sequences. '
-        'The sequence members and occupied ends of the individual rounds remain open.'), state=tagged_dna())
+        'The sequence members and occupied ends of the individual rounds remain open.',
+        b.x.state, antibody_scene(), tags), state=tagged_dna())
     b.split('library_aliquot','Resuspend1mlPKbuffer; source selected.05–4percent bead aliquot','Actual chosen bead aliquot; unique library-index pair later','Actual remaining barcoded bead stock/other aliquots, no duplicated fullstock')
     b.op('deproteinize', 'Digest proteins in the selected aliquot', S.DEPROTEINIZATION,
          (b.stock('pk', 'Source Proteinase K'),))

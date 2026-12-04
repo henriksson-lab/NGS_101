@@ -111,13 +111,34 @@ def protocol_graph():
     bound=g.product('bound','ActualProteinG/antiMyc-boundfraction; purityunassigned',K.MOLECULAR);flow=g.product('flow','Actualnonretainedcapturefraction',K.MOLECULAR)
     g.react('ip','SourceProteinGDynabeads/antiMyc9E10capture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),inp('beads','ActualProteinGDynabeads',K.SELECTION,R.SELECTION),inp('myc_antibody','ActualantiMyc9E10antibody',K.MOLECULAR,R.STRUCTURAL)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Nonretainedfractionlaterfateunassigned'));x=bound
     clean('wash','Sourcestringentwashing/retainboundfraction; formulationsunassembled')
-    op('dephos3','SourceT4PNK3primeenddephosphorylation',(
-        inp('pnk3','ActualT4PNKfor3endprocessing',K.CATALYST,R.CATALYST),inp('pnk3_conditions','Actualsourceprocessingconditions/dosesunassigned')),
-        product='Source3OH-processedRNAcomplexclass plusunprocessed/copresentclasses; wholeendsunassembled')
-    op('linker_ligate','Sourcepreadenylatedlinker/RNAligase after3endprocessing',(
-        inp('linker','Actualpreadenylatedlinkeroligo; body/blocker/endgeometryunassembled',K.ADAPTER,R.STRUCTURAL,chemical_state={'source_activation':'preadenylated','scope':'Exact donor geometry and whole ordering unassembled; no borrowed2010 linker'}),
-        inp('rna_ligase','ActualNEBRNAligase; isoform/doseunassigned',K.CATALYST,R.CATALYST)),
-        geometry=AdapterLigationGeometry.unavailable('Source preadenylated donor activation is explicit; whole donor body, blocker, duplex/splint geometry and RNA junction are unassembled. No generic iCLIP adapter substituted.'))
+    processed_rna = Scene()
+    processed_rna.strand('RNA acceptor', (role('NSUN2-bound RNA fragment'),),
+                         label='Representative 3′-processed RNA', mod3='OH')
+    op('dephos3', 'Dephosphorylate the RNA 3′ end with T4 PNK', (
+        inp('pnk3', 'T4 PNK for 3′ end processing', K.CATALYST, R.CATALYST),
+        inp('pnk3_conditions', 'Source processing conditions and doses unassigned')),
+        product='3′-OH RNA complex class and other preparation components',
+        kind=S.DEPHOSPHORYLATION, state=processed_rna)
+
+    linker = Scene()
+    linker.strand('linker donor', (role('linker body and distal end unassigned'),),
+                  label='Preadenylated linker stock', mod5='App')
+    ligated = Scene()
+    ligated.strand('linked RNA', (role('NSUN2-bound RNA fragment'), role('joined linker')),
+                   label='Representative linker-ligated RNA')
+    ligated.junction('linked RNA', 'NSUN2-bound RNA fragment', 'joined linker',
+                     text='RNA 3′–linker 5′ junction; bases unassigned')
+    op('linker_ligate', 'Ligate the preadenylated linker to the processed RNA', (
+        inp('linker', 'Preadenylated linker stock', K.ADAPTER, R.STRUCTURAL,
+            state=linker, chemical_state={'source_activation': 'preadenylated'}),
+        inp('rna_ligase', 'NEB RNA ligase; isoform and dose unassigned',
+            K.CATALYST, R.CATALYST)),
+        product='Linker-ligated RNA complex class and other reaction components',
+        kind=S.LIGATION, state=ligated,
+        geometry=AdapterLigationGeometry.unavailable(
+            'The RNA 3′ hydroxyl and linker 5′ activation are shown. Linker bases, '
+            'distal modification, and any duplex or splint remain open.',
+            processed_rna, linker))
     op('label5','SourceSEPARATET4PNK/32P-ATP5endlabeling',(
         inp('pnk5','ActualT4PNKfor5endlabeling; distinctsourceoperation',K.CATALYST,R.CATALYST),
         inp('radio_atp','Actual32P-ATPphosphatedonor; isotopomer/doseunassigned',K.MOLECULAR,R.STRUCTURAL)),

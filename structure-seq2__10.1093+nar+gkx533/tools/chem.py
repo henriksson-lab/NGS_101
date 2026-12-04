@@ -105,6 +105,7 @@ TOPOLOGY_PANELS=(('Source-declared donor fold',DONOR_FOLD.folded_panel('Four-bas
 # Exact source-written substrates are separate from PCR output orientation.
 CDNA_PARTS=(*SS2_RT_PRIMER.segments,role('stop-defined cDNA extension'))
 CDNA=molecule('single-strand cDNA',CDNA_PARTS)
+CDNA.strands['molecule'].mod3='OH'
 LIGATED=molecule('ligated single-strand cDNA',(*CDNA_PARTS,*SS2_HAIRPIN_DONOR.segments),junctions=(('stop-defined cDNA extension',"hairpin 5' arm and loop",'T4 DNA ligation'),))
 LIGATED.strands['molecule'].mod3='C3 spacer'
 _FIRST_COPY = PrimerExtension(
@@ -159,7 +160,10 @@ def protocol_graph():
     ligase=g.input('ligase','T4 DNA ligase, betaine and PEG 8000',MaterialKind.CATALYST)
     ligated=g.product('ligated','hairpin-ligated ssDNA',MaterialKind.MOLECULAR,state=LIGATED)
     other=g.product('ligate_other','unreacted donor and residual primer-donor by-product',MaterialKind.MOLECULAR,state=molecule('residual reaction classes',(role('unassigned residual donor/primer-donor population'),)))
-    g.react('ligate','Ligate the cDNA 3-prime end to the donor 5-prime phosphate',StepKind.LIGATION,((recovered,InputRole.TEMPLATE),(donor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.unavailable('Source-known hairpin donor sequence and modifications are shown. The four-base donor stem is separately checked; native degenerate substrate pairing/end geometry has not been reconstructed in this pass.'))
+    g.react('ligate','Ligate the cDNA 3-prime end to the donor 5-prime phosphate',StepKind.LIGATION,((recovered,InputRole.TEMPLATE),(donor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.unavailable(
+        'The reaction joins the cDNA 3′ hydroxyl to the printed donor 5′ phosphate. '
+        'The occupied register of the degenerate splint remains open.',
+        recovered.state,donor.state))
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'The following above-90-nt PAGE targets donor/by-product exclusion; exact residual carryover is unassigned.'))
     selected=_purify(g,ligated,'ligate_page','Denaturing PAGE above 90 nt; recover ligated cDNA')
     fwd=g.input('forward','Illumina TruSeq forward primer',MaterialKind.OLIGO,state=SS2_FORWARD)

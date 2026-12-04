@@ -72,8 +72,8 @@ def protocol_graph():
 
     def branch(prefix,source_sample,condition,kind,final):
         def mid(name):return prefix+'_'+name
-        def reagent(name,label,material_kind):
-            m=g.input(mid(name),label,material_kind)
+        def reagent(name,label,material_kind, *, scene=None):
+            m=g.input(mid(name),label,material_kind,state=scene)
             reviewed.append(m.id)
             return m
         def product(name, label, material_kind=MaterialKind.MOLECULAR, parts=(), *, scene=None):
@@ -97,19 +97,31 @@ def protocol_graph():
         react('treat_polyphosphate','Treat short RNA with 5′ polyphosphatase',StepKind.DEPHOSPHORYLATION,
               ((short,InputRole.TEMPLATE),(poly,InputRole.CATALYST)),(treated,))
         terminator=reagent('terminator','Terminator 5-prime exonuclease',MaterialKind.CATALYST)
-        enriched=product('cap_enriched','remaining cap-enriched short RNA',parts=('cap-enriched short RNA; residual background unassigned',))
+        enriched_view = Scene()
+        enriched_view.strand("substrate", [role("cap-enriched short RNA")],
+                             label="Representative 3′-linker acceptor", mod3="OH")
+        enriched=product('cap_enriched','remaining cap-enriched short RNA',scene=enriched_view)
         digested=product('digested_uncapped','exonuclease-digested RNA products; subsequent recovery unassigned')
         react('digest_uncapped','Digest susceptible RNA with Terminator exonuclease',StepKind.DIGESTION,
               ((treated,InputRole.TEMPLATE),(terminator,InputRole.CATALYST)),(enriched,digested))
         g.mark_terminal(Terminal(digested.id,Disposition.UNRESOLVED,'These are a logical class of enzymatic degradation products. Their downstream recovery/removal and degradation efficiency are unassigned; no immediate physical discard is asserted.'))
-        adapter3=reagent('adapter3',kind+' 3-prime small-RNA linker; actual ordered strand unassigned',MaterialKind.ADAPTER)
+        linker3 = role(kind + " 3′ linker")
+        adapter3_view = molecule(kind + " 3′ linker stock", (role("ordered strand and ends unassigned"),))
+        adapter3=reagent('adapter3',kind+' 3-prime small-RNA linker; actual ordered strand unassigned',
+                         MaterialKind.ADAPTER,scene=adapter3_view)
         ligase3=reagent('ligase3','source kit 3-prime-linker ligase; actual formulation unassigned',MaterialKind.CATALYST)
-        linked3=product('linked3','3-prime-linker-bearing RNA')
+        insert = role("Variable source RNA")
+        linked3_view = molecule(kind + " 3′-linked RNA", (insert, linker3),
+                                junctions=((insert.name, linker3.name, "ligation"),))
+        linked3=product('linked3','3-prime-linker-bearing RNA',scene=linked3_view)
         react('ligate3','Ligate the branch-specific 3′ linker',StepKind.LIGATION,
               ((enriched,InputRole.TEMPLATE),(adapter3,InputRole.STRUCTURAL),(ligase3,InputRole.CATALYST)),(linked3,),
-              geometry=AdapterLigationGeometry.unavailable('The current declaration has not assigned this branch\'s ordered 3-prime linker or modified ligation-end geometry. The original supplement remains access-blocked; no absence is accepted.'))
+              geometry=AdapterLigationGeometry.unavailable(
+                  "The original deposit identifies this branch’s 3′ linker. The historical "
+                  "stock strand and modified ends remain open pending the supplement.",
+                  enriched.state, adapter3.state))
         cleanup=reagent('post_ligation_gel','gel purification after 3-prime ligation',MaterialKind.SELECTION)
-        clean=product('clean_linked3','gel-purified 3-prime-linked RNA')
+        clean=product('clean_linked3','gel-purified 3-prime-linked RNA',scene=linked3.state)
         gel_waste=product('post_ligation_excluded','gel-excluded material; composition unassigned',MaterialKind.WASTE)
         react('purify_linked3','Gel-purify the 3′-linker product',StepKind.CLEANUP,
               ((linked3,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(clean,gel_waste))
@@ -119,23 +131,23 @@ def protocol_graph():
         react('dephosphorylate','Treat with alkaline phosphatase',StepKind.DEPHOSPHORYLATION,
               ((clean,InputRole.TEMPLATE),(ap,InputRole.CATALYST)),(dephos,))
         tap=reagent('tap','tobacco acid pyrophosphatase',MaterialKind.CATALYST)
-        decapped=product('decapped','TAP-treated linked RNA ready for 5-prime-linker ligation')
+        decapped_view = Scene()
+        decapped_view.strand("substrate", [insert, linker3],
+                             label="TAP-treated 3′-linked RNA", mod5="P")
+        decapped_view.ligation_end("substrate", insert.name, kind="single-strand",
+                                   polarity="5-prime", owner="substrate", text="5′ phosphate")
+        decapped=product('decapped','TAP-treated linked RNA ready for 5-prime-linker ligation',scene=decapped_view)
         react('decap','Remove the cap with tobacco acid pyrophosphatase',StepKind.CHEMICAL_CONVERSION,
               ((dephos,InputRole.TEMPLATE),(tap,InputRole.CATALYST)),(decapped,))
         if prefix == "five":
             linker5 = STANDARD_LINKER_5
             linker5_label = "Standard Illumina 5′ linker, historical body inferred"
-            insert = role("Variable source RNA")
-            linker3 = role("Standard Illumina 3′ linker")
-            ready = Scene()
-            ready.strand("adapter", [linker5], label="Historical 5′ RNA linker")
-            ready.strand("substrate", [insert, linker3], label="TAP-treated linked RNA", mod5="P")
-            ready.ligation_end("adapter", linker5.name, kind="single-strand",
+            adapter5_view = Scene()
+            adapter5_view.strand("adapter", [linker5], label="Historical 5′ RNA linker")
+            adapter5_view.ligation_end("adapter", linker5.name, kind="single-strand",
                                polarity="3-prime", owner="adapter", text="3′ OH")
-            ready.ligation_end("substrate", insert.name, kind="single-strand",
-                               polarity="5-prime", owner="substrate", text="5′ phosphate")
             geometry5 = AdapterLigationGeometry.known(
-                "single-strand", ready,
+                "single-strand", decapped.state, adapter5_view,
                 statement="The kit linker 3′ hydroxyl joins the TAP-exposed RNA 5′ phosphate. "
                           "The 5′ linker body is inferred from historical kit evidence.")
             linked = molecule("Standard two-linker RNA", (linker5, insert, linker3),
@@ -147,13 +159,16 @@ def protocol_graph():
                 STANDARD_LINKER_5_CDNA))
         else:
             linker5_label = "Custom 5′ linker, ordered strand unassigned"
+            adapter5_view = molecule("Custom 5′ linker stock", (role("ordered strand and ends unassigned"),))
             geometry5 = AdapterLigationGeometry.unavailable(
-                "The defining supplement and exact custom 5′ linker remain open.")
+                "The original deposit establishes the TAP-treated substrate and custom 5′ linker. "
+                "The exact stock strand and ends remain open pending the supplement.",
+                decapped.state, adapter5_view)
             linked = state("Custom two-linker RNA", "custom 5′ linker", "source RNA", "custom 3′ linker")
             ligation_label = "Ligate the custom 5′ linker"
             cdna_state = state("Custom first-strand cDNA", "custom linker-derived tract",
                                "variable RNA-derived cDNA", "opposite linker-derived tract")
-        adapter5 = reagent("adapter5", linker5_label, MaterialKind.ADAPTER)
+        adapter5 = reagent("adapter5", linker5_label, MaterialKind.ADAPTER, scene=adapter5_view)
         ligase5 = reagent("ligase5", "5′-linker ligase; actual formulation unassigned",
                           MaterialKind.CATALYST)
         linked5 = product("linked5", "two-linker RNA", scene=linked)

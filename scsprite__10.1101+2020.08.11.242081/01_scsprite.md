@@ -140,5 +140,6 @@ at DPM→Odd.
 
 The 2018 guide describes two classes of terminal tag and draws the one
 that joins Odd (§3.3). The scSPRITE Y-even read strings identify a barcode
-set. The physical Y-even ordering strand and the library PCR sites
-remain open, so the final Y-even operation has its own source limitation.
+set. The final ligation shows the representative Odd–Even product from
+the preceding round beside the named Y-even stock. The physical Y-even
+ordering strands, sealed junction and library PCR sites remain open.

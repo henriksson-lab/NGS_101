@@ -61,14 +61,18 @@ def protocol_graph():
                     state=dA_tailed_scene(duplex), chemical_state=duplex)
  g.react("a_tail", "INFERRED — representative 3′ dA-tailed duplex before ligation", K.TAILING,
          ((blunt, I.TEMPLATE), (klenow, I.CATALYST)), (tailed,))
- adapters = g.input("adapters", "Illumina paired-end adapters named in the cited MAP preparation", M.ADAPTER)
+ adapter_view = Scene()
+ adapter_view.strand("Illumina paired-end adapter stock", [role("annealed adapter strands and ends unresolved")])
+ adapters = g.input("adapters", "Illumina paired-end adapters named in the cited MAP preparation",
+                    M.ADAPTER, state=adapter_view)
  ligase = g.input("ligase", "T4 DNA ligase named in the cited MAP preparation", M.CATALYST)
  adapted = g.product("adapted", "Adapter-ligated genomic DNA before CAP", M.MOLECULAR,
                      state=dna_state(True))
- g.react("ligate", "Ligate Solexa adapters before CXXC purification", K.LIGATION,
+ g.react("ligate", "INFERRED — representative 3′ dA ends at adapter ligation", K.LIGATION,
          ((tailed, I.TEMPLATE), (adapters, I.STRUCTURAL), (ligase, I.CATALYST)), (adapted,),
          geometry=AdapterLigationGeometry.unavailable(
-             "The cited MAP supplement names the adapter stock. Exact adapter strands and junctions remain open."))
+             "The cited MAP supplement identifies 3′ A tailing and the annealed Illumina adapter stock. "
+             "Adapter strands, ligating ends and sealed junctions remain open.", tailed.state, adapters.state))
  protein_state=Scene();protein_state.strand('protein',[role('purified recombinantCXXC protein')]);protein_state.strand('bacterialDNA',[role('possible contaminatingbacterialDNA targetedbyDNaseI')])
  protein=g.input('cxxc_protein','CXXC reagentpreparation withpossiblebacterialDNA;100mg source amount',M.MOLECULAR,state=protein_state)
  dnase=g.input('dnase','DNaseI700U;roomtemperature90min; acts on CXXC preparation, not sampleDNA',M.CATALYST)

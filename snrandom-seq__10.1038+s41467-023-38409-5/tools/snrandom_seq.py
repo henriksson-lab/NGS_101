@@ -5,6 +5,7 @@ ROOT=Path(__file__).resolve().parents[2]; sys.path[:0]=[str(ROOT/'lib')]
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
@@ -134,12 +135,23 @@ def protocol_graph():
  fragmented=g.product('fragmented','50ng fragmented DNA for named kit',MaterialKind.MOLECULAR,state=frag_sc)
  g.react('fragment','Fragmentation boundary before kit end preparation',StepKind.MAGIC,((clean,InputRole.TEMPLATE),),(fragmented,),reason='Published library-preparation paragraph names fragmented DNA but does not assign the fragmentation mechanism in the inspected scope; no generic nuclease is substituted.')
  endmix=g.input('endprep_reagents','ND607-01 end-repair/adenylation reagents',MaterialKind.CATALYST)
- repaired=g.product('endprepped','end-repaired and adenylated barcoded DNA fragments',MaterialKind.MOLECULAR,state=frag_sc)
+ insert = Construct([Segment('barcoded cDNA fragment','XXXX',placeholder=True,
+                             note='Representative duplex region; bases, length and cut boundaries unassigned')])
+ prepared = dA_tailed_scene(EndPreparedDuplex(
+     insert, five_prime_phosphate=False, three_prime_overhang='A'),
+     label='End-repaired and dA-tailed cDNA')
+ repaired=g.product('endprepped','end-repaired and adenylated barcoded DNA fragments',
+                    MaterialKind.MOLECULAR,state=prepared)
  g.react('endprep','End repair+adenylation:30°C30min,65°C30min',StepKind.END_REPAIR,((fragmented,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),(repaired,))
- adapter=g.input('adapter','working Vazyme adapter; native strands unassigned',MaterialKind.ADAPTER)
+ adapter_view=Scene()
+ adapter_view.strand('working adapter stock',[role('native strands and ends unassigned')])
+ adapter=g.input('adapter','working Vazyme adapter; native strands unassigned',
+                 MaterialKind.ADAPTER,state=adapter_view)
  ligase=g.input('ligase','kit ligation enzymes',MaterialKind.CATALYST)
  adapted=g.product('adapted','adapter-ligated DNA',MaterialKind.MOLECULAR,state=native_duplex([role('native adapter end A'),*barcode_parts(),role('barcoded cDNA fragment'),role('native adapter end B')],label='ligation product; exact junction unassigned'))
- g.react('ligate_adapter','20°C15min adapter ligation',StepKind.LIGATION,((repaired,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable('Native vendor strands and end geometry are unassigned in inspected source scope.'))
+ g.react('ligate_adapter','20°C15min adapter ligation',StepKind.LIGATION,((repaired,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable(
+     'The published Methods establish an adenylated DNA preparation and name a working adapter. '
+     'The study stock strands and sealed junction remain open.',repaired.state,adapter.state))
  selected=g.product('selected','AMPure size-selected adapted DNA',MaterialKind.MOLECULAR,state=adapted.state)
  waste=g.product('select_library_waste','AMPure size-selection rejected fraction; size boundaries unassigned',MaterialKind.WASTE)
  g.react('select_library','Purify and size-select ligated DNA with AMPure XP',StepKind.SELECTION,((adapted,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(selected,waste))

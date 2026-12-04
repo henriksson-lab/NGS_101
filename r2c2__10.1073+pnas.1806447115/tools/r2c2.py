@@ -9,6 +9,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, ClosedCircle
 from protocol_handoff import declare_input_origin
+from protocol_model import molecule, role
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -86,13 +87,21 @@ def branched_rca_rows():
     return sc.rows()
 
 
-def debranched_rca_rows():
+def debranched_rca_scene():
     """A single linear concatemer released from the branched RCA network."""
     product = rca_construct()
     sc = Scene()
     sc.strand("debranched concatemer", list(product), label=product.name)
     sc.labels("debranched concatemer")
-    return [*sc.rows(), *annotation_rows(product)]
+    return sc
+
+
+def debranched_rca_rows():
+    return [*debranched_rca_scene().rows(), *annotation_rows(rca_construct())]
+
+
+def ont_adapter_stock():
+    return molecule("ONT SQK-LSK108 adapter stock", (role("native strands and ends unassigned"),))
 
 
 def sections():
@@ -118,11 +127,11 @@ def workflow():
     for action, rows, note in steps:
         wf.react(action, rows, note=note)
     geometry = AdapterLigationGeometry.unavailable(
-        "The R2C2 paper names the ONT 1D ligation kit, but neither the paper nor its "
-        "oligo table discloses the motor and distal adapter terminal bases.")
+        "The selected SIRV route uses SQK-LSK108. Applied end preparation and the "
+        "kit-specific adapter ends remain open.", debranched_rca_scene(), ont_adapter_stock())
     wf.ligate_adapter("Attach ONT 1D adapters", geometry, final_rows(),
                       name="motor-loaded R2C2 nanopore library",
-                      note="This is a proprietary single-strand nanopore adapter attachment, not an inferred sticky-end sequence.")
+                      note="The size-selected concatemer enters the delegated kit workflow.")
     return wf
 
 
@@ -190,7 +199,7 @@ def protocol_graph():
     graph.discard(pre_short, "physical SPRI size-selection fraction")
     t7 = graph.input("t7_endonuclease", "T7 endonuclease I", MaterialKind.CATALYST)
     debranched = graph.product("debranched", "debranched R2C2 concatemers",
-                               MaterialKind.MOLECULAR, state=rca_construct())
+                               MaterialKind.MOLECULAR, state=debranched_rca_scene())
     graph.react("debranch", "Debranch RCA with T7 endonuclease (37°C, 2 h)",
                 StepKind.DIGESTION,
                 ((retained_branched, InputRole.TEMPLATE), (t7, InputRole.CATALYST)),
@@ -198,7 +207,7 @@ def protocol_graph():
     size_matrix = graph.input("size_selection", ">2-kb SPRI size-selection condition",
                               MaterialKind.SELECTION)
     long_concatemers = graph.product("long_concatemers", ">2-kb debranched concatemers",
-                                     MaterialKind.MOLECULAR, state=rca_construct())
+                                     MaterialKind.MOLECULAR, state=debranched.state)
     short_waste = graph.product("short_products", "short RCA and debranching products",
                                 MaterialKind.WASTE)
     graph.react("select_long", "Select debranched products above 2 kb",
@@ -207,8 +216,8 @@ def protocol_graph():
                 (long_concatemers, short_waste))
     graph.discard(short_waste, "falls below the retained concatemer size range")
     ont_adapter = graph.input(
-        "ont_adapter", "historical ONT 1D motor and distal adapters",
-        MaterialKind.ADAPTER, inferred=True,
+        "ont_adapter", "historical ONT 1D SQK-LSK108 adapter stock",
+        MaterialKind.ADAPTER, state=ont_adapter_stock(), inferred=True,
         source=SOURCE + " (historical adapter bases unassigned)")
     ligase = graph.input("adapter_ligase", "ONT library-adapter ligase",
                          MaterialKind.CATALYST)
@@ -223,7 +232,8 @@ def protocol_graph():
                  (ont_adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (library,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The source identifies the ONT 1D kit for SIRV; its selected historical adapter-end geometry has not been verified in this model."))
+                    "The SIRV source identifies SQK-LSK108. Applied end preparation, stock strands "
+                    "and sealed junctions remain open.", long_concatemers.state, ont_adapter.state))
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Sequencing output",),
         limitation="Nanopore entry is motor-mediated and primer-free; selected historical adapter bases remain unassigned."))

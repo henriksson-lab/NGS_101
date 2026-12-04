@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
@@ -17,6 +17,21 @@ SOURCE = "Premi et al., PNAS 2019, Figure 1B–E and Methods, doi:10.1073/pnas.1
 
 def material_state(label):
     return molecule(label, (role("genomic DNA fragment population; positions unassigned"),))
+
+
+def copied_end():
+    paired_region = Segment("lesion-adjacent duplex", "XXXX", placeholder=True)
+    extension = Segment("terminal A extension", "A")
+    scene = Scene()
+    scene.strand("copied strand", [paired_region, extension], label="Local copied end")
+    opposite = complement_segments((paired_region,))
+    scene.anneal("opposite strand", opposite, to="copied strand",
+                 pair=(opposite[0].name, paired_region.name))
+    scene.overhang("copied strand", extension.name, polarity="3-prime", owner="substrate",
+                   text="3′ A extension")
+    scene.note("copied strand", "Figure 1C shows an A extension at the copied lesion end. "
+               "The duplex length, other end and exact end modifications remain open.")
+    return scene
 
 
 def protocol_graph():
@@ -38,11 +53,13 @@ def protocol_graph():
     primers = graph.input("primers", "Source semirandom primer family", MaterialKind.OLIGO)
     copying = graph.input("copy_reagents", "Source primer extension reagents", MaterialKind.CATALYST)
     duplex = graph.product("duplex_end", "Source double-stranded end prepared for marking",
-                           MaterialKind.MOLECULAR, state=material_state("Representative copied end"))
+                           MaterialKind.MOLECULAR, state=copied_end())
     graph.react("copy_end", "Prime and extend to produce a duplex end, then prepare its ligation extension",
                 StepKind.EXTENSION, ((opened, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL),
                                      (copying, InputRole.CATALYST)), (duplex,))
-    linker = graph.input("linker", "Source biotinylated linker", MaterialKind.ADAPTER)
+    linker_view = molecule("Biotinylated linker stock", (role("strand composition and joining end open"),))
+    linker = graph.input("linker", "Source biotinylated linker", MaterialKind.ADAPTER,
+                         state=linker_view)
     ligation = graph.input("ligase", "Source linker ligation reagents", MaterialKind.CATALYST)
     tagged = graph.product("tagged", "Linker-bearing DNA with other DNA products",
                            MaterialKind.MOLECULAR, state=material_state("Linker-tagged lesion-derived ends"))
@@ -50,7 +67,9 @@ def protocol_graph():
                 ((duplex, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL),
                  (ligation, InputRole.CATALYST)), (tagged,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The main text establishes linker attachment. Exact end preparation and the sealed junction require the supplement."))
+                    "Figure 1C–D and Methods establish the A-extended duplex and biotinylated linker. "
+                    "The stock strands, joining end and sealed junction remain open.",
+                    duplex.state, linker.state))
     covaris = graph.input("covaris", "Covaris shearing", MaterialKind.CONDITION)
     sheared = graph.product("sheared", "Sheared tagged and untagged DNA",
                             MaterialKind.MOLECULAR, state=material_state("Sheared fragments"))

@@ -198,7 +198,7 @@ def protocol_graph():
  spatial_tags=graph.input("spatial_tags","Odd and Even spatial-tag plates (2.4 µl of 4.5 µM per well)",
                           MaterialKind.ADAPTER)
  internal_tagged=graph.product("internal_spatial_tags","complexes carrying the two internal spatial tags",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=odd_even_product)
  graph.react("spatial_tag_ligation","Add Odd and Even spatial tags in two on-bead split-pool ligations (60 min each; stop, pool, wash)",
              StepKind.LIGATION,
              ((immobilized,InputRole.TEMPLATE),(spatial_tags,InputRole.STRUCTURAL),
@@ -207,16 +207,21 @@ def protocol_graph():
  graph.annotate(DetailView(internal_tagged.id, "Selected local junctions for the two internal spatial tags",
                            "INFERRED — these strand windows follow the checked conserved overlaps.",
                            state=[*even_odd_product.rows(), Row(), *odd_even_product.rows()]))
+ terminal_tag_view=Scene()
+ terminal_tag_view.strand("Y-even stock", [Segment("physical ordering strand",
+     "[Y-even stock; physical strands and ends unassigned]", placeholder=True)])
  terminal_tag=graph.input("y_even_tag","Y-even terminal tag plate (2.4 µl of 4.5 µM per well)",
-                          MaterialKind.ADAPTER)
+                          MaterialKind.ADAPTER,state=terminal_tag_view)
  six_tagged=graph.product("six_tagged_complexes","six-part cell and spatial tagged complexes",
                           MaterialKind.MOLECULAR)
- graph.react("terminal_tag_ligation","Add Y-even in the final on-bead split-pool ligation (60 min; stop, pool, wash)",
+ graph.react("terminal_tag_ligation","INFERRED local input — add Y-even in the final on-bead split-pool ligation (60 min; stop, pool, wash)",
              StepKind.LIGATION,
              ((internal_tagged,InputRole.TEMPLATE),(terminal_tag,InputRole.STRUCTURAL),
               (ligase,InputRole.CATALYST)),(six_tagged,),
              geometry=AdapterLigationGeometry.unavailable(
-                 "The terminal tag is added to an Even-tagged molecule. The parser Y strings establish a barcode set; the physical Y-even ligating strand remains unassigned."))
+                 "The representative Even-ended substrate shows the preceding internal join. "
+                 "The named Y-even stock is shown independently. Its physical strands, ends "
+                 "and sealed junction remain open.", internal_tagged.state, terminal_tag.state))
  reversal=graph.input("crosslink_reversal","proteinase K in MyK buffer, 60 °C overnight (ten tubes)",
                       MaterialKind.CONDITION)
  released=graph.product("released_tagged_dna","de-crosslinked six-tag DNA released from beads",MaterialKind.MOLECULAR)

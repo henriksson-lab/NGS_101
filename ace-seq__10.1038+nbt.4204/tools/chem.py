@@ -122,13 +122,19 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                                   MaterialKind.OLIGO, source=SWIFT_MANUAL)
     extension_enzyme = graph.input('extension_enzyme', 'Swift extension enzyme',
                                   MaterialKind.CATALYST, source=SWIFT_MANUAL)
+    insert = Segment('ACE-treated insert', 'XXXX', placeholder=True,
+                     note='Representative internal duplex region; sequence, length and ends unassigned')
+    copied_view = Scene.duplex((insert,), label='Paired region of original DNA and Adapter 1 extension copy')
     extended = graph.product('extended_dna', 'Adapter 1 primer extension product',
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=copied_view)
     graph.react('adapter_extension', 'Extend from the truncated adapter 1 primer',
                 StepKind.EXTENSION,
                 ((adapted, InputRole.TEMPLATE), (extension_primer, InputRole.STRUCTURAL),
                  (extension_enzyme, InputRole.CATALYST)), (extended,), source=SWIFT_MANUAL)
-    adapter2 = graph.input('adapter2', 'Truncated adapter 2', MaterialKind.ADAPTER, source=SWIFT_MANUAL)
+    adapter_view = Scene()
+    adapter_view.strand('adapter 2 stock', [role('truncated adapter 2; native ends unassigned')])
+    adapter2 = graph.input('adapter2', 'Truncated adapter 2', MaterialKind.ADAPTER,
+                           state=adapter_view, source=SWIFT_MANUAL)
     ligase = graph.input('ligation_enzyme', 'Swift adapter ligation enzyme',
                          MaterialKind.CATALYST, source=SWIFT_MANUAL)
     precursor = Construct([
@@ -144,7 +150,8 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                  (ligase, InputRole.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     'The Swift guide gives the strand and stage but does not establish a native '
-                    'ligating register for these study molecules.'), source=SWIFT_MANUAL)
+                    'ligating register for these study molecules.', extended.state, adapter2.state),
+                source=SWIFT_MANUAL)
     p5 = graph.input('p5_primer', 'Unindexed Set A P5 primer', MaterialKind.OLIGO, source=SWIFT_MANUAL)
     p7 = graph.input('p7_primer', 'Indexed Set A P7 primer', MaterialKind.OLIGO, source=SWIFT_MANUAL)
     pcr_enzyme = graph.input('pcr_enzyme', 'Swift indexing PCR enzyme',

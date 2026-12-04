@@ -80,12 +80,15 @@ def restriction_state():
   rows.extend(sc.rows())
  return rows
 
-def prepared_state():
- rows=[]
- for name in ("nuclear DNA","lambda DNA"):
-  prepared=EndPreparedDuplex(Construct([role(name+" filled fragment body")],name=name),five_prime_phosphate=True,three_prime_overhang="A",overhang_inferred=False)
-  rows.extend(dA_tailed_scene(prepared,label=name+" opposed3′A ends").rows())
- return rows
+def prepared_scenes():
+    scenes = []
+    for name in ("nuclear DNA", "lambda DNA"):
+        body = Segment(name + " filled fragment body", "XXXX", placeholder=True)
+        prepared = EndPreparedDuplex(Construct([body], name=name),
+                                     five_prime_phosphate=True, three_prime_overhang="A")
+        scenes.append(dA_tailed_scene(prepared, label=name + " with opposed 3′ dA ends"))
+    return tuple(scenes)
+
 
 def cleanup(g,key,template,label):
  select=g.input(key+"_selection",label,MaterialKind.SELECTION)
@@ -157,12 +160,20 @@ def protocol_graph():
  restriction=g.product("restriction","MspI fragments with opposed5′CG ends",MaterialKind.MOLECULAR,state=restriction_state())
  g.react("digest_mspi","Digest nuclear/lambda DNA with MspI",StepKind.DIGESTION,((naked,InputRole.TEMPLATE),(mspi,InputRole.CATALYST)),(restriction,))
  klenow=g.input("klenow","5U Klenowexo−,1mM dATP/0.1mM dGTP/0.1mM dCTP",MaterialKind.CATALYST)
- prep=g.product("dna_prepared","filled and3′dA-tailed fragments",MaterialKind.MOLECULAR,state=prepared_state())
+ prepared = prepared_scenes()
+ prep=g.product("dna_prepared","filled and3′dA-tailed fragments",MaterialKind.MOLECULAR,
+                state=tuple(row for scene in prepared for row in scene.rows()))
  g.react("endprep","Fill recessed ends and add3′A with source Klenow mixture",StepKind.END_REPAIR,((restriction,InputRole.TEMPLATE),(klenow,InputRole.CATALYST)),(prep,))
- adapter=g.input("dna_adapter","standard premethylated indexed Illumina adapters; native strands/member unassigned",MaterialKind.ADAPTER)
+ adapter_view = Scene()
+ adapter_view.strand("adapter stock", [role("premethylated indexed Illumina adapters")],
+                     label="Stock strands, ligating ends and index member unassigned")
+ adapter=g.input("dna_adapter","standard premethylated indexed Illumina adapters; native strands/member unassigned",
+                 MaterialKind.ADAPTER,state=adapter_view)
  ligase=g.input("ligase","30U concentratedT4DNA ligase",MaterialKind.CATALYST)
  ligated=g.product("ligated","adapter-ligated nuclear/lambda DNA",MaterialKind.MOLECULAR,state=dna_population("native premethylated adapter-ligated DNA"))
- g.react("ligate","Ligate source premethylated indexed adapters",StepKind.LIGATION,((prep,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable("Source names premethylated indexed adapters, not a chosen canonical native strand assembly."))
+ g.react("ligate","Ligate source premethylated indexed adapters",StepKind.LIGATION,((prep,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable(
+     "Guo et al. report dA-tailed DNA and premethylated indexed Illumina adapters. "
+     "Native adapter strands, ends and sealed junctions remain open.", *prepared, adapter.state))
  bs=g.input("bisulfite","MethyCode:98°C10min then64°C2.5h",MaterialKind.CONDITION)
  converted=g.product("converted","physical converted single strands",MaterialKind.MOLECULAR,state=dna_population("unprotectedC→U; protected methyl-C retained",converted=True))
  g.react("convert","Bisulfite-convert adapter-ligated DNA",StepKind.CHEMICAL_CONVERSION,((ligated,InputRole.TEMPLATE),(bs,InputRole.CONDITION)),(converted,))

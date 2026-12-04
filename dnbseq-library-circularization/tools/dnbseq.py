@@ -4,7 +4,6 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from batch_ngs import seg
-from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Row, Scene, circle_rows, feature, revcomp, strand_row
 from circular import CircularizationGeometry, circularize_ssdna, rolling_circle
 from protocol_model import Drawing
@@ -63,11 +62,15 @@ def closure_components():
 
 
 
+def indexed_duplex_view():
+    return Scene.duplex((seg("indexed DNA", "XXXX", placeholder=True),),
+                        label="Representative indexed-library duplex; termini unassigned")
+
+
 def sections():
-    upstream=AdapterLigationGeometry.unavailable("The circularization kit accepts several upstream library-prep inputs; the checked UDB/UMI adapter trimming sequences do not establish every ligation-facing end geometry.")
     return [
         ("Denature the indexed double-stranded library",
-         upstream.rows()+[Row(chunks=[("indexed dsDNA → heat denaturation → adapter-bearing single strands", None, False)])],
+         indexed_duplex_view().rows(),
          "Upstream fragmentation, repair, adapter ligation and PCR produce the platform library; 1 pmol of that dual-barcode PCR product (minimum 0.5 pmol) is taken to 48 µL in TE and heat-denatured at 95 °C for 3 min, then chilled on ice."),
         ("Splint-ligate the strand into a closed circle",
          closure_components().rows()+circle_rows(CIRCLE.linear, closure_label="INFERRED — terminal adapter regions joined"),
@@ -86,7 +89,7 @@ def sections():
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     ds_library = graph.input("indexed_library", "MGI Duplex UMI/UDB dual-barcode PCR library (caller-selected upstream preparation)",
-                             MaterialKind.MOLECULAR, primary=True,
+                             MaterialKind.MOLECULAR, primary=True, state=indexed_duplex_view(),
                              chemical_state={"input_class": "MGI Duplex UMI/UDB or MGI dual-barcode standard PCR product",
                                              "strandedness": "double-stranded DNA", "single_barcode_compatible": False,
                                              "upstream_producer": "caller selected; no unique protocol inferred"},

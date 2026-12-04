@@ -86,7 +86,9 @@ readout. The report dates its library sequencing to May and December 2008.
 🟡 This combination supports the 5′ adapter sequence
 {{= chem.ADAPTER_5_RNA.top }}
 as an inferred study assignment. The schematic carries it through first
-ligation and the derived cDNA. Exact GRO-seq kit revision, distal adapter
+ligation, the recaptured RNA and the derived cDNA. At the second ligation,
+the recaptured RNA retains its repaired 3′ hydroxyl and the historical 3′
+adapter stock is shown separately. Exact GRO-seq kit revision, distal adapter
 modifications, 3′ adapter and primer assignments remain open. No public
 reads were sampled.
 
