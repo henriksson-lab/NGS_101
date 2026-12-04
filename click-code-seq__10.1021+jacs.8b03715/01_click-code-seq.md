@@ -21,3 +21,11 @@ The private indexing model reconstructs the released strand, with P5-uni's nine-
 The GEO extraction metadata names L19-azido, while the published supplement's yeast method explicitly calls for biotinylated L-P5-azido. The model follows the latter, which supplies the biotin handle for bead recovery. The GEO sample annotation leaves the actual per-sample reagent assignment open. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3061025) · [Supporting Information](https://www.academia.edu/50081376/Nucleotide_Resolution_Genome_Wide_Mapping_of_Oxidative_DNA_Damage_by_Click_Code_Seq)
 
 The bounded recheck used the browser-readable published supplement, sections S5–S7, Figure S7 caption and Table S1, and the cached GEO sample extraction metadata. The mandatory scraper found no local extracted original in the source cache. The browser-readable Table S1 supplied the checked orderings. The defining full text, physical lesion and bead-ligation stages, and applicable historical vendor instructions remain open. No study reads were sampled.
+
+The cached published ACS supporting information now verifies the yeast
+method on pp. S6–S7 and the Table S1 adaptor orders. After T4 PNK
+treatment and washing, the pre-annealed L-P7 duplex enters ligation on
+the beads. The magnetic partition after heat recovery supplies the
+single-stranded library supernatant for the first indexing PCR.
+The exact ligating genomic end and the composition of the bead
+remainder remain open. [Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)

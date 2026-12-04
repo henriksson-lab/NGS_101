@@ -12,7 +12,7 @@
       "pass_1": {
         "reviewer": "round19_source_reader",
         "date": "2026-10-29",
-        "locations": "PublishedSITable1text839\u2013863,originalp10rendered;wholemodifiedoligos/N4/indexfootnotesread.",
+        "locations": "PublishedSITable1text839–863,originalp10rendered;wholemodifiedoligos/N4/indexfootnotesread.",
         "finding": "Selectedsourcepositivereadingonly;nofullpublicationorabsenceaudit."
       },
       "pass_2": null,
@@ -24,11 +24,16 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/3-reads__10.1038+nmeth.2288/nmeth.2288_PMC3560312.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3560312.1/PMC3560312.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_1320_source_reader",
+        "date": "2026-12-04",
+        "locations": "PDF text lines 164–169 and 491–505",
+        "finding": "Initial Poly(A)Purist MAG oligo(dT)10–25 selection precedes fragmentation. Use of the kit beads as a post-fragmentation comparator is distinct from the main CU5T45 capture."
+      },
       "pass_2": null,
-      "source_version": "AssociatedAMoractualmanifesttarget;exactreadidentityspecifiedinpass_1",
+      "source_version": "Associated author manuscript PDF",
       "reason": "article PDF (PMC Cloud)"
     },
     {
@@ -41,7 +46,7 @@
       "pass_1": {
         "reviewer": "round19_source_reader",
         "date": "2026-10-29",
-        "locations": "AssociatedAMoverview73\u201379/Methods129\u2013141;preparation/acquisitionselectedscopeonly,finalmainapplicabilityunreviewed.",
+        "locations": "AssociatedAMoverview73–79/Methods129–141;preparation/acquisitionselectedscopeonly,finalmainapplicabilityunreviewed.",
         "finding": "Selectedsourcepositivereadingonly;nofullpublicationorabsenceaudit."
       },
       "pass_2": null,
@@ -66,7 +71,7 @@
     "pass_1": {
       "reviewer": "round19_source_reader",
       "date": "2026-10-29",
-      "locations": "AssociatedAMoverview73\u201379/Methods129\u2013141;preparation/acquisitionselectedscopeonly,finalmainapplicabilityunreviewed.; PublishedSITable1text839\u2013863,originalp10rendered;wholemodifiedoligos/N4/indexfootnotesread.",
+      "locations": "AssociatedAMoverview73–79/Methods129–141;preparation/acquisitionselectedscopeonly,finalmainapplicabilityunreviewed.; PublishedSITable1text839–863,originalp10rendered;wholemodifiedoligos/N4/indexfootnotesread.",
       "finding": "Actualdirecttargets/readinglimitsenumerated,noacceptedabsence."
     },
     "pass_2": null
@@ -90,7 +95,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Capped10min/3originalssourcereading,publishedfirst,versionsnotmerged.",
-      "locations": "AssociatedAMoverview73\u201379/Methods129\u2013141;preparation/acquisitionselectedscopeonly,finalmainapplicabilityunreviewed.; PublishedSITable1text839\u2013863,originalp10rendered;wholemodifiedoligos/N4/indexfootnotesread.",
+      "locations": "AssociatedAMoverview73–79/Methods129–141;preparation/acquisitionselectedscopeonly,finalmainapplicabilityunreviewed.; PublishedSITable1text839–863,originalp10rendered;wholemodifiedoligos/N4/indexfootnotesread.",
       "findings": "Actualsourceknownoperationscontinuedthroughsequencinginterface;unknownhistoricalkitinternalsandfullprimerlandingunassembled.",
       "deferred": [
         "Definingpublishedmainfinalversionapplicability",
@@ -110,7 +115,7 @@
   "implementation_review": {
     "reviewer": "independent DNA implementation reader",
     "date": "2026-10-29",
-    "scope": "Selected cached originals only: TermpublishedMethods1531\u20131668,3PAM84\u201386,3READSAM129\u2013141andpublishedTable1originalp10. No new acquisition or absence audit.",
+    "scope": "Selected cached originals only: TermpublishedMethods1531–1668,3PAM84–86,3READSAM129–141andpublishedTable1originalp10. No new acquisition or absence audit.",
     "finding": "29localchecks8/9/12pass. No consequential defect found in selected physical/copying/fraction/sugar/modification scopes;completehistoricalRT/PCRlanding remains unassembled."
   }
 }

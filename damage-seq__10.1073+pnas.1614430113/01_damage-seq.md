@@ -56,3 +56,18 @@ original supplement is still required for exact oligo orders and terminal
 geometry. No public sequencing reads were sampled.
 
 [Published article and supplementary-file index](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/#sec19)
+
+## Scope of the cited UV-XR-seq original
+
+The published Damage-seq Materials and Methods assigns reference 13 to
+Pt-XR-seq. In that original, the Materials and Methods sections
+“Oligonucleotides and adaptors,” “XR-seq assay,” and “Sequencing and
+genome alignment” give the adapter and primer assignments for excised
+repair oligomers. Its adapters contact the captured oligomer's two ends.
+The Damage-seq Results and Figure 1A instead assign the first adapter to
+end-repaired genomic fragments and the second adapter to extension
+products recovered through biotin. The shared two-adapter terminology is
+insufficient to transfer the UV-XR-seq adapter or PCR primer assignments.
+The defining article's SI Materials and Methods remains the outstanding
+original for the Damage-seq handoff.
+[Reference 13, published UV-XR-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC4421983/)

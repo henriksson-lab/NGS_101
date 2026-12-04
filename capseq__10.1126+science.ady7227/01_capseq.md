@@ -170,3 +170,16 @@ title has no public schematic link.
 This **CapSeq** is distinct from the repository's **CAP-seq**
 (`cap-seq__10.1371+journal.pgen.1001134`), which uses CXXC affinity capture of
 unmethylated CpG-rich DNA. The similar names do not imply related chemistry.
+
+## Local adapter attachment
+
+The private schematic shows the two GEO-declared oligos annealing into one
+prepared stock, then an aliquot moving into ligation while the remaining
+stock stays separate. The inferred product shows a representative end
+with both strand junctions sealed. The cDNA 3′ dA pairs with the
+adapter's terminal dT. The ligated strands retain the distal ddC and amino
+modifications. The phosphorylated adapter and cDNA termini become
+internal at the sealed junctions. The opposite end, unligated or partly
+ligated molecules, exact cDNA barcodes, and Table S25 primer contacts
+remain unassigned. This remains scoped to the [deposited preparation
+GSM8830586](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8830586).

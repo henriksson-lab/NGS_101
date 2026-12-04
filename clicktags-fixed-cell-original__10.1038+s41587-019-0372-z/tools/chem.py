@@ -69,7 +69,7 @@ TAG_REVERSE_PRIMER = ('CAAGCAGAAGACGGCATACGAGATCTAAACGGGTGACTGGAGTTCAGACGTGTGCTC
                       'ATCTATGGGATTCGTCGGCAGC')
 TAG_FORWARD_PRIMER = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGAT'
 TRANSCRIBED = ('/5AmMC6/' + BC21, BC41 + '/3AmMO/', TAG_FORWARD_PRIMER, TAG_REVERSE_PRIMER)
-ENDPOINTS=('assay_product', 'fragmented_cdna', 'amplified_clicktag')
+ENDPOINTS=('assay_product', 'fragmented_cdna', 'size_selected_clicktag_kept')
 @dataclass(frozen=True)
 class ProbePath:
     methyltetrazine:bool=True
@@ -149,11 +149,15 @@ def add_clicktag_recovery(graph, supernatant, authority):
                 S.PCR, ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (enzyme, R.CATALYST)),
                 (products,), geometry=geometry)
-    graph.mark_terminal(Terminal(products.id, Disposition.UNRESOLVED,
-                                 'Final tag size selection, complete library and run geometry remain open.'))
+    selected = cleanup(graph, 'size_selected_clicktag', products,
+                       'Collect the ClickTag library fraction after PippinPrep selection',
+                       'PippinPrep, 3% agarose, 200–250 bp fraction', state=products.state)
+    graph.mark_terminal(Terminal(selected.id, Disposition.UNRESOLVED,
+                                 'The complete sequence of the selected library and its run geometry remain open.'))
     graph.declare_reviewed_scope(
         ('recover_short_tags_selection', 'recover_short_tags', 'tag_pcr_forward',
-         'tag_pcr_reverse', 'tag_pcr_enzyme', 'tag_pcr'), authority)
+         'tag_pcr_reverse', 'tag_pcr_enzyme', 'tag_pcr', 'size_selected_clicktag_selection',
+         'size_selected_clicktag'), authority)
 
 
 def detail():return info('Published Fig1a/b yeast assay uses NHS-TCO then MTZ-Cy5; Fig1c instead couples MTZ-DNA to TCO-Cy5. Those assays are not merged into an invented full cell-DNA labeling recipe.')+panel(inventory().rows(),caption='INFERRED — BC21 variable8base sample-tag interpretation; source oligo/modification is verbatim, assay-lane mapping unassigned')

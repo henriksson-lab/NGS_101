@@ -114,8 +114,24 @@ the publisher’s file labels. Supplementary Table 1 (MOESM3) records
 probe sequence contexts and conversion counts. Supplementary Table 2
 (MOESM4) records sample, treatment, mapping and deduplication
 counts. These are analytical results and supply no final library
-reagents or acquired cycle schedule. MOESM5 remains deferred under
-the three-source limit. The final-version Methods comparison,
+reagents or acquired cycle schedule. The published MOESM5 (p. 1)
+shows anti-METTL3 and anti-GAPDH immunoblots for control and
+conditional-knockout cells. It concerns sample characterization.
+[Published MOESM5](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01587-6/MediaObjects/41587_2022_1587_MOESM5_ESM.pdf)
+
+The associated author-manuscript supplement was checked against the
+manuscript Methods. Supplementary Figure 11 (p. 28) identifies the
+with-FTO and without-FTO comparison for transcriptome-wide profiling.
+The Methods subsection “Reverse transcription polymerase chain
+reaction (RT-PCR)” links Supplementary Tables 8–10 (pp. 14–17)
+to probe reverse transcription, target-locus amplification and
+installation of Illumina adapter handles on probe amplicons.
+Those table entries belong to the indicated probe or locus assays.
+The transcriptome-wide E6440S amplification therefore retains its
+own separately scoped primer question.
+[Author-manuscript supplement](https://pmc-oa-opendata.s3.amazonaws.com/PMC10625715.1/NIHMS1932016-supplement-SI.pdf)
+
+The final-version Methods comparison,
 historical E6440S primer geometry, selected index members and exact
 run acquisition remain open. No study reads were sampled.
 [Publisher supplementary file list](https://www.nature.com/articles/s41587-022-01587-6)

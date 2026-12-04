@@ -171,7 +171,20 @@ def protocol_graph():
     x=clean(g,'cdna_gel',x,'Source denaturingPAGE166–790nt DNArecovery')
     x=op(g,'denature',x,'Source roomtemperature5–100mMNaOH thenHT1neutralization',reagent='NaOH/IlluminaHT1')
     x=op(g,'cluster',x,'SourcecBotclustergeneration/linearization/3endblocking/primerhybridization',reagent='HistoricalcBotflowcell/reagents/primer; fullmolecularclustergeometryunassembled',product='PhysicalflowcellDNAclusterspluswash/reagentcompanionswithfatesunassembled')
-    x=op(g,'tail_extension',x,'SourceKlenowdTTP/biotin16dUTP extension37C30min',S.EXTENSION,reagent='Klenow200nMdTTP/10nMyeastor4nMotherbiotin16dUTP',product='Sourcebiotinylatedtail-copyprimerextensionclassesonclusterDNAplusunextended/partialclasses/reagents; stochasticincorporation/yieldnotmodelled')
+    run_source = 'PMC4086860 accepted-manuscript Methods, PAL-seq'
+    transferred = g.product('cluster_station_flowcell', 'Clustered flow cell on the Genome Analyzer Cluster Station',
+                            K.MOLECULAR, state=x.state)
+    g.react('transfer_flowcell', 'Move the clustered flow cell from cBot to the Cluster Station',
+            S.GENERIC, ((x, R.TEMPLATE),), (transferred,), changes_molecule=False, source=run_source)
+    polymerase = g.input('tail_extension_reagent', 'Klenow polymerase', K.CATALYST)
+    nucleotide_mix = g.input('tail_extension_nucleotides',
+                             'dTTP and biotin-16-dUTP; species-specific labeling conditions', K.MOLECULAR)
+    x = g.product('tail_extension_product',
+                  'Flow-cell DNA with tail-copy extensions; biotin incorporation varies between molecules',
+                  K.MOLECULAR)
+    g.react('tail_extension', 'Extend the sequencing primer across the poly(A) region at 37 °C for 30 min',
+            S.EXTENSION, ((transferred, R.TEMPLATE), (polymerase, R.CATALYST),
+                          (nucleotide_mix, R.STRUCTURAL)), (x,), source=run_source)
     return finish(g,x,'PhysicalPALflowcellDNAtemplate/extendedprimerinterface; exactgeometryunassembled','SourceGenomeAnalyzerII36cycles SBS follows tail-extension. Fluorescentstreptavidin tail-length imaging occurs after SBS; fluorescence is separatequantitation,notbasecalledtailsequence. Source35ntArabidopsisbranch excludeslowqualityfirstcycle. Exactcluster/primerlandingandfullfatesunassembled.')
 
 def selftest():
@@ -183,7 +196,10 @@ def selftest():
     c('PAL rejects inserting3Ptailremoval',rejected,True)
     g=protocol_graph();c('Onbeadphosphorylationactsaftercapture',g.steps['pnk'].inputs[0].material,'bound')
     c('NativeRNAhydrolysisonlyaftercopying',g.steps['hydrolysis'].inputs[0].material,'rt_product')
-    c('Polymerase tail-extensionfollowsclustergeneration',g.steps['tail_extension'].inputs[0].material,'cluster_product')
+    c('Cluster Station receives the clustered flow cell',
+      g.steps['transfer_flowcell'].inputs[0].material, 'cluster_product')
+    c('Primer extension uses the transferred flow cell',
+      g.steps['tail_extension'].inputs[0].material, 'cluster_station_flowcell')
     c('FragmentationdoesnotdiscardRNAbyitself',g.steps['t1'].outputs,('t1_product',))
     c('Partialgraphcannotpublish',bool(g.publication_problems()),True)
     src=Source(sources_root()/'pal-seq__10.1038+nature13007'/'nature13007_PMC4086860.xml.txt','get_sources --slugs pal-seq__10.1038+nature13007')

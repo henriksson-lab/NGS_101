@@ -5,13 +5,16 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
-from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S
+from protocol_graph import (
+    Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Terminal,
+)
 from protocol_handoff import declare_input_origin
 from protocol_model import role
 
+PAGE_FILE = "capseq.html"
 GEO = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8830586"
 GUIDE = "NEBNext Ultra II FS DNA Library Prep E7805/E6177, vendor workflow Figure 1"
 FORWARD = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
@@ -32,6 +35,50 @@ def adapter_duplex():
               unpaired=("3′ dT",), mod5="AmMC6")
     sc.ligation_end("amino arm", "3′ dT", kind="cohesive", polarity="3-prime", owner="adapter")
     return sc
+
+
+def sealed_adapter_end(duplex):
+    phosphorylated = duplex.strands["phosphorylated arm"].segs
+    stem, d_t = duplex.strands["amino arm"].segs
+    fragment = Segment("cDNA insert (symbolic length)", "NNNNNNNN", placeholder=True)
+    complement = Segment("complementary cDNA insert", revcomp(fragment.top), placeholder=True)
+    d_a = Segment("cDNA 3′ dA", "A", inferred=True)
+
+    scene = Scene()
+    scene.strand("ligated top", [fragment, d_a, *phosphorylated], mod3="ddC")
+    scene.anneal("ligated bottom", [stem, d_t, complement], to="ligated top",
+                 pair=(d_t.name, d_a.name), mod5="AmMC6")
+    scene.junction("ligated top", d_a.name, phosphorylated[0].name, "cDNA 3′ → adapter 5′")
+    scene.junction("ligated bottom", d_t.name, complement.name, "adapter 3′ → cDNA 5′")
+    return scene
+
+
+def annealed_adapter_stock(graph, duplex):
+    top = Scene()
+    top.strand("top", list(duplex.strands["phosphorylated arm"].segs),
+               mod5="Phos", mod3="ddC")
+    bottom = Scene()
+    bottom.strand("bottom", list(duplex.strands["amino arm"].segs), mod5="AmMC6")
+    first = graph.input("adapter_forward", "Custom phosphorylated and ddC-blocked oligo",
+                        K.OLIGO, state=top, source=GEO)
+    second = graph.input("adapter_reverse", "Custom 5′ amino-modified oligo",
+                         K.OLIGO, state=bottom, source=GEO)
+    conditions = graph.input("adapter_annealing", "GEO adapter annealing program in water",
+                             K.CONDITION, source=GEO)
+    stock = graph.product("annealed_adapter", "Prepared custom adapter stock", K.ADAPTER,
+                          state=duplex, source=GEO)
+    graph.react("anneal_adapter", "Anneal the two deposited adapter oligos", S.HYBRIDIZATION,
+                ((first, R.TEMPLATE), (second, R.STRUCTURAL), (conditions, R.CONDITION)),
+                (stock,), source=GEO)
+    donor = graph.product("adapter", "Annealed adapter aliquot for ligation", K.ADAPTER,
+                          state=duplex, source=GEO)
+    remainder = graph.product("adapter_remainder", "Remaining prepared adapter stock",
+                              K.ADAPTER, state=duplex, source=GEO)
+    graph.react("allocate_adapter", "Transfer one adapter aliquot to ligation", S.SPLIT,
+                ((stock, R.TEMPLATE),), (donor, remainder), source=GEO)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Untransferred adapter stock outside this reaction."))
+    return donor
 
 
 def physical_recovery(graph, template, key, label):
@@ -69,18 +116,12 @@ def protocol_graph():
                                (fs_buffer, R.CONDITION)), (tailed,))
     selected = physical_recovery(graph, tailed, "before_ligation", "0.6×–0.8× SPRIselect")
     duplex = adapter_duplex()
-    donor = graph.input("adapter", "Annealed author-ordered /5Phos/–/3ddC/ and /5AmMC6/ adapter",
-                        K.ADAPTER, state=duplex, source=GEO)
+    donor = annealed_adapter_stock(graph, duplex)
     ligase = graph.input("ligation_mix", "NEBNext Ultra II ligation master mix", K.CATALYST, source=GEO)
     enhancer = graph.input("ligation_enhancer", "NEBNext ligation enhancer", K.CONDITION, source=GEO)
-    adapted = Scene()
-    adapted.strand("adapter-bearing representative", [
-        role("adapter-derived end; full covalent junction unassigned"),
-        role("selected cDNA fragment; barcodes and insert unassigned"),
-        role("opposite adapter-derived end; full covalent junction unassigned"),
-    ])
-    ligated = graph.product("ligated", "Adapter-ligated preparation", K.MOLECULAR, state=adapted)
-    graph.react("ligate", "Ligate the custom adapter to the dA-tailed cDNA",
+    ligated = graph.product("ligated", "Adapter-ligated preparation", K.MOLECULAR,
+                           state=sealed_adapter_end(duplex), source=GEO, inferred=True)
+    graph.react("ligate", "INFERRED — seal a representative custom adapter–cDNA junction",
                 S.LIGATION, ((selected, R.TEMPLATE), (donor, R.STRUCTURAL),
                              (ligase, R.CATALYST), (enhancer, R.CONDITION)), (ligated,),
                 geometry=AdapterLigationGeometry.known(
@@ -103,3 +144,42 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
                    limitation="GEO NextSeq 2000 paired-end. Acquired cycles and exact primers remain open."))
     return graph
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    title = "CapSeq"
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>CapSeq</h1>',
+        '<p><a href="01_capseq.html">Research notes</a></p>',
+        info("Private preview of the deposited human white-blood-cell cDNA preparation. "
+             "The ligation product illustrates one fully joined end. Complete dual-end "
+             "molecules and Table S25 primer contacts remain unresolved."),
+        "<h2>Custom adapter preparation</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "adapter")),
+        "<h2>cDNA library preparation</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "after_pcr_retained")),
+        "</main>",
+    ))
+
+
+def selftest():
+    from checks import Check, Source, have
+    from storage import sources_root
+
+    graph = protocol_graph()
+    checks = Check()
+    checks("Ligation consumes an aliquot of the annealed adapter stock",
+           graph.producer_of("adapter").id, "allocate_adapter")
+    checks("Unused adapter stock stays outside ligation",
+           graph.terminals["adapter_remainder"].disposition, Disposition.UNRESOLVED)
+    source = Source(sources_root() / Path(__file__).resolve().parents[1].name /
+                    "geo-GSM8830586-self-quick.txt", GEO)
+    if have(checks, source):
+        text = source.path.read_text()
+        checks("Depositor's modified forward oligo", "/5Phos/" + FORWARD + "/3ddC" in text, True)
+        checks("Depositor's modified reverse oligo", "/5AmMC6/" + REVERSE in text, True)
+    checks.report()

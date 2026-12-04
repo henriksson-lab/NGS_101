@@ -35,3 +35,14 @@ the upstream poly(A) remainder and the 3′ biotin. After on-bead PNK treatment,
 the model marks the second ligation between the mixed adapter's RNA 3′ hydroxyl
 and the captured RNA 5′ phosphate. The two-adapter product enters RT. Later
 reactions remain private and source-bounded.
+
+## Cluster Station handoff
+
+The accepted-manuscript Methods (PMC4086860, pp. 8–9) describe moving the
+clustered flow cell from the cBot to a Genome Analyzer Cluster Station before
+extending the sequencing primer across the poly(A) region. The private model
+carries that flow cell through the transfer and identifies the nucleotide mix
+as a structural input to Klenow extension. The source's dTTP and biotin-16-dUTP
+supply ordinary and labeled residues. Label incorporation per molecule and
+the primer's exact binding geometry remain open. Sequencing and subsequent
+fluorescent streptavidin imaging remain distinct readouts.

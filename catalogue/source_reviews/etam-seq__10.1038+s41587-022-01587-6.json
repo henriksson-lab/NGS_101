@@ -87,10 +87,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/etam-seq__10.1038+s41587-022-01587-6/s41587-022-01587-6_41587_2022_1587_MOESM5_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01587-6/MediaObjects/41587_2022_1587_MOESM5_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "METTL3/GAPDH immunoblots characterize control and cKO samples.",
+      "pass_1": {
+        "reviewer": "checkpoint_1320_source_reader",
+        "date": "2026-12-04",
+        "locations": "Published MOESM5 PDF p. 1",
+        "finding": "METTL3/GAPDH immunoblots characterize control and cKO samples."
+      },
       "pass_2": null
     },
     {
@@ -98,10 +103,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/etam-seq__10.1038+s41587-022-01587-6/s41587-022-01587-6_supp_NIHMS1932016-supplement-SI.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10625715.1/NIHMS1932016-supplement-SI.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
+      "reason": "The FTO comparison concerns the transcriptome workflow. Table 10 adapter-installation oligos belong to probe RT-PCR and do not establish transcriptome PCR geometry.",
+      "pass_1": {
+        "reviewer": "checkpoint_1320_source_reader",
+        "date": "2026-12-04",
+        "locations": "Associated manuscript supplement Fig. 11 p. 28 and Tables 8–10 pp. 14–17, compared with JATS 189–195 and 203–211",
+        "finding": "The FTO comparison concerns the transcriptome workflow. Table 10 adapter-installation oligos belong to probe RT-PCR and do not establish transcriptome PCR geometry."
+      },
       "pass_2": null
     },
     {
@@ -149,7 +159,7 @@
     "Full IVT/spike-in material states, upstream preparation, exact cDNA-adapter/PCR/index/read geometry and run cycles."
   ],
   "source_version_limit": "Accepted author manuscript for procedure; publisher SI separately identified",
-  "conclusion": "The partial first-strand model now extends through DNA adapter ligation. Upstream material, PCR/read completion and version-of-record review remain open; notes status remains appropriate.",
+  "conclusion": "Private partial model extends through DNA adapter ligation. Transcriptome-wide PCR and read completion and version-of-record review remain open; the protocol is disabled.",
   "bounded_checks": [
     {
       "round": "2026-10-28-ngs-expansion-04",

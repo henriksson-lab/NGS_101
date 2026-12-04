@@ -1319,3 +1319,17 @@ proved to be a computational trimming list, while the hyRAD predecessor
 manual supported a conditional PCR model. Keep catalogue status and the
 source review open until the publication checks and original-source scope
 are satisfied.
+
+Checkpoint 1320 incorporates verified delegated originals and physical
+handoffs into private models. The [post-1300 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1300.tsv)
+records the remaining primer and publication blockers. Study-specific
+volumes and workups take precedence over a vendor recipe. Run metadata
+can establish acquisition for a matched sample without establishing
+library primer chemistry or individual sample indexes.
+
+For the next batch, prioritize the exact original for each unresolved
+ligation, PCR contact or occupied sequencing end. Use publisher
+supplement records, documented author copies and matching vendor
+revisions to repair access before searching for further indirect
+evidence. Record when a source establishes a separate assay rather than
+a handoff used by the modeled protocol.

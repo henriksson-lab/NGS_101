@@ -28,3 +28,18 @@ The model must preserve source molecular contributions of nucleotides/bridge str
 ### TruePrep-to-capture handoff
 
 The original main and supplement use TruePrep TD501 on a 200 ng DNA–cDNA aliquot and place M280 bridge capture before PCR. The TD501 V2 manual v6.2 supplies the reference tagmentation, pre-PCR fragment cleanup and indexing primer families. The private model follows that order and passes the M280-retained fragments into indexing PCR. The study does not report how it scaled the manual’s 50 ng input workflow, which index oligos it selected, or the exact adapter and primer-binding geometry. [Original protocol](https://doi.org/10.1038/s41467-024-53534-5) · [TruePrep manual v6.2](https://cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf)
+
+## Local RNA–bridge handoff into reverse transcription
+
+The published overview and mammalian in situ ligation Methods, together
+with Supplementary Note 1, steps 14–17, establish that the RNA 3′ end
+receives the forward bridge and the washed ligation product enters
+reverse transcription. The private page now shows the inferred local
+bond to the first forward-bridge C, with the reverse bridge still
+paired. The terminal 5′ adenylate of the ligation-ready stock is no
+longer terminal on the covalent product. The graph carries this same
+representative template through the washes and into RT, using the
+co-retained reverse-bridge component. Actual RNA ends, productive
+priming occupancy, complete proximity-ligated molecules and indexing
+oligo contacts remain open. The structured sequencing plan records
+the published paired 150-base reads. No public reads were examined.

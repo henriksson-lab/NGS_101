@@ -164,12 +164,31 @@ def protocol_graph():
     x=clean(g,'smrt_clean1',x,'Source0.6xAMPure/80percentEtOHtwice/EBsupernatant')
     x=clean(g,'smrt_clean2',x,'Source repeatedAMPurecleanup/elute11ulEB')
     x=qc(g,'smrt_qc',x,'SourceBioanalyzer/Qubitanalyticalaliquots')
-    seq_primer=g.input('sequencing_primer_stock','HistoricalSequencingPrimerv3 stock; exactsequenceunassembled',K.OLIGO,state=scene('seq_primer','[source sequencingprimer]'))
-    conditioned=g.product('conditioned_sequencing_primer','SourceSequencingPrimerv3conditionedALONE80C2minthen4C',K.OLIGO,state=scene('conditioned_seq','[conditionedsourceprimer]'))
-    primer_buffer=g.input('primer_condition_buffer','Source1xelutionbuffer',K.CONDITION)
-    g.react('condition_sequencing_primer','ConditionSequencingPrimerv3stockonly80C2min; noDNAlibrarypresent',S.MAGIC,((seq_primer,R.TEMPLATE),(primer_buffer,R.CONDITION)),(conditioned,),reason='Sourceprimerconditioning; exactmolecularstateunassembled')
-    x=op(g,'primer_bind',x,'Mixsamplewithconditionedv3primer/PrimerBufferv2;20C60minanneal',reagent='Sourceprimerannealingbuffer',structural=(conditioned,))
-    x=op(g,'polymerase_bind',x,'SourceSequelPolymerase3.0binding30C60min',reagent='SequelPolymerase3.0/Sequelbindingbuffer/dNTP/DTT',product='Polymerase-boundtemplateclassesplusunboundpolymerase/primersandkitremnants')
+    primer_state = scene('seq_primer', '[Sequencing Primer v3; sequence unresolved]')
+    seq_primer = g.input('sequencing_primer_stock', 'Historical Sequencing Primer v3', K.OLIGO,
+                         state=primer_state)
+    conditioned = g.product('conditioned_sequencing_primer', 'Conditioned Sequencing Primer v3 in elution buffer',
+                            K.OLIGO, state=primer_state)
+    primer_buffer = g.input('primer_condition_buffer', '1× Elution Buffer', K.CONDITION)
+    setup_source = 'Published Supplementary Protocol MOESM3, Sample setup and sequencing'
+    g.react('condition_sequencing_primer', 'Heat the separate primer stock at 80 °C, then hold at 4 °C',
+            S.THERMAL_TREATMENT, ((seq_primer, R.TEMPLATE), (primer_buffer, R.CONDITION)),
+            (conditioned,), source=f'{setup_source}, steps 2–3', changes_molecule=False)
+    annealing_buffer = g.input('primer_bind_reagent', 'Primer Buffer v2 and water', K.CONDITION)
+    annealed = g.product('primer_bind_product',
+                         'Primer-annealed template mixture; primer footprint and occupancy unresolved',
+                         K.MOLECULAR)
+    g.react('primer_bind', 'Anneal conditioned sequencing primer to the cleaned library', S.HYBRIDIZATION,
+            ((x, R.TEMPLATE), (conditioned, R.STRUCTURAL), (annealing_buffer, R.CONDITION)),
+            (annealed,), source=f'{setup_source}, steps 4–5')
+    polymerase = g.input('polymerase_stock', 'Diluted Sequel Polymerase 3.0', K.MOLECULAR)
+    binding_buffer = g.input('polymerase_bind_reagent', 'Sequel Binding Buffer, dNTPs, DTT and water',
+                             K.CONDITION)
+    x = g.product('polymerase_bind_product',
+                  'Polymerase-bound templates with unbound material pending Magbead cleanup', K.MOLECULAR)
+    g.react('polymerase_bind', 'Bind Sequel Polymerase 3.0 to the annealed preparation', S.BINDING,
+            ((annealed, R.TEMPLATE), (polymerase, R.STRUCTURAL), (binding_buffer, R.CONDITION)),
+            (x,), source=f'{setup_source}, steps 6–7')
     x=clean(g,'complex_clean',x,'SourceMagbeadbindingbuffer/AMPurecleanup; NOethanolwash; collectsupernatantafterresuspension')
     x=qc(g,'recovered_qc',x,'SourceQubitrecoveredDNAaliquotbeforeloadingmix')
     control=g.input('internal_control','SourceDILUTEDINTERNALCONTROL stock; actualidentity/amountunassigned',K.MOLECULAR)
@@ -191,6 +210,12 @@ def selftest():
     c('Exonuclease digestion precedes actual separation',g.steps['smrt_clean1'].inputs[0].material,'exo_product')
     c('TwoSMRTbellcleanupsarephysical',g.steps['smrt_clean2'].inputs[0].material,'smrt_clean1_kept')
     c('Sequencingprimerconditioningexcludeslibrary',tuple(i.material for i in g.steps['condition_sequencing_primer'].inputs),('sequencing_primer_stock','primer_condition_buffer'))
+    c('Conditioned stock supplies the annealing reaction',
+      g.steps['primer_bind'].inputs[1].material, 'conditioned_sequencing_primer')
+    c('Annealed preparation supplies the polymerase complex',
+      g.steps['polymerase_bind'].inputs[0].material, 'primer_bind_product')
+    c('Bound complex proceeds to physical cleanup',
+      g.steps['complex_clean'].inputs[0].material, 'polymerase_bind_product')
     c('Independentcontroladdedaftercomplexcleanup',g.steps['loading_pool'].inputs[1].material,'internal_control')
     c('Partial graph cannot publish',bool(g.publication_problems()),True)
     src=Source(sources_root()/'flam-seq__10.1038+s41592-019-0503-y'/'s41592-019-0503-y_41592_2019_503_MOESM3_ESM.pdf.txt','get_sources --slugs flam-seq__10.1038+s41592-019-0503-y')

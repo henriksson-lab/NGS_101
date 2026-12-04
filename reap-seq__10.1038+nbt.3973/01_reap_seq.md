@@ -115,3 +115,16 @@ This bounded pass reinspected published MOESM5 Discussion/Tables 6–7 (original
 ## Protein-reporter PCR input
 
 Supplementary Figure 3 shows a short duplex before PCR. The model carries a representative pre-index reporter through exonuclease treatment. The indexed P5 primer from Table 6 has a 20-base terminal match to the inferred Nextera Read 1 arm. The opposite primer region remains symbolic. The main Methods are still needed to reconcile the printed P7 oligo orientation and amplification stages.
+
+The private graph starts with the DNA recovered from silane cleanup and
+represents both products of the 0.6× SPRI selection in Supplementary
+Figure 3. The supernatant contains the short protein reporter and excess
+single-stranded oligos. The retained longer cDNA is the input to the
+downstream RNA branch. Exonuclease I acts on the supernatant.
+
+Zheng et al., “Sequencing library construction using the GemCode
+platform,” names the historical kit numbers 120230, 120231 and 120232.
+That source establishes the platform and kit identity. The dedicated kit
+procedure and the REAP-seq main Methods comparison remain open for
+assigning molecular states after the RNA-branch handoff.
+[Cited Zheng et al. original](https://pmc.ncbi.nlm.nih.gov/articles/PMC5241818/)

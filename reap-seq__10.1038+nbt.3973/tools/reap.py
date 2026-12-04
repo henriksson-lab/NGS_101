@@ -1,6 +1,6 @@
 """Bounded REAP-seq protein-library model from the published supplement.
 
-This starts after the source's 0.6x SPRI split. It is deliberately not a complete
+This starts at the source's 0.6x SPRI split. It is deliberately not a complete
 cell-to-two-library graph. The inaccessible main Methods and the RNA branch remain
 source-review obligations, rather than being filled from a modern 10x recipe.
 """
@@ -11,8 +11,8 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp, panel
-from protocol_graph import (ProtocolGraph, InputRole as R, MaterialKind as K,
-    StepKind as S, SequencingPlan, SourceItem)
+from protocol_graph import (Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
+    StepKind as S, SequencingPlan, SourceItem, Terminal)
 from pcr import PCRGeometry
 from page import head, info
 
@@ -84,7 +84,18 @@ LENGTHS = {'Read 1':26,'Index 1 (i7)':8,'Read 2':10}
 
 def protocol_graph():
     g = ProtocolGraph('REAP-seq — partial protein-library branch', authority=SOURCE)
-    protein = g.input('protein_fraction','Short antibody-derived dsDNA in 0.6× SPRI supernatant (~155 bp), with free ssDNA',K.BIOLOGICAL,state=protein_reporter(),primary=True)
+    mixed = g.input('silane_eluate', 'Recovered DNA after silane cleanup of the broken droplets',
+                    K.BIOLOGICAL, primary=True)
+    spri = g.input('spri_beads', 'SPRI beads', K.SELECTION)
+    protein = g.product('protein_fraction',
+                        'Short antibody-derived dsDNA in supernatant (~155 bp), with free ssDNA',
+                        K.MOLECULAR, state=protein_reporter())
+    cdna = g.product('rna_fraction', 'Bead-retained longer RNA-derived cDNA (typically >500 bp)',
+                     K.MOLECULAR)
+    g.react('spri_split', 'Separate the recovered DNA by 0.6× SPRI selection', S.SELECTION,
+            ((mixed, R.TEMPLATE), (spri, R.SELECTION)), (protein, cdna))
+    g.mark_terminal(Terminal(cdna.id, Disposition.UNRESOLVED,
+                            'The captured cDNA enters the 10x v1 RNA-library branch.'))
     exo = g.input('exonuclease','Exonuclease I',K.CATALYST)
     cleaned = g.product('exo_treated','dsDNA protein reporters after excess ssDNA digestion',K.MOLECULAR,state=protein.state)
     g.react('exo_digest','Digest free ssDNA to reduce barcode crosstalk',S.DIGESTION,
@@ -104,17 +115,18 @@ def protocol_graph():
         unplaced_reads=(I5,),
         limitation='This is only the protein branch. Coordinates are inferred from published Table 7; i5 standard priming orientation and upstream PCR primer polarity remain unresolved.'))
     g.declare_reviewed_scope((
-        'protein_fraction','exonuclease','exo_treated','exo_digest','p5_index','p7',
+        'silane_eluate','spri_beads','spri_split','protein_fraction','rna_fraction',
+        'exonuclease','exo_treated','exo_digest','p5_index','p7',
         'polymerase','protein_library','protein_pcr'), SOURCE)
-    g.add_source_item(SourceItem('cell_to_libraries','Cell labeling, droplet synthesis, size split and the complete RNA branch',
-        SOURCE+'; Discussion and Figs. 1-3 identify these obligations, not represented by this partial graph'))
+    g.add_source_item(SourceItem('cell_to_libraries','Cell labeling, droplet synthesis and complete processing of the RNA branch',
+        SOURCE+'; Discussion and Figs. 1-3 identify these obligations outside the modeled steps'))
     return g
 
 def render_page():
     lib = protein_library()
     return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
-        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. This partial graph begins at the SPRI supernatant; the cell-to-library and RNA branches remain unmodelled. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
+        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The graph starts at the 0.6× SPRI selection of recovered DNA. The retained cDNA enters the RNA branch, with its downstream steps still open. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
         panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
         sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,)),
         '</div>'])

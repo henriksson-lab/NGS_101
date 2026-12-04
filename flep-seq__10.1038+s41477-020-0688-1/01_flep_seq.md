@@ -47,3 +47,14 @@ read from a mirror. The exact kit lot, FLEP PCR geometry and both long-read
 library assemblies remain source obligations. [Clontech manual, pp. 3, 5–6 and 10–12](https://device.report/m/a31c6ba7a96ab077eba4b41a0262e1f3916ee91163d872c2d24aa1c9c8722247.pdf)
 
 No public sequencing reads were sampled.
+
+## Production cDNA and cleanup
+
+The defining Methods (author-lab PDF text lines 1272–1281) assigns
+cycle optimization and TA-cloning/Sanger quality control to the pilot
+material. Production PCR consumes the remaining cDNA, using the
+optimized cycle count, and its duplex product passes through two
+separate VAHTS DNA Clean Beads purifications. The historical SMARTer
+manual names one PCR Primer II A species for its default preparation.
+The cycle count, complete primer sequence, occupied sites, and both
+platform-specific library structures remain open for this study.

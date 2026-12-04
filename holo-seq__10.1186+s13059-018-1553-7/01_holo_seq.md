@@ -41,3 +41,16 @@ still possible. Exact adapter geometry, USER substrate structure and
 primer landings remain unassigned.
 
 NEB E7530 manual v10.1 (May 2020), §§1.6–1.7, corroborates the end-preparation temperatures and the ligation-before-USER order. The 2018 Holo-seq supplemental protocol supplies its own adaptor dilution and reaction volumes. The exact study adaptor stock remains unresolved. [NEB E7530 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=ADE32B2F124ADC2587869B2DAAF1094F&rev=071d46347b5c4d1aa116f27abd8f1d22).
+
+## Local NotI cleavage in the mammalian mRNA route
+
+The published article's carrier-design Results and single-cell mRNA Methods,
+Additional File 1 Fig. S1, and the Additional File 4 mRNA recipe identify NotI
+sites in the transcribed carrier and place digestion after adaptor ligation.
+At one internal susceptible site, the private workflow draws both immediate
+DNA products with their computed four-base 5′ overhangs. The cleavage
+coordinates come from NEB's NotI recognition-site chart. Neighboring
+carrier/adaptor DNA and cut positions across the library remain unassigned.
+The reference fragments remain in the digest mixture until purification. The
+subsequent bead-recovered material carries no claim about which exact fragments
+were recovered. [NEB recognition-site chart](https://www.neb.com/en-us/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities)

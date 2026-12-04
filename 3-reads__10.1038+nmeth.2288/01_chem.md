@@ -62,3 +62,16 @@ sequence match while keeping the observed RT stock assignments open.
 The final published Methods comparison and the historical Poly(A)Purist
 MAG manufacturer-protocol dependency remain open. No study reads were
 sampled. [Published oligo table](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2288/MediaObjects/41592_2013_BFnmeth2288_MOESM157_ESM.pdf)
+
+## Initial poly(A) enrichment
+
+The associated manuscript Methods (PDF text lines 491–505) identifies a
+single Poly(A)Purist MAG selection before fragmentation and gives the kit
+bead class as oligo(dT)10–25. The graph shows the selected bead-bound
+population and the recovered RNA that goes into fragmentation. The study
+also uses kit beads for a comparison after fragmentation. Published
+Supplementary Figure 1 distinguishes that comparison from the main
+CU5T45 capture. The available manufacturer guide, 1922M Rev. D, dates to
+2018 and lists Rev. C from August 2013. The study appeared online in
+December 2012, so the exact historical handling remains open.
+[Manufacturer revision history](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/1922M_Poly%28A%29PuristMAG_UG.pdf#page=2)

@@ -177,7 +177,22 @@ def graph_for_direction(direction='reverse'):
     if direction not in {'forward','reverse'}:raise ValueError('ActualpublishedTable1orientationrequired')
     g=ProtocolGraph('3′READS — '+direction+'source-tablebranch',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','SourceextractedtotalRNA;study-specificsamplecontextunassigned',K.MOLECULAR,primary=True)
-    x=op(g,'poly_a',x,'SourceonePolyAPuristMAGselection',reagent='Historicalsourcekitinternalsunreviewed',product='SourcepolyA-enrichedpreparationwithkitremnantfatesunassembled')
+    kit_beads = g.input('poly_a_reagent', 'Poly(A)Purist MAG oligo(dT)10–25 beads',
+                        K.SELECTION)
+    kit_bound = g.product('poly_a_bound', 'Bead-associated poly(A)-enriched RNA', K.MOLECULAR)
+    kit_unbound = g.product('poly_a_unbound', 'Excluded fraction from initial magnetic selection',
+                            K.WASTE)
+    g.react('poly_a', 'Select poly(A) RNA on the kit oligo(dT) beads', S.AFFINITY_CAPTURE,
+            ((x, R.TEMPLATE), (kit_beads, R.SELECTION)), (kit_bound, kit_unbound))
+    g.discard(kit_unbound, 'Excluded by the initial poly(A) selection.')
+    recovery = g.input('poly_a_recovery_condition', 'Manufacturer-protocol recovery',
+                       K.CONDITION)
+    x = g.product('poly_a_eluate', 'Recovered RNA for fragmentation', K.MOLECULAR)
+    residual = g.product('poly_a_residual', 'Bead and workup remainder', K.MOLECULAR)
+    g.react('poly_a_recovery', 'Recover enriched RNA before fragmentation', S.CLEANUP,
+            ((kit_bound, R.TEMPLATE), (recovery, R.CONDITION)), (x, residual))
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Historical kit workup and remainder fates remain open.'))
     x=op(g,'fragment',x,'SourceAmbionRNAfragmentation70C5min',S.FRAGMENTATION,reagent='SourceRNAfragmentationbuffer',product='AllRNAfragments/shorttails/remnantsuntilsourcecaptureselection')
     oligo=CaptureOligo();a=g.input('capture_oligo','Source5biotin-DNA45T/RNA5Uchimera',K.OLIGO,state=oligo.scene(),chemical_state=oligo);beads=g.input('beads','SourceMyOnestreptavidinC1beads',K.SELECTION);coated=g.product('coated_beads','Sourcebiotin-oligoassociatedbeads;freeoligocarryoverunquantified',K.SELECTION)
     g.react('coat_beads','Sourcecaptureoligoboundthrough5biotin',S.BINDING,((a,R.TEMPLATE),(beads,R.SELECTION)),(coated,))
@@ -267,7 +282,8 @@ def graph_for_direction(direction='reverse'):
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 72},
                                  limitation='AssociatedmainGAIIx1x72nt;publishedTable1forward/reverseinventoriesretainedbutcompleteRT/PCRlandingunassembled. SourceN4israndomfragmentidentifier/clusteringaid;PASSclassificationdoesnotphysicallyselectperfectpolyAsites.'))
     g.declare_reviewed_scope((
-        'total_rna', 'poly_a_reagent', 'poly_a', 'fragment_reagent', 'fragment',
+        'total_rna', 'poly_a_reagent', 'poly_a', 'poly_a_recovery_condition',
+        'poly_a_recovery', 'fragment_reagent', 'fragment',
         'capture_oligo', 'beads', 'coat_beads', 'capture', 'capture_wash_buffer', 'capture_wash',
         'rnase_h_reagent', 'rnase_h', 'collect', 'organic_condition', 'organic',
         'pnk_reagent', 'pnk', 'rneasy_condition', 'rneasy', 'three_adapter', 'rnl2',

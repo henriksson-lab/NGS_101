@@ -8,7 +8,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from pcr import PrimerExtension
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
 from protocol_model import role
 from rt import SMART_HANDLE
@@ -20,6 +20,7 @@ RT_PRIMER = Construct([
     Segment("Replacement RT primer 5′ tail", SMART_HANDLE + "AC"),
     Segment("Replacement RT primer linker-binding end", "ATTGATGGTGCCTACAG"),
 ], name="Replacement SMART CDS Primer II A")
+AMPLIFICATION_SOURCE = "Jia et al., Nature Plants (2020), Methods, Library construction and sequencing using Nanopore and PacBio"
 SMARTER_REFERENCE = "Clontech SMARTer PCR cDNA Synthesis Kit 634926, PT4097-1 v040114, pp. 3, 5–6 and 10–12"
 SWITCH_HANDLE = Segment("SMARTer II A disclosed handle", SMART_HANDLE + "AC", inferred=True)
 
@@ -109,8 +110,51 @@ def protocol_graph():
                 ((cdna, InputRole.TEMPLATE), (switch, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
                 (switched_cdna,), reason="Kit reference supports the switched class; the switch "
                                          "junction and study kit revision remain unresolved.")
-    graph.mark_terminal(Terminal(switched_cdna.id, Disposition.UNRESOLVED,
-                                 "Preview ends before amplification; platform chemistry remains open."))
+    pilot = graph.product("pilot_cdna", "cDNA aliquot for PCR cycle optimization",
+                          MaterialKind.MOLECULAR, state=strand(switched))
+    production = graph.product("production_cdna", "Remaining cDNA for production PCR",
+                                MaterialKind.MOLECULAR, state=strand(switched))
+    graph.react("allocate_cdna", "Separate cycle-optimization cDNA from the remaining stock",
+                StepKind.SPLIT, ((switched_cdna, InputRole.TEMPLATE),), (pilot, production),
+                source=AMPLIFICATION_SOURCE)
+
+    # The source assigns a range-finding PCR, gel recovery and a TA cloning
+    # quality check to the pilot, separate from the remaining cDNA.
+    graph.mark_terminal(Terminal(pilot.id, Disposition.QC,
+                                 "Pilot PCR, gel purification, TA cloning and Sanger QC."))
+    primer = graph.input("cdna_pcr_primer", "Inferred SMARTer PCR Primer II A species",
+                         MaterialKind.OLIGO, inferred=True, source=SMARTER_REFERENCE)
+    polymerase = graph.input("production_polymerase", "Production PCR polymerase",
+                             MaterialKind.CATALYST)
+    amplified = graph.product("amplified_cdna", "Amplified double-stranded cDNA",
+                              MaterialKind.MOLECULAR)
+    graph.react("cdna_pcr", "Amplify the remaining cDNA using the optimized cycle count",
+                StepKind.PCR,
+                ((production, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    strand(switched), symmetric_species=True,
+                    reason="The historical kit names one PCR primer species. Its study-specific "
+                           "sequence, occupied sites and cycle count remain open."),
+                source=AMPLIFICATION_SOURCE)
+    for i in (1, 2):
+        cleanup = graph.input(f"cdna_beads_{i}", "VAHTS DNA Clean Beads (N411)",
+                              MaterialKind.CONDITION)
+        recovered = graph.product(f"recovered_cdna_{i}", "Recovered double-stranded cDNA",
+                                  MaterialKind.MOLECULAR)
+        excluded = graph.product(f"excluded_cdna_{i}", "Excluded cleanup fraction",
+                                 MaterialKind.WASTE)
+        graph.react(f"cdna_cleanup_{i}", f"Purify double-stranded cDNA with beads, pass {i}",
+                    StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
+                                       (cleanup, InputRole.CONDITION)),
+                    (recovered, excluded), source=AMPLIFICATION_SOURCE)
+        graph.discard(excluded, "Excluded in source bead cleanup.")
+        amplified = recovered
+    graph.mark_terminal(Terminal(amplified.id, Disposition.UNRESOLVED,
+                                 "Input to separate platform preparations. Their protocols remain open."))
+    graph.declare_reviewed_scope(
+        ("allocate_cdna", "cdna_pcr", "cdna_cleanup_1", "cdna_cleanup_2"), AMPLIFICATION_SOURCE,
+    )
     graph.declare_reviewed_scope(("switch_oligo", "switch_copy"), SMARTER_REFERENCE)
     graph.declare_reviewed_scope(
         ("rna", "linker", "ligation_preheat", "preheat_ligation", "ligase", "ligate", "zymo", "cleanup", "rt_primer", "rt", "rt_copy"), SOURCE,
@@ -126,11 +170,11 @@ def render_page():
         head("FLEP-seq"), '<main class="wrap"><h1>FLEP-seq</h1>',
         '<p><a href="01_flep_seq.html">Research notes</a></p>',
         info(SOURCE),
-        info("Private preview of the first-strand handoff. INFERRED — the displayed switch handle "
+        info("Private preview through production cDNA cleanup. INFERRED — the displayed switch handle "
              "is from the historical SMARTer kit manual. The RNA body, any native poly(A), "
              "and the switch junction are symbolic."),
-        workflow_panel(workflow_from_protocol_graph(graph, "switched_cdna")),
-        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The study-specific switch junction, amplification, and both platform protocols remain under review."),
+        workflow_panel(workflow_from_protocol_graph(graph, "recovered_cdna_2")),
+        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The study-specific switch junction, primer contacts, and both platform protocols remain under review."),
         "</main>",
     ])
 
@@ -141,8 +185,8 @@ def selftest():
     graph = protocol_graph()
     check = Check()
     check("Ligation cleanup supplies the RT template", graph.steps["rt_copy"].inputs[0].material, "purified_rna")
-    check("Tracked copy ends in an unresolved precursor",
-          graph.terminals["switched_cdna"].disposition, Disposition.UNRESOLVED)
+    check("Purified double-stranded cDNA remains an unresolved platform precursor",
+          graph.terminals["recovered_cdna_2"].disposition, Disposition.UNRESOLVED)
     check("No published endpoint marker", "data-protocol-complete=" in render_page(), False)
     check("All four delegated source obligations remain open",
           set(graph.source_items) - set(graph.source_coverage), {"smarter", "isoseq", "nanopore", "pacbio"})

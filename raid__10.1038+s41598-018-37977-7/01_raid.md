@@ -45,3 +45,10 @@ The bounded recheck covered the published RNA-barcode template and library Metho
 The printed Barcode Compensation Primer occurs in the reporter coding design near its 5′ end. Its local reverse-complement footprint is shown on the derived first-strand DNA and the later antisense IVT RNA. These are conditional contacts on the reporter-derived class. The model leaves occupied sites across the transcriptome and exact full-length products unresolved. The central transcription guard normalizes the V placeholder to N, so a separate local test compares the whole original primer including V.
 
 The cited analysis README confirms the 15-base reporter UMI and 10-base antibody barcode near the reporter marker. The cell-primer repertoire referred to as F5 and the physical 14-cycle Read 2 coverage remain unresolved. GSE115981 remains a read source to consider after completing the cited preparation-source review. No reads were sampled. [RAID analysis repository](https://github.com/jessievb/RAID), [GEO study](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE115981)
+
+The published detailed prep specifies a mixed library RT stock containing
+the Barcode Compensation Primer and the forward-handle random octamer.
+The private graph consumes both oligo classes from that stock and passes
+the resulting RT mixture into the reported 12-cycle preamplification.
+The forward and reverse PCR primers are shown as source inputs. Their
+occupied sites across the mixed precursor population remain unresolved.

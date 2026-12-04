@@ -6,6 +6,38 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim
 SOURCE='Xiao et al.2018 DOI10.1186/s13059-018-1553-7; published PMC6193298 Methods181–197; Additionalfile4 step-by-step library recipes; FigS1 original carrier-template image'
 
+def noti_product_reference():
+    """Both products at an internal site, with neighboring DNA omitted."""
+    from chemdraw import Scene, Segment, revcomp
+    from restriction import RestrictionEnzyme
+
+    # NEB NotI recognition chart gives GC/GGCCGC on the palindromic site.
+    enzyme = RestrictionEnzyme('NotI', 'GCGGCCGC', 2, 6)
+    left_top = enzyme.site[:enzyme.top_cut]
+    left_bottom = revcomp(enzyme.site[:enzyme.bottom_cut])
+    right_top = enzyme.site[enzyme.top_cut:]
+    right_bottom = revcomp(enzyme.site[enzyme.bottom_cut:])
+    width = len(enzyme.overhang)
+
+    scene = Scene()
+    scene.strand('left_top', [Segment('left paired bases', left_top)],
+                 label='left cut fragment, top')
+    scene.anneal('left_bottom',
+                 [Segment('left 5′ overhang', left_bottom[:width]),
+                  Segment('left paired complement', left_bottom[width:])],
+                 to='left_top', pair=('left paired complement', 'left paired bases'),
+                 label='left cut fragment, bottom')
+    scene.strand('right_top',
+                 [Segment('right 5′ overhang', right_top[:width]),
+                  Segment('right paired bases', right_top[width:])],
+                 label='right cut fragment, top')
+    scene.anneal('right_bottom', [Segment('right paired complement', right_bottom)],
+                 to='right_top', pair=('right paired complement', 'right paired bases'),
+                 label='right cut fragment, bottom')
+    scene.strand('uncut', [Segment('uncut material', '[uncut DNA can remain]', placeholder=True)])
+    return scene
+
+
 @dataclass(frozen=True)
 class SelectedReferenceCut:
     """Conditional reference partition only; NotI stagger/end chemistry not reconstructed."""
@@ -165,9 +197,11 @@ def full_mrna_graph():
              state=regions('after ligation cleanup','USER-treated adapter-bearing cDNA','possible co-carried late DNA carrier'))
     ds=aliquot('digest_template',ds,'43ul adaptor-ligated DNA selected for50ul NotI reaction')
     noti=inp('noti','Actual2ul NotI enzyme',K.CATALYST);cutbuf=inp('cutsmart','Actual5ul10xCutSmart Buffer',K.CONDITION)
-    ds=op('digest_noti','NotI37°C2h: carrier-derived and susceptible native DNA may be cut; both fragments remain until cleanup',ds,((noti,R.CATALYST),(cutbuf,R.CONDITION)),S.DIGESTION,
-          state=regions('after NotI','uncut adapter-bearing DNA','NotI-cut DNA including carrier-derived fragments'))
-    ds=clean('digest_cleanup',ds,'1x');ds=aliquot('pcr_template',ds,'10ul recovered DNA selected for25ul source PCR')
+    ds=op('digest_noti','NotI37°C2h: local products at one susceptible site; uncut DNA and both fragments remain until cleanup',ds,((noti,R.CATALYST),(cutbuf,R.CONDITION)),S.DIGESTION,
+          state=noti_product_reference())
+    ds=clean('digest_cleanup',ds,'1x',
+             state=regions('recovered DNA', 'recovered library; residual cut and uncut classes unresolved'))
+    ds=aliquot('pcr_template',ds,'10ul recovered DNA selected for25ul source PCR')
     master=inp('q5_master','One actual12.5ul2x NEBNext Q5 Hot Start HiFi PCR Master Mix')
     enz=g.product('q5_enzyme','Polymerase component of same12.5ul stock',K.CATALYST);nt=g.product('q5_nt','Nucleotide component of same12.5ul stock',K.MOLECULAR);buf=g.product('q5_buffer','Buffer component of same12.5ul stock',K.CONDITION)
     g.react('q5_components','Inventory views of one actual PCR Master Mix',S.GENERIC,((master,R.TEMPLATE),),(enz,nt,buf),changes_molecule=False,reason='One physical source stock, not independent enzyme/nucleotide additions.')

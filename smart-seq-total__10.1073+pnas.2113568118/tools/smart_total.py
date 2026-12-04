@@ -144,6 +144,9 @@ def selftest():
             c('TableS2 whole produced '+key,(actual,written in text),(written,True))
     c('Original acquired geometry obligation remains required',full.publication_problems(),["authoritative source item 'unreviewed_remaining_preparation' is not accounted for"])
     c('Eight distinct normalized source plate aliquots enter final pool',tuple(p.material for p in full.steps['eight_plate_pooling'].inputs),tuple('plate'+str(i)+'_pool_aliquot_selected' for i in range(1,9)))
+    c('Independent PhiX control enters the final sample pool',tuple(p.material for p in full.steps['phix_mix'].inputs),
+      ('eight_plate_pool','phix'))
+    c('Loading samples the pool after PhiX addition',full.steps['loading'].inputs[0].material,'phix_mix_product')
     c('Final mixed sequencing pool retains untransferred stock',full._consumers['loading_remainder'],[])
     c('ERCC stock contributes through physical primary preparation','ercc' in full._contributing_origins('loading_selected'),True)
     c('UDG treated mixture reaches PCR before physical removal',full._consumers['abasic_tso'],['preamplify'])
@@ -266,13 +269,24 @@ def full_v2_graph():
         g.react(key+'_size_select','Pippin210–600bp physical selection',S.CLEANUP,((p,R.TEMPLATE),(gel,R.SELECTION)),(kept,reject));g.discard(reject,'Actual size-selection fraction.');p=kept
         p=select(key+'_fragment_qpcr',p,'Actual FragmentAnalyzer and KAPA qPCR aliquot collection; quantities unassigned',True)
         norm=inp(key+'_normalization','Source normalization dilution supplies to2nM',K.CONDITION)
-        p=op(key+'_normalize','Normalize measured actual plate pool to2nM',p,((norm,R.CONDITION),))
-        p=select(key+'_pool_aliquot',p,'Equal-volume selected contribution from actual plate'+str(i)+'; volume unassigned')
-        finished.append(p)
-    pool=g.product('eight_plate_pool','Physical pool of equal volumes from all eight actual plate pools',K.LIBRARY)
-    g.react('eight_plate_pooling','Mix eight actual normalized plate-pool aliquots',S.MAGIC,tuple((p,R.TEMPLATE) for p in finished),(pool,),changes_molecule=False,reason='Actual eight-plate source pool; no invented pool members or384 occupied-well assumption.')
-    phix=inp('phix','Source10percent PhiX sequencing spike-in; stock/input-volume convention unassigned',K.LIBRARY)
-    pool=op('phix_mix','Add source10percent PhiX to sequencing pool',pool,((phix,R.TEMPLATE),),outkind=K.LIBRARY)
+        normalized = g.product(key+'_normalize_product', 'Normalized DNA pool from the same plate',
+                               K.MOLECULAR, state=p.state)
+        g.react(key+'_normalize', 'Dilute the measured plate pool to 2 nM', S.GENERIC,
+                ((p, R.TEMPLATE), (norm, R.CONDITION)), (normalized,),
+                changes_molecule=False, source=SOURCE)
+        contribution = select(key+'_pool_aliquot', normalized,
+                              'Equal-volume contribution from plate '+str(i)+'; volume unassigned')
+        finished.append(contribution)
+    pool = g.product('eight_plate_pool', 'Physical pool of equal volumes from eight plate pools', K.LIBRARY)
+    g.react('eight_plate_pooling', 'Mix the eight normalized plate-pool aliquots', S.POOL,
+            tuple((p, R.TEMPLATE) for p in finished), (pool,), changes_molecule=False, source=SOURCE)
+    phix = inp('phix', 'Independent PhiX control library', K.LIBRARY)
+    with_control = g.product('phix_mix_product', 'Study DNA libraries and independent PhiX control',
+                             K.LIBRARY)
+    g.react('phix_mix', 'Spike PhiX control into the sequencing pool', S.POOL,
+            ((pool, R.TEMPLATE), (phix, R.TEMPLATE)), (with_control,),
+            changes_molecule=False, source=SOURCE)
+    pool = with_control
     pool=select('loading',pool,'Final pooled-library loading aliquot; untransferred mixed pool retained')
     g.sequence(pool,SequencingPlan(acquired_roles=('Read1','Read2','Index1','Index2'),read_lengths={'Read1':30,'Read2':112,'Index1':12,'Index2':12},read_uses={'Read1':'include','Read2':'include','Index1':'include','Index2':'include'},limitation='Source v2 NextSeq500 R1=30/R2=112 and two12cycle index reads. Exact occupied library geometry and Read1 reagent identity unresolved: main and TableS2 custom Read1 differ. UMI16 constrained bases from RT primer; whole read landing not fabricated.'))
     g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_mix','loading','loading_selected'),SOURCE)

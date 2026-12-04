@@ -58,3 +58,13 @@ reference view. The actual incoming duplex and occupied sites remain open. The w
 the main direct-index Methods and Supplementary Table S2. Its 27-base
 paired tract lands on the top strand of the depicted reference. The
 model leaves the other sites and complete amplification product open.
+
+## Normalized plate pools and sequencing control
+
+The published Methods, “Library Pooling, Ribosomal Sequence Digestion, and Sequencing,”
+describes assay-based normalization of plate pools to 2 nM, a physical pool
+of equal volumes from eight plates, and independent PhiX control added before
+sequencing. In the private v2 direct-index graph, normalization preserves DNA
+identity, the eight selected plate aliquots enter one physical mixture, and
+a second pooling step adds PhiX before the loading aliquot is taken. Actual
+aliquot volumes and occupied library or primer geometry remain open.

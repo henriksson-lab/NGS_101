@@ -5,6 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 import illumina as il
@@ -12,7 +13,7 @@ from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
-                            SourceDiscrepancy, SourceItem, StepKind)
+                            SourceDiscrepancy, SourceItem, StepKind, Terminal)
 from protocol_views import render_annotations
 from protocol_model import role
 
@@ -62,8 +63,30 @@ def protocol_graph():
     native_view.strand("released", list(native), mod3="TEG-biotin")
     native_view.junction("released", "Propargyl-dG", "L-P5-azido locator arm",
                          "INFERRED — triazole junction at the copied locator")
-    template = graph.input("released_strand", "Yeast supernatant after bead release", MaterialKind.MOLECULAR,
-                           state=native_view, primary=True, inferred=True, source=SOURCE)
+    phosphorylated = graph.input(
+        "phosphorylated_bead_dna", "Washed bead-associated yeast DNA after T4 PNK",
+        MaterialKind.MOLECULAR, primary=True, source=SOURCE)
+    adapter = graph.input("lp7_adapter", "Pre-annealed L-P7 and L-P7-c duplex",
+                          MaterialKind.ADAPTER, state=lp7_adapter_scene(), source=SOURCE)
+    ligase = graph.input("t4_ligase", "T4 DNA ligase", MaterialKind.CATALYST, source=SOURCE)
+    ligated = graph.product("bead_ligation", "Bead-associated ligation products", MaterialKind.MOLECULAR)
+    graph.react("attach_lp7", "Ligate the L-P7 adaptor to bead-associated DNA", StepKind.LIGATION,
+                ((phosphorylated, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (ligated,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The pre-annealed adaptor is defined. The exact joined genomic end is unresolved.",
+                    lp7_adapter_scene()), source=SOURCE)
+    workup = graph.input("release_conditions", "Wash, heat in water and use the magnetic rack",
+                         MaterialKind.CONDITION, source=SOURCE)
+    template = graph.product("released_strand", "Yeast supernatant after bead release",
+                             MaterialKind.MOLECULAR, state=native_view, inferred=True, source=SOURCE)
+    residual = graph.product("bead_residual", "Separated bead-associated remainder",
+                             MaterialKind.MOLECULAR)
+    graph.react("collect_library", "Recover the single-stranded library supernatant",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (workup, InputRole.CONDITION)),
+                (template, residual), source=SOURCE)
+    graph.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                                 "Bead-associated material stays outside the library."))
     p5_uni = Construct([Segment("P5-uni outer arm", il.TRUSEQ_P5_FULL),
                         Segment("P5-uni 3′ arm", P5_UNI_SUFFIX)], name="P5-uni")
     first_copy = PrimerExtension(
@@ -141,7 +164,8 @@ def protocol_graph():
                                         limitation="Published yeast Methods report MiSeq single-end 150 "
                                                    "and the locator in the first eight cycles. Physical "
                                                    "sequencing oligo and sample index assignment remain open."))
-    graph.declare_reviewed_scope(("released_strand", "p5_first", "p7_first", "vent_exo", "index_pcr",
+    graph.declare_reviewed_scope(("phosphorylated_bead_dna", "lp7_adapter", "t4_ligase", "attach_lp7",
+                                  "release_conditions", "collect_library", "released_strand", "p5_first", "p7_first", "vent_exo", "index_pcr",
                                   "spriselect", "index_cleanup", "p5_second", "p7_second",
                                   "q5", "second_pcr", "final_beads", "final_cleanup"), SOURCE)
     graph.add_source_item(SourceItem("library_completion", "Upstream lesion labeling and full run geometry",

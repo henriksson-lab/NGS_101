@@ -35,3 +35,17 @@ Source scopes inspected: Published PMC6284305 main XML/PDF: Methods163–183: va
 Bounded remaining physical/model obligations: Document required historical PreCR/KAPA scope hold; retain both actual DNA fractions. The model represents ARP as the covalent tagging reagent and PreCR as an enzyme mix. Pulldown repair precedes the physical split, and both fractions continue to the recombination. OGG1 BSA is physical component, not only catalyst label. Prewashed bead stock and PreCR/KAPA supplies are currently shared across independent source branches without actual allocation/provenance. Any future extension should allocate true source branch stocks and QC/loading remainders without inventing study sample counts. Do not substitute synthetic in-vitro/qPCR TableS1 polymers for genomic KAPA library reagents. Whole library/input lesion states may remain unknown, but original required source obligation cannot be excluded.
 
 The existing private preview and normal publication gate remain unchanged. No required source item is excluded or renamed, no unknown occupied molecule is invented, and this is not a confirmed absence claim. No source acquisition or architecture expansion was undertaken.
+
+## KAPA library input geometry
+
+The study names KK8504 in “Library preparation and sequencing.”
+The June 2016 KAPA Hyper Prep data sheet KR0961 v5.16 identifies
+KK8504 in its product table. Its Product Description and Library
+Construction Protocol §1 specify a combined end-repair and A-tailing
+reaction that produces a 5′-phosphorylated duplex with one 3′ dA
+overhang at each end. The private model shows a representative end-prepared
+duplex for both enriched and matched input DNA in both study branches.
+The insert sequence and length remain unassigned. The exact study kit
+lot, separately supplied adapters, amplification and index acquisition
+remain open, as does the molecular distribution after PreCR treatment.
+[KAPA technical data sheet, pp. 1–2 and 11](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)

@@ -121,6 +121,22 @@
       },
       "pass_2": null,
       "source_version": "Published publisher eLife version1 VOR"
+    },
+    {
+      "id": "ribo_zero_15066012_v02",
+      "role": "linked_material",
+      "locator": "https://jp.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The period guide identifies rRNA hybridization and capture of probe hybrids on magnetic beads. The local study supplies its own volumes and cleanup.",
+      "pass_1": {
+        "reviewer": "checkpoint_1320_source_reader",
+        "date": "2026-12-04",
+        "locations": "Printed pp. 12–13 and revision history",
+        "finding": "The period guide identifies rRNA hybridization and capture of probe hybrids on magnetic beads. The local study supplies its own volumes and cleanup."
+      },
+      "pass_2": null,
+      "discovered_from": "source_2"
     }
   ],
   "linked_information": {

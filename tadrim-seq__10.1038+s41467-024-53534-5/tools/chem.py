@@ -2,12 +2,13 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from nextera import ME_RC
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import molecule, role
+PAGE_FILE = 'tadrim-seq.html'
 TITLE='TaDRIM-seq: selected mammalian targeted RNA/DNA proximity preparation'
 AUTHORITY='PublishedPMC11811046main69–71/169–193 and SI1SupplementaryNote1 originalPDF13–16 selectedsourceorderings/stocktables/downstream200nginput. Vazyme TruePrep TD501 V2 manual v6.2 informs the conditional library handoff.'
 A=ME_RC+'T';B=revcomp(A)
@@ -17,9 +18,24 @@ def oligo(seq,mod5='P'):
     s=Scene();s.strand('oligo',[Segment('source_whole',seq)],mod5=mod5);return s
 def tte_adapter():
     s=Scene();s.strand('A',[Segment('A',A)],mod5='P');s.anneal('B',[Segment('B',B)],to='A',pair=('B','A'),mod5='P');return s
-def bridge():
-    s=Scene();s.strand('forward',[Segment('forward_overhang',F[:1]),Segment('forward_stem',F[1:],note='Internalbiotin-dT at whole-strand0-basedposition9; retained as actualT')],mod5='App')
-    s.anneal('reverse',[Segment('reverse_stem',RBR,note='Internalbiotin-dT at whole-strand0-basedposition6; retained as actualT')],to='forward',pair=('reverse_stem','forward_stem'),mod5='P');return s
+def bridge(*, ligated_rna=None):
+    forward = [
+        Segment('forward_overhang', F[:1]),
+        Segment('forward_stem', F[1:], note='Internal biotin-dT at strand position 10'),
+    ]
+    scene = Scene()
+    if ligated_rna is None:
+        scene.strand('forward', forward, mod5='App')
+    else:
+        scene.strand('forward', [ligated_rna, *forward],
+                     label='Representative RNA joined to the DNA bridge')
+        scene.junction('forward', ligated_rna.name, forward[0].name, 'RNA 3′ → bridge 5′')
+    scene.anneal('reverse', [Segment('reverse_stem', RBR,
+                                    note='Internal biotin-dT at strand position 7')],
+                 to='forward', pair=('reverse_stem', 'forward_stem'), mod5='P')
+    return scene
+
+
 def rna_geometry(*,inferred=True):
     s=bridge();s.strand('rna',[Segment('rna','[RNAfragment]',placeholder=True,inferred=inferred,note='Intended3OHacceptorclassafterPNK; actualenddistributionunassembled')],mod3='OH')
     s.ligation_end('forward','forward_overhang',kind='single-strand',polarity='5-prime',owner='adapter',text='Sourcebridge5App/unpairedfirstC, notborrowedChRDPETterminalT')
@@ -30,16 +46,16 @@ def protocol_graph():
     def inp(k,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(k,label,kind,**kw),role)
     def cond(k,label):return inp(k,label,K.CONDITION,R.CONDITION)
     def nt(k,label):return inp(k,label,K.MOLECULAR,R.STRUCTURAL)
-    def op(k,label,kind,ins=(),geometry=None,product='SourcecopresentDNA/RNA/reagentmixture with residual/unprocessedclasses untilphysicalworkup'):
+    def op(k,label,kind,ins=(),geometry=None,state=None,product='SourcecopresentDNA/RNA/reagentmixture with residual/unprocessedclasses untilphysicalworkup'):
         nonlocal x
-        y=g.product(k+'_product',product,K.MOLECULAR);kw={}
+        y=g.product(k+'_product',product,K.MOLECULAR,state=state);kw={}
         if geometry is not None:kw['geometry']=geometry
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.MAGIC:kw['reason']='Sourceoperationpositive; completehistoricalstockcomposition/priminggeometry/wholeproductsunassembled,notabsence.'
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
-    def clean(k,label):
+    def clean(k,label,*,state=None):
         nonlocal x
-        y=g.product(k+'_kept','Sourcephysicallyretainedpreparation; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(k+'_waste','Sourcephysicalworkupfractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',label)),(y,w));g.discard(w,'Sourcephysicalwashing,notperfectmolecularspecificity.');x=y
+        y=g.product(k+'_kept','Sourcephysicallyretainedpreparation; recovery/carryoverunassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Sourcephysicalworkupfractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',label)),(y,w));g.discard(w,'Sourcephysicalwashing,notperfectmolecularspecificity.');x=y
     # Independent, actual source TTE loading; not fresh enzyme/adapter re-additions at tagmentation.
     a=g.input('adapter_a','Source100uM5P-'+A,K.OLIGO,state=oligo(A));b=g.input('adapter_b','Source100uM5P-'+B,K.OLIGO,state=oligo(B));ab=g.product('annealed_ab','SourceequimolarA/Bprimer mixture',K.ADAPTER,state=tte_adapter());g.react('anneal_ab','Source75C15min60C10min50C10min40C10min25C30min',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL),cond('anneal_buffer','Sourceannealingbuffer/thermalprogramme')),(ab,))
     selected_ab=g.product('ab3_5','Source3.5ulannealedadapterselected',K.ADAPTER,state=tte_adapter());abrem=g.product('ab_remainder','Untransferredannealedadapterstock;volume/fateunassigned',K.MOLECULAR);g.react('ab_split','Source3.5ulstockaliquot',S.SPLIT,((ab,R.TEMPLATE),),(selected_ab,abrem));g.mark_terminal(Terminal(abrem.id,Disposition.UNRESOLVED,'Actualsourceadapterstockremainder.'))
@@ -60,9 +76,25 @@ def protocol_graph():
     op('sds','Source200ul.5percentSDS62C10min',S.PERMEABILIZATION,(cond('sds_buffer','SourceSDS'),));op('sds_quench','Source580ulwater+100ul10percentTriton37C15min',S.QUENCHING,(cond('triton','SourceTritonX100'),));clean('rnase_prepare','Source2xwashB')
     op('rnase','Source1.6ultenfolddilutedRNaseIf/500ulCutSmart37C3minice5min',S.DIGESTION,(inp('rnase_if','SourceRNaseIf'),));clean('rnase_pellet','Sourcecentrifuge/retainnuclei')
     op('pnk','Source400ulPNKsolution/ATP/RNaseinhibitor37C40min',S.PHOSPHORYLATION,(inp('pnk_enzyme','SourceT4PNK'),nt('pnk_atp','Source1mMATPphosphatedonor')));clean('pnk_wash','Source2x500ulwashB')
-    op('rna_ligate','Source400ulRNA-ligationmixture/50ulpreparedbridge/Rnl2truncated16Covernight',S.LIGATION,((ready,R.STRUCTURAL),inp('rnl2','SourceT4RNAligase2truncated'),cond('rna_lig_buffer','Source15percentPEG/RNaseinhibitor/Triton/ligationbuffer')),AdapterLigationGeometry.known('single-strand',rna_geometry(),statement='Source5AppfirstC/conditionalRNA3OHinterface;biotinatedduplexretained,wholeligatedsubstrateunassembled.'))
-    clean('rna_lig_wash','Source5x500ulwashB')
-    t=g.product('rt_template','Same-tubeligatedRNA/forwardbridge/nuclearcontext',K.MOLECULAR);p=g.product('retained_bridge_primer','Co-retainedreversebridgeDNAprimercomponent; occupancy/primingdistributionunassigned',K.OLIGO,state=oligo(RBR),chemical_state={'internal_biotin_dT':6,'written':SOURCE_ORDERINGS['bridge_r']});g.react('rt_components','Existingbridgeprimercomponent,notnewfreeRTstock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
+    attached = bridge(ligated_rna=role('RNA fragment', inferred=True))
+    op('rna_ligate', 'INFERRED — attach the bridge to a representative RNA 3′ end', S.LIGATION,
+       ((ready, R.STRUCTURAL), inp('rnl2', 'Source T4 RNA ligase 2 truncated'),
+        cond('rna_lig_buffer', 'Source PEG, RNase inhibitor, Triton and ligation buffer')),
+       AdapterLigationGeometry.known(
+           'single-strand', rna_geometry(),
+           statement='The source bridge 5′ App and a conditional RNA 3′ hydroxyl supply '
+                     'the local ligation interface. The full occupied population remains open.'),
+       state=attached)
+    clean('rna_lig_wash', 'Wash nuclei to remove unligated bridge', state=attached)
+    t = g.product('rt_template', 'Selected RNA–bridge template in the retained mixture',
+                  K.MOLECULAR, state=x.state)
+    p = g.product('retained_bridge_primer', 'Co-retained reverse bridge DNA primer component',
+                  K.OLIGO, state=oligo(RBR),
+                  chemical_state={'internal_biotin_dT': 6, 'written': SOURCE_ORDERINGS['bridge_r']})
+    g.react('rt_components', 'Identify the primer within the retained bridge,'
+            ' with no physical separation', S.GENERIC, ((x, R.TEMPLATE),), (t, p),
+            changes_molecule=False)
+    x = t
     op('rt','Source400ulMMLVRNaseHminus/.5mMdNTP42C1h',S.REVERSE_TRANSCRIPTION,((p,R.STRUCTURAL),inp('mmlv','SourceMMLVRNaseHminus'),nt('rt_nt','Source.5mMdNTPmixture,perbase/totalconventionunassigned')));clean('rt_wash','Source3x500ulwashB')
     op('proximal_ligate','SourceT4DNAligase/10mMATPbuffer16Covernight;SIalsooffers4hRTnotmixedhere',S.PROXIMITY_LIGATION,(inp('dna_ligase','SourceT4DNAligase'),cond('dna_lig_buffer','SourceATP/Triton/BSA/ligationbuffer')),AdapterLigationGeometry('unavailable','unavailable',(bridge(),),'SourceRNA-DNA/RNA-RNAproximaljoiningpositive;genomictranspositionends/wholechimerajunctionsunassembled,notabsence.'))
     op('reverse_crosslink','SourceproteinaseK/SDS65C3h800rpm',S.DEPROTEINIZATION,(inp('pk','SourceproteinaseK'),cond('pk_buffer','SourceTris/SDS/NaCl/EDTA')))
@@ -123,8 +155,25 @@ def protocol_graph():
                                     "binding geometry remain unresolved."))
     x = amplified
     clean("size_select", "Select enriched library fragments with AMPure XP beads")
-    lib=g.product('library','SourceTaDRIMDNAsequencinglibrary',K.LIBRARY);g.react('load','Sourcesequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceHiSeqXTen2x150.Wholeindexedconstruct/primerlanding/genomicjunctions/quantitativeyieldunassembled. ContactDNA-RNA/RNA-RNAreportersnotproofdirectbiologicalbinding.'))
+    lib=g.product('library','SourceTaDRIMDNAsequencinglibrary',K.LIBRARY);g.react('load','Sourcesequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='Source HiSeq X-Ten.Wholeindexedconstruct/primerlanding/genomicjunctions/quantitativeyieldunassembled. ContactDNA-RNA/RNA-RNAreportersnotproofdirectbiologicalbinding.'))
     g.add_source_item(SourceItem('pending','SourceSIgapfill8ul10mMdNTP/100ulversusmain1mMlabelpreserved;completehistoricalkits/sealedchimeras/readlandingunassembled.','Twopublishedoriginals,noconfirmedabsence.'));return g
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'TaDRIM-seq'
+    return '\n'.join((
+        head(title),
+        '<main class="wrap"><h1>TaDRIM-seq</h1>',
+        '<p><a href="01_tadrim-seq.html">Research notes</a></p>',
+        info('Private preview of the selected mammalian preparation. The inferred local '
+             'RNA–bridge junction illustrates a representative retained template. Complete '
+             'proximity ligation and indexing geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have
@@ -134,6 +183,8 @@ def selftest():
     c('Loadedstockremainderretained',g.terminals['tte_remainder'].disposition,Disposition.UNRESOLVED)
     c('Tagmentusesproducedloadedcomponents',all(g.producer_of(p.material)is not None for p in g.steps['tag'].inputs if p.role in{R.CATALYST,R.STRUCTURAL}),True)
     c('RTprimercomesfromexistingbridge',g.producer_of('retained_bridge_primer').id,'rt_components')
+    c('RT receives the retained covalent RNA–bridge view',
+      g.materials['rt_template'].state is g.materials['rna_ligate_product'].state, True)
     c('RNAacceptorclassdefaults inferred',rna_geometry().strands['rna'].segs[0].inferred,True)
     c('CapturebeforePCR',g.steps['pcr'].inputs[0].material,'biotin_bound')
     c("Library-stage tagmentation takes the study’s selected 200 ng aliquot",

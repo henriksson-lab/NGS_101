@@ -237,8 +237,22 @@ def protocol_graph():
     g.add_source_item(SourceItem("finishing_sources", finishing_source,
                                  "The original lab protocol resolves the finishing reagents; complete PCR and sequencing contact assembly remains open."))
     lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='AssociatedoriginalexplicitIllumina;source-sequencingbeginsatRNA3endadenylatecomplements,reverse-complementreadsusedastags. Exactrunlength/primergeometryunreviewed;latermiddle-imagebasecallingimprovementseparatefromoriginalruns.'))
-    g.add_source_item(SourceItem('pending','Remaining library PCR and run contact geometry','Final article and 2010 lab protocol are identified. Complete library primer contacts, run schedule and modified adaptor inventory remain open.'));return g
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 36},
+        limitation='Selected original C. elegans L2 wild-type run SRR070087 '
+                   '(GSE24924, SRX029176): a single 36-base application read on the Illumina '
+                   'Genome Analyzer II. Read 1 traverses the RNA-derived insert from the RNA '
+                   '3′ end toward the 5′ end. Exact primer landing, cycle schedule and '
+                   'applicability to other runs remain open.',
+    ))
+    g.add_source_item(SourceItem(
+        'pending', 'Remaining library PCR and sequencing contact geometry',
+        'The final article, November 2010 lab protocol and selected run metadata are identified. '
+        'The reverse PCR contact, precise sequencing primer contact and modified adaptor '
+        'inventory remain open.',
+    ))
+    return g
 
 
 PAGE_FILE = '3p-seq.html'
@@ -255,7 +269,8 @@ def render_page():
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private schematic based on Jan et al. and the Bartel Lab November 2010 protocol. '
              'The terminal poly(A) illustration and local primer contacts represent selected '
-             'molecules. Full PCR and sequencing contacts remain open.'),
+             'molecules. The selected original L2 run deposited one 36-base read per spot. '
+             'Full PCR and sequencing contacts remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),

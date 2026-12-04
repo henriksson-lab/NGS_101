@@ -127,10 +127,28 @@ def protocol_graph():
     chosen=g.product('ribo_input','ActualsourceRiboZeroinputRNA, atmost17ul; selectedmass/volumeunassigned',K.MOLECULAR)
     remaining=g.product('rna_remainder','RNAstockoutsideselectedRiboZeroreaction; amount/presence/fateunassigned',K.MOLECULAR)
     g.react('ribo_input_allocate','Select actualRiboZerocontribution',S.SPLIT,((stock,R.TEMPLATE),),(chosen,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredRNAstock'));current=chosen
-    current=op(g,'ribo_mix',current,'RiboZeroGoldremoval solution68°C10min/25°C5min',S.MAGIC,reagent='source mass-dependent1or2µlremovalsolution/20µlreaction',reason='Explicit incubation known, internal molecular recognition unassembled.',molecular=True)
-    bead=g.input('ribo_beads','Actual32.5ulpreparedRiboZero beads fromsource90ulslurry wash/equilibration; preparationvolumeinterfaceunassembled, notanassumed57.5ulremainder;RT5min/50C5min',K.SELECTION)
-    sup=g.product('ribodepleted','Source RNA-containingSUPERNATANT; exact recovery/carryover unquantified',K.MOLECULAR);pellet=g.product('ribo_pellet','Source companion beadfraction; exact RNA/remnant composition unresolved',K.MOLECULAR)
-    g.react('ribo_partition','Source recoverSUPERNATANT after magneticbead incubation',S.SPLIT,((current,R.TEMPLATE),(bead,R.SELECTION)),(sup,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'Source explicit supernatant recovery, companion beadfraction fate not asserted.'))
+    probes = g.input('ribo_mix_stock', 'Ribo-Zero removal probes in study reaction buffer',
+                     K.OLIGO)
+    conditions = g.input('ribo_hybridization_conditions', 'Study: 1 or 2 µL removal solution in 20 µL; 68 °C then 25 °C',
+                         K.CONDITION)
+    hybridized = g.product('ribo_hybridized',
+                           'RNA with probe-bound rRNA and unbound RNA in the same tube',
+                           K.MOLECULAR)
+    g.react('ribo_mix', 'Hybridize Ribo-Zero probes to rRNA', S.BINDING,
+            ((current, R.TEMPLATE), (probes, R.STRUCTURAL), (conditions, R.CONDITION)),
+            (hybridized,), source='Illumina 15066012 v02 pp. 12–13; study Methods Part III')
+    beads = g.input('ribo_beads', '32.5 µL Ribo-Zero magnetic beads prepared from the reported 90 µL slurry', K.SELECTION)
+    capture_conditions = g.input('ribo_capture_conditions', 'Study bead-binding programme: room temperature and 50 °C',
+                                 K.CONDITION)
+    sup = g.product('ribodepleted', 'Recovered RNA-containing supernatant', K.MOLECULAR)
+    pellet = g.product('ribo_pellet', 'Bead-associated probes, captured RNA and carryover',
+                       K.MOLECULAR)
+    g.react('ribo_partition', 'Capture probe hybrids and recover the supernatant',
+            S.AFFINITY_CAPTURE,
+            ((hybridized, R.TEMPLATE), (beads, R.SELECTION), (capture_conditions, R.CONDITION)),
+            (sup, pellet), source='Illumina 15066012 v02 p. 13; study Methods Part III')
+    g.mark_terminal(Terminal(pellet.id, Disposition.UNRESOLVED,
+                             'The companion bead fraction does not enter the library.'))
     current=clean(g,'ribo_cleanup',sup,'Source50ulRNACleanXP cleanup of50ulRNA; beforeelution',retained='SourceRNA-associatedRNACleanbeadmaterial beforeEPFelution, notwater-elutedRNA')
     epf=g.input('epf_mix','Actual19.5ulTruSeqv2 ElutePrimeFragmentmix; innerformulationunassembled',K.CONDITION)
     eluted=g.product('epf_rna','SourceEPF-elutedRNA preparation',K.MOLECULAR);residual=g.product('epf_bead_residual','Residualbeadassociatedmaterial; exactcomposition/fateunassigned',K.MOLECULAR)
@@ -174,7 +192,7 @@ def protocol_graph():
     rem=g.product('pool_remainder','Untransferredpoolstock; amount/presence/fateunassigned',K.LIBRARY)
     g.react('loading_allocate','Select actualsourcepoolloadingcontribution',S.SPLIT,((pool,R.TEMPLATE),),(loaded,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Poolstockoutsideselectedacquisition'))
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':50,'Read 2':50},limitation='Source HiSeq2500rapidPE50thenindex; exact indexcycles/architecture and full primergeometry unassembled.'))
-    g.declare_reviewed_scope(('cells','bp_stock','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_mix','ribo_beads','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
+    g.declare_reviewed_scope(('cells','bp_stock','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
     g.add_source_item(SourceItem('pending_library','Study-specific kit implementation and full polymer/read assembly','Published Methods536/540'))
     return g
 

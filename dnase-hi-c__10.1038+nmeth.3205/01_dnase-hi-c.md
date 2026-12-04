@@ -56,3 +56,14 @@ The bounded recheck covered the version of record Online Methods from fixation t
 The published whole-genome amplification subsection specifies 101 bases per paired-end read. Its mapping and processing subsection reports 150-base paired-end reads. The model records the reported paired-end acquisition and leaves the lengths unresolved for the selected K562 preparation. The laboratory's study page lists FASTQ links for whole-genome K562 replicates. No reads were sampled in this pass while procedural kit sources and run assignments remain open. [Version of record PDF](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf), [Study data page](https://noble.gs.washington.edu/proj/dnase-hi-c/)
 
 The conditional copying reference checks the example A1 primer's 21-base contact on Adaptor-Lo. The resulting copy exposes the complement of Adaptor-Hi for the universal primer. These checks cover one compatible path on the modeled ligated fork. The sample-specific index, actual genomic contact structure, and physical sequencing-primer geometry remain unresolved.
+
+## Bead-bound DNA handoff
+
+The accepted-manuscript Online Methods subsection on biotin pull-down and
+whole-genome library amplification describes the DNA-bound beads as the
+retained material after supernatant removal. They are resuspended in Binding
+and Washing Buffer plus TE, transferred to a new tube, washed, and resuspended
+in EB. The private model carries the bead–DNA preparation through transfer and
+washing into the PCR input. No intervening elution is specified in this
+description. Bound-fragment identity, residual background and exact PCR
+geometry remain unresolved.

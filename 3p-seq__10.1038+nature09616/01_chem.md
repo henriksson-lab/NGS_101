@@ -56,3 +56,27 @@ in the reverse primer and AG in the RT-primer prefix). The model leaves
 that exact second contact, whole PCR geometry and acquired run schedule
 open. It retains both source-written orders.
 [November 2010 protocol, pp. 2 and 8–9](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=2)
+
+## Original L2 sequencing acquisition
+
+The published MOESM37 supplement checks biological and computational
+results. In this pass its sequencing-related passages did not resolve
+the ordered reverse oligo or the original instrument schedule. The
+November 2010 3P-seq protocol's oligo list prints the reverse PCR
+primer as already modeled. The separate August 2010 Guo protocol,
+§§4.6–4.7 and the oligo list, establishes its own sequencing primer
+and construct with a different end architecture. That primer does
+not supply the missing exact contact for 3P-seq.
+[November 2010 3P-seq protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=2) ·
+[August 2010 Guo protocol](https://bartellab.wi.mit.edu/protocols/mRNAseq_ribosomeProfiling_protocol.pdf#page=12)
+
+GSE24924 sample GSM612875 identifies the original C. elegans L2 wild-type
+first run as SRX029176. The experiment XML specifies one forward
+application read in a 36-base spot on an Illumina Genome Analyzer II.
+The ENA run report matches this to SRR070087. The graph records this
+selected acquisition; the defining article supplies its direction
+relative to the RNA 3′ end. Exact primer landing, cycle timing and
+other samples' run specifications remain open. The metadata did not
+require examining any sequencing reads.
+[Original GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM612875) ·
+[ENA experiment XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRX029176)

@@ -9,6 +9,7 @@ from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from page import head, info
 
 def mixture(*species):
@@ -50,10 +51,12 @@ def selftest():
     c.report()
 
 PAGE_FILE='ap-seq.html'
+KAPA_GUIDE = ('KAPA Hyper Prep Kit Technical Data Sheet KR0961 v5.16 (June 2016), '
+              'pp. 1–2 and Library Construction Protocol §1')
 TITLE='AP-seq — ARP tagging before shearing and recombined PreCR fractions'
 NOTES='01_ap-seq.html'
 SOURCE='<a href="https://doi.org/10.1186/s13059-018-1582-2">Poetsch et al. (2018)</a>; published PMC6284305 Methods171–183; publisherFigureS1 and synthetic-controlTableS1.'
-CAVEAT='DirectAP and OGG1-AP are separate source preparations. ARP labels both intact AP aldehydes and AP beta-elimination intermediates; no single exact lesion/end structure or quantitative conversion is assumed. Tagging precedes fragmentation and the matched input is taken after tagging. PreCR-treated soluble DNA is purified and recombined with bead-associated material; neither fraction is silently discarded. Historical PreCR/KAPA molecular steps and full library/run/index assembly are unresolved. Synthetic qPCR oligos are not genomic library primers.'
+CAVEAT='DirectAP and OGG1-AP are separate source preparations. ARP labels both intact AP aldehydes and AP beta-elimination intermediates; no single exact lesion/end structure or quantitative conversion is assumed. Tagging precedes fragmentation and the matched input is taken after tagging. PreCR-treated soluble DNA is purified and recombined with bead-associated material; neither fraction is silently discarded. INFERRED — the KK8504 guide supports representative end geometry. PreCR products and the downstream library and index assembly remain unresolved. Synthetic qPCR oligos are not genomic library primers.'
 READOUT='Source KAPA KK8504 preparation and HiSeq2000 paired-end125bp rapid/high-output runs. Regional enrichment is relative to matched input, not a single-base lesion-encoded sequencing letter. OGG1-AP includes nativeAP signal and is not modeled as perfect subtraction or complete8-oxoG conversion.'
 PREVIEWS=(('DirectAP enriched preparation','direct_library'),('DirectAP matched tagged input','direct_input_library'),('OGG1-AP enriched preparation','ogg_library'),('OGG1-AP matched tagged input','ogg_input_library'),('Prepare affinity reagent','washed_beads'))
 @dataclass(frozen=True)
@@ -89,8 +92,10 @@ def protocol_graph():
     g.react('wash_beads','Prepare streptavidin reagent before genomicDNA addition',S.CLEANUP,((raw,R.TEMPLATE),(buffer,R.CONDITION)),(beads,bead_waste));g.discard(bead_waste,'Source prewashing of affinity reagent; no genomicDNA present yet.')
     arp=g.input('arp','Aldehyde Reactive Probe with biotin',K.MOLECULAR)
     arp_condition=g.input('arp_condition','Source ARP tagging in PBS; exact branch scaling unassigned',K.CONDITION)
-    kit=g.input('kapa','source KAPA KK8504 library preparation; historical oligos and exact recipe unassembled',K.CONDITION)
-    reviewed=['raw_beads','bead_buffer','wash_beads','arp','arp_condition','kapa']
+    end_mix = g.input('kapa_end_mix', 'KAPA KK8504 End Repair & A-Tailing enzyme mix',
+                      K.CATALYST, source=KAPA_GUIDE)
+    kit=g.input('kapa','remaining KAPA KK8504 library preparation; study oligos unassigned',K.CONDITION)
+    reviewed=['raw_beads','bead_buffer','wash_beads','arp','arp_condition','kapa','kapa_end_mix']
     for prefix,exposed in [('direct',False),('ogg',True)]:
         dna=g.input(prefix+'_dna','independently prepared source genomicDNA for '+('OGG1-AP' if exposed else 'directAP'),K.MOLECULAR,state=DamageHistory('input'),primary=True)
         current=dna
@@ -134,15 +139,28 @@ def protocol_graph():
         g.react(prefix+'_repair_input','PreCR also treats the matched tagged input',S.CHEMICAL_CONVERSION,((input_dna,R.TEMPLATE),(precr,R.CATALYST)),(repaired_input,))
         clean_input=cleanup(g,prefix+'_input_clean','AMPure purification of PreCR-treated input',repaired_input,repaired_input.state)
         for suffix,x in [('',recombined),('_input',clean_input)]:
+            branch = prefix + suffix
+            insert = Construct([Segment('Genomic duplex; sequence and length unassigned', 'N' * 12,
+                                        placeholder=True, inferred=True, note='Schematic width')])
+            tail_state = dA_tailed_scene(repair_and_dA_tail(insert, inferred=True),
+                                         label='Representative KK8504 end-prepared duplex')
+            prepared = g.product(branch + '_end_prepared', 'End-repaired, 5′-phosphorylated and 3′-dA-tailed DNA',
+                                 K.MOLECULAR, state=tail_state, inferred=True, source=KAPA_GUIDE)
+            g.react(branch + '_end_prep', 'INFERRED — KK8504 combined end repair and A-tailing',
+                    S.END_REPAIR, ((x, R.TEMPLATE), (end_mix, R.CATALYST)), (prepared,))
+            reviewed.append(branch + '_end_prep')
             library=g.product(prefix+suffix+'_library','source '+prefix+suffix+' KAPA library roles',K.LIBRARY,state=DamageHistory('library',exposed))
-            g.react(prefix+suffix+'_kit','Historical KAPA library preparation boundary',S.MAGIC,((x,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Source kit andHiSeqPE125 named; full molecular steps, adapters/indexes/PCR and run-primer geometry not reconstructed from another kit/protocol.')
+            g.react(prefix+suffix+'_kit','Remaining KAPA library preparation boundary',S.MAGIC,((prepared,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Study adapters, indexing and PCR geometry unassigned.')
             g.sequence(library, SequencingPlan(
                 acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
                 limitation='Source HiSeq 2000 paired-end 125 bp. Exact KAPA library assembly, '
                            'sequencing primer contacts and physical index acquisition remain open.'))
         reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_capture_wash_condition','_capture_wash_step','_precr','_repair','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_repair_input','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
     g.declare_reviewed_scope(reviewed,g.authority)
-    g.add_source_item(SourceItem('historical_reagent_and_library_assembly','Historical PreCR/KAPA original reaction details and full library assembly','Published Methods181–183 names PreCR M0309L andKAPA KK8504; complete historical source/version and molecule/run geometry unreviewed.'))
+    g.add_source_item(SourceItem('historical_reagent_and_library_assembly',
+        'Historical PreCR reaction details and study-specific KAPA library assembly',
+        'Published Methods 181–183 name PreCR M0309L and KAPA KK8504. The KK8504 data sheet supports the '
+        'end-preparation geometry. Study-specific adapters, primer contacts, and index acquisition remain open.'))
     return g
 
 def selftest():

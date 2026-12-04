@@ -16,3 +16,14 @@ The 28 October pass reached only the publisher's indexed summary. The journal-pa
 The published Key Resources Table lists the universal PCR primer, modified TSO and three transposome oligos. It delegates the indexed families to Table S4, which is still pending along with the step-by-step supplement. The author’s later protocols.io v3 has a different date and requires its own applicability review. The entry remains notes-only pending the oligo and library model. Public reads were not analyzed.
 
 The analysis repository cited by the paper links the study-era [DNTR-seq protocol](https://doi.org/10.17504/protocols.io.bdthi6j6). That exact record was inaccessible in the browser pass. The later v3 export does not establish the study-era revision or supply the missing original Table S4. [Author repository](https://github.com/EngeLab/DNTRseq)
+
+## Paired fraction handoff
+
+The published STAR Methods section on single-cell separation and its following
+whole-genome section (pp. e2–e3) place the oligo-dT and ERCC RNA in the initial
+lysis mixture. The private model follows the single well into its two
+physical fractions. The cytosolic aliquot moves to the receiving plate and
+the intact nucleus stays in the original well. Only that retained nuclear
+fraction enters Proteinase K treatment. Both fractions retain their shared
+cell provenance. The model leaves fraction purity, the downstream library
+architecture, and exact indexed products open.

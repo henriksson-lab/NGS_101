@@ -83,7 +83,7 @@ SOURCE_OLIGO_EXCEPTIONS = {
                   "The local test compares the full order, including V, with the published supplement p. 8."
 }
 TRANSCRIBED=(COMPENSATION,ARC_MARKER,REPORTER_BEFORE_POLYA + "A" * 28)
-ENDPOINTS=('library_rt_input_chosen','arc_mixture')
+ENDPOINTS=('preamp_products','arc_mixture')
 
 
 def example_cell_primer(*, anchor="V"):
@@ -239,8 +239,41 @@ def protocol_graph():
             S.DIGESTION,((rna,R.TEMPLATE),(exoi,R.CATALYST),(rsap,R.CATALYST)),(treated,))
     cleaned=cleanup(g,'ivt_cleanup',treated,'Recovered amplified RNA',
                     'AMPure cleanup and resuspension in 12 µl water')
-    final=aliquot(g,'library_rt_input',cleaned,'Collect 5 µl amplified RNA for library RT',store_remainder=True)
-    return limit(g,final)
+    selected = aliquot(g, 'library_rt_input', cleaned, 'Collect amplified RNA for library RT',
+                       store_remainder=True)
+    primer_mix = g.input('library_rt_mix', 'Reported mixed library RT primer stock', K.MOLECULAR)
+    compensation = g.product('library_compensation', 'Barcode Compensation Primer',
+                             K.OLIGO, state=Construct([Segment('compensation', COMPENSATION)]))
+    fwd = Segment('Forward preamplification primer', 'CACGACGCTCTTCCGATCT')
+    random = g.product('library_random_octamer', 'Forward-handle random octamer pool', K.OLIGO,
+                       state=Construct([fwd, Segment('Random priming octamer', 'N' * 8,
+                                                     placeholder=True)]))
+    g.react('library_rt_components', 'Identify the two oligo classes in the same RT primer mix',
+            S.GENERIC, ((primer_mix, R.TEMPLATE),), (compensation, random), changes_molecule=False)
+    enzyme = g.input('library_maxima', 'Maxima reverse transcriptase', K.CATALYST)
+    dntp = g.input('library_dntp', 'Library RT dNTPs', K.MOLECULAR)
+    rt_condition = g.input('library_rt_condition', 'First Strand Buffer and RNasin', K.CONDITION)
+    copied = g.product('library_first_strand', 'Library RT mixture with cDNA and RNA companions',
+                       K.MOLECULAR)
+    g.react('library_rt', 'Copy amplified RNA with the mixed primer stock',
+            S.REVERSE_TRANSCRIPTION, ((selected, R.TEMPLATE), (compensation, R.STRUCTURAL),
+                                      (random, R.STRUCTURAL), (dntp, R.STRUCTURAL),
+                                      (enzyme, R.CATALYST), (rt_condition, R.CONDITION)), (copied,))
+    forward = g.input('preamp_forward', fwd.name, K.OLIGO, state=Construct([fwd]))
+    reverse = g.input('preamp_reverse', 'Reverse preamplification primer', K.OLIGO,
+                      state=Construct([Segment('Reverse preamplification primer',
+                                               'GTTCAGACGTGTGCTCTTCCGATC')]))
+    polymerase = g.input('preamp_herculase', 'Herculase II polymerase', K.CATALYST)
+    products = g.product('preamp_products', 'Library preamplification products and reaction companions',
+                         K.MOLECULAR)
+    g.react('library_preamp', 'Preamplify the library RT mixture for 12 cycles', S.PCR,
+            ((copied, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (polymerase, R.CATALYST)), (products,),
+            geometry=PCRGeometry.unavailable(
+                unknown('Library RT mixture'),
+                reason='The primer orders are reported, but the complete occupied precursor '
+                       'and products for the mixed library RT are unresolved.'))
+    return limit(g, products)
 
 def detail():
     return (

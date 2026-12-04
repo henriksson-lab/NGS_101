@@ -86,8 +86,17 @@ P7+A1.2 orders. [Patent application, Table 2 and species-mixing methods](https:/
 🟡 The private workflow now carries the short fraction through recovery and
 checks the 11-base 3′ contact of candidate P7+A1.2 on the copied ClickTag
 handle. The source does not assign that reverse primer member to BC41.
-The Chromium-side site, final size selection and complete library/read
-geometry remain unassembled. The separately named P7+A1.3 order has a
+The Chromium-side site and complete library/read geometry remain
+unassembled. The source-author patent describes collecting the
+200–250 bp ClickTag library fraction by PippinPrep after PCR, and its
+species-mixing section explicitly reuses that library preparation.
+The private graph distinguishes the recovered library fraction from
+selection rejects. The species-mixing section gives NovaSeq paired
+150-base reads, whereas the MiSeq 26 × 98-base run applies to the
+proof-of-concept experiment. Exact substrate and primer occupancy stay
+unassigned. [Source-author patent application, species-mixing methods](https://patents.google.com/patent/US20190276818A1/en)
+
+The separately named P7+A1.3 order has a
 different internal arm in the published workbook and patent Table 2.
 Neither order is used by this local contact view. The version-of-record
 Methods was still inaccessible through the publisher route. No public reads

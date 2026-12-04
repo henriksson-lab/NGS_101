@@ -48,3 +48,13 @@ adapter, complete junction and primer contacts remain open. The
 `pending_library` publication hold applies to the study-specific implementation
 and full polymer/read assembly. The upstream Ribo-Zero reagent geometry also
 remains open. Public reads were not analyzed in this pass.
+
+## Ribo-Zero probe capture
+
+Ribo-Zero guide 15066012 v02, printed pp. 12–13, identifies the removal
+solution as probes that hybridize to rRNA and describes their capture on
+magnetic beads. The workflow carries the hybridized material into bead
+capture and follows only the recovered supernatant into RNA cleanup.
+The study's smaller reaction and RNA Clean XP workup take precedence
+over the guide. Individual probe sequences and carryover remain open.
+[Illumina reference guide](https://jp.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf)

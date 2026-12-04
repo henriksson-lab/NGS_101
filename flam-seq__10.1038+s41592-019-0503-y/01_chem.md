@@ -44,3 +44,15 @@ recovery into ligation and shows one sealed insert–adapter junction. Exact
 adapter bases, terminal chemistry, both hairpins and full circular geometry
 remain unresolved. The source also allows coexistence of unligated and partly
 ligated products before exonuclease treatment.
+
+## Primer-to-polymerase handoff, 2026-12-04
+
+The published MOESM3 section “Sample setup and sequencing” separates primer
+conditioning (steps 2–3), annealing to the cleaned library (steps 4–5), and
+binding diluted Sequel Polymerase 3.0 (steps 6–7). The private graph carries
+the independently conditioned Primer v3 into hybridization and the resulting
+preparation into polymerase binding. The binding complex and unbound material
+continue to Magbead cleanup (steps 8–11). The model leaves the primer
+sequence, its landing site and the occupancy of individual molecules open.
+The study-specific SMRT Link Sample Setup output and historical loading
+reference in step 16 remain open at this checkpoint.

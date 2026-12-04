@@ -66,7 +66,7 @@ PAGE_FILE='6mace-seq.html'
 TITLE='6mACE-seq (DNA)'
 NOTES='01_6mace-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gky1104">Defining article</a>; Published main Methods82–84; published TableS1 rows3–7; Supplementary Methods/legends relevant headings and FigS1–S2'
-CAVEAT='Human DNA protection branch. INFERRED — the shown post-release PG162 contact is the interval established by the PG160 order. The remaining reverse-adapter bases and protected terminus remain open. Antibody protection is incomplete/selective in practice; no perfect specificity, complete digestion or complete protein removal is asserted. Exact assembled end transitions and full TruSeq PCR/read geometry are deferred. Lambda and RecJf are separate reactions with washes; RNA XRN1 is not substituted.'
+CAVEAT='Human DNA protection branch. INFERRED — the shown post-release PG162 contact is the interval established by the PG160 order. The selected Phi29 product shows the locally copied duplex. The remaining reverse-adapter contact and the geometry used for forward ligation remain open. Antibody protection is incomplete/selective in practice; no perfect specificity, complete digestion or complete protein removal is asserted. Exact assembled end transitions and full TruSeq PCR/read geometry are deferred. Lambda and RecJf are separate reactions with washes; RNA XRN1 is not substituted.'
 READOUT='Source MiSeq/NextSeq single-end; read-start pileups report protected6mA positions computationally, not a chemical conversion of adenine.'
 PREVIEWS=(("Source-qualified partial molecular route","library"),)
 
@@ -134,8 +134,10 @@ def protocol_graph():
             ((eluate, R.TEMPLATE), (proteinase, R.CATALYST)), (digested,))
     pg160 = Segment('PG160-known reverse adapter region', SOURCE_OLIGOS['PG160'][0],
                     inferred=True)
+    genomic_region = Segment('Protected genomic DNA (symbolic length)', 'NNNNNNNN',
+                             placeholder=True)
     protected = Construct([
-        role('Protected genomic DNA and native junction region'),
+        genomic_region,
         pg160,
         role('Remaining reverse-adapter terminus'),
     ], name='Selected recovered strand with a regional reverse-adapter assignment')
@@ -153,10 +155,19 @@ def protocol_graph():
         'protected DNA end geometry remain unresolved.',
     )
     copied = extension.product('Selected Phi29 extension strand')
-    extension_view = mixture((protected.name, protected.segments),
-                             (copied.name, copied.segments))
+    primer_bases = primer_construct.top()
+    unassigned_arm = Segment('PG162 5′ region with unassigned pairing', primer_bases[:-len(pg160)])
+    annealed_arm = Segment('PG162 paired 3′ arm', primer_bases[-len(pg160):])
+    extension_view = Scene()
+    extension_view.strand('recovered', list(protected.segments), label=protected.name)
+    extension_view.anneal('Phi29 copy', [unassigned_arm, annealed_arm, *copied.segments[1:]],
+                          to='recovered', pair=(annealed_arm.name, pg160.name),
+                          label=copied.name, unpaired=(unassigned_arm.name,))
+    extension_view.note('Phi29 copy', 'Representative copied duplex interval. The actual '
+                        'protected end and its ligation competence remain open.')
     extended = g.product('extended', 'Selected PG162/Phi29 extension product',
-                         K.MOLECULAR, state=extension_view, chemical_state=copied)
+                         K.MOLECULAR, state=extension_view, chemical_state=copied,
+                         inferred=True)
     g.react('extend', 'INFERRED — local PG162 contact during source Phi29 extension',
             S.EXTENSION, ((current, R.TEMPLATE), (primer, R.STRUCTURAL), (phi, R.CATALYST)),
             (extended,), geometry=extension)
@@ -211,7 +222,10 @@ def source_ligation(g,ident,label,template,adapter):
     donor=g.input(ident+'_adapter','source adapter duplex and source-written end modifications',K.ADAPTER,state=adapter)
     ligase=g.input(ident+'_ligase',label,K.CATALYST)
     out=g.product(ident+'_product',label,K.MOLECULAR,state=downstream_state('source adapter-ligated DNA roles; exact junction assembly unreviewed'))
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter,), 'Table S1 establishes the paired adapter strands. The occupied substrate register and sealed junction remain unresolved.')
+    available_views = (template.state, adapter) if isinstance(template.state, Scene) else (adapter,)
+    geometry = AdapterLigationGeometry.unavailable(
+        'Table S1 establishes the paired adapter strands. The occupied substrate register '
+        'and sealed junction remain unresolved.', *available_views)
     g.react(ident,label,S.LIGATION,((template,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(out,),geometry=geometry)
     return out
 

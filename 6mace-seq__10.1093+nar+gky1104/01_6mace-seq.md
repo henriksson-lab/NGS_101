@@ -99,3 +99,16 @@ as strategy precedents in Results. The local adapter orders and reactions
 come from the defining preparation itself. The public deposit GSE119094
 was identified from Data Availability. No public sequencing reads were
 sampled. [Illumina TruSeq oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+## Phi29 product entering forward ligation
+
+Main Methods 82–84 and Table S1 support a representative duplex
+interval after PG162/Phi29 extension. The private preparation now
+draws the selected recovered strand paired to its primer-derived
+complement. The model calculates the copied interval from the same
+precursor used in the priming step and keeps the genomic bases
+symbolic. The forward-ligation view carries this partial substrate and
+the separately paired PG163/PG164 stock. PG162's remaining 5′
+contact, the actual termini presented to the ligase, the sealed junction
+and exact TruSeq PCR geometry remain unresolved. No public sequencing
+reads were examined in this pass.
