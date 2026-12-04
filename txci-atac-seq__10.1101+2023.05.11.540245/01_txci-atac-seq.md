@@ -329,3 +329,7 @@ through its same 3′ region and leaves a free 5′ tail on the GEM-barcoded
 precursor. Exact 10x P5-side stock and whole native PCR footprints remain
 open. Other molecules and barcodes filtered computationally are not assigned
 a physical discard.
+
+### Final library quality checks
+
+The [published txci-ATAC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10958877/) describe Qubit measurement and a 6% PAGE check after the delegated double-sided size selection and before the library is pooled for sequencing. The schematic now shows the two analytical allocations separately from the retained txci-ATAC library. The source does not assign their volumes.

@@ -64,3 +64,7 @@ larger fragments, into the final AMPure XP recovery. That recovered DNA
 supplies the subsequent methylated end repair. The bead ratios are
 reagent conditions. Fragment recovery and the exact boundary of the
 selected size range remain open.
+
+### Pre-conversion quality control
+
+The [published Methods and Supplemental Figure S6A](https://pmc.ncbi.nlm.nih.gov/articles/PMC6581052/) reserve ten percent of the end-repaired material for Taq PCR and a 3.5% TAE agarose gel. The rest goes to bisulfite conversion. The private model now follows the analytical aliquot through to the gel. Its exact PCR primer orders and occupied sites remain unassigned.

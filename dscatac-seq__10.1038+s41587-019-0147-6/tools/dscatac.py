@@ -83,7 +83,7 @@ DROPLET_SCOPE = (
     "beads", "droplet_loading", "partition", "bead_release_condition", "bead_release",
     "pcr_polymerase", "gap_fill", "bead_oligo", "index_primer", "droplet_pcr",
     "break_emulsion", "ampure_1", "cleanup_beads", "second_pcr_forward",
-    "second_pcr_reverse", "second_pcr", "ampure_2", "library")
+    "second_pcr_reverse", "second_pcr", "ampure_2", "allocate_library_qc", "library")
 
 
 def protocol_graph(protocol):
@@ -240,11 +240,19 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                     clean1.state, reason="The article does not name the second-PCR primers; it refers to the Bio-Rad User Guide."))
     library = graph.product("library", final.name, MaterialKind.LIBRARY, inferred=True,
                             source=SOURCE + " (bead/P5 arm unresolved from checked sources)")
+    purified = graph.product("purified_library", "Indexed library after AMPure recovery",
+                             MaterialKind.MOLECULAR, inferred=True, source=METHODS)
     waste2 = graph.product("ampure_2_waste", "material not retained by AMPure XP", MaterialKind.WASTE)
-    graph.react("ampure_2", "AMPure XP cleanup; Bioanalyzer HS quantification", StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (library, waste2),
+    graph.react("ampure_2", "AMPure XP cleanup of the indexed library", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (purified, waste2),
                 source=METHODS)
     graph.discard(waste2, "AMPure XP supernatant is removed")
+    qc = graph.product("library_qc", "Analytical library sample for Bioanalyzer HS",
+                       MaterialKind.QC, source=METHODS)
+    graph.react("allocate_library_qc", "Separate the Bioanalyzer sample from the sequencing library",
+                StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (qc, library),
+                source=METHODS, changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Bioanalyzer High-Sensitivity DNA assay"))
     graph.sequence(library, SequencingPlan(
         limitation="The article reports read roles and cycles; the custom Read-1 and complete bead/P5 primer bases remain unresolved from the checked article, Supplementary Table 6 and Bio-Rad guide.",
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),

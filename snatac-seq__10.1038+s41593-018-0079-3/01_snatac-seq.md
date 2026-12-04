@@ -343,3 +343,7 @@ Inspected: Original PMC5862073 JATS162–164.
 Corrected one nucleus per PCR well to25 nuclei per well for combinatorial indexing; qualified candidate tagmentation product recovery. Main Methods specify11 PCR cycles and50/43/37/50 reads, with13 cycles and44/43/37/44 for species mix.
 
 Deferred: Original Supplementary Table5 oligos; explicit quench, SDS/Triton and recovery graph stages; alternative run representation. This capped pass does not establish a complete source review or publication-wide absence.
+
+### Preserve well separation through the tagmentation stop
+
+The [defining snATAC-seq Methods](https://doi.org/10.1038/s41593-018-0079-3) add EDTA to each indexed tagmentation well before sort-buffer addition and pooling. The schematic passes each stopped well into the pool separately. Other insertion classes stay co-present until sorting or cleanup, with individual fates unassigned.

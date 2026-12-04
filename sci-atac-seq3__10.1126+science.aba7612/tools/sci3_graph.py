@@ -251,18 +251,32 @@ def protocol_graph() -> ProtocolGraph:
                     precursor, p5_primer, p7_primer,
                     statement="Table S7 specifies the N5 and N7 head contacts. "
                               "The third-round indices and platform arms are primer tails."))
-    cleanup = graph.input("zymo_ampure", "Zymo DNA Clean & Concentrator-5, then 1X AMPure",
-                          MaterialKind.SELECTION)
+    peers = graph.input("peer_indexed_wells", "Other independently indexed PCR wells",
+                        MaterialKind.MOLECULAR)
+    pooled = graph.product("indexed_pool", "Pool of indexed PCR wells",
+                           MaterialKind.MOLECULAR, state=final)
+    graph.react("pool_indexed_wells", "Pool the indexed PCR wells", StepKind.POOL,
+                ((amplified, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pooled,))
+    column = graph.input("zymo_column", "Zymo DNA Clean & Concentrator-5", MaterialKind.SELECTION)
+    column_eluate = graph.product("column_eluate", "Recovered DNA from Zymo column",
+                                  MaterialKind.MOLECULAR, state=final)
+    column_excluded = graph.product("column_excluded", "Fractions excluded by Zymo column",
+                                    MaterialKind.WASTE)
+    graph.react("column_cleanup", "Recover pooled PCR products from the Zymo column",
+                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (column_eluate, column_excluded))
+    graph.discard(column_excluded, "Excluded during column recovery")
+    cleanup = graph.input("ampure_beads", "AMPure beads", MaterialKind.SELECTION)
     library = graph.product("library", "sci-ATAC-seq3 sequencing library",
                             MaterialKind.LIBRARY, state=final)
     cleanup_waste = graph.product("pcr_cleanup_waste",
-                                  "primers, master-mix components and column/bead flow-through",
+                                  "Fractions excluded by AMPure cleanup",
                                   MaterialKind.WASTE)
-    graph.react("cleanup", "Pool PCR wells and purify (Zymo DCC-5, then 1X AMPure)",
+    graph.react("cleanup", "Recover column eluate with AMPure beads",
                 StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                ((column_eluate, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
                 (library, cleanup_waste))
-    graph.discard(cleanup_waste, "removed in column flow-through, washes and bead supernatant")
+    graph.discard(cleanup_waste, "Excluded during bead recovery")
     graph.sequence(library, SequencingPlan(
         library=final, primers=S.SCI3_PRIMERS,
         acquired_roles=tuple(p.role for p in S.SCI3_PRIMERS)))
@@ -271,7 +285,8 @@ def protocol_graph() -> ProtocolGraph:
         "dna_ligase", "n5_splint", "n7_splint", "n5_adapter", "n5_ligation", *pool1_reviewed,
         "n7_adapter", "n7_ligation", *pool2_reviewed, "reverse_crosslink_mix",
         "reverse_crosslink", "gap_fill", "p5_index_primer", "p7_index_primer", "pcr_polymerase",
-        "index_pcr", "amplified_library", "zymo_ampure", "cleanup",
+        "index_pcr", "amplified_library", "peer_indexed_wells", "pool_indexed_wells",
+        "zymo_column", "column_cleanup", "ampure_beads", "cleanup",
         "pcr_cleanup_waste", "library",
     ])
     graph.declare_reviewed_scope(reviewed, source)

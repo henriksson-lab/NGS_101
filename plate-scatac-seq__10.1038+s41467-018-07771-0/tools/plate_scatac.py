@@ -95,7 +95,31 @@ def protocol_graph():
                 ((filled,InputRole.TEMPLATE),(s5,InputRole.STRUCTURAL),
                  (n7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
                 geometry=index_geometry(reference))
-    graph.sequence(library,SequencingPlan(
+    peers = graph.input("other_indexed_wells", "Other indexed PCR products from the plate",
+                        MaterialKind.LIBRARY)
+    pooled = graph.product("plate_pool", "Pool of separately indexed single-nucleus libraries",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("pool_plate", "Combine the indexed well reactions into one plate pool",
+                StepKind.POOL, ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pooled,))
+    column = graph.input("pool_column", "Qiagen MinElute column and Buffer PB",
+                         MaterialKind.SELECTION)
+    eluate = graph.product("column_eluate", "Combined eluates from the pooled library column",
+                           MaterialKind.LIBRARY, state=pooled.state)
+    column_waste = graph.product("column_waste", "Column flow-through and washes", MaterialKind.WASTE)
+    graph.react("clean_pool", "Purify the plate pool and combine the three column eluates",
+                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (eluate, column_waste))
+    graph.discard(column_waste, "Discarded during the column workup.")
+    cutoffs = graph.input("size_cutoffs", "0.5× upper and 1.2× lower SPRI selections",
+                          MaterialKind.SELECTION)
+    ready = graph.product("sequencing_pool", "Size-selected plate pool for sequencing",
+                          MaterialKind.LIBRARY, state=eluate.state)
+    offsize = graph.product("offsize", "Nonretained size-selection fractions", MaterialKind.WASTE)
+    graph.react("size_select_pool", "Select the pooled library size window with SPRI",
+                StepKind.SELECTION, ((eluate, InputRole.TEMPLATE), (cutoffs, InputRole.SELECTION)),
+                (ready, offsize))
+    graph.discard(offsize, "Material outside the retained size-selected fraction.")
+    graph.sequence(ready,SequencingPlan(
         library=final_library(),primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
         read_lengths={"Index 1 (i7)":8,"Index 2 (i5)":8},
@@ -104,7 +128,8 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "nuclei","transposome","tn5","tagment","single_nucleus_sort","sort",
         "release_mix","release","gap_fill_polymerase","gap_fill","s5_index_primer",
-        "n7_index_primer","indexed_pcr","library"),source)
+        "n7_index_primer","indexed_pcr","library","other_indexed_wells","pool_plate",
+        "pool_column","clean_pool","size_cutoffs","size_select_pool","sequencing_pool"),source)
     graph.annotate(SourceDiscrepancy(
         target="gap_fill", title="Published gap-fill timing difference",
         claims=(

@@ -150,7 +150,30 @@ def protocol_graph():
     fill_buffer=g.input('fill_buffer','Actual1xNEBBuffer2',K.CONDITION)
     x=op(g,'fill',x,'SourceKlenowexo-minus37C30min end repair with5-methyl-dCTP',S.END_REPAIR,reagent='Actual5UKlenowexo-minus',catalyst=True,additional=((fill_nt,R.STRUCTURAL),(fill_buffer,R.CONDITION)),product='End-repaired DNA with synthetic5mC in newly copied C positions; original biological marks and companion material retained, exact gaps unassembled')
     x=clean(g,'fill_cleanup',x,'Source1.8xAMPure cleanup')
-    x=qc_split(g,'saved_ten_percent',x,'Source ten percent saved for QC PCR, remaining preparation for bisulfite')
+    selection = 'Published Methods and Supplemental Figure S6A'
+    qc_input = g.product('saved_ten_percent_assay', 'Ten percent of end-repaired DNA reserved for QC',
+                         K.MOLECULAR, state=x.state)
+    conversion_input = g.product('saved_ten_percent_retained', 'Separate retained DNA for bisulfite conversion',
+                                 K.MOLECULAR, state=x.state)
+    g.react('saved_ten_percent', 'Allocate ten percent of end-repaired DNA to QC',
+            S.SPLIT, ((x,R.TEMPLATE),), (qc_input,conversion_input), source=selection)
+    qc_forward = g.input('qc_forward', 'Forward contribution to the pre-conversion QC PCR', K.OLIGO)
+    qc_reverse = g.input('qc_reverse', 'Reverse contribution to the pre-conversion QC PCR', K.OLIGO)
+    taq = g.input('qc_taq', 'Taq DNA polymerase for the pre-conversion QC PCR', K.CATALYST)
+    qc_amplicons = g.product('qc_amplicons', 'Taq products from the end-repaired QC aliquot', K.MOLECULAR)
+    g.react('qc_pcr', 'Amplify the unconverted QC aliquot with Taq', S.PCR,
+            ((qc_input,R.TEMPLATE),(qc_forward,R.STRUCTURAL),(qc_reverse,R.STRUCTURAL),(taq,R.CATALYST)),
+            (qc_amplicons,), geometry=PCRGeometry.unavailable(
+                qc_input.state, reason='Figure S6A names Taq and the unconverted aliquot. '
+                                       'Exact QC primer orders and occupied contacts remain unassigned.'),
+            source=selection)
+    gel = g.input('qc_gel', '3.5% TAE agarose gel with SYBR Gold loading buffer', K.CONDITION)
+    qc_readout = g.product('qc_gel_readout', 'Analytical gel of pre-conversion Taq products', K.QC)
+    g.react('qc_run_gel', 'Run the QC amplification products on the analytical gel', S.GENERIC,
+            ((qc_amplicons,R.TEMPLATE),(gel,R.CONDITION)), (qc_readout,),
+            changes_molecule=False,source=selection)
+    g.mark_terminal(Terminal(qc_readout.id,Disposition.QC,'Pre-conversion QC material ends at the gel.'))
+    x = conversion_input
     converted = converted_anchor_projection()
     x=op(g,'bisulfite',x,'Source EZ DNA Methylation-Lightning D5030T conversion',
          S.CHEMICAL_CONVERSION, reagent='Source historical Zymo D5030T',

@@ -265,13 +265,23 @@ def protocol_graph() -> ProtocolGraph:
         state=b_side_landing(gem_reference,p7_primer(),"P7.S701")))
     spri=graph.input("size_selection","kit Double Sided Size Selection (CG000209 Rev D step 4.2)",
                      MaterialKind.SELECTION)
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
-                          inferred=True,source=kit_source)
+    selected = graph.product("size_selected", "Size-selected indexed txci-ATAC library",
+                             MaterialKind.MOLECULAR,state=final,inferred=True,source=kit_source)
     size_waste=graph.product("size_excluded","fragments outside the double-sided size window",
                              MaterialKind.WASTE)
     graph.react("size_select","Double-sided size selection",StepKind.SELECTION,
-                ((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(library,size_waste))
+                ((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(selected,size_waste))
     graph.discard(size_waste,"removed by the double-sided bead size selection")
+    library = graph.product("library", final.name, MaterialKind.LIBRARY,state=final,
+                            inferred=True,source=kit_source)
+    quantified = graph.product("qubit_qc", "Qubit dsDNA HS analytical allocation",
+                               MaterialKind.QC)
+    gel = graph.product("page_qc", "6% PAGE library quality check", MaterialKind.QC)
+    graph.react("allocate_final_qc", "Separate the sequencing library from Qubit and PAGE allocations",
+                StepKind.SPLIT, ((selected,InputRole.TEMPLATE),), (library,quantified,gel),
+                changes_molecule=False,source=bench)
+    graph.mark_terminal(Terminal(quantified.id,Disposition.QC,"Source concentration check. Amount unassigned."))
+    graph.mark_terminal(Terminal(gel.id,Disposition.QC,"Source analytical gel. Amount unassigned."))
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
         read_lengths={"Read 1":51,"Index 1 (i7)":8,"Index 2 (i5)":16,"Read 2":78},
@@ -284,6 +294,6 @@ def protocol_graph() -> ProtocolGraph:
         "tn5me_a","tn5me_b","tn5me_rev","anneal_linkers","tn5","load_tn5",
         "nuclei","tn5_split","tagment_a","tagment_b",
         "pool","gem_loading","partition","bead_oligo","short_sbs","polymerase",
-        "gem_gap_fill","gem_pcr","gem_cleanup","p7_primer","library_pcr","size_selection","size_select",
+        "gem_gap_fill","gem_pcr","gem_cleanup","p7_primer","library_pcr","size_selection","size_select","allocate_final_qc","qubit_qc","page_qc",
         "library"),source)
     return graph.require_publishable()

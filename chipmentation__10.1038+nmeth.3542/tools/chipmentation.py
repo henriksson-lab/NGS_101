@@ -83,17 +83,27 @@ def protocol_graph():
  tn5=g.product('tn5','Tn5 catalyst in the same TDE1 stock',M.CATALYST)
  g.react('tde1_components','Identify the co-present transposome components',K.GENERIC,
          ((stock,I.TEMPLATE),),(loaded,tn5),changes_molecule=False)
- x=op('tagment',f'Bead-bound tagmentation{TAG_TEMP}°C{TAG_MINUTES}min',K.TAGMENTATION,x,((loaded,I.STRUCTURAL),(tn5,I.CATALYST)),chromatin_scene(True))
+ tag_buffer=inp('tag_buffer','Tagmentation buffer: 10 mM Tris pH 8.0 and 5 mM MgCl₂')
+ x=op('tagment',f'Bead-bound tagmentation at {TAG_TEMP} °C for {TAG_MINUTES} min',
+      K.TAGMENTATION,x,((loaded,I.STRUCTURAL),(tn5,I.CATALYST),(tag_buffer,I.CONDITION)),
+      chromatin_scene(True))
  x=recover('posttag_wash','Wash twice in 150 µL cold RIPA',x)
  x=recover('final_chip_wash','Resume version 2 with two TE pH 8 washes',x)
  elution=inp('chip_elution','Version 2 elution buffer, 70 µL')
  protease=inp('chip_protease','Version 2 Proteinase K, 2 µL',M.CATALYST)
- recovered=g.product('reverse_crosslinks_out','Recovered tagged DNA supernatant',M.MOLECULAR,state=chromatin_scene(True))
- spent_beads=g.product('spent_beads','Beads and material remaining after supernatant transfer',M.WASTE)
- g.react('reverse_crosslinks','Elute and reverse crosslinks on the beads, then recover the supernatant',K.DEPROTEINIZATION,
-         ((x,I.TEMPLATE),(elution,I.CONDITION),(protease,I.CATALYST)),(recovered,spent_beads),
-         reason='Version 2 elution incubates for 1 hour at 55 °C and 8 hours at 65 °C before supernatant transfer.')
- g.discard(spent_beads,'Source supernatant transfer separates the bead fraction; residual DNA is unassigned.')
+ deproteinized=g.product('reverse_crosslinks_out','Tagged DNA in the deproteinized elution mixture',
+                          M.MOLECULAR,state=chromatin_scene(True))
+ g.react('reverse_crosslinks','Elute and reverse crosslinks in the bead-containing mixture',K.DEPROTEINIZATION,
+         ((x,I.TEMPLATE),(elution,I.CONDITION),(protease,I.CATALYST)),(deproteinized,),
+         reason='Version 2 incubates for 1 hour at 55 °C and 8 hours at 65 °C.')
+ transfer=inp('eluate_transfer_conditions','Transfer the Version 2 supernatant to a new tube')
+ recovered=g.product('tagged_eluate','Transferred tagged DNA supernatant',
+                     M.MOLECULAR,state=deproteinized.state)
+ spent_beads=g.product('spent_beads','Beads and material left after supernatant transfer',M.WASTE)
+ g.react('transfer_eluate','Transfer the DNA-containing supernatant',K.CLEANUP,
+         ((deproteinized,I.TEMPLATE),(transfer,I.CONDITION)),(recovered,spent_beads),
+         changes_molecule=False)
+ g.discard(spent_beads,'Source supernatant transfer leaves the beads behind. Residual DNA is unassigned.')
  x=recover('dna_purification','Purify with 2× AMPure XP or Qiagen MinElute; sample choice unassigned',recovered)
  qamount=inp('q_aliquot','1µl template for10µl qPCR; enrichment remainder separate')
  q=g.product('q_template','qPCR template aliquot',M.MOLECULAR,state=x.state);main=g.product('main_template','remaining native taggedDNA for enrichment',M.MOLECULAR,state=x.state)
@@ -127,5 +137,5 @@ def protocol_graph():
  x=recover('size_lower','2×AMPure recovery from remaining reaction DNA',x)
  lib=g.product('library',FINAL_LIBRARY.name,M.LIBRARY,state=x.state);g.react('retain','Retain recovered library',K.GENERIC,((x,I.TEMPLATE),),(lib,),changes_molecule=False)
  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','q_nick','qpcr','qamp','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','retain','library'),SOURCE)
+ g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','q_nick','qpcr','qamp','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','retain','library'),SOURCE)
  return g.require_publishable()

@@ -78,11 +78,22 @@ def protocol_graph() -> ProtocolGraph:
                 ((inputs, InputRole.TEMPLATE), (sorting, InputRole.SELECTION)),
                 (selected, rejected))
     graph.discard(rejected, "fails the inline fluorescence selection gates")
-    uv = graph.input("uv_release", "7-minute UV exposure after 25-minute room-temperature lysis", MaterialKind.CONDITION)
-    released = graph.product("released_primers", "selected droplets with solubilized bead primers", MaterialKind.MOLECULAR,
-        state=_droplet_population_state("lysed selected droplet", "cellular lysate", "UV-released barcode/UMI primer"))
-    graph.react("release_primers", "INFERRED bead primer end — lyse for 25 min at 23°C, then UV-release barcode primers (7 min)", StepKind.CHEMICAL_CONVERSION,
-                ((selected, InputRole.TEMPLATE), (uv, InputRole.CONDITION)), (released,))
+    lysis_hold = graph.input("lysis_hold", "25-minute incubation at 23 °C in the collection chamber",
+                             MaterialKind.CONDITION)
+    lysed = graph.product("lysed_droplets", "Selected droplets with cellular lysate and bead-bound primers",
+                         MaterialKind.MOLECULAR,
+                         state=_droplet_population_state(
+                             "lysed selected droplet", "cellular lysate", "microgel-bound barcode/UMI primer"))
+    graph.react("lyse_droplets", "Incubate the collected droplets for lysis", StepKind.CHEMICAL_CONVERSION,
+                ((selected, InputRole.TEMPLATE), (lysis_hold, InputRole.CONDITION)), (lysed,))
+    uv = graph.input("uv_release", "7-minute UV exposure after the lysis hold", MaterialKind.CONDITION)
+    released = graph.product("released_primers", "Selected droplets with solubilized bead primers",
+                             MaterialKind.MOLECULAR,
+                             state=_droplet_population_state(
+                                 "lysed selected droplet", "cellular lysate", "UV-released barcode/UMI primer"))
+    graph.react("release_primers", "INFERRED bead primer end — release the bound primers by UV",
+                StepKind.CHEMICAL_CONVERSION,
+                ((lysed, InputRole.TEMPLATE), (uv, InputRole.CONDITION)), (released,))
     heat = graph.input("heat_treatment", "droplet heat-treatment condition",
                        MaterialKind.CONDITION)
     treated = graph.product("treated_droplets", "heat-treated selected droplets",
@@ -91,7 +102,8 @@ def protocol_graph() -> ProtocolGraph:
                 ((released, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
                 (treated,), changes_molecule=False)
     reviewed = ["cells_and_microgels", "fads_gate", "sort_droplets",
-                "heat_treatment", "heat_treat", "uv_release", "release_primers"]
+                "lysis_hold", "lyse_droplets", "heat_treatment", "heat_treat",
+                "uv_release", "release_primers"]
     # The released bead primer is already present before RT mix injection.
     rt_mix = graph.input("rt_mix", "picoinjected 1.8X First Strand Buffer, MgCl2, DTT and RNaseOUT", MaterialKind.CONDITION)
     injected = graph.product("rt_injected", "selected droplets after RT-mix picoinjection", MaterialKind.MOLECULAR, state=treated.state)

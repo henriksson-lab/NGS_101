@@ -151,9 +151,25 @@ def protocol_graph():
   first=op("pool_initial","Pool first-strand reactions into24intermediate wells",StepKind.POOL,((first,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),first_state())
  exo=inp("exonuclease_i","ExonucleaseI37°C30min;80°C10min inactivation")
  first=op("remove_free_primers","Hydrolyse unincorporated RT1; fragments remain in mixture",StepKind.DIGESTION,((first,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),first_state(True))
- peers=inp("peer_pools","other ExoI-treated wells/pools",MaterialKind.MOLECULAR,first_state(True))
- first=op("pool_final","Pool384well plate via12then6wells" if IS_MARS2 else "Pool192cell amplification batches during bead recovery",StepKind.POOL,((first,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),first_state(True))
- first=clean("first_cleanup","0.9×AMPure recovery19µl" if IS_MARS2 else "1.2×SPRI recovery17µl",first)
+ if IS_MARS2:
+  peers=inp("peer_pools","other ExoI-treated wells/pools",MaterialKind.MOLECULAR,first_state(True))
+  first=op("pool_final","Pool384well plate via12then6wells",StepKind.POOL,((first,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),first_state(True))
+  first=clean("first_cleanup","0.9×AMPure recovery19µl",first)
+ else:
+  beads=inp("first_cleanup_selection","1.2× SPRI beads added to each ExoI-treated well",MaterialKind.SELECTION)
+  bound=out("spribound_well","cDNA preparation bound to SPRI beads in an intermediate well",first.state)
+  g.react("bind_intermediate_wells","Bind cDNA to SPRI beads before row pooling",StepKind.BINDING,
+          ((first,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(bound,),changes_molecule=False)
+  peers=inp("peer_pools","other SPRI preparations from the same 192-cell row",MaterialKind.MOLECULAR,bound.state)
+  pooled=op("pool_final","Pool the SPRI preparations from one 192-cell row",StepKind.POOL,
+            ((bound,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),bound.state)
+  elution=inp("first_elution_buffer","10 mM Tris-HCl pH 7.5 for the 17 µL cDNA eluate",
+              MaterialKind.CONDITION)
+  first=out("first_cleanup_out","Recovered pooled cDNA eluate for second-strand synthesis",pooled.state)
+  excluded=out("first_cleanup_waste","Removed wash and residual bead fractions",None,MaterialKind.WASTE)
+  g.react("first_cleanup","Wash the row pool and recover its cDNA eluate",StepKind.CLEANUP,
+          ((pooled,InputRole.TEMPLATE),(elution,InputRole.CONDITION)),(first,excluded))
+  g.discard(excluded,"Excluded during physical cleanup; exact recovery remains open.")
  second=inp("second_strand_mix","NEB second-strand kit;16°C2h" if IS_MARS2 else "NEB second-strand kit;16°C2.5h")
  ds=op("second_strand","Convert actual first cDNA to dsDNA including paired T7 promoter",StepKind.EXTENSION,((first,InputRole.TEMPLATE),(second,InputRole.CATALYST)),duplex_state())
  ds=clean("ds_cleanup","1.4×SPRI recovery8µl; IVT on retained beads",ds)
@@ -182,6 +198,6 @@ def protocol_graph():
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":15} if IS_MARS2 else {},limitation=READ_LIMIT))
  scope=["mrna","ercc","rt_primer","superscript_iii","reverse_transcription","exonuclease_i","remove_free_primers","peer_pools","pool_final","first_cleanup_selection","first_cleanup","second_strand_mix","second_strand","ds_cleanup_selection","ds_cleanup","t7_mix","ivt","turbo_dnase_i","digest_dna","rna_cleanup_selection","rna_cleanup","fragment_conditions","fragment_arna","fragment_cleanup_selection","fragment_cleanup","pool_adapter","rna_ligase","ligate_pool_adapter","rt2","affinityscript","second_reverse_transcription","rt2_cleanup_selection","rt2_cleanup","pcr_forward","pcr_reverse","pcr_mix","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out"]
  if IS_MARS2: scope.extend(("ligation_cleanup_selection","ligation_cleanup"))
- else: scope.extend(("peer_wells","pool_initial"))
+ else: scope.extend(("peer_wells","pool_initial","bind_intermediate_wells","first_elution_buffer"))
  g.declare_reviewed_scope(scope,SOURCE)
  return g.require_publishable()

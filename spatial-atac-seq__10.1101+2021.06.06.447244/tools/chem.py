@@ -320,11 +320,22 @@ def protocol_graph() -> ProtocolGraph:
              (qpcr_p7, InputRole.STRUCTURAL), (qpcr_mix, InputRole.CATALYST),
              (dye, InputRole.CONDITION)), (qc, cycles), geometry=later_geometry)
     g.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical DNA stays separate."))
+    retained_template = g.product("retained_production_template", "Indexed DNA in the retained PCR mixture",
+                                  MaterialKind.MOLECULAR, state=production.state)
+    retained_p5 = g.product("retained_p5", "New-P5 contribution carried in the same PCR mixture",
+                            MaterialKind.OLIGO, state=p5.state)
+    retained_p7 = g.product("retained_p7", "Ad2 contribution carried in the same PCR mixture",
+                            MaterialKind.OLIGO, state=p7.state)
+    retained_mix = g.product("retained_master_mix", "Master Mix carried in the same PCR mixture",
+                             MaterialKind.CATALYST)
+    g.react("continuation_inventory", "Identify components carried in the retained 45 µL mixture",
+            StepKind.GENERIC, ((production, InputRole.TEMPLATE),),
+            (retained_template, retained_p5, retained_p7, retained_mix), changes_molecule=False)
     amplified = g.product("amplified", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     g.react("continue_pcr", "Use the cycle decision to amplify the retained production reaction",
             StepKind.PCR,
-            ((production, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-             (p7, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
+            ((retained_template, InputRole.TEMPLATE), (retained_p5, InputRole.STRUCTURAL),
+             (retained_p7, InputRole.STRUCTURAL), (retained_mix, InputRole.CATALYST),
              (cycles, InputRole.CONDITION)), (amplified,), geometry=later_geometry)
     beads = g.input("ampure", "1× AMPure XP beads", MaterialKind.SELECTION)
     lib = g.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
@@ -361,6 +372,6 @@ def protocol_graph() -> ProtocolGraph:
         "reverse_crosslinks", "lysate", "zymo_column", "column_cleanup", "purified_dna",
         "column_flowthrough", "p5_primer", "indexed_p7_primer", "pcr_polymerase",
         "gap_fill", "library_pcr", "split_qpcr", "qpcr_p5", "qpcr_p7", "qpcr_mix",
-        "qpcr_dye", "analytical_pcr", "continue_pcr", "amplified", "ampure", "bead_cleanup", "library",
+        "qpcr_dye", "analytical_pcr", "continuation_inventory", "continue_pcr", "amplified", "ampure", "bead_cleanup", "library",
         "bead_supernatant"), g.authority)
     return g.require_publishable()

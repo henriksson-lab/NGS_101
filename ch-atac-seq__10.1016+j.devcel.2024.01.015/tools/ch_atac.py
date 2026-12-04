@@ -326,6 +326,7 @@ def protocol_graph() -> ProtocolGraph:
                           seg("s7",nx.S7,"s7")))
     kapa=graph.input("kapa_hifi","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
     final=final_library()
+    indexed_wells = []
     for suffix,template in (("a",released["a"]),("b",released["b"])):
         library=graph.product("library_"+suffix,final.name+" sublibrary "+suffix.upper(),
                               MaterialKind.LIBRARY,state=final)
@@ -335,17 +336,34 @@ def protocol_graph() -> ProtocolGraph:
                      (p7,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(library,),
                     source=METHODS,
                     geometry=library_pcr_reference(template.state))
-        graph.sequence(library,SequencingPlan(
-            library=final,primers=SEQ_PRIMERS,
-            acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
-            read_lengths={"Read 1":100,"Index 1 (i7)":10,"Read 2":100},
-            read_uses={"Read 1":"extract_then_include","Index 1 (i7)":"demultiplex",
-                       "Read 2":"include"},
-            limitation=READ_RECIPE))
+        indexed_wells.append(library)
+    pooled = graph.product("pcr_pool", "Pool of indexed PCR products from final wells",
+                           MaterialKind.LIBRARY, state=final)
+    graph.react("pool_pcr", "Pool the indexed PCR products", StepKind.POOL,
+                tuple((well, InputRole.TEMPLATE) for well in indexed_wells), (pooled,),
+                source=METHODS)
+    beads = graph.input("library_cleanup_beads", "0.5–1.0× VAHTS DNA Clean Beads",
+                        MaterialKind.SELECTION)
+    cleaned = graph.product("cleaned_linear_library", "Purified linear library for MGI preparation",
+                            MaterialKind.LIBRARY, state=final)
+    waste = graph.product("library_cleanup_waste", "Nonretained bead cleanup material",
+                          MaterialKind.WASTE)
+    graph.react("clean_pcr_pool", "Purify the DNA library pool with VAHTS beads", StepKind.CLEANUP,
+                ((pooled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (cleaned, waste),
+                source=METHODS)
+    graph.discard(waste, "Material outside the retained library fraction.")
+    graph.sequence(cleaned,SequencingPlan(
+        library=final,primers=SEQ_PRIMERS,
+        acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
+        read_lengths={"Read 1":100,"Index 1 (i7)":10,"Read 2":100},
+        read_uses={"Read 1":"extract_then_include","Index 1 (i7)":"demultiplex",
+                   "Read 2":"include"},
+        limitation=READ_RECIPE))
     graph.declare_reviewed_scope((
         "nuclei","tn5_split","indexed_transposomes","tn5","tagment_a","tagment_b",
         "tn5_pooling","hy_split","hy_duplex","hybridize_a","hybridize_b","block_tail_oligo",
         "block_a","block_b","hy_pooling","t4_pnk","pnk","pcr_split","t4_dna_polymerase","ampligase",
         "hy_fill_a","hy_fill_b","nuclei_lysis","lyse_a","lyse_b","kapa_hifi","mgi_p5_primer",
-        "indexed_mgi_p7_primer","library_pcr_a","library_pcr_b","library_a","library_b"),source)
+        "indexed_mgi_p7_primer","library_pcr_a","library_pcr_b","library_a","library_b",
+        "pool_pcr","library_cleanup_beads","clean_pcr_pool","cleaned_linear_library"),source)
     return graph.require_publishable()

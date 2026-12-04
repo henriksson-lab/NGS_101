@@ -291,3 +291,10 @@ regions face inward on a representative unlike-end fragment after the
 reported gap-fill step. The PCR view now uses this precursor and
 shows P5, P7 and the indexes as primer-borne extensions. The genomic
 sequence and recovery of other end classes remain unassigned.
+
+The original Supplementary Methods, steps 20–28, combine the indexed
+well reactions into a plate pool, purify it on a MinElute column, and
+apply two SPRI cutoffs before sequencing. The graph now follows the
+representative indexed well into that pool and preserves the retained
+library through both workups. The exact recovery of individual end
+classes remains unresolved. [Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6297232/)

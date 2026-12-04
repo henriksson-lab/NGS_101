@@ -18,7 +18,7 @@ import nextera as nx
 from page import head, info, table
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind, AnnotationSlot)
+                            StepKind, AnnotationSlot, Disposition, Terminal)
 from protocol_views import assemble_page
 import seqprimers as sp
 
@@ -197,6 +197,34 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
                      (p7, InputRole.STRUCTURAL),
                      (polymerase, InputRole.CATALYST)), (library,),
                     geometry=geometry)
+        if protocol == S.SCI15:
+            other_wells = graph.input("other_pcr_wells", "Independently indexed products from other PCR wells",
+                                      MaterialKind.MOLECULAR, primary=True)
+            pool = graph.product("pcr_pool", "Pooled second-round PCR products",
+                                 MaterialKind.MOLECULAR, state=final, inferred=inferred)
+            graph.react("pool_pcr", "Pool the indexed PCR wells", StepKind.POOL,
+                        ((library, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
+                        (pool,), changes_molecule=False)
+            cleanup = graph.input("cleanup_column", "Zymo Clean & Concentrator cleanup supplies",
+                                  MaterialKind.SELECTION)
+            recovered = graph.product("cleaned_pcr_pool", "Recovered DNA from the pooled cleanup",
+                                      MaterialKind.MOLECULAR, state=final, inferred=inferred)
+            excluded = graph.product("cleanup_excluded", "Excluded column fractions", MaterialKind.WASTE)
+            graph.react("purify_pcr_pool", "Clean the pooled PCR products on the Zymo column",
+                        StepKind.CLEANUP,
+                        ((pool, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                        (recovered, excluded))
+            graph.discard(excluded, "Excluded by physical cleanup; exact composition and yield remain open.")
+            qc = graph.product("library_qc", "Qubit and diagnostic 6% PAGE analytical material",
+                               MaterialKind.QC)
+            library = graph.product("sequencing_library", "Recovered sci-ATAC-seq library for sequencing",
+                                    MaterialKind.LIBRARY, state=final, inferred=inferred)
+            graph.react("allocate_qc", "Allocate material for concentration and diagnostic size checks",
+                        StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (library, qc),
+                        changes_molecule=False)
+            graph.mark_terminal(Terminal(qc.id, Disposition.QC, "QC amounts remain open."))
+            reviewed.extend(("other_pcr_wells", "pool_pcr", "cleanup_column",
+                             "purify_pcr_pool", "allocate_qc", "sequencing_library"))
         run_primers = primers or (S.SCI15_PRIMERS if protocol == S.SCI15
                                   else S.TWO_LEVEL_PRIMERS)
         graph.sequence(library, SequencingPlan(

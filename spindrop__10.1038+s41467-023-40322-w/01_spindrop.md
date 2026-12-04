@@ -50,3 +50,10 @@ Re-read one original: published PMC10409775 Methods lines265–293. The source
 bundle scraper returned no sequence hits; two large extracted tables were
 explicitly skipped by its size limit. This result supplies no absence evidence.
 The source-defined v3/predecessor methods remain deferred.
+
+The published droplet collection Methods place the 23 °C incubation
+before UV exposure. The schematic now shows the lysed droplet with its
+barcode primer still bound to the microgel, then shows the separate UV
+release before heat treatment and RT-mix injection. Exact primer
+architecture and the inherited post-RT preparation remain open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10409775/)

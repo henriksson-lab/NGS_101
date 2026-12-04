@@ -1701,3 +1701,10 @@ prefer cases where a verified source distinguishes a reagent mixture from
 a reaction, or PCR selectivity from physical removal. Preserve the
 protocol's own version and record what the evidence can establish about
 its actual incoming strands.
+
+Checkpoint 2020 separated well pooling, serial cleanup and QC in ATAC
+workflows. For the next batch, prioritize unresolved preparation-to-
+acquisition transitions, including a named platform conversion or an
+inherited cleanup. Check the original guide revision and keep unresolved
+historical stock identities explicit. Verify the retained sequencing
+material through each modeled handoff.

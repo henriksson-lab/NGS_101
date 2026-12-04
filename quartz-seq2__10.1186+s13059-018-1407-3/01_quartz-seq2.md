@@ -13,13 +13,12 @@ these optional source-transcription tests read the explicitly identified origina
 
 🟢 Selected v3.2: M–AC–15-base well barcode–N8DNA UMI–dT24 RT primer;
 SuperScriptIII35°C5min/50°C50min/70°C15min →physical pooling of independent
-well mixtures →DCC5 columns →TdT+RNaseH37°C75s/65°C10min →physical
+well mixtures →eight DCC5 columns (one representative lineage drawn) →TdT+RNaseH37°C75s/65°C10min →physical
 45µl-to-four-approximately11µl aliquoting →M-dT23 tagging with0.2°C/s
-increment40→68°C →11-cycle gM PCR in each tube →pool →MinElute →AMPure
+increment40→68°C →9-cycle gM PCR in each tube →pool →MinElute →AMPure
 →CovarisLE220 →DCC5 →combined KAPA end-repair/A-tail37°C60min/65°C30min
 →truncated adapter ligation20°C15min →AMPure →P5-gMac/TPC2 selective
-PCR8cycles →AMPure. The main Methods11-cycle value is used; no separate
-v3.2 nine-cycle claim is inherited from the historical combined note.
+PCR8cycles →AMPure. The published v3.2-specific Methods paragraph (JATS line 238) uses nine cycles, overriding the eleven-cycle program in the general procedure on line 236. The v3.2 paragraph reports four plates and eight columns; other parallel column lineages are outside the representative step display.
 
 🟡 The actual second DNA strand, plus original first strands and residual RNA,
 enters WTA PCR. Native gM has no amine modification assigned from TableS4.
@@ -70,7 +69,7 @@ correction notice was not found in the inspected sources.
 
 Inspected: Original PMC5845169 JATS60,72,236–240,256–268, stored in Quartz-seq source bundle.
 
-Added 11-cycle suppression PCR. Source confirms selected v3.2 read mask23/6/63; v3.1 is a different mask. Public notice qualifies RNase H activity order in the tailing mixture.
+The earlier 11-cycle suppression PCR used the general Methods paragraph. The selected v3.2 now follows the dedicated nine-cycle paragraph. Source confirms selected v3.2 read mask23/6/63; v3.1 is a different mask. Public notice qualifies RNase H activity order in the tailing mixture.
 
 Deferred: Original primer tables and supplements; combined RNase H/TdT graph activity; dedicated source bundle absent, original read from existing external Quartz-seq collection. This capped pass does not establish a complete source review or publication-wide absence.
 

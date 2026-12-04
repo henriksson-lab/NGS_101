@@ -246,6 +246,33 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION,
                 ((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (gap_pol,InputRole.CATALYST)),(product,))
+    recovery_source = "Published HyDrop-ATAC Methods, recovery of thermocycled emulsion"
+    recovery_agent = graph.input("emulsion_recovery_mix", "Recovery agent, GITC buffer and DTT",
+                                 MaterialKind.CONDITION, source=recovery_source)
+    aqueous = graph.product("linear_aqueous", "Aqueous fraction containing the linear copies",
+                            MaterialKind.MOLECULAR, state=product.state)
+    other_phase = graph.product("removed_emulsion_phase", "Nonretained emulsion phase",
+                                MaterialKind.WASTE)
+    graph.react("break_emulsion", "Recover the aqueous phase after thermocycling",
+                StepKind.EXTRACTION, ((product, InputRole.TEMPLATE),
+                                      (recovery_agent, InputRole.CONDITION)),
+                (aqueous, other_phase), source=recovery_source)
+    graph.discard(other_phase, "Only the aqueous phase proceeds to magnetic recovery")
+    graph.declare_reviewed_scope(("break_emulsion", "emulsion_recovery_mix"), recovery_source)
+    recovered = aqueous
+    for step_id, medium in (("linear_dynabead_cleanup", "Dynabeads"),
+                            ("linear_ampure_cleanup", "AMPure beads")):
+        beads = graph.input(step_id + "_beads", medium, MaterialKind.SELECTION, source=recovery_source)
+        eluate = graph.product(step_id + "_eluate", f"Linear-copy eluate recovered with {medium}",
+                               MaterialKind.MOLECULAR, state=product.state)
+        excluded = graph.product(step_id + "_excluded", f"Nonretained fractions from {medium}",
+                                 MaterialKind.WASTE)
+        graph.react(step_id, f"Recover linear copies with {medium}", StepKind.CLEANUP,
+                    ((recovered, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (eluate, excluded), source=recovery_source)
+        graph.discard(excluded, "Excluded during magnetic-bead recovery")
+        graph.declare_reviewed_scope((step_id, beads.id), recovery_source)
+        recovered = eluate
     hyi5_reference = Construct(hyi5_primer(), name="HYi5 bulk-PCR primer")
     hyi5=graph.input("hyi5","HYi5 bulk-PCR primer",MaterialKind.OLIGO,
                      state=hyi5_reference)
@@ -266,7 +293,7 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.MOLECULAR, state=paired_scene, chemical_state=copy_reference)
     graph.react("index_first_copy","Extend HYi5 on the linear single strand within bulk PCR",
                 StepKind.EXTENSION,
-                ((product,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
+                ((recovered,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
                  (pcr_pol,InputRole.CATALYST)),(paired,),geometry=opening)
     final=final_library()
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)

@@ -378,3 +378,7 @@ The opened-adapter precursor for the later indexing PCR remains a separate
 review item. The 2023 protocols.io export has a different identity from
 the DOI cited by the 2022 paper and does not establish an original-route
 USER step or an exact native junction for this pass.
+
+### End preparation before ligation
+
+The [published HyDrop-RNA Methods](https://elifesciences.org/articles/73971#s4) use one Ultra II FS mixture for fragmentation and end preparation, followed by 0.8× AMPure cleanup into 35 µL. That recovered eluate enters ligation. The schematic now shows the combined enzyme reaction and separate bead recovery.

@@ -162,19 +162,42 @@ def protocol_graph() -> ProtocolGraph:
                  (p7, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=geometry)
-    columns = graph.input(
-        "cleanup", "pool all wells; 4 Zymo DNA Clean & Concentrator-5 columns, "
-        "then Agencourt AMPure beads", MaterialKind.SELECTION)
-    library = graph.product(
-        "library", f"{protocol} sequencing library", MaterialKind.LIBRARY,
-        state=final)
-    cleanup_waste = graph.product("cleanup_waste", "column and bead flow-through/washes",
-                                  MaterialKind.WASTE)
-    graph.react("cleanup_library", "Pool wells and clean up on columns then beads",
-                StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE), (columns, InputRole.SELECTION)),
+    other_wells = graph.input("other_pcr_wells", "Indexed products from other PCR wells",
+                              MaterialKind.MOLECULAR, primary=True)
+    pooled = graph.product("pcr_well_pool", "Pooled products from the PCR wells",
+                           MaterialKind.MOLECULAR, state=final)
+    graph.react("pool_pcr_wells", "Pool all PCR wells before column cleanup", StepKind.POOL,
+                ((amplified, InputRole.TEMPLATE),(other_wells, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False)
+    aliquots = tuple(graph.product(f"column_{number}_input", f"PCR pool aliquot for column {number}",
+                                   MaterialKind.MOLECULAR, state=final) for number in range(1,5))
+    graph.react("split_columns", "Divide the PCR pool across four Zymo DCC-5 columns",
+                StepKind.SPLIT, ((pooled, InputRole.TEMPLATE),), aliquots, changes_molecule=False)
+    column_targets = []
+    eluates = []
+    for number, aliquot in enumerate(aliquots, 1):
+        prefix = f"column_{number}"
+        supply = graph.input(prefix + "_supply", f"Zymo DCC-5 column {number}", MaterialKind.SELECTION)
+        eluate = graph.product(prefix + "_eluate", f"Recovered DNA from column {number}",
+                               MaterialKind.MOLECULAR, state=final)
+        excluded = graph.product(prefix + "_waste", "Excluded column fractions", MaterialKind.WASTE)
+        graph.react(prefix + "_cleanup", f"Purify the aliquot on column {number}", StepKind.CLEANUP,
+                    ((aliquot, InputRole.TEMPLATE),(supply, InputRole.SELECTION)), (eluate, excluded))
+        graph.discard(excluded, "Excluded by column purification; recovery remains open.")
+        column_targets.extend((prefix + "_supply", prefix + "_cleanup"))
+        eluates.append(eluate)
+    grouped = graph.product("pooled_column_eluates", "Combined eluates from four columns",
+                            MaterialKind.MOLECULAR, state=final)
+    graph.react("pool_column_eluates", "Recombine the four recovered column fractions",
+                StepKind.POOL, tuple((eluate, InputRole.TEMPLATE) for eluate in eluates),
+                (grouped,), changes_molecule=False)
+    beads = graph.input("cleanup", "Agencourt AMPure beads", MaterialKind.SELECTION)
+    library = graph.product("library", f"{protocol} sequencing library", MaterialKind.LIBRARY, state=final)
+    cleanup_waste = graph.product("cleanup_waste", "AMPure supernatant and washes", MaterialKind.WASTE)
+    graph.react("cleanup_library", "Clean the combined column eluates with AMPure beads", StepKind.CLEANUP,
+                ((grouped, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (library, cleanup_waste))
-    graph.discard(cleanup_waste, "unbound PCR-reaction material removed by columns/beads")
+    graph.discard(cleanup_waste, "Excluded by bead purification; composition remains open.")
     run_primers = PRIMERS
     graph.sequence(library, SequencingPlan(
         library=final, primers=run_primers,
@@ -184,7 +207,8 @@ def protocol_graph() -> ProtocolGraph:
         "stop_buffer", "stop_tagmentation", *pool_reviewed,
         "second_sort", "redistribute", "reverse_crosslinking_buffer",
         "reverse_crosslink", "pcr_bsa", "assemble_pcr", "prepared_pcr", "gap_fill", "p5_index_primer",
-        "p7_index_primer", "pcr_polymerase", "index_pcr", "cleanup",
+        "p7_index_primer", "pcr_polymerase", "index_pcr", "other_pcr_wells", "pool_pcr_wells",
+        "split_columns", *column_targets, "pool_column_eluates", "cleanup",
         "cleanup_library", "library",
     ])
     graph.declare_reviewed_scope(reviewed, source)

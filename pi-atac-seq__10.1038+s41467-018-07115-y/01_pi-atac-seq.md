@@ -69,3 +69,11 @@ The 72 °C opening hold acts on the tagmented fragment before cycling. The
 source-linked Buenrostro Table 1 Ad1.1 and Ad2.1 examples have 24- and
 22-base 3′ footprints on the filled class. The model checks these
 comparator sites. It leaves the actual wells and selected oligos open.
+
+The original “Pi-ATAC library purification, quantification, and
+sequencing” Methods pool indexed single-cell libraries before PAGE,
+excise the range above 150 bp, and then recover the gel eluate for
+Zymo D5205 cleanup. The model now follows the retained pool through
+those stages before sequencing. The quantification aliquot and
+recovery of individual molecular classes remain unassigned.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6214962/)

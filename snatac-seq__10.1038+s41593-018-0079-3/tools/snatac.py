@@ -11,7 +11,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Terminal, AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
 
@@ -141,23 +141,24 @@ def protocol_graph() -> ProtocolGraph:
     transposomes=graph.input("indexed_transposomes","paired p5/p7 indexed transposome set",
                              MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
-    tagged_a=graph.product("tagged_a","round-1-indexed nuclei from well A",MaterialKind.MOLECULAR)
-    tagged_b=graph.product("tagged_b","round-1-indexed nuclei from well B",MaterialKind.MOLECULAR)
-    waste_a=graph.product("tagment_waste_a","candidate non-library products from well A",MaterialKind.MOLECULAR)
-    waste_b=graph.product("tagment_waste_b","candidate non-library products from well B",MaterialKind.MOLECULAR)
-    graph.react("tagment_a","Tagment accessible chromatin with well-A p5/p7 indexes",
-                StepKind.TAGMENTATION,
-                ((well_a,InputRole.TEMPLATE),(transposomes,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged_a,waste_a))
-    graph.react("tagment_b","Tagment accessible chromatin with well-B p5/p7 indexes",
-                StepKind.TAGMENTATION,
-                ((well_b,InputRole.TEMPLATE),(transposomes,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged_b,waste_b))
-    graph.mark_terminal(Terminal(waste_a.id,Disposition.UNRESOLVED,"Candidate insertion product classes are not a demonstrated physically discarded fraction."))
-    graph.mark_terminal(Terminal(waste_b.id,Disposition.UNRESOLVED,"Candidate insertion product classes are not a demonstrated physically discarded fraction."))
+    stopped_wells = []
+    for key, well in (("a", well_a), ("b", well_b)):
+        tagged_well = graph.product("tagged_" + key, "Tagged nuclei and co-present DNA classes in well " + key.upper(),
+                                    MaterialKind.MOLECULAR)
+        graph.react("tagment_" + key, "Tagment accessible chromatin in indexed well " + key.upper(),
+                    StepKind.TAGMENTATION,
+                    ((well, InputRole.TEMPLATE), (transposomes, InputRole.STRUCTURAL),
+                     (tn5, InputRole.CATALYST)), (tagged_well,))
+        edta = graph.input("edta_stop_" + key, "EDTA stop aliquot for well " + key.upper(),
+                           MaterialKind.CONDITION)
+        stopped = graph.product("stopped_" + key, "Stopped tagmentation mixture in well " + key.upper(),
+                                MaterialKind.MOLECULAR)
+        graph.react("quench_" + key, "Stop tagmentation with EDTA before pooling", StepKind.QUENCHING,
+                    ((tagged_well, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (stopped,))
+        stopped_wells.append(stopped)
     pooled=graph.product("pooled_nuclei","pooled round-1-indexed nuclei",MaterialKind.MOLECULAR)
-    graph.react("pool","Pool indexed tagmentation wells",StepKind.POOL,
-                ((tagged_a,InputRole.TEMPLATE),(tagged_b,InputRole.TEMPLATE)),(pooled,))
+    graph.react("pool","Pool stopped indexed tagmentation wells",StepKind.POOL,
+                tuple((well, InputRole.TEMPLATE) for well in stopped_wells),(pooled,))
     sorter=graph.input("pcr_well_sort","sort 25 nuclei per PCR well, combinatorial second indexing",MaterialKind.SELECTION)
     wells=graph.product("pcr_wells","25 round-1-indexed nuclei per PCR well",MaterialKind.MOLECULAR)
     excluded=graph.product("excluded_events","events excluded by the sorting gate",MaterialKind.WASTE)
@@ -194,7 +195,7 @@ def protocol_graph() -> ProtocolGraph:
                    "Index 2 (i5)":"extract","Read 2":"include"}))
     graph.declare_reviewed_scope((
         "nuclei","tagment_split","indexed_transposomes","tn5","tagment_a",
-        "tagment_b","pool","pcr_well_sort","sort","gap_fill_polymerase",
+        "tagment_b","edta_stop_a","edta_stop_b","quench_a","quench_b","pool","pcr_well_sort","sort","gap_fill_polymerase",
         "gap_fill","i5_primer","i7_primer","indexed_pcr","library"),source)
     graph.annotate(SourceDiscrepancy(
         target="indexed_pcr", title="Published i7 primer concentration in the sort well",

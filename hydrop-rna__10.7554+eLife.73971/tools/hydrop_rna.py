@@ -239,25 +239,32 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.symmetric(
                     switched_reference,PCRPrimer("TSO-P",TSO_P,len(TSO_P)),
                     statement="The same primer binds the distal copied SMART site and the complement of the bead-derived SMART handle after the first extension. The paired sites exclude the upstream T7 prefix from the bounded amplicon."))
-    fragmentase=graph.input("fragmentase","library fragmentation enzyme mix",
-                            MaterialKind.CATALYST)
-    fragments=graph.product("fragments","fragmented HyDrop cDNA",MaterialKind.MOLECULAR)
-    graph.react("fragment","Fragment amplified cDNA",StepKind.FRAGMENTATION,
-                ((amplified,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
-    endprep=graph.input("endprep_mix","end-repair and dA-tailing mix",MaterialKind.CATALYST)
-    prepared_model=repair_and_dA_tail(Construct([
-        seg("HyDrop cDNA fragment","X"*36,placeholder=True)],name="HyDrop cDNA fragment"))
-    prepared=graph.product("prepared_fragments","end-repaired, dA-tailed cDNA fragments",
-                           MaterialKind.MOLECULAR,
-                           state=dA_tailed_scene(prepared_model,label="ligation-ready HyDrop cDNA"))
-    graph.react("end_prepare","End-repair and dA-tail fragmented cDNA",StepKind.END_REPAIR,
-                ((fragments,InputRole.TEMPLATE),(endprep,InputRole.CATALYST)),(prepared,))
+    endprep = graph.input("endprep_mix", "NEBNext Ultra II FS Enzyme Mix and Reaction Buffer",
+                          MaterialKind.CATALYST)
+    prepared_model = repair_and_dA_tail(Construct([
+        seg("HyDrop cDNA fragment", "X" * 36, placeholder=True)], name="HyDrop cDNA fragment"))
+    prepared = graph.product("prepared_fragments", "End-prepared DNA in the fragmentation reaction",
+                             MaterialKind.MOLECULAR,
+                             state=dA_tailed_scene(prepared_model, label="End-prepared HyDrop cDNA"))
+    graph.react("end_prepare", "Fragment, end-repair and dA-tail cDNA with one Ultra II FS mixture",
+                StepKind.FRAGMENTATION, ((amplified, InputRole.TEMPLATE), (endprep, InputRole.CATALYST)),
+                (prepared,))
+    prep_beads = graph.input("end_prep_beads", "0.8× AMPure after fragmentation and end preparation",
+                             MaterialKind.SELECTION)
+    eluate = graph.product("prepared_eluate", "35 µL end-prepared cDNA eluate",
+                           MaterialKind.MOLECULAR, state=prepared.state)
+    prep_waste = graph.product("end_prep_waste", "Excluded bead cleanup fractions",
+                               MaterialKind.WASTE)
+    graph.react("end_prep_cleanup", "Purify end-prepared cDNA before adapter ligation", StepKind.CLEANUP,
+                ((prepared, InputRole.TEMPLATE), (prep_beads, InputRole.SELECTION)),
+                (eluate, prep_waste), changes_molecule=False)
+    graph.discard(prep_waste, "Excluded physical fractions; composition and recovery unassigned.")
     adapter=graph.input("nebnext_hairpin","NEBNext hairpin adapter",MaterialKind.ADAPTER)
     ligase=graph.input("ligase","DNA ligase",MaterialKind.CATALYST)
     ligated=graph.product("hairpin_ligated","NEBNext-hairpin-ligated HyDrop fragments",
                           MaterialKind.MOLECULAR)
     graph.react("adapter_ligation","Ligate the NEBNext hairpin adapter",StepKind.LIGATION,
-                ((prepared,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
+                ((eluate,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(ligated,),
                 geometry=reported_adapter_end(
                     "NEBNext hairpin",kind="cohesive",polarity="3-prime",
@@ -295,7 +302,8 @@ def protocol_graph() -> ProtocolGraph:
         "bead_precursor","barcode_plates","bead_polymerase","bead_synthesis","cells",
         "droplet_device","partition","dtt","release_bead","reverse_transcriptase",
         "reverse_transcribe","tso","template_switch","exonuclease","cleanup","tso_p",
-        "preamp_polymerase","preamp_first_copy","preamp","fragmentase","fragment","endprep_mix","end_prepare",
+        "preamp_polymerase","preamp_first_copy","preamp","endprep_mix","end_prepare",
+        "end_prep_beads","end_prep_cleanup",
         "nebnext_hairpin","ligase","adapter_ligation","user_enzyme","user_digest","hyi5",
         "hyi7","library_polymerase","library_pcr","library"),source)
     return graph.require_publishable()

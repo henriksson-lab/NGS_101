@@ -98,3 +98,7 @@ geometry remain unresolved.
 ### Analytical qPCR and production amplification
 
 The [defining Methods, Amplification and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/) use an analytical aliquot to measure Cq. The rounded-up value sets the cycle count for amplification of the separate production fraction. The graph derives that condition from the analytical reaction and keeps the analytical DNA out of the production library.
+
+### Version 2 eluate transfer
+
+The [defining ChIPmentation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/) specify magnesium in the on-bead tagmentation reaction. The Supplementary Note, **ChIP version 2**, then distinguishes the Proteinase K incubation from transfer of the DNA-containing supernatant. The graph shows the transferred DNA entering the stated AMPure or MinElute purification. The alternate second extraction in versions 1 and 3 does not apply to this selected branch.

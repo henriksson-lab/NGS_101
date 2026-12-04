@@ -96,7 +96,28 @@ def protocol_graph():
              ((filled,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
               (i7,InputRole.STRUCTURAL),(gap_pol,InputRole.CATALYST)),(library,),
              geometry=geometry)
- graph.sequence(library,SequencingPlan(
+ peers=graph.input("peer_well_libraries","Other indexed single-cell PCR products",MaterialKind.LIBRARY)
+ pooled=graph.product("pooled_libraries","Pool of separately indexed Pi-ATAC libraries",
+                      MaterialKind.LIBRARY,state=library.state)
+ graph.react("pool_libraries","Pool separately indexed single-cell libraries",StepKind.POOL,
+             ((library,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pooled,))
+ gel=graph.input("gel_selection","6% PAGE and excision of DNA above 150 bp",MaterialKind.SELECTION)
+ selected=graph.product("excised_library","Selected Pi-ATAC fragments in the excised gel",
+                        MaterialKind.LIBRARY,state=library.state)
+ excluded=graph.product("unselected_gel","Gel outside the excised interval",MaterialKind.WASTE)
+ graph.react("select_gel","Excise the library interval above 150 bp",StepKind.SELECTION,
+             ((pooled,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,excluded))
+ graph.discard(excluded,"Outside the excised interval.")
+ recovery=graph.input("gel_recovery","Gel elution, supernatant recovery and Zymo D5205 cleanup",
+                      MaterialKind.SELECTION)
+ cleaned=graph.product("sequencing_pool","Purified Pi-ATAC pool",MaterialKind.LIBRARY,
+                       state=library.state)
+ residual=graph.product("gel_cleanup_waste","Nonretained gel and cleanup material",MaterialKind.WASTE)
+ graph.react("recover_gel_library","Recover the gel eluate and purify the selected DNA",
+             StepKind.CLEANUP,((selected,InputRole.TEMPLATE),(recovery,InputRole.SELECTION)),
+             (cleaned,residual))
+ graph.discard(residual,"Material outside the retained eluate and cleanup fraction.")
+ graph.sequence(cleaned,SequencingPlan(
      library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
      read_lengths={"Read 1":75,"Index 1 (i7)":8,"Index 2 (i5)":8,"Read 2":75},
      read_uses={"Read 1":"include","Index 1 (i7)":"demultiplex",
@@ -105,5 +126,7 @@ def protocol_graph():
  graph.declare_reviewed_scope((
      "cells","antibodies","antibody_stain","transposome","tn5","tagment",
      "index_sort","sort","proteinase_k","reverse_crosslinks","gap_fill_polymerase",
-     "gap_fill","i5_primer","i7_primer","indexed_pcr","library"),source)
+     "gap_fill","i5_primer","i7_primer","indexed_pcr","library",
+     "peer_well_libraries","pool_libraries","gel_selection","select_gel","gel_recovery",
+     "recover_gel_library","sequencing_pool"),source)
  return graph.require_publishable()

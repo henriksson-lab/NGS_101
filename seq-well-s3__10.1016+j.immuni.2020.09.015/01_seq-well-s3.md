@@ -366,3 +366,10 @@ on the Klenow strand and copies through its randomer-derived
 5′ SMART sequence. The actual transcript site, copied lengths
 and distributions of productive and unproductive species remain
 open.
+
+The original STAR Methods, “Sequencing Library Preparation,” specifies
+successive 0.6× and 0.8× SPRI purifications after library PCR. The
+schematic now follows the retained library through both cleanups
+before sequencing. Recovery of fragments outside the selected
+bead-end amplification class remains unresolved.
+[Original STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7562821/)

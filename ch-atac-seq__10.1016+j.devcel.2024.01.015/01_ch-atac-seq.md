@@ -427,3 +427,9 @@ establish those acquisition details. No new missing-information claim is made.
 ## Native input to barcoding PCR
 
 Each final-well PCR now takes the same expected mixed-end construct that enters lysis after the fill and ligation step. Both printed primer footprints are computed on this precursor, including the unpaired 5′ MGI and index tails. The resulting product accounts for both primer contributions. The precursor represents the successfully filled class and leaves complete nick occupancy and competing products unresolved. [Published STAR Methods and Supplementary Table 1](https://doi.org/10.1016/j.devcel.2024.01.015)
+
+The published STAR Methods pool the final indexed PCR products and
+purify that pool with VAHTS DNA Clean Beads before MGI preparation.
+The graph now follows the final wells into the pooled, purified
+linear DNA. Circularization and DNA nanoball preparation still await
+a source-qualified molecular model. [Published STAR Methods](https://doi.org/10.1016/j.devcel.2024.01.015)

@@ -233,7 +233,17 @@ def protocol_graph() -> ProtocolGraph:
                                "primer; Primer B primes from the bead-added P5 and the i7 "
                                "primer's s7 3' end anneals to the B-end s7, so only "
                                "GEM-indexed A/B fragments are amplified.")))
-    graph.sequence(library,SequencingPlan(
+    pool_source = "Published Additional file 1, Supplementary Methods VI.5"
+    balance_library = graph.input("balance_library", "Prepared library from an unrelated experiment",
+                                  MaterialKind.MOLECULAR, source=pool_source)
+    sequencing_pool = graph.product("sequencing_pool", "Pool containing the indexed scifi-ATAC library",
+                                    MaterialKind.LIBRARY, state=final)
+    graph.react("pool_for_sequencing", "Combine the indexed library with a prepared balance library",
+                StepKind.POOL, ((library, InputRole.TEMPLATE), (balance_library, InputRole.TEMPLATE)),
+                (sequencing_pool,), source=pool_source)
+    graph.declare_reviewed_scope(("balance_library","pool_for_sequencing","sequencing_pool"),
+                                 pool_source)
+    graph.sequence(sequencing_pool,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,
         acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),
         read_uses={"Read 1":"extract_then_include","Index 1 (i7)":"demultiplex",

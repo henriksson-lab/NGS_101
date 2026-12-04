@@ -263,7 +263,7 @@ buffer and distributed into 96 wells with 2.5 µM barcoded Tn5; 37 °C for 30 mi
 with 40 mM EDTA and incubated 15 min at 37 °C; pooled; FACSAria II sort of 15 nuclei
 (FSC/SSC) per well into 20 µl EB (human/mouse) or 25 DAPI-positive nuclei (3 µM DAPI;
 human mixtures); "Tn5 was released from the DNA" and 20 PCR cycles following refs 17/18;
-pooled, Zymo Clean & Concentrator, Qubit, 6 % PAGE. 🟡 The Tn5-release and PCR conditions
+PCR wells are pooled before Zymo Clean & Concentrator cleanup. Qubit and diagnostic 6% PAGE use analytical material from the recovered library. The source does not assign QC volumes or report preparative gel selection for this branch. 🟡 The Tn5-release and PCR conditions
 are inherited by citation: Amini 2014 Online Methods use 0.1 % SDS at 55 °C for 15 min,
 then NPM with 72 °C 3 min, 98 °C 30 s and 98/63/72 °C cycles. The graph labels them as
 cited-protocol conditions. Sequencing (lines 57–61) 🟢: MiSeq, v2 300-cycle kit, custom

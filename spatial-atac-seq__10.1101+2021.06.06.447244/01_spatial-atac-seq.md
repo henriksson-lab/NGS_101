@@ -47,7 +47,7 @@ EDTA stop), barcode A1–A50 pre-annealed to ligation linker 1 and ligated with 
 ligase in the first channels (37 °C, 30 min), the same for barcode B1–B50 with ligation
 linker 2 in perpendicular channels, proteinase K lysis and overnight 65 °C crosslink
 reversal, Zymo DCC-5 purification, PCR with New-P5-SMART and Ad2 (72 °C 5 min, 5 cycles,
-then qPCR-determined additional cycles) and a 1× AMPure XP cleanup.
+then qPCR-determined additional cycles) and a 1× AMPure XP cleanup. Only the analytical 5 µL aliquot receives additional primers and master mix. The retained 45 µL continues with its existing PCR mixture, using the cycle decision from the analytical reaction.
 
 🟡 The splint geometry is computed from the printed oligos (the module raises if it does
 not hold). Ligation linker 1 is the reverse complement of the barcode-A 3′ mosaic end

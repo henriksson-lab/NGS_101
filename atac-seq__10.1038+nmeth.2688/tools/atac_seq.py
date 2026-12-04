@@ -73,6 +73,8 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.ADAPTER, source=source))
     graph.add_input(Material("tn5", "Tn5 transposase", MaterialKind.CATALYST,
                              source=source))
+    graph.add_input(Material("transposition_buffer", "Illumina TD buffer and nuclease-free water",
+                             MaterialKind.CONDITION, source=source))
     tagged = Material("tagged_fragment", "productive heterologous S5/S7 fragment",
                       MaterialKind.MOLECULAR, state=molecule("staggered transposition product",(role("S5-bearing end"),role("gapped genomic fragment"),role("S7-bearing end"))), source=source)
     off_product = Material(
@@ -83,25 +85,25 @@ def protocol_graph() -> ProtocolGraph:
         "tagment", "Tagment accessible chromatin", StepKind.TAGMENTATION,
         (Input("native_chromatin", InputRole.TEMPLATE),
          Input("loaded_mosaic_end", InputRole.STRUCTURAL),
-         Input("tn5", InputRole.CATALYST)),
+         Input("tn5", InputRole.CATALYST),
+         Input("transposition_buffer", InputRole.CONDITION)),
         (tagged.id, off_product.id), source=source), (tagged, off_product))
-    graph.mark_terminal(Terminal(off_product.id, Disposition.UNRESOLVED,
-        "Missing intended S5/S7 end geometry is an end-class/analysis outcome. MinElute does not establish class-specific physical removal; amplification and recovery remain unresolved."))
-
     graph.add_input(Material("minelute", "Qiagen MinElute column", MaterialKind.SELECTION,
                              source=source))
-    purified = Material("purified_fragment", "MinElute-purified tagmented DNA",
+    purified = Material("purified_fragment", "MinElute eluate containing the representative tagged DNA",
                         MaterialKind.MOLECULAR, state=tagged.state, source=source)
     column_waste = Material("minelute_waste", "column flow-through: transposase and reaction mix",
                             MaterialKind.WASTE, source=source)
     graph.add_step(Step(
         "purify_tagmented", "Purify transposed DNA (MinElute; skipped for 500/5,000 cells)",
         StepKind.CLEANUP,
-        (Input(tagged.id, InputRole.TEMPLATE), Input("minelute", InputRole.SELECTION)),
+        (Input(tagged.id, InputRole.TEMPLATE), Input(off_product.id, InputRole.TEMPLATE),
+         Input("minelute", InputRole.SELECTION)),
         (purified.id, column_waste.id), source=source, changes_molecule=False),
         (purified, column_waste))
     graph.mark_terminal(Terminal(column_waste.id, Disposition.DISCARD,
-                                 "column flow-through and washes are discarded"))
+                                 "Column flow-through and washes are discarded. Recovery of each "
+                                 "tagmentation end class remains unassigned."))
 
     graph.add_input(Material("extension_polymerase", "NEBNext PCR master mix polymerase",
                              MaterialKind.CATALYST, source=source))
@@ -183,6 +185,7 @@ def protocol_graph() -> ProtocolGraph:
             ("native_nuclei", "native_chromatin"),
             ("loaded_adapter_reagent", "loaded_mosaic_end"),
             ("tn5_reagent", "tn5"),
+            ("transposition_buffer", "transposition_buffer"),
             ("tagmentation", "tagment"),
             ("minelute_reagent", "minelute"),
             ("minelute_cleanup", "purify_tagmented"),

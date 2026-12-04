@@ -284,11 +284,15 @@ def protocol_graph() -> ProtocolGraph:
     selected=selected_tagmented_strand()
     tagged=graph.product("selected_tagmented",selected.name,MaterialKind.MOLECULAR,state=selected)
     waste=graph.product("tagment_waste","tagmentation products without the bead end",
-                        MaterialKind.WASTE)
+                        MaterialKind.MOLECULAR)
     graph.react("tagment","INFERRED — standard Nextera arms on tagmented cDNA",StepKind.TAGMENTATION,
                 ((amplified,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
-    graph.discard(waste,"fragments lacking the bead-derived handle are not PCR-selected")
+    graph.mark_terminal(Terminal(
+        waste.id, Disposition.UNRESOLVED,
+        "Fragments lacking the bead handle are outside the selected amplification class. "
+        "Their recovery through purification is unassigned.",
+    ))
     p5=graph.input("p5_primer","P5-SMART selective primer",MaterialKind.OLIGO,
                    state=p5_primer(),source="Hughes et al. 2020 Key Resources, P5-SMART Hybrid Oligo (*A*C)")
     p7=graph.input("p7_primer","N7xx indexed primer",MaterialKind.OLIGO,
@@ -304,6 +308,21 @@ def protocol_graph() -> ProtocolGraph:
                                        anneal_nt=len(rt.SMART_HANDLE)+len(BEAD_SUFFIX)),
                     PCRPrimer("N7xx",il.P7+I7_INDEX_READ+nx.S7,anneal_nt=len(nx.S7)),
                     statement="Hughes Key Resources prints P5-SMART; Methods names N700. The N7xx boundary uses the official Illumina Nextera PCR arm, with its eight-base member left unassigned."))
+    cleanup_targets = []
+    for round_number, ratio in ((1, "0.6×"), (2, "0.8×")):
+        key = f"library_spri_{round_number}"
+        beads = graph.input(key + "_beads", f"SPRI beads at {ratio} volume ratio",
+                            MaterialKind.SELECTION)
+        recovered = graph.product(key + "_retained", f"Library retained after SPRI round {round_number}",
+                                  MaterialKind.LIBRARY, state=library.state)
+        supernatant = graph.product(key + "_waste", "Material outside the retained fraction",
+                                    MaterialKind.WASTE)
+        graph.react(key, f"Purify the library with {ratio} SPRI", StepKind.CLEANUP,
+                    ((library, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered, supernatant))
+        graph.discard(supernatant, "Removed during this physical SPRI workup.")
+        cleanup_targets.extend((beads.id, key, recovered.id))
+        library = recovered
     lengths={"Read 1":20,"Index 1 (i7)":8,"Read 2":50}
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=RUN_ROLES,read_lengths=lengths,
@@ -315,7 +334,7 @@ def protocol_graph() -> ProtocolGraph:
         "post_s3_cleanup","washed_s3_duplex","post_s3_waste",
         "smart_primer","preamp_polymerase","wta_founder","wta_first_copy",
         "preamp","transposome","tn5","tagment","p5_primer","p7_primer",
-        "library_polymerase","library_pcr","library"),source)
+        "library_polymerase","library_pcr","library", *cleanup_targets),source)
     graph.annotate(SourceDiscrepancy(
         target="s3_randomer", title="Randomer length in the supplement",
         claims=(
