@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
+from pcr import PCRGeometry
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -100,9 +101,14 @@ def protocol_graph():
         sample=g.product(k+'_library_input','Source dsDNA aliquot for this round library; amount unreviewed',K.MOLECULAR)
         onward=g.product(k+'_continuation','Remaining source dsDNA preparation; subsequent template transfer/workup unassembled',K.MOLECULAR)
         g.react(k+'_sample','Source round sampling for sequencing versus continued selection',S.SPLIT,((x,R.TEMPLATE),),(sample,onward))
-        af=g.input(k+'_adapter_forward','Source sequencing-adapter/index primer; exact6nt member/body unreviewed',K.OLIGO)
-        ar=g.input(k+'_adapter_reverse','Source sequencing-adapter primer; exact body unreviewed',K.OLIGO)
-        lib=join(g,k+'_library_pcr',(sample,af,ar),'Source sampled-round PCR adds Illumina adapters and unique6bp condition/round index, not a UMI')
+        af = g.input(k+'_adapter_forward', 'Forward member of the sequencing adapter primer pair', K.OLIGO)
+        ar = g.input(k+'_adapter_reverse', 'Reverse member of the sequencing adapter primer pair', K.OLIGO)
+        lib = g.product(k+'_library_pcr_product', 'Adapter-amplified DNA with a 6-base sample barcode', K.MOLECULAR)
+        g.react(k+'_library_pcr', 'Amplify the sampled double-stranded DNA with sequencing adapter primers',
+                S.PCR, ((sample, R.TEMPLATE), (af, R.STRUCTURAL), (ar, R.STRUCTURAL)), (lib,),
+                geometry=PCRGeometry.unavailable(
+                    sample.state, reason='Figure 1A specifies adapter PCR and a 6-base sample barcode. '
+                    'Complete primer sequences, barcode placement and sites on the sampled duplex remain unassigned.'))
         diagnostic=g.product(k+'_qc','Separate source electrophoresis purity-assay material; actual aliquot amount unreviewed',K.QC)
         kept=g.product(k+'_production','Source production library retained separately from analytical assays',K.MOLECULAR)
         g.react(k+'_qc_allocate','Separate analytical electrophoresis purity assessment',S.SPLIT,((lib,R.TEMPLATE),),(kept,diagnostic));g.terminals[diagnostic.id]=Terminal(diagnostic.id,Disposition.QC,'Analytical material not automatically pooled as sequencing substrate.')

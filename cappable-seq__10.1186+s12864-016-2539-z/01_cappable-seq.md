@@ -13,3 +13,21 @@ The front end distinguishes RNA 5′ end classes by adding a desthiobiotin-tagge
 🟢 RppH15U/3.3µl Thermopol buffer,37°C60min removes the introduced cap to leave a5′ monophosphate;0.5µl0.5M EDTA and94°C2min terminate the reaction. AMPure recovery gives20µl. Historical NEBNext Small RNA library preparation and15PCR cycles precede E.coli MiSeqV3 single-end100nt acquisition. No current kit adapter is substituted. The source's non-enriched control omits streptavidin capture; its local route leaves intermediate allocation/workup unassembled rather than borrowing the enriched capture fractions.
 
 🟡 The graph distinguishes the cap donor, capping catalyst and SAM-containing buffer. Representative 5′ end labels show the acquired desthiobiotin cap and the monophosphate exposed by RppH. The EDTA/heat stop precedes physical RNA cleanup. Exact cap structure, historical kit internals and primer/read geometry remain open. The analysis trimming string is not treated as an ordering oligo. No missing-information conclusion or public schematic is claimed.
+
+## MG1655 sequencing and library kit scope
+
+The published Methods (PMC4782308, lines 156, 178, 184 and 188) identify
+the K-12 MG1655 analytical route and a single 100-base MiSeq v3 read. The
+readout derives the transcript start from the most 5′ mappable coordinate
+after adapter trimming. The private graph records that acquisition for
+the enriched library and the matched control.
+[Defining publication](https://pmc.ncbi.nlm.nih.gov/articles/PMC4782308/)
+
+The article names the NEBNext Small RNA Library Prep kit without a
+catalogue number. The related 2018 NEB Cappable-seq note names E7330 in
+its library-prep section, while the current vendor protocol names E7300.
+The kit used in the original preparation remains unassigned. Exact oligo
+orders and physical primer placement still require a matching
+historical source.
+[2018 NEB note, p. 14](https://www.neb.com/en/-/media/nebus/files/expressions/nebexpressions_issuei_2018.pdf#page=14)
+[Current NEB protocol](https://www.neb.com/en-us/protocols/cappable-seq-for-prokaryotic-transcription-start-site-determination)

@@ -21,3 +21,24 @@ Independent review corrected circular-spike-in provenance: the source Methods ex
 ## PCR substrates and local contacts
 
 In the linear route, CEW116 pairs within the ligated CEW432 region. The reverse primer matches a copy of the CEW422 RT-primer interval. The diagram shows those contacts on successive templates and preserves the UMI. In the separate circular spike-in route, PCR takes the intact spacer-bearing circle. Traversal of the two HEG spacers and the full amplicons remain open.
+
+## Linear cDNA ligation junction
+
+The published Methods sections “Reverse transcription and second
+adapter-ligation by T4 RNL1” and “Library preparation for cyPhyRNA-seq”
+(PMC8782182, JATS text lines 203–207 and 235–241) and Supplementary
+Table S5 name the cDNA input and CEW432's 5′ phosphate and 3′ Amino-C6.
+The linear model now displays the recovered single-stranded cDNA 3′ OH,
+the adapter donor end, and the sealed junction on the representative
+PCR-bound product. The cDNA terminal base and insert length are unassigned.
+The endogenous sample in that path is *D. vulgaris* DSM 644.
+[Published article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC8782182/)
+
+The cited predecessor’s “Reverse transcription of tRNAs” section and Fig. 1
+establish the two-ligation order and second ligation at the cDNA 3′ end.
+Its preadenylated dideoxy-blocked linker and downstream indexing
+preparation are specific to that study. The cyPhyRNA-seq model uses its
+locally published phosphorylated CEW432. The upstream hairpin-blocking
+delegate and any details needed to complete the sequencing-layout review
+remain open. No reads were sampled.
+[Pang et al., 2014](https://doi.org/10.1093/nar/gku945)

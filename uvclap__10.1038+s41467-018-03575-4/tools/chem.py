@@ -101,9 +101,14 @@ def protocol_graph():
                                Segment('PCR sample index','N'*6,placeholder=True,feature=PCR_SAMPLE_INDEX),
                                Segment('source Read 2 handle',il.TRUSEQ_READ2)]))
     e=g.input('pcr_catalyst','Source PCR catalyst and cycles unassigned',K.CATALYST)
+    tags = TagLayout()
     endpoint=Construct([
         Segment('installed ScriptSeq forward primer',P5_PRIMER,inferred=True),
-        role('intervening cDNA including native primer overlap and barcode positions',inferred=True),
+        *tags.five_window().segments,
+        Segment('Host transcript-derived insert', 'XXX...XXX', placeholder=True),
+        Segment('Complement of the 3′ replicate tag', 'N' * 5, placeholder=True,
+                inferred=True, feature=tags.replicate_meanings[0],
+                note='Selected pattern DRYYR on the read strand; within-pattern variation also contributes molecular identity.'),
         Segment('installed Read 2 handle complement',revcomp(il.TRUSEQ_READ2),inferred=True),
         Segment('PCR sample index complement','N'*6,placeholder=True,inferred=True,feature=PCR_SAMPLE_INDEX),
         Segment('installed P7 complement',revcomp(il.P7),inferred=True),
@@ -116,7 +121,7 @@ def protocol_graph():
                 x.state,reason='The printed ScriptSeq oligos define the primer-derived product ends. '
                                'Native RT/linker sequences and the exact opening site are unassigned, '
                                'so the diagram leaves the input primer footprints open.'))
-    g.sequence(lib,SequencingPlan(limitation='Sourcepairedend default; exactcycles/instrument/run/indexassignmentunassembled. Condition/replicate/sizefractiontags distinct. UMIeventdedup/backgroundpeakfiltering computational, not a preparation reaction.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation='Sourcepairedend default; exactcycles/instrument/run/indexassignmentunassembled. Condition/replicate/sizefractiontags distinct. UMIeventdedup/backgroundpeakfiltering computational, not a preparation reaction.'))
     g.add_source_item(SourceItem('pending','FulloperationalRT/linker/circle/cut/PCR/run and sourcecoverage','Publishedselectedscope only; otherfiles/experiments/linkedpredecessors/vendororiginalsunread,notconfirmedabsent.'))
     return g
 

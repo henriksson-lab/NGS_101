@@ -1614,3 +1614,11 @@ a directly cited original is accessible, read it before adding another
 conditional reference. For models with reviewed orders and known ends,
 trace the actual precursor into the final library and test that route
 against the publication gates before changing its status.
+
+Checkpoint 1800 records twenty repairs and source reviews. Several remaining
+models now have an explicit precursor or acquisition plan and still need
+the original oligo inventory. In the next batch, prioritize the directly
+cited supplement or historical kit version that could close each gap.
+Separate study-wide instrument lists from run assignments for the modeled
+library. If a biological subset was defined computationally, verify the
+actual source preparation before modeling that subset as a physical route.

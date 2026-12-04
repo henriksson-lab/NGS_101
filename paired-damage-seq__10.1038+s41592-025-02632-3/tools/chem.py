@@ -162,7 +162,13 @@ def protocol_graph():
         pcr(modality+'_index','Source30ultaggedproduct+10ul5xQ5buffer/1uldNTP/0.5ul50uM'+('P5'if modality=='dna'else'N5')+'/2.5ul10uMP7/5ulwater/1ulQ5;72C5min98C30s,8–10x98C10s63C30s72C1min,72C1min',('Source'+('P5XX '+P5_INDEX if modality=='dna'else'N5XX '+N5_INDEX),'SourceP7XX '+P7_INDEX))
         clean(modality+'_final_clean','Source0.85x42.5ulSPRIcleanup')
         lib=g.product(modality+'_library','Source'+modality+'librarypreparation',K.LIBRARY);g.react(modality+'_load','Sourcesequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-        g.sequence(lib,SequencingPlan(limitation='AMsourceNovaSeqX100/8/8/100; exactpublishedP7XXorderingcontainsN6whileindexrun8cycles,landingunassemblednotautomaticallycontradictory. Chemicalbiotin-dUrepairmarkisnotanUMI; R01/R02/R03jointcellidentityknown, exactUMI/wholecyclegeometryunassembled. Computationalfiltersnotphysicalloss.'))
+        g.sequence(lib, SequencingPlan(
+            acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
+            read_lengths={'Read 1': 100, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8, 'Read 2': 100},
+            limitation='NovaSeq X run configuration from the associated manuscript. The published '
+                       'P7XX oligo contains six unspecified bases. Exact index-primer landing, '
+                       'additional cycle context and UMI positions remain unassembled.',
+        ))
     g.add_source_item(SourceItem('pending','FinalmainMethods subscriptionaccessbarrier;AMrecipeapplicabilitytoentirefinalversionunverified. Fullparallelplate/stocks/end/readgeometry andsourceUMIwindowmappingunassembled.','Source-positive source-qualified private scopeonly,noconfirmedabsence.'));return g
 
 def selftest():

@@ -58,8 +58,14 @@ def branch_graph(branch='resin'):
     g=ProtocolGraph(TITLE+' ('+branch+')',authority=SOURCE);op,clean=operations(g)
     dna=g.input('ss_template','Source synthetic93mer with2ntAAleader/3ntconditionbarcode/N21/Illumina flanks;fullsequenceunassembled',K.OLIGO,primary=True)
     rp=g.input('extension_primer','Source reverse primer88µM;wholebodyunreviewed',K.OLIGO)
-    supply=g.input('extension_supplies','Actual source1xTaqProComplete contributions including stated2mMMg2+; stockinternals/primer-end geometry unassembled',K.MOLECULAR)
-    x=join(g,'second_strand',(dna,rp,supply),'SourceTaqProCompletestrandextension95°C2min63°C1min72°C4min;dsDNAcopies+originalssDNA/primer/reagents retained',kind=S.MAGIC)
+    supply = g.input('extension_supplies', 'Source TaqPro Complete extension mix',
+                     K.CATALYST)
+    region = SourceTarget().encoded_region()
+    view = Scene.duplex(list(region), label='Selected paired leader, condition barcode and binding region')
+    x = g.product('second_strand_product', 'Duplex library and unextended reaction companions',
+                  K.MOLECULAR, state=view)
+    g.react('second_strand', 'Copy the synthetic single-stranded binding library',
+            S.EXTENSION, ((dna,R.TEMPLATE),(rp,R.STRUCTURAL),(supply,R.CATALYST)),(x,))
     protein=g.input('binding_protein','Source purifiedMBP-zincfingerDBD;actualconcentration/saltcondition unassigned',K.MOLECULAR)
     x=join(g,'binding',(x,protein),'Source50µL protein/DNA equilibrium incubation23°C2h;herringDNA/Zn/DTT/BSA/KClconditions')
     if branch=='resin':

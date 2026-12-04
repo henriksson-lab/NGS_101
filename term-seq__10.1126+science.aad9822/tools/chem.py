@@ -105,8 +105,21 @@ def graph_for_kit(kit='Ribo-ZeroMRZB12424'):
     x=clean(g,'final_spri',x,'Source0.9xSPRI')
     x=qc_split(g,'library_qc',x,'SourceQubitdsDNA/Tapestationanalyticalaliquots')
     lib=g.product('library','SourceTerm-seqphysicalDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinalphysicallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='PublishedmainlistsMiSeq/HiSeq1500/NextSeq500acrosslibraries;actualper-libraryreadcycles/index/primergeometryunreviewed. Mappedfirstbaseandreadthrougharecomputationalreadout,notphysicalRNAcleavageorproofofterminationorigin.'))
-    g.add_source_item(SourceItem('pending','ActualTableS9/SOMandnamedhistoricalkitoriginals','TableS9gated;kitmechanism/geometryunreviewed,noacceptedabsence ornewvendorrecipe.'));return g
+    g.sequence(lib, SequencingPlan(limitation=(
+        'The published Methods list MiSeq, HiSeq 1500 and NextSeq 500 across three library '
+        'methods. Table S10 has not been reviewed for the selected Term-seq sample. '
+        'The primer contacts, index acquisition and cycle lengths remain unresolved.'
+    )))
+    g.add_source_item(SourceItem(
+        'pending', 'Table S9 oligos and named historical kit originals',
+        'The supplement route is gated. Historical kit mechanisms and geometry are unreviewed.'
+    ))
+    g.add_source_item(SourceItem(
+        'run_assignment', 'Table S10 library and acquisition inventory',
+        'The published Deep-sequencing Methods cite the table. The original remains unread.'
+    ))
+    return g
+
 def protocol_graph():return graph_for_kit()
 def selftest():
     from checks import Check,Source,have

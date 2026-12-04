@@ -25,3 +25,15 @@ that local duplex into the bead-bound fraction. The complementary segment
 is inferred from the source handle, and the drawing represents one local
 contact within the mixed PCR preparation. Complete target and indexing
 sequences remain open.
+
+## Separate indexing PCRs and paired-end sequencing
+
+The associated author manuscript (PMC12874418, Methods lines 213–217)
+places each entire recovered fraction into its own library PCR. The
+private graph retains the cleaned genomic-DNA fraction with Mission Bio
+kit indexes and the captured RNA-derived DNA fraction with custom index
+primers. Both reactions use Mission Bio Library Mix and run for 15 cycles.
+Each sequencing plan records 150 bases in both reads on the reported
+NovaSeq 6000 run. Complete index primer stocks and binding sites on the
+two precursors remain unassigned.
+[Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC12874418/)

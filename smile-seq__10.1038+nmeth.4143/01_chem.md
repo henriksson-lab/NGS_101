@@ -4,7 +4,7 @@ DefiningDOI: 10.1038/nmeth.4143. Capped source pass;no accepted absence or finis
 
 Selected sources and actual access:
 
-- https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM206_ESM.pdf — `nmeth.4143_41592_2017_BFnmeth4143_MOESM206_ESM.pdf.txt`: Published SI Fig1 setup and Fig5a four-step heterodimer capture caption; originalPDF Fig5 p5 rendered/inspected
+- https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM206_ESM.pdf — `nmeth.4143_41592_2017_BFnmeth4143_MOESM206_ESM.pdf.txt`: Published SI Fig1 setup and Fig5a four-step heterodimer capture caption; original PDF Fig. 5 p. 5 and Supplementary Table 6 pp. 10–11 rendered and inspected
 - https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM207_ESM.xlsx — `nmeth.4143_41592_2017_BFnmeth4143_MOESM207_ESM.xlsx.txt`: Published Table1 header only: TF/ORF/protein class/seed identities; gene bodies not curated as library oligos
 - https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4143/MediaObjects/41592_2017_BFnmeth4143_MOESM208_ESM.xlsx — `nmeth.4143_41592_2017_BFnmeth4143_MOESM208_ESM.xlsx.txt`: Workbook header only: predictive AUC comparison/data; detailed rows not read as reaction chemistry
 - Unavailable: https://doi.org/10.1038/nmeth.4143 — journal article; no open full text found (publisher page only)
@@ -13,7 +13,7 @@ Selected sources and actual access:
 
 🟢 Fig5a originalPDFp5 was rendered and inspected. Step1 immobilizes biotinylated anti-eGFP antibody under the button. Step2 introducesTF1-eGFP,TF2-mCherry,andCy5-labelled **double-stranded DNA**. Step3 mechanically traps source complexes under a flexiblePDMSmembrane and observes fluorescent dimer formation. Step4 washes away outside-button unbound material and molecular complexes while the selected membrane-protected preparation remains. The original diagram clarifies which physical fraction is protected;this is not a prediction of perfect dimer assembly,affinity,occupancy or trapping specificity.
 
-🟢 The local typed inventory distinguishes duplexDNA/Cy5 fromTF/eGFP orTF/mCherry and antibody/biotin. These fluorescent labels are notDNAsequence barcodes,UMIs orcopied nucleotides. Cy5's exact attachment position and duplex bases remain unassembled;no5′site or ligation geometry is assigned from a schematic.
+🟢 The local typed inventory distinguishes duplexDNA/Cy5 fromTF/eGFP orTF/mCherry and antibody/biotin. These fluorescent labels are notDNAsequence barcodes,UMIs orcopied nucleotides. Cy5's attachment position remains open. Supplementary Table 6 gives the representative duplex sequence below.
 
 The main article's downstream release/processing/library sequencing operations remain behind the actual main-source barrier. The companion author protocol below supplies a scoped continuation from the retained membrane-protected fraction. It does not borrow HT-SELEX,Bind-n-Seq or a modern commercial kit. No finished public schematic or complete molecular-read claim is made.
 
@@ -23,7 +23,7 @@ Potential component ancestry:Fig1 cites Zimmermann,Hunziker andDelamarche2008 fo
 
 Deferred sources/questions:
 
-- Defining published main Methods: surface preparation, full DNA bait/primer polymer, recovery/release and library operations/readout
+- Defining published main Methods: surface preparation, study-specific bait assignment, GA2seq primer orders and acquisition
 - Complete Cy5 attachment site, duplex ends and antibody/surface immobilization chemistry; these are questions,not invented missing-disclosure documents
 - Other SI figures/tables/code and source-linked molecular predecessors remain unreviewed; no full source or absence audit
 
@@ -45,6 +45,20 @@ describes downstream handling in steps 3.5–4.3. Proteinase K releases DNA
 from the retained protein–DNA complexes. The outlet eluate enters PCR
 with the GA2seq forward and reverse primers, followed by MinElute recovery
 and contribution to a sequencing pool. This supplies a private downstream
-route alongside the published capture figure. The original paper's
-Supplementary Table 6 still needs to be located to confirm the complete
-study oligos, indexes, and read geometry.
+route alongside the published capture figure.
+
+## Published bait and PCR template
+
+🟢 Supplementary Table 6 (original PDF pp. 10–11) lists Adaptor FW,
+the R30_B1 barcode pair, the randomized binding interval and Adaptor RV
+in that order. The model displays the R30_B1 duplex as a representative
+bait and carries it to the outlet eluate entering GA2seq PCR. Fig. 5
+includes an analytical application to the human ARNTL:CLOCK heterodimer.
+The example bait is not assigned to a specific heterodimer.
+
+🟡 The separately listed Cy5 primer pairs with the terminal 20 bases of
+Adaptor RV. The model shows this pairing in a detail view. The table
+does not assign a physical dye attachment site in the modeled duplex
+or establish that the Cy5 primer is a GA2seq amplification primer.
+Actual GA2seq primer orders, full amplicon boundaries, index assignment
+and acquisition remain open. No public reads were inspected.

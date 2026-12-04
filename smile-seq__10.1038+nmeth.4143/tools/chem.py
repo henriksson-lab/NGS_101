@@ -1,8 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import TRUSEQ_READ1
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 from pcr import PCRGeometry
 PAGE_FILE='chem.html'
@@ -38,10 +39,37 @@ def render_page():
     return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
 
 TITLE='SMiLE-seq — published microfluidic TF-binding front end'
-SOURCE='Published supplement MOESM206 Fig1 setup and Fig5a four-step heterodimer capture caption; main unavailable; downstream route from the companion Protocol Exchange v1, steps 3.5–4.3'
-LIMIT='Private incomplete graph of the published heterodimer front end. Exact surface chemistry, DNA polymers/Cy5 attachment position, and study-specific library geometry remain open. The companion author protocol describes the release and amplification modeled here. No perfect dimer formation, affinity, membrane trapping or purity is predicted. This TF-binding method is not the unrelated PacBio WGS homonym Smile-seq.'
+SOURCE='Published supplement MOESM206 Fig. 1, Fig. 5a, Supplementary Table 6; companion Protocol Exchange v1, steps 3.5–4.3'
+LIMIT='Private incomplete graph of the published heterodimer workflow. Table 6 supplies a representative barcoded bait. Exact surface chemistry, Cy5 attachment position, full GA2seq primer orders and study acquisition remain open.'
+ADAPTOR_RV = 'GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG'
+CY5_PRIMER = 'CAAGCAGAAGACGGCATACG'
 ENDPOINT='library'
 SI_CAPTURE_SCOPE=('antibody','chip','surface','dna_bait','tf1','tf2','load','trap_reagent','trap','observe','wash_selection','wash')
+
+
+def published_bait():
+    return Scene.duplex([
+        Segment('Adaptor FW', TRUSEQ_READ1),
+        Segment('R30_B1 barcode FW', 'CATGCTC',
+                feature=feature('smile.bait_fw', 'inline_barcode', 'fixed')),
+        Segment('30-base randomized binding interval', 'N' * 30, placeholder=True),
+        Segment('R30_B1 barcode RV', 'GAGCATG',
+                feature=feature('smile.bait_rv', 'inline_barcode', 'fixed')),
+        Segment('Adaptor RV', ADAPTOR_RV),
+    ], label='Table 6 R30_B1 bait example')
+
+
+def cy5_contact():
+    scene = Scene()
+    contact = Segment('Adaptor RV terminal interval', ADAPTOR_RV[-len(CY5_PRIMER):])
+    primer = Segment('Table 6 Cy5 primer', CY5_PRIMER)
+    if revcomp(primer.top) != contact.top:
+        raise ValueError('Table 6 Cy5 primer does not pair with Adaptor RV')
+    scene.strand('bait', [contact])
+    scene.anneal('Cy5 primer', [primer], to='bait', pair=(primer.name, contact.name))
+    return scene
+
+
 @dataclass(frozen=True)
 class ReporterInventory:
     body:str
@@ -57,7 +85,8 @@ def protocol_graph():
     antibody=g.input('antibody','Source biotinylated anti-eGFP antibody; biotin linkage/surface geometry unreviewed',K.MOLECULAR,chemical_state=ReporterInventory('anti-eGFP antibody','biotin'))
     chip=g.input('chip','Source PDMS chip on plasma-activated glass, with flexible membrane/button and control/flow channels',K.MOLECULAR)
     x=join(g,'surface',(chip,antibody),'Fig5a Step1: source antibody immobilization under button; exact chemistry/workup unassembled')
-    dna=g.input('dna_bait','Source Cy5-labelled duplex DNA binding bait; whole sequence and dye position unreviewed, not a UMI/barcode',K.OLIGO,primary=True,chemical_state=ReporterInventory('dsDNA','Cy5'))
+    bait = published_bait()
+    dna=g.input('dna_bait','Source Cy5-labelled duplex bait; R30_B1 example with unassigned dye position',K.OLIGO,primary=True,state=bait,chemical_state=ReporterInventory('dsDNA','Cy5'))
     tf1=g.input('tf1','Source eGFP-tagged dimerizing TF1; full protein/association not instantiated',K.MOLECULAR,chemical_state=ReporterInventory('TF1','eGFP'))
     tf2=g.input('tf2','Source mCherry-tagged TF2 partner; full protein/association not instantiated',K.MOLECULAR,chemical_state=ReporterInventory('TF2','mCherry'))
     x=join(g,'load',(x,dna,tf1,tf2),'Fig5a Step2: introduce tagged partners and labelled DNA; bound/unbound species coexist')
@@ -66,12 +95,14 @@ def protocol_graph():
     x=clean('wash',x,'Fig5a Step4: wash outside-button unbound molecules and molecular complexes; retain source membrane-protected preparation')
     release = g.input('proteinase_k', 'Protocol Exchange step 3.5 Proteinase K', K.CATALYST)
     release_buffer = g.input('release_buffer', 'Protocol Exchange step 3.5 TE', K.CONDITION)
-    template = Construct([Segment('recovered bait', '[DNA bait]', placeholder=True)])
     eluate = g.product('released_dna', 'DNA collected from the chip outlet after proteolytic release',
-                       K.MOLECULAR, state=template)
+                       K.MOLECULAR, state=bait)
     g.react('library_boundary', 'Release protected DNA from the recovered complexes',
             S.EXTRACTION, ((x, R.TEMPLATE), (release, R.CATALYST), (release_buffer, R.CONDITION)),
             (eluate,))
+    g.annotate(DetailView('dna_bait','Table 6 Cy5 primer contact',
+        'The printed primer pairs with the end of Adaptor RV. The dye attachment site remains open.',
+        state=cy5_contact()))
     forward = g.input('ga2_forward', 'GA2seq FW primer', K.OLIGO)
     reverse = g.input('ga2_reverse', 'GA2seq RV primer', K.OLIGO)
     polymerase = g.input('kapa_hifi', 'KAPA HiFi polymerase', K.CATALYST)
@@ -81,7 +112,8 @@ def protocol_graph():
             ((eluate, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL)),
             (amplified,), geometry=PCRGeometry.unavailable(
-                template, reason='Primer orders and landing sites require the original study Supplementary Table 6.'))
+                eluate.state, reason='Table 6 gives the bait arms and the Cy5 primer. The GA2seq '
+                            'primer orders, outer amplicon regions and exact contacts remain open.'))
     cleaned = clean('minelute', amplified, 'Recover the purified PCR library by MinElute')
     library = g.product('library', 'Purified SMiLE-seq DNA library contribution', K.LIBRARY)
     g.react('library_handoff', 'Supply cleaned DNA to the sequencing pool', S.GENERIC,

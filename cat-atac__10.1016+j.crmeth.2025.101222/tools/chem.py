@@ -99,9 +99,37 @@ def protocol_graph():
     cap=g.product('crispr_preamp','Actual sourceCRISPRpreampstock, exactrelation/amountallocatedfromstandardworkflowunassembled',K.MOLECULAR)
     rem=g.product('preamp_remainder','Untransferredstandardworkflowstock/fractions, fateunassembled',K.MOLECULAR)
     g.react('library_allocations','SourceATAC/GEXstandardroutes andCRISPRpreampaliquots; wholephysicalallocationsequenceunassembled',S.MAGIC,((b.x,R.TEMPLATE),),(atac,gex,cap,rem),reason='Sourcepositive3libraryroutes; exact historicalfractionation/aliquot/retention scheduleunassembled. RemovedlargeCRISPRfractionnotinventedasGEXinput.');g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Otheractualworkflowstockfatesunassembled.'))
-    b.x=gex;b.op('gex_library_prep','SourceGEXlibrary construction perhistorical10xprotocol',S.MAGIC,(b.stock('gex_stock','ActualhistoricalGEX molecularconstructionstocks, end/oligo/programmeunassembled',K.MOLECULAR,R.STRUCTURAL),))
+    b.x = gex
+    gex_reference = '10x CG000338 Rev. B, GEX library construction, steps 7.1–7.6'
+    b.op('gex_library_prep', 'INFERRED — fragment, repair and A-tail the GEX cDNA',
+         S.FRAGMENTATION, (b.stock('gex_fragment_mix', 'Multiome fragmentation and end-prep enzyme mix',
+                                  source=gex_reference),))
+    b.clean('gex_preligation_cleanup', 'GEX double-sided cleanup before adapter ligation')
+    adapter = b.stock('gex_adapter_stock', 'Multiome GEX adapter stock; native order unassigned',
+                      K.ADAPTER, R.STRUCTURAL, source=gex_reference)
+    ligase = b.stock('gex_ligase', 'Multiome GEX ligation mix', source=gex_reference)
+    b.op('gex_adapter_ligation', 'INFERRED — ligate adapters to prepared GEX fragments',
+         S.LIGATION, (adapter, ligase), geometry=AdapterLigationGeometry.unavailable(
+             'Guide gives the operation and reagent roles. Actual adapter order and native seals are open.',
+             unknown_scene()))
+    b.clean('gex_postligation_cleanup', 'GEX adapter-ligation cleanup')
+    forward = b.stock('gex_pcr_forward', 'Multiome GEX sample index primer class 1', K.OLIGO,
+                      R.STRUCTURAL, source=gex_reference)
+    reverse = b.stock('gex_pcr_reverse', 'Multiome GEX sample index primer class 2', K.OLIGO,
+                      R.STRUCTURAL, source=gex_reference)
+    polymerase = b.stock('gex_pcr_mix', 'Multiome GEX sample-index PCR mix', source=gex_reference)
+    b.op('gex_index_pcr', 'INFERRED — amplify and index the GEX library', S.PCR,
+         (forward, reverse, polymerase), geometry=PCRGeometry.unavailable(
+             unknown_scene(), reason='Exact historical primer orders, assignments and contacts are open.'))
+    b.clean('gex_post_pcr_cleanup', 'GEX double-sided cleanup after sample-index PCR')
     b.split('gex_loading','SourceGEXsequencingallocation, amountunassigned','ActualGEXloadingaliquot','UntransferredGEXstock, fateunassigned')
-    glib=g.product('gex_library','SourceCATATACGEXlibrary readout',K.LIBRARY);g.react('gex_load','SourceNovaSeqXGEX28x10x10x90',S.GENERIC,((b.x,R.TEMPLATE),),(glib,),changes_molecule=False);g.sequence(glib,SequencingPlan(limitation='SourceNovaSeqX28/10/10/90, >=20000readpairscell. WholeRNAcapturebeadarms/library/primerlandingunassembled; separatefromATACCRISPRpool.'))
+    glib = g.product('gex_library', 'Source CAT-ATAC GEX library', K.LIBRARY)
+    g.react('gex_load', 'Load the GEX preparation separately', S.GENERIC,
+            ((b.x, R.TEMPLATE),), (glib,), changes_molecule=False)
+    g.sequence(glib, SequencingPlan(
+        acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
+        read_lengths={'Read 1': 28, 'Index 1': 10, 'Index 2': 10, 'Read 2': 90},
+        limitation='Study NovaSeq X GEX run. Native primer contacts and sample indexes remain open.'))
     b.x=atac;atac_finished=b.op('atac_library_prep','SourceATAClibrary construction perhistorical10xprotocol',S.MAGIC,(b.stock('atac_stock','ActualhistoricalATAC molecularconstructionstocks, wholeends/primers/indexchoicesunassembled',K.MOLECULAR,R.STRUCTURAL),))
     b.x=cap;b.split('capture_input','Source40ulpreampselectedforCRISPRbranch','Actual40ulpreampaliquot','UntransferredCRISPRpreampstock, amount/fateunassigned')
     b.op('dilute_capture','Sourceadd60ulEBto40ulpreamp, total100ul',S.GENERIC,(b.cond('eb60','Source60ulEB'),))

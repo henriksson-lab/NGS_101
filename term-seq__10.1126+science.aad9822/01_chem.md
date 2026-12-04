@@ -25,3 +25,12 @@ specific primers, their footprints, and the physical index configuration.
 No terminal sequence was inferred from the brand name.
 
 The final article lists MiSeq/HiSeq1500/NextSeq500 across libraries; per-library run length/index/read-primer geometry remains unreviewed. The actual TableS9/SOM route is gated. No adjacent RNA-seq/5′end library or modern adapter recipe fills that boundary. Eight local checks pass; notes status and incomplete geometry prevent finished/publication claims.
+
+### Acquisition source check
+
+The published Deep-sequencing Methods cite Table S10 for the study library
+inventory and then name three Illumina platforms across Term-seq, RNA-seq and
+5′-end sequencing. Table S10 remains unread, and the platform list cannot
+assign a run to the selected laboratory *B. subtilis* preparation. Table S9
+remains the separate source for oligo sequences and primer contacts. No public
+reads were sampled.

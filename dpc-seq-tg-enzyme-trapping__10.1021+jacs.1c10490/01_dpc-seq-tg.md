@@ -25,3 +25,13 @@ Remaining targets are the exact published main/SI, its TableS1 model oligos and 
 The associated manuscript names E7103S for on-resin end preparation. The [NEB manual v6.1, May 2020](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf#page=1) identifies E7103S as Ultra II DNA Library Prep and describes end repair, 5′ phosphorylation and dA-tailing in Figure 1. The manuscript’s on-resin incubation differs from the vendor’s standard incubation. The model preserves the study conditions. Its inferred molecular state shows an unknown, paired genomic interval with a single added 3′ dA at either end and 5′ phosphates. The depiction is representative of the named reagent’s intended conversion. It leaves the internal peptide adduct and the mixture’s residual species unresolved.
 
 The study adapter stock, complete ligation product, exact USER cleavage products, and subsequent amplification/index chemistry stay open. E7103S identifies the end-prep kit, while the manual lists the adapter oligos separately. The associated manuscript alone does not establish the oligo lot or the final publication’s detailed method. The publisher’s available abstract identifies the supporting PDF, including Table S1. It does not substitute for the full methods or the supporting PDF.
+
+The associated manuscript's DPC-Seq methods name NEBNext Adaptor and USER
+E7500S. E7103 v6.1 Figure 1 and §2.2 show the compatible NEBNext hairpin
+and list multiple separately supplied oligo sets. The [NEB E7500-family
+guide v8.0, June 2024](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7710)
+(pp. 3–4) confirms the vendor hairpin's terminal 3′ dT and the USER
+opening of its deoxyuridine-containing loop. The private model shows the
+dA/dT base pair as a conditional vendor contact. The study's exact adaptor
+stock and the molecule after on-resin ligation and USER remain unresolved.
+No public reads were inspected.

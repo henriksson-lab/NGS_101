@@ -11,9 +11,9 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -139,10 +139,22 @@ def graph_for_scope(end='cP',route='linear'):
     rt=g.input('ssiv','SourceSuperScriptIV55C30min',K.CATALYST);mix=g.product('rt_mix','SourcecDNAplusoriginalRNA/DNAadaptertemplates/unextendedprimers/remnants beforeNaOH; fullRTextentunassigned',K.MOLECULAR)
     g.react('rt','SourcesourceRNAadapterRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(p,R.STRUCTURAL),(rt,R.CATALYST)),(mix,))
     x=op(g,'rna_hydrolyze',mix,'Source200mMNaOH95C3minthen200mMHClneutralization',S.CHEMICAL_CONVERSION,reagent='SourceNaOH/HCl',product='cDNAplusRNAhydrolysisproducts, DNAadapter/Amino-C7/fragments/reagentsuntilgel;RNAhydrolysisdoesnoteraseDNAtemplateadapter')
-    x=clean(g,'cdna_gel',x,'Source15%denaturingcDNAgelandEtOH' if route=='linear' else 'Source8%denaturingcDNAgelandEtOH')
+    cdna = linear_cdna() if route == 'linear' else None
+    x=clean(g,'cdna_gel',x,'Source15%denaturingcDNAgelandEtOH' if route=='linear' else 'Source8%denaturingcDNAgelandEtOH',state=cdna)
     if route=='linear':
-        a=g.input('second_adapter','SourceCEW4325phosphate/Amino-C6DNAadapter',K.ADAPTER,state=oligo('second_adapter',SECOND_ADAPTER,'phosphate','Amino-C6'));cat=g.input('rnl1','SourceT4RNL1/ATP/hexamminecobalt/PEG16C16h',K.CATALYST);y=g.product('second_ligated','cDNA/secondadapterclasses retainoldtemplates/unligatedadapter/Amino-C6remnants; fulljunctionunassembled',K.MOLECULAR,state=linear_pcr_template())
-        g.react('second_ligation','SourcesecondDNAadapterligationtocDNA3OH then65C10min',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(oligo('second_adapter',SECOND_ADAPTER,'phosphate','Amino-C6'),),'SourcecDNA3OH/adapter5P; fullfragment/cDNAgeometryunassembled.'));x=y
+        adapter_scene = oligo('second_adapter', SECOND_ADAPTER, 'P', 'Amino-C6')
+        adapter_scene.ligation_end('second_adapter', 'second_adapter',
+                                   kind='single-strand', polarity='5-prime', owner='adapter')
+        a=g.input('second_adapter','SourceCEW4325phosphate/Amino-C6DNAadapter',K.ADAPTER,state=adapter_scene)
+        cat=g.input('rnl1','SourceT4RNL1/ATP/hexamminecobalt/PEG16C16h',K.CATALYST)
+        y=g.product('second_ligated','Representative sealed cDNA with 3′-blocked CEW432; mixture not resolved',K.MOLECULAR,state=linear_pcr_template())
+        g.react('second_ligation','INFERRED — Seal CEW432 to the single-stranded cDNA 3′ end',S.LIGATION,
+                ((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),
+                geometry=AdapterLigationGeometry.known(
+                    'single-strand', x.state, adapter_scene,
+                    statement='Published Methods and Table S5: CEW432 5′ P joins cDNA 3′ OH. '
+                              'The terminal cDNA base and insert length are unassigned.'))
+        x=y
     else:
         x=op(g,'circularize',x,'SourceTS2126RNL160C2h and80C5mininactivation',reagent='Sourcecircularizationbuffer/ATP/Mn/DTT; exactspacerpolymerasepathunassembled',product='SourcecircularcDNAclasses retainingtwoHEGnodes plusunclosedtemplates/remnants, notordinaryspacer-freeDNAcircle',state=SpacerPrimer().extend().close().scene(),chemical_state=SpacerPrimer().extend().close())
     # Source PCR physically samples preparation; keep the actual unallocated remainder explicit.
@@ -159,6 +171,24 @@ def graph_for_scope(end='cP',route='linear'):
 
 SOURCE_OLIGO_EXCEPTIONS={'pcr_reverse': 'Bare source token Index is not expanded by the generic source-text guard. Coordinator independently inspected original published DOCX word/document.xml complete row73 globally (TableS5/table5row46 within table),2026-10-29: exact P7 + Index + GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA; adjacent cell explicitly says Index containing six bases. One primer-family text-match exemption only; actual N6/fixed flanks retained, no absence claim. Local Source/have test checks the whole original row and width.'}
 
+def linear_cdna_segments():
+    return [
+        Segment('RT primer', RT_PRIMER),
+        Segment('copied UMI', 'N' * 8, placeholder=True,
+                feature=feature('cyphyrna.umi', 'umi', 'unknown')),
+        Segment('copied adapter prefix', revcomp('TCAGATCG')),
+        Segment('RNA-derived DNA', '[variable copy]', placeholder=True),
+    ]
+
+
+def linear_cdna():
+    sc = Scene()
+    sc.strand('cDNA', linear_cdna_segments(), label='INFERRED recovered cDNA', mod3='OH')
+    sc.ligation_end('cDNA', 'RNA-derived DNA', kind='single-strand',
+                    polarity='3-prime', owner='substrate')
+    return sc
+
+
 def linear_pcr_template(*, show_primers=False):
     sc = Scene()
     forward_arm = TRUSEQ_SMALL_RNA_RA5[:-5]
@@ -167,18 +197,14 @@ def linear_pcr_template(*, show_primers=False):
     left, matching, right = SECOND_ADAPTER.partition(site)
     if not matching or not left:
         raise ValueError('CEW116 footprint must land within the CEW432 adapter')
-    segments = [
-        Segment('RT primer', RT_PRIMER),
-        Segment('copied UMI', 'N' * 8, placeholder=True,
-                feature=feature('cyphyrna.umi', 'umi', 'unknown')),
-        Segment('copied adapter prefix', revcomp('TCAGATCG')),
-        Segment('RNA-derived DNA', '[variable copy]', placeholder=True),
+    segments = linear_cdna_segments() + [
         Segment('CEW432 preceding interval', left),
         Segment('CEW116 template footprint', site),
     ]
     if right:
         segments.append(Segment('CEW432 trailing interval', right))
     sc.strand('ligated cDNA', segments, label='INFERRED linear cDNA', mod3='Amino-C6')
+    sc.junction('ligated cDNA', 'RNA-derived DNA', 'CEW432 preceding interval')
     if show_primers:
         sc.anneal('CEW116', [Segment('P5 tail', P5), Segment('forward footprint', forward_arm)],
                   to='ligated cDNA', pair=('forward footprint', 'CEW116 template footprint'),

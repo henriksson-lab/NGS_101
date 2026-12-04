@@ -26,3 +26,13 @@ the fibroblast route. The read lengths, read-to-end assignment and the steps
 that turn affinity-enriched fragments into a sequencing-ready library remain
 open pending the linked Supplementary Methods.
 [Published article, Fig. 1E and CPD Hyperhotspots](https://news.yale.edu/sites/default/files/files/1907860116_full.pdf)
+
+The private graph now carries the affinity-enriched fragments into a
+source-qualified downstream library preparation. The Results document
+paired-end acquisition in primary human fibroblasts, and the
+Acknowledgments identify Illumina library preparation and sequencing.
+The Supplementary Methods link returned no readable PDF through the
+publisher or PMC routes checked in this pass. The transition therefore
+retains the unresolved physical preparation and primer contacts.
+[Published article](https://news.yale.edu/sites/default/files/files/1907860116_full.pdf),
+[linked Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6883822/bin/pnas.1907860116.sapp.pdf)

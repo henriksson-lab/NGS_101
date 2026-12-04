@@ -75,7 +75,16 @@ def protocol_graph():
     gel=g.product('gel_sample','Sourceanalyticalgelallocationforselectedcheckedwell;volumeunassigned',K.QC);production=g.product('production','SourcePCRproductionmaterialafteranalyticalallocation',K.MOLECULAR);g.react('gel','Sourcegelcheckforselectedsubsetofwells,notallwells',S.SPLIT,((x,R.TEMPLATE),),(production,gel));term(gel,'Analyticalmaterialnotreturned',Disposition.QC);x=production
     other=g.input('other_wells','ActualotherPCRwellproductsfromsource1to4plates;samplecomposition/amountunassembled',K.MOLECULAR);pooled=g.product('pooled','ActualsourcepooledPCRproducts;selectedwellplusotherwells',K.MOLECULAR);g.react('pool','SourcePCRsamplepool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=pooled;wash('column','SourceNucleoSpinExtractIIpurificationawayfromfreeprimers')
     q=g.product('qubit','SourceQubitanalyticalallocation;volumeunassigned',K.QC);prod=g.product('postqc','SourceproductionpoolafterQubit',K.MOLECULAR);g.react('qubit_split','SourceQubitallocation',S.SPLIT,((x,R.TEMPLATE),),(prod,q));term(q,'Actualanalyticalallocation',Disposition.QC)
-    lib=g.product('library','SourcehistoricalRASL-seqpool;completeprimerlanding/flowcellgeometryunassembled',K.LIBRARY);g.react('identity','Physicallibraryidentity',S.GENERIC,((prod,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceHiSeq2000/Solexa:40ntligated-proberegionreadthenstrip-and-reprimeindexarmtoread7ntsamplecode;notmodernpairedenddefault. HistoricalP7prefix22ntandP5prefix23ntpreserved. NoUMIorRTinthischosenroute.'))
+    lib = g.product('library', 'Historical RASL-seq pool', K.LIBRARY)
+    g.react('identity', 'Retain the production library after analytical sampling', S.GENERIC,
+            ((prod, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Index 1 (i7)'),
+        read_lengths={'Read 1': 40},
+        read_uses={'Read 1': 'Ligated probe region', 'Index 1 (i7)': 'Seven-base sample code'},
+        limitation='The associated source describes the P5 read followed by stripping and re-priming '
+                   'for the barcode. The complete historical primer sites and index read cycle count remain unassigned.',
+    ))
     g.add_source_item(SourceItem('selected',AUTHORITY,'Actualtarget-specificprobeDNAandRNA-splintedligationgeometryunassembled;noabsenceclaim.'));return g
 
 def selftest():

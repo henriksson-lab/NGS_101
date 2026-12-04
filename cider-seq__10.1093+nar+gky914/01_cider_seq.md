@@ -43,3 +43,14 @@ The source-owned graph is incomplete and has no page builder or finished marker.
 Actual analytical stock allocations are now explicit: 5µg total nucleic acid for initial size selection, 5µL selected template for RCA, 10µg amplified DNA for debranching, and approximately 200ng per sample for barcoded library production. Each leaves an untransferred stock remainder with amount unassigned; these source quantities do not establish a recovered concentration or normalize one another. RCA receives separate actual Phi29, pyrophosphatase and dNTP contributions rather than a combined catalyst label; repair likewise receives separate T4 DNA polymerase, E.coli DNA polymerase I and dNTP contributions, with no asserted premix. The repaired-stock Qubit analytical aliquot is typed QC and does not return to production. Actual selected contributions from the represented barcoded preparation and the aggregate other eight preparations feed the source pool of nine, leaving stock remainders. Their individual identities/amounts remain unassigned; no additional biological sample is cloned from a representative sequence. A selected loading contribution and untransferred stock remainder follow the P6-bound library stock. Existing final analytical QC remains distinct from production. The source SS/NSS per-library versus pool routing uncertainty remains explicit; no invented precise split or source correction is imposed. Original required `pending` historical SMRTBell/P6, SO181 modified-order and full source/library obligations remains unchanged and uncovered; no modern kit or 2020/2022 protocol/correction inheritance occurs.
 
 No further originals were read or acquired during implementation. Normal publication gates remain unsatisfied, with original required source scopes intact. No missing-information claim is accepted.
+
+## Host circular DNA scope
+
+The published section “Identification of cassava endogenous episomal circular
+DNA” identifies host-matching circles by reanalyzing reads from SMRT cells 2
+and 3. Supplementary Table S4 reports the resulting host sequences. The
+samples came from the mixed study libraries described in the extraction
+Methods, so the host result establishes a computational subset of that data.
+A separately prepared host-only analytical input and physical readout are
+unverified.
+[Published host analysis and extraction Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6344846/)

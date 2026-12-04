@@ -31,3 +31,13 @@ oligos, occupied primer sites and complete read geometry remain open.
 The separate Fpg control is reserved without assigning its downstream
 chemistry in this preview. No reads were sampled.
 [Original Supporting Information](https://doi.org/10.1021/acs.biochem.9b00782.s001)
+
+## Library size selection and QC
+
+The Supporting Information and deposited mouse sample record agree
+on 0.55× and 0.2× post-PCR bead additions for the 300–500 bp
+library. The inferred double-sided transfer keeps the first
+supernatant and recovers the second bead-bound fraction in each
+production stream. Capillary electrophoresis has its own analytical
+aliquot. The exact NP604 adapter and PCR geometry remain open.
+[Study sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4059846)

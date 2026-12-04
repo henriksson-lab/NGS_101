@@ -49,3 +49,13 @@ The selected0.5ul source loaded NexteraXT stock now yields copresent Tn5/adaptor
 ## Nextera XT-compatible PCR template
 
 The Methods name Nextera XT. The private model shows one filled A/B duplex compatible with the adapter and common primer-arm sequences in the Illumina reference. Both inward matches are computed. This reference leaves study stock variants, index members, and the full set of tagmented fragments open.
+
+## Conditional indexed product and loading
+
+The representative Nextera XT-compatible PCR product extends the
+filled A/B duplex with flow-cell arms and unassigned sample index
+windows. It stays visible through gel assessment and loading.
+The original Figure 1 and read mapping Methods establish the
+paired reads. The exact study primers, index members and cycles
+remain open.
+[Published Circulome-seq article](https://pmc.ncbi.nlm.nih.gov/articles/PMC5633380/)

@@ -19,3 +19,11 @@ The published supplements and kit-specific primer sequences remain open. No read
 🟡 The cited patent’s Figure 2B identifies the two templates for gap filling. The bridge provides the sequence copied at one join, and the endogenous human DNA supplies the intervening target sequence copied at the other. The private workflow shows both copying steps within one gap-fill operation, then seals the joins to create a circle. The study Figure 1 supports this topology. The checked Figure 2B embodiment does not establish exact probe, bridge or gap sequences for the colorectal panel.
 
 The partial workflow uses symbolic sequence roles and leaves PCR geometry unresolved. The article points to Supplemental Table S1 for the 282-probe panel, Table S2 for the expanded panel, and Table S3 for the colorectal sample design. The publisher’s “Supplemental Data” section points back to the defining DOI. The original supplements, matching kit documentation, named oligo identities and complete library/read geometry remain to be checked.
+
+For the human colorectal DNA technology comparison, the published Methods
+identify Qubit dsDNA HS quantification after AMPure cleanup and a NextSeq 550
+paired-end run with 151 bases per read. The model routes an analytical aliquot
+to Qubit and carries the production stock to the selected run. The separate
+interlaboratory preparations used MiSeq 2 × 300 bp. Index cycles and primer
+contacts remain open.
+[Published Methods, Library Preparation and Technology Comparison](https://www.jmdjournal.org/article/S1525-1578%2825%2900249-1/pdf#page=4)

@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,DetailView,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 TITLE='DPC-Seq thymidine-glycol enzyme trapping'
 AUTHORITY='AssociatedAM PMC8755629 selected84/98/108/110–116/132–134; and NEB E7103S manual v6.1 (May 2020), fig. 1 for conditional end geometry. PublishedACSmain403/associatedSIgate; no final-AMequivalenceorSIsequenceclaim.'
@@ -21,6 +21,17 @@ def inferred_end_prep():
                         owner="substrate")
     sc.note("genomic strand", "One representative on-resin duplex; internal peptide adduct and free species not drawn")
     return sc
+
+
+def vendor_end_contact():
+    """One conditional contact in the NEBNext vendor hairpin alternative."""
+    d_a = Segment("substrate 3′ dA", "A", inferred=True)
+    d_t = Segment("adaptor 3′ dT", "T", inferred=True)
+    scene = Scene()
+    scene.strand("substrate terminal base", [d_a])
+    scene.anneal("reference adaptor terminal base", [d_t],
+                 to="substrate terminal base", pair=(d_t.name, d_a.name))
+    return scene
 
 
 def protocol_graph():
@@ -53,6 +64,12 @@ def protocol_graph():
     op('endprep','INFERRED — ON-RESINadd50ulwater/3ulEndPrep/7ulbufferE7103S;20C1h65C30min1200rpmintermixing',S.END_REPAIR,(stock('endprep_enzyme','SourceNEBE7103EndPrep'),),product='End-prepared DNA on resin with retained NTHL1 conjugates and free protein',state=prepared)
     adapter=stock('adapter','Source2.5ulNEBNextAdaptorE7103S;historicalwholeordering/stockendsunassembled',K.ADAPTER,R.STRUCTURAL)
     op('ligate','ON-RESINsource30ulLigationMasterMix+2.5uladapter+1ulenhancer20C1h,flip10min',S.LIGATION,(adapter,stock('ligase','SourceNEBligationmastermix')),geometry=AdapterLigationGeometry('unavailable','unavailable',(prepared,),'Conditional substrate dA ends from NEB E7103S manual v6.1 (May 2020), fig. 1. Study adapter stock and sealed geometry remain open.'))
+    g.annotate(DetailView("adapter", "INFERRED — Vendor hairpin end contact",
+        "NEB E7103 v6.1 Fig. 1 and E7500 family v8.0 pp. 3–4 show the vendor "
+        "hairpin with a 3′ dT contact and USER-mediated loop opening. "
+        "This reference contact depends on the study using that hairpin stock. "
+        "The actual adaptor and sealed junction remain unresolved.",
+        state=vendor_end_contact()))
     op('user','Source3ulUSER37C30minonresin',S.DIGESTION,(stock('user_enzyme','SourceUSER E7500S'),),product='SourceUSER-processedDNA/adapterclassesandretainedcrosslinkprotein/resin;exactcleavage/endpaths unassembled')
     clean('postligation_wash','SourcetwicePBSandtwicewashingbufferafteron-resinligation/USER')
     op('imidazole','Source20ulPBS500mMimidazole37C30min1200rpmintermixing',S.GENERIC,(cond('imidazole_condition','Sourceimidazoleelution'),))

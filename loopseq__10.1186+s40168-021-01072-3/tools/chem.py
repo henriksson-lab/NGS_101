@@ -10,11 +10,25 @@ PAGE_FILE='chem.html'
 TITLE='LoopSeq — historical SSC v1.7 operational library model'
 SOURCE='Published DOI10.1186/s40168-021-01072-3 PMC8179091 Methods; directly linked LoopSeq16S/16S18S MicrobiomeSSC24Plex manual printedVersion1.7(July2019),SectionsI–IV'
 MANUAL='gh_LoopSeq_16S_16S18S_Microbiome_SSC_Manual_v1p7.pdf.txt'
-LIMIT='Private partial historical v1.7 model. Kit polymers, barcode widths, mix/enzyme identities, full strand/end geometry and exact read-primer and index placement remain unassembled. Barcode distribution is the source-declared operation, not a computed transposase, circularization or nicking mechanism. The current vendor protocol is not substituted.'
+LIMIT='Private partial historical v1.7 model. The intended A-tailing geometry is inferred from Section 4.1. Kit polymers, barcode widths, mix/enzyme identities, full strand/end geometry and exact read-primer and index placement remain unassembled. Barcode distribution is the source-declared operation, not a computed transposase, circularization or nicking mechanism. The current vendor protocol is not substituted.'
 
 def unknown_scene():
     sc=Scene();sc.strand('unknown',[Segment('source polymers','[unassembled kit and molecular geometry]',placeholder=True)])
     sc.note('unknown','Unassembled scope, not a source-disclosure absence claim.');return sc
+
+def a_tailed_fragment():
+    """Representative substrate end geometry for the manual's §4.1 operation."""
+    fragment = Segment('unknown paired fragment', 'N' * 24, placeholder=True)
+    tail = Segment('3′ dA', 'A', inferred=True)
+    scene = Scene()
+    scene.strand('fragment', [fragment, tail], label='INFERRED end-prepared fragment')
+    scene.anneal('opposite strand', [fragment, tail], to='fragment',
+                 pair=(fragment.name, fragment.name))
+    for strand in scene.strands:
+        scene.ligation_end(strand, tail.name, kind='cohesive',
+                           polarity='3-prime', owner='substrate')
+    return scene
+
 
 def identity_components():
     sc=Scene()
@@ -30,9 +44,9 @@ def cleanup(g,key,x,label,*,kind=K.MOLECULAR):
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(out,waste));g.discard(waste,'Discard unbound supernatant/washes at bead separation; retained DNA eluted into fresh tube')
     return out
 
-def transform(g,key,x,label,reagents,kind=S.GENERIC):
+def transform(g,key,x,label,reagents,kind=S.GENERIC,*,state=None):
     catalyst=g.input(key+'_reagents',reagents,K.CATALYST)
-    y=g.product(key+'_product',label+' reaction including residual reagents/products',K.MOLECULAR)
+    y=g.product(key+'_product',label+' reaction including residual reagents/products',K.MOLECULAR,state=state)
     g.react(key,label,kind,((x,R.TEMPLATE),(catalyst,R.CATALYST)),(y,));return y
 
 def protocol_graph():
@@ -70,12 +84,14 @@ def protocol_graph():
     activated=transform(g,'activation',distributed,'Section3.4 activation20C2h','Activation Mix and Activation Enzyme; molecular mechanism unassembled')
     neutralized=transform(g,'neutralization',activated,'Section3.4 neutralization37C15min','Neutralization Enzyme; molecular mechanism unassembled')
     out=cleanup(g,'postactivation_cleanup',neutralized,'Section3.5 SPRIselect cleanup')
-    fragmented=transform(g,'fragment_endprep',out,'Section4.1 combined fragmentation,end repair,A-tailing32C5min65C30min','Fragmentation Mix and Fragmentation Enzyme; separate polymer end states/enzymatic identities unassembled',S.FRAGMENTATION)
+    fragmented=transform(g,'fragment_endprep',out,'INFERRED — Section 4.1 combined fragmentation, end repair and A-tailing (32°C for 5 min, 65°C for 30 min)','Fragmentation Mix and Fragmentation Enzyme; substrate end geometry shown, enzymatic identities open',S.FRAGMENTATION,state=a_tailed_fragment())
     ligase=g.input('ligation_enzyme','Source Ligation Enzyme10uL',K.CATALYST)
     mix=g.input('ligation_mix','Source Ligation Mix40uL; ligating adapter polymers and other constituents unassembled',K.ADAPTER,state=unknown_scene())
     ligated=g.product('ligated','Section4.2 ligation reaction including residual fragments/reagents',K.MOLECULAR)
     g.react('ligation','Section4.2 Adapter Ligation20C15min',S.LIGATION,((fragmented,R.TEMPLATE),(mix,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
-        geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Historical kit adapter polymer and complete ligation-ready end geometry not assembled;source A-tailing is not evidence of an exact adapter T overhang.'))
+        geometry=AdapterLigationGeometry.unavailable(
+            'Section 4.1 supports a representative dA-tailed substrate. The kit adapter end and sealed junction remain open.',
+            fragmented.state, mix.state))
     clean=cleanup(g,'postligation_cleanup',ligated,'Section4.3 SPRIselect cleanup')
     indexmix=g.input('index_mix','Aggregate actual25uL Index Master Mix plus5uL of ONE Index Primer P1,P2,P3 orP4; physical stock allocations, not one invented premix. Whole internal priming species unassembled',K.MOLECULAR)
     indexed=g.product('indexed','Section4.4 indexPCR reaction after12cycles',K.MOLECULAR)

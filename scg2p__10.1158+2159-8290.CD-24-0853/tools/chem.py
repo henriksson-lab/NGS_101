@@ -56,9 +56,23 @@ def protocol_graph():
                     'Supernatant enriched for genomic DNA amplicons', K.MOLECULAR)
     g.react('magnetic_capture','Source M270streptavidin RT30min then magnetic separation; RNA and DNA refer to amplicon origins, not RNA versus DNA polymers',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),add(g,'m270','Source M270streptavidin beads',K.SELECTION,R.SELECTION),condition(g,'capture_buffer','Source printed10MTris-HCl/1mMEDTA/2MNaCl; literal10M retained, concentration not repaired')),(bound,sup))
     sup=cleanup(g,'dna_cleanup','Source0.72xAMPureXP DNA fraction cleanup',sup)
-    for label,part in [('dna',sup),('rna',bound)]:
-        part=opaque(g,label+'_index_pcr','Source ENTIRE '+label+'fraction, LibraryMix and '+('MissionBio kit indexes'if label=='dna'else'custom RNA indices')+';15cycles98/62/72C',part,(add(g,label+'_index_stock','Source LibraryMix plus '+label+' index-primer preparation; complete components unassembled'),))
-        lib=g.product(label+'_library','Source '+label+'-origin amplicon library',K.LIBRARY);g.react(label+'_load','Source library sequencing; no unreported pooling assumed',S.GENERIC,((part,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='Associated manuscript NovaSeq6000 paired150bp. Complete kit/custom index primers, barcode identities/read landings and final published-version equivalence unassembled.'))
+    for label, part, index_label in (
+        ('dna', sup, 'Mission Bio kit indexes'),
+        ('rna', bound, 'Custom RNA-library index primers'),
+    ):
+        library_mix = add(g, label+'_library_mix', 'Mission Bio Library Mix', K.CATALYST, R.CATALYST)
+        indexes = add(g, label+'_index_stock', index_label, K.OLIGO, R.STRUCTURAL)
+        amplified = opaque(g, label+'_index_pcr',
+                           'Amplify the entire '+label+'-origin fraction (15 cycles)',
+                           part, (library_mix, indexes))
+        library = g.product(label+'_library', label+'-origin amplicon library', K.LIBRARY)
+        g.react(label+'_load', 'Retain the library for sequencing', S.GENERIC,
+                ((amplified, R.TEMPLATE),), (library,), changes_molecule=False)
+        g.sequence(library, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 150, 'Read 2': 150},
+            limitation='Associated author manuscript NovaSeq 6000 paired-end sequencing. '
+            'Complete index primers, sample indices and read landing sites remain unassigned.'))
     g.add_source_item(SourceItem('unassembled','Actual linked supplementary workbook gated by PMC/TDM; full final article ordinary unverified. Complete source-linked vendor v2 components unassembled.','No absence/full-source review.'));return g
 
 def render_page():

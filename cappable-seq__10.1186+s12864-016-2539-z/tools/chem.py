@@ -49,10 +49,16 @@ def aliquot(g,key,x,label):
     take=g.product(key+'_used',label,K.MOLECULAR);rest=g.product(key+'_rest','Physical unused remainder; no downstream assignment',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Retained outside selected path; not computationally discarded.'));return take
 
-def finish(g,x,readout):
+def finish(g, x):
     lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY)
     g.react('interface','Sequencing interface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation=readout+'; exact primer landing/cycle geometry unassembled.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 100},
+        read_uses={'Read 1': 'Transcript 5′ end identified from the most 5′ mappable coordinate'},
+        limitation='Published E. coli MG1655 MiSeq v3 single-end acquisition. '
+                   'Historical primer sites and index acquisition remain unassigned.',
+    ))
     g.add_source_item(SourceItem('pending','Complete oligos, endpoints and linked chemistry originals remain unreviewed','Positive selected preparation only; not an absence audit.'));return g
 
 SOURCE='Published PMC4782308 Methods150–190 and Supplementary Note A opening; selected E.coli route only.'
@@ -125,7 +131,7 @@ def protocol_graph_for(enriched=True):
     x=clean(g,'rpph_clean',x,'AMPure recovery to20ul')
     x=op(g,'kit',x,'Historical NEBNext SmallRNA library kit finishing',reagent='Historical source kit original and adapters unreviewed',product='Source DNA library precursor mixture; kitligation/RT/cleanupinternals unassembled')
     x=op(g,'pcr',x,'Source15PCRcycles',S.PCR,reagent='Source kit PCR reagents; exact primers unassembled')
-    return finish(g,x,'Published E.coli MiSeqV3 single-end100nt; microbiomeGAII route not modeled')
+    return finish(g, x)
 def protocol_graph():return protocol_graph_for()
 def selftest():
     from checks import Check

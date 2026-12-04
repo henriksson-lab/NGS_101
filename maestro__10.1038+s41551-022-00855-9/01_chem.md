@@ -19,3 +19,14 @@ Sources read within the bounded pass: author manuscript Methods163–205 (probe 
 Diagnostic oligos are separate from preparation: library-conversion ddPCR primers `CACTCTTTCCCTACACGACG` and `AGTTCAGACGTGTGCTCTTC` (canonical Illumina substrings); capture-efficiency target primer `ATGTCCAGGTCATAGCTCC` and probe `/5HEX/-CAACAAACATGCCATCTCCTTCTCCTGA-/ZEN//3IaBkFQ/`. They are not operational PCR/NGS primers by similarity alone. Analytical aliquots, unused genomicDNA, actual capture wash fractions and final sequencing pool are physically distinct. Duplex/noise filtering removes observations computationally, not DNA in a reaction.
 
 Documented component relationships to investigate: Methods explicitly adapts capture from Schmitt2015 DOI10.1038/nmeth.3351 and double capture from Parsons2020 DOI10.1158/1078-0432.CCR-19-3005. Those directly cited originals and historical KAPA/IDT documents remain unread; no complete recipe inheritance is asserted. The private graph remains incomplete: full published-main comparison, complete adapter/end/read geometry, panel chemistry and source-specific molecular inventories are open work, not confirmed absent disclosures.
+
+## Sequencing acquisition
+
+In the associated author manuscript, Methods “MAESTRO Hybrid Capture”
+(PMC9089460, text line 183) specifies paired-end sequencing of the pooled
+captured libraries. Both instrument options acquire Read 1 and Read 2.
+HiSeq 2500 acquires 101 bases per end and HiSeq X acquires 151. The model
+records the two reads on the selected HapMap preparation and leaves their
+cycle counts open because the run assignment is unresolved. The source
+supports duplex consensus as a downstream computational step.
+[Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC9089460/)

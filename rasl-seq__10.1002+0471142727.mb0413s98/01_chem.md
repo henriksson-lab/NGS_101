@@ -29,7 +29,13 @@ The literal P7-labelled prefix is `CAAGCAGAAGACGGCATACGAG` (not the longer moder
 
 ## Endpoint and remaining limits
 
-🟢 Source193–197 describes40nt sequencing of the ligated-probe region, followed by stripping and reprime with the index primer to read the sample code on historical Solexa/HiSeq2000. A modern paired-end/index architecture is not substituted. The source's114nt expected gel band is reported as an experimental expectation, not a checked complete molecular product here.
+🟢 Basic Protocol steps 24–25 of the associated author manuscript
+(PMC3325489, text lines 193–197) specify a 40-cycle P5 read of the ligated
+probe region. The next acquisition strips the sequencing products and
+uses the index primer to read the sample code. The graph records this
+second acquisition as an index read. Materials line 85 gives a seven-base
+sample code. The total index acquisition cycle count remains unassigned.
+The 114-nt gel band is a source expectation. [Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC3325489/)
 
 Complete target-specific probe DNA, RNA-splinted geometry, PCR landing/amplicon strands, actual sample-index choices, historical flowcell/primer implementation and linked precursor/vendor versions remain unassembled or unreviewed. No missing-information claim is accepted. The manuscript's physical preparation is positive evidence for this scoped method; source version and reaction/read limits remain explicit.
 

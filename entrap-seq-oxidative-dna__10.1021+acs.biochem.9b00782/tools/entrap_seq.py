@@ -91,12 +91,28 @@ def protocol_graph():
                     S.MAGIC, ((sample, R.TEMPLATE), (kit, R.STRUCTURAL)), (amplified,),
                     reason="The study delegates library preparation to NP604. The study revision "
                            "and intermediate geometry remain open.")
-        selection = graph.input(key + "_size_reagent", "VAHTS N411 beads", K.SELECTION)
-        library = graph.product(key + "_library", "Size-selected library", K.LIBRARY)
-        rejected = graph.product(key + "_size_reject", "Excluded size-selection fractions", K.WASTE)
-        graph.react(key + "_size_selection", "Recover the 300–500 bp fraction", S.CLEANUP,
-                    ((amplified, R.TEMPLATE), (selection, R.SELECTION)), (library, rejected))
-        graph.discard(rejected, "Physical size-selection workup fractions.")
+        first = graph.input(key + "_size_first_beads", "0.55× VAHTS N411 beads", K.SELECTION)
+        supernatant = graph.product(key + "_size_supernatant", "First-cut supernatant",
+                                     K.MOLECULAR, inferred=True)
+        large = graph.product(key + "_large_fraction", "First-cut bead-bound fraction", K.WASTE)
+        graph.react(key + "_size_first", "INFERRED — retain supernatant after the first size cut",
+                    S.CLEANUP, ((amplified, R.TEMPLATE), (first, R.SELECTION)),
+                    (supernatant, large), source=SOURCE)
+        graph.discard(large, "Outside the selected double-sided bead fraction.")
+        second = graph.input(key + "_size_second_beads", "Additional 0.2× VAHTS N411 beads",
+                             K.SELECTION)
+        selected = graph.product(key + "_size_selected", "Recovered 300–500 bp library",
+                                 K.MOLECULAR, inferred=True)
+        small = graph.product(key + "_small_fraction", "Second-cut supernatant", K.WASTE)
+        graph.react(key + "_size_selection", "INFERRED — recover the second bead-bound fraction",
+                    S.CLEANUP, ((supernatant, R.TEMPLATE), (second, R.SELECTION)),
+                    (selected, small), source=SOURCE)
+        graph.discard(small, "Outside the selected double-sided bead fraction.")
+        library = graph.product(key + "_library", "Retained production library", K.LIBRARY)
+        assay = graph.product(key + "_electrophoresis", "Capillary electrophoresis aliquot", K.QC)
+        graph.react(key + "_library_qc", "Allocate separate library size verification",
+                    S.SPLIT, ((selected, R.TEMPLATE),), (library, assay), changes_molecule=False)
+        graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Independent analytical allocation."))
         graph.sequence(library, SequencingPlan(
             limitation="The Supporting Information names HiSeq X Ten. Exact oligos, "
                        "read lengths and index acquisition remain open."))

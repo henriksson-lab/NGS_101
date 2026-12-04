@@ -71,3 +71,10 @@ Main125/131/157 explicitly attributes barcode preparation/transposomes and fixat
 ## Shared founding PCR contacts
 
 The printed anchor contains PA-R at its 5′ end, and the R03 oligo starts with PA-F. An anchor-extended copy that reaches the R03 end presents a complementary PA-F interval. The first PA-F extension can in turn create a PA-R binding interval. The two regional examples show these contacts for DNA and cDNA in the same PCR. Complete copied ends and downstream indexing remain open.
+
+For the endogenous mouse cerebral cortex application, the graph records the
+NovaSeq X acquisition separately for the DNA and RNA branches. The associated
+manuscript Methods gives 100, 8, 8 and 100 cycles in acquisition order. The
+published Supplementary Table 1 orders P7XX with six unspecified bases. Those
+six bases describe part of the oligo and leave the full eight-cycle index
+read's template context and orientation open.

@@ -19,3 +19,13 @@
 🟢 The supplement reports paired 150-base reads on NovaSeq 6000. The reported positional analysis uses the Read 1 alignment start.
 
 The cited DNAzol extraction and NEBNext Ultra II DNA Library Prep Kit instructions for the HeLa/B-cell route remain unread. The historical NEBNext Multiplex Oligos documentation and study primer members remain open, along with exact PCR contacts, final duplex and index layout. The graph follows the supplemental operations to sequencing and retains a publication blocker for the remaining original-source review and exact final library assembly. Public reads have not been sampled pending that procedural source review. No claim of confirmed absence has been made.
+
+### Conditional indexed duplex
+
+The E7335 oligo manual gives one single-index example from the
+NEBNext multiplex family. Both terminal read-primer cores fit the
+representative copied O3p and Adaptor 2 product. The example duplex
+carries forward through library cleanup, with an unassigned index
+window. Study kit selection, the occupied first-PCR contacts,
+index length and acquisition remain open.
+[NEBNext E7335 series oligo manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5)

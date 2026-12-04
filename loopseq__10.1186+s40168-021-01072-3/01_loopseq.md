@@ -64,3 +64,13 @@ provide complete barcoding or sequencing-oligo bodies.
 
 PRJNA644197 is the study deposit. No read sequences were sampled while
 the historical kit’s proprietary library and run geometry remained open.
+
+## Substrate before adapter ligation
+
+Section 4.1 of the historical v1.7 manual names fragmentation, end repair
+and A-tailing as one combined operation, immediately before adapter
+ligation in Section 4.2 (PDF p. 9 in the document’s printed numbering).
+The model carries a representative paired fragment into ligation, with
+one inferred 3′ dA overhang at each end. It assigns neither the bases in
+the fragment nor the position of its parent-molecule UMI in this view.
+The ligation mix’s adapter ends and the sealed junction remain open.

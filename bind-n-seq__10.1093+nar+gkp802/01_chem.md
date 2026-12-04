@@ -45,3 +45,13 @@ The retained production preparation continues separately through the
 unresolved production amplification and normalization step. The final
 pool has a separate input for DNA from the other barcoded experiments.
 Exact primer pairing and production cycling remain open.
+
+## Binding substrate after extension
+
+The published *Preparation of the Bind-n-Seq DNA substrate* Methods
+describe one reverse-primer extension on the synthetic 93-mer.
+The model shows the paired AA leader, three-base condition barcode
+and 21-base randomized binding region in the product that enters
+protein binding. Complete flanks, the reverse-primer order, and the
+later production normalization and read geometry remain open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2794170/)

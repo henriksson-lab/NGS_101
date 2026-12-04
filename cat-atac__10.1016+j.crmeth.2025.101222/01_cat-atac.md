@@ -29,3 +29,14 @@ occupancy remain open.
 ## Deferred
 
 LinkedIDTannealing and historical10xcell-line/Multiome manuals are directly linked but ordinary unread, beyond the selected two-original pass. Full bead arms/cellbarcodes/ligatedsubstrates/templateswitch products/PCRproducts and chemistry-specificLNA thermodynamics remain unassembled. No complete reaction, corrected-source or accepted missing-information audit is claimed. Biologicalpanel/drug/timepoint comparisons remain variants of this preparation.
+
+## Gene-expression library finishing
+
+The Gene Expression workflow of the Multiome CG000338 Rev. B guide
+separates fragmentation and end conditioning, adapter ligation,
+index PCR, and their cleanups. The local host transcriptome branch
+now shows these stages at guide scope and declares the study's
+28/10/10/90 acquisition. Exact study guide revision, ordered stocks,
+native primer contacts, and index members remain open.
+[10x Multiome guide, GEX workflow](https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevB.pdf#page=16)
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC12859477/)

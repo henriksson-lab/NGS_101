@@ -37,3 +37,14 @@ transfer to reverse transcription. The two constant regions and the
 random region each span 20 bases in the source figure. Their bases remain
 symbolic, and the model does not assign a complete primer body or assume
 the transfer excludes resin.
+
+## Sampled-round adapter PCR
+
+Figure 1A of the associated author manuscript shows adapter PCR on
+double-stranded DNA aliquots from selected rounds. The graph identifies
+two structural primer inputs and carries the amplified library directly
+to the electrophoresis QC split. The same figure specifies a 6-base
+sample barcode. The complete oligo orders, which primer carries the
+barcode, and actual binding geometry on the duplex remain open pending
+Table S1 and verification against the final published preparation.
+[Associated author manuscript, Fig. 1A](https://pmc.ncbi.nlm.nih.gov/articles/PMC3375920/)

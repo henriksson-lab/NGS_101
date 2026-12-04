@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
 from protocol_model import molecule, role
 
 PAGE_FILE = "adductseq.html"
@@ -95,9 +95,16 @@ def protocol_graph():
     graph.react("recover", "Enrich the post-shear linker-bearing fragments", StepKind.AFFINITY_CAPTURE,
                 ((sheared, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (kept, removed))
     graph.discard(removed, "Outside the selected retained fraction. Molecular partition is unresolved.")
-    graph.mark_terminal(Terminal(
-        kept.id, Disposition.UNRESOLVED,
-        "Input to the downstream paired-end sequencing library. Library completion and read-to-end assignments remain open.",
+    library = graph.product("library", "Illumina library from affinity-enriched human fragments",
+                            MaterialKind.LIBRARY)
+    graph.react("prepare_library", "Prepare the retained material for Illumina sequencing",
+                StepKind.MAGIC, ((kept, InputRole.TEMPLATE),), (library,),
+                reason="The published Methods and results support the handoff to sequencing. "
+                       "The linked Supplementary Methods are needed for the physical library steps.")
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"),
+        limitation="Paired-end acquisition is documented for the primary human fibroblast route. "
+                   "Read lengths, orientation and primer contacts remain open.",
     ))
     graph.add_source_item(SourceItem(
         "supplement", "Original pnas.1907860116.sapp.pdf, Supplementary Methods",
@@ -111,7 +118,7 @@ def render_page():
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     info(SOURCE), '<p><a href="01_adductseq.html">Research notes</a></p>',
                     info("Private preview of the source-defined material handoff."),
-                    workflow_panel(workflow_from_protocol_graph(graph, "recovered")), "</main>"))
+                    workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>"))
 
 
 def selftest():
@@ -122,6 +129,6 @@ def selftest():
     check("Shearing starts after lesion-end marking", graph.steps["shear"].inputs[0].material, "tagged")
     check("Affinity purification consumes the sheared preparation", graph.steps["recover"].inputs[0].material,
           "sheared")
-    check("Recovered fragments are an unresolved library input",
-          graph.terminals["recovered"].disposition, Disposition.UNRESOLVED)
+    check("Retained fragments feed the downstream library preparation",
+          graph.steps["prepare_library"].inputs[0].material, "recovered")
     check.report()

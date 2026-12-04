@@ -37,3 +37,14 @@ section. The model leaves the human enzyme and opening site open. No
 Drosophila restriction geometry is assigned to the human route.
 [uvCLAP article](https://doi.org/10.1038/s41467-018-03575-4)
 [Related roX2 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5710142/)
+
+### Representative inline tags and paired reads
+
+The PCR product now shows the two parts of the five-base UMI
+flanking a five-base condition tag. The other end includes the
+five-base replicate tag, whose within-family variation also
+contributes to molecular identity. This arrangement follows
+the article's barcode design and mate-specific trimming description.
+The example leaves actual tag combinations, index acquisition,
+sequencing-primer contacts and run lengths open.
+[Published barcode and read-processing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5861125/)

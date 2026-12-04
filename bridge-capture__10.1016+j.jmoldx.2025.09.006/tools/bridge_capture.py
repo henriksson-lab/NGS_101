@@ -8,7 +8,7 @@ from chemdraw import Segment, Scene, feature
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
-                            SequencingPlan, StepKind as S)
+                            Disposition, SequencingPlan, StepKind as S, Terminal)
 from protocol_model import closed_circle, molecule, role
 from protocol_views import WorkflowSection, assemble_page
 
@@ -101,15 +101,29 @@ def protocol_graph():
             ((indexed, R.TEMPLATE), (beads, R.SELECTION)), (library, cleanup_waste),
             changes_molecule=False)
     g.discard(cleanup_waste, "Removed by AMPure XP library purification.")
-    g.sequence(library, SequencingPlan(
-        acquisition="unspecified", limitation=PCR_LIMIT + " The comparison used NextSeq 550 "
-        "2 × 151 bp. The interlaboratory comparison used a separate MiSeq 2 × 300 bp run."))
+    qubit = g.input("qubit_assay", "Qubit dsDNA HS analytical assay", K.CONDITION)
+    qc_sample = g.product("qc_aliquot", "Library aliquot for Qubit quantification", K.LIBRARY)
+    available = g.product("sequencing_stock", "Purified library stock after the QC aliquot", K.LIBRARY)
+    g.react("sample_for_qc", "Take an aliquot for library quantification", S.SPLIT,
+            ((library, R.TEMPLATE),), (available, qc_sample))
+    measured = g.product("qubit_result", "Qubit analytical material", K.QC)
+    g.react("quantify", "Quantify the analytical aliquot by Qubit", S.GENERIC,
+            ((qc_sample, R.TEMPLATE), (qubit, R.CONDITION)), (measured,),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical material stays outside the library stock."))
+    g.sequence(available, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 151, "Read 2": 151},
+        limitation=PCR_LIMIT + " The technology comparison used NextSeq 550. The "
+        "interlaboratory comparison used separately prepared libraries and MiSeq 2 × 300 bp.",
+    ))
 
     g.declare_reviewed_scope((
         "human_dna", "left_probe", "right_probe", "bridge", "assemble_panel",
         "hybridize_target", "fill_polymerase", "fill", "ligase", "seal", "exonuclease",
         "remove_linear", "rca_polymerase", "copy_circle", "restriction_enzyme", "release_units",
         "forward", "reverse", "pcr_polymerase", "index", "beads", "clean_library", "library",
+        "sample_for_qc", "qc_aliquot", "sequencing_stock", "qubit_assay", "quantify", "qubit_result",
     ), SOURCE)
     return g
 
@@ -121,7 +135,7 @@ def render_page():
         info(f'<a href="{PAPER}">Adamusová et al. (2026)</a>. This working trace covers the '
              'study’s endogenous human DNA workflow. The drawings show the capture circle '
              'and the path to the indexed library. Exact kit oligos remain to be verified.'),
-        WorkflowSection("From assembled probes to indexed libraries", paths=(("panel", ()), ("library", ()))),
+        WorkflowSection("From assembled probes to indexed libraries", paths=(("panel", ()), ("sequencing_stock", ()), ("qubit_result", ()))),
         "</div>",
     ))
 
