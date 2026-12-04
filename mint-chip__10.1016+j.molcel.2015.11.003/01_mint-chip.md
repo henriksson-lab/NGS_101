@@ -85,3 +85,18 @@ original data-processing Methods. Full read lengths and index acquisition
 cycles remain unresolved.
 [Published Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707994/)
+
+### Representative PCR2 product with both indices
+
+The conditional PCR1 substrate below assumes a full copy with both Table
+S2 priming arms and the sample-index region retained from the T7 adapter.
+Copying from the Table S2 PCR2 reverse and forward primers in succession
+places the assay index beside P7 and leaves the T7 sample index next to
+SBS3. The genomic insert stays unknown. The two displayed index sequences
+are examples from Table S2. Actual per-library index pairing, occupied
+sites and sequencing-primer placement remain open.
+[Published Supplemental Information, Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)
+
+```
+{{scene: chem.indexed_library_reference()}}
+```

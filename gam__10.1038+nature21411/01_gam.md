@@ -114,3 +114,16 @@ its sequencing libraries, so the model retains them in the illustrated
 product. The [Sigma WGA4 bulletin, pp. 1–2](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/359/853/wga4bul.pdf)
 supports universal priming on the prepared termini but does not print the
 kit's primer bases. No public sequencing reads were sampled.
+
+## TruSeq HT fragmentation and end preparation
+
+The defining Methods direct the selected WGA product into
+TruSeq DNA HT according to the manufacturer's instructions.
+The cited Illumina guide, Rev. C pp. 95–105, separates DNA
+fragmentation, end repair, A-tailing and adapter ligation.
+The F5C2 model now carries the product through the first three
+reference stages before its indexed library step. It shows
+a representative blunt duplex and then opposite 3′ dA
+overhangs. The exact fragmentation instrument, WGA end
+retention, kit revision and occupied PCR geometry remain
+unassigned. No reads were sampled.

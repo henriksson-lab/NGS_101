@@ -105,8 +105,32 @@ def protocol_graph():
     ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR,state=end_classes(ligated=True),inferred=True,source=SOURCE)
     geometry=AdapterLigationGeometry('unavailable','unavailable',(kit_rna.state,),'Source3OH/3P substrateclasses are declared; fullkitadapter/occupiedjunction geometry unassembled. No unreviewed historicalkit oligo is substituted.')
     g.react('ligation3','Source overnight3prime-adapter ligation',S.LIGATION,((kit_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_condition,R.CONDITION)),(ligated,),geometry=geometry)
-    library=g.product('library','DNA-library material constructed by source NEBNextworkflow; wholepolymer and physicalpurity unassigned',K.LIBRARY)
-    g.react('kit_finish','Source actualsmallRNA library-construction continuation',S.MAGIC,((ligated,R.TEMPLATE),(remainder,R.STRUCTURAL)),(library,),reason='PublishedStep19 explicitly constructs smallRNA library by manufacturer instructions. Remaining dual-ligation/directional conversion and PCR are reported in the qualified manuscript; precise adapter/RT/PCR/workup details, individualkitstocks and exactendproducts remain an opaque source-qualified interface; this is a DNA-library product, not sequencing the preparedRNA.')
+    guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§2–3, later kit reference'
+    rt_primer = g.product('kit_rt_primer', 'NEBNext SR RT primer class', K.OLIGO, source=guide)
+    adapter5 = g.product('kit_adapter5', 'NEBNext 5′ SR adaptor class', K.ADAPTER, source=guide)
+    ligase5 = g.product('kit_ligase5', 'Kit T4 RNA ligase 1 class', K.CATALYST, source=guide)
+    finishing_supplies = g.product('kit_finishing_supplies', 'Other kit finishing supplies', K.MOLECULAR)
+    g.react('kit_5prime_inventory', 'Identify the subsequent supplies in the kit collection',
+            S.GENERIC, ((remainder, R.TEMPLATE),),
+            (rt_primer, adapter5, ligase5, finishing_supplies), changes_molecule=False, source=guide)
+    annealed = g.product('kit_annealed', 'Ligation material with free 3′ adapter and primer complexes',
+                         K.MOLECULAR, state=ligated.state)
+    g.react('kit_anneal', 'Hybridize the RT primer before 5′ adapter ligation',
+            S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
+            (annealed,), source=guide)
+    adapted = g.product('kit_adapted', 'Selected dual-adapter RNA and residual reaction material', K.MOLECULAR)
+    g.react('kit_ligate5', 'Ligate the 5′ adapter in the retained mixture', S.LIGATION,
+            ((annealed, R.TEMPLATE), (adapter5, R.STRUCTURAL), (ligase5, R.CATALYST)),
+            (adapted,), geometry=AdapterLigationGeometry.unavailable(
+                'The later guide gives the order and reagent classes. Historical adapter bodies '
+                'and occupied junctions remain open.', annealed.state), source=guide)
+    library=g.product('library','DNA-library material constructed by source NEBNext workflow',K.LIBRARY)
+    g.react('kit_finish','Convert the selected adapter-bearing RNA to a DNA library',S.MAGIC,
+            ((adapted,R.TEMPLATE),(finishing_supplies,R.STRUCTURAL)),(library,),
+            reason='Complementary DNA synthesis and amplification follow adapter installation. Historical '
+                   'RT contacts, PCR geometry and final workup details remain open.')
+    g.declare_reviewed_scope(('kit_rt_primer', 'kit_adapter5', 'kit_ligase5', 'kit_5prime_inventory',
+                              'kit_anneal', 'kit_ligate5'), guide)
     selected=g.product('selected_library','SelectedDNA-library contribution for source clusterpreparation; volume unassigned',K.LIBRARY)
     stored=g.product('library_remainder','Untransferred library stock; amount unassigned',K.LIBRARY)
     g.react('select_loading','Select actuallibrary-to-run contribution',S.SPLIT,((library,R.TEMPLATE),),(selected,stored),changes_molecule=False)
@@ -210,7 +234,7 @@ def molecular_walkthrough():
         'NEBNext E7330S is the source-named kit; the overnight16°C ligation is its explicit protocol override. Protected 3′OH is compatible with this reaction, while the final3′phosphate blocks the selected susceptible class. The exact historical adapter, its ends and occupied junction geometry remain unassembled; the fluorescent synthetic-control adapter is not substituted into the library.')
     add('7 · Complete the directional small-RNA DNA library','library',
         'INFERRED — source-positive DNA-library output behind an unresolved kit boundary',
-        'The manuscript describes dual-ligation directional library construction. Exact downstream historical RT/PCR oligos, internal workups and whole-library polymers are not reconstructed from generic small-RNA kit memory. Prepared RNA is converted to a DNA library before sequencing; no RNA intermediate is directly labelled as an NGS-ready molecule.')
+        'The named-kit reference describes RT primer hybridization to excess free 3′ adapter, followed by 5′ adapter ligation. The annealing step retains the mixture. Subsequent historical RT/PCR contacts, workups and whole-library polymers remain open.')
     add('8 · Select a loading aliquot and acquire paired-end reads','library',
         'INFERRED — same DNA-library class; run-primer geometry unassigned',
         'The associated manuscript supplies HiSeq2500 paired-end context and 10 pM template. Exact acquired lengths, indexes and loaded primers remain unassigned. Its read analysis interprets the RNA3′end through R2-start pileups; this is not a derived cycle map here. Untreated-input libraries are separate controls with unassembled earlier end handling, not an additional OED branch or an invented physical pool.')

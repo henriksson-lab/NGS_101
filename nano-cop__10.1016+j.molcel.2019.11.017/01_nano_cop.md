@@ -91,3 +91,12 @@ custom first adapter and the defining STAR Methods name two kit generations.
 The study-specific kit assignment, the accepting strand and the motor
 adapter's end chemistry still require the historical kit originals and
 Table S1. [Garalde et al., published article](https://cmb.i-learn.unito.it/pluginfile.php/13256/mod_folder/content/0/Biblio_Nanopore_NatMethods2018.pdf)
+
+### Column treatment and direct RNA acquisition
+
+The RNA purification Methods specify DNase I treatment on the
+miRNeasy column after DTT release. The graph follows the retained
+column material into DNA digestion and then recovers the RNA fraction.
+The direct RNA endpoint records one variable-length RNA read. Kit
+assignment and the native read-start chemistry remain open.
+[Study Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7060811/)

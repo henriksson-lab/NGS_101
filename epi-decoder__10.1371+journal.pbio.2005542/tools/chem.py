@@ -92,7 +92,15 @@ def protocol_graph():
     purified={}
     for fate,stock in [('input',inp),('ip',b.x)]:
         b.x=stock
-        b.op(fate+'_deproteinize','Separate INPUT or IP:0.5ulRNaseA10mg/ml+10ulProteinaseK10mg/ml in70ulTE;50C1h then65Covernight',S.MAGIC,(b.stock(fate+'_rnase','Actual0.5ulRNaseA10mg/ml'),b.stock(fate+'_pk','Actual10ulProteinaseK10mg/ml'),b.cond(fate+'_te','Actual70ulTE allocation; reverse-crosslink programme')))
+        b.op(fate + '_deproteinize', 'Treat separately with RNase A and Proteinase K at 50 °C',
+             S.DEPROTEINIZATION, (
+                 b.stock(fate + '_rnase', 'Source RNase A'),
+                 b.stock(fate + '_pk', 'Source Proteinase K'),
+                 b.cond(fate + '_te', 'Source TE and one-hour digestion conditions'),
+             ), product='DNA and enzymatic digestion products before crosslink reversal')
+        b.op(fate + '_reverse_crosslinks', 'Reverse crosslinks overnight at 65 °C',
+             S.CHEMICAL_CONVERSION, (b.cond(fate + '_reversal_heat', 'Source crosslink reversal conditions'),),
+             product='DNA and released material before column purification')
         b.clean(fate+'_column','QIAquickPCRpurification');purified[fate]=b.x
     products=[]
     for fate,stock in purified.items():
@@ -111,7 +119,7 @@ def protocol_graph():
     b.split('load_select','Selected final pooled loading allocation','Actual loading aliquot','Untransferred sequencing masterpool')
     seq=[b.stock('read_'+loc,'Actual custom sequencing primer '+name,K.OLIGO,R.STRUCTURAL,state=oligo(name))for loc,name in [('up','2B_UP_Seq'),('dn','2B_DN_Seq')]]
     lib=g.product('library','Selected barcode library loading mixture; actual complete allele/index geometry unassembled',K.LIBRARY);g.react('load','Custom UP/DN primer mixture; single-end HiSeq2500/MiSeq',S.MAGIC,((b.x,R.TEMPLATE),)+tuple(seq),(lib,),reason='Source custom primers one or mixture; selected mixed UP/DN library uses both. Complete selected genomic insert and landing/read-index allocation unresolved.')
-    g.sequence(lib,SequencingPlan(read_lengths={},limitation='Source single-end >50bp; exact cycle count unassigned; index read-cycle allocation and whole allele remain unassembled. Computational six-index/20barcode extraction is not a physical trim.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), limitation='Source single-end >50bp; exact cycle count unassigned; index read-cycle allocation and whole allele remain unassembled. Computational six-index/20barcode extraction is not a physical trim.'))
     declare_page_scope(g)
     g.add_source_item(SourceItem('source_scope',AUTHORITY,'Source-qualified partial graph; barcode identifies clone-linked protein/locus, not a cell or molecular deduplication UMI.'))
     g.add_source_item(SourceItem('run_scope','Source single-end >50bp; exact cycle count unassigned.','No invented integer cycle count or sequencing construct/landing proof.'))
@@ -151,13 +159,13 @@ def declare_page_scope(g):
         'sonication','sonicate','clarify_condition','clarify','chromatin_allocate',
         'igg_beads_raw','pbsb_stock','pbsb_parts','igg_prewash','tap_capture',
         'ip_wash_condition','ip_wash','ip_elute_condition','ip_elute',
-        'input_rnase','input_pk','input_te','input_deproteinize',
+        'input_rnase','input_pk','input_te','input_deproteinize','input_reversal_heat','input_reverse_crosslinks',
         'input_column_condition','input_column','input_pcr_allocate',
         'input_up_fw','input_up_rv','input_up_pol','input_up_supplies',
         'input_up_pcr','input_up_pool_select',
         'input_dn_fw','input_dn_rv','input_dn_pol','input_dn_supplies',
         'input_dn_pcr','input_dn_pool_select',
-        'ip_rnase','ip_pk','ip_te','ip_deproteinize',
+        'ip_rnase','ip_pk','ip_te','ip_deproteinize','ip_reversal_heat','ip_reverse_crosslinks',
         'ip_column_condition','ip_column','ip_pcr_allocate',
         'ip_up_fw','ip_up_rv','ip_up_pol','ip_up_supplies',
         'ip_up_pcr','ip_up_pool_select',

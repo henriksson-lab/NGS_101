@@ -124,7 +124,7 @@ def selftest():
 
 
 PAGE_FILE='nano_cop.html'
-SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','dtt','release_conditions','release','column_reagents','column_dnase','purify','rrna_kit','rrna_deplete','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
+SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','dtt','release_conditions','release','column_reagents','bind_column','column_dnase','digest_column_dna','purify','rrna_kit','rrna_deplete','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
 
 TABLE_S4 = ("Drexler et al. (2020), published Table S4, "
             "https://dhmg.amu.edu.pl/uploads/molcell2022.pdf#page=44")
@@ -240,9 +240,20 @@ def selected_graph():
     released=g.product('released','DTT-releasedRNA andreaction components; no RNA-base rewrite to unmodifiedU',K.MOLECULAR)
     residual=g.product('capture_residual','Residual bead-associated material after sourceelution; amount/finalfate unassigned',K.MOLECULAR)
     g.react('release','Source DTT release from captured preparation',S.CHEMICAL_CONVERSION,((kept,R.TEMPLATE),(dtt,R.STRUCTURAL),(release_conditions,R.CONDITION)),(released,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual affinity material outside represented RNA continuation'))
-    column=inp('column_reagents','Source miRNeasyMicro cleanup supplies',K.SELECTION);dnase=inp('column_dnase','Actual source on-column DNaseI treatment',K.CATALYST)
-    purified=g.product('purified','Source column-recoveredRNA; residual species unquantified',K.MOLECULAR);reject=g.product('column_reject','Source column/extraction physical rejects',K.WASTE)
-    g.react('purify','Source miRNeasyMicro cleanup withon-column DNaseI',S.MAGIC,((released,R.TEMPLATE),(column,R.SELECTION),(dnase,R.CATALYST)),(purified,reject),reason='Source names actual combined column/DNase operation; detailed within-column molecular products not reconstructed.');g.discard(reject,'Source column rejects')
+    column = inp('column_reagents', 'Source miRNeasy Micro column supplies', K.SELECTION)
+    column_bound = g.product('column_bound', 'Nucleic acids retained on the column', K.MOLECULAR)
+    g.react('bind_column', 'Bind the recovered nucleic acids to the column', S.BINDING,
+            ((released, R.TEMPLATE), (column, R.SELECTION)), (column_bound,))
+    dnase = inp('column_dnase', 'Source on-column DNase I', K.CATALYST)
+    digested = g.product('column_digested', 'Column-associated RNA and DNA digestion products',
+                         K.MOLECULAR)
+    g.react('digest_column_dna', 'Treat the bound material with DNase I', S.DIGESTION,
+            ((column_bound, R.TEMPLATE), (dnase, R.CATALYST)), (digested,))
+    purified = g.product('purified', 'Recovered RNA; residual material unquantified', K.MOLECULAR)
+    reject = g.product('column_reject', 'Excluded column material and wash fractions', K.WASTE)
+    g.react('purify', 'Recover RNA from the column', S.CLEANUP,
+            ((digested, R.TEMPLATE),), (purified, reject))
+    g.discard(reject, 'Physical column rejects.')
     rrna=inp('rrna_kit','Source Ribo-ZeroGold orRiboMinusv2 depletion supplies; per-sample selection in unreadTableS1',K.SELECTION)
     depleted=g.product('depleted','Source rRNA-depletedRNA; chosen kit/sample mapping unassigned',K.MOLECULAR);other=g.product('rrna_other','Other depletion-associated material; exact composition/finalfate unassigned',K.MOLECULAR)
     g.react('rrna_deplete','Source rRNA-depletion handoff',S.MAGIC,((purified,R.TEMPLATE),(rrna,R.SELECTION)),(depleted,other),reason='Two source named kit alternatives; no modern molecular recipe or unverified sample assignment.');g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Depletion-side material not carried into selected trace'))
@@ -312,7 +323,12 @@ def selected_graph():
     flow=inp('flowcell','Actual primedFLO-MIN106 flowcell; primingvolume/kitrecipe unassigned',K.CONDITION)
     # Flowcell is an acquisition condition, not an additional biochemical molecule or new copy.
     g.react('load_flowcell','Apply sourceRNAloadingcontribution toprimedFLO-MIN106',S.GENERIC,((load,R.TEMPLATE),(flow,R.CONDITION)),(g.product('sequencing_rna','Source nativeRNA contribution onflowcell',K.LIBRARY,chemical_state=load.chemical_state),),changes_molecule=False)
-    g.sequence(g.materials['sequencing_rna'],SequencingPlan(acquisition='unspecified',limitation='Source48hMINKNOW directRNA defaults/FLO-MIN106; physicalRNAsequenced, supportivecDNA notsequenced. Exactbasecycles/primerpositions and RNA001/002 sampleassignment unassembled.'))
+    g.sequence(g.materials['sequencing_rna'], SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Variable-length native RNA read'},
+        limitation='The published route uses direct RNA acquisition with FLO-MIN106. '
+                   'Historical kit assignment and exact native read-start chemistry remain open.',
+    ))
     g.declare_reviewed_scope(SELECTED_SCOPE+('load_flowcell','sequencing_rna'),SOURCE)
     return g.require_publishable()
 

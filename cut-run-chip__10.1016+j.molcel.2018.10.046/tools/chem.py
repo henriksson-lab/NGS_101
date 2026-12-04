@@ -29,7 +29,8 @@ class B:
 
 KAPA_SOURCE = (
     "Associated CUT&RUN.ChIP manuscript Methods 127; Skene and Henikoff 2017 "
-    "Methods, Sequencing libraries; KAPA Hyper Prep KR0961 v5.16 pp. 2 and 10–12 "
+    "Methods, Sequencing libraries; Skene et al. 2018 steps 38–41; "
+    "KAPA Hyper Prep KR0961 v5.16 pp. 2 and 10–12 "
     "(family-level geometry inferred; exact study revision and adapter unassigned)."
 )
 
@@ -39,8 +40,15 @@ def library_geometry():
     insert = role("fragment flank")
     d_a = Segment("fragment 3′ dA", "A", inferred=True)
     d_t = Segment("adapter 3′ dT", "T", inferred=True)
+    duplex_insert = Segment("symbolic paired yeast fragment", "N" * 24, placeholder=True)
     prepared = Scene()
-    prepared.strand("fragment", [insert, d_a], label="INFERRED prepared fragment strand")
+    prepared.strand("fragment", [duplex_insert, d_a], mod5="P",
+                    label="INFERRED end-prepared fragment")
+    prepared.anneal("opposite strand", [duplex_insert, d_a], to="fragment",
+                    pair=(duplex_insert.name, duplex_insert.name), mod5="P")
+    for strand in prepared.strands:
+        prepared.ligation_end(strand, d_a.name, kind="cohesive",
+                               polarity="3-prime", owner="substrate")
     ready = Scene()
     ready.strand("fragment", [insert, d_a], label="INFERRED dA-tailed fragment")
     ready.anneal("adapter tip", [d_t], to="fragment", pair=(d_t.name, d_a.name),
@@ -105,7 +113,7 @@ def protocol_graph():
         prepared, ligation, joined = library_geometry()
         b.op(name+'_end_prep','INFERRED — KAPA end repair and 3′ dA tailing', S.END_REPAIR,
              (b.stock(name+'_end_prep_mix','KAPA end-preparation mix'),),
-             product='Prepared DNA; one inferred regional end shown',state=prepared,source=KAPA_SOURCE)
+             product='Prepared DNA; representative dA-tailed duplex',state=prepared,source=KAPA_SOURCE)
         b.op(name+'_adapter_ligation','INFERRED — ligate TruSeq adapters to prepared ends', S.LIGATION,
              (b.stock(name+'_adapter','Historical TruSeq-family adapter',K.ADAPTER,R.STRUCTURAL),
               b.stock(name+'_ligase','KAPA adapter ligase')),

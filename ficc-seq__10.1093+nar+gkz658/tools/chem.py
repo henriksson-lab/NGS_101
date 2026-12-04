@@ -93,6 +93,28 @@ def local_bamhi_interface():
     s.anneal('bamhi_oligo',[Segment('bamhi_complement',SOURCE_ORDERS['bamhi'][:23]),Segment('sourceunpairedtail',SOURCE_ORDERS['bamhi'][23:])],to='primer_derived_local_cdna',pair=('bamhi_complement','bamhi_binding_window'))
     return s
 
+def rt_primer_reference():
+    footprint = next(
+        RT_FIXED[-width:] for width in range(len(RT_FIXED), 0, -1)
+        if L3.endswith(revcomp(RT_FIXED[-width:]))
+    )
+    site = Segment('L3 terminal pairing interval', revcomp(footprint), inferred=True)
+    s = Scene()
+    s.strand('adapter-ligated RNA', [
+        role('Recovered RNA interval', inferred=True),
+        Segment('Upstream L3 sequence', L3[:-len(footprint)], inferred=True),
+        site,
+        Segment('Physical terminal ddC', 'C', inferred=True),
+    ], mod3='ddC')
+    unpaired = (*rt_parts()[:3],
+                Segment('Unassigned primer-side context', RT_FIXED[:-len(footprint)], inferred=True))
+    contact = Segment('RT primer 3′ footprint', footprint, inferred=True)
+    s.anneal('Source RT primer', [*unpaired, contact], to='adapter-ligated RNA',
+             pair=(contact.name, site.name), mod5='P',
+             unpaired=tuple(part.name for part in unpaired))
+    return s
+
+
 def oligo_input(b,key,name):
     chem={'source_ordering':SOURCE_ORDERS[name]}
     if name=='l3':chem.update({'five_prime':'adenylated phosphate','three_prime':'ddCblock','terminal_nucleotide':'additionalphysicalC','source_polymer':'DNA20nt;5adenylationnotanextraRNApolymerresidue'})
@@ -120,9 +142,13 @@ def protocol_graph():
     b.clean('phenol','Source400ulsolution+400ulphenol/chloroform30C5min/spin; retainaqueousphase')
     b.clean('rna_precip','Source40ul3MNaOAc5.5/1mlEtOH/overnightminus20/pellet/wash/resuspend5ul',inputs=(b.stock('rna_glycoblue','Actual1ulGlycoBluecarrier'),))
     primer=oligo_input(b,'rt_primer','rt');nt=g.input('rt_dntp','Actual1uldNTPmixNEB',K.MOLECULAR)
-    mix=g.product('rt_annealed_mixture','ActualRNA+sourceRTprimer+dNTPmixtureafter65C5min/ice5min',K.MOLECULAR);g.react('rt_anneal','SourceactualRNA/primer/dNTPpreannealing',S.MAGIC,((b.x,R.TEMPLATE),(primer,R.STRUCTURAL),(nt,R.STRUCTURAL)),(mix,),reason='SourcewholeRNA/adapterprimercomplexunassembled; allactualcontributingmoleculesretainedbeforeheating.')
+    mix = g.product('rt_annealed_mixture', 'RNA, RT primer and dNTPs after source annealing',
+                    K.MOLECULAR, state=rt_primer_reference(), inferred=True)
+    g.react('rt_anneal', 'INFERRED local contact — anneal the source RT primer',
+            S.HYBRIDIZATION, ((b.x, R.TEMPLATE), (primer, R.STRUCTURAL), (nt, R.STRUCTURAL)),
+            (mix,))
     template=g.product('rt_template','Templatecomponentofsameannealedmixture',K.MOLECULAR);retained=g.product('rt_retained_primer','SameactualexternalRTprimercomponentalreadyannealed',K.OLIGO,state=oligo_scene('rt'),chemical_state={'source_ordering':SOURCE_ORDERS['rt'],'provenance':'sameexternalprimeralreadyadded, notnewstock'});retained_nt=g.product('rt_retained_nt','SameactualdNTPcomponentalreadyadded',K.MOLECULAR);g.react('rt_components','Same-tubecomponentbookkeeping,nophysicalsplitorfreshprimer/NTaddition',S.GENERIC,((mix,R.TEMPLATE),),(template,retained,retained_nt),changes_molecule=False);b.x=template
-    b.op('rt','SourceSSII25C5min/42C20min/50C40min/80C5min',inputs=((retained,R.STRUCTURAL),(retained_nt,R.STRUCTURAL),b.cat('ssii','Actual.5ulSuperscriptII'),b.cond('rt_conditions','Actual7ulwater/.5ulinhibitor/1ul.1MDTT/4ul5xbuffer')),product='SourceRT-truncatedcDNA/RNA/peptideremnantclasses; fulloccupiedprimingandproductjunctionunassembled')
+    b.op('rt','SourceSSII25C5min/42C20min/50C40min/80C5min',S.REVERSE_TRANSCRIPTION,inputs=((retained,R.STRUCTURAL),(retained_nt,R.STRUCTURAL),b.cat('ssii','Actual.5ulSuperscriptII'),b.cond('rt_conditions','Actual7ulwater/.5ulinhibitor/1ul.1MDTT/4ul5xbuffer')),product='SourceRT-truncatedcDNA/RNA/peptideremnantclasses; fulloccupiedprimingandproductjunctionunassembled')
     b.clean('cdna_precip','Source380ulwater/40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend6ul',inputs=(b.stock('cdna_glycoblue','Actual1ulGlycoBluecarrier'),))
     b.op('cdna_gel','Source2ul2xTBEureabuffer/70C3min/6percentTBEurea40min180V/select70to150nt',inputs=(b.cond('cdna_gel_conditions','Actualsourceprogramme; fullRTproductendsunassembled'),))
     b.aliquot('cdna_band','Actual70to150ntcDNAgelbandexcision','Actualselected70to150ntcDNAgelpiece','UnselectedcDNAgelbands/material; fateunassigned')
@@ -141,7 +167,7 @@ def protocol_graph():
     b.clean('library_extract','Sourcegelcrush/SpinXglasswoolflowthrough; literal400mlTE2h37C/executedvolumeunassigned')
     b.clean('library_precip','Source40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend20ul',inputs=(b.stock('library_glycogen','Actual1ulglycogencarrier'),))
     b.aliquot('loading','ActualHiSeq4000loadingallocation; amountunassigned')
-    lib=g.product('library','SourceFICCSeqDNAsequencinglibraryclass; wholemolecules/readlandingunassembled',K.LIBRARY);g.react('load','SourceHiSeq4000singleend50cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':50},limitation='PublishedSupplementaryMethodssingleend50cycles. N2+N3randomUMI/X4samplecode sourcequalified, actualfixedcode/readprimerbindingandwholeduplexunassembled. Truncation/readassignmentcomputationalnotphysicalbaseconversion.'))
+    lib=g.product('library','SourceFICCSeqDNAsequencinglibraryclass; wholemolecules/readlandingunassembled',K.LIBRARY);g.react('load','SourceHiSeq4000singleend50cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50}, limitation='PublishedSupplementaryMethodssingleend50cycles. N2+N3randomUMI/X4samplecode sourcequalified, actualfixedcode/readprimerbindingandwholeduplexunassembled. Truncation/readassignmentcomputationalnotphysicalbaseconversion.'))
     g.cover_source_item(SourceCoverage('catalytic_trap','modelled','fu_exposure'))
     g.cover_source_item(SourceCoverage('source_units','modelled','cdna_extract'))
     g.declare_reviewed_scope(REVIEWED_TRAP,'Published PMC6821191 main52/56/78 and SupplementaryMethods FICC opening: endogenous HEK293/5FU, actual prepared antibody bead capture, not mutant/UV/iCLIP comparison.')
@@ -252,7 +278,8 @@ def render_page():
       '<h2>Known oligos and identifiers</h2><p>The preadenylated L3 adapter ends in an additional physical ddC nucleotide. The 5′-phosphorylated RT primer carries a split five-base UMI (N2 + N3) and a fixed four-base sample code (X4). The actual sample-code value is unassigned. The BamHI oligo pairs with a known local RT-derived window; a complete occupied circle is not inferred.</p>']
     for name,caption in [('l3','Source L3 adapter: 5′ adenylation and terminal physical ddC.'),('rt','Source RT primer: N2–X4–N3 identifier arrangement and 5′ phosphate.'),('bamhi','Source BamHI annealing oligo; its terminal AAAA is retained.'),('p5','Source P5 amplification primer.'),('p3','Source custom P3 amplification primer.')]:
         parts.append(panel(oligo_scene(name).rows(),caption=caption))
-    parts += [panel(local_bamhi_interface().rows(),caption='Known local 23-bp BamHI-oligo pairing; whole circle, remote flanks and occupied products remain unassembled.'),
+    parts += [panel(rt_primer_reference().rows(), caption='INFERRED — contiguous local RT primer pairing on L3.'),
+      panel(local_bamhi_interface().rows(),caption='Known local 23-bp BamHI-oligo pairing; whole circle, remote flanks and occupied products remain unassembled.'),
       '<h2>Preparation and reads</h2><p>Trim lysate RNA and capture endogenous TRMT2A complexes on antibody beads. Dephosphorylate RNA 3′ ends, ligate L3 and radiolabel 5′ ends with fresh PNK and gamma-32P-ATP. Resolve the complexes, transfer to nitrocellulose and excise the radioactive region. Proteolyze, recover RNA and reverse transcribe with the source primer. Select 70–150-nt cDNA, circularize, anneal the BamHI oligo and linearize. Use 10 µl of the 20-µl stock for PCR, select the 150–200-nt library band and allocate material for sequencing.</p>',
       info('Intracellular 5FU metabolism, adduct occupancy, peptide remnants, complete RNA/cDNA/circle structures, ligation junctions, yields and primer landing remain unresolved. The local duplex checks complementarity only. The source library is sequenced single-end for 50 cycles on HiSeq 4000; exact identifier cycle spans and read orientation are not computed from a complete construct. Computational duplicate removal does not physically purify the preparation.'),PlanLimitationSection('library'),
       '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Published endogenous TRMT2A preparation'),'</details>',

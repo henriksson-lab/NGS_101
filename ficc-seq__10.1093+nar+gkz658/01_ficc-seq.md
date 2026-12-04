@@ -46,3 +46,16 @@ The two literal “400ml TE buffer” gel-extraction instructions remain visible
 🟡 Circle/PCR reference classes carry inferred occupied geometry and unknown copied-RNA sequence. The BamHI duplex remains a checked local view, not a fully assembled circle or cut product. The native input is explicitly before 5FU trapping. Split N2+N3 UMI pieces now have distinct part identities under one shared molecule group; the earlier duplicate feature ID with conflicting definitions is corrected without changing the source five-base UMI or X4 sample-code meanings. This is a bounded presentation review, not complete reaction/source validation.
 
 Rotate the conditional cDNA reference at the BamHI cut. Carry that linearized class through workup and aliquoting into typed PCR, with an exact P5 contact and a regional P3 contact. Native occupied circle and exact opposite founding contact, final readout remain unresolved.
+
+## RT primer contact on ligated L3
+
+The FICC-seq Supplementary Methods give the whole L3 and RT
+primer orders and describe annealing before SuperScript II.
+The contiguous 3′ match pairs nine RT-primer bases to the terminal
+part of the L3 body. The additional physical ddC remains adjacent
+to that footprint. The prepared mixture now has a typed
+hybridization step with a local reference drawing, followed by
+reverse transcription. The full occupied RNA and peptide-bearing
+context remain unresolved. The sequencing plan records the reported
+single 50-cycle read.
+[Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6821191/)

@@ -84,3 +84,13 @@ adapter/splint and junction geometry (including PmeI/NlaIII ends), historical
 Tn5/predecessor 4C/vendor originals, complete off-product propagation and selected
 study run. Do not substitute the later MseI method or call the unavailable
 original oligos confirmed absent. This is a capped pass, not complete validation.
+
+### Post-tagmentation nuclear recovery
+
+The published workflow separates the EDTA stop and BSA wash from SDS
+treatment. After SDS treatment, the nuclear RNA supernatant is saved
+for a separate library. The recovered pellet continues through Triton
+quenching and the NEBuffer wash before CviQI. The schematic now shows
+those physical fates. Occupied tagmented ends and the molecular
+composition of the wash fractions remain open.
+[Study STAR Methods, steps 1–2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8934281/)

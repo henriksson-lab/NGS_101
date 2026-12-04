@@ -255,10 +255,29 @@ def inherited_library_trace(g,source_rna):
         state=reverse_copy.rows()))
     amplified=g.product('library_amplified','Actual PCR-produced source DNA library class; full amplicons/side products unassembled',K.MOLECULAR,state=Construct([role('source PCR DNA, not an RNA endpoint; occupied library unassembled')]),chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA'})
     g.react('library_pcr','Actual inherited DNA PCR; INFERRED historical primer references, exact cycle/whole products unassigned',S.PCR,((copied,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(copied.state,reason='Two local contacts are checked on consecutive copies in the inherited reference. Actual target-study variants, occupancy and whole products remain open.'))
+    recovery_source = 'Hafner et al. 2012, Preparative PCR, steps 54–61'
+    extraction = g.input('library_extraction_conditions', 'Reference solvent extraction workup',
+                         K.CONDITION, source=recovery_source)
+    aqueous = g.product('library_aqueous', 'Recovered aqueous PCR DNA fraction',
+                        K.MOLECULAR, state=amplified.state, chemical_state=amplified.chemical_state)
+    solvent_waste = g.product('library_solvent_waste', 'Separated organic and interphase fractions', K.WASTE)
+    g.react('library_extract', 'INFERRED — retain the aqueous fraction after solvent workup',
+            S.CLEANUP, ((amplified, R.TEMPLATE), (extraction, R.CONDITION)),
+            (aqueous, solvent_waste), source=recovery_source)
+    g.discard(solvent_waste, 'Outside the recovered PCR DNA fraction.')
+    precipitation = g.input('library_precipitation_conditions', 'Reference ethanol precipitation workup',
+                            K.CONDITION, source=recovery_source)
+    pellet = g.product('library_pellet', 'Recovered PCR DNA pellet', K.MOLECULAR,
+                       state=aqueous.state, chemical_state=aqueous.chemical_state)
+    supernatant = g.product('library_precipitation_waste', 'Separated ethanol supernatant', K.WASTE)
+    g.react('library_precipitate', 'INFERRED — recover the precipitated PCR DNA pellet',
+            S.CLEANUP, ((aqueous, R.TEMPLATE), (precipitation, R.CONDITION)),
+            (pellet, supernatant), source=recovery_source)
+    g.discard(supernatant, 'Outside the recovered PCR DNA pellet.')
     finish=g.input('library_finish_conditions','Source-inherited library recovery/finishing interface; calibrator/PmeI/cycleQC/NTC and actual pool plan not assigned to target study',K.CONDITION)
     library=g.product('library','Actual source sequenced DNA-library class after inherited finishing; full physical components unresolved',K.LIBRARY,state=amplified.state,chemical_state=amplified.chemical_state)
     residue=g.product('library_finish_residual','Residual/untransferred finishing material, if any; partition/fate unassigned',K.MOLECULAR)
-    g.react('library_finish','Source-positive DNA-library finishing; study-specific marker/control/pooling/size schedule unresolved',S.MAGIC,((amplified,R.TEMPLATE),(finish,R.CONDITION)),(library,residue),reason='Defining article explicitly converts RNA into cDNA libraries using this cited method and sequences them. Common-core RT/PCR DNA production is explicit; source-study barcode/adapter alternatives, calibrator and exact finishing/pooling schedule are not invented.')
+    g.react('library_finish','Source-positive DNA-library finishing; study-specific marker/control/pooling/size schedule unresolved',S.MAGIC,((pellet,R.TEMPLATE),(finish,R.CONDITION)),(library,residue),reason='Defining article explicitly converts RNA into cDNA libraries using this cited method and sequences them. Common-core RT/PCR DNA production is explicit; source-study barcode/adapter alternatives, calibrator and exact finishing/pooling schedule are not invented.')
     g.mark_terminal(Terminal(residue.id,Disposition.UNRESOLVED,'No complete removal, exact yield or fictional side-product amount asserted.'))
     loaded=g.product('library_loaded','Selected actual sequencing-library DNA contribution; loading amount unassigned',K.LIBRARY,state=library.state,chemical_state=library.chemical_state)
     remaining=g.product('library_remaining','Untransferred source DNA library stock, if any; amount/future use unassigned',K.LIBRARY,state=library.state)
@@ -266,7 +285,7 @@ def inherited_library_trace(g,source_rna):
     g.sequence(loaded,SequencingPlan(limitation=READ_LIMIT,acquisition='unspecified'))
     g.declare_reviewed_scope(LIBRARY_SCOPE,LIBRARY_SOURCE)
 
-LIBRARY_SCOPE=('three_adapter','ligase3','ligase3_buffer','ligate_three','recover_three_conditions','recover_three','five_adapter','ligase5','five_atp','five_buffer','ligate_five','reverse_carrier','recover_five_conditions','recover_five','library_rt','library_rt_enzyme','rt_nucleotides','library_cdna','library_koh','library_rna_hydrolysis','library_neutralization','library_neutralize','library_pcr_transfer','pcr_forward','pcr_reverse','library_pcr_enzyme','library_pcr_nucleotides','library_pcr_first_copy','library_pcr','library_finish_conditions','library_finish','library','library_loading','library_loaded','library_remaining')
+LIBRARY_SCOPE=('three_adapter','ligase3','ligase3_buffer','ligate_three','recover_three_conditions','recover_three','five_adapter','ligase5','five_atp','five_buffer','ligate_five','reverse_carrier','recover_five_conditions','recover_five','library_rt','library_rt_enzyme','rt_nucleotides','library_cdna','library_koh','library_rna_hydrolysis','library_neutralization','library_neutralize','library_pcr_transfer','pcr_forward','pcr_reverse','library_pcr_enzyme','library_pcr_nucleotides','library_pcr_first_copy','library_pcr','library_extraction_conditions','library_extract','library_precipitation_conditions','library_precipitate','library_finish_conditions','library_finish','library','library_loading','library_loaded','library_remaining')
 
 def render_page():
     g=protocol_graph().require_publishable()

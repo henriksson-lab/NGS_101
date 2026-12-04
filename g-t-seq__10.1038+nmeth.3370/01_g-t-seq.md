@@ -103,3 +103,15 @@ first copies from the TSO-derived site. The copied capture handle then
 supplies the opposite site for the same oligo. Both checked copies and the
 subsequent symmetric PCR use the same physical reaction. The insert and
 template-switch extent remain variable. This model uses the 2015 TSO.
+
+## Nextera XT library preparation
+
+The defining 2015 Online Methods delegate library construction to the
+Nextera XT instructions for each amplified cDNA or genomic DNA sample.
+Illumina’s period guide 15031942 Rev. C describes tagmentation,
+neutralization, index-primer PCR and bead cleanup. Both library branches
+now follow those operations from their separate purified materials.
+The guide serves as a historical reference. The study’s exact revision,
+loaded oligos, primer binding sites and index assignments remain open.
+[Accepted 2015 Online Methods](https://zenodo.org/records/895966)
+[Illumina Nextera XT guide 15031942 Rev. C](https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf)

@@ -21,9 +21,17 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance');x=g.input('hela_rna','SourceHeLatotalRNA15ug;othercases10ugnotmerged',K.MOLECULAR,primary=True)
     probe=g.input('rrna_probe','Source1ulH/M/RrRNAprobein29ulRNA;wholeDNAorderingunassembled',K.OLIGO)
     rnase=g.input('rnaseh','SourceRNaseH1ul/10xbuffer4ul/water4ulinitialreaction;repeatadditionsand5/3assignmentunassembled',K.CATALYST)
-    condition=g.input('deplete_condition','Source95C2min→22C.1Csec/5min;37C30min;repeat5/3timesaswritten',K.CONDITION)
-    y=g.product('depleted_mix','SourceRNA/rRNAcleavageproducts/probe/reagentmixture;depletionnotperfect',K.MOLECULAR)
-    g.react('rrna_deplete','Sourcehybridization/RNaseHcycles;exact5/3branchassignmentunassembled',S.MAGIC,((x,R.TEMPLATE),(probe,R.STRUCTURAL),(rnase,R.CATALYST),(condition,R.CONDITION)),(y,),reason='Repeatedsourcehybridization/RNaseHpositive;iterationassignment/freshstockamounts/wholeprobesunassembled.');x=y
+    condition = g.input('deplete_condition', 'Source probe hybridization conditions', K.CONDITION)
+    hybridized = g.product('rrna_hybridized', 'RNA and DNA probe preparation with representative hybrids',
+                           K.MOLECULAR)
+    g.react('rrna_hybridize', 'Anneal DNA probes to ribosomal RNA', S.HYBRIDIZATION,
+            ((x, R.TEMPLATE), (probe, R.STRUCTURAL), (condition, R.CONDITION)), (hybridized,))
+    digestion = g.input('rnaseh_condition', 'Source RNase H incubation conditions', K.CONDITION)
+    y = g.product('depleted_mix', 'RNA, rRNA cleavage products and probe remnants', K.MOLECULAR)
+    g.react('rrna_deplete', 'Digest probe-bound RNA with RNase H; repeat annealing and digestion', S.DIGESTION,
+            ((hybridized, R.TEMPLATE), (rnase, R.CATALYST), (digestion, R.CONDITION)), (y,),
+            reason='The source repeats this annealing and digestion sequence. Its 5/3 notation leaves the selected repeat count open.')
+    x = y
     dnase=g.input('dnase','Source2UDNaseI37C30min',K.CATALYST);y=g.product('probe_digested','SourceRNAanddigestedDNAprobecompanions',K.MOLECULAR);g.react('digest_probe','SourceDNaseIafterrRNAdepletion',S.DIGESTION,((x,R.TEMPLATE),(dnase,R.CATALYST)),(y,));x=y
     def clean(key,label):
         nonlocal x
@@ -79,7 +87,7 @@ def selftest():
 
 
 PAGE_FILE='nju-seq.html'
-SOURCE_TARGETS=(('Publishedmain504/508 selectedHeLatotalRNA/rRNAdepletion/DNase/fragmentation/actualprecipitantamounts/matchedTRNC1ugallocations. 5/3repeatassignment remains sourcequalified, not silentlynormalized.', ('hela_rna', 'rrna_probe', 'rnaseh', 'deplete_condition', 'rrna_deplete', 'dnase', 'digest_probe', 'deplete_clean_condition', 'deplete_clean', 'fragment_stock', 'fragment', 'fragment_precipitants', 'add_precipitants', 'fragment_precipitate_condition', 'fragment_precipitate', 'allocate_pair')), ('Samepublishedmain508 actualTRtailbeforeMgR/RNAClean/5primePNKATP/historicalNEBsmallRNAkit/PAGE/XTen. Bothliteralterminalpmarks retained; wholeends/kitintermediates/readmaskunassembled.', ('tr_tail', 'tr_tail_ligation_stock', 'tr_tail_ligate', 'tr_mgr', 'tr_digest', 'tr_rna_clean_condition', 'tr_rna_clean', 'tr_pnk', 'tr_atp', 'tr_pnk_buffer', 'tr_phosphorylate', 'tr_kit', 'tr_smallrna_kit', 'tr_gel_condition', 'tr_gel', 'tr_gel_kept')), ('Samepublishedmain508 says exactsameprocess forNCwithoutMgRprotein. Separateactualcontrolproducer; no pooling or enzyme introducedintoNC.', ('nc_tail', 'nc_tail_ligation_stock', 'nc_tail_ligate', 'nc_mock', 'nc_digest', 'nc_rna_clean_condition', 'nc_rna_clean', 'nc_pnk', 'nc_atp', 'nc_pnk_buffer', 'nc_phosphorylate', 'nc_kit', 'nc_smallrna_kit', 'nc_gel_condition', 'nc_gel', 'nc_gel_kept')))
+SOURCE_TARGETS=(('Publishedmain504/508 selectedHeLatotalRNA/rRNAdepletion/DNase/fragmentation/actualprecipitantamounts/matchedTRNC1ugallocations. 5/3repeatassignment remains sourcequalified, not silentlynormalized.', ('hela_rna', 'rrna_probe', 'rnaseh', 'deplete_condition', 'rrna_hybridize', 'rnaseh_condition', 'rrna_deplete', 'dnase', 'digest_probe', 'deplete_clean_condition', 'deplete_clean', 'fragment_stock', 'fragment', 'fragment_precipitants', 'add_precipitants', 'fragment_precipitate_condition', 'fragment_precipitate', 'allocate_pair')), ('Samepublishedmain508 actualTRtailbeforeMgR/RNAClean/5primePNKATP/historicalNEBsmallRNAkit/PAGE/XTen. Bothliteralterminalpmarks retained; wholeends/kitintermediates/readmaskunassembled.', ('tr_tail', 'tr_tail_ligation_stock', 'tr_tail_ligate', 'tr_mgr', 'tr_digest', 'tr_rna_clean_condition', 'tr_rna_clean', 'tr_pnk', 'tr_atp', 'tr_pnk_buffer', 'tr_phosphorylate', 'tr_kit', 'tr_smallrna_kit', 'tr_gel_condition', 'tr_gel', 'tr_gel_kept')), ('Samepublishedmain508 says exactsameprocess forNCwithoutMgRprotein. Separateactualcontrolproducer; no pooling or enzyme introducedintoNC.', ('nc_tail', 'nc_tail_ligation_stock', 'nc_tail_ligate', 'nc_mock', 'nc_digest', 'nc_rna_clean_condition', 'nc_rna_clean', 'nc_pnk', 'nc_atp', 'nc_pnk_buffer', 'nc_phosphorylate', 'nc_kit', 'nc_smallrna_kit', 'nc_gel_condition', 'nc_gel', 'nc_gel_kept')))
 
 def _publication_coverage(g):
     g.cover_source_item(SourceCoverage('selected','modelled','tr_gel_kept'))

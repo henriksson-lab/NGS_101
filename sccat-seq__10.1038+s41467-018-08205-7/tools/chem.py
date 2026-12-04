@@ -7,6 +7,8 @@ import smartseq2 as ss2
 from chemdraw import Construct, Row, Scene, Segment, complement_segments
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from circular import CircularizationGeometry
+from protocol_model import closed_circle, role
 from protocol_extensions import analyte_split
 from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 TITLE="scCAT-seq — transcriptome and chromatin accessibility"
@@ -17,7 +19,9 @@ CAVEAT=("The defining paper publishes the complete SMART-seq2 RT, template-switc
         "cDNA-preamp oligos and both ATAC preamplification primers. It names, but does "
         "not sequence, the final ATAC universal and barcode primers, refers the RNA-branch "
         "PCR to Smart-seq2, and then converts all libraries into BGISEQ-500 ssDNA circles "
-        "and DNA nanoballs for paired-end 50-bp reads. The primer contacts from the cited "
+        "and DNA nanoballs for paired-end 50-bp reads. The workflow traces each library into the "
+        "reported pooling and conversion; the pool membership across modalities remains open. "
+        "The primer contacts from the cited "
         "Smart-seq2 protocol are shown as a reference. Each final panel "
         "shows only the Tn5-adapter-flanked core that the published preamp primers (ATAC) "
         "or the shared Tn5 adapter design (RNA, inferred) imply, not an Illumina library.")
@@ -42,6 +46,7 @@ _PE50=(sp.read_spec("Sequencing output",50,"BGISEQ-500 read 1 of a 50-bp pair; r
 FINAL_LIBRARIES=(("Transcriptome library",RNA,(),"Inferred Tn5-adapter-flanked tagmented cDNA core. The Smart-seq2 PCR primers, any BGISEQ adapter tails and the ssDNA circle that is actually sequenced are not drawn.","BGISEQ-500 paired-end 50 bp."),
                  ("Chromatin-accessibility library",ATAC,(),"Tn5-adapter-flanked accessible-chromatin core implied by the published preamp primers. The unsequenced universal/barcode primer extensions and the BGISEQ ssDNA circle are not drawn.","BGISEQ-500 paired-end 50 bp."))
 READ_SPECS={"Transcriptome library":_PE50,"Chromatin-accessibility library":_PE50}
+SEQUENCING_UNAVAILABLE = ENDPOINT_LIMITATION
 ATAC_PREAMP_FORWARD=nx.READ1_PRIMER
 ATAC_PREAMP_REVERSE=nx.READ2_PRIMER
 
@@ -174,6 +179,40 @@ def protocol_graph():
     g.discard(waste, "Nonretained cleanup material; native molecular partition remains unassigned")
 
     reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","ispcr","preamp_polymerase","first_ispcr_copy","preamp","rna_xp_beads","clean_cdna","rna_transposome","rna_tn5","tagment_rna","atac_transposome","atac_tn5","tagment_atac","carrier_plasmid","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_initial_hold","atac_preamp","xp_beads_10","cleanup_atac_preamp","atac_preamplified"]
+    def convert_for_bgiseq(prefix, linear, label):
+        reference = ('Liu et al. sequencing Methods; Huang et al. 2017, '
+                     'Sequencing library preparation and Sequencing, Fig. 1.')
+        other = g.input(prefix + "_pool_companions", "Other contributions to the reported pool; membership open",
+                        MaterialKind.MOLECULAR)
+        pool = g.product(prefix + "_pool", "Pooled input containing the selected library", MaterialKind.MOLECULAR)
+        g.react(prefix + "_pool_libraries", "Trace the selected library into the sequencing pool",
+                StepKind.POOL, ((linear, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
+                (pool,), source=SOURCE_METHODS)
+        ligase = g.input(prefix + "_circle_ligase", "BGISEQ circularization ligase", MaterialKind.CATALYST)
+        circular = g.product(prefix + "_circle", "Closed ssDNA library from the selected pool",
+                             MaterialKind.MOLECULAR, state=closed_circle(
+                                 "BGISEQ single-strand circle",
+                                 (role("Captured fragment with platform adapters; selected strand unassigned"),)))
+        g.react(prefix + "_bgiseq", "Make ssDNA circles from the 2 pmol pooled input",
+                StepKind.CIRCULARIZATION, ((pool, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)),
+                (circular,), geometry=CircularizationGeometry.known(
+                    "single-strand intramolecular ligation",
+                    statement="The study reports ssDNA circles. The cited reference uses a splint; "
+                              "its order and the actual study junction remain open."),
+                source=reference)
+        polymerase = g.input(prefix + "_dnb_polymerase", "DNB polymerase", MaterialKind.CATALYST)
+        library = g.product(prefix + "_library", label + " BGISEQ-500 DNA nanoballs",
+                            MaterialKind.LIBRARY)
+        g.react(prefix + "_dnb", "Generate DNA nanoballs by rolling-circle replication",
+                StepKind.EXTENSION, ((circular, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
+                (library,), source=reference)
+        g.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+            read_lengths={"Read 1": 50, "Read 2": 50}, limitation=ENDPOINT_LIMITATION))
+        g.declare_reviewed_scope(tuple(prefix + suffix for suffix in (
+            "_pool_companions", "_pool", "_pool_libraries", "_circle_ligase", "_circle",
+            "_bgiseq", "_dnb_polymerase", "_dnb", "_library",
+        )), reference)
+
     endpoint_src=SOURCE_METHODS+" (endpoint primer sequence not published in the defining paper)"
     def endpoint(prefix,template,state,label,pcr_label,pcr_reason,polymerase_label):
         f=g.input(prefix+"_forward",label+" forward endpoint primer",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
@@ -181,11 +220,8 @@ def protocol_graph():
         pol=g.input(prefix+"_polymerase",polymerase_label,MaterialKind.CATALYST)
         linear=g.product(prefix+"_linear",label+" linear double-stranded library before BGISEQ conversion",MaterialKind.MOLECULAR,state=state,inferred=True,source=endpoint_src)
         g.react(prefix+"_pcr",pcr_label,StepKind.PCR,((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(linear,),geometry=PCRGeometry.unavailable(template.state,reason=pcr_reason))
-        library=g.product(prefix+"_library",label+" BGISEQ-500 DNA-nanoball library",MaterialKind.LIBRARY,state=state,inferred=True,source=SOURCE_METHODS)
-        g.react(prefix+"_bgiseq","Pool 2 pmol, make ssDNA circles and roll them into DNA nanoballs (BGISEQ-500)",StepKind.MAGIC,((linear,InputRole.TEMPLATE),),(library,),
-                reason="Methods report ssDNA-circle formation, rolling-circle DNB generation and BGISEQ-500 PE50 sequencing, citing the BGISEQ-500 reference-dataset paper; circle/DNB oligos and the platform adapter junction are not given there and are not modelled. Model gap, not a publication-absence claim.")
-        g.sequence(library,SequencingPlan(library=state,read_lengths={},limitation=ENDPOINT_LIMITATION))
-        reviewed.extend((f.id,r.id,pol.id,prefix+"_pcr",linear.id,prefix+"_bgiseq",library.id))
+        convert_for_bgiseq(prefix, linear, label)
+        reviewed.extend((f.id, r.id, pol.id, prefix + "_pcr", linear.id))
     endpoint("rna",rna_template,RNA,"scCAT-seq transcriptome","PCR-amplify tagmented cDNA as in Smart-seq2",
              "The cited Smart-seq2 protocol specifies N5xx/N7xx. The scCAT-seq RNA-branch Tn5 "
              "adapter stock, selected primers and occupied sites remain unresolved.",
@@ -204,10 +240,8 @@ def protocol_graph():
     atac_linear=g.product("atac_linear","size-selected ATAC library before BGISEQ conversion",MaterialKind.MOLECULAR,state=ATAC,inferred=True,source=endpoint_src)
     atac_sel_waste=g.product("atac_size_waste","fragments outside 150–700 bp",MaterialKind.WASTE)
     g.react("atac_size_select","Size-select 150–700 bp with XP beads; elute in TE",StepKind.SELECTION,((atac_amp,InputRole.TEMPLATE),(sel,InputRole.SELECTION)),(atac_linear,atac_sel_waste));g.discard(atac_sel_waste,"removed by bead size selection")
-    atac_lib=g.product("atac_library","scCAT-seq chromatin accessibility BGISEQ-500 DNA-nanoball library",MaterialKind.LIBRARY,state=ATAC,inferred=True,source=SOURCE_METHODS)
-    g.react("atac_bgiseq","Pool 2 pmol, make ssDNA circles and roll them into DNA nanoballs (BGISEQ-500)",StepKind.MAGIC,((atac_linear,InputRole.TEMPLATE),),(atac_lib,),
-            reason="Methods report ssDNA-circle formation, rolling-circle DNB generation and BGISEQ-500 PE50 sequencing, citing the BGISEQ-500 reference-dataset paper; circle/DNB oligos and the platform adapter junction are not given there and are not modelled. Model gap, not a publication-absence claim.")
-    g.sequence(atac_lib,SequencingPlan(library=ATAC,limitation=ENDPOINT_LIMITATION))
-    reviewed.extend(("xp_size_select","atac_amplified","atac_universal","atac_barcode","atac_final_polymerase","atac_final_pcr","atac_linear","atac_size_select","atac_library","atac_bgiseq"))
+    convert_for_bgiseq("atac", atac_linear, "scCAT-seq chromatin accessibility")
+    reviewed.extend(("xp_size_select", "atac_amplified", "atac_universal", "atac_barcode",
+                     "atac_final_polymerase", "atac_final_pcr", "atac_linear", "atac_size_select"))
     g.declare_reviewed_scope(reviewed,SOURCE)
     return g.require_publishable()

@@ -54,3 +54,11 @@ adapter region, including the UMI, into the wash output. The molecular
 view follows the same selected class that later enters circularization.
 It leaves full population occupancy and subsequent competing nuclease
 products open.
+
+### End preparation before adapter ligation
+
+Part C separates end repair, a wash, dA-tailing and a second wash.
+The diagram follows one inferred genomic duplex through those steps,
+showing blunt ends after repair and opposite 3′ dA overhangs before
+adapter ligation. The genomic sequence, actual end distribution and
+occupied products remain open.

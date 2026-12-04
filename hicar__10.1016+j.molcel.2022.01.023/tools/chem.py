@@ -159,11 +159,45 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                  (tn5, InputRole.CATALYST)), (tagged, tn5_losses))
     graph.mark_terminal(Terminal(tn5_losses.id, Disposition.UNRESOLVED,
         "Candidate products, not an experimentally measured population. Lack of the selected anchor configuration does not establish physical removal; downstream propagation is not traced here."))
-    quench = graph.input("tagment_quench", "EDTA stop, nuclear wash and SDS/Triton treatment", MaterialKind.CONDITION)
-    ready = graph.product("digestion_ready", "washed, permeabilized tagmented nuclei", MaterialKind.MOLECULAR, state=tagged.state)
-    graph.react("stop_tagmentation", "Stop Tn5 with EDTA; wash and permeabilize nuclei before CviQI", StepKind.MAGIC,
-                ((tagged, InputRole.TEMPLATE), (quench, InputRole.CONDITION)), (ready,),
-                reason="Defining Step 1 summarizes EDTA stop, BSA wash, SDS treatment and Triton neutralization; exact Tn5 displacement/adapter-end state is not resolved here.")
+    quench = graph.input("tagment_quench", "Source EDTA stop solution", MaterialKind.CONDITION)
+    stopped = graph.product("stopped_tagmentation", "Tagmented nuclei after EDTA addition",
+                            MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("stop_tagmentation", "Stop Tn5 with EDTA", StepKind.GENERIC,
+                ((tagged, InputRole.TEMPLATE), (quench, InputRole.CONDITION)),
+                (stopped,), changes_molecule=False)
+    wash = graph.input("nuclei_wash_buffer", "Source BSA wash", MaterialKind.CONDITION)
+    washed = graph.product("washed_tagmented_nuclei", "Tagmented nuclei after the BSA wash",
+                           MaterialKind.MOLECULAR, state=tagged.state)
+    wash_fraction = graph.product("post_tagmentation_wash", "Separated BSA wash fraction", MaterialKind.WASTE)
+    graph.react("wash_tagmented_nuclei", "Wash the nuclei after stopping Tn5", StepKind.CLEANUP,
+                ((stopped, InputRole.TEMPLATE), (wash, InputRole.CONDITION)), (washed, wash_fraction))
+    graph.discard(wash_fraction, "Removed wash fraction; composition unresolved.")
+    sds = graph.input("permeabilization_buffer", "Source SDS treatment at 62 °C", MaterialKind.CONDITION)
+    treated = graph.product("sds_treated_nuclei", "SDS-treated nuclei and released material",
+                            MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("permeabilize_nuclei", "Treat nuclei with SDS", StepKind.GENERIC,
+                ((washed, InputRole.TEMPLATE), (sds, InputRole.CONDITION)),
+                (treated,), changes_molecule=False)
+    pellet = graph.product("permeabilized_nuclei", "Recovered tagmented nuclear pellet",
+                           MaterialKind.MOLECULAR, state=tagged.state)
+    nuclear_rna = graph.product("nuclear_rna_supernatant", "Saved supernatant containing nuclear RNA",
+                                 MaterialKind.MOLECULAR)
+    graph.react("recover_tagmented_nuclei", "Separate the pellet and save the nuclear RNA supernatant",
+                StepKind.CLEANUP, ((treated, InputRole.TEMPLATE),), (pellet, nuclear_rna))
+    graph.mark_terminal(Terminal(nuclear_rna.id, Disposition.STORED, "Saved for separate RNA-seq library preparation."))
+    triton = graph.input("sds_quench_buffer", "Source Triton X-100 resuspension buffer", MaterialKind.CONDITION)
+    quenched = graph.product("sds_quenched_nuclei", "Recovered nuclei after SDS quenching",
+                             MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("quench_sds", "Quench SDS with Triton X-100", StepKind.GENERIC,
+                ((pellet, InputRole.TEMPLATE), (triton, InputRole.CONDITION)),
+                (quenched,), changes_molecule=False)
+    buffer = graph.input("digestion_wash_buffer", "Source NEBuffer 3.1 wash", MaterialKind.CONDITION)
+    ready = graph.product("digestion_ready", "Washed nuclei ready for CviQI",
+                          MaterialKind.MOLECULAR, state=tagged.state)
+    removed = graph.product("digestion_wash_fraction", "Separated pre-digestion wash", MaterialKind.WASTE)
+    graph.react("wash_before_digest", "Wash nuclei in NEBuffer 3.1 before CviQI", StepKind.CLEANUP,
+                ((quenched, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)), (ready, removed))
+    graph.discard(removed, "Physical wash fraction.")
 
     cviqi = graph.input("cviqi", "CviQI restriction endonuclease", MaterialKind.CATALYST)
     digested = graph.product("cviqi_fragments", "CviQI-digested HiCAR chromatin",
@@ -279,7 +313,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "crosslink_reversal", "reverse_crosslinks", "gap_fill_polymerase", "gap_fill",
         "nlaiii", "nlaiii_digest", "circle_ligase", "circularize", "pmei", "pmei_digest", "i501_primer",
         "i7_primer", "pcr_polymerase", "inverse_pcr", "sequencing_library",
-        "tagment_quench", "stop_tagmentation", "polymerase_heat_stop", "inactivate_polymerase",
+        "tagment_quench", "stop_tagmentation", "nuclei_wash_buffer", "wash_tagmented_nuclei",
+        "permeabilization_buffer", "permeabilize_nuclei", "recover_tagmented_nuclei",
+        "sds_quench_buffer", "quench_sds", "digestion_wash_buffer", "wash_before_digest", "polymerase_heat_stop", "inactivate_polymerase",
         "spri_condition", "purify_nlaiii", "circle_cleanup", "purify_circles",
         "gel_selection", "gel_extract", "selected_library",
     ), source)

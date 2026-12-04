@@ -219,13 +219,41 @@ def protocol_graph():
                                MaterialKind.SELECTION)
     captured = graph.product("captured_contact", "biotin-bridge-bearing tagmented fragments",
                              MaterialKind.MOLECULAR, state=tagged.state)
-    nonbridge = graph.product("nonbridge_fragments", "tagmented fragments lacking the biotin bridge",
-                              MaterialKind.WASTE)
+    unretained = graph.product("capture_supernatant", "Unretained capture supernatant",
+                               MaterialKind.WASTE)
     graph.react("capture_bridge", "Capture fragments retaining the internal biotin bridge",
                 StepKind.AFFINITY_CAPTURE,
                 ((cleaned_tn5, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
-                (captured, nonbridge))
-    graph.discard(nonbridge, "does not contain the biotinylated contact bridge")
+                (captured, unretained))
+    graph.discard(unretained, "Physically excluded at the magnetic separation.")
+    wash_stock = graph.input("capture_wash_buffer", "2× SSC with 0.5% SDS", MaterialKind.CONDITION)
+    intermediate = graph.product("ssc_beads", "Beads after five SSC/SDS washes",
+                                 MaterialKind.MOLECULAR, state=captured.state)
+    ssc_waste = graph.product("ssc_waste", "Removed SSC/SDS supernatants", MaterialKind.WASTE)
+    graph.react("wash_ssc", "Wash captured DNA on the beads five times with SSC/SDS",
+                StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (wash_stock, InputRole.CONDITION)),
+                (intermediate, ssc_waste))
+    graph.discard(ssc_waste, "Separated during the source magnetic washes.")
+    bw = graph.input("capture_final_wash_buffer", "1× Binding & Washing buffer and water",
+                     MaterialKind.CONDITION)
+    washed = graph.product("washed_contact", "DNA-bearing beads resuspended in 30 µL water",
+                           MaterialKind.MOLECULAR, state=intermediate.state)
+    bw_waste = graph.product("bw_waste", "Removed Binding & Washing supernatants", MaterialKind.WASTE)
+    graph.react("wash_bw", "Wash twice in Binding & Washing buffer and resuspend",
+                StepKind.CLEANUP, ((intermediate, InputRole.TEMPLATE), (bw, InputRole.CONDITION)),
+                (washed, bw_waste))
+    graph.discard(bw_waste, "Separated before resuspending the PCR precursor.")
+    selected_beads = graph.product("pcr_beads", "One of three 10 µL PCR template aliquots",
+                                   MaterialKind.MOLECULAR, state=washed.state)
+    remaining = graph.product("parallel_pcr_beads", "Beads for the other two PCR reactions",
+                              MaterialKind.MOLECULAR, state=washed.state)
+    graph.react("allocate_pcr_beads", "Allocate a representative PCR template aliquot",
+                StepKind.SPLIT, ((washed, InputRole.TEMPLATE),), (selected_beads, remaining))
+    graph.mark_terminal(Terminal(
+        remaining.id, Disposition.UNRESOLVED,
+        "Source step 67 takes the remaining two 10 µL aliquots into parallel PCRs. "
+        "Their paths are outside this representative reaction.",
+    ))
     ppc=graph.input("ppc_primers","source PPC PCR primer cocktail; native strands unassigned",MaterialKind.OLIGO)
     forward = graph.input("pcr_forward", "Nextera indexed PCR forward primer",
                           MaterialKind.OLIGO)
@@ -237,7 +265,7 @@ def protocol_graph():
     fill_product = graph.product("filled_contact", filled.name, MaterialKind.MOLECULAR,
                                  state=filled, inferred=True)
     graph.react("fill_contact", "INFERRED within PCR — copy the opposed ends during the initial 72 °C hold",
-                StepKind.EXTENSION, ((captured, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
+                StepKind.EXTENSION, ((selected_beads, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
                 (fill_product,))
     primer_sites = PCRGeometry.exact(
         filled, PCRPrimer("i5 primer shared S5 arm", nx.S5, len(nx.S5)),
@@ -269,6 +297,7 @@ def protocol_graph():
         "immunoprecipitate", "end_repair_mix", "end_repair", "tailing_polymerase",
         "datp", "da_tail", "bridge_linker", "bridge_ligase", "bridge_ligation",
         "decrosslinking", "release_dna", "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",
-        "post_tn5_cleanup", "purify_tagmented", "capture_bridge", "ppc_primers", "pcr_forward", "pcr_reverse", "pcr_polymerase",
+        "post_tn5_cleanup", "purify_tagmented", "capture_bridge", "capture_wash_buffer", "wash_ssc",
+        "capture_final_wash_buffer", "wash_bw", "allocate_pcr_beads", "ppc_primers", "pcr_forward", "pcr_reverse", "pcr_polymerase",
         "fill_contact", "library_pcr", "sequencing_library", "post_pcr_cleanup", "cleanup_pcr", "blue_pippin", "size_select", "selected_library"), SOURCE)
     return graph.require_publishable()

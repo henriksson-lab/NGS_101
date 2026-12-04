@@ -160,6 +160,48 @@ def seq_graph():
     fc=material('fragment_condition','Source90C10min physical fragmentation conditions',K.CONDITION)
     x=op('fragment','90C10min RNA fragmentation targeting150–200nt; physical fragments retained',kit_input,((fragment,R.STRUCTURAL),(fc,R.CONDITION)),S.FRAGMENTATION)
     kit=material('kit_reagents','Actual historical NEBNext UltraII Directional RNA Library Prep E7760S reagent collection; edition, components and stock packaging unassembled')
+    cdna_source = 'NEB E7760S Instruction Manual v1.0, April 2017, §§ 4.1–4.4 and FAQ.'
+    random_primer = g.product('kit_random_primers', 'Kit-reference random primers', K.OLIGO,
+                              inferred=True)
+    rt_mix = g.product('kit_rt_mix', 'Kit-reference first-strand synthesis enzyme mix',
+                       K.CATALYST, inferred=True)
+    second_mix = g.product('kit_second_mix', 'Kit-reference second-strand synthesis enzyme mix',
+                           K.CATALYST, inferred=True)
+    dutp_buffer = g.product('kit_dutp', 'Kit-reference second-strand buffer with dUTP',
+                            K.MOLECULAR, inferred=True)
+    g.react('kit_cdna_components', 'Identify the cDNA synthesis contributions in the kit',
+            S.GENERIC, ((kit, R.TEMPLATE),), (random_primer, rt_mix, second_mix, dutp_buffer),
+            changes_molecule=False, source=cdna_source)
+    first = g.product('kit_first_cdna', 'RNA-derived first-strand cDNA preparation',
+                      K.MOLECULAR, inferred=True)
+    g.react('kit_first_synthesis', 'INFERRED — make random-primed first-strand cDNA',
+            S.REVERSE_TRANSCRIPTION, ((x, R.TEMPLATE), (random_primer, R.STRUCTURAL),
+                                      (rt_mix, R.CATALYST)), (first,), source=cdna_source)
+    duplex = Scene()
+    duplex.strand('first cDNA strand', [Segment('cDNA interval', 'N' * 12, placeholder=True)])
+    duplex.anneal('marked second strand', [Segment('complementary interval', 'N' * 12, placeholder=True)],
+                  to='first cDNA strand', pair=('complementary interval', 'cDNA interval'))
+    duplex.note('marked second strand', 'dUTP is supplied for second-strand marking. '
+                'Individual positions and occupancy remain unassigned.')
+    second = g.product('kit_second_cdna', 'Directional cDNA duplex preparation', K.MOLECULAR,
+                       state=duplex, inferred=True)
+    g.react('kit_second_synthesis', 'INFERRED — synthesize the dUTP-marked second strand',
+            S.EXTENSION, ((first, R.TEMPLATE), (second_mix, R.CATALYST),
+                          (dutp_buffer, R.STRUCTURAL)), (second,), source=cdna_source)
+    beads = g.input('cdna_cleanup_beads', 'Kit-reference cDNA cleanup beads',
+                    K.SELECTION, inferred=True)
+    recovered = g.product('kit_recovered_cdna', 'Recovered directional cDNA duplex',
+                          K.MOLECULAR, state=duplex, inferred=True)
+    cdna_rejects = g.product('cdna_cleanup_rejects', 'Separated pre-end-preparation cleanup fractions',
+                             K.WASTE)
+    g.react('kit_cdna_cleanup', 'INFERRED — recover the second-strand cDNA eluate',
+            S.CLEANUP, ((second, R.TEMPLATE), (beads, R.SELECTION)), (recovered, cdna_rejects),
+            source=cdna_source)
+    g.discard(cdna_rejects, 'Outside the retained directional cDNA preparation.')
+    g.declare_reviewed_scope((
+        'kit_random_primers', 'kit_rt_mix', 'kit_second_mix', 'kit_dutp', 'kit_cdna_components',
+        'kit_first_synthesis', 'kit_second_synthesis', 'cdna_cleanup_beads', 'kit_cdna_cleanup',
+    ), cdna_source)
     precursor_region = Scene()
     precursor_region.strand("cDNA precursor", [
         READ1_INTERVAL, role("nascent RNA-derived cDNA and junctions"), role("opposite adapter arm"),
@@ -168,9 +210,8 @@ def seq_graph():
                           K.MOLECULAR, state=precursor_region, inferred=True)
     kit_reject = g.product("kit_reject", "Physical pre-PCR library preparation rejects", K.WASTE)
     g.react("kit_prepare", "INFERRED adapter interval — prepare directional cDNA for PCR", S.MAGIC,
-            ((x, R.TEMPLATE), (kit, R.STRUCTURAL)), (precursor, kit_reject), source=VENDOR,
-            reason="The historical E7760S manual specifies random-primed synthesis, directional "
-                   "second-strand synthesis, end preparation, adaptor ligation, USER and purification. "
+            ((recovered, R.TEMPLATE), (kit, R.STRUCTURAL)), (precursor, kit_reject), source=VENDOR,
+            reason="The historical E7760S manual specifies end preparation, adaptor ligation, USER and purification. "
                    "Exact input processing, folded precursor and selected oligo edition remain open.")
     g.discard(kit_reject, "Physical kit workup reject. The source does not assign which workup removes short RNA.")
     polymerase = g.input("pcr_polymerase", "NEBNext Ultra II Q5 Master Mix", K.CATALYST, source=VENDOR)
@@ -213,7 +254,7 @@ def seq_graph():
                      K.LIBRARY, state=library.state)
     remainder = g.product("library_stock", "Untransferred prepared-library stock class", K.LIBRARY)
     g.react('load_allocate','Select source NovaSeq6000 sequencing contribution',S.SPLIT,((purified,R.TEMPLATE),),(load,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stock outside selected loading contribution'))
-    g.sequence(load,SequencingPlan(acquisition='unspecified',limitation='Source POINT-seq NovaSeq6000. The paper reports paired-end trimming of POINT-seq and POINT-5 reads. Run cycles, index members and exact primer landing remain open.'))
+    g.sequence(load,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation='POINT-seq NovaSeq 6000 paired-end reads. Run cycles, index members and exact primer landing remain open.'))
     g.declare_reviewed_scope(SEQ_SCOPE,SOURCE)
     g.declare_reviewed_scope(("pcr_cleanup_beads", "pcr_cleanup"), cleanup_source)
     return g.require_publishable()

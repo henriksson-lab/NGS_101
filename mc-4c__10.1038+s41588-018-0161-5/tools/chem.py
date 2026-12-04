@@ -88,7 +88,15 @@ def protocol_graph():
         b.op(key,'98C30s/31cycles98C10s57C20s72C90s/72C5min',S.PCR,ins,geometry=PCRGeometry.unavailable(scene('WholeMC4Ctarget/ampliconunassembled'),reason='SourceHS2wholeprimersknown, actualconcatemertemplates/occupiedlanding/productsunassembled.'));products.append(b.x)
     pool=g.product('pcr_pool','Actualpoolofall96PCRreactions, nominal96x25ul',K.MOLECULAR);g.react('pool96','SourcepoolALL96PCRproducts',S.POOL,tuple((x,R.TEMPLATE)for x in products),(pool,));b.x=pool
     b.split('select_1ml','Actual1mLselectedfrompooledPCRstock','Actual1mLcleanup/size-selectioninput','ActualuntransferredPCRpoolremainder, quantity/fateunassembled');clean(b,'pcr_cleanup_size','.6xAMPuresimultaneouscleanupandsizeselection')
-    b.op('pippin','SourcePippinHT1.5–8kbselection',S.MAGIC,(b.stock('pippin_selection','ActualsourcePippinHTselectionpreparation',K.SELECTION,R.SELECTION),),reason='Physicalsize-selectionbeforesequencing; completefragmentlengthdistribution/recoveryunassembled.')
+    pippin = g.input('pippin_selection', 'Pippin HT, programmed 1.5–8 kb window', K.SELECTION)
+    selected = g.product('pippin_product', 'Recovered PCR products in the selected size fraction',
+                         K.MOLECULAR, state=b.x.state)
+    excluded = g.product('pippin_excluded', 'Material outside the recovered fraction', K.WASTE)
+    g.react('pippin', 'Select the 1.5–8 kb fraction of the PCR pool', S.SELECTION,
+            ((b.x, R.TEMPLATE), (pippin, R.SELECTION)), (selected, excluded),
+            changes_molecule=False)
+    g.discard(excluded, 'Outside the recovered Pippin fraction. Molecular composition and recovery remain unassigned.')
+    b.x = selected
     b.op('ont_finish','HistoricalONTkitfinish:SQK-NSK007/LSK108/LSK208, actualper-runchoiceunassembled',S.MAGIC,(b.stock('ont_kit','ActualhistoricalONTpreparedlibraryreagents; adapter/motor/NT/catalystformulationunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Sourcehistoricalkitoptions, no exactkit-flowcellpairing or borrowedcurrentONTconstructor.')
     b.split('loading','Actualsequencingallocation, amount/runpoolingunassembled','ActualNGScontribution','Untransferredlibraryclasses/stock, fateunassembled')
     lib=g.product('library','ActualMC4CMinIONlong-DNAlibraryclass, wholeends/moleculesunassembled',K.LIBRARY);g.react('load','SourceMinIONR9/R9.4/R9.5alternatives, actualassignmentunassembled',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceMinIONlongreadendpoint. Exacthistoricalkit-flowcellmapping/adapters/endproducts/readlengthunassembled; PCR/read-ligation/duplicatefilteringcomputational. Far-cis/transfragmentfingerprintsNOTsyntheticUMIs.'))

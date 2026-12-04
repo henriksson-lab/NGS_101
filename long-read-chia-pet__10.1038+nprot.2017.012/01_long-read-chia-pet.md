@@ -42,7 +42,7 @@ Deferred: Detailed source steps outside inspected passages; exact selected seque
 
 The generic Nextera constructor is removed. A locally declared conditional reference uses canonical sequence constants only for the source-named FC-121-1031 Nextera DNA kit; physical PPC/index primer members and index widths remain unassigned. These inferred segments, the final caption and the page caveat distinguish that reference from a reconstructed historical kit lot. Biological2×150/2×250 source alternatives remain separate from unassigned index acquisition.
 
-Independent chromatin loci now occupy separate rows until true bridge ligation. Actual source dA-prepared fragment ends accompany the known double-ended bridge geometry. Crosslink reversal remains before tagmentation. Actual tagged/captured contact precursors, with unresolved gap/strand geometry, feed PCR; the expected final indexed duplex is not used as template. Source PPC cocktail, initial72°C3min fill/copy phase and the generally≤13cycle ceiling are explicit. Native source Zymo post-Tn5 recovery, Ampure post-PCR cleanup and300–600bp BluePippin selection are now explicit. Non-bridge fragments are removed by physical bead washes; unresolved Tn5 product classes are not declared discarded.
+Independent chromatin loci now occupy separate rows until true bridge ligation. Actual source dA-prepared fragment ends accompany the known double-ended bridge geometry. Crosslink reversal remains before tagmentation. Actual tagged/captured contact precursors, with unresolved gap/strand geometry, feed PCR; the expected final indexed duplex is not used as template. Source PPC cocktail, initial72°C3min fill/copy phase and the generally≤13cycle ceiling are explicit. Native source Zymo post-Tn5 recovery, Ampure post-PCR cleanup and300–600bp BluePippin selection are now explicit. Capture washes physically separate supernatants of unassigned composition. Tn5 product classes remain unresolved.
 
 One original was read: published PMC5537732 JATS identity/overview92, source kit/linker reagents190/222, and procedural49–72 (55°C5min Tn5, Zymo recovery, M280 blocking/capture, PPC/i5/i7 PCR setup, initial extension, cleanups and sequencing). Mandatory bundle scraper hits were followed into the published source; no predecessor or newer kit revision was substituted. Full first-cycle copying/gap geometry, kit/index member/width and exact index acquisition remain deferred. This capped pass does not accept source absence or full molecular validation.
 
@@ -59,3 +59,15 @@ geometry is checked on this precursor before the sample-index tails are
 added. The drawing omits nontransferred strand partners and shows a standard
 Nextera-compatible product class. The exact historical PPC strands, adapter
 lot, index members, index widths and other reaction products remain open.
+
+### Bridge capture washes and PCR allocation
+
+Published steps 64–67 separate the initial capture supernatant, five
+SSC/SDS washes, and two Binding & Washing buffer washes before the
+beads are resuspended in water. The schematic now carries the selected
+bead fraction through both wash stages into a representative 10 µL
+aliquot for PCR. The source distributes the suspension across three
+PCR reactions. The other two aliquots remain visible outside the
+one-reaction view. The compositions of the separated fractions remain
+unassigned.
+[Published protocol, steps 64–67](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)

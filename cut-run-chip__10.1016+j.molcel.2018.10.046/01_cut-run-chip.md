@@ -42,3 +42,20 @@ thawed yeast nuclei. The model now follows the equilibrated beads into
 nuclei binding, then carries the magnet-retained, washed preparation into
 anti-FLAG incubation. Binding occupancy, carried soluble material and the
 exact final-published version remain open.
+
+## Two-ended DNA preparation and cited library protocol
+
+The cited Skene et al. 2018 procedure, steps 38–41, documents
+KAPA Hyper Prep as a compatible library workflow and discusses
+a short combined PCR annealing/extension step. The associated
+CUT&RUN.ChIP manuscript identifies KAPA, TruSeq adapters, AMPure
+removal of free adapter, and its own paired 25-cycle sequencing
+run. It does not assign that predecessor's PCR program to the
+serial histone or saved-input libraries.
+
+The model now shows the inferred paired yeast DNA fragment with
+5′ phosphates and opposite 3′ dA overhangs at end preparation in
+both branches. The adapter junction remains regional. Exact study
+adapter oligos, PCR contacts and the final defining Methods remain
+open. No reads were sampled.
+[Skene et al. 2018, library preparation](https://www.fredhutch.org/content/dam/stripe/henikoff/files/2018%20targeted%20in%20situ%20genome-wide.pdf)

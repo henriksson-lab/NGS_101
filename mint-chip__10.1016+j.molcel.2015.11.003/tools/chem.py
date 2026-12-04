@@ -1,10 +1,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,complement_segments,revcomp,feature
+from chemdraw import Construct, Scene,Segment,complement_segments,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
@@ -97,6 +97,34 @@ def pcr1_forward_contact():
     ], to='reference', pair=('PCR1_for footprint', 'candidate copied SBS3 arm'),
        unpaired=('forward free tail',))
     return sc
+
+
+def indexed_library_reference():
+    """Compute a library from a conditional PCR1 template with both full arms."""
+    pcr1_forward_copy = Construct((
+        Segment('SBS3', TRUSEQ_READ1, inferred=True),
+        Segment('Table S2 example sample index', 'CGATGT', inferred=True, feature=SAMPLE_INDEX_1),
+        Segment('Unknown chromatin insert', 'XXXX', placeholder=True),
+        Segment('Complementary SBS12', revcomp(TRUSEQ_READ2), inferred=True),
+    ))
+    reverse = Construct((
+        Segment('P7', P7, inferred=True),
+        Segment('Table S2 example assay index', 'CTACCAGG', inferred=True, feature=feature(
+            'mint.assay.reference', 'feature_barcode', 'whitelist',
+            whitelist='Published Supplemental Information Table S2, footnote b')),
+        Segment('SBS12', TRUSEQ_READ2, inferred=True),
+    ))
+    first = PrimerExtension(
+        pcr1_forward_copy, reverse, len(TRUSEQ_READ2),
+        'Conditional PCR2 reverse contact on the complete PCR1 reference.')
+    forward = Construct((
+        Segment('P5 and linker', P5[:-4], inferred=True),
+        Segment('SBS3', TRUSEQ_READ1, inferred=True),
+    ))
+    second = PrimerExtension(
+        first.product(), forward, len(TRUSEQ_READ1),
+        'Conditional PCR2 forward contact after copying the opposite arm.')
+    return Scene.duplex(tuple(second.product()), label='INFERRED — conditional indexed PCR2 duplex')
 
 
 def protocol_graph():

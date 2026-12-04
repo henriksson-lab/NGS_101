@@ -50,3 +50,18 @@ to Illumina (2007). Zhang describes adapters and Illumina primers generically
 and uses 13–19 cycles and C1 beads. The graph follows the explicit end-repair
 delegation and the HiCoP PCR conditions. The adapter identity, index architecture,
 and primer footprints used for HiCoP remain unassigned.
+
+## Retained DNA in library finishing
+
+The representative end views now travel with the retained DNA through the
+end-repair and dA-tail washes. The dA-tailed bead-associated state
+enters adapter ligation. The exact HiCoP adapters and sealed junction
+remain unresolved.
+
+The published HiCoP Methods place VAHTS DNA Clean bead size selection
+after the 13–19-cycle library PCR. The schematic separates the retained
+library from the excluded fraction at this step, then allocates
+analytical material for Qubit before sequencing. The paired 150-base
+reads are recorded separately. Exact fragment recovery and index
+acquisition remain open.
+[Published HiCoP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7329539/)

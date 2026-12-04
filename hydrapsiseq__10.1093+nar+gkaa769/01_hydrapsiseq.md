@@ -101,3 +101,17 @@ That currently posted revision cannot establish which historical stock, exact
 oligos, or indexes this study used. The article's cited Trimmomatic and Bowtie2
 methods are computational steps. The historical NEB kit assignment is still
 open, so no public sequencing reads were sampled.
+
+## Small-RNA adapter handoff
+
+The defining “Library preparation” Methods name the NEBNext Small
+RNA Library kit without a catalogue number. The contemporaneous
+NEB family protocol (14 April 2020 export, steps 1–3) puts the
+3′ adapter ligation first, then adds RT primer to suppress
+ligation of free 3′ adapter in the subsequent 5′ ligation. The
+model shows the inferred first ligation of a source 3′-OH fragment
+and then the reference primer-annealing operation. It retains
+other RNA and unbound reagents in the preparation. The study's
+exact kit edition, adaptor orders, occupancies and later products
+remain open. No reads were sampled.
+[Contemporaneous NEB kit-family protocol](https://labettor.com/uploads/products/protocols/1023.pdf)

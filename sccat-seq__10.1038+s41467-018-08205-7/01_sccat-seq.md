@@ -96,3 +96,17 @@ experimental sequences remain unresolved.
 The published RNA-branch Methods give one ISPCR species and an 18-cycle program. The first-copy panel checks the complete ISPCR contact on a representative switched strand using the scCAT-seq paper’s own oligo sequences, including its `ACAT` TSO linker. Copying produces the complementary strand, and the derived founding duplex has both inward-facing sites for the same ISPCR oligo. This transition occurs within the stated preamplification. The RNA insert and anchoring register vary. [Liu et al., scCAT-seq Methods](https://doi.org/10.1038/s41467-018-08205-7)
 
 The amplified cDNA is recovered with 1× XP beads before an aliquot enters RNA-branch tagmentation. The final RNA PCR still depends on the in-house Tn5 adapter stock and the choice of primers, which remain unresolved. The separate chromatin branch keeps its own PCR and cleanup.
+
+## BGISEQ-500 circularization and nanoball formation
+
+The published “Library preparation and sequencing” Methods describe
+using 2 pmol of pooled samples to form ssDNA circles, then copying
+the circles to generate DNA nanoballs for paired 50-base reads.
+Reference 36, Huang et al., Fig. 1 and the library preparation
+sections, describes splint-assisted single-strand closure and the
+separate DNB polymerase reaction. The graph now follows each
+selected library through the reported pool, closed-circle
+intermediate and DNB formation. Actual pool membership, platform
+adapter tails and splint contacts remain open.
+[Published scCAT-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6349937/)
+[Cited BGISEQ-500 reference](https://pmc.ncbi.nlm.nih.gov/articles/PMC5467036/)

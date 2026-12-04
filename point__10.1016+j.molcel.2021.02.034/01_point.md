@@ -86,3 +86,16 @@ The separately sold NEBNext E7335 oligo manual, pages 4–5 and the supplied-oli
 ## Post-PCR purification before sequencing, 2026-12-04
 
 The April 2017 E7760S manual v1.0 specifies the same post-PCR bead recovery in §§1.10, 2.13, 3.13, 4.9 and 5.9. The common workflow uses 0.9× SPRIselect or NEBNext sample purification beads, ethanol washes and transfer of the recovered TE eluate. The POINT-seq reference route now separates those physical rejects from the retained PCR library, which supplies the distinct NovaSeq loading allocation. The manual’s 23 µL elution and 20 µL transfer are vendor reference volumes. The study bead choice, quantities, optional follow-up QC workflow and occupied PCR/index geometry remain open. No reads were sampled. [Period NEB E7760S manual](https://www.encodeproject.org/documents/01a7807d-0d18-4a4a-ac90-f4056a25a681/@@download/attachment/manualE7760_Directional_RNA_library_kit_October30_2018.pdf)
+
+## Directional cDNA synthesis before end preparation
+
+The April 2017 E7760S manual, §§4.1–4.4 and FAQ, traces primed RNA to
+the first cDNA strand, marks the second strand with a dUTP-containing
+reaction mixture and recovers double-stranded cDNA by bead cleanup.
+The POINT-seq schematic now connects these steps to the pre-PCR
+adapter handoff. The strand mark applies to the vendor reference.
+The actual positions and occupancy, adapter and exact USER product
+remain unresolved. STAR Methods assign paired-end NovaSeq acquisition
+to POINT-seq. The run cycles and index acquisition remain open.
+[Period NEB E7760S manual](https://www.encodeproject.org/documents/01a7807d-0d18-4a4a-ac90-f4056a25a681/@@download/attachment/manualE7760_Directional_RNA_library_kit_October30_2018.pdf)
+[POINT-seq published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8122139/)

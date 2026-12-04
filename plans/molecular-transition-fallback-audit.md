@@ -1657,3 +1657,10 @@ library workflow, alongside public pages where a known reaction is still
 opaque. Public archive records can support instrument and layout when
 their sample assignment is verified. Record unmatched runs as source
 leads and keep study-specific cycle and primer assignments open.
+
+Checkpoint 1900 revisited public schematics as well as disabled entries.
+For checkpoint 1920, prioritize the remaining opaque reactions whose
+originals specify separate molecular operations or distinct sample fates.
+Verify the retained material through each step before changing coverage.
+Record any remaining publication blocker, including an unverified kit
+edition, native primer contact or uninspected original.

@@ -71,8 +71,17 @@ def protocol_graph():
     b.clean('hot_wash','Source three65C wash-buffer washes')
     b.clean('rt_wash','Source three room-temperature wash-buffer washes')
     released=g.product('released_rna','Source DTT-released thiol-labelled RNA eluate; biotin adduct reductively removed',K.MOLECULAR,chemical_state={'source_relation':'Reducing DTT cleaves source reversible disulfide biotin-adduct linkage; thiol-labelled RNA released','not_claimed':'No cleavage of biotin-streptavidin bond or conversion to unmodified uridine; full atom map/occupancy unassembled','source':'Published Results500–503/Methods2236–2238'});residual=g.product('residual_beads','Residual bead-associated material after release',K.MOLECULAR)
-    g.react('dtt_release','Source100mM DTT release; number/volume of releases not assigned from self-referential protocol58',S.MAGIC,((b.x,R.TEMPLATE),b.stock('dtt','Actual100mM DTT reducing molecular contributor')),(released,residual),reason='Source DTT release chemistry known at class level; whole disulfide products, exact second-elution schedule and quantitative recovery unassembled.');g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual bead fraction fate/retained RNA unassigned.'));b.x=released
-    b.op('column_bind','Source Zymo RNA Clean and Purification column binding',inputs=(b.stock('column_inventory','Actual source column-binding supplies; final buffer formulation unassembled'),))
+    g.react('dtt_release', 'Release captured RNA by disulfide reduction', S.CHEMICAL_CONVERSION,
+            ((b.x, R.TEMPLATE), b.stock('dtt', 'Source 100 mM DTT reducing reagent'),
+             b.cond('dtt_release_condition', 'Source reducing elution buffer')),
+            (released, residual),
+            reason='The source class identifies disulfide cleavage. The release count and recovered product mixture remain open.')
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Residual bead-associated material outside the retained eluate.'))
+    b.x = released
+    b.op('column_bind', 'Bind recovered RNA to the Zymo column', S.BINDING,
+         inputs=(b.stock('column_inventory', 'Source RNA Clean and Concentrator column', K.SELECTION, R.SELECTION),),
+         product='Column-associated RNA preparation before DNase digestion')
     b.op('column_dnase','Source in-column DNase removes genomic-DNA traces',S.DIGESTION,(b.stock('dnase','Actual source in-column DNase enzyme',K.CATALYST,R.CATALYST),b.cond('dnase_buffer','Source DNase reaction buffer; published exact volume/conditions unassigned')))
     b.clean('column_wash_elute','Source column purification/water elution after DNase')
     b.aliquot('enriched_qubit','Actual Qubit RNAHS analytical allocation',qc=True)
@@ -127,7 +136,7 @@ def declare_page_scope(g):
         'sonic_settings','sonicate','fragmented_qc','hpdp','bio_buffer',
         'biotinylate','bio_precip_condition','bio_precip','m280_stock',
         'm280_wash_buffer','prepare_beads','capture','hot_wash_condition',
-        'hot_wash','rt_wash_condition','rt_wash','dtt','dtt_release',
+        'hot_wash','rt_wash_condition','rt_wash','dtt','dtt_release_condition','dtt_release',
         'column_inventory','column_bind','dnase','dnase_buffer','column_dnase',
         'column_wash_elute_condition','column_wash_elute','enriched_qubit',
         'library_rna','library_supplies','library_components','library_finish',

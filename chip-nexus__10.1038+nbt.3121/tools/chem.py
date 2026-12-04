@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,panel,protocol_graph_panels
+from chemdraw import Construct, Scene, Segment, panel, protocol_graph_panels
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
@@ -143,8 +144,18 @@ def protocol_graph():
     g=ProtocolGraph('ChIP-nexus — published2014detailedprotocol/B01component',authority=SOURCE,representation='published_instance')
     x=g.input('chromatin','SourcecrosslinkedchromatinimmunoprecipitatedonDynabeads;PartA/Bcell/antibodycontextunassigned',K.MOLECULAR,primary=True)
     x=cleanup(g,'initial_wash',x,'SourcewashA/B/C/D/TrispH7.5;retainedbeads')
-    x=op(g,'end_repair',x,'SourceT4DNApolymerase/Klenow/T4PNK/dNTPs12C30min',S.END_REPAIR,reagent='PublishedSIPartCend-repairenzymes',catalyst=True);x=cleanup(g,'wash_repair',x,'SourcewashA–D/TrispH8afterendrepair')
-    x=op(g,'a_tail',x,'SourceKlenowexo-/dATP37C30min',S.TAILING,reagent='PublishedSIdATP,notAMprintedATP;noordinaryrevisionoverridden',catalyst=True);x=cleanup(g,'wash_tail',x,'SourcewashA–D/TrispH7.5afterdAtailing')
+    fragment = Construct([Segment('genomic fragment', 'XXX...XXX', placeholder=True)])
+    blunt = Scene.duplex(list(fragment), label='INFERRED blunt chromatin DNA')
+    x = op(g, 'end_repair', x, 'INFERRED — end-repair the genomic duplex', S.END_REPAIR,
+           reagent='Published Part C T4 DNA polymerase, Klenow and T4 PNK mixture',
+           catalyst=True, state=blunt)
+    x = cleanup(g, 'wash_repair', x, 'Wash after end repair', state=x.state)
+    tailed = dA_tailed_scene(EndPreparedDuplex(fragment, five_prime_phosphate=None),
+                             label='INFERRED dA-tailed genomic duplex')
+    x = op(g, 'a_tail', x, 'INFERRED — add a 3′ dA at each end of the genomic duplex',
+           S.TAILING, reagent='Published Part C exonuclease-minus Klenow and dATP',
+           catalyst=True, state=tailed)
+    x = cleanup(g, 'wash_tail', x, 'Wash after dA-tailing', state=x.state)
     u=g.input('adapter_u','SourceNexadapterUBamHI5phosphate',K.OLIGO,state=adapter_u());b=g.input('adapter_b','SourceNexadapterBN5BamHI5phosphate/5randomUMI',K.OLIGO,state=adapter_b())
     duplex=g.product('adapter','SourcepairedNexadapterwith5primebarcodeoverhangand3primeT',K.MOLECULAR,state=adapter_duplex());g.react('anneal_adapter','Source95C5mincoolto25C/hold30min',S.HYBRIDIZATION,((u,R.TEMPLATE),(b,R.STRUCTURAL)),(duplex,))
     lig=g.input('ligase','SourceQuickT4ligase25C60min',K.CATALYST);y=g.product('ligated','Sourceadapter-bearingchromatinplusfreeadapters/unligatedDNA/carryover;success/yieldunpredicted',K.MOLECULAR)

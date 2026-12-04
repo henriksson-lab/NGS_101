@@ -82,3 +82,12 @@ The defining full Methods response is the actual remaining access need. Publishe
 ## Source-qualified preparation page
 
 The public page now uses a validated protocol graph with explicit reviewed source inventories and physical-fate typing. Its full workflow and unresolved chemistry remain visible in an expandable section. Whole experimental molecules and source-unassigned read geometry are not supplied by defaults. The applied2016supplementary workflow is retained without substituting the later2017recipe.
+
+### Footprint digestion and fractionation
+
+The original Supplementary Discussion describes RNase digestion before
+the sedimentation-velocity separation of SSU-associated protected RNA.
+The schematic now shows digestion and physical fractionation as distinct
+steps before the selected SSU library workflow. The nuclease identity,
+digestion conditions and exact fraction boundaries remain open.
+[Published supplementary discussion](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature18647/MediaObjects/41586_2016_BFnature18647_MOESM91_ESM.pdf)

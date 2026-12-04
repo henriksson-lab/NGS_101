@@ -39,10 +39,22 @@ def protocol_graph():
     sediment=g.product('translation_sediment','Actual first-ultracentrifugation sediment: mRNAs carrying at least one translating ribosome, with associated complexes',K.MOLECULAR)
     other=g.product('initial_nonselected','Nonselected first-sedimentation fraction including completely untranslated mRNA/freeSSU classes; quantities and fate unassigned',K.MOLECULAR)
     g.react('first_sediment','Source introduced first ultracentrifugation to enrich translating mRNPs',S.CLEANUP,((b.x,R.TEMPLATE),b.cond('sediment_conditions','Actual centrifugation setup/fraction cut/conditions unassembled')),(sediment,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Excluded from selected preparation; physical fate not assigned.'));b.x=sediment
-    supplies=g.input('footprint_preparation','Aggregate actual source footprint-generation/fractionation supplies; precise molecules/order/packaging unassembled in selected read scope',K.MOLECULAR)
-    ssu=g.product('ssu_footprints','Actual selected SSU-associated RNA footprint population; exact digestion/end classes/fraction cut unassembled',K.MOLECULAR)
-    rib=g.product('ribosome_footprints','Other actual ribosome-associated footprint preparation; not pooled with selectedSSU library',K.MOLECULAR)
-    g.react('footprint_fractions','Opaque applied footprint-generation/fractionation interface; not a borrowed standard Ribo-seq recipe',S.MAGIC,((b.x,R.TEMPLATE),(supplies,R.STRUCTURAL)),(ssu,rib),reason='Published applied SSU/ribosome populations source-positive; full Methods unavailable in selected scope, so nuclease, processing order, dose and products unassembled.');g.mark_terminal(Terminal(rib.id,Disposition.UNRESOLVED,'Other ribosome-fraction library not expanded or implicitly pooled.'));b.x=ssu
+    rnase = g.input('footprint_rnase', 'Source footprinting RNase; precise reagent unassigned', K.CATALYST)
+    digested = g.product('footprint_digest', 'Digested preparation with retained RNA–complex classes',
+                         K.MOLECULAR)
+    g.react('footprint_digest_reaction', 'Digest exposed RNA before fractionation', S.DIGESTION,
+            ((b.x, R.TEMPLATE), (rnase, R.CATALYST)), (digested,),
+            source='Published Supplementary Discussion, lines 504–509')
+    fractionation = g.input('footprint_fractionation', 'Source sedimentation-velocity conditions',
+                            K.CONDITION)
+    ssu = g.product('ssu_footprints', 'Selected SSU-associated protected RNA fraction', K.MOLECULAR)
+    rib = g.product('ribosome_footprints', 'Other ribosome-associated protected RNA fraction', K.MOLECULAR)
+    g.react('footprint_fractions', 'Separate SSU and ribosome-associated fractions', S.CLEANUP,
+            ((digested, R.TEMPLATE), (fractionation, R.CONDITION)), (ssu, rib),
+            source='Published Supplementary Discussion, lines 504–509')
+    g.mark_terminal(Terminal(rib.id, Disposition.UNRESOLVED,
+                             'Other ribosome-fraction library outside the selected SSU trace.'))
+    b.x = ssu
     b.op('cdna_boundary','Source footprint-library cDNA preparation before PDD; whole recipe unassembled',inputs=(b.stock('cdna_supplies','Actual source cDNA/library-preparation molecular supplies; whole oligos, enzymes and internal order unassembled'),),product='Actual source SSU-footprint cDNA library entering PDD; occupied molecules/adapter ends unassembled')
     probes=[]
     for j,(name,seq) in enumerate(PROBES.items()):probes.append(b.stock('pdd_probe_'+str(j),name+' sourceTable3 DNA PDD probe',K.OLIGO,R.STRUCTURAL,state=oligo(seq,name)))
@@ -107,7 +119,7 @@ def _cover_reviewed_targets(g,groups):
 PAGE_FILE='tcp-seq.html'
 SOURCE_TARGETS=(
  ('Published2016SupplementaryDiscussion2a286–340: appliedformaldehydefixation/firstsediment, actualSSU/ribosomefractions andcDNAPDD/PCRpresence. Supplies are explicitunassembledoperationinterfaces, not inherited2017recipes.',
-  ('source','formaldehyde','fix_conditions','fix','sediment_conditions','first_sediment','footprint_preparation','footprint_fractions','cdna_supplies','cdna_boundary','pdd_supplies','pdd','finish_supplies','finish','loading','load_library','library')),
+  ('source','formaldehyde','fix_conditions','fix','sediment_conditions','first_sediment','footprint_rnase','footprint_digest_reaction','footprint_fractionation','footprint_fractions','cdna_supplies','cdna_boundary','pdd_supplies','pdd','finish_supplies','finish','loading','load_library','library')),
  ('Archer et al. 2014 PDD Fig. 1C and Methods; TCP-seq Table 3 supplies the representative 18S-1 probe.', ('pdd_hybridize', 'pdd_hybridized')),
  ('Published2016Table3MOESM90 originalA4:D53: all50wholeDNA PDDprobeorders, sourceIDsretained; actualdose/stockpackaging/occupiedsitesunassigned.',
   ('pdd_probe_0', 'pdd_probe_1', 'pdd_probe_2', 'pdd_probe_3', 'pdd_probe_4', 'pdd_probe_5', 'pdd_probe_6', 'pdd_probe_7', 'pdd_probe_8', 'pdd_probe_9', 'pdd_probe_10', 'pdd_probe_11', 'pdd_probe_12', 'pdd_probe_13', 'pdd_probe_14', 'pdd_probe_15', 'pdd_probe_16', 'pdd_probe_17', 'pdd_probe_18', 'pdd_probe_19', 'pdd_probe_20', 'pdd_probe_21', 'pdd_probe_22', 'pdd_probe_23', 'pdd_probe_24', 'pdd_probe_25', 'pdd_probe_26', 'pdd_probe_27', 'pdd_probe_28', 'pdd_probe_29', 'pdd_probe_30', 'pdd_probe_31', 'pdd_probe_32', 'pdd_probe_33', 'pdd_probe_34', 'pdd_probe_35', 'pdd_probe_36', 'pdd_probe_37', 'pdd_probe_38', 'pdd_probe_39', 'pdd_probe_40', 'pdd_probe_41', 'pdd_probe_42', 'pdd_probe_43', 'pdd_probe_44', 'pdd_probe_45', 'pdd_probe_46', 'pdd_probe_47', 'pdd_probe_48', 'pdd_probe_49',)),

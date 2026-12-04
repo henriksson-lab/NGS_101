@@ -68,3 +68,16 @@ invented. Published wording/version differences remain visible. No missing-
 information conclusion or full chemistry certification is claimed.
 
 The step 18 column eluate is the step 19 ligation precursor. The graph now carries its two 5′-phosphorylated RNA classes into ligation. In the conditional product view, the Nm-ended class receives the 3′ adapter and the susceptible class retains its blocking 3′ phosphate. The diagrams leave biological sequences, actual ligation occupancy and exact kit adapter ends unresolved. [Dai et al., Supplementary Protocol 1, steps 14–19](https://doi.org/10.1038/nmeth.4294)
+
+## Primer annealing and the 5′ adapter step
+
+Published Supplementary Protocol 1, step 19, names NEBNext E7330S and
+retains the study’s overnight 3′ ligation. The later NEB E7330 manual
+v9.0 (July 2025), sections 2–3, explains how RT primer annealing makes
+excess free 3′ adapter less available to the following 5′ ligation.
+These are now separate graph steps. Annealing leaves the complexes in
+the reaction mixture. The manual serves as a reference for reaction
+order. Historical oligo identities, exact conditions and occupied joins
+remain open.
+[Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4294/MediaObjects/41592_2017_BFnmeth4294_MOESM3_ESM.pdf)
+[NEB small RNA manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf)

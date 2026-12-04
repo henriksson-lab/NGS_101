@@ -170,13 +170,58 @@ def protocol_graph():
     wwaste=g.product("wga_cleanup_waste","WGAAMPure supernatant/washes",MaterialKind.WASTE)
     g.react("wga_cleanup","Purify WGA product with1:1AMPure",StepKind.CLEANUP,((wga,InputRole.TEMPLATE),(wbeads,InputRole.SELECTION)),(wclean,wwaste),changes_molecule=False,source=source)
     g.discard(wwaste,"sourcephysicalAMPure purification")
-    for prefix,template,final in (("rna",rclean,RNA),("dna",wclean,DNA)):
-        kit=g.input(prefix+"_library_kit","1–5ng amplified input; historicalNexteraXT per2015Methods",MaterialKind.CONDITION)
-        library=g.product(prefix+"_library","individually indexed "+prefix+" library",MaterialKind.LIBRARY,state=final)
-        g.react(prefix+"_library_prep","Prepare "+prefix+" library using source historicalNexteraXT",StepKind.MAGIC,
-            ((template,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(library,),source=source,
-            reason="The historical kit's physical tagmentation/gap-fill/indexPCR/cleanup recipe and selectedoligos are not reconstructed; generic endpoint or terminalPCR is not substituted.")
-        g.sequence(library,SequencingPlan(library=final,acquisition="unspecified",limitation=SEQUENCING_UNAVAILABLE))
+    guide = ('Illumina Nextera XT Sample Preparation Guide 15031942 Rev. C, '
+             'Tagmentation of Input DNA, PCR Amplification and PCR Clean-Up')
+    for prefix, template, final in (("rna", rclean, RNA), ("dna", wclean, DNA)):
+        transposase = g.input(prefix + "_xt_transposase", "Amplicon Tagment Mix transposase contribution",
+                              MaterialKind.CATALYST, source=guide)
+        oligos = g.input(prefix + "_xt_oligos", "Loaded tagmentation oligo classes",
+                         MaterialKind.ADAPTER, source=guide)
+        buffer = g.input(prefix + "_xt_buffer", "Tagment DNA Buffer", MaterialKind.CONDITION, source=guide)
+        tagged = g.product(prefix + "_xt_tagged", "Tagmented " + prefix + " material", MaterialKind.MOLECULAR)
+        g.react(prefix + "_xt_tagment", "Tagment 1–5 ng of the amplified material",
+                StepKind.TAGMENTATION, ((template, InputRole.TEMPLATE),
+                    (transposase, InputRole.CATALYST), (oligos, InputRole.STRUCTURAL),
+                    (buffer, InputRole.CONDITION)), (tagged,), source=source + "; " + guide)
+        stop = g.input(prefix + "_xt_stop", "Neutralize Tagment Buffer", MaterialKind.CONDITION, source=guide)
+        stopped = g.product(prefix + "_xt_stopped", "Neutralized tagmentation preparation",
+                            MaterialKind.MOLECULAR,
+                            state=molecule("Tagmented fragments", (role("actual strand ends unresolved"),)))
+        g.react(prefix + "_xt_neutralize", "Neutralize the tagmentation reaction",
+                StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
+                (stopped,), source=guide)
+        i5 = g.input(prefix + "_xt_i5", "Nextera XT i5 primer contribution; member unassigned",
+                     MaterialKind.OLIGO, source=guide)
+        i7 = g.input(prefix + "_xt_i7", "Nextera XT i7 primer contribution; member unassigned",
+                     MaterialKind.OLIGO, source=guide)
+        pcr_mix = g.input(prefix + "_xt_pcr_mix", "Nextera PCR Master Mix polymerase contribution",
+                          MaterialKind.CATALYST, source=guide)
+        amplified = g.product(prefix + "_xt_amplified", "Indexed " + prefix + " preparation", MaterialKind.MOLECULAR)
+        g.react(prefix + "_xt_pcr", "Amplify and index the neutralized fragments", StepKind.PCR,
+                ((stopped, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
+                 (i7, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    stopped.state,
+                    reason="The guide gives primer roles. The study's loaded ends and actual contacts are open."),
+                source=source + "; " + guide)
+        beads = g.input(prefix + "_xt_cleanup_beads", "Post-PCR bead cleanup", MaterialKind.SELECTION, source=guide)
+        library = g.product(prefix + "_library", "Individually indexed " + prefix + " library",
+                            MaterialKind.LIBRARY, state=final)
+        removed = g.product(prefix + "_xt_removed", "Removed post-PCR material", MaterialKind.WASTE)
+        g.react(prefix + "_xt_cleanup", "Recover the indexed library after bead cleanup", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, removed), source=guide)
+        g.discard(removed, "Outside the library eluate; exact partition remains unassigned.")
+        g.declare_reviewed_scope(tuple(prefix + suffix for suffix in (
+            "_xt_transposase", "_xt_oligos", "_xt_buffer", "_xt_tagment", "_xt_stop",
+            "_xt_neutralize", "_xt_i5", "_xt_i7", "_xt_pcr_mix", "_xt_pcr",
+            "_xt_cleanup_beads", "_xt_cleanup", "_library",
+        )), source + "; " + guide)
+        g.sequence(library, SequencingPlan(library=final, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
+    g.annotate(Highlight(
+        "rna_xt_tagment", "Nextera XT library reference",
+        "Both branches use the manufacturer's tagmentation, neutralization, PCR and cleanup order. "
+        "Illumina guide 15031942 Rev. C is a period reference. The study guide revision and "
+        "exact adapter and index stocks remain open."))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate is unassigned","The output tracks first-strandcDNA. Subsequent physicalRNA recovery/degradation is not assigned or called a discard."))
-    g.declare_reviewed_scope(("lysate","capture_oligo","streptavidin","hybridize","wash_condition","separate","rt","reverse_transcribe","tso","template_switch","rna_wta_primer","rna_wta_polymerase","wta_copy_tso","wta_copy_capture","amplify_rna","rna_cleanup_beads","rna_cleanup","dna_precipitation_beads","dna_precipitation","wga_kit","amplify_dna","wga_cleanup_beads","wga_cleanup","rna_library_kit","rna_library_prep","rna_library","dna_library_kit","dna_library_prep","dna_library"),source)
+    g.declare_reviewed_scope(("lysate","capture_oligo","streptavidin","hybridize","wash_condition","separate","rt","reverse_transcribe","tso","template_switch","rna_wta_primer","rna_wta_polymerase","wta_copy_tso","wta_copy_capture","amplify_rna","rna_cleanup_beads","rna_cleanup","dna_precipitation_beads","dna_precipitation","wga_kit","amplify_dna","wga_cleanup_beads","wga_cleanup"),source)
     return g.require_publishable()

@@ -20,8 +20,8 @@ class T:
   if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; detailed molecular products/occupancy unassembled, not source-absence evidence.')
   if kind==S.GENERIC:kw['changes_molecule']=False
   self.g.react(k,label,kind,((self.x,R.TEMPLATE),)+tuple(ports),(y,),**kw);self.x=y;return y
- def clean(self,k,label,ports=()):
-  y=self.g.product(k+'_kept','Actual retained source workup fraction',K.MOLECULAR);w=self.g.product(k+'_excluded','Actual excluded source fraction; purity not asserted',K.WASTE)
+ def clean(self,k,label,ports=(),state=None):
+  y=self.g.product(k+'_kept','Actual retained source workup fraction',K.MOLECULAR,state=state);w=self.g.product(k+'_excluded','Actual excluded source fraction; purity not asserted',K.WASTE)
   self.g.react(k,label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(ports)+(self.inp(k+'_condition',label),),(y,w));self.g.discard(w,'Actual excluded workup fraction; no invented molecular partition or complete purification');self.x=y;return y
  def aliquot(self,k,label,qc=False):
   y=self.g.product(k+'_selected','Actual allocation: '+label,K.QC if qc else K.MOLECULAR);r=self.g.product(k+'_remainder','Untransferred source stock; actual amount/later fate unassigned',K.MOLECULAR)
@@ -31,7 +31,7 @@ class T:
  def library(self,k,label,platform,reads):
   y=self.g.product(k+'_library',label+'; whole library ends/primerlanding unassembled',K.LIBRARY)
   self.g.react(k+'_loading','Actual sequencing loading contribution',S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False)
-  self.g.sequence(y,SequencingPlan(read_lengths=reads,limitation=platform+'; source run lengths only; whole adapter/index/primerlanding geometry unassembled.'));return y
+  self.g.sequence(y,SequencingPlan(acquired_roles=tuple(reads), read_lengths=reads,limitation=platform+'; source run lengths only; whole adapter/index/primerlanding geometry unassembled.'));return y
 
 RAO_END_PREP = ("Rao et al. 2014, Extended Experimental Procedures pp. S32–S33, "
                 "steps 42–51; delegated by Zhang et al. HiCoP Methods")
@@ -75,8 +75,8 @@ def intended_atail_scene():
 def contact_geometry():
  return AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source physical contact joining; actual genomic partners/occupied end geometry unassembled in this selected declaration. No source-absence claim or borrowed Hi-C junction.')
 
-def adapter_geometry():
- return AdapterLigationGeometry('unavailable','unavailable',(intended_atail_scene(),),'Source dA-tailing establishes intended substrate3A class; actual occupied fragment/adapter bodies and junction geometry unassembled in this selected declaration. No source-absence claim.')
+def adapter_geometry(substrate=None):
+ return AdapterLigationGeometry('unavailable','unavailable',(substrate or intended_atail_scene(),),'Source dA-tailing establishes intended substrate3A class; actual occupied fragment/adapter bodies and junction geometry unassembled in this selected declaration. No source-absence claim.')
 
 AUTHORITY='Published2020 PMC7329539 mainMethods141–143/Results67–71 and actualFig1PDFp2/Fig3p5; publishedMOESM1DOCXcaptions/roles. Sourcequalified HiCoP contact/column route only, not CoP-only Tn5/HiSeq or unpublished/preprint defaults.'
 
@@ -124,7 +124,8 @@ def protocol_graph():
  g.react("end_repair", "Repair the captured contact DNA ends", S.END_REPAIR,
          ((b.x, R.TEMPLATE), (repair, R.CATALYST)), (repaired,), source=RAO_END_PREP)
  b.x = repaired
- b.clean("repair_wash", "Magnetically recover the repaired bead-associated DNA and wash")
+ b.clean("repair_wash", "Magnetically recover the repaired bead-associated DNA and wash",
+         state=repaired.state)
  tail_enzyme = g.input("tail_enzyme", "Klenow exo-minus", K.CATALYST, source=RAO_END_PREP)
  tail_dATP = g.input("tail_datp", "dATP for 3′ dA addition", K.MOLECULAR,
                      source=RAO_END_PREP)
@@ -134,8 +135,9 @@ def protocol_graph():
          ((b.x, R.TEMPLATE), (tail_enzyme, R.CATALYST), (tail_dATP, R.STRUCTURAL)),
          (tailed,), source=RAO_END_PREP)
  b.x = tailed
- b.clean("tail_wash", "Magnetically recover the dA-tailed bead-associated DNA and wash")
- ad = g.input("adapters", "HiCoP adapter family; exact members unassigned", K.OLIGO)
+ b.clean("tail_wash", "Magnetically recover the dA-tailed bead-associated DNA and wash",
+         state=tailed.state)
+ ad = g.input("adapters", "HiCoP adapter family; exact members unassigned", K.ADAPTER)
  ligation = g.input("adapter_ligation_supplies", "HiCoP adapter joining supplies",
                     K.MOLECULAR)
  ligated_scene = finishing_scene("ligated")
@@ -143,16 +145,22 @@ def protocol_graph():
                      K.MOLECULAR, state=ligated_scene)
  g.react("adapter_ligation", "Add adapters to the prepared DNA fragments", S.LIGATION,
          ((b.x, R.TEMPLATE), (ad, R.STRUCTURAL), (ligation, R.STRUCTURAL)),
-         (ligated,), geometry=adapter_geometry())
+         (ligated,), geometry=adapter_geometry(b.x.state))
  b.x = ligated
  pcr=g.input('pcr_supplies','ActualPCRaggregateinventory;stocknumber/packagingunassigned',K.MOLECULAR)
  f=g.product('pcr_forward','ActualIlluminaprimerforwardfunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);r=g.product('pcr_reverse','ActualIlluminaprimerreversefunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);cat=g.product('pcr_enzyme','ActualPCRpolymeraseclassfromsourcesupplies;identityunassigned',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclassfromsourcesupplies;dosesunassigned',K.MOLECULAR);buff=g.product('pcr_other','OtheractualPCRsupplies;packagingunassembled',K.MOLECULAR)
  g.react('pcr_inventory','ActualPCRcomponents inventory;notnewindependentadditions',S.GENERIC,((pcr,R.TEMPLATE),),(f,r,cat,nt,buff),changes_molecule=False)
  b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL)),kind=S.PCR,geometry=PCRGeometry.unavailable(ligated_scene,reason='HiCoP specifies Illumina primers and 13–19 cycles but leaves the adapter and primer identities unresolved. Rao step 60 names a separate ancestral Illumina protocol, with its own PCR conditions.'))
- b.clean('size_select','Actual0.55–0.75xVAHTSDNACleanbeadselection;keptsizefraction/unselectedfractionsexplicit',ports=(b.inp('size_beads','ActualVAHTSDNACleanbeadcontribution',K.MOLECULAR,R.STRUCTURAL),))
+ size = g.input('size_beads', '0.55–0.75× VAHTS DNA Clean beads', K.SELECTION)
+ selected = g.product('size_select_kept', 'Recovered size-selected PCR library', K.MOLECULAR)
+ excluded = g.product('size_select_excluded', 'Material outside the recovered size fraction', K.WASTE)
+ g.react('size_select', 'Recover the library by VAHTS bead size selection', S.SELECTION,
+         ((b.x, R.TEMPLATE), (size, R.SELECTION)), (selected, excluded), changes_molecule=False)
+ g.discard(excluded, 'Outside the recovered library fraction; exact length partition remains open.')
+ b.x = selected
  b.aliquot('library_qc','ActualsourceQubitlibraryQCallocation;amountunassigned',True)
  b.aliquot('loading_allocation','Actualsequencingloadingallocation;amountunassigned')
- b.library('hicop','ActualHiCoPlibrary','IlluminaNovaSeq',{'Read1':150,'Read2':150})
+ b.library('hicop','ActualHiCoPlibrary','IlluminaNovaSeq',{'Read 1':150,'Read 2':150})
  return _publication_coverage(g)
 
 def selftest():
@@ -176,7 +184,7 @@ def selftest():
  c('NoTn5branch',any('tn5'in k for k in g.materials),False)
  c('Noimaginedphysicalpool',any(s.kind==S.POOL for s in g.steps.values()),False)
  c('Loadingremainderexplicit','loading_allocation_remainder'in g.terminals,True)
- c('SourcePE150structured',g.sequencing['hicop_library'].read_lengths,{'Read1':150,'Read2':150})
+ c('SourcePE150structured',g.sequencing['hicop_library'].read_lengths,{'Read 1':150,'Read 2':150})
  p=sources_root()/HERE.parent.name/'s13072-020-00348-6_PMC7329539.xml.txt'
  if have(c,Source(p,'https://doi.org/10.1186/s13072-020-00348-6')):
   t=p.read_text();c('Actualsourceinputallocation','40 μl of chromatin was spared as input'in ' '.join(t.split()),True);c('ActualsourcePCRrange','13 to 19 cycles'in t,True);c('ActualsourceNovaSeq','Novaseq-PE150'in t,True)
@@ -205,7 +213,7 @@ SOURCE_TARGETS=(
  ('Same publishedMethods143:5ulC1/200ulprewash/50ulbindingbuffer/RT15mincapture/repeatedTWB55C2minwash. Whole capture occupancy unassembled.',
   ('c1_raw','c1_prewash_conditions','c1_prewash','c1_binding_buffer','c1_resuspend','biotin_capture','capture_wash_condition','capture_wash')),
  ('Same publishedMethods143: endrepair/dAtail/adapteraddition/13–19cyclesPCR/0.55–0.75xbeads/Qubit/NovaSeqPE150. End repair and dA tailing follow the explicit delegation to Rao Extended Experimental Procedures steps 42–51. HiCoP primer pair and adapter identities remain open.',
-  ('repair_mix','end_repair','repair_wash_condition','repair_wash','tail_enzyme','tail_datp','a_tail','tail_wash_condition','tail_wash','adapters','adapter_ligation_supplies','adapter_ligation','pcr_supplies','pcr_inventory','pcr','size_beads','size_select_condition','size_select','library_qc','loading_allocation','hicop_loading','hicop_library')),
+  ('repair_mix','end_repair','repair_wash_condition','repair_wash','tail_enzyme','tail_datp','a_tail','tail_wash_condition','tail_wash','adapters','adapter_ligation_supplies','adapter_ligation','pcr_supplies','pcr_inventory','pcr','size_beads','size_select','library_qc','loading_allocation','hicop_loading','hicop_library')),
 )
 
 def _publication_coverage(g):

@@ -102,3 +102,15 @@ the historical reverse primer on the complement it creates. This later
 contact is conditional on the inherited reagent family and complete
 copying through the RT-primer interval. Actual study variants, occupancy
 and full amplicons remain open.
+
+## Post-PCR DNA recovery
+
+The defining Methods delegate barcoded cDNA library preparation
+to Hafner et al. (2012). Steps 54–61 in that method retain the
+aqueous DNA fraction after solvent extraction and then recover
+the precipitated DNA pellet. The model now follows those two
+physical separations as inherited reference operations before
+the remaining library finishing. Exact matching volumes,
+marker use, PmeI cleanup and sample pooling remain open for
+the hydro-tRNAseq experiment. No reads were sampled.
+[Hafner et al., Preparative PCR](https://pmc.ncbi.nlm.nih.gov/articles/PMC3508525/)
