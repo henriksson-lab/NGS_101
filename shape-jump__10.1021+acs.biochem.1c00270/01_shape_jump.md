@@ -37,3 +37,16 @@ The original pending SourceItem remains uncovered: published-main applicability,
 ## Two-step PCR source follow-up, 3 December 2026
 
 The associated Methods line 136 establishes TruSeq barcoding in PCR2 and leaves the index-bearing primer unspecified. Smola et al. 2015, Reagent Setup and Procedure 20A, describes a barcoded universal forward primer for its own two-step design. SHAPE-JuMP cites the two-step approach and uses different amplification and cleanup conditions. The model records barcoding at the reaction level pending review of the study-specific primer orders. The cassette source and inaccessible study supplement remain open. [Cited two-step protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4900152/)
+## The first PCR product becomes the index-PCR substrate
+
+The accepted manuscript's “Crosslinking, reverse transcription, and
+sequencing library preparation” Methods describe both first-round primers as carrying Illumina adapter sequence. The second
+round uses primers complementary to those ends. The model carries the
+selected first-round duplex with primer-derived ends through bead cleanup,
+dilution and the input aliquot for index PCR. The drawn widths are
+schematic. The cited Smola et al. protocol's simple RNA-specific workflow
+and Tables 1–2 document the two-stage architecture. They leave the exact
+SHAPE-JuMP orders, target-specific segments and study-selected index
+members open pending the defining supplement and version of record.
+[Accepted SHAPE-JuMP manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC8256721/)
+[Cited two-step PCR protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4900152/)

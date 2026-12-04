@@ -37,7 +37,7 @@ Manifest wording such as “probably redundant” is a fetcher hint, not an iden
 
 ## Validation
 
-Protocol-owned `tools/chem.py` has a zero-argument graph and focused state/fate checks. It is an incomplete graph-only implementation, with no public page or completion marker. Source-known late operations/acquisition are retained; unassembled adapters, modifications and fates are not inferred from other families.
+Protocol-owned `tools/chem.py` has a zero-argument graph and focused state/fate checks. It has a private preview and remains incomplete. Source-known late operations/acquisition are retained; unassembled adapters, modifications and fates are not inferred from other families.
 
 ## Bounded unlinked-page adjudication (2026-10-30)
 
@@ -49,3 +49,10 @@ The actual online-Methods/library SourceItem remains uncovered. Source multiple 
 ## Mouse cerebellum sequencing handoff
 
 The recovered Online Methods reports two rounds of Pierce Monomeric Avidin enrichment, followed by centrifugal concentration and Qiagen DNA purification. For the 5-hmC-enriched route, 25 ng of the recovered material enters library preparation. Song et al. printed Illumina part number **111257047 Rev. A**. Illumina's manual with the matching title and revision is **11257047 Rev. A**. The private model follows the title-matching manual for end repair, dA-tailing, ligation and PCR, and uses the study's approximately 150–300 bp post-ligation gel range in place of the guide's 200 ± 25 bp example. The amplified library is quantified using an Agilent 2100 Bioanalyzer, diluted to 6 pM and sequenced for 38 single-end cycles. Exact adapter and primer bases, together with the historical avidin kit workup details, remain unresolved. The article's spike-in enrichment run uses a separate gel range. [Online Methods mirror](https://www.researchgate.net/publication/49676836_Selective_chemical_labeling_reveals_the_genome-wide_distribution_of_5-hydroxymethylcytosine) · [Illumina ChIP guide](https://support.illumina.com/downloads/chip-seq_sampleprep_11257047.html)
+
+The private preview now follows phosphorylated blunt ends through QIAquick,
+then Klenow dA tailing and MinElute cleanup. Illumina guide 11257047 Rev. A,
+pp. 7–9, specifies the two opposing 3′ dA ends and the complementary single
+3′ dT on the adaptor. This defines the local contact. Complete adapter strands
+and the downstream occupied PCR sites remain open.
+[Illumina guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf)

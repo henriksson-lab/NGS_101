@@ -35,3 +35,22 @@ No further originals were read or acquired during implementation. The capped rev
 ## Nascent-DNA handoff review, 3 December 2026
 
 The model draws a representative paired DNA span after Klenow extension and keeps the original RNA leader visible. The drawing leaves actual random-primer landing sites and product lengths open. The reported 1 µg of double-stranded nascent DNA enters the historical library handoff, with any unallocated balance kept separate.
+
+## Cited pre-gradient isolation
+
+The defining Nascent strand abundance assay cites Wang et al. (2004)
+with modifications. Wang's “Replication initiation analyses” describes
+boiling and rapid cooling before neutral sucrose fractionation. The
+private model shows this as an inferred pre-gradient transition to
+a preparation containing single nascent strands. It then follows the
+defining study's 400–600 bp fraction collection, dialysis, precipitation
+and sample split as separate operations. The companion plasmid is
+added only after the split. Wang delegates the underlying DNA extraction
+to Aladjem et al. (2002), Mol. Cell. Biol. 22:442–452, its reference 4.
+That original remains deferred, along with exact extraction conditions
+and the defining study’s adaptations.
+[Wang et al. (2004)](https://pmc.ncbi.nlm.nih.gov/articles/PMC381644/)
+
+The publisher’s supplement index was inaccessible. The Supplemental
+Methods and historical DNA Prime/GAII library chemistry remain open. No sequencing reads were examined.
+[Publisher supplement index](https://genome.cshlp.org/content/suppl/2011/08/02/gr.124644.111)

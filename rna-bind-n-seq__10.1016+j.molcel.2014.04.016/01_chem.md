@@ -43,3 +43,16 @@ A literal independently reviewed common/protein-specific source inventory replac
 ## Bounded library handoff review — 2026-12-03
 
 The associated manuscript’s “Design considerations for RNA Bind-n-Seq experiments” paragraph explicitly says that the barcoded sequencing adaptors are installed by PCR on the cDNA. It reports sequencing the concentration-series libraries, including zero-protein controls, and the input library in a single Illumina HiSeq 2000 lane. The private model now follows the indexed library produced by the adaptor-adding PCR. Post-PCR cleanup, oligo bodies, index assignments and read geometry remain open. The input-RNA comparison remains distinct from the captured RNA preparation. [Defining manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4142047/)
+
+
+## Published supplemental methods and selected-RNA library handoff, 2026-12-04
+
+🟢 The published Supplemental Methods §§1.2–1.3, pp. 3–5 (external text twin lines 989–1036), specify the N40 RNA and its T7 template, RNA recovery, RT, PCR, gel purification and HiSeq 2000 lane pooling. This is the journal-hosted supplement for the defining article. The historical notices above describe the manuscript download paths. [Published Supplemental Methods](https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf)
+
+🟢 The printed RNA 3′ flank is `UGGAAUUCUCGGGUGUCAAGG` and the RBNS RT primer is `GCCTTGGCACCCGAGAATTCCA`, each written 5′→3′. The selected eluate undergoes phenol/chloroform extraction and ethanol precipitation. Half the recovered RNA is allocated to SuperScript III RT. The separate input comparator uses 0.5 pmol of the input RNA pool. Its RT and PCR route is described in §1.3 but remains an unassembled graph branch.
+
+🟡 The private RT view derives the contiguous 15-base contact at the primer 3′ end from the printed sequences. The distal primer sequence differs from the expected complement of the printed RNA flank, and the primer extends one base further. The source RNA flank also agrees with the complement of the printed transcription template. The model preserves both stocks as printed and leaves actual distal pairing, extension extent and full cDNA/PCR geometry open.
+
+🟢 PCR uses Phusion for 8–10 cycles, with `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGACGATC` (RP1) and one of RPI1–RPI10. The common indexed-primer form is `CAAGCAGAAGACGGCATACGAGAT[6-nt index]GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`. The printed index intervals, in primer order, are `GTGATG`, `ACATCG`, `GCCTAA`, `TGGTCA`, `CACTGT`, `ATTGGC`, `GATCTG`, `TCAAGT`, `CTGATC`, and `AAGCTA`. The 8% TBE polyacrylamide gel separates the selected final library from the PCR mixture.
+
+The historical SuperScript III instructions cited in §1.3 still need version-specific review, along with the graph’s prepared RNA and input-comparator routes, final main Methods applicability, per-library index assignments, PCR landing geometry, complete library and sequencer read geometry. No public reads were sampled.

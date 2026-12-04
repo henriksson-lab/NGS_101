@@ -31,7 +31,7 @@ import nextera as nx
 from protocol_graph import Terminal,Disposition
 TITLE='NEAT-seq — published protocol v1.0 nuclear protein, ATAC and RNA recovery'
 SOURCE='PublishedSI MOESM1 NEAT-seqprotocolv1.0 andOligosequencespp4–6/10;publishedMOESM3TableS4;acceptedPMC11192021Methods separatelyidentified'
-LIMIT='Private partial model. Published protocolv1.0 uses22uL preamp product,not35uL fromacceptedmanuscript. PublishedSIHTONexterahandle andantibody-type-specificrecipesnotmergedwithacceptedbarnyardTruseqHTOs. Whole historicalMultiomeRevA products/readgeometry andfinalpublishedmain applicabilityremainunassembled.'
+LIMIT='Private partial model. Published protocolv1.0 uses22uL preamp product,not35uL fromacceptedmanuscript. PublishedSIHTONexterahandle andantibody-type-specificrecipesnotmergedwithacceptedbarnyardTruseqHTOs. Complete historical Multiome Rev A products, read geometry and final main applicability remain open.'
 ADT_HEAD=il.TRUSEQ_READ2[12:]
 HTO_HEAD=nx.ADAPTOR_S7[8:]
 PRE_ADT=il.TRUSEQ_READ2[12:-1]
@@ -141,8 +141,20 @@ def protocol_graph():
     preadt=g.product('pre_adt','ADT primer component of same actual1ul mixture',K.OLIGO,state=Construct([Segment('sourceADTpreamp',PRE_ADT)]))
     prehto=g.product('pre_hto','HTO primer component of same actual1ul mixture',K.OLIGO,state=Construct([Segment('sourceHTOpreamp',PRE_HTO)]))
     g.react('preamp_primer_components','Expose both copresent source primers; no separate extra1ul additions',S.GENERIC,((pre_mix,R.STRUCTURAL),),(preadt,prehto),changes_molecule=False)
-    pre=g.product('preamp_product','Source preamp mixture containinggenomic,cDNA,ADTandHTO-derivedspecies',K.MOLECULAR)
-    g.react('preamp','PublishedSIstep4.1add1uL20uMprimer mixtureduringpreamp',S.GENERIC,((x,R.TEMPLATE),(preadt,R.STRUCTURAL),(prehto,R.STRUCTURAL)),(pre,))
+    kit_preamp = g.input('multiome_preamp_mix', 'Rev A Multiome Pre-Amp Mix (PN 2000270/2000274)',
+                         K.CATALYST)
+    kit_primers = g.input('multiome_preamp_primers', 'Rev A Multiome Pre-Amp Primers (PN 2000271)',
+                          K.OLIGO)
+    pre = g.product('preamp_product', 'Pre-amplification mixture with genomic, cDNA and reporter products',
+                    K.MOLECULAR)
+    preamp_geometry = PCRGeometry.unavailable(
+        Scene(), reason='The mixed Multiome preparation and reporter primer stocks are source-identified. '
+                        'The incoming strands, Multiome primer sequences and occupied contacts remain unresolved.')
+    g.react('preamp', 'Pre-amplify with the Rev A Multiome stocks and added ADT/HTO primer mix',
+            S.PCR, ((x, R.TEMPLATE), (kit_preamp, R.CATALYST), (kit_primers, R.STRUCTURAL),
+                    (preadt, R.STRUCTURAL), (prehto, R.STRUCTURAL)),
+            (pre,), geometry=preamp_geometry,
+            source='NEAT-seq Supplementary Protocol v1.0 step 10 and 10x CG000338 Rev A §4.1–4.2')
     gene=g.product('gene_library_input','Sourcegeneexpressionlibraryallocation;exactvolumeunassigned',K.MOLECULAR)
     atac=g.product('atac_library_input','SourceATACsequencinglibraryallocation;exactvolumeunassigned',K.MOLECULAR)
     adt=g.product('adt_aliquot','22uL preamp aliquotforADTindexPCR',K.MOLECULAR,
@@ -213,6 +225,9 @@ def selftest():
     c('No postSSB purification invented',g.steps['tf_stain'].inputs[1].material,'adt_coated')
     c('Hash aliquots receive distinct prepared source antibodies',len({g.steps['hash_'+str(i)].inputs[1].material for i in range(1,6)}),5)
     c('Five disjointsourcehashaliquots',len(g.steps['hash_allocation'].outputs),5)
+    c('Reporter premix supplements rather than replaces the vendor pre-amplification stocks',
+      tuple(port.material for port in g.steps['preamp'].inputs[1:]),
+      ('multiome_preamp_mix', 'multiome_preamp_primers', 'pre_adt', 'pre_hto'))
     c('ReporterPCRsource22uLallocation',g.steps['adt_index_pcr'].inputs[0].material,'adt_aliquot')
     for which in ("adt", "hto"):
         geometry = g.steps[which + "_index_pcr"].geometry

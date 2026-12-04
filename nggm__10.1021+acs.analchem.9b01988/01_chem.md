@@ -52,3 +52,11 @@ All original broad required source items remain uncovered. The contained fixes d
 ### Purified lectin decoding handoff
 
 The accepted manuscript describes a 1 µl aliquot of the post-boil supernatant entering the first PCR. The private model carries a representative DNA code with two 18-nt primer-binding regions around its 20-nt glycan identifier. The first PCR uses two sample-index primers, and the pool takes separate first-round products. The exact oligo bases, index junctions and strand occupancy after heating remain unresolved. This handoff applies to the purified lectin branch. [Accepted manuscript, DNA code design and sample preparation for NGS](https://pmc.ncbi.nlm.nih.gov/articles/PMC13016201/)
+
+The cached published Supporting Information Table S2 gives the two Code1
+strand orders. The 5′ azide order contains the 20-base glycan code between
+two 18-base terminal regions. The printed complementary bases match its
+reverse complement. The private page verifies the two inward primer contacts
+on that representative duplex. It leaves the indexed oligo tails, actual
+template occupancy after boiling and complete sequencing ends open.
+[Published Supporting Information](https://doi.org/10.1021/acs.analchem.9b01988.s001)

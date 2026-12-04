@@ -31,3 +31,17 @@ The required `pending` source item is unchanged and uncovered: associated-manusc
 ## Long-probe PCR precursor
 
 🟢 The published *Probe Design and Generation* section confirms the study’s 120-nt target-complementary probe interval. The authors’ [141018 RAP protocol](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/RAPDNARNA.pdf), §§3.1–3.2, places a 20-base tag at either end of the ordered single-stranded oligo. The PCR input shows that arrangement for one antisense probe member, with the study-specific tags still unresolved. The guide distinguishes enrichment PCR from the later round that adds a T7 promoter. That later round and the library PCR remain outside this repair.
+## Second adapter on the AMT cDNA
+
+Figure 1A in the associated manuscript places second-adapter ligation
+at the 3′ end of the cDNA after reverse transcription. The authors'
+141018 RAP guide, §§8.1.1 and 8.1.4–8.1.6, identifies this adapter as
+`/5Phos/AGATCGGAAGAGCACACGTCTG/3ddC/`. The guide puts excess-primer
+digestion, probe removal and RNA hydrolysis before that ligation.
+The model shows the guide-scoped workup and a selected junction
+between the cDNA 3′ hydroxyl and the adapter 5′ phosphate. The terminal
+ddC remains part of the ligated product. Study-specific recovery,
+the RNA-first adapter and primer assignments, and the complete library
+and run geometry remain open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4177037/)
+[Authors' RAP guide, pp. 29–31](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/RAPDNARNA.pdf)

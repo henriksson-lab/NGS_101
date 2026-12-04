@@ -34,3 +34,16 @@ A molecular schematic for the defining 2017 protocol still requires the
 full-text library construction section and the relevant kit or procedural
 sources it identifies. No read analysis or missing-information confirmation
 was performed.
+## ENCODE preparation document
+
+The 2017 preview points to ENCODE experiment ENCSR885DVH. Its
+Lécuyer-lab experiment record links the “Cell Fractionation followed
+by RNA-seq (CeFra-Seq)” sample-preparation document. ENCODE records
+the document object as created on 9 January 2019, and the linked
+PDF filename identifies a 2018 official protocol. The standard
+attachment retrieval returned HTTP 405, and the document could
+not be opened in the available browser route. The document's
+contents and applicability to the original 2017 K562 preparation
+remain open. The metadata establish the document identity.
+[ENCODE experiment](https://www.encodeproject.org/experiments/ENCSR885DVH/)
+[Linked ENCODE document](https://www.encodeproject.org/documents/542c53d0-819d-4197-a2c4-07dd68e3e542/)

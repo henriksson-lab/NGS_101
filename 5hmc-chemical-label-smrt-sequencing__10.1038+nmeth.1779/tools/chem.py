@@ -3,7 +3,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from circular import ClosedCircle
+from page import head, info
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -19,7 +22,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
 
 def cleanup(g,key,x,label):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',x.kind,state=x.state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -46,6 +49,8 @@ class SelectedLabel:
 STAGES={'5hmC','N3-glucosyl5hmC','biotin-S-S-label','HS-label-remnant'}
 CLICKED='biotin-S-S-label'
 SOURCE='Associated manuscriptNIHMS465877/PMC3646335 Methods68–84/94 and publishedSupplementMOESM18 Fig1/Table3; DOI10.1038/nmeth.1779. Travers 2010 Fig. 2A and text for the directly cited genomic A-tailing route.'
+
+PAGE_FILE = '5hmc-smrt.html'
 
 def protocol_graph():
     g=ProtocolGraph('5hmC chemical-label SMRT sequencing',authority=SOURCE,representation='published_instance')
@@ -94,8 +99,16 @@ def protocol_graph():
     adapters = g.input('hairpin_adapters', 'Historical genomic SMRTbell hairpin adapters',
                        K.ADAPTER)
     ligase = g.input('smrtbell_ligase', 'Historical ligation enzyme preparation', K.CATALYST)
+    path = Construct((
+        role('genomic strand carrying the thiol-label remnant'),
+        role('first hairpin adapter'),
+        role('opposite genomic strand'),
+        role('second hairpin adapter'),
+    ), name='Representative genomic SMRTbell template')
+    closed = ClosedCircle(path, path.segments[-1].name, path.segments[0].name)
     library = g.product('smrtbell_product', 'Covalently closed genomic SMRTbell class '
-                        'with two hairpins and the retained insert label', K.LIBRARY)
+                        'with two hairpins and the retained insert label', K.LIBRARY,
+                        state=closed)
     g.react('smrtbell', 'Ligate hairpins to both ends of a tailed fragment', S.LIGATION,
             ((x, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
             (library,), geometry=geometry)
@@ -109,6 +122,20 @@ def protocol_graph():
         'The cited Travers 2010 route establishes staging and topology. Study-specific '
         'reagents, full junction geometry and the purification method remain open.'))
     return g
+
+def render_page():
+    graph = protocol_graph()
+    title = '5hmC chemical-label SMRT sequencing'
+    return '\n'.join((
+        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_hmc_smrt.html">Research notes</a></p>',
+        info('Private preview of the genomic preparation. INFERRED — the local adaptor contact '
+             'is derived from the cited A-tailing workflow. The closed path shows the topology '
+             'of one selected library molecule. Exact hairpin bases and primer docking remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'smrtbell_purification_kept')),
+        '</main></body></html>',
+    ))
+
 
 def selftest():
     from checks import Check

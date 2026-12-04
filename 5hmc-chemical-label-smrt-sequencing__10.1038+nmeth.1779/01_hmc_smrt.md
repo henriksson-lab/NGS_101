@@ -34,7 +34,7 @@ Manifest wording such as “probably redundant” is a fetcher hint, not an iden
 
 ## Validation
 
-Protocol-owned `tools/chem.py` has a zero-argument graph and focused state/fate checks. It is an incomplete graph-only implementation, with no public page or completion marker. Source-known late operations/acquisition are retained; unassembled adapters, modifications and fates are not inferred from other families.
+Protocol-owned `tools/chem.py` has a zero-argument graph and focused state/fate checks. It has a private preview and remains incomplete. Source-known late operations/acquisition are retained; unassembled adapters, modifications and fates are not inferred from other families.
 
 
 ## Bounded publication review — 2026-10-30
@@ -50,3 +50,8 @@ purification. The graph derives a representative complementary 3′ dT
 hairpin overhang and checks the local A:T pair. The closed topology comes
 from the two hairpin joins. Exact genomic hairpin sequences, purification
 method, and polymerase docking remain open. [Travers et al., Figure 2A](https://doi.org/10.1093/nar/gkq543)
+
+The genomic preview carries the selected closed path through both library
+hairpins and both insert strands into purification and acquisition. This
+retains the thiol-label remnant on the genomic class and leaves complete
+hairpin sequence and polymerase docking unresolved.

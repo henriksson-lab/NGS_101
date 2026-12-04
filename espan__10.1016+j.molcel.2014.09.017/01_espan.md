@@ -43,3 +43,10 @@ establish final-version applicability, detailed SI or erratum contents.
 The associated eSPAN manuscript Results (paragraph describing Figure 1A) establishes that BrdU-selected nascent ssDNA receives an oligo at its original 3′ end before duplex conversion and subsequent adaptor ligation. The private model now follows those three material transitions separately. It leaves local oligo bodies, ligation-ready ends, and copying chemistry open. [Defining manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4362665/)
 
 The cited Meyer et al. 2012 Figure 1 and supplementary Figure S2 describe capture and extension from a 3′ adaptor-marked strand in the original ancient-DNA workflow. Its Table S2 identifies the original oligos, including CL78-2 and CL9. The eSPAN source does not establish that these exact oligos, the ancient-DNA workup, or the end chemistry transferred. The local detailed supplement, specific adaptation, original correction, and precise run geometry remain open. [Cited paper](https://doi.org/10.1126/science.1224344) · [Cited supplement](https://reich.hms.harvard.edu/sites/reich.hms.harvard.edu/files/inline-files/Meyer_Science_Supp_DenisovaSeq.pdf)
+
+The source's 3′-marked ssDNA proceeds into extension to make a duplex.
+The cited Meyer figure supports representative primer and polymerase roles
+in that step. The local oligo bodies, annealing position and enzyme identity
+remain unassigned. The cited Viggiani BrdU-IP procedure was located but
+its full steps require publisher sign-in.
+[Cited BrdU-IP original](https://doi.org/10.1101/pdb.prot5385)

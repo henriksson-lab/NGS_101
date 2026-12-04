@@ -10,7 +10,8 @@ from pcr import PCRGeometry
 
 def clean(g,key,x,procedure):
     reagent=g.input(key+'_condition',procedure,K.CONDITION)
-    out=g.product(key+'_kept','Recovered source preparation; exact molecular recovery/carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Recovered source preparation; exact molecular recovery/carryover unquantified',
+                  K.MOLECULAR,state=x.state)
     waste=g.product(key+'_separated','Actual separated source workup fractions; no ideal molecular partition assumed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((x,R.TEMPLATE),(reagent,R.CONDITION)),(out,waste));g.discard(waste,'Actual source physical workup only.');return out
 
@@ -37,6 +38,47 @@ class EditedRNA:
         # Selected guanosine-like I readthrough class; actual distributions unassembled.
         return ''.join(reversed([{'A':'T','C':'G','G':'C','U':'A','I':'C'}[b] for b in self.chemical_residues]))
 
+NEURONAL_SOURCE = 'Abruzzi et al. (2015), section 2.2, pp. 374–376, cited in McMahon et al. Methods'
+NEURONAL_PRIMER_PREFIX = 'GGCCAGTGAATTGTAATACGACTCACTATAGGGAGGCGG'
+
+
+def neuronal_library_input(graph, mrna):
+    """The selected neuronal low-input preparation passes cRNA into TruSeq."""
+    primers = []
+    for key, name, tail, variable in (
+        ('dt', 'dT-T7', 'T' * 24, False),
+        ('random', 'random-T7', 'N' * 20, True),
+    ):
+        state = Scene()
+        state.strand(name, [Segment('Source shared promoter-bearing region', NEURONAL_PRIMER_PREFIX),
+                            Segment('Source priming region', tail, placeholder=variable)])
+        primers.append(graph.input('neuron_primer_' + key, name + ' primer', K.OLIGO, state=state))
+    ssiii = graph.input('neuron_ssiii', 'SuperScript III preparation', K.CATALYST)
+    first = graph.product('neuron_first_cdna', 'Promoter-tailed first-strand cDNA and RNA companions',
+                          K.MOLECULAR)
+    graph.react('neuron_rt', 'Prime neuronal mRNA with the two T7-tagged primer families',
+                S.REVERSE_TRANSCRIPTION, ((mrna, R.TEMPLATE), (ssiii, R.CATALYST),
+                                          *((primer, R.STRUCTURAL) for primer in primers)),
+                (first,), source=NEURONAL_SOURCE)
+    synthesis = graph.input('neuron_second_strand_supply', 'Delegated second-strand kit enzyme supply',
+                            K.CATALYST)
+    duplex = Scene.duplex([Segment('Source shared promoter-bearing region', NEURONAL_PRIMER_PREFIX)],
+                          label='Paired promoter region of a representative ds cDNA')
+    ds = graph.product('neuron_ds_cdna', 'Promoter-bearing double-stranded cDNA',
+                       K.MOLECULAR, state=duplex)
+    graph.react('neuron_second_strand', 'Produce double-stranded cDNA for T7 transcription',
+                S.EXTENSION, ((first, R.TEMPLATE), (synthesis, R.CATALYST)),
+                (ds,), source=NEURONAL_SOURCE)
+    template = clean(graph, 'neuron_cdna_recovery', ds, 'Ethanol recovery of double-stranded cDNA')
+    t7 = graph.input('neuron_t7', 'MEGAscript T7 polymerase supply', K.CATALYST)
+    crna = graph.product('neuron_crna', 'Complementary RNA and its DNA template before recovery',
+                         K.MOLECULAR)
+    graph.react('neuron_ivt', 'Transcribe complementary RNA from the ds cDNA',
+                S.TRANSCRIPTION, ((template, R.TEMPLATE), (t7, R.CATALYST)),
+                (crna,), source=NEURONAL_SOURCE)
+    return clean(graph, 'neuron_crna_recovery', crna, 'Recover complementary RNA with RNA MinElute')
+
+
 def graph_for_branch(branch='s2_rna'):
     if branch not in {'s2_rna','s2_nascent','sorted_neuron'}:raise ValueError('source-defined RNA preparation branches only')
     g=ProtocolGraph('TRIBE — '+branch,authority=SOURCE,representation='published_instance')
@@ -48,12 +90,14 @@ def graph_for_branch(branch='s2_rna'):
     if branch=='s2_nascent':
         current=op(g,'rrna_removal',current,'Source-cited nascentRNA rRNA depletion',S.MAGIC,reagent='Pennington2013 source procedure, actual components unreviewed',reason='Named source operation; no guessed capture/digestion mechanism or discarded molecular fraction.')
         current=op(g,'polya_depletion',current,'Source two rounds of oligo-dT polyA depletion on nascentRNA preparation',S.MAGIC,reagent='source InvitrogenDynabeadsOligodT, historical protocol unreviewed',reason='Source depletion order known; exact bound/unbound/remnant partition and full nascent-library applicability unassembled.')
-    kit=g.input('library_reagents','Source historical IlluminaTruSeq for S2 RNAseq' if branch!='sorted_neuron' else 'Source Abruzzi2015 low-input neuronal RNAseq preparation; unreviewed original',K.CONDITION)
+    if branch=='sorted_neuron':
+        current = neuronal_library_input(g, current)
+    kit=g.input('library_reagents','Source historical IlluminaTruSeq for S2 RNAseq' if branch!='sorted_neuron' else 'Historical TruSeq used by the cited neuronal RNA-seq preparation; exact manual pending',K.CONDITION)
     lib=g.product('library','Source RNA-derived sequencing library; exact primer/adapter/strand/end/workup geometry unassembled',K.LIBRARY)
     g.react('library_boundary','Opaque source library preparation continuation',S.MAGIC,((current,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='Actual source named kit/predecessor only; no present-day workflow, source-selected recipe or new UMI/cell identifier imposed.')
     g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='AssociatedAM establishes RNAseq; exact source acquisition/run/primer geometry and final-VOR applicability unresolved.'))
     g.add_source_item(SourceItem('gated_procedures','Actual detailed Procedures and original oligo tables','https://pmc.ncbi.nlm.nih.gov/articles/instance/5027142/bin/NIHMS767511-supplement-Procedures.pdf'))
-    g.add_source_item(SourceItem('pending_predecessors','Historical library and direct extraction/depletion/sorting predecessors','AssociatedAMMethods142–148 cites Khodor2011,Pennington2013,Abruzzi2015 and IlluminaTruSeq; actual editions unreviewed.'))
+    g.add_source_item(SourceItem('pending_predecessors','Historical library and direct extraction/depletion/sorting predecessors','Associated manuscript Methods142–148 cites Khodor 2011, Pennington 2013, Abruzzi 2015 and TruSeq. Abruzzi section 2.2 was checked for the neuronal handoff; the precise sorting, extraction, kit editions and delegated protocols remain under review.'))
     return g
 
 def protocol_graph():return graph_for_branch()
@@ -67,5 +111,10 @@ def selftest():
     except ValueError:bad=True
     c('ADAR-selected A-to-I class cannot silently edit C as A',bad,True)
     c('all three source branches retain source/publication boundaries',all(graph_for_branch(b).publication_problems() for b in ('s2_rna','s2_nascent','sorted_neuron')),True)
+    neurons=graph_for_branch('sorted_neuron')
+    c('Neuronal kit preparation receives recovered cRNA',
+      neurons.steps['library_boundary'].inputs[0].material, 'neuron_crna_recovery_kept')
+    c('The T7 step is specific to the sorted-neuron preparation',
+      'neuron_ivt' in graph_for_branch('s2_rna').steps, False)
     c('nascent polyA depletion is not a universal whole-S2 operation','polya_depletion' in graph_for_branch('s2_rna').steps,False);c.report()
 if __name__=='__main__':selftest()

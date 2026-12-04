@@ -6,3 +6,9 @@ Re-obtain with `CHEM_DATA=/husky/henriksson/NGS101_papers python3 tools/get_sour
 - `https://doi.org/10.1101/gr.124644.111`: unavailable; Main footnotes1411–1413 citeSupplementalMethods/Table1 andDataAnalysis at publisheroriginal. Exact supplementalfile identity not recovered by standardfetcher; publisherweb request returned403. Chemistry-relevant supplement remains unresolved, not confirmed absent.
 
 Precise deferred source/kit identities and source-version limits are recorded in the research note.
+
+- [Wang et al. (2004), DOI 10.1128/MCB.24.8.3373-3386.2004](https://pmc.ncbi.nlm.nih.gov/articles/PMC381644/).
+  Published HTML verified through the repository DOI fetcher and stored in
+  the DOI-specific source directory. Inspect “Replication initiation
+  analyses,” extracted lines 1139–1141. The source delegates the underlying
+  extraction to its reference 4, which remains deferred.

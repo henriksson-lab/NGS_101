@@ -42,3 +42,14 @@ Bounded correction: source agarose is an actual molecular matrix contribution, n
 ## PCR substrate
 
 Figure 1A places the first biotinylated adapter at the processed resection boundary and the second adapter at the opposite end after sonication and biotin enrichment. The private model carries a representative two-adapter fragment into PCR, with a paired genomic region and symbolic adapter regions. The 2017 supplementary methods remain inaccessible. Exact adapter strands, junctions and primer placements remain open.
+
+## Selection before the second adapter
+
+Figure 1A of the associated manuscript (PMC5234563, caption line 440)
+places purification of biotinylated fragments between sonication and
+second-adapter ligation. The private model now follows a regional
+first-adapter-bearing duplex into that physical selection, then carries
+the selected material into the second ligation. The nonselected fraction
+has an explicit unresolved fate. Only the genomic pairing and first
+adapter's 5′ biotin are shown. Capture chemistry, terminal registers,
+adapter strands and recovery of specific molecules remain open.

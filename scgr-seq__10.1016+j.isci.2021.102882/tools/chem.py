@@ -15,16 +15,15 @@ def operations(g):
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
         g.react(key,label,kind,inputs,(y,));return y
-    def clean(key,x,label):
+    def clean(key,x,label,*,kind=K.MOLECULAR):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,kind)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
 
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g):
-    g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 
@@ -33,7 +32,7 @@ import illumina as il
 from protocol_graph import Terminal,Disposition
 TITLE='scGR-seq — released lectin barcodes and same-cell RNA'
 SOURCE='Published PMC8349903 Results88/Fig1 and Methods330–350;publishedTableS1rPVLrow andTableS15indexprimerfamilies'
-LIMIT='Private partial source model. Photocleavable-linker chemistry is named in Results while Methods abbreviates DBCO-NHS;exact linker structure/released5prime remnant remain unassembled. Physical tag supernatant andcellpellet are distinct;noRNA/DNA idealpurity. HistoricalGenNextRamDAkitandcompletePCR/readgeometryunassembled.'
+LIMIT='Private partial source model. Photocleavable-linker chemistry is named in Results while Methods abbreviates DBCO-NHS;exact linker structure/released5prime remnant remain unassembled. Physical tag supernatant andcellpellet are distinct;noRNA/DNA idealpurity. The contemporaneous RMD-101 guide supplies inferred RNA-library phases. Exact selected primer and library geometry remain open.'
 WHOLE_TAG='CGACGCTCTTCCGATCTCTGTCGCCCTGAACAACGGCAATGGCAGTCAGATCGGAAGAGCACAC'
 LECTIN_ID='TCGCCCTGAACAACGGCAATGG'
 @dataclass(frozen=True)
@@ -82,6 +81,73 @@ def rna_library_qc(g, library):
     g.react('dna_standard_calibration', 'Separate source DNA-standard calibration; not spiked into production or sample qPCR', S.MAGIC, ((standard, R.TEMPLATE),), (calibrated,), reason='Actual standards known; calibration reaction inventory and allocations unassembled.')
     g.mark_terminal(Terminal(calibrated.id, Disposition.QC, 'Separate analytical calibration preparations.'))
     return production
+
+RAMDA_GUIDE = 'TOYOBO GenNext RamDA-seq RMD-101 instructions 202011, sections 3.1–3.6'
+
+
+def ramda_library(g, pellet, clean):
+    def stage(key, label, kind, template, stocks, *, state=None, geometry=None):
+        inputs = [(template, R.TEMPLATE)]
+        for suffix, description, stock_kind, role in stocks:
+            stock = g.input(key + '_' + suffix, description, stock_kind, source=RAMDA_GUIDE)
+            inputs.append((stock, role))
+        result = g.product(key + '_product', label, K.MOLECULAR, state=state,
+                           source=RAMDA_GUIDE, inferred=True)
+        g.react(key, 'INFERRED — ' + label, kind, inputs, (result,),
+                geometry=geometry, source=RAMDA_GUIDE)
+        return result
+
+    lysate = stage('rna_prepare', 'Lyse the retained cell for RNA preparation', S.EXTRACTION, pellet,
+                   (('buffer', 'Reference RMD-101 lysis mix', K.CONDITION, R.CONDITION),))
+    denatured = stage('rna_denature', 'Denature the lysate before genomic DNA digestion',
+                       S.THERMAL_TREATMENT, lysate,
+                       (('programme', 'Reference denaturation program', K.CONDITION, R.CONDITION),))
+    digested = stage('rna_gdna_digest', 'Digest genomic DNA in the lysate', S.DIGESTION, denatured,
+                    (('enzyme', 'Reference gDNA Remover', K.CATALYST, R.CATALYST),))
+    cdna = stage('ramda_rt', 'Reverse-transcribe and amplify cDNA by RT-RamDA',
+                 S.REVERSE_TRANSCRIPTION, digested,
+                 (('primer', 'Reference RT-RamDA primer mix; selected formulation unassigned',
+                   K.OLIGO, R.STRUCTURAL),
+                  ('enzyme', 'Reference RT-RamDA enzyme mix', K.CATALYST, R.CATALYST)))
+    region = Segment('cDNA duplex (symbolic length)', 'NNNNNNNN', placeholder=True)
+    double = stage('ramda_second_strand', 'Synthesize second-strand cDNA', S.EXTENSION, cdna,
+                   (('primer', 'Reference second-strand primer mix', K.OLIGO, R.STRUCTURAL),
+                    ('enzyme', 'Reference second-strand synthesis enzyme', K.CATALYST, R.CATALYST)),
+                   state=Scene.duplex([region], label='Representative cDNA duplex'))
+    purified = clean('ramda_cdna_cleanup', double, 'INFERRED — purify double-stranded cDNA')
+    atm = g.input('ramda_atm', 'Reference Nextera XT tagmentation reagent', K.MOLECULAR,
+                  source=RAMDA_GUIDE)
+    transposase = g.product('ramda_transposase', 'Transposase in the same tagmentation reagent',
+                            K.CATALYST, source=RAMDA_GUIDE)
+    adapters = g.product('ramda_adapters', 'Loaded adapters in that reagent', K.ADAPTER,
+                         source=RAMDA_GUIDE)
+    g.react('ramda_atm_components', 'Identify co-present transposase and adapters',
+            S.GENERIC, ((atm, R.TEMPLATE),), (transposase, adapters),
+            changes_molecule=False, source=RAMDA_GUIDE)
+    template_view = Scene()
+    template_view.strand('template', [
+        Segment('Tagmented cDNA', '[tagged cDNA]', placeholder=True),
+    ])
+    tagged = g.product('ramda_tagmented', 'Tagmented cDNA preparation', K.MOLECULAR,
+                       state=template_view, inferred=True, source=RAMDA_GUIDE)
+    g.react('ramda_tagment', 'INFERRED — tagment cDNA using the reference Nextera XT route',
+            S.TAGMENTATION, ((purified, R.TEMPLATE), (transposase, R.CATALYST),
+                             (adapters, R.STRUCTURAL)), (tagged,), source=RAMDA_GUIDE)
+    neutralized = stage('ramda_neutralize', 'Neutralize transposase activity', S.QUENCHING, tagged,
+                        (('buffer', 'Reference Nextera XT neutralizer', K.CONDITION, R.CONDITION),),
+                        state=tagged.state)
+    enriched = stage('ramda_index', 'Amplify the RNA-derived library with indexing primers',
+                     S.PCR, neutralized,
+                     (('i5', 'Reference S5XX-side index primer', K.OLIGO, R.STRUCTURAL),
+                      ('i7', 'Reference S7XX-side index primer', K.OLIGO, R.STRUCTURAL),
+                      ('polymerase', 'Reference Nextera PCR Master Mix', K.CATALYST, R.CATALYST)),
+                     geometry=PCRGeometry.unavailable(
+                         neutralized.state, reason='Actual index oligos, kit revision and occupied '
+                                               'cDNA contacts remain open.'))
+    return clean('ramda_library_cleanup', enriched,
+                 'INFERRED — recover the purified RNA-derived sequencing library',
+                 kind=K.LIBRARY)
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
@@ -134,7 +200,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actual source MultiNA analytical allocation; assay chemistry and amount unassembled.'))
     lib=library_loading(g,'barcode',lib,'4nM')
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':26,'Read 2':26},limitation='SourceMiSeqv2 50cyclekit and26bpPEbothprinted;no repairto25bp,exactindexacquisition/primergeometryunassembled.'))
-    rna=op('rna_prepare',pellet,'Sourcecell-pelletRNApreparation andGenNextRamDA-seqSingleCellKitcontinuation','HistoricalGenNextRamDAkit;exactextraction/primers/operationsunreviewed')
+    rna = ramda_library(g, pellet, clean)
     rna=rna_library_qc(g,rna)
     rna=library_loading(g,'rna',rna,'10nM')
     g.sequence(rna,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':151,'Read 2':151},limitation='SourceNovaSeq6000S4,151bpPE;wholehistoricalRamDA/librarypolymersandsequencingprimerlandingunassembled. NoDNAbarcodetransferintotheRNAbranchasserted.'))
@@ -148,7 +214,9 @@ def selftest():
     c('ConjugatedDNAnolongerfree5azide',g.materials['conjugated'].state.lectin_reporter.stage,'conjugated')
     c('Releasedtagdoesnotclaimfresh5phosphate',g.materials['barcode_supernatant'].state.strands['reporter'].mod5,'photorelease remnant unassembled')
     c('TagPCRusesphysicallyrecoveredsupernatant',g.steps['barcode_pcr_step'].inputs[0].material,'barcode_supernatant')
-    c('RNAcontinuesfromcellpellet',g.steps['rna_prepare'].inputs[0].material,'cell_pellet')
+    c('RNA continues from the cell pellet',g.steps['rna_prepare'].inputs[0].material,'cell_pellet')
+    c('RNA qPCR allocation follows library purification',
+      g.steps['rna_qa_allocation'].inputs[0].material, 'ramda_library_cleanup_kept')
     c('Released DNA tags feed a PCR reaction',g.steps['barcode_pcr_step'].kind,S.PCR)
     c('Production RNA library is not the sample qPCR output',g.steps['rna_loading_allocation'].inputs[0].material,'rna_qa_production')
     c('MultiNA analytical material has QC fate',g.terminals['barcode_qa_analytical'].disposition,Disposition.QC)

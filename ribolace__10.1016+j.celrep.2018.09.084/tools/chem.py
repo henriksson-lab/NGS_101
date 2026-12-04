@@ -38,14 +38,31 @@ def protocol_graph():
     graph.react("wash", "Wash the magnet-retained beads twice", StepKind.CLEANUP,
                 ((captured, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)), (washed, washes))
     graph.discard(washes, "Separated washes leave the retained preparation.")
-    extraction = graph.input("extraction", "SDS and proteinase K treatment followed by acid phenol–chloroform",
-                             MaterialKind.CONDITION)
+    release_buffer = graph.input("release_buffer", "W-buffer with SUPERase In", MaterialKind.CONDITION)
+    suspended = graph.product("resuspended_beads", "Washed bead complexes resuspended for RNA extraction",
+                              MaterialKind.MOLECULAR, state=washed.state)
+    graph.react("resuspend", "Resuspend the washed complexes in inhibitor-containing buffer",
+                StepKind.GENERIC, ((washed, InputRole.TEMPLATE), (release_buffer, InputRole.CONDITION)),
+                (suspended,), changes_molecule=False, source=SOURCE)
+    sds = graph.input("sds", "SDS treatment before acid phenol extraction", MaterialKind.CONDITION)
+    proteinase = graph.input("proteinase_k", "Proteinase K for footprint release", MaterialKind.CATALYST)
+    released = graph.product(
+        "released_footprints", "Footprint RNA, protein breakdown products and reaction material",
+        MaterialKind.MOLECULAR,
+        state=molecule("Extraction feed", (role("ribosome-protected RNA fragments"),)),
+    )
+    graph.react("deproteinize", "Release footprint RNA by SDS and proteinase K treatment",
+                StepKind.DEPROTEINIZATION,
+                ((suspended, InputRole.TEMPLATE), (sds, InputRole.CONDITION),
+                 (proteinase, InputRole.CATALYST)), (released,), source=SOURCE)
+    extraction = graph.input("extraction", "Acid phenol–chloroform", MaterialKind.CONDITION)
     footprints = graph.product("footprint_rna", "Extracted RNA containing ribosome-protected fragments",
                                MaterialKind.MOLECULAR,
                                state=molecule("Recovered RNA", (role("ribosome-protected RNA fragments"),)))
     remainder = graph.product("extraction_remainder", "Separated extraction remainder", MaterialKind.WASTE)
-    graph.react("extract", "Release and recover footprint RNA from the washed complexes", StepKind.EXTRACTION,
-                ((washed, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (footprints, remainder))
+    graph.react("extract", "Recover footprint RNA by acid phenol–chloroform extraction", StepKind.EXTRACTION,
+                ((released, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (footprints, remainder),
+                source=SOURCE)
     graph.discard(remainder, "Outside the recovered RNA preparation.")
     amplified = graph.product("amplified_library", "Source amplified footprint library",
                               MaterialKind.MOLECULAR)
@@ -69,7 +86,8 @@ def protocol_graph():
     graph.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
                                  "Reported Ribo-seq continuation; exact library and read geometry remain open."))
     graph.declare_reviewed_scope(
-        ("quenched_digest", "capture_beads", "capture", "wash_buffer", "wash", "extraction", "extract"),
+        ("quenched_digest", "capture_beads", "capture", "wash_buffer", "wash", "release_buffer", "resuspend", "sds",
+         "proteinase_k", "deproteinize", "extraction", "extract"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("ingolia", "Adapted footprint library preparation and readout",
@@ -88,7 +106,7 @@ def render_page():
         info("Private preview of the mammalian footprint recovery path."),
         workflow_panel(workflow_from_protocol_graph(graph, "retained_library")),
         info("The defining study reports selection of the amplified library at 175 nt. "
-             "The delegated library protocol and study primer table remain open."),
+             "The exact local adaptations to the delegated protocol and the study primer table remain open."),
         "</main>",
     ])
 
@@ -100,8 +118,10 @@ def selftest():
     check = Check()
     check("Unbound capture fraction is physically discarded", graph.terminals["unbound"].disposition,
           Disposition.DISCARD)
-    check("Footprint extraction takes the washed retained beads", graph.steps["extract"].inputs[0].material,
+    check("Resuspension takes the washed retained beads", graph.steps["resuspend"].inputs[0].material,
           "washed_beads")
+    check("Physical extraction receives RNA from the deproteinized preparation",
+          graph.steps["extract"].inputs[0].material, "released_footprints")
     check("Library preparation uses recovered footprint RNA",
           graph.steps["library_preparation"].inputs[0].material, "footprint_rna")
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)

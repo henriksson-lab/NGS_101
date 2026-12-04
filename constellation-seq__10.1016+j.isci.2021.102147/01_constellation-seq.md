@@ -32,3 +32,19 @@ contact, leaving first-cycle initiation, the opposite contact and exact
 study primer stock unresolved. The selected NextSeq library has the
 reported 20-base Read 1 and 50-base Read 2.
 [Drop-seq laboratory protocol v3.1, p. 3](https://mccarrolllab.org/wp-content/uploads/2015/05/OnlineDropseq-Protocol-v.-3.1-Dec-2015.pdf#page=3).
+
+## SMART PCR continuation after linear amplification
+
+The published Transparent Methods, lines 801–812, follow the
+target-specific linear extension with standard Drop-seq PCR for the
+selected no-TSO branch. The December 2015 McCarroll Lab protocol
+v3.1, pp. 3 and 16–17, identifies a single SMART PCR primer species
+and the KAPA HiFi PCR ReadyMix. The model now represents that
+reference PCR and its single oligo species as an inferred continuation
+from the actual linear extension step. The primer's local match to
+the copied SMART-derived handle stays conditional. The original
+Drop-seq template-switching reaction and reference cycling program
+do not establish the corresponding Constellation-Seq conditions.
+Exact dual contacts, the occupied products, and the complete library
+remain unresolved. No public sequencing reads were examined.
+[Drop-seq lab protocol v3.1](https://mccarrolllab.org/wp-content/uploads/2015/05/Online-Dropseq-Protocol-v.-3.1-Dec-2015.pdf#page=16)

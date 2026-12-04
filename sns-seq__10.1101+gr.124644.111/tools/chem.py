@@ -65,7 +65,11 @@ PAGE_FILE='sns-seq.html'
 TITLE='SNS-seq'
 NOTES='01_sns-seq.html'
 SOURCE='Published original PMC3205567 Resultsinitialoverview/Methods Nascentstrandabundanceassay source1368–1380; DOI10.1101/gr.124644.111.'
-CAVEAT='Original2011 lambda-exonuclease SNS-NGS route with400–600bp sucrosefractions; no later2012saturation/2020optimized recipe merged. Wang2004 isolation and exact historicalGAII library assembly remain unreviewed. RNA-primer protection is source enrichment principle, not perfect resistance/specificity. Source also sequenced a separately sheared genomicDNA control; that independent library is not expanded in this selected nascent-strand graph or physically pooled here.'
+CAVEAT = (
+    'Selected 2011 host nascent-strand workflow. The cited Wang preparation supports '
+    'an inferred denaturation before the original 400–600 bp size selection. Exact '
+    'initial extraction and historical GAII library assembly remain open.'
+)
 READOUT='Source IlluminaGenomeAnalyzerII/Solexa acquisition of double-stranded random-primednascentDNA; source gives no assembled adapter/run geometry here. Read-density ratio to separately preparedshearedgenomicDNA and origin calling are computational; no sequencingbarcode/UMI assigned to nativeRNAleader.'
 PREVIEWS=(('Original2011 nascent-DNA route','library'),)
 from dataclasses import dataclass
@@ -98,14 +102,39 @@ def copied_nascent_scene():
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     cells=g.input('cells','source K562 orMCF7 individualcellpreparation, not pooledcelltypes',K.BIOLOGICAL,state=pop('genomicDNA and RNA-primednascentDNA pluscellularmaterial'),primary=True)
-    x=op(g,'isolation','Source genomic/nascentDNA isolated asWang2004 withmodifications; exact innersteps unreviewed',S.MAGIC,cells,pop('source RNA-primednascentDNA/brokengenomicDNA preparation; nativeends/othermaterial unassigned'),'source linkedWang2004 isolation')
-    x=cleanup(g,'gradient','Source neutral5–30%sucrose/TNE,20h21000rpmSW40at25C;400–600bp fractions pooled,dialyzedagainstTE,precipitated',x,x.state)
+    wang = 'Wang et al. (2004), PMC381644, Methods: Replication initiation analyses'
+    extraction = g.input(
+        'isolation_stock', 'Referenced genomic and nascent DNA isolation conditions',
+        K.CONDITION, source=wang,
+    )
+    isolated = g.product('isolation_product', 'Recovered genomic and RNA-primed nascent DNA',
+                         K.MOLECULAR, state=pop('Genomic and selected nascent DNA classes'))
+    g.react('isolation', 'Recover cellular genomic and nascent DNA', S.EXTRACTION,
+            ((cells, R.TEMPLATE), (extraction, R.CONDITION)), (isolated,),
+            reason='The defining method delegates isolation to Wang et al. with modifications. '
+                   'Exact extraction chemistry and modifications remain unresolved.')
+    heating = g.input('denature_conditions', 'Reference boiling and rapid cooling',
+                      K.CONDITION, source=wang)
+    denatured = g.product(
+        'denature_product', 'Preparation containing released single nascent strands',
+        K.MOLECULAR, state=pop('Selected single nascent strands with RNA primers'),
+        inferred=True, source=wang,
+    )
+    g.react('denature', 'INFERRED — heat-denature DNA before neutral size fractionation',
+            S.THERMAL_TREATMENT, ((isolated, R.TEMPLATE), (heating, R.CONDITION)),
+            (denatured,), source=wang)
+    x = cleanup(g, 'gradient', 'Collect and pool the original 400–600 bp gradient fractions',
+                denatured, denatured.state)
+    x = cleanup(g, 'dialysis', 'Dialyze the pooled fractions against TE', x, x.state)
+    x = cleanup(g, 'gradient_precipitation', 'Precipitate the dialyzed DNA', x, x.state)
     a=g.product('carrier_aliquot','source companion aliquot BEFORE plasmid addition',K.MOLECULAR,state=x.state)
     x2=g.product('selected_aliquot','source separated aliquot without addedplasmidcontrol',K.MOLECULAR,state=x.state)
     carrier=g.input('plasmid','source plasmidDNAcarrier/positivecontrol, exactidentity unreviewed',K.MOLECULAR,state=pop('sourceplasmidcontrol'))
     g.react('aliquot','Source sample divided into twoaliquots before adding plasmid toone',S.SPLIT,((x,R.TEMPLATE),),(x2,a))
     control=g.product('carrier_branch','source aliquot with addedplasmidcarrier/positivecontrol',K.MOLECULAR,state=pop('source nascentDNA plusaddedplasmidcontrol; exact latercontrol useunreviewed'))
-    g.react('carrier_addition','Add source plasmid only to the companioncontrolaliquot',S.MAGIC,((a,R.TEMPLATE),(carrier,R.STRUCTURAL)),(control,),reason='Source addition without covalent joining; exact controlstudy member unreviewed.')
+    g.react('carrier_addition', 'Add source plasmid only to the companion control aliquot',
+            S.GENERIC, ((a, R.TEMPLATE), (carrier, R.STRUCTURAL)), (control,),
+            changes_molecule=False)
     g.mark_terminal(Terminal(control.id,Disposition.UNRESOLVED,'Source control aliquot retained; exact later control fate outside selected branch.'))
     x=cleanup(g,'organic','Source phenol-chloroform extraction thenethanolprecipitation/resuspend22µlDEPCwater',x2,x2.state)
     x=op(g,'lambda_digest','Source overnight37C lambdaexonuclease digestion in32µlbuffer plus2µlenzyme; fragmentsremainuntilworkup',S.DIGESTION,x,pop('lambda-treatedRNA-primedDNA, possible survivingbrokenDNA and digestionproducts; no perfect enrichment'),'source lambdaexonuclease',K.CATALYST,R.CATALYST)
@@ -135,7 +164,7 @@ def protocol_graph():
     g.react('library_prep','Source GAII library handoff afterduplexconversion',S.MAGIC,((used,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='Acquisition stated but historical libraryassembly remains unreviewed; not a modernkitrecipe.')
     native(g,lib,'Original IlluminaGAII/Solexa acquisition; cycles/priminglayout unreviewed, no paired-end orstrand-specific run guessed.')
     g.add_source_item(SourceItem('supplement','Actual citedSupplementalMethods/Table1/DataAnalysis, publisherlinkedoriginalidentityunresolved','MainMethods/footnote1411links publisherarticleDOI; actualfile not recovered bystandardfetcher inthispass.'))
-    g.add_source_item(SourceItem('linked_isolation','Source-citedWang2004 isolation and originalDNAPrime/GAII documents','Actualversions and complete physical/strand assembly not reviewed.'))
+    g.add_source_item(SourceItem('linked_isolation','Exact isolation adaptations and original DNA Prime/GAII documents','Wang describes denaturation and cites a further extraction procedure. Exact extraction adaptations and full library assembly remain open.'))
     return g
 
 def selftest():
@@ -145,6 +174,10 @@ def selftest():
     c('Copy catalyst derives from actual aggregate supplies',g.steps['copy_inventory'].inputs[0].material,'copy_stock')
     c('Copy consumes the produced catalyst rather than a fresh duplicated stock',g.steps['copy'].inputs[1].material,'copy_enzyme')
     c('Original supplement and precursor obligations remain uncovered',any(k in g.source_coverage for k in ('supplement','linked_isolation')),False)
+    c('Neutral gradient consumes the inferred thermally released strands',
+      g.steps['gradient_step'].inputs[0].material, 'denature_product')
+    c('Original sample split follows precipitation of the dialyzed fractions',
+      g.steps['aliquot'].inputs[0].material, 'gradient_precipitation')
     c('No plasmid appears in the split before carrier addition',g.materials['carrier_aliquot'].state is g.materials['selected_aliquot'].state,True)
     c('NativeRNAprimer remains explicit ratherthan a sequencingidentifier',chain.rna,'ACGU')
     c('Selected fullDNAcopy derives from actualDNApayload',chain.complementary_dna(),'TGTAATC')

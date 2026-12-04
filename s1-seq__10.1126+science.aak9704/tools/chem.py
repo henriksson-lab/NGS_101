@@ -50,6 +50,21 @@ def pcr_substrate():
               label='Genomic duplex portion')
     return sc
 
+def first_tagged_fragment():
+    """Regional first-adapter view of a selected fragment after shearing."""
+    sc = Scene()
+    adapter = Segment('first adapter region', '[first adapter]', placeholder=True)
+    genomic = Segment('paired genomic region', 'N' * 24, placeholder=True)
+    complement = Segment('paired genomic complement', 'n' * 24, placeholder=True)
+    sc.strand('tagged fragment', [adapter, genomic], mod5='biotin',
+              label='Representative first-adapter-bearing fragment')
+    sc.anneal('genomic complement', [complement], to='tagged fragment',
+              pair=(complement.name, genomic.name), label='Paired genomic interval')
+    sc.note('genomic complement', 'Only the genomic pairing is specified. The adapter duplex, '
+            'its local ligation geometry and the distal sheared end remain unresolved.')
+    return sc
+
+
 def protocol_graph():
     g=ProtocolGraph('S1-seq — sourcecoarseoperationalroute',authority=SOURCE,representation='published_instance')
     x=g.input('meiotic_dna','SourceyeastDNAwithresectedDSB3primetails/recombinationintermediates/backgroundDNA; exactpopulationunassigned',K.MOLECULAR,primary=True)
@@ -58,8 +73,21 @@ def protocol_graph():
     a=g.input('first_adapter','Source5primebiotinylatedfirstadapter; exactbody/endchemistryunreviewed',K.ADAPTER);lig=g.input('first_ligase','Sourcefirstadapterligationreagentsunreviewed',K.CATALYST);y=g.product('first_ligated','SourcefirstadaptercapturedDNAclass plusunligatedDNA/adapters and retainednucleasedebris; sourceintermediateworkupunreviewed',K.MOLECULAR)
     g.react('first_ligation','Sourcein-plugbiotinadapterligationBEFOREsonication',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
     x=op(g,'extract',y,'Sourceextractionfromagaroseplugs',S.MAGIC,reagent='Actualplugextraction/recoverygeometrybehindSI',product='SourceextractedDNApreparation; partitionofdigestiondebris/freeadapterunreviewed')
-    x=op(g,'sonicate',x,'Sourcepostlabelsonication',S.FRAGMENTATION,product='SourcefragmentedfirstadapterbearingDNA plusunlabelledDNA/fragment/reagentmaterial; genericnewendsnotmisidentifiedasoriginalresectionboundary')
-    x=op(g,'biotin_recover',x,'Sourcepurificationofbiotinylatedfragments',S.MAGIC,reagent='Actualsourceaffinitycapture/recoverybehindgatedSI; noMyOneelutionorDTTdefault',product='SourcebiotinenrichedDNApreparation; exactbeads/recovery/retainedandremovedfatesunassembled')
+    x=op(g,'sonicate',x,'Shear the DNA after first-adapter ligation',S.FRAGMENTATION,
+         product='First-adapter-bearing fragments plus unlabelled DNA and other material',
+         state=first_tagged_fragment())
+    selection = g.input('biotin_select_stock', 'Biotin-based purification supply; exact identity unresolved',
+                        K.SELECTION)
+    enriched = g.product('biotin_recover_product', 'Biotin-enriched fragments for second-adapter ligation',
+                         K.MOLECULAR, state=x.state)
+    other = g.product('biotin_nonselected', 'Source nonselected material; exact composition unresolved',
+                      K.MOLECULAR)
+    g.react('biotin_recover', 'Purify biotin-labelled fragments from the sheared material', S.SELECTION,
+            ((x, R.TEMPLATE), (selection, R.SELECTION)), (enriched, other),
+            source='Associated manuscript PMC5234563, Figure 1A caption, line 440')
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
+                             'Nonselected fraction; original workup and disposal remain unreviewed.'))
+    x = enriched
     a=g.input('second_adapter','Sourceoppositeendsecondadapter; fullbody/endgeometryunreviewed',K.ADAPTER);lig=g.input('second_ligase','Sourcesecondadapterligationreagentsunreviewed',K.CATALYST);y=g.product('second_ligated','Two-adapter DNA classes and ligation companions',K.MOLECULAR,state=pcr_substrate())
     g.react('second_ligation','SourceoppositeendadapterligationAFTERfragmentpurification',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
     f=g.input('forward','ActualsourceforwardPCRprimerclass,wholebodyunreviewed',K.OLIGO);r=g.input('reverse','ActualsourcereversePCRprimerclass,wholebodyunreviewed',K.OLIGO)
@@ -86,6 +114,8 @@ def selftest():
     c('PCR consumes source supply nucleotidefunction',g.steps['pcr'].inputs[4].material,'pcr_nt')
     c('FinalDNAstockremainder retained',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
     c('firstadapterprecedessonication',g.steps['sonicate'].inputs[0].material,'extract_product')
+    c('Biotin selection retains an explicit nonselected fraction',
+      g.terminals['biotin_nonselected'].disposition,Disposition.UNRESOLVED)
     c('oppositeadapterfollowsbiotincapture',g.steps['second_ligation'].inputs[0].material,'biotin_recover_product')
     c('actualgatedoriginalpreventscompletepublication',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 PAGE_FILE='chem.html'
@@ -33,18 +33,26 @@ def incomplete(g,branch):
 
 from dataclasses import dataclass,replace
 from protocol_graph import Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 
 def join(g,key,inputs,label):
     y=g.product(key+'_product',label+';unremoved companion species remain',K.MOLECULAR)
     g.react(key,label,S.GENERIC,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,));return y
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    graph = protocol_graph()
+    contact = code1_priming_projection()
+    return "\n".join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        info(LIMIT), '<p><a href="01_chem.html">Research notes</a></p>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)),
+        panel(contact.rows(), caption="INFERRED — the two local priming regions on Code1"),
+        '</main></body></html>',
+    ))
 
 TITLE='NGGM — associated-manuscript direct glycan–DNA preparation'
-SOURCE='Associated accepted manuscript PMC13016201 Methods103–126;publishedSI unavailable/unreviewed'
-LIMIT='Private incomplete source graph. Selected associated author-manuscript operations only;whole final-publication equivalence unverified. Actual sequences/index/adapter geometry deferred to sourceSI. DNA reporters measure selected glycan ligand classes,not cell identity. No perfect conjugation,binding or fraction recovery predicted.'
+SOURCE='Associated accepted manuscript PMC13016201 Methods103–126;published Supporting Information Table S2'
+LIMIT='Private incomplete source graph. Selected associated author-manuscript operations only;whole final-publication equivalence unverified. Code1 is a published reference. Actual index tails, occupancy and library adaptor geometry remain open. DNA reporters measure selected glycan ligand classes,not cell identity. No perfect conjugation,binding or fraction recovery predicted.'
 ENDPOINT='library_kept'
 @dataclass(frozen=True)
 class CodeGlycan:
@@ -60,13 +68,25 @@ class CodeGlycan:
         return replace(self,stage='quenched')
 
 def lectin_code_reference():
-    """Reference duplex for the designed DNA code, with sequence bases unresolved."""
+    """A source-transcribed member of the defined lectin DNA code library."""
     return Construct([
-        Segment("first primer-binding region", "N" * 18, placeholder=True),
-        Segment("glycan identity code", "N" * 20, placeholder=True,
-                feature=feature("nggm.glycan", "feature_barcode", "unknown")),
-        Segment("second primer-binding region", "N" * 18, placeholder=True),
-    ], name="NGGM lectin branch glycan code duplex reference")
+        Segment("first primer-binding region", "TGTAAAACGACGGCCAGT"),
+        Segment("Code1 glycan identifier", "GTGACGATGTACAGGAATGC",
+                feature=feature("nggm.glycan", "feature_barcode", "fixed")),
+        Segment("second primer-binding region", "GTCATAGCTGTTTCCTGC"),
+    ], name="NGGM defined-library Code1, Supporting Information Table S2")
+
+
+def code1_priming_projection():
+    reference = lectin_code_reference()
+    first, _, second = reference.segments
+    return PCRGeometry.exact(
+        reference,
+        PCRPrimer("Forward Code1-facing region", first.top, anneal_nt=len(first)),
+        PCRPrimer("Reverse Code1-facing region", revcomp(second.top), anneal_nt=len(second)),
+        statement="The reported terminal regions support inward-facing 18-base contacts. "
+                  "The full indexed oligos and post-boil template occupancy remain open.",
+    )
 
 
 def branch_graph(branch='lectin'):
@@ -112,7 +132,7 @@ def branch_graph(branch='lectin'):
                         (mix, R.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(chosen.state, reason=
                     "The defined code has two 18-nt priming regions around its 20-nt glycan "
-                    "identifier. The exact sequences and index attachments remain open. "
+                    "identifier. A separate reference shows the Code1 contacts. Full index attachments remain open. "
                     "The reference duplex does not assign post-boil strand occupancy."))
         peers = g.input("other_pcr1_products",
                         "Other independently amplified lectin sample products",

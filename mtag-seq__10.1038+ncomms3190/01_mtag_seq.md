@@ -34,7 +34,7 @@ Actual availability is source-specific. Superseded preprint failures, simulation
 
 ## Local validation
 
-The source-owned graph is incomplete and has no page builder or finished marker. Local checks distinguish physical workup and copy classes, independently preserved fractions and the calculated indexing footprints.
+The source-owned graph has a private preview and remains incomplete. Local checks distinguish physical workup and copy classes, independently preserved fractions and the calculated indexing footprints.
 
 
 ## Bounded publication review — 2026-10-30
@@ -50,3 +50,10 @@ No further originals were read or acquired during implementation. Normal publica
 🟡 The model computes the first two universal binding sites on a representative double-ligated product after adapter copying. The short adapter and the dA junction together account for the InPE 2.0 foot. The third primer recognizes the fixed arm added by InPE 2.0 and adds the index and P7 during the same 14-cycle PCR. The genomic insert and exact study index remain unresolved.
 
 [Published mTAG-seq Methods](https://doi.org/10.1038/ncomms3190) · [Illumina 2009 catalog, pp. 71–72](https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf) · [Cummings et al., Adapter and Primer Sequences](https://pmc.ncbi.nlm.nih.gov/articles/PMC3012606/)
+
+The private workflow shows the reported dA-tailing step as a duplex
+with opposing 3′ dA ends. At ligation it also shows the dT end of the
+historical Index PE adaptor. This establishes a representative local
+contact, while actual study-template ligation occupancy stays open.
+The selected sequencing plan records 90 bases per mate as reported in
+the published NGS Methods.

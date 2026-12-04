@@ -39,3 +39,14 @@ The original pending predecessor/barcoded-RT/circle/PCR-source item remains requ
 ## Circular PCR substrate
 
 The defining Methods put circularized cDNA directly into PCR. The model now carries that closed topology into PCR, with primer-derived and variable regions shown symbolically. The inspected PCR procedures in cited reference 3 describe targeted cDNA amplicons and do not resolve the circular substrate’s primer orders or binding sites.
+## Circularization-to-PCR handoff
+
+The defining Methods subsection “cDNA circularization and library
+generation” specifies a heat stop at 80 °C for 10 minutes after
+CircLigase II treatment. The private graph carries the circular cDNA
+and its reaction companions through that stop and into PCR. The
+reported handoff gives no intervening physical purification. The
+cited Byeon et al. PCR is target-specific and leaves the SHARC-exo
+library primer pair and occupied sites unresolved.
+[Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/)
+[Cited PCR original](https://pmc.ncbi.nlm.nih.gov/articles/PMC8825242/)

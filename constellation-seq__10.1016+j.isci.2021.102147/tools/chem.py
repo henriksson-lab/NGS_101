@@ -3,6 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from page import head,info
+from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
@@ -25,7 +26,7 @@ def qc(g,key,label,x):
     a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
 TITLE='Constellation-Seq: selected published Drop-seq library branch'
-AUTHORITY='Published mainPMC7900351 Results91/97/111; transparentMethods mmc1 lines761–813; published TableS2 mmc3 CDS52 whole orderings. Three originals; no predecessor recipe inheritance.'
+AUTHORITY='Published mainPMC7900351 Results91/97/111; transparentMethods mmc1 lines761–813; published TableS2 mmc3 CDS52 whole orderings. The Drop-seq reference supplies the conditional SMART PCR continuation.'
 HANDLE='TATCAACGCAGAGT'
 DROPSEQ_SMART = 'AAGCAGTGGTATCAACGCAGAGT'  # McCarroll Lab protocol v3.1, p. 3.
 SOURCE_PRIMERS=[('LDHB', 'TATCAACGCAGAGTGGTGTGAATGTGGCAGGTGTT'), ('IL7R', 'TATCAACGCAGAGTTGTCTGAGCCTCTGTCTGTTACTG'), ('S100A9', 'TATCAACGCAGAGTGCAACATAGAGACCATCATCAACA'), ('LYZ', 'TATCAACGCAGAGTGATGTCCGTCAGTATGTTCAAGGT'), ('CD79A', 'TATCAACGCAGAGTGAAACGATGGCAGAACGA'), ('MS4A1', 'TATCAACGCAGAGTTGAACGGTGAGGTGTCAGGTC'), ('CCL5', 'TATCAACGCAGAGTGAGAAGAAATGGGTTCGGGAGTA'), ('GZMK', 'TATCAACGCAGAGTAGTTACTACAACGGCGACCCTTT'), ('FCGR3A', 'TATCAACGCAGAGTAGCCGTAGTGGAATTAACAGGAA'), ('LST1', 'TATCAACGCAGAGTTCCCTGATCCCTGACCTAATGTT'), ('GZMB', 'TATCAACGCAGAGTGAGCCGACCCAGCAGTTTATC'), ('PRF1', 'TATCAACGCAGAGTCCAACGCAAATTCGCAAACTTTCT'), ('FCER1A', 'TATCAACGCAGAGTAGTGAACCTGTGTACCTGGAAGTC'), ('CLEC10A', 'TATCAACGCAGAGTTCACGACCTCCTCGCAAGAC'), ('CD207', 'TATCAACGCAGAGTCATCAGAACCGTGACAGGACAG'), ('CD1A', 'TATCAACGCAGAGTGCCTCCTCGTCACCCTTCTC'), ('HLA-DRB1', 'TATCAACGCAGAGTTGGAATGGAGAGCACGGTCT'), ('CD74', 'TATCAACGCAGAGTGGCTCTTTCGTCACCCTTGGA'), ('CD86', 'TATCAACGCAGAGTGGATGAATGGAAGGAGGCTTAGGA'), ('CD274', 'TATCAACGCAGAGTGTCATCACTACACAGCCCTCCTAA'), ('PSME1', 'TATCAACGCAGAGTAGCAGGAGAAGGAAGACAAGGA'), ('STAT3', 'TATCAACGCAGAGTACAGGTGAGGCAGAACAGC'), ('SQSTM1', 'TATCAACGCAGAGTCCCTGTCCCTCCTAACAAGTGTA'), ('NFKB1', 'TATCAACGCAGAGTGCTCCGAGACAGTGACAGTG'), ('SOCS5', 'TATCAACGCAGAGTGCAAAATGGGGATTGAAGGGACTT'), ('IRF4', 'TATCAACGCAGAGTAGTGAAATGAGCAGCCCTTACAG'), ('SOCS1', 'TATCAACGCAGAGTACGCACTTCCGCACATTCC'), ('SOCS3', 'TATCAACGCAGAGTGGAGGAGACGGGACATCTTTCA'), ('SOCS6', 'TATCAACGCAGAGTTCACACTACCAGCAATAGACAGTT'), ('IDO1', 'TATCAACGCAGAGTGCCAGCAGCCAAAGGAGAA'), ('MYC', 'TATCAACGCAGAGTTCTCAGACGACGGTAGGAATCAG'), ('CCL22', 'TATCAACGCAGAGTAGGAGGCAAAGAGTAGGGTGTAAT'), ('IL10RA', 'TATCAACGCAGAGTTGCCAAGACAGTATCAGACACAGC'), ('CD80', 'TATCAACGCAGAGTAAAGCAGTAGTCAAGGAGGAAAGG'), ('CD70', 'TATCAACGCAGAGTGCAAGTAGACGCCCAGGAG'), ('IRF1', 'TATCAACGCAGAGTATCACGAGGTCAGGAGATCAAGA'), ('CYBB', 'TATCAACGCAGAGTACTTAGGTCCAGCCTGTTCACA'), ('CD207', 'TATCAACGCAGAGTCATCAGAACCGTGACAGGACAG'), ('CD1A', 'TATCAACGCAGAGTGCCTCCTCGTCACCCTTCTC'), ('HLA-DRB1', 'TATCAACGCAGAGTTGGAATGGAGAGCACGGTCT'), ('CD74', 'TATCAACGCAGAGTGGCTCTTTCGTCACCCTTGGA'), ('CD86', 'TATCAACGCAGAGTGGATGAATGGAAGGAGGCTTAGGA'), ('CD274', 'TATCAACGCAGAGTGTCATCACTACACAGCCCTCCTAA'), ('LYN', 'TATCAACGCAGAGTTGATTGCCTGAACACCTGAACATC'), ('MALT1', 'TATCAACGCAGAGTAAGCAGGAAGGCAGAGCATCA'), ('BIRC2', 'TATCAACGCAGAGTCCTTGTGGTCATCTGGTAGTATGC'), ('HLA-DQA1', 'TATCAACGCAGAGTATCGCCATCTACAGGAGCAGAAG'), ('HLA-DPA1', 'TATCAACGCAGAGTATCGCCATCTACAGGAGCAGAAG'), ('NFKBIZ', 'TATCAACGCAGAGTTGATCCTCCTACCTGAGCCTTCT'), ('MLANA', 'TATCAACGCAGAGTCGAACCTTGACCGACATGAACT'), ('TYRP1', 'TATCAACGCAGAGTAGTCTCAGGTTCAAGGCTACAACA'), ('IGFBP7', 'TATCAACGCAGAGTGCTGTGAGGTCATCGGAATCC')]
@@ -86,17 +87,33 @@ def protocol_graph():
     enzyme=g.product('retained_kapa','Same-addition KAPA enzyme component',K.CATALYST);nt=g.product('retained_nt','Same-addition ReadyMix nucleotide component; dose unassigned',K.MOLECULAR);buf=g.product('retained_buffer','Same-addition ReadyMix buffer component',K.CONDITION)
     g.react('linear_mix_components','Declared co-present components of one ReadyMix addition, not physical fractionation',S.GENERIC,((mix,R.STRUCTURAL),),(enzyme,nt,buf),changes_molecule=False)
     x=opaque(g,'linear_extension','Source20 rounds of single-primer linear amplification at60C; no SMART reverse-primer PCR at this stage',x,(pool,(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),condition(g,'linear_water','Source24.6ulwater/50ul final; primer dosing convention unassigned')),S.EXTENSION,state=representative_linear_product())
-    x=opaque(g,'standard_pcr','Source then continues standard Drop-seq PCR/library workflow; historical PCR stock/components and primer landings unassembled',x,(add(g,'pcr_preparation','Source PCR preparation with enzyme/nucleotide/primer components unassembled'),))
+    guide = 'McCarroll Lab Drop-seq protocol v3.1, pp. 3 and 16–17'
+    primer = g.input('smart_pcr_primer', 'Reference SMART PCR primer species',
+                     K.OLIGO, inferred=True, source=guide)
+    master_mix = g.input('smart_pcr_mix', 'Reference KAPA HiFi PCR ReadyMix',
+                         K.CATALYST, inferred=True, source=guide)
+    amplified = g.product('standard_pcr_product', 'Amplified cDNA from the selected preparation',
+                          K.MOLECULAR)
+    g.react('standard_pcr', 'INFERRED — continue with the single-species SMART PCR',
+            S.PCR, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (master_mix, R.CATALYST)),
+            (amplified,), source=guide, geometry=PCRGeometry.unavailable(
+                x.state, symmetric_species=True,
+                reason='The cited Drop-seq reference PCR uses one primer species on both '
+                       'sides. The expected complementary handle is shown separately. '
+                       'Both occupied sites and the complete library remain unassigned.'))
+    x = amplified
     x=cleanup(g,'ampure1','Source AMPureXP1:0.6 first purification',x);x=cleanup(g,'ampure2','Source AMPureXP1:0.6 second purification',x);x=qc(g,'bioanalyzer','Source Bioanalyser aliquot before tagmentation',x)
     x=opaque(g,'tagmentation','Source tagmentation/NGS library preparation; kit-specific products unassembled',x,(add(g,'tagment_preparation','Source Nextera preparation and subsequent library amplification stocks; complete composition unassembled'),))
     lib=g.product('library','Source selected Constellation Drop-seq sequencing library',K.LIBRARY);g.react('loading','Source NextSeq loading preparation',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 20, 'Read 2': 50}, limitation='Selected published Drop-seq branch NextSeq500 paired20x50bp. Whole bead/cell barcode/UMI/cDNA/PCR/tagmentation geometry unassembled; no whole-library or read-landing claim.'))
-    g.add_source_item(SourceItem('unassembled','Exact applicability of original Drop-seq primers, kit version and full library geometry remain open. Selected no-TSO branch only.','Capped positive preparation scope; not absence or full chemistry audit.'));return g
+    g.add_source_item(SourceItem('unassembled','The reference SMART primer is identified. Its selected occupancy, full precursor, kit version and whole library geometry remain open. Selected no-TSO branch only.','Capped positive preparation scope; not absence or full chemistry audit.'));return g
 
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
-    c=Check();g=protocol_graph();c('Targeted linear extension precedes opaque PCR',list(g.steps).index('linear_extension')<list(g.steps).index('standard_pcr'),True)
+    c=Check();g=protocol_graph();c('Targeted linear extension precedes SMART PCR',list(g.steps).index('linear_extension')<list(g.steps).index('standard_pcr'),True)
+    c('The SMART PCR uses one species for two intended sites',
+      g.steps['standard_pcr'].geometry.symmetric_species, True)
     c('Linear amplification is not declared PCR',g.steps['linear_extension'].kind,S.EXTENSION)
     c('No TSO addition borrowed',any('tso' in x.id.lower()for x in g.materials.values()),False)
     c('Actual bead stock remainder retained','bead_aliquot_remainder'in g.terminals,True)

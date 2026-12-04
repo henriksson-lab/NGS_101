@@ -28,18 +28,30 @@ def protocol_graph():
                              MaterialKind.MOLECULAR)
     unbound = graph.product("wash_fraction", "Separated unbound material and washes",
                             MaterialKind.WASTE)
-    graph.react("capture", "Capture biotinylated C-oligos and wash",
+    graph.react("capture", "Capture biotinylated C-oligos and wash the bound preparation",
                 StepKind.AFFINITY_CAPTURE,
                 ((hybrid, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (captured, unbound))
     graph.discard(unbound, "Only the retained bead fraction proceeds to enzymatic elution.")
 
-    enzyme = graph.input("rnase_h", "RNase H", MaterialKind.CATALYST)
+    rinse = graph.input("rnase_h_final_rinse", "RNase H rinse buffer", MaterialKind.CONDITION)
+    rinsed = graph.product("rinsed_resin", "Capture resin after the final RNase H buffer rinse",
+                           MaterialKind.MOLECULAR)
+    rinse_remainder = graph.product("rinse_remainder", "Physically separated final rinse",
+                                    MaterialKind.WASTE)
+    graph.react("final_rinse", "Rinse the retained resin in RNase H buffer before adding enzyme",
+                StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (rinse, InputRole.CONDITION)),
+                (rinsed, rinse_remainder), source=SOURCE)
+    graph.discard(rinse_remainder, "The final rinse is separated before resuspension for RNase H.")
+    reaction_buffer = graph.input("rnase_h_resuspension", "RNase H rinse buffer for resuspension",
+                                  MaterialKind.CONDITION)
+    enzyme = graph.input("rnase_h", "RNase H added after resuspension", MaterialKind.CATALYST)
     digested = graph.product("digested", "Resin and soluble mixture after RNA cleavage",
                              MaterialKind.MOLECULAR)
-    graph.react("digest_hybrid_rna", "Cleavage of hybridized RNA releases roX2-associated chromatin",
+    graph.react("digest_hybrid_rna", "Cleave hybridized RNA in the resuspended bead preparation",
                 StepKind.DIGESTION,
-                ((captured, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (digested,))
+                ((rinsed, InputRole.TEMPLATE), (reaction_buffer, InputRole.CONDITION),
+                 (enzyme, InputRole.CATALYST)), (digested,), source=SOURCE)
 
     eluate = graph.product("eluate", "Recovered CHART eluate containing associated chromatin DNA",
                            MaterialKind.MOLECULAR)
@@ -67,8 +79,10 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
-    check("RNase H acts on bead-retained material",
-          graph.steps["digest_hybrid_rna"].inputs[0].material, "captured")
+    check("The final rinse acts on the bead-retained preparation",
+          graph.steps["final_rinse"].inputs[0].material, "captured")
+    check("RNase H acts after the dedicated buffer rinse",
+          graph.steps["digest_hybrid_rna"].inputs[0].material, "rinsed_resin")
     check("Enzymatic elution and physical separation remain distinct",
           graph.steps["recover_eluate"].inputs[0].material, "digested")
     check("Source-limited eluate leaves downstream library open",

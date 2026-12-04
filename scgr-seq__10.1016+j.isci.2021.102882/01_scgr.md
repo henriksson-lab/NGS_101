@@ -46,3 +46,22 @@ The original required full-geometry/linked-original item remains uncovered. Hist
 ## Released tag PCR review, 3 December 2026
 
 For the representative rPVL tag, the published i7 primer has a 19-base footprint on the released strand. Its first copy creates the complementary template for a 20-base i5 footprint. The two contacts belong to one physical PCR. The model computes an indexed product from those contacts and leaves the original organic remnant on the released template class.
+
+## Same-cell RNA preparation and library handoff
+
+The defining Key Resources Table identifies GenNext RamDA-seq RMD-101.
+The scRNA-seq Methods (line 350) delegate that branch to the manufacturer
+and cite Hayashi et al. (2018). The November 2020 RMD-101 manual,
+sections 3.1–3.6, supplies inferred stages from lysis of the retained
+cell through genomic DNA digestion, RT-RamDA, second-strand cDNA synthesis,
+and cleanup. The manual then specifies a separate Nextera XT tagmentation,
+neutralization, indexing and library cleanup. This cDNA library feeds the
+study's separate qPCR allocation and paired 151-base sequencing.
+[TOYOBO RMD-101 instructions 202011](https://www.toyobo-global.com/sites/default/static_root/products/lifescience/support/manual/RMD-101%20manual%28EN%29.pdf)
+
+Hayashi's published Methods 182–184 describe the predecessor RT-RamDA
+chemistry using its own enzyme and primer preparations. The graph takes
+the commercial reagent roles from the manual. The actual study
+manual revision, primer mix variant, sample index selections, exact
+covalent products and read geometry remain open. No reads were sampled.
+[Hayashi et al. (2018)](https://www.nature.com/articles/s41467-018-02866-0)

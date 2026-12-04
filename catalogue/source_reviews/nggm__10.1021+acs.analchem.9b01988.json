@@ -18,6 +18,21 @@
       "relevance": "relevant",
       "inspection_scope": "No original chemistry inspected;standard retrieval failed or sourcehostcooldown",
       "reason": "PMC supplementary file; host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested)"
+    },
+    {
+      "id": "published_chemistry_supplement",
+      "role": "supplement",
+      "locator": "https://ndownloader.figshare.com/files/15583436?format=pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published version-of-record supplement",
+      "pass_1": {
+        "reviewer": "checkpoint_1360_source_reader",
+        "date": "2026-12-04",
+        "locations": "Table S2 Code1 and sample-indexing description, extraction lines 143–152, 1268 and 1466 ff.",
+        "finding": "The published supplement establishes both Code1 strand orders and common priming regions. Actual indexed tails and occupied templates remain unassigned."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

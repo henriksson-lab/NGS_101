@@ -23,6 +23,15 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; precise geometry u
 def oligo_scene(name,sequence,*,mod5='',mod3='',placeholder=False):
     sc=Scene();sc.strand(name,[Segment(name,sequence,placeholder=placeholder)],mod5=mod5,mod3=mod3);return sc
 
+def first_pcr_product():
+    """Draw the adapter-tailed product class described for the first PCR."""
+    scene = Scene.duplex([
+        Segment('First Illumina primer-derived end', 'N' * 8, placeholder=True),
+        Segment('cDNA amplicon', 'N' * 12, placeholder=True),
+        Segment('Opposite Illumina primer-derived end', 'N' * 8, placeholder=True),
+    ], label='Selected first-stage amplicon with primer-derived ends')
+    scene.strand('other', [Segment('Other reaction species', '[templates and PCR companions]', placeholder=True)])
+    return scene
 
 SOURCE='Christy et al.2021 DOI10.1021/acs.biochem.1c00270; associated accepted manuscript PMC8256721 Methods126–142 and Fig1; final-VOR applicability and gated SI unreviewed.'
 @dataclass(frozen=True)
@@ -80,8 +89,12 @@ def graph_for_control(control='tbia',target='rnase_p'):
         r=g.input('pcr'+str(stage)+'_r','Source'+str(stage)+' reverse primer'+(' withIllumina adapter' if stage==1 else ' adapter-binding primer; study order unassigned'),K.OLIGO)
         nts=g.input('pcr'+str(stage)+'_nt','Actual PCR nucleotide functional class; composition/dose unreviewed, no RT or dUTP recipe inherited',K.MOLECULAR)
         buffer=g.input('pcr'+str(stage)+'_buffer','Actual PCR buffer functional class; composition/packaging unreviewed',K.CONDITION)
-        cat=g.input('q5_'+str(stage),'Source Q5HotStartDNApolymerase',K.CATALYST);amp=g.product('pcr'+str(stage)+'_mix','Amplified cDNA population plus original templates and PCR remnants',K.LIBRARY if stage==2 else K.MOLECULAR,
-                       state=oligo_scene('PCR product mixture', '[amplified cDNA and residual templates; ends unresolved]', placeholder=True))
+        cat=g.input('q5_'+str(stage),'Source Q5HotStartDNApolymerase',K.CATALYST)
+        pcr_state = (first_pcr_product() if stage == 1 else
+                     oligo_scene('PCR product mixture', '[amplified cDNA and residual templates; ends unresolved]',
+                                 placeholder=True))
+        amp=g.product('pcr'+str(stage)+'_mix','Amplified cDNA population plus original templates and PCR remnants',
+                      K.LIBRARY if stage==2 else K.MOLECULAR, state=pcr_state)
         g.react('pcr'+str(stage),'Source'+str(cycles)+'cyclePCR'+('12µl of50µl RTreaction into50µlPCR' if stage==1 else ' with TruSeq barcoding; index placement unresolved'),S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='Study-specific cassette, primer and index geometry remains unresolved. The cited two-step approach does not by itself assign the study’s index-bearing primer.'))
         x=clean(g,'pcr'+str(stage)+'_clean',amp,'Source1:1Ampure cleanup removes'+(' excessprimers' if stage==1 else ' shortproducts'))
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='AssociatedAMMethods142 MiSeq:300ntkitP546/MBox/VS,500ntRNaseP,600ntgroupII. Kit sizes not silently assigned acquiredR1/R2 cycles; exact primer/run layout and final-VOR applicability unassembled.'))

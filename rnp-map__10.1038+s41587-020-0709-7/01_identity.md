@@ -11,3 +11,10 @@ The private preview follows the buffer-exchanged cDNA through the second-strand 
 ## Source scope
 
 The laboratory-hosted typeset article matches the publisher DOI and title. Selected Methods and sequencing readout were checked against this copy. No missing-information claim has been accepted. [Typeset Methods, PDF p. 12](https://static1.squarespace.com/static/5b2e67e1f8370ad861b92ad4/t/61fb64bd04914e63f7d30751/1643865278741/weidmann-NatBiotech-2021.pdf#page=12)
+
+The defining Methods also specify the selected cytoplasmic aliquot,
+Amplicon Tagment Mix, subsequent neutralization, and addition of PCR
+Master Mix and two index primers to the entire neutralized reaction.
+The private model follows the recovered indexed library into the
+reported paired 300-base MiSeq run. Actual index and adapter orders
+and exact occupied sites remain unresolved.

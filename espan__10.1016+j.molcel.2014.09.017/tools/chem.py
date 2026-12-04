@@ -97,9 +97,17 @@ def protocol_graph():
     g.react('mark_nascent_3p','Attach the strand marker to the original DNA 3′ end',S.LIGATION,
             ((selected,R.TEMPLATE),(marker,R.STRUCTURAL),(ligase,R.CATALYST)),(marked,),
             geometry=end_boundary('The original 3′ strand is known. Local oligo sequence and full end chemistry remain open'))
-    duplex=op(g,'copy_marked','Convert the 3′-marked nascent DNA to duplex DNA',S.MAGIC,marked,
-              copied_view,
-              'Meyer et al. 2012 reports primer extension on an adaptor-marked strand; local primer and workup unverified')
+    copy_enzyme = g.input('copy_enzyme', 'Polymerase for the delegated strand-copying step',
+                          K.CATALYST, inferred=True)
+    copy_primer = g.input('copy_primer', 'Primer for copying the marked nascent strand',
+                          K.OLIGO, inferred=True)
+    duplex = g.product('copy_marked_product', 'Duplex with the original marked nascent strand',
+                       K.MOLECULAR, state=copied_view, inferred=True)
+    g.react('copy_marked', 'INFERRED — extend a primer to copy the marked nascent strand',
+            S.EXTENSION, ((marked, R.TEMPLATE), (copy_primer, R.STRUCTURAL),
+                          (copy_enzyme, R.CATALYST)), (duplex,),
+            source='eSPAN Results, Fig. 1A; Meyer et al. 2012 Fig. 1 and Fig. S2. '
+                   'Local primer, enzyme identity and occupied junction remain unresolved.')
     adapter=g.input('library_adapter','Subsequent sequencing adaptor for the duplex continuation',K.ADAPTER)
     joining=g.input('library_ligase','Catalyst for the subsequent adaptor ligation',K.CATALYST)
     lib=g.product('library','Source strand-specific ssDNA-derived sequencing library',K.LIBRARY,

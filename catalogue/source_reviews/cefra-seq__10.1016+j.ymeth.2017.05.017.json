@@ -23,6 +23,17 @@
       "reason": "Normal web open returnedHTTP403. Earlier publisher-index/PubMed title/abstract/limited outline read only at discovery; actual original chemistry not obtained.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "encode_lecuyer_sample_protocol_2018",
+      "role": "linked_material",
+      "locator": "https://www.encodeproject.org/documents/542c53d0-819d-4197-a2c4-07dd68e3e542/@@download/attachment/Cell%20Fractionation%20and%20RNA%20Seq%20Protocol_ENCODE_Lecuyer%20Lab_2018_Official.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "publisher_article",
+      "reason": "Defining preview cites ENCSR885DVH. The public experiment and document records identify this 2018 Lécuyer lab preparation attachment. Standard source fetch returned HTTP 405; chemistry contents and historical applicability are unread.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -72,7 +83,7 @@
       "date": "2026-12-03",
       "scope": "Ordinary human CeFra-seq RNA library identity and possible kit precursor; no transfer between publications without evidence.",
       "documents": 2,
-      "locations": "Lefebvre et al. defining publisher indexed preview only, K562 RiboZero and HiSeq 2000; Benoit Bouvrette et al. 2018 published PDF PMC5733575 p. 111, Library generation and RNA sequencing and Data Deposition; Illumina TruSeq Stranded mRNA reference guide 1000000040498 v00 (Oct 2017) pp. 2\u20133, Figs. 3\u20136.",
+      "locations": "Lefebvre et al. defining publisher indexed preview only, K562 RiboZero and HiSeq 2000; Benoit Bouvrette et al. 2018 published PDF PMC5733575 p. 111, Library generation and RNA sequencing and Data Deposition; Illumina TruSeq Stranded mRNA reference guide 1000000040498 v00 (Oct 2017) pp. 2–3, Figs. 3–6.",
       "findings": "The later HepG2 study identifies TruSeq Stranded mRNA after external enrichment; the versioned guide supports the conditional dUTP-marked duplex and dA/dT cohesive ends. The limited defining publisher preview identifies depletion and sequencing but no usable downstream library kit identity. No chemistry was carried over to the K562 route.",
       "deferred": [
         "2017 defining full-text library methods and its relevant procedural references after access.",

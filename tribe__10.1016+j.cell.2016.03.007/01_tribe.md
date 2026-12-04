@@ -25,3 +25,11 @@ The source pass reread only the associated accepted manuscript identity1–24, l
 ## Sorted-neuron library handoff
 
 The accepted-manuscript Methods direct the sorted-neuron RNA-seq preparation to [Abruzzi et al. (2015), section 2.2](https://doi.org/10.1016/bs.mie.2014.10.025). In that low-input mRNA route, isolated mRNA supplies the template for synthesis of promoter-bearing double-stranded cDNA. A single round of T7 in vitro transcription generates amplified complementary RNA. The recovered cRNA is then the input to the TruSeq v2 workflow. This resolves the type of the delegated kit input for the sorted-neuron branch. The separate S2 RNA branch names standard TruSeq directly and does not inherit the neuronal preamplification. The exact study kit revision, geometry and any local exceptions remain open pending the final Methods and the applicable historical manual.
+
+Abruzzi section 2.2 (pp. 374–376) specifies both dT-T7 and random-T7
+primers. The private model now follows the mixed-primer reverse
+transcription, the resulting duplex promoter region, cDNA recovery, T7
+transcription, and cRNA recovery before the TruSeq library step. It
+represents the primer families and their source-shared fixed region while
+leaving the occupied sites and complete second-strand reaction unassigned.
+The S2 branches retain their own preparation boundaries. [Abruzzi et al., author copy](https://www.researchgate.net/publication/272098485_RNA-seq_Profiling_of_Small_Numbers_of_Drosophila_Neurons)

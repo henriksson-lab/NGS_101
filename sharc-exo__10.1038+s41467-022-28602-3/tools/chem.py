@@ -136,6 +136,11 @@ def graph_for_branch(branch='vivo',trim=True):
         statement='The published Methods specify CircLigase II circularization of purified cDNA. '
                   'The product shows qualitative closure of that strand. The barcoded RT primer, '
                   'backbone details and exact junction bases remain open.'))
+    heat_stop = g.input('circle_heat_stop', 'Source heat-stop conditions', K.CONDITION)
+    stopped = g.product('stopped_circles', 'Heat-stopped circularization mixture carrying circular cDNA into PCR',
+                        K.MOLECULAR, state=y.state)
+    g.react('stop_circularization', 'Heat-stop circularization at 80 °C for 10 min', S.THERMAL_TREATMENT,
+            ((y, R.TEMPLATE), (heat_stop, R.CONDITION)), (stopped,), changes_molecule=False)
     supplies=g.input('pcr_supplies','Actual source PCR supply inventory; stockcount,packaging,precursorrecipe unreviewed',K.MOLECULAR)
     pf=g.product('pcr_forward','Actual source PCR forward functional primer class; body/landing unreviewed',K.OLIGO)
     pr=g.product('pcr_reverse','Actual source PCR reverse functional primer class; body/landing unreviewed',K.OLIGO)
@@ -144,7 +149,7 @@ def graph_for_branch(branch='vivo',trim=True):
     pb=g.product('pcr_buffer','Actual PCR buffer class; composition/dose unreviewed',K.CONDITION)
     g.react('pcr_components','Expose actual functional PCR supplies; not a documented master stock',S.GENERIC,((supplies,R.STRUCTURAL),),(pf,pr,pe,pn,pb),changes_molecule=False)
     library=g.product('pcr_product','Actual source amplified DNA library and reaction companions; complete assembly unreviewed',K.LIBRARY)
-    g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((y,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(y.state, reason='The defining Methods put circularized cDNA directly into PCR. The targeted PCR described at the cited reference does not resolve the circular-library primer geometry.'))
+    g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((stopped,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(stopped.state, reason='PCR consumes the heat-stopped circularization mixture. The targeted PCR described at the cited reference does not resolve the circular-library primer geometry.'))
     x=library
     x=clean(g,'size',x,'Source6%nativeTBEgel175bpandaboveclass/crushextraction')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=('Publishedmain221P4P6MiSeqexplicitlyreported; sourcekit/cycles/readprimersunassembled.' if branch=='p4p6' else 'Publishedmainin-vivoNGSexplicit; MiSeqreportedforseparateP4P6branch,notassignedtothisbranch. Exactcycles/platform/readlayoutunassembled.')))
@@ -179,6 +184,8 @@ def selftest():
     c('RNaseR ATP is separate from enzyme',g.materials['rnaser_atp'].kind,K.MOLECULAR)
     c('RT consumes already prepared RNA/primer/dNTP mixture',g.steps['rt'].inputs[0].material,'primed')
     c('Circle Mn2+ contribution is not an enzyme',g.materials['circle_mn'].kind,K.MOLECULAR)
+    c('Library PCR receives the heat-stopped circularization mixture',
+      g.steps['pcr_boundary'].inputs[0].material, 'stopped_circles')
     c('PCR functional components derive from source supply inventory',g.producer_of('pcr_forward').id,'pcr_components')
     c('RNaseRnegativecontrolnotgivenexotrim','rnaser' not in graph_for_branch(trim=False).steps,True)
     c('all source branches preserve geometry/source limits',all(graph_for_branch(b,t).publication_problems() for b in ('vivo','p4p6') for t in (True,False)),True)

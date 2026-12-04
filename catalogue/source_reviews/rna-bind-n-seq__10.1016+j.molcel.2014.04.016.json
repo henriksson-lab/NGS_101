@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4142047.1/PMC4142047.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated accepted manuscript overview54\u201358/ExperimentalProcedures149\u2013155;protein tag,IVT-RNA/binding/capture/elution/extraction/RT/PCR;not established final-version equivalence"
+      "inspection_scope": "Associated accepted manuscript overview54–58/ExperimentalProcedures149–155;protein tag,IVT-RNA/binding/capture/elution/extraction/RT/PCR;not established final-version equivalence"
     },
     {
       "id": "blocked1",
@@ -36,6 +36,21 @@
       "relevance": "relevant",
       "inspection_scope": "No original chemistry inspected;actual standard retrieval failed or source-hostcooldown",
       "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)"
+    },
+    {
+      "id": "published_chemistry_supplement",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published version-of-record supplement",
+      "pass_1": {
+        "reviewer": "checkpoint_1360_source_reader",
+        "date": "2026-12-04",
+        "locations": "§§1.2–1.3, pp. 3–5; extraction lines 989–1036",
+        "finding": "The published supplement establishes organic recovery, selected RT aliquot, a local RT contact, indexing PCR primer families and gel purification."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -45,7 +60,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Bounded published-first selected originals;associatedMS explicit,source-limited private models only,no abstract-only fullgraph or absenceaudit",
-      "locations": "Associated accepted manuscript overview54\u201358/ExperimentalProcedures149\u2013155;protein tag,IVT-RNA/binding/capture/elution/extraction/RT/PCR;not established final-version equivalence",
+      "locations": "Associated accepted manuscript overview54–58/ExperimentalProcedures149–155;protein tag,IVT-RNA/binding/capture/elution/extraction/RT/PCR;not established final-version equivalence",
       "findings": "Positive source operational/physical fraction scopes preserved;unknown whole molecular geometry/source coverage not promoted.",
       "deferred": [
         "Actual named chemistry supplementary01PDF (gated):IVT/RT/primer/library preparation and complete run geometry",
@@ -61,8 +76,8 @@
       "reviewer": "bounded-publication-pass",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "AssociatedAM main149\u2013155 only; not finalVOR/linked-source/absence completion.",
-      "locations": "PMC4142047 protein/RBNS ExperimentalProcedures149\u2013155.",
+      "scope": "AssociatedAM main149–155 only; not finalVOR/linked-source/absence completion.",
+      "locations": "PMC4142047 protein/RBNS ExperimentalProcedures149–155.",
       "findings": "Actualbinding/physicalhandling/buffer-Superasin/thermaleluents typed; unreviewedIVT-RT-PCR explicitlyopaque; SI documentnotreactionreagent. Literalreviewinventory derivesfromclosedsource scope; originalunassembled and finalclass gap remain.",
       "deferred": [
         "ActualSI01/02/03 original identity/contents and finalpublishedcomparison; no freshaccessattempt.",
@@ -77,7 +92,7 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Selected CELF1 binding workflow, downstream conventional DNA library formation.",
-      "locations": "PMC4142047 associated manuscript NIHMS598961, Design considerations paragraph lines 58\u201362, Experimental Procedures 149\u2013155.",
+      "locations": "PMC4142047 associated manuscript NIHMS598961, Design considerations paragraph lines 58–62, Experimental Procedures 149–155.",
       "findings": "The PCR creates the indexed sequencing library. The source reports HiSeq 2000 sequencing of the independent input and concentration series in one lane. No extra library-assembly step or primer geometry is inferred.",
       "deferred": [
         "Exact oligo identities and PCR geometry; study cleanup, index/read details; actual gated Associated Supplement 01/02/03 and final version reconciliation."

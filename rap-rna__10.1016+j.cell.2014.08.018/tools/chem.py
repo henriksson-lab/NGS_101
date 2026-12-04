@@ -7,6 +7,7 @@ from chemdraw import Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from protocol_model import role
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -57,6 +58,50 @@ def qc_split(g,key,x,label):
     kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 SOURCE='Associated accepted-manuscript PMC4177037 Methods137–163,overview69–91 andFig1caption403; finalpublicationapplicability unverified, actualSIgated. DOI10.1016/j.cell.2014.08.018.'
+RNA_LIBRARY_GUIDE = 'Authors’ 141018 RAP protocol, §§8.1.1 and 8.1.4–8.1.6'
+SECOND_ADAPTER_BODY = 'AGATCGGAAGAGCACACGTCTG'
+
+def second_adapter_parts():
+    return [Segment('3Tr3 adapter', SECOND_ADAPTER_BODY, inferred=True),
+            Segment('Terminal ddC', 'C', inferred=True)]
+
+def ligate_second_adapter(g, copied):
+    """Source-guide local route for adapting the selected AMT cDNA 3′ end."""
+    guide = g.input('cdna_preligation_supplies', 'Guide’s excess-primer/probe removal and cDNA recovery supplies',
+                    K.CONDITION, source=RNA_LIBRARY_GUIDE)
+    acceptor = Scene()
+    acceptor.strand('cDNA', [role('Selected cDNA with an unassigned endpoint')], mod3='OH')
+    recovered = g.product('cdna_ligation_input', 'Guide-scoped single-stranded cDNA after probe and RNA removal',
+                          K.MOLECULAR, state=acceptor, inferred=True)
+    g.react('cdna_preligation_workup', 'INFERRED — guide’s pre-ligation cDNA workup', S.MAGIC,
+            ((copied, R.TEMPLATE), (guide, R.CONDITION)), (recovered,),
+            reason='The author guide places primer digestion, probe removal and RNA hydrolysis before cDNA adapter ligation. '
+                   'Their study-specific recovery fractions remain outside this local junction model.',
+            source=RNA_LIBRARY_GUIDE)
+    adapter_scene = Scene()
+    adapter_scene.strand('adapter', second_adapter_parts(), mod5='p', mod3='ddC:no3OH')
+    adapter_scene.ligation_end('adapter', '3Tr3 adapter', through='Terminal ddC',
+                               kind='single-strand', owner='adapter', polarity='5-prime')
+    adapter = g.input('cdna_adapter_adapter', 'Guide 5′-phosphorylated, 3′-ddC-blocked 3Tr3 adapter',
+                      K.ADAPTER, state=adapter_scene, source=RNA_LIBRARY_GUIDE, inferred=True)
+    ligase = g.input('cdna_ligase', 'Guide T4 RNA ligase 1', K.CATALYST, source=RNA_LIBRARY_GUIDE)
+    conditions = g.input('cdna_ligase_conditions', 'Guide 3Tr3 ligation reaction supplies',
+                         K.CONDITION, source=RNA_LIBRARY_GUIDE)
+    product_state = Scene()
+    product_state.strand('cDNA', [role('Selected cDNA with an unassigned endpoint'), *second_adapter_parts()],
+                         mod3='ddC')
+    product_state.junction('cDNA', 'Selected cDNA with an unassigned endpoint', '3Tr3 adapter')
+    product = g.product('cdna_adapter_product', 'Selected cDNA bearing the guide’s 3′ adapter, with reaction companions',
+                        K.MOLECULAR, state=product_state, inferred=True)
+    g.react('cdna_adapter', 'INFERRED — ligate the guide’s 3Tr3 adapter to a cDNA 3′ hydroxyl',
+            S.LIGATION, ((recovered, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                         (ligase, R.CATALYST), (conditions, R.CONDITION)), (product,),
+            geometry=AdapterLigationGeometry.known(
+                'single-strand', acceptor, adapter_scene,
+                statement='Figure 1A specifies the 3′ cDNA ligation. The author guide supplies the selected donor and acceptor geometry.'),
+            source=RNA_LIBRARY_GUIDE)
+    return product
+
 @dataclass(frozen=True)
 class CrosslinkedRNA:
     sequence:str
@@ -125,14 +170,14 @@ def graph_for_branch(branch='amt',short_target=True):
         copied=g.product('rt_product','Stopped/runoff cDNA with original RNA/crosslinks/primers and companions; no deletion of RNA',K.MOLECULAR)
         g.react('rt','Source Fig1 AMT RT without crosslink reversal; exact primer/template geometry unassembled',S.MAGIC,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_primer,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(copied,),reason='Associated manuscript positive RT operation; full primer/end geometry and final-version applicability unreviewed.')
         x=copied
-        x=op(g,'cdna_adapter',x,'SourceFig1secondadapterligation tocDNA3primeend',S.LIGATION,reagent='SourcecDNA3primeadapter/ligase inventoryunreviewed',product='Sourceend-adaptedcDNApopulation withoriginalRNA/unligatedadapters/reactionremnants untilsourceworkup')
+        x=ligate_second_adapter(g,x)
     else:
         x=op(g,'rnaseh_elute',x,'SourceFAbranchesRNaseHelution oftargetRNA/co-purifyingcomplexes',S.DIGESTION,reagent='SourceRNaseH',product='Releasedcomplexes withRNA-DNAhybridcleavageproducts/probe/beads andenzymes untilactualseparation')
         x=op(g,'proteinase',x,'SourceFAbranchesProteinaseKdigestion',S.DEPROTEINIZATION,reagent='SourceProteinaseK',product='RNA/probe/DNA/proteinremnantmixture; exactsourcecrosslinkreversalunassembled')
         x=clean(g,'recover_rna',x,'Sourceisolationofnucleicacids afterRNaseH/ProteinaseK')
     x=op(g,'library_finish',x,'SourceRNAsequencinglibrary completion; detailedSIandpublishedfinalgeometryunreviewed',reagent='ActualsourceRNAadapter/RT/PCR/workup detailsunreviewed, not inferredfromRAP-DNA')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='AssociatedMSMethods163 reports10–50millionreadpairs; sourceinstrument/cycles/primers unreviewed. AMTstoppedcDNA identifiesRNAinteractionproximity, notphysicalRNAdeletion. Finalpublishedapplicability unverified.'))
-    g.add_source_item(SourceItem('pending','Published Supplemental Experimental Procedures, Tables S4/S5, authors’ RAP guide sections beyond the reviewed probe-PCR scope, and Engreitz 2013 predecessor','Final article and guide corroborate the long-probe precursor. Exact study tag sequences and complete library and acquisition geometry remain unresolved.'))
+    g.add_source_item(SourceItem('pending','Published Supplemental Experimental Procedures, Tables S4/S5, remaining authors’ RAP guide sections, and Engreitz 2013 predecessor','The long-probe precursor and guide-scoped second cDNA adapter have been checked. Exact study tag sequences and complete library and acquisition geometry remain unresolved.'))
     return g
 
 def protocol_graph():return graph_for_branch()

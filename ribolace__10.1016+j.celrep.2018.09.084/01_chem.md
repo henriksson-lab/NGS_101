@@ -11,3 +11,19 @@ The study’s parallel polysome workflow applies the beads directly to lysate an
 ## Remaining source work
 
 The full published article was recovered through Edinburgh Research Explorer after the publisher download route returned HTTP 403. The original cites Ingolia et al. (2012) for the adapted library and sequencing operations and Supporting Table S2 for its study-specific forward and indexed reverse PCR primers. Their applicability, local end geometry, primer sequences and read layout remain open. No missing-information claim has been accepted. [Cited protocol](https://doi.org/10.1038/nprot.2012.086)
+
+## Release before footprint recovery
+
+The published STAR Methods (p. e4) places resuspension of the washed
+RiboLace complexes in inhibitor-containing W-buffer before SDS and
+Proteinase K treatment and subsequent acid phenol–chloroform extraction.
+The private preview now follows the complex through those steps. The
+proteolysis products remain with the footprint RNA until extraction
+separates the recovered preparation.
+
+Ingolia et al. (2012), Fig. 1 and steps 18–64, describes an RNA-to-library
+reference route using footprint end treatment, linker ligation, reverse
+transcription, cDNA circularization, depletion, and PCR. The RiboLace
+article calls its library preparation an adaptation and points to its own
+primer Table S2. The exact local changes and the study primer orders
+remain open. [Ingolia et al., corrected protocol](https://static1.squarespace.com/static/53dfd288e4b0c0da377c6bb5/t/5f2b12408e727253d550d1eb/1596658262260/nprot.2012.086.pdf)

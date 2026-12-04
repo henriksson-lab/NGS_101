@@ -2,8 +2,11 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, Disposition, Terminal, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, Disposition, Terminal, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
+from illumina import P5, TRUSEQ_READ1
+from pcr import PCRGeometry, PCRPrimer
+from protocol_views import render_annotations
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -53,6 +56,38 @@ class ReporterComplex:
 
 STAINING_SCOPE=('cells','biotin_lpha','native_lpha','lectin_bind','lectin_wash_selection','lectin_wash','antibodies','conjugate_inventory','antibody_stain','antibody_wash_selection','antibody_wash')
 
+FEATURE_GUIDE = '10x CG000186 Rev A, §7.1 and Appendix p. 87; same-named kit comparator'
+
+
+def feature_index_pcr(graph, feature_input):
+    # The Appendix specifies a partial R1 primer over a longer R1 region.
+    arm = TRUSEQ_READ1[:24]
+    forward = P5[:-4] + arm
+    reference = Construct([Segment('Guide Read 1 region', TRUSEQ_READ1, inferred=True),
+                           Segment('Remainder of guide feature-library DNA', 'N',
+                                   placeholder=True, inferred=True)])
+    conditional = PCRGeometry.single_contact(
+        reference, PCRPrimer('Rev A SI forward primer', forward, anneal_nt=len(arm)), strand='bottom',
+        statement='The Rev A Appendix forward primer can pair to the Read 1 region in the '
+                  'vendor feature-library reference. The study-specific precursor remains unresolved.')
+    graph.annotate(DetailView(feature_input.id, 'INFERRED — Rev A feature indexing contact',
+                              conditional.statement, state=conditional.rows()))
+    si = graph.input('feature_si_primers', 'Comparator SI Primer stock PN 2000095', K.OLIGO)
+    indexed = graph.input('feature_index_member', 'Chromium i7 Multiplex Kit N, Set A; study well unassigned',
+                          K.OLIGO)
+    master = graph.input('feature_pcr_master', 'Comparator amplification master mix PN 220125',
+                         K.CATALYST)
+    product = graph.product('feature_library_product', 'Indexed combined HTO/ADT library preparation',
+                            K.MOLECULAR)
+    graph.react('feature_library', 'Index the combined 5′ HTO and ADT library by PCR', S.PCR,
+                ((feature_input, R.TEMPLATE), (si, R.STRUCTURAL), (indexed, R.STRUCTURAL),
+                 (master, R.CATALYST)), (product,), source=FEATURE_GUIDE,
+                geometry=PCRGeometry.unavailable(feature_input.state,
+                    reason='Rev A is a comparator. Exact kit revision, primer contacts and the '
+                           'selected study index member remain unresolved.'))
+    return product
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     cells=g.input('cells','Source FACS-sorted tumor-infiltrating Tcells',K.BIOLOGICAL,primary=True)
@@ -89,7 +124,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Actual stock balance and fate unassigned.'))
     gene=op('gex_library',gene,'Source5primegeneexpressionlibrarypreparation','Historicalmanufacturerlibraryreagents;unknownmoleculargeometry')
     tcr=op('tcr_enrichment',tcr,'SourcemouseTcellVDJenrichment andTCRlibrarypreparation','ChromiumSingleCellVDJEnrichmentKit,mouseTcell;exacthistoricalrecipeunreviewed')
-    f=op('feature_library',feature_input,'Combined5primeHTO/ADTlibrarypreparation andi7indexing','Chromium5primeFeatureBarcodeLibraryKit+i7MultiplexKitNSetA;exactindexoligosunreviewed')
+    f=feature_index_pcr(g,feature_input)
     for x,label in ((gene,'Source5primeGEX'),(tcr,'SourceTCR'),(f,'CombinedsourceHTO/ADT')):
         end(g,x,label+' acquisitionexplicitlyreported;sequencer/readcycles/indexorientation/wholeprimersunassembledinselectedSUGARsource. NoRNAseq75SE orCRISPRscreenNextSeqrunborrowedfromseparatevalidationbranches.')
     return incomplete(g)
@@ -106,6 +141,7 @@ def render_page():
         '<p><a href="01_sugar.html">Research notes</a></p>',
         *(workflow_panel(workflow_from_protocol_graph(graph, terminal))
           for terminal in ('gex_library_product', 'tcr_enrichment_product', 'feature_library_product')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 def selftest():

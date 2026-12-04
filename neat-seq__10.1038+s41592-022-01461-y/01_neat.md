@@ -55,3 +55,13 @@ reporter features after ADT and HTO indexing PCR, through selection and
 library QC. The selected index value and the opposite Multiome-side
 junction are still unassigned. The phosphorothioate links belong to the
 supplied primers and are not assigned to copied DNA.
+
+## Rev A pre-amplification handoff
+
+NEAT-seq Supplementary Protocol v1.0 step 10 adds the ADT/HTO primer mix to
+step 4.1 of the Multiome workflow. The historical 10x Genomics CG000338 Rev A
+guide identifies the kit Pre-Amp Mix and the separate Pre-Amp Primers in
+step 4.1, then specifies PCR in step 4.2 (p. 44). The private model now follows
+both vendor stocks and the locally added reporter primers into that PCR.
+The exact native primer sequences, occupied precursor strands and
+Multiome-side reporter structure remain open. [10x Genomics CG000338 Rev A](https://assets.ctfassets.net/an68im79xiti/5tnYerYC4FdDwYK0hlcfWj/cc46120ef02327249b5c42f24f44d699/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevA.pdf#page=44)

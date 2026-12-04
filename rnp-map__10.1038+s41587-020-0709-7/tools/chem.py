@@ -7,7 +7,9 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from pcr import PCRGeometry
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceItem, StepKind, Terminal)
 from protocol_model import molecule, role
 
 PAGE_FILE = "rnp-map.html"
@@ -39,10 +41,52 @@ def protocol_graph():
     graph.react("recover_duplex", "Recover the longer-enriched duplex fraction", StepKind.CLEANUP,
                 ((duplex, InputRole.TEMPLATE), (beads, InputRole.CONDITION)), (recovered, separated))
     graph.discard(separated, "The selected eluate proceeds. Fractional recovery and depletion are unquantified.")
-    graph.mark_terminal(Terminal(
-        recovered.id, Disposition.UNRESOLVED,
-        "Input to Nextera XT tagmentation for the total-cytoplasmic-RNA route; precise library geometry remains open.",
-    ))
+    selected = graph.product("selected_duplex", "Cytoplasmic dsDNA aliquot for tagmentation",
+                             MaterialKind.MOLECULAR, state=recovered.state)
+    rest = graph.product("duplex_remainder", "Recovered DNA outside the selected aliquot",
+                         MaterialKind.MOLECULAR, state=recovered.state)
+    graph.react("allocate_duplex", "Select the reported dsDNA aliquot",
+                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (selected, rest))
+    graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "Remainder stays outside this library."))
+    tagment_mix = graph.input("tagment_mix", "Study Amplicon Tagment Mix", MaterialKind.MOLECULAR)
+    atm = graph.product("atm", "Transposase in the Amplicon Tagment Mix", MaterialKind.CATALYST)
+    loaded = graph.product("loaded_adapters", "Loaded adaptor role of the same reagent",
+                           MaterialKind.ADAPTER)
+    graph.react("tagment_mix_roles", "Show the enzyme and adapter roles of the same loaded stock",
+                StepKind.GENERIC, ((tagment_mix, InputRole.TEMPLATE),), (atm, loaded),
+                changes_molecule=False)
+    tagment_buffer = graph.input("tagment_buffer", "Tagment DNA Buffer", MaterialKind.CONDITION)
+    tagged = graph.product("tagged_dna", "Tagged cDNA fragments and reaction companions",
+                           MaterialKind.MOLECULAR)
+    graph.react("tagment", "Tagment the selected cytoplasmic cDNA", StepKind.TAGMENTATION,
+                ((selected, InputRole.TEMPLATE), (atm, InputRole.CATALYST),
+                 (loaded, InputRole.STRUCTURAL), (tagment_buffer, InputRole.CONDITION)), (tagged,))
+    nt_buffer = graph.input("nt_buffer", "Nextera XT Neutralize Tagment Buffer", MaterialKind.CONDITION)
+    neutralized = graph.product("neutralized_dna", "Whole neutralized tagmentation mixture",
+                                MaterialKind.MOLECULAR)
+    graph.react("neutralize", "Neutralize tagmentation before PCR", StepKind.QUENCHING,
+                ((tagged, InputRole.TEMPLATE), (nt_buffer, InputRole.CONDITION)), (neutralized,))
+    master = graph.input("pcr_master", "Nextera PCR Master Mix", MaterialKind.CATALYST)
+    fwd = graph.input("forward_index", "Selected forward indexing primer", MaterialKind.OLIGO)
+    rev = graph.input("reverse_index", "Selected reverse indexing primer", MaterialKind.OLIGO)
+    amplified = graph.product("indexed_dna", "Indexed DNA and PCR companions", MaterialKind.MOLECULAR)
+    graph.react("pcr", "Amplify the entire neutralized reaction with both index primers",
+                StepKind.PCR, ((neutralized, InputRole.TEMPLATE), (master, InputRole.CATALYST),
+                               (fwd, InputRole.STRUCTURAL), (rev, InputRole.STRUCTURAL)),
+                (amplified,), geometry=PCRGeometry.unavailable(
+                    molecule("Tagged template", (role("exact adaptor contacts unresolved"),)),
+                    reason="The Methods identify the primer classes and cycle schedule. "
+                           "Actual index members and occupied sites remain open."))
+    final_beads = graph.input("final_beads", "SPRI cleanup", MaterialKind.CONDITION)
+    clean_library = graph.product("library", "Recovered indexed cytoplasmic library", MaterialKind.LIBRARY)
+    excluded = graph.product("excluded", "Excluded SPRI material", MaterialKind.WASTE)
+    graph.react("library_cleanup", "Recover amplified indexed DNA",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
+                                   (final_beads, InputRole.CONDITION)), (clean_library, excluded))
+    graph.discard(excluded, "Excluded by the study cleanup.")
+    graph.sequence(clean_library, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 300, "Read 2": 300},
+        limitation="Total cytoplasmic RNA on MiSeq. Exact sequencing-primer landing remains open."))
     graph.declare_reviewed_scope(
         ("buffer_exchanged_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", "spri", "recover_duplex"),
         SOURCE,
@@ -61,7 +105,7 @@ def render_page():
         '<p><a href="01_identity.html">Research notes</a></p>',
         info(SOURCE),
         info("Private preview of the library handoff for mammalian total cytoplasmic RNA."),
-        workflow_panel(workflow_from_protocol_graph(graph, "recovered_duplex")),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
         info("The study uses the selected duplex eluate for Nextera XT tagmentation. "
              "Targeted short-RNA amplicons and Xist/XIST capture use distinct library paths."),
         "</main>",
@@ -77,7 +121,7 @@ def selftest():
           graph.steps["second_strand"].inputs[0].material, "buffer_exchanged_cdna")
     check("The SPRI handoff consumes the second-strand reaction products",
           graph.steps["recover_duplex"].inputs[0].material, "duplex_cdna")
-    check("The recovered duplex is the unresolved library precursor",
-          graph.terminals["recovered_duplex"].disposition, Disposition.UNRESOLVED)
+    check("Recovered library proceeds to acquisition",
+          graph.terminals["library"].disposition, Disposition.SEQUENCING)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

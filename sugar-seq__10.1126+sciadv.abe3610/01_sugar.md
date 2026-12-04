@@ -60,3 +60,14 @@ record supports barcode identities and the reported instrument while
 leaving the actual primer contacts, cycle settings and precise study
 preparation unresolved. The defining local bundle scraper returned no
 candidates. No public read sequences were sampled.
+
+## Combined feature library indexing
+
+Published Methods 162 specifies one combined 5′ HTO/ADT library and the
+Chromium i7 Multiplex Kit N, Set A. The historical 10x CG000186 Rev A guide,
+section 7.1 and Appendix p. 87, places sample index PCR on the purified
+feature-DNA fraction. It lists separate sample-index and SI Primer stocks
+and shows the forward primer contact on a vendor reference. The private
+preview represents the source-named indexing step and shows that contact in
+a conditional guide reference. The study's exact kit revision, actual
+primer contacts and selected index well remain open. [10x Rev A guide](https://assets.ctfassets.net/an68im79xiti/qK5OD1PkukyaGakaui8yC/665db7617ec8de13b40f8c84b25e9366/CG000186_ChromiumSingleCellV_D_J_ReagentKit_FeatureBarcodingtechnology_RevA.pdf)

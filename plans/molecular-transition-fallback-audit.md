@@ -1347,3 +1347,17 @@ in a capped pass. Check the original document's scope and revision,
 rebuild the normal protocol preview, and evaluate the publication
 findings after the repair. Continue recording source-limited protocols
 with open evidence and without promoting incomplete workflows.
+
+Checkpoint 1360 added recoverable publisher supplements with checked
+library contacts, including the RNA Bind-n-Seq RT contact and the NGGM
+Code1 priming regions. The
+[post-1340 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1340.tsv)
+records the source and remaining limits for all twenty protocols.
+
+For the next batch, use publisher supplement identifiers and explicit
+vendor versions to prioritize sources that can resolve a concrete
+library or verification blocker. When a recovered original supports a
+contact, compute it on the applicable substrate and carry the selected
+product into the next reaction. Check after each pass whether the
+remaining findings require source acquisition, molecule reconstruction
+or acquisition evidence.

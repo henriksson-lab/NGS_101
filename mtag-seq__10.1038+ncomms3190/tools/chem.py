@@ -3,7 +3,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from page import head, info
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -41,6 +44,8 @@ def index_pe_adapter():
         Segment('short arm', INDEX_PE_SHORT[12:]),
     ], to='Index PE long', pair=('paired stem complement', 'paired stem'),
         unpaired=('short arm',), mod5='phosphate')
+    reference.ligation_end('Index PE long', '3′ dT overhang', kind='cohesive',
+                           polarity='3-prime')
     return reference
 
 
@@ -90,7 +95,6 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
 
 
 SOURCE='Published Nature ncomms3190.html fullmainMethods883–904, publishedSI MOESM598 S19lines333–366; DOI10.1038/ncomms3190. Illumina 2009 catalog pp. 71–72 and Cummings et al. 2010 Adapter and Primer Sequences document PE-400-1001 components for the selected NGS route.'
@@ -111,6 +115,8 @@ class SelectedCpG:
     def reduce(self):
         if self.stage!='SSbiotin':raise ValueError('DTT needsdisulfidecapturetag')
         return replace(self,stage='thiol-remnant')
+
+PAGE_FILE = "mtag-seq.html"
 
 def protocol_graph():
     g=ProtocolGraph('mTAG-seq — selectedhighthroughputclickNGS',authority=SOURCE,representation='published_instance')
@@ -136,9 +142,22 @@ def protocol_graph():
     stock=g.input('magnet','Sourcemagneticplate',K.CONDITION);released=g.product('released','SourcecollectedDNA retainingcovalenttagremnant; not nativeunmodifiedC or reportedmethylationfraction',K.MOLECULAR);waste=g.product('bead_fraction','Source separatedbeads/linkerremnants and possibleretainedDNA',K.WASTE)
     g.react('collect','SourcephysicalmagneticseparationafterDTT',S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(released,waste));g.discard(waste,'Sourceactualbeadremoval; noquantitativereleaseassumption.');x=released
     x=op(g,'ngs_transfer',x,'SourcepurifiedmTAG-enrichedDNA submittedtoBGI',reagent='ExactsourceNGStransfer/workupandhistoricalkitboundary; nopropanolormicroarrayPCRdefault')
-    x=op(g,'atail',x,'SourceNGS3primeadenylation perIlluminaMultiplexingkit',S.TAILING,reagent='historicalkitadenylationenzymesunreviewed',catalyst=True)
-    adapter=g.input('adapter','Historical PE-400-1001 Index PE adapter',K.ADAPTER,state=index_pe_adapter());ligase=g.input('ligase','SourceNGSadapterligationenzymesunreviewed',K.CATALYST);y=g.product('ligated','SourceadapterligatedDNA plusunligatedDNA/adapter/reagents; tagremnantsnoterased',K.MOLECULAR)
-    g.react('ligate','SourceNGSadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    body = Construct([Segment('Enriched genomic duplex', 'N' * 24, placeholder=True)])
+    tailed = dA_tailed_scene(EndPreparedDuplex(
+        body, five_prime_phosphate=False, overhang_inferred=True))
+    x=op(g,'atail',x,'INFERRED — opposing 3′ dA tails in the kit preparation',
+         S.TAILING,reagent='Historical kit adenylation enzyme',catalyst=True,state=tailed)
+    adapter = g.input('adapter', 'Historical PE-400-1001 Index PE adapter', K.ADAPTER,
+                      state=index_pe_adapter())
+    ligase = g.input('ligase', 'Source adapter ligation enzyme', K.CATALYST)
+    y = g.product('ligated', 'Adapter ligation products and reaction companions',
+                  K.MOLECULAR)
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', tailed, index_pe_adapter(),
+        statement='The selected dA end and historical Index PE dT end form a complementary '
+                  'local contact. Exact occupied products and study stock remain open.')
+    g.react('ligate', 'INFERRED — ligate Index PE adapters to dA-tailed DNA', S.LIGATION,
+            ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(y,),geometry=geometry)
     beta=g.input('beta_me_reductant','Actual sourceNGS2mercaptoethanol10mM contribution; not microarray32or100mM',K.MOLECULAR)
     x=op(g,'beta_me',y,'SourceNGS10mM2mercaptoethanolRT10min BEFOREPCR',S.CHEMICAL_CONVERSION,reagent='SourceNGSroomtemperature10minbeforePCR programme',product='Source reducinglibrarymixture; originalmodifiedDNA/adapters/reagentsretained',extra_inputs=((beta,R.STRUCTURAL),))
     initial, indexed = multiplex_pcr_geometry()
@@ -162,9 +181,23 @@ def protocol_graph():
         'indexing_kit','Illumina 2009 product guide pp. 71–72 and Cummings et al. 2010 published sequences.',
         indexed.statement+' Selected study index and complete experimental product distribution remain unassigned.',
     ))
-    g.sequence(y,SequencingPlan(limitation='Publishedmain904actualIlluminaHiSeqpairedend90bp. NativeCpGtagging/captureisnotdirectbaseconversionorabsoluteCpGmethylationyield; mappedread-density/PCRdedupcomputational. Exactprimer/index/readgeometryunassembled.'))
+    g.sequence(y,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                read_lengths={'Read 1': 90, 'Read 2': 90}, limitation='Publishedmain904actualIlluminaHiSeqpairedend90bp. NativeCpGtagging/captureisnotdirectbaseconversionorabsoluteCpGmethylationyield; mappedread-density/PCRdedupcomputational. Exactprimer/index/readgeometryunassembled.'))
     g.add_source_item(SourceItem('pending','HistoricalIlluminaMultiplexingSamplePreparationOligonucleotidekit','PE-400-1001 family identified. Study index, exact historical lot and full genomic product distribution remain open. Input-control and microarray/amine branches are outside the selected graph.'))
     return g
+
+def render_page():
+    graph = protocol_graph()
+    title = 'mTAG-seq'
+    return "\n".join((
+        head(title), '<main class="wrap"><h1>mTAG-seq</h1>',
+        '<p><a href="01_mtag_seq.html">Research notes</a></p>',
+        info('Private preview. INFERRED — the displayed local end and primer contacts use the '
+             'identified historical kit family. Insert sequence and actual study index remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'amp')),
+        '</main></body></html>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

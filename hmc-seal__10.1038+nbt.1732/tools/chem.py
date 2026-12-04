@@ -3,9 +3,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from endprep import dA_tailed_scene, repair_and_dA_tail
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 
 def scene(label):
@@ -22,8 +24,6 @@ def cleanup(g,key,x,label):
     out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
-
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
 
 @dataclass(frozen=True)
 class SelectedLabel:
@@ -43,6 +43,9 @@ class SelectedLabel:
 STAGES={'5hmC','N3-glucosyl5hmC','biotin-click-label'}
 CLICKED='biotin-click-label'
 SOURCE='Associated manuscriptNIHMS295550/PMC3107705 Results79–95/Fig1–4 and publishedSImethods26–137/Fig5/7; DOI10.1038/nbt.1732. Recovered typeset Online Methods, with Illumina 11257047 Rev. A as the title-matching library guide.'
+
+PAGE_FILE = "hmc-seal.html"
+GUIDE = "Illumina ChIP-Seq Sample Preparation Guide 11257047 Rev. A, pp. 7–9"
 
 def protocol_graph():
     g=ProtocolGraph('hmC-Seal',authority=SOURCE,representation='published_instance')
@@ -69,16 +72,34 @@ def protocol_graph():
             ((x, R.TEMPLATE),), (selected, remainder), changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "Online Methods gives no further transfer for material outside this aliquot."))
-    x = op(g, "prepare_ends", selected, "End-repair and dA-tail according to the reference guide",
-           S.END_REPAIR, reagent="Illumina ChIP preparation end-repair and Klenow exo-minus reagents",
-           reagent_kind=K.CATALYST, reagent_role=R.CATALYST)
+    insert = Segment("Enriched genomic duplex", "N" * 24, placeholder=True)
+    blunt = Scene()
+    blunt.strand("fragment", [insert], mod5="p")
+    complement = Segment("Opposite genomic strand", "n" * 24, placeholder=True)
+    blunt.anneal("complement", [complement], to="fragment",
+                 pair=(complement.name, insert.name), mod5="p")
+    x = op(g, "prepare_ends", selected, "INFERRED — repair DNA to phosphorylated blunt ends",
+           S.END_REPAIR, reagent="T4 DNA polymerase, Klenow DNA polymerase and T4 PNK",
+           reagent_kind=K.CATALYST, reagent_role=R.CATALYST, state=blunt)
+    x = cleanup(g, "repair_cleanup", x, "INFERRED — recover end-repaired DNA by QIAquick")
+    tailed = dA_tailed_scene(repair_and_dA_tail(Construct([insert]), inferred=True))
+    datp = g.input("tail_datp", "dATP for the A-tailing reaction", K.MOLECULAR, source=GUIDE)
+    x = op(g, "a_tail", x, "INFERRED — add opposing 3′ dA overhangs",
+           S.TAILING, reagent="Klenow fragment (3′ to 5′ exonuclease minus)",
+           reagent_kind=K.CATALYST, reagent_role=R.CATALYST, state=tailed,
+           additional=((datp, R.STRUCTURAL),))
+    x = cleanup(g, "tail_cleanup", x, "INFERRED — recover dA-tailed DNA by MinElute")
     adapter = g.input("library_adapter", "Illumina ChIP DNA adapter mix", K.ADAPTER)
     ligase = g.input("library_ligase", "DNA ligase", K.CATALYST)
     ligated = g.product("ligated_library", "Adapter-ligated genomic fragments", K.MOLECULAR,
                         state=scene("Adapter-ligated genomic DNA; exact geometry unresolved"))
     g.react("ligate_library", "Ligate Illumina adapters", S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-            (ligated,), geometry=uncertain_ligation())
+            (ligated,), geometry=reported_adapter_end(
+                "Illumina ChIP adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+                substrate_scenes=(tailed,), inferred=True,
+                statement="Rev. A specifies 3′ dA and complementary 3′ dT. Complete adapter strands "
+                          "and the sealed study product remain open."), source=GUIDE)
     x = cleanup(g, "ligation_cleanup", ligated, "MinElute cleanup of the ligation reaction")
     x = cleanup(g, "gel_select", x, "Gel-purify the study's approximately 150–300 bp ligation products")
     forward = g.input("library_forward", "Illumina PCR primer 1.1", K.OLIGO)
@@ -97,7 +118,8 @@ def protocol_graph():
     g.react("allocate_qc", "Take a Bioanalyzer aliquot; retain sequencing library", S.SPLIT,
             ((x, R.TEMPLATE),), (qc, library), changes_molecule=False)
     g.mark_terminal(Terminal(qc.id, Disposition.QC, "Online Methods used an Agilent 2100 Bioanalyzer."))
-    g.sequence(library, SequencingPlan(limitation="Online Methods reports 38-cycle single-end sequencing, "
+    g.sequence(library, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 38},
+        limitation="Online Methods reports 38-cycle single-end sequencing, "
         "6 pM loading, and version 4 Cluster Generation and Sequencing Kits. Exact primer geometry remains open."))
     g.add_source_item(SourceItem(
         "pending", "Historical kit workups and exact library oligos",
@@ -105,6 +127,18 @@ def protocol_graph():
         "is 11257047 Rev. A; the study-specific input and gel selection override its defaults. "
         "Exact adapter and run-primer bases and the historical Pierce Monomeric Avidin workup remain open."))
     return g
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head("hmC-Seal"), '<main class="wrap"><h1>hmC-Seal</h1>',
+        '<p><a href="01_hmc_seal.html">Research notes</a></p>',
+        info("Private preview. INFERRED — end preparation follows the title-matching "
+             "Illumina guide 11257047 Rev. A. The study prints 111257047 Rev. A. "             "The historical study lot and exact primer geometry remain open."),
+        workflow_panel(workflow_from_protocol_graph(graph, "sequence_library")),
+        '</main></body></html>',
+    ))
+
 
 def selftest():
     from checks import Check
