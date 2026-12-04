@@ -27,3 +27,19 @@ to Qubit and carries the production stock to the selected run. The separate
 interlaboratory preparations used MiSeq 2 × 300 bp. Index cycles and primer
 contacts remain open.
 [Published Methods, Library Preparation and Technology Comparison](https://www.jmdjournal.org/article/S1525-1578%2825%2900249-1/pdf#page=4)
+
+## Components retained in a released monomer
+
+Published Figure 1A distinguishes each probe's indexing-primer
+contact region, UMI and target-binding arm. Figure 1B and the
+cited patent place the restriction site between repeated copies
+of the capture unit. The preview now carries those regions and
+both UMI identities through the circle to the inferred
+complementary monomer that enters indexing PCR. The bridge-derived
+terminal intervals remain symbolic because the kit's cut register,
+adapter sequences and occupied primer contacts are unresolved.
+The patent's example does not identify the study kit's reagents
+or replace the published order of indexing after cleavage.
+No reads were sampled.
+[Published article, institutional copy](https://www.utupub.fi/server/api/core/bitstreams/6bbeffb8-e775-4846-aad2-c31f903b86d0/content#page=3)
+[Cited patent, enzymatic digestion and Figure 2A](https://patents.google.com/patent/US11486003B2/en)

@@ -25,3 +25,11 @@ unassigned. The corrected 20-base Adaptor B pairs with the exact 3′
 footprint of the corrected index primer. The displayed six-base index
 window leaves the actual study member open.
 [2017 protocol, Materials](https://escholarship.org/content/qt3k8311t2/qt3k8311t2.pdf#page=8)
+
+### Library read acquisition
+
+The publisher Methods confirm a 100-base single read on HiSeq 2500.
+The archived and publisher supplemental procedure links could not be
+opened in this pass. The run index mask and exact native primer
+landings remain open. No reads were sampled.
+[Published Cell Methods](https://www.sciencedirect.com/science/article/pii/S0092867416304810)

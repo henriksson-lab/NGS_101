@@ -47,3 +47,13 @@ private graph continues to show the original SSC preparation. The
 Iossifov adapter supplement and native adapter, PCR and read geometry
 remain open. No reads were sampled.
 [Published supplemental material](https://genome.cshlp.org/content/suppl/2016/05/11/gr.201491.115.DC1/Supp_Material.pdf)
+
+### SSC acquisition and delegated adapter evidence
+
+The original SSC libraries used paired 101-base reads on HiSeq 2000.
+The 150-base paired reads were assigned to the separate SKBR3 preparation.
+The cited 2012 Iossifov Methods confirm adapter ligation to 3′-adenylated
+DNA before exome capture in that study. Its main text leaves the
+orderings open, and the linked supplemental procedures could not be opened
+in this pass. No reads were sampled.
+[Iossifov et al., Experimental Procedures](https://wigweb.cshl.edu/lib/exe/fetch.php?media=iossifov_et_al_neuron_2012.pdf#page=12)

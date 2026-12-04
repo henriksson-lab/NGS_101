@@ -92,12 +92,24 @@ def protocol_graph():
     enz=retained('index')
     f,r,b,_=bulk('index_mix','Source10ulindexPCRmixcontaining10uMeachfwd-index/rev-index;newpolymeraseidentity/amountnotassigned')
     y=g.product('index_product','Source2cycleindexedPCRreactionincludingco-transferredenzymes;fullproductunassembled',K.MOLECULAR,chemical_state={'unpositioned_sample_index':feature('pba.sample','sample_index','unknown',note='Source sample indexing step; actual index values, width and whole primer coordinates unassembled')})
-    g.react('index','Source1ulspikedin10ulindexmix/2cycles95C15s60C60s72C60s',S.MAGIC,((x,R.TEMPLATE),(enz,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(b,R.STRUCTURAL)),(y,),reason='SourceindexPCRpositive;co-transferredpriorcatalystamount/activityandcompleteprimer/productsunassembled,newenzymeadditionnotinferred.');x=y
+    g.react('index', 'Add the index primer pair and amplify for two cycles', S.PCR,
+            ((x, R.TEMPLATE), (enz, R.CATALYST), (f, R.STRUCTURAL),
+             (r, R.STRUCTURAL), (b, R.STRUCTURAL)), (y,),
+            geometry=PCRGeometry.unavailable(
+                x.state, reason='The source names both indexing primers. Their actual orders, '
+                                'binding sites and indexed product geometry remain unresolved.'))
+    x = y
     take=g.product('library_selected','SelectedindexedPCRreactionfor20folddilution;transferamountunassigned',K.MOLECULAR);left=g.product('index_remainder','UntransferredindexedPCRreactionstock;amountunassigned',K.MOLECULAR);g.react('library_aliquot','Actualsourceindexedstockallocation',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Untransferredindexedstock'));x=take
     enz=retained('library')
     f,r,b,_=bulk('library_mix','Sourcefreshmix1xPhusionHFbuffer/dNTP/SYBR/DMSO/library-fwd+rev500nM;buffernameisnotafreshenzymeaddition')
     y=g.product('library_pcr_product','Source20folddilution/15cyclelibraryPCRreaction;fullproducts/catalystactivityunassembled',K.MOLECULAR)
-    g.react('library_pcr','Source20folddilutionintonewmixthen15cycles95C15s60C30s72C30s',S.MAGIC,((x,R.TEMPLATE),(enz,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(b,R.STRUCTURAL)),(y,),reason='SourcefreshmixlistsPhusionHFbufferandprimers;newpolymeraseadditionnotinferred.Co-transferredpriorenzymeshaveunassignedamount/activity.');x=y
+    g.react('library_pcr', 'Dilute the indexed product 20-fold into the library mix and amplify for 15 cycles', S.PCR,
+            ((x, R.TEMPLATE), (enz, R.CATALYST), (f, R.STRUCTURAL),
+             (r, R.STRUCTURAL), (b, R.STRUCTURAL)), (y,),
+            geometry=PCRGeometry.unavailable(
+                x.state, reason='The source names the library primer pair. Actual orders, '
+                                'contacts and the full library product remain unresolved.'))
+    x = y
     # Multiple sample pooling is not expanded into fabricated other samples.
     other=g.input('other_pcr_contributions','Other actual source PCR products contributing to the library pool; identities, amounts and upstream preparations unassigned',K.MOLECULAR)
     pooled=g.product('pool_product','Actual pool of selected product and other study PCR contributions; membership and proportions unassigned',K.MOLECULAR)

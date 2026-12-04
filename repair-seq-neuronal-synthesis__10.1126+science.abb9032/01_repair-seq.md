@@ -25,3 +25,14 @@ primers from step 54 and the R2, R3 and R4 contributions from step 55.
 The geometry shows the bead-associated template with two adapter
 regions. Exact primer members and landing positions remain open.
 [Author protocol, steps 53–55](https://bio-protocol.org/exchange/preprintdetail?id=1011&type=3)
+
+## Swift preparation before streptavidin enrichment
+
+The author protocol steps 24–44 specify two Swift repair reactions and
+two adapter ligations, with separate physical recoveries. Ligation I uses
+the Y2 truncated-adapter contribution and Ligation II uses the B2
+non-indexed adapter contribution. Step 45 pools eluates from the same
+sample before streptavidin capture. The graph now follows one preparation
+and the other same-sample contributions into that pool. Historical
+adapter strand orders and occupied junctions remain unverified.
+[Author-posted Repair-seq protocol](https://bio-protocol.org/exchange/preprintdetail?id=1011&type=3)

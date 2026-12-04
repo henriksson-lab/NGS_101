@@ -99,6 +99,22 @@ def lookup_p7_contact():
     return view
 
 
+def regional_p5_contact():
+    """Reference contact for bead-side recovery after regional tagmentation."""
+    # The published Macosko Table S6 bead orderings share this interval.
+    common = SMRT + 'AC'
+    if not UNIVERSAL.endswith(common):
+        raise ValueError('SCOPE-Seq universal P5 must end in the common Drop-seq bead tract')
+    footprint = Segment('P5 3′ contact', common, inferred=True)
+    prefix = Segment('P5 non-contacting 5′ region', UNIVERSAL[:-len(common)], inferred=True)
+    site = Segment('copied bead tract', revcomp(common), inferred=True)
+    view = Scene()
+    view.strand('reference cDNA copy', [site])
+    view.anneal('universal P5', [prefix, footprint], to='reference cDNA copy',
+                pair=(footprint.name, site.name), mod3='last two bonds PS')
+    return view
+
+
 def bead_cdna():
     scene = Scene()
     scene.strand('cdna', (
@@ -220,7 +236,8 @@ def protocol_graph():
     b.op('regional_index_pcr', 'Amplify the selected cDNA end with universal P5 and region i7',
          S.PCR, (p5, i7, polymerase), geometry=PCRGeometry.unavailable(
              b.x.state, reason='The source prints the universal P5 primer. The occupied '
-                               'cDNA contacts and the selected region i7 member remain open.'))
+                               'precursor may retain the complementary bead tract shown in the reference panel. '
+                               'Actual contacts and the selected regional i7 member remain open.'))
     b.clean('index_spri1','SourceSPRI.6:1');b.clean('index_spri2','SourceSPRI1:1');b.split('regional_load','SourcequalifiedregionalRNA-libraryaliquotforpool',[('selected','Selectedregionlibraryaliquot',None),('rest','Untransferredregionlibrarystock',Disposition.UNRESOLVED)])
     otherlib=g.product('other_region_aliquots','Sourceother9separatelypreparedqualifiedRNA-libraryaliquotsforpool',K.MOLECULAR);otherrest=g.product('other_region_remainders','Untransferredotherregionpreparedlibrary/cDNAstocksandphysicalworkupfractions',K.MOLECULAR)
     g.react('other_region_libraries','Other9physicalregionlibraries:beadextraction/2PCR12cycles/0.6ngXT/universalP5+i7/2SPRI; per-regionwholeproductsunassembled',S.MAGIC,((otherregions,R.TEMPLATE),b.stock('other_region_preparation','ActualotherregionseparateRNA-libraryreagentpreparations',K.MOLECULAR,R.STRUCTURAL)),(otherlib,otherrest),reason='Sourceparallelregionpreparationpositive; nocrossregionDNAtemplatepoolinvented.');g.mark_terminal(Terminal(otherrest.id,Disposition.UNRESOLVED,'Otherregionstocks/workupfractions.'))
@@ -250,6 +267,8 @@ def render_page():
               caption="INFERRED — P7 contacts the complement of the NexterapolyA handle "
                       "if that region is copied. Primer 1 is a stock example; the assigned well remains open."),
         '<h2>Regional RNA library</h2>',
+        panel(regional_p5_contact().rows(),
+              caption='INFERRED — universal P5 contact on a retained complementary bead tract'),
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_library')),
         '</main>',
     ))

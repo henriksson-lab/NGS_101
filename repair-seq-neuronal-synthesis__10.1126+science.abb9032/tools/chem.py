@@ -34,11 +34,37 @@ def protocol_graph():
        (b.stock('biotin_reagent','Actual source biotin-bearing click reactant; exact linker/formulation unassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('click_conditions','Source click catalyst/conditions delegated to gatedMatMeth')),
        product='Source biotin-labelled EdU DNA, unlabelled DNA, incomplete reaction and free-label classes; no quantitative specificity/yield claim')
     b.clean('clicked_cleanup','Recover the clicked DNA eluate after the pre-library AMPure cleanup')
-    kit=b.stock('swift_library_stock','SwiftBio Accel-NGS 2S DNA Library Kit reagents',K.MOLECULAR,R.STRUCTURAL,
-                source=LIBRARY_SOURCE)
-    prep=b.op('install_adapters','Prepare adapter-bearing DNA with Swift Accel-NGS 2S before biotin pull-down',
-              S.MAGIC,(kit,),product='Recovered adapter-bearing biotin-labeled DNA',
-              reason='The author protocol steps 24–44 establish kit treatment and cleanup before capture. Exact end and adapter geometry remain open.')
+    for key, label, enzymes in (
+        ('repair_i', 'Repair I', 'Enzyme W2'),
+        ('repair_ii', 'Repair II', 'Enzymes G3 and G4'),
+    ):
+        b.op(key, 'Run Swift Accel-NGS 2S ' + label, S.END_REPAIR, (
+            b.stock(key + '_enzymes', enzymes + ' in the kit premix', source=LIBRARY_SOURCE),
+            b.cond(key + '_mix', 'Other co-present ' + label + ' premix components'),
+        ), product='DNA in the ' + label + ' reaction mixture; end groups remain open')
+        b.clean(key + '_cleanup', 'Recover the bead-retained material after ' + label)
+    for key, label, adapter in (
+        ('ligation_i', 'Ligation I', 'Y2 truncated adapter'),
+        ('ligation_ii', 'Ligation II', 'B2 non-indexed adapter'),
+    ):
+        adapter_view = Scene()
+        adapter_view.strand('kit adapter', [Segment('Source ' + adapter, '[adapter]', placeholder=True)])
+        b.op(key, 'Run Swift Accel-NGS 2S ' + label, S.LIGATION, (
+            b.stock(key + '_adapter', adapter + ' contribution to the premix',
+                    K.ADAPTER, R.STRUCTURAL, source=LIBRARY_SOURCE),
+            b.stock(key + '_mix', 'Other co-present ' + label + ' premix components',
+                    K.MOLECULAR, R.STRUCTURAL, source=LIBRARY_SOURCE),
+        ), geometry=AdapterLigationGeometry.unavailable(
+            'The author protocol identifies this adapter in the premix. Exact historical '
+            'strand ends and the joined product remain open.',
+            Scene(), adapter_view,
+        ), product='DNA after ' + label + ' with residual reaction components')
+        b.clean(key + '_cleanup', 'Recover the ' + label + ' DNA fraction before the next operation')
+    additional = g.input('same_sample_libraries', 'Other same-sample kit preparations after elution',
+                         K.MOLECULAR, source=LIBRARY_SOURCE)
+    prep = g.product('pooled_library', 'Pooled adapter-bearing DNA from the same sample', K.MOLECULAR)
+    g.react('pool_same_sample', 'Pool the recovered preparations for streptavidin enrichment',
+            S.POOL, ((b.x, R.TEMPLATE), (additional, R.TEMPLATE)), (prep,), source=LIBRARY_SOURCE)
     bound=g.product('bound','Streptavidin-bead retained biotinylated adapter-bearing DNA',K.MOLECULAR)
     unbound=g.product('unbound','Physically non-retained capture fraction',K.WASTE)
     beads=b.stock('streptavidin','Source streptavidin beads',K.SELECTION,R.SELECTION)
@@ -73,7 +99,7 @@ def selftest():
     c('Source click follows physical sonication',g.steps['click'].inputs[0].material,'sonicate_product')
     c('Biotin reactant contributes matter',next(x.role for x in g.steps['click'].inputs if x.material=='biotin_reagent'),R.STRUCTURAL)
     c('Adapter installation precedes the biotin pull-down',
-      g.steps['capture'].inputs[0].material,'install_adapters_product')
+      g.steps['capture'].inputs[0].material,'pooled_library')
     c('Amplification uses washed bead-associated DNA',g.steps['amplify'].inputs[0].material,'bound_wash_kept')
     c('Non-retained pull-down fraction is discarded by the source',g.terminals['unbound'].disposition,Disposition.DISCARD)
     c('PCR cleanup supplies the sequenced library',set(g.sequencing),{'pcr_cleanup_kept'})

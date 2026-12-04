@@ -4,10 +4,11 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, panel, revcomp
+from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ1
-from pcr import PrimerExtension
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 import seqprimers as sp
 
 PAGE_FILE = 'catch-it.html'
@@ -103,6 +104,56 @@ def final_library():
     return primer_extensions()[1].product("Amplified CATCH-IT PE library")
 
 
+def protocol_graph():
+    graph = ProtocolGraph('CATCH-IT downstream library preparation',
+                          authority='Teves et al. 2012, §§3.6–3.7 and Figure 7.4')
+    template = graph.input('ligation_eluate', 'Recovered PE adapter-ligated DNA',
+                           MaterialKind.MOLECULAR, state=ligated_scene(), primary=True)
+    premix = graph.input('pcr_stock', 'Chapter §3.7 Phusion PCR master mix', MaterialKind.MOLECULAR)
+    forward = graph.product('forward', 'Chapter §3.2 forward PCR primer', MaterialKind.OLIGO,
+                            state=Construct([Segment('Forward primer', TRUSEQ_P5_FULL)]))
+    reverse = graph.product('reverse', 'Chapter §3.2 reverse PCR primer', MaterialKind.OLIGO,
+                            state=Construct([Segment('Reverse primer', PE_PCR_PRIMER_2)]))
+    mix = graph.product('phusion_mix', 'Phusion HF, HF buffer and dNTPs in the same PCR preparation',
+                        MaterialKind.CATALYST)
+    graph.react('pcr_components', 'Identify the primer and enzyme contributions of the master mix',
+                StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (forward, reverse, mix),
+                changes_molecule=False)
+    amplified = graph.product('amplified', 'Adapter-bearing DNA after PCR', MaterialKind.MOLECULAR,
+                              state=final_library(), inferred=True)
+    graph.react('amplify', 'Amplify the ligation eluate for 12–18 cycles', StepKind.PCR,
+                ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    template.state, reason='The forward contact arises on the complementary copy '
+                    'after the reverse primer has extended through the adapter. The local '
+                    'reference views show those two successive contacts.'))
+    beads = graph.input('ampure', 'AMPure XP post-PCR cleanup', MaterialKind.SELECTION)
+    eluate = graph.product('cleaned_library', 'Recovered amplified DNA', MaterialKind.MOLECULAR,
+                           state=amplified.state, inferred=True)
+    waste = graph.product('cleanup_waste', 'Separated cleanup fractions', MaterialKind.WASTE)
+    graph.react('post_pcr_cleanup', 'Recover amplified library by bead cleanup', StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (eluate, waste))
+    graph.discard(waste, 'Outside the retained library eluate.')
+    qc = graph.product('analytical', 'Library material sampled for gel and concentration checks',
+                       MaterialKind.QC)
+    library = graph.product('library', 'Retained CATCH-IT sequencing library', MaterialKind.LIBRARY,
+                            state=eluate.state, inferred=True)
+    graph.react('assay_allocation', 'Check a portion of the recovered library', StepKind.SPLIT,
+                ((eluate, InputRole.TEMPLATE),), (library, qc))
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical material outside the loaded library.'))
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='Figure 7.4 reports paired-end HiSeq 2000 acquisition. '
+                   'Study-specific sequencing primers and cycle counts remain open.',
+    ))
+    graph.add_source_item(SourceItem(
+        'scope', 'Prepared ligation eluate is an input to this downstream component.',
+        'The full upstream library and linked Illumina quantification methods remain open.',
+    ))
+    return graph
+
+
 def render_page():
     initial_site, copied_site = primer_extension_sites()
     reverse, forward = primer_extensions()
@@ -117,6 +168,7 @@ def render_page():
         info("The chapter transfers the bead-purified ligation eluate into Phusion HF PCR "
              "with the two printed primers, dNTPs and HF buffer. It specifies 12–18 "
              "amplification cycles. Both primer orders carry a terminal phosphorothioate bond."),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
         panel(reverse.rows(), caption=f"PE reverse primer on the ligated strand ({len(initial_site)} bases paired)"),
         panel(forward.rows(), caption=f"PE forward primer on the first copy ({len(copied_site)} bases paired)"),
         sp.section(

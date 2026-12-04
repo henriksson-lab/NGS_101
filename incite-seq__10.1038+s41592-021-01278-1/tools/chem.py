@@ -4,8 +4,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from illumina import TRIM_SEEN_IN_READ1, TRUSEQ_READ1, TRUSEQ_READ2
+from pcr import PCRGeometry, PCRPrimer
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 
 def unknown_scene(label='Unassembled whole molecular product'):
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)],label=label);return sc
@@ -27,7 +28,26 @@ def qc(g,key,label,x):
     a=g.product(key+'_analytical',label,K.QC);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
 TITLE='inCITE-seq: associated-manuscript nuclear protein/RNA preparation'
-AUTHORITY='AssociatedNIHMS1745895/PMC8532076.1 selectedMethods173–209; Publication Methods in the author-hosted version of record confirm the HTO/ADT PCR handoffs. Full source and kit geometry remain open.'
+AUTHORITY='AssociatedNIHMS1745895/PMC8532076.1 selectedMethods173–209; Publication Methods in the author-hosted version of record confirm the GEX library handoff and HTO/ADT PCR. Full source and kit geometry remain open.'
+def vendor_gex_index_contacts():
+    """Reference contacts from the v3 Rev A appendix, pp. 54–55."""
+    bead_arm = TRUSEQ_READ1[-22:]
+    si_arm = TRUSEQ_READ1[:24]
+    adaptor_arm = TRIM_SEEN_IN_READ1 + 'C'
+    reference = Construct([
+        Segment('reference bead-derived arm', bead_arm, inferred=True),
+        Segment('unassigned transcript-derived interval', 'N' * 24, placeholder=True),
+        Segment('reference ligated adapter arm', adaptor_arm, inferred=True),
+    ], name='Rev A reference GEX duplex')
+    return PCRGeometry.exact(
+        reference,
+        PCRPrimer('reference SI partial Read 1 arm', si_arm, 13),
+        PCRPrimer('reference i7 partial Read 2 arm', TRUSEQ_READ2[:21], 21),
+        statement='Rev A shows a 13-base SI contact and 21-base i7 contact on opposing strands. '
+                  'The actual study lot, primer occupancy and index member remain open.',
+    )
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('hela_cells','SourceHeLa sample forselectednuclearp65/HTO/RNAlibrary branch; priorculture/stimulationoutsideboundary',K.BIOLOGICAL,primary=True)
@@ -72,6 +92,9 @@ def protocol_graph():
                 'adaptor order and sealed junctions remain open.',precursor,adapter_view),
             source=guide)
     cleaned = cleanup(g,'gex_ligation_clean','v3 SPRIselect after adapter ligation',ligated)
+    reference = vendor_gex_index_contacts()
+    g.annotate(DetailView(cleaned.id, 'INFERRED — reference v3 gene-expression indexing contacts',
+                          reference.statement, state=reference.rows()))
     si = g.input('gex_si','v3 SI Primer; complete historical order unassigned',K.OLIGO,source=guide)
     i7 = g.input('gex_i7','v3 Chromium i7 Sample Index; study assignment unverified',K.OLIGO,source=guide)
     enzyme = g.input('gex_index_mix','v3 sample-index PCR master mix',K.CATALYST,source=guide)
@@ -102,7 +125,7 @@ def protocol_graph():
         part=qc(g,name+'_qc','SourceQubit/TapeStationanalyticalaliquots,amountunassigned',part);chosen.append(aliquot(g,name+'_pool_input','Selected'+name+'libraryaliquotforactualNGSpool;volumeunassigned',part))
     pool=g.product('library_pool','ActualGEX+HTO+ADTselectedlibrarypool',K.MOLECULAR);g.react('pool_libraries','Sourcephysicalpoolthreeactuallibraryclasses; noassumedequimolarratio',S.POOL,tuple((x,R.TEMPLATE)for x in chosen),(pool,))
     lib=g.product('library','SourceinCITE-seqsequencingpool',K.LIBRARY);g.react('loading','SourceNextSeq500loading',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Index 1','Read 2'), read_lengths={'Read 1':28,'Index 1':8,'Read 2':55}, limitation='AssociatedAMNextSeq500source75cyclekitdescriptorandR1:28/I1:8/R2:55retainedwithoutnormalization. WholeTotalSeq-A/bead/primer/index/readlandingsunassembled. AntibodyDNAreportercopiesarenotendogenousRNA.'))
-    g.add_source_item(SourceItem('unassembled','AssociatedAMrecipe;publishedreportingsummaryidentitychecked. Fullfinalbody,exacthistorical3primev3/CITE-A/nucleushashingcomponentorderingsordinaryunreviewed.','No full-sourceabsenceorchemistryvalidationclaim.'));return g
+    g.add_source_item(SourceItem('unassembled','AssociatedAMrecipe;publishedreportingsummaryidentitychecked. Published GEX handoff verified; exact study revision, CITE-A and nucleus-hashing component orderings remain open.','No full-sourceabsenceorchemistryvalidationclaim.'));return g
 
 def selftest():
     from checks import Check

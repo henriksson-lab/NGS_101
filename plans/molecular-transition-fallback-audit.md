@@ -1649,3 +1649,11 @@ original, or a gap in the executable workflow. Read-role declarations
 should use the reported acquisition, while kit cycle capacity and later
 read processing stay separate. Recheck source coverage and visible
 reaction sequence on any candidate for publication.
+
+Checkpoint 1880 recovered original Methods for several disabled entries
+and preserved their exact locators for later retrieval. The next batch
+should prioritize retrieved originals that can connect a complete
+library workflow, alongside public pages where a known reaction is still
+opaque. Public archive records can support instrument and layout when
+their sample assignment is verified. Record unmatched runs as source
+leads and keep study-specific cycle and primer assignments open.

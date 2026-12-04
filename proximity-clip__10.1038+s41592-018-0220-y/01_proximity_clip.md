@@ -61,3 +61,12 @@ preparative products into a separate Zymo purification and concentration.
 The 70 µL recovered preparation supplies the Pippin allocation. The source
 sequence leaves the timing of tube combination versus column purification
 unresolved.
+
+### Footprint library size selection
+
+Published Supplementary Protocol step 109 gives expected lengths of
+126 bp for linker-linker, 146–166 bp for the shorter footprint library,
+and 166–196 bp for the longer footprint library. The graph records these
+as expected DNA product sizes. The exact instrument program and complete
+product population remain open. No reads were sampled.
+[Published Supplementary Protocol, step 109](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf)

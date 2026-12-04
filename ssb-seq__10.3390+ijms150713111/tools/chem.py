@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import dA_tail_only, dA_tailed_scene
 from illumina import P7,TRUSEQ_READ1
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -13,11 +13,6 @@ REVERSE=P7[:22]+'C'  # source terminalC; not a full canonicalP7 or a silent corr
 AUTHORITY='PublishedPMC4139894main54–72/94–120; originalFigure1aPDFp3. PubMed25056547identity only. No later2018chapter inheritance.'
 def oligo(seq):
     s=Scene();s.strand('primer',[Segment('whole source primer',seq)]);return s
-
-def a_tail_scene():
-    body = Construct([Segment('Unknown duplex insert', 'XXXX', placeholder=True,
-                              note='Schematic region; sequence and length unassigned')])
-    return dA_tailed_scene(repair_and_dA_tail(body), 'Representative end-prepared duplex')
 
 def adapted_fragment():
     scene = Scene()
@@ -72,12 +67,20 @@ def protocol_graph():
     clean('capture_wash','Sourcebeadretention:1xPBS/3xNP40buffer/2xTE;10minagitate+1500g4minperwash; resuspend200ulTE')
     op('release','Source.5percentSDS/200ugmlProteinaseK65Covernight',S.DEPROTEINIZATION,(inp('release_pk','SourceProteinaseKactualaddition',K.CATALYST,R.CATALYST),inp('release_conditions','SourceSDS65Covernight')))
     clean('capture_dna','SourceQIAquickPCRpurification/quantify; exactmanufacturerinternalstocks unassembled')
+    body = Construct([Segment('Unknown duplex insert', 'XXXX', placeholder=True,
+                              note='Schematic region; sequence and length unassigned')])
+    blunt = Scene.duplex(tuple(body), label='Selected blunt end-repaired duplex', mod5='p', mod3='OH')
+    blunt.strands['top'].mod5 = 'p'
+    blunt.strands['top'].mod3 = 'OH'
     op('end_repair','SourceEpicentreENDRepair45minRT',S.END_REPAIR,(inp('end_enzyme','Source1ulT4DNApolymerase+T4PNKmix',K.CATALYST,R.CATALYST),inp('end_nts','Source.25mMeachdNTP+1mMATP',K.MOLECULAR,R.STRUCTURAL),inp('end_conditions','Source33mMTrisacetate7/66mMpotassiumacetate/10mMMgacetate/.5mMDTT')),
-       product='Sourceend-repairedDNApopulation; intendedbluntclass, fullends/DDterminatorprocessing/yieldunassigned')
+       product='Selected blunt end-repaired DNA and other reaction material',
+       state=blunt)
     clean('end_clean','Sourcepurification afterENDRepair; exactworkupunassembled')
     op('a_tail','Source15UKlenowexoMinus37C30min/.2mMdATP',S.TAILING,(inp('klenow','SourceKlenowexoMinus',K.CATALYST,R.CATALYST),inp('tail_nt','Source.2mMdATP',K.MOLECULAR,R.STRUCTURAL),inp('tail_conditions','Source37C30min')),
        product='Source dA-tailed DNA mixture; partial and unreacted substrates remain possible',
-       state=a_tail_scene())
+       state=dA_tailed_scene(
+           dA_tail_only(body, top_five_prime_phosphate=True, bottom_five_prime_phosphate=True),
+           'Selected dA-tailed duplex'))
     adapter_view = Scene()
     adapter_view.strand("historical Illumina adapter", [
         Segment("adapter reagent", "[stock strands and ends unresolved]", placeholder=True),

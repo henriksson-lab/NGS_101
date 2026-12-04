@@ -156,8 +156,17 @@ def protocol_graph():
  x=pcr(g,'final_pcr',y,'Source amplified with Illumina Nextera library p7 index; full partner primer/cycles unknown in selected main scope',(('Source Nextera p7 index primer',None),('Source paired finalPCR primer',None)),
        state=barcode_end(final=True),
        reason='The transferred strand, gap geometry, full primer orders and occupied contacts remain unresolved.')
- x=assay(g,'final_qc',x,'Source BioAnalyzer and Qubit analytical aliquots; amounts unassigned')
- return finish(g,x,'Source NovaSeq/HiSeq4000 R1=26,R2=98,I1=8,I2=8. Fig1B cellular identifier combines spatial16 and PCRwelli5; UMI10 separate. No complete primer landing/run-cycle span validation or invented template-switch route. DecontX/UMI deduplication is computational, not physical removal from this preparation.')
+ x=assay(g,'bioanalyzer_qc',x,'Source BioAnalyzer analytical material; amount unassigned')
+ x=assay(g,'qubit_qc',x,'Source Qubit analytical material; amount unassigned')
+ g.add_source_item(SourceItem(
+     'cell_assignment','Published XYZeq single-cell analysis Methods',
+     'The second combinatorial index demultiplexes the paired sequencing output. '
+     'The first combinatorial index enters computational cell assignment. '
+     'Neither index separates the physical sequencing stock.',
+ ))
+ return finish(g,x,'Source NovaSeq/HiSeq4000 R1=26,R2=98,I1=8,I2=8. Fig1B cellular '
+               'identifier combines spatial16 and PCRwelli5; UMI10 separate. Primer '
+               'landing and feature positions across complete cycles remain open.')
 
 def selftest():
  from checks import Check,Source,have

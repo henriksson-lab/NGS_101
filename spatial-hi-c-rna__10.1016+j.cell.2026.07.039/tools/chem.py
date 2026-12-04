@@ -87,8 +87,31 @@ def protocol_graph():
     selected=g.product('p5_splint_10','Actual10ul.75uMadapterinput',K.MOLECULAR);remaining=g.product('p5_splint_rest','Actualuntransferredadapterworkingstock',K.MOLECULAR);g.react('select_adapter','Source10ulselectedworkingstock',S.SPLIT,((adapter,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Untransferredstock.'))
     lig=mix(b,'p5_master','ONEsource80ulP5ligationmasterdescriptor40ulPEG/12.5ulSCR/10ulDTT/10mMATP/1.25ulPNK/6.25ulT4ligase; ATPvolume/closureunassembled',[('pnk',K.CATALYST,R.CATALYST,'Actualsame-masterPNK'),('ligase',K.CATALYST,R.CATALYST,'Actualsame-masterT4ligase'),('atp',K.MOLECULAR,R.STRUCTURAL,'Actualsame-masterATP'),('buffer',K.CONDITION,R.CONDITION,'Actualsame-masterSCR/PEG/DTT/buffer')])
     ad=components(b,'p5_adapter',selected,[('sl',K.OLIGO,R.STRUCTURAL,'ActualSL_P5_rccomponentofSAMEselected10uladapterstock; bodyunassembled'),('mea',K.OLIGO,R.STRUCTURAL,'ActualS5MEA_N10componentofSAMEselected10uladapterstock; bodyunassembled'),('buffer',K.CONDITION,R.CONDITION,'CopresentbufferofSAMEselected10uladapterstock')])
-    b.op('p5_ligate','P5splintligation37C45min/65C20min',S.MAGIC,ad+lig,geometry=AdapterLigationGeometry('unavailable','unavailable',(opaque(),),'SourceP5splintreactionpositive, wholeadapter/DNAends/junctionunassembled.'),reason='ActualPNK/T4ligasestock; no borrowedwholeadapter/N10/primerconstructor.')
-    b.op('gdna_pcr','200ulmix150ul2xHighFidelitymaster/5uleachN70X-N50X/40ulwater;95C5min/10–18cycles95C30s56C30s72C60s/72C5min',S.MAGIC,pcrmix(b,'gdna_pcr_mix','ONEactual200ulpreparedPCRmixturewith150ul2xmaster'),reason='SourcePCR same-masterenzyme/NT/buffer/primerinventory, wholelanding/productsunassembled.');b.clean('hic_library_clean','.7xSPRI/elute20ul');hic=b.x
+    b.op('p5_ligate', 'Attach the P5 splint adapter to the denatured genomic DNA',
+         S.LIGATION, ad + lig,
+         geometry=AdapterLigationGeometry.unavailable(
+             'The source names SL_P5_rc and S5MEA_N10. Their strand bodies and '
+             'contacts on the denatured genomic DNA remain open.',
+             unknown_scene(), opaque(),
+         ),
+         product='P5 ligation reaction containing adapter-bearing DNA and other material')
+    gdna_pcr = mix(b, 'gdna_pcr_mix', 'One published 200 µL Hi-C PCR mixture', [
+        ('enzyme', K.CATALYST, R.CATALYST, 'DNA polymerase in the High-Fidelity PCR master mix'),
+        ('nt', K.MOLECULAR, R.STRUCTURAL, 'Nucleotides from the same PCR master mix'),
+        ('buffer', K.CONDITION, R.CONDITION, 'Buffer from the same PCR master mix and added water'),
+        ('n70x', K.OLIGO, R.STRUCTURAL, 'N70X primer contribution to the Hi-C PCR mixture'),
+        ('n50x', K.OLIGO, R.STRUCTURAL, 'N50X primer contribution to the Hi-C PCR mixture'),
+    ])
+    b.op('gdna_pcr', 'Amplify the Hi-C ligation reaction with N70X and N50X (10–18 cycles)',
+         S.PCR, gdna_pcr,
+         geometry=PCRGeometry.unavailable(
+             unknown_scene(),
+             reason='The primer names and PCR material are reported. Actual primer sequences '
+                    'and landing sites on the P5-adapted genomic DNA remain open.',
+         ),
+         product='Amplified Hi-C library reaction before SPRI purification')
+    b.clean('hic_library_clean', '0.7× SPRI, elute the Hi-C library')
+    hic = b.x
     b.x=cdna;b.clean('cdna_wash','2x400ulB&W/Tween/inhibitor;Tris/Tween/inhibitor;water')
     tso=mix(b,'tso','ONEsourceTSOpremixdescribed200ul, listed22+44+44+88+5.5+11+5.5=220ul; exactdoseunassembled',[('enzyme',K.CATALYST,R.CATALYST,'Actual11ulMaximaHMinus'),('nt',K.MOLECULAR,R.STRUCTURAL,'Actual22ul10mMdNTP'),('oligo',K.OLIGO,R.STRUCTURAL,'Actual5.5ul100uMTSO, bodyunassembled'),('inhibitor',K.CATALYST,R.CATALYST,'Actual5.5ulinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Actual44ul5xbuffer/44ulFicoll/88ulwater')])
     b.op('tso','On-beadRT30min/42C90min',S.MAGIC,tso,reason='Source200ulversus220ulretained; finalformulation/wholeTSOlandingunassembled.');b.clean('tso_wash','400ulTris/Tweenthenwater')

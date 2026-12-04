@@ -2,7 +2,7 @@
 
 [Defining publication](https://doi.org/10.1038/nmeth.3208).
 
-🟢 Source scope: associated author manuscriptNIHMS642756/PMC4344187 Methods110–142 with originalPDFp10 wholemodifiedoligos visually verified; publishedNatureSI MOESM592 Figure1/2captions; publishedNaturemain is a subscriptionpreview, not a finalMethodsbody. Three originals closed. The manuscript recipe is source-qualified rather than declared final-equivalent.
+🟢 Source scope: associated author manuscriptNIHMS642756/PMC4344187 Methods110–142 with originalPDFp10 wholemodifiedoligos visually verified; publishedNatureSI MOESM592 Figure1/2captions; The publisher landing page was previously limited to a subscription preview. The final Online Methods are now verified for the downstream library in the institutional copy linked below.
 
 ## Selected cultured-cell initiation footprint branch
 
@@ -14,11 +14,11 @@
 
 🟢 Four whole5′Pbarcoded RTorderings from originalp10 are preserved literally, including source `Ø` between DNAblocks. `Ø` is not converted into an ordinarybase, assigned a particular commercialspacer, or silently dropped. Commonpre-Ø DNAarm derivesfromreversecomplementRA5 and sourceprefixes. WholeMCA02: `pCAGATCGTCGGACTGTAGAACTCTØCAAGCAGAAGACGGCATACGATTTTTTTTTTTTTTTTTTTTVN`. LGT03/YAG04/HTC05 replaceleadingthreebases byGTG/AGG/TCG. The source says barcodes; exactbarcodewindow boundary/studyassignment is unassembled (sourcevariableprefixes are not molecularUMIs). DownstreamDNAblock iscanonicalP7minusitslast3bases +T20+VN. SourceprintedRTprimerconcentration **2.5mM** retained without µMrepair;0.5mMdNTP,65°C5min/ice5min thenSSIII200U/RNaseOUT40U/TrisKClMgDTT, RTprogramme delegatesvendor.
 
-🟢10%denaturingPAGE~100ntextendedcDNA selection/300mMNaCl1mMEDTA.20µlCircLigaseII100U/1×buffer/2.5mMMnCl2/1Mbetaine60°C1h/80°C10min. APE1 7.5U37°C1h re-linearizes sourcecircularssDNA in20mMTrisacetate/50mMKacetate/10mMMgacetate/1mMDTT; exactØchemicalidentity/cleavagebond/endproducts remain unassembled.10%denaturingPAGE~100ntlinearDNA selection. WholeqNTI200=`CAAGCAGAAGACGGCATA`; wholeqNTI201=`AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGACG`; wholecustomsequencingprimer=`CGACAGGTTCAGAGTTCTACAGTCCGACGATC`.
+🟢10%denaturingPAGE~100ntextendedcDNA selection/300mMNaCl1mMEDTA.20µlCircLigaseII100U/1×buffer/2.5mMMnCl2/1Mbetaine60°C1h/80°C10min. APE1 7.5U37°C1h re-linearizes sourcecircularssDNA in20mMTrisacetate/50mMKacetate/10mMMgacetate/1mMDTT; the exact synthetic abasic chemistry and all end-product populations remain unassembled.10%denaturingPAGE~100ntlinearDNA selection. WholeqNTI200=`CAAGCAGAAGACGGCATA`; wholeqNTI201=`AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGACG`; wholecustomsequencingprimer=`CGACAGGTTCAGAGTTCTACAGTCCGACGATC`.
 
 🟢 Phusion0.5U/0.2mMdNTP/0.5µMeachprimer/1×HFbuffer,12cycles98°C10s/60°C20s/72°C10s after98°C30s.8%nativePAGE~120bpband, BioanalyzerQC, actualequal-amountbarcodedlibrarypool withsourceotherlibrarycontributions/selectedaliquots anduntransferredstocks.3–5pMHiSeqloading. Processing25–35ntreads/12ntPsiteoffset is computational; it does not establish a complete physicalrunmask or exact initiationselectivity.
 
-🟡 Deferred: publishedfullMethodsbody, directlylinkedvendor/predecessorrecipes, exactgradientfractions, Øchemistry/cleavageends and fulloccupiedcDNA/circle/PCR/readgeometry. No sourceabsence or completechemistryaudit.
+🟡 Deferred: remaining directly linked vendor/predecessor recipes, exactgradientfractions, Øchemistry/cleavageends and fulloccupiedcDNA/circle/PCR/readgeometry. No sourceabsence or completechemistryaudit.
 
 ## Regional cDNA circle
 
@@ -57,3 +57,19 @@ library, actual occupied site and run cycle configuration open.
 ```
 {{scene: chem.conditional_read_primer_view()}}
 ```
+
+### Final Online Methods and the reopening junction
+
+The final *Nature Methods* Online Methods, “cDNA library construction
+of ribosome-protected mRNA fragments,” explicitly identifies Ø as an
+abasic residue and reports reopening the circle with APE1. Its “Deep
+sequencing” section confirms the two PCR primers, 12-cycle program
+and custom HiSeq primer. The APE1 reagent reference places the
+incision immediately 5′ of an AP site. The model now carries an
+inferred opened single strand from that junction into the recovered
+PCR input. The opened order leaves the abasic residue at the 5′ end
+and the barcode-bearing arm at the opposite end. The synthetic
+residue chemistry, complete mixture of products, and run layout
+remain open. No reads were sampled.
+[Final article, Online Methods](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Gao_et_al-2014-Nature_Methods.pdf)
+[APE1 reagent reference](https://www.neb.com/en-ca/products/m0282-ape-1)

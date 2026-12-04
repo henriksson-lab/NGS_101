@@ -46,7 +46,7 @@ def oligo(seq,name='whole source oligo',mod5=None,mod3=None):
     parts=[Segment(name+' '+str(i),part,placeholder=bool(re.search('[NRYKMSWBDHV]',part))) for i,part in enumerate(re.split('([NRYKMSWBDHV]+)',seq)) if part]
     s=Scene();s.strand('oligo',parts,mod5=mod5,mod3=mod3);return s
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from illumina import TRUSEQ_SMALL_RNA_RA5
 BC={'MCA02':'CAG','LGT03':'GTG','YAG04':'AGG','HTC05':'TCG'}
 COMMON_LEFT=revcomp(TRUSEQ_SMALL_RNA_RA5)[1:-4]
@@ -54,7 +54,7 @@ RIGHT=P7[:-3]+'T'*20+'VN'
 PCR_F=P5[:19]+'ACAG'+TRUSEQ_SMALL_RNA_RA5[:-3]
 PCR_R=P7[:18]
 READ_PRIMER='CGACAG'+TRUSEQ_SMALL_RNA_RA5
-AUTHORITY='AssociatedAMNIHMS642756/PMC4344187Methods110–142(originalPDFp10wholeorderings); publishedSI592Fig1/2captions; publishedNaturemain subscriptionpreview, nofinalMethods equivalence. SelectedLTMculturedcellbranch.'
+AUTHORITY='Published Nature Methods Online Methods (UCSF institutional copy), cDNA library construction and Deep sequencing; associated PMC4344187 for prior method trace. Selected cultured-cell branch.'
 @dataclass(frozen=True)
 class SourceRTPrimer:
     choice:str='MCA02'
@@ -67,7 +67,7 @@ class SourceRTPrimer:
     @property
     def ordering(self):return 'p'+self.left+'Ø'+self.right
     @property
-    def parts(self):return (('DNA',self.left),('source_linker','Ø','chemicalidentity/cleavagebondunassigned'),('DNA',self.right))
+    def parts(self):return (('DNA',self.left),('abasic_residue','Ø','exact synthetic chemistry unassigned'),('DNA',self.right))
     @property
     def known_nucleotide_count(self):return len(self.left)+len(self.right)
 
@@ -123,7 +123,7 @@ def protocol_graph():
     b.clean('cdna_band','Source10percentTBEureaPAGE~100ntextendedcDNA/300mMNaCl1mMEDTArecovery')
     primer_reference=SourceRTPrimer()
     cdna_parts=(Segment('5′ primer DNA',primer_reference.left),
-                role('printed Ø linker; exact chemistry unassigned'),
+                role('printed Ø abasic residue; exact synthetic chemistry unassigned'),
                 Segment('3′ primer DNA',primer_reference.right[:-2]),
                 Segment('variable VN priming bases',primer_reference.right[-2:],placeholder=True),
                 role('RT extension; native sequence and length variable'))
@@ -136,29 +136,33 @@ def protocol_graph():
          geometry=CircularizationGeometry.known(
              'single-strand intramolecular ligation',
              statement='The source prints a 5′-phosphorylated RT primer and applies CircLigase II to the recovered extended strand.'))
-    linear=Scene()
-    linear.strand('reopened',[role('APE1-reopened single-stranded cDNA; exact ends unassigned')],
-                  label='Representative reopened cDNA precursor')
-    b.op('linearize','Reopen the cDNA circle with APE1',S.DIGESTION,
+    linear = Scene()
+    # APE1 incision immediately 5′ of the abasic residue opens the circle
+    # without removing that residue from the depicted product class.
+    reopened = [replace(part, inferred=True) for part in (*cdna_parts[1:], cdna_parts[0])]
+    linear.strand('reopened', reopened, mod3='OH',
+                  label='INFERRED single strand opened before the abasic residue')
+    b.op('linearize','INFERRED — reopen the cDNA circle at its abasic residue with APE1',S.DIGESTION,
          (b.cat('ape1','Source APE1'),b.cond('ape_buffer','Source acetate, magnesium and DTT buffer')),
-         product='APE1-processed linear and co-carried circular cDNA classes',state=linear)
+         product='Representative opened strand with the abasic residue at its 5′ end; other classes remain',
+         state=linear)
     b.clean('linear_band','Source10percentdenaturingPAGE~100ntlinearproduct/recovery')
     first_site = conditional_first_copy_contact()
     b.pcr('pcr','SourcePhusion.5U/HF/.2mMdNTP/.5uMeachprimer12cycles98C10/60C20/72C10s',
           oligo(PCR_F, 'qNTI201'), oligo(PCR_R, 'qNTI200'),
           geometry=PCRGeometry.unavailable(
               b.x.state,
-              reason=f'If APE1 reopening preserves the printed arm, qNTI201 has a {len(first_site)}-nt '
+              reason=f'On the inferred opened class, qNTI201 has a {len(first_site)}-nt '
                      f'3′ match to {first_site} on the single-stranded cDNA. Extension must copy '
                      'the opposite RT-primer arm before qNTI200 can bind its complementary '
-                     'strand. The exact cleavage bond and full products remain unassigned.'))
+                     'strand. The exact synthetic abasic chemistry and whole PCR products remain unassigned.'))
     b.clean('pcr_band','Source8percentnativePAGE~120bpband/recovery')
     b.aliquot('bioanalyzer','SourceBioanalyzerDNA1000analyticalquantification amountunassigned',qc=True)
     own=b.aliquot('pool_input','Actualequal-amountbarcodedpool contribution, quantityunassigned')
     others=g.input('other_barcoded_libraries','Actualotherqualifiedbarcodedlibraryaliquots; wholeindependentpreparations/stockfatesunassembled',K.MOLECULAR)
     pool=g.product('barcoded_pool','Actualsourceequal-amountbarcodedlibrarypool',K.MOLECULAR);g.react('pool','Sourceequalamountqualifiedbarcodedsamplespooled',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
     b.aliquot('loading','Source3–5pMHiSeqloadingallocation, volumeunassigned')
-    library = b.finish('library','QTIselectedculturedcellbarcodedlibrarypool','AssociatedAMHiSeq/custom32ntsequencingprimer '+READ_PRIMER+'; wholeprimerlanding/physicalrunmaskunassembled. Processing25–35ntreads/Psite12ntoffset is computational, notcompletephysicalreadgeometry or proofexactinitiationselectivity.')
+    library = b.finish('library','QTIselectedculturedcellbarcodedlibrarypool','Published HiSeq/custom32nt sequencing primer '+READ_PRIMER+'; wholeprimerlanding/physicalrunmaskunassembled. Processing25–35ntreads/Psite12ntoffset is computational, notcompletephysicalreadgeometry or proofexactinitiationselectivity.')
     g.annotate(DetailView(
         library.id, 'INFERRED — conditional custom HiSeq primer contact',
         'The reported read primer matches a representative qNTI201 extension through the retained '
@@ -177,7 +181,7 @@ def selftest():
     c('APE1followsactualcirclemixture',g.steps['linearize'].inputs[0].material,'circle_product')
     c('PCR uses the selected reopened single strand',g.steps['pcr'].inputs[0].material,'linear_band_kept')
     c('Conditional first-contact match across all source orderings',conditional_first_copy_contact(),'CGTCGGACTGTAGAACTCT')
-    c('SourceØnotordinarybase',SourceRTPrimer().parts[1][0],'source_linker')
+    c('SourceØnotordinarybase',SourceRTPrimer().parts[1][0],'abasic_residue')
     c('DistinctprimerDNAblocksnotjoined',len(SourceRTPrimer().parts),3)
     c('Actualbarcodedpoolhastwocontributions',len(g.steps['pool'].inputs),2)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nmeth.3208_PMC4344187.xml.txt'

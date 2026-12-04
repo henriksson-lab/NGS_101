@@ -24,7 +24,10 @@ class B:
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
-AUTHORITY='AssociatedEnglishAMNIHMS676610/PMC4396828core140–150/Scheme1text; publishedEnglishmainHTTP403/actualSIblocked. Oneoriginalread, noGermanedition/preprint equivalence.'
+AUTHORITY = (
+    'Published English article, pp. 1587–1588, Scheme 1 and main text; '
+    'associated manuscript NIHMS676610/PMC4396828; Illumina kit-family references.'
+)
 def source_rna_end():
     s=Scene();s.strand('rna',[Segment('sourceprocessedRNAclass','[RNA body unassembled]',placeholder=True,note='Sourceintended5P/3OHligation-readyRNAclass; fullsequence/enddistributionandprocessingyieldunassigned')],mod5='P',mod3='OH');return s
 
@@ -151,6 +154,13 @@ def build_library(b):
                           first_copy.statement, state=first_copy.rows()))
     g.annotate(DetailView("library_pcr", "INFERRED — RPI1 contact on the copied kit-family reference",
                           indexed_copy.statement, state=indexed_copy.rows()))
+    indexed_reference = indexed_copy.product(name="Conditional indexed TruSeq Small RNA product")
+    g.annotate(DetailView(
+        "library_pcr", "INFERRED — indexed kit-family daughter duplex",
+        "The reference follows RP1 copying and the RPI1 example extension. "
+        "The index member and full insert in the study library remain unassigned.",
+        state=Scene.duplex(indexed_reference.segments),
+    ))
     gel = g.input(
         "kit_page", "TruSeq Small RNA Rev. C 6% TBE PAGE and DNA ladder",
         K.SELECTION, source=KIT_GUIDE, inferred=True,
@@ -176,7 +186,7 @@ def build_library(b):
             ((b.x, R.TEMPLATE),), (endpoint,), changes_molecule=False)
     g.sequence(endpoint, SequencingPlan(
         library=library, acquisition="unspecified",
-        limitation="The manuscript names the kit and reports sequencing. Study-specific "
+        limitation="The published English article names the kit and reports sequencing. Study-specific "
                    "primer landings, instrument, run mask and gel selection are unassigned.",
     ))
     g.add_source_item(SourceItem(
@@ -205,7 +215,12 @@ def protocol_graph():
     prior=b.x;b.x=g.input('igg_control_input','Actualseparate4SU-mRNAparallelIgGvalidationpreparation, originalallocationunassembled',K.MOLECULAR,primary=True)
     b.op('igg_control','Sourceparallel normalrabbitIgGIP/same365UVtreatmentvalidation',inputs=(b.stock('normal_igg','ActualnormalrabbitIgGcontrolselectionstock',K.SELECTION,R.SELECTION),b.cond('igg_conditions','SourceFigure1aparallelvalidation; detectionworkup/amountsnotinstantiated')))
     g.mark_terminal(Terminal(b.x.id,Disposition.QC,'SourceparallelIgGvalidationboundary; nozero-backgroundclaimorproductionlibrarymerge.'));b.x=prior
-    g.add_source_item(SourceItem('source_limits','AssociatedEnglishAMcoreorderonly; exactpublishedEnglishWileymainHTTP403 andactualPMC-SIcooldownblocked.','NoGerman-Englishrecipeequivalence, guessedSIpath, kitconstructorinheritance, sourceabsenceorcompletechemicalvalidation.'))
+    g.add_source_item(SourceItem(
+        'source_limits', 'Published English issue article read from a full-text mirror. '
+        'The linked Wiley supporting information and associated PMC supplementary PDF remain inaccessible.',
+        'The published main verifies TruSeq Small RNA use and two HeLa biological replicate libraries. '
+        'Study-specific oligo, gel selection and sequencing details remain open.',
+    ))
     return g
 
 def selftest():

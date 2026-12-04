@@ -27,7 +27,13 @@ class B:
     def finish(self):
         y=self.g.product('library','Source selected EndoVIPER SMARTer PicoV2 library; whole molecular state unassembled',K.LIBRARY)
         self.g.react('library_load','Actual selected sequencing loading stock',S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False)
-        self.g.sequence(y,SequencingPlan(read_lengths={'Read 1':150,'Read 2':150},limitation='Associated AM Methods96: NextSeq550 paired150; standard8-base i5/i7 values/kit oligos/read landing unassembled. HEADCROP3 of read2 is computational processing, not physical RNA trimming.'))
+        self.g.sequence(y, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 150, 'Read 2': 150},
+            limitation='Associated Methods specify NextSeq 550 and eight-base physical i5 and i7 indexes. '
+                       'The instrument index cycle mask and native primer contacts remain open. '
+                       'The first three bases of Read 2 are clipped during read processing.',
+        ))
         return y
 
 AUTHORITY='Associated AM NIHMS1587417/PMC7286354 main76/96/100, not final published equivalence. Synthetic validation76/92 and current kit recipes not imported.'

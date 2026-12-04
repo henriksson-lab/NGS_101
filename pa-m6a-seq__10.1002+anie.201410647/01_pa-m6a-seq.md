@@ -2,7 +2,7 @@
 
 [Defining publication](https://doi.org/10.1002/anie.201410647).
 
-🟢 One read original: associatedauthor manuscriptNIHMS676610/PMC4396828, EnglishInternationalEditionidentity, corephysicalworkflow140–150/Scheme1text. PublishedEnglishWileymain retrievalreturnsHTTP403. ActualnamedSI`NIHMS676610-supplement-1.pdf` remainsblockedbyexistingPMCcooldown; nooriginalSIwasread. FinalpublishedMethods/English-Germaneditionequivalence is notassumed. Failedretrievals are not readoriginals. Mandatorybundle scraperreturnszero; this is notabsence evidence.
+🟢 Initial review of the associated English manuscript: associatedauthor manuscriptNIHMS676610/PMC4396828, EnglishInternationalEditionidentity, corephysicalworkflow140–150/Scheme1text. PublishedEnglishWileymain retrievalreturnsHTTP403. ActualnamedSI`NIHMS676610-supplement-1.pdf` remainsblockedbyexistingPMCcooldown; nooriginalSIwasread. FinalpublishedMethods/English-Germaneditionequivalence is notassumed. Failedretrievals are not readoriginals. Mandatorybundle scraperreturnszero; this is notabsence evidence.
 
 ## Source-positive bounded preparation
 
@@ -29,4 +29,19 @@ copied RA3-derived region and contributes its index. The study's
 index and primer contacts on the native precursor remain unassigned.
 [Illumina TruSeq Small RNA oligo sheet, v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
 
-The published [English article](https://onlinelibrary.wiley.com/doi/10.1002/anie.201410647) and [associated supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/4396828/bin/NIHMS676610-supplement-1.pdf) remain retrieval targets for study-specific details. A retrieval gap does not establish that the details are absent from the source.
+## Published English library confirmation
+
+The published English issue article, pp. 1587–1588 and Scheme 1,
+confirms the Illumina TruSeq Small RNA Prep Kit and high-throughput
+sequencing of two 4SU-labelled HeLa mRNA biological replicate libraries.
+The private graph now also shows the conditional indexed duplex obtained
+by composing the two kit-reference primer extensions. The vendor index
+illustrates the reference product. The actual study index and sequencing
+settings remain open.
+[Published English issue article](https://static1.squarespace.com/static/5d7aa76320f74311abd0e171/t/61099107fae991252c54b85e/1628016905260/High-resolution%2BN6-methyladenosine%2B%28m6A%29%2Bmap%2Busing%2Bphoto-crosslinking-assisted%2Bm6A%2Bsequencing.pdf)
+
+The published Wiley listing identifies the supporting file
+anie_201410647_sm_miscellaneous_information.pdf. Its linked download and
+the associated PMC supplement could not be opened in this pass.
+[Published Wiley supporting-information listing](https://onlinelibrary.wiley.com/doi/abs/10.1002/anie.201410647)
+[Associated supplementary PDF](https://pmc.ncbi.nlm.nih.gov/articles/instance/4396828/bin/NIHMS676610-supplement-1.pdf)

@@ -40,3 +40,16 @@ now shows these stages at guide scope and declares the study's
 native primer contacts, and index members remain open.
 [10x Multiome guide, GEX workflow](https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevB.pdf#page=16)
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC12859477/)
+
+## Host chromatin library finishing
+
+CAT-ATAC Supplemental Methods S1, step 7, delegates the host ATAC
+library to the 10x Multiome protocol. In CG000338 Rev. B, steps 5.1
+and 5.2 identify the ATAC SI-PCR Primer B, Sample Index N from Set A,
+and Amp Mix. The guide then transfers the first size-selection
+supernatant and recovers DNA from the second bead fraction. The graph
+now shows these stages before the host chromatin library contributes
+to the study pool. The exact study guide revision, primer sequences and
+occupied PCR contacts remain open.
+[10x Multiome guide, ATAC library construction](https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevB.pdf#page=48)
+[Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12859477/)

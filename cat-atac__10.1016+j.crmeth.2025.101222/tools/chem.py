@@ -130,7 +130,26 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
         read_lengths={'Read 1': 28, 'Index 1': 10, 'Index 2': 10, 'Read 2': 90},
         limitation='Study NovaSeq X GEX run. Native primer contacts and sample indexes remain open.'))
-    b.x=atac;atac_finished=b.op('atac_library_prep','SourceATAClibrary construction perhistorical10xprotocol',S.MAGIC,(b.stock('atac_stock','ActualhistoricalATAC molecularconstructionstocks, wholeends/primers/indexchoicesunassembled',K.MOLECULAR,R.STRUCTURAL),))
+    b.x = atac
+    atac_reference = '10x CG000338 Rev. B, ATAC library construction, steps 5.1–5.2'
+    atac_primer_b = b.stock('atac_primer_b', 'Multiome ATAC SI-PCR Primer B',
+                            K.OLIGO, R.STRUCTURAL, source=atac_reference)
+    atac_sample_index = b.stock('atac_index_n', 'Multiome ATAC Sample Index N, Set A',
+                                K.OLIGO, R.STRUCTURAL, source=atac_reference)
+    atac_amplification_mix = b.stock('atac_amplification_mix', 'Multiome ATAC Amp Mix',
+                                     source=atac_reference)
+    b.op('atac_index_pcr', 'INFERRED — amplify and index the host chromatin library',
+         S.PCR, (atac_primer_b, atac_sample_index, atac_amplification_mix),
+         geometry=PCRGeometry.unavailable(
+             unknown_scene(), reason='The vendor reference gives the primer roles. The selected '
+             'study revision and actual target contacts remain open.'))
+    b.clean('atac_first_size_selection', 'ATAC double-sided selection, retain the first supernatant')
+    b.clean('atac_second_size_selection',
+            'ATAC double-sided selection, recover DNA from the second bead fraction')
+    g.declare_reviewed_scope(
+        ('atac_index_pcr', 'atac_first_size_selection', 'atac_second_size_selection'),
+        atac_reference)
+    atac_finished = b.x
     b.x=cap;b.split('capture_input','Source40ulpreampselectedforCRISPRbranch','Actual40ulpreampaliquot','UntransferredCRISPRpreampstock, amount/fateunassigned')
     b.op('dilute_capture','Sourceadd60ulEBto40ulpreamp, total100ul',S.GENERIC,(b.cond('eb60','Source60ulEB'),))
     sn=g.product('capture_first_sn','ActualfirstSPRI supernatant retainedforsecondaddition',K.MOLECULAR);large=g.product('capture_large','Actualfirst60ulSPRIlargecDNAboundfractionremovedfromCRISPRroute',K.MOLECULAR)
@@ -151,7 +170,7 @@ def protocol_graph():
     pool=g.product('atac_crispr_pool','ActualsourceATAC:CRISPR5:1pool; ratio basisunassigned',K.MOLECULAR);g.react('pool_atac_crispr','Sourcephysical5:1ATAC/CRISPRlibrarypool',S.POOL,((atac_chosen,R.TEMPLATE),(crispr_chosen,R.TEMPLATE)),(pool,))
     lib=g.product('atac_crispr_library','SourceATACCRISPRpool readout',K.LIBRARY);g.react('atac_crispr_load','SourceNovaSeqX151x8x24x151',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='SourceactualNovaSeqX151/8/24/151, ATAC25000/CRISPR5000readpairscell; sourceSI recommends100/8/24/100and>=75bpPE. Sourcei5diagramBC16 isnot24cyclephysicalreadorstandalonesampleindex. Actualindexchoice/wholemolecules/primerlandingunassembled.'))
-    g.add_source_item(SourceItem('local_partial','Exactsource5P/N12UMI/LNA5/3P/partial15bpinterface preserved; wholecapturebead/gRNA/template-switch/PCRproducts andLNATm unassembled.','PublishedmainandSIonly; IDT/historical10xlinkedoriginals ordinaryunread; no fullsource/reaction/absenceaudit.'));return g
+    g.add_source_item(SourceItem('local_partial','Exactsource5P/N12UMI/LNA5/3P/partial15bpinterface preserved; wholecapturebead/gRNA/template-switch/PCRproducts andLNATm unassembled.','Published main and SI; 10x CG000338 Rev. B supplies qualified ATAC/GEX library references. Actual study 10x revision and IDT scope remain open.'));return g
 
 def selftest():
     from checks import Check,Source,have

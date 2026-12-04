@@ -58,3 +58,13 @@ authors’ patent establishes the full PCR primer pairs or their
 landing positions. The publisher’s linked supplementary-material
 index remained inaccessible. [Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8059935/)
 · [Source-author tissue example](https://patents.google.com/patent/EP4107262A1/en)
+
+## Host library QC and assignment after acquisition
+
+The published XYZeq Methods identify BioAnalyzer analysis and Qubit
+quantification before sequencing. The graph allocates analytical material
+to each assay and carries the production stock to the declared four-read
+run. The first and second combinatorial indices enter post-acquisition
+demultiplexing and cell assignment. Their exact positions relative to
+the occupied physical sequencing primers remain open.
+[Published XYZeq methodology and single-cell analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC8059935/)

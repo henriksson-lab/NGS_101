@@ -71,3 +71,14 @@ mixture. The graph follows the stopped tagmented cDNA into that amplification
 and its product into the final SPRI cleanup. Primer bodies and contacts on the
 actual cDNA remain open pending Table S7 and verification against the final
 published supplement.
+
+## Genomic DNA library ligation and amplification
+
+The accepted manuscript's “Hi-C library generation” section places
+the custom P5 splint ligation on the denatured genomic DNA recovered
+from the supernatant. That reaction feeds the separate N70X/N50X PCR
+mixture and then SPRI purification. The model now records these as
+ligation and amplification, with both primer contributions in the
+single Hi-C PCR stock. Table S7, the complete splint and primer bodies,
+and their contacts on the genomic DNA remain unverified.
+[Accepted manuscript STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)

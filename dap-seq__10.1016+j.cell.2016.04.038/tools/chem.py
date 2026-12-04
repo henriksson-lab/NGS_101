@@ -107,7 +107,12 @@ def protocol_graph():
                           'selected index open.', state=corrected_index_contact()))
     b.split('load_aliquot','Actualsequencingloadallocation, amountunassembled','SelectedDAPsequencingaliquot','UntransferredpurifiedDAPpreparation; exactfateunassembled')
     lib=g.product('library','SourceDAP-seqselectednativeDNAcapturelibrary',K.LIBRARY);g.react('load','SourceHiSeq2500100bpSRsequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Associated manuscript HiSeq2500 100 bp single read. Full primer landing, index acquisition and final-version applicability remain open.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 100},
+        limitation='The published DAP-seq Methods report HiSeq 2500 single-read sequencing. '
+                   'Native primer landing and index acquisition remain open.',
+    ))
     g.add_source_item(SourceItem('unavailable_sources','Actual Supplemental Experimental Procedures PDFs mmc1/mmc5 remain unavailable.','The published correction supplies Adaptor B and the index primer, with the opposite strand, full ligation geometry and final source coverage still open.'));return g
 
 def selftest():

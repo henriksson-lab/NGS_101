@@ -85,3 +85,17 @@ for its own workflow. hyRAD reports 15 mM with a different P2 oligo.
 The hyRAD literal is retained. The Tin study supports the interpretation
 of the GTP as riboguanosine, while the actual hyRAD tail length and
 chemistry remain unverified. The actual per-sample index, occupied contacts and full amplicon remain open.
+
+## Conditional butterfly capture read layouts
+
+The “Hybridization capture and enrichment” Methods and Table 3 specify
+the same ILLPCR1 and ILLPCR2 primer families used for the shotgun
+library, followed by paired 150-base reads for the butterfly samples.
+The private reference derives a candidate capture product using the
+already checked target-PCR geometry and the printed ILLPCR2_01 order.
+On that product the standard TruSeq primers have inward-facing sites.
+Read 1 starts at the inline six-base barcode and Read 2 starts at the
+insert. The separate RAD probe-precursor acquisition is a single
+300-base read. The exact study primers, occupied molecules, index
+members and index acquisition remain open.
+[Published Methods and Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC4801390/)

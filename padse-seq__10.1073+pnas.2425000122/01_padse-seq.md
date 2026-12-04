@@ -24,3 +24,13 @@ Computedwholemodifiedfixed-cellinputorderings: SPcel1 {{= chem.SOURCE_ORDERINGS[
 ## Fixed-cell library follow-up
 
 The defining article delegates experimental details to its SI. SI NGS Methods lines 124–131 name RPcel and FP142s and specify a 5 ng per-sample transfer to Sangon. The fixed-cell NGS Methods refer back to that PCR and library submission. Table S1 supplies the exact PCR primer orders. A private workflow preview now identifies these as reporter PCR reagents and retains the 5 ng handoff to library construction as a separate step. The two cited BioProjects, PRJNA1185922 and PRJNA1221128, are candidate sources for follow-up. The published submission description names the service and leaves its applicable workflow identifier open. The generic commercial service material has no demonstrated link to the study-specific preparation. Public sequence reads were not sampled in this pass.
+
+### Deposited run metadata
+
+The author-cited project PRJNA1221128 lists three human libraries
+(MSK1-1 to MSK1-3, SRR32276557–SRR32276559) as paired-end NovaSeq 6000.
+The sample records do not identify the selected proximity radius or
+cell line, so the model leaves acquisition for the specific fixed-cell
+reporter route unassigned. The metadata request for PRJNA1185922 timed
+out in this pass. No reads were sampled.
+[ENA project PRJNA1221128](https://www.ebi.ac.uk/ena/browser/view/PRJNA1221128)

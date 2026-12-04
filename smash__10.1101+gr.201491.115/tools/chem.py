@@ -123,7 +123,15 @@ def protocol_graph():
             ((b.x, R.TEMPLATE), (other, R.TEMPLATE)), (pool,))
     b.x = pool
     b.split('loading','Actualloadingaliquotfrompreparedpool; amountunassigned','Selectedpooledloadingaliquot','Untransferredpreparedsequencingpool')
-    lib=g.product('library','SourceSSCinitialSMASHsequencinglibrary; fullchimeras/adaptergeometryunassembled',K.LIBRARY);g.react('load','SelectedSSCHiSeq2000PE101; SKBR3PE150outsidechosenroute',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':101,'R2':101},limitation='PublishedinitialSSCbranch; wholeadapter/index/PCRprimerorders/landingunassembled. SMASHmapparsing/duplicatefiltering iscomputational, notDNAcleavage.'))
+    library = g.product('library', 'SSC initial SMASH sequencing library', K.LIBRARY)
+    g.react('load', 'Select SSC library for HiSeq 2000', S.GENERIC,
+            ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 101, 'Read 2': 101},
+        limitation='The published Methods specify HiSeq 2000 paired-end 101 for the SSC families. '
+                   'Native primer contacts, final adapter orders and index acquisition remain open.',
+    ))
     g.add_source_item(SourceItem('size_scope','PublishedFig1caption250–700bp; Results/Methods300–700bp.','Actualbeadfractionoperationsrepresentedwithoutclaimingperfectcutoffs; no silent250/300repair.'))
     g.add_source_item(SourceItem('source_scope',AUTHORITY,'Privatepartialsourcepositivepreparation; no predecessoradaptersequenceinheritance/fullchemistry/acceptedabsence.'));return g
 def selftest():
@@ -144,7 +152,7 @@ def selftest():
     c('PCRforwardandreversecomefromoneaggregateinventory',g.producer_of('pcr_forward').id==g.producer_of('pcr_reverse').id=='pcr_primer_parts',True)
     c('PCRstepistypedwithunassembledgeometry',g.steps['pcr'].kind,S.PCR)
     c('KnownAtailinterfacebelongs tosubstratenotunknownadapter',[(e.owner,e.polarity)for sc in ligation_geometry().scenes for e in sc.ligation_ends],[('substrate','3-prime')])
-    c('SourceSSCrunselected',g.sequencing['library'].read_lengths,{'R1':101,'R2':101})
+    c('SourceSSCrunselected',g.sequencing['library'].read_lengths,{'Read 1': 101, 'Read 2': 101})
     c('Privatepartialnotpublicationready',bool(g.publication_problems()),True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'gr.201491.115_PMC4889966.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1101/gr.201491.115')):

@@ -2,15 +2,11 @@
 
 Defining DOI: https://doi.org/10.1016/B978-0-12-391938-0.00007-0
 
-**Uncollected: no usable defining chemistry original.**
-
-Final exact PubMed-linked Elsevier original route returned no article content (11characters oftext); standard DOI route no open fulltext. No usable chapter original acquired.
-
-Coordinator read PubMed22929769 administrative identity and abstract: published2012MethodsEnzymology513:169–184 and paired-endSolexa library preparation. This establishes identity/NGS intent, not detailed preparative chemistry. The actual linked Elsevier original was selected and attempted; no earlier microarray article or time-ChIP recipe substituted.
-
-The initial sandbox metadata DNS failure was an environment issue. Corrected escalated metadata and subsequent standard fetches were used before declaring the retrieval boundary above. Source blockage is based on actual terminal source-tool outcomes, not placeholder metadata.
-
-Mandatory bundle oligo scraper returned0hits/0sourcefiles; that does not establish absent sequences or reactions. No molecular graph, reaction model, missing-information claim or published-source error is asserted. This bounded source pass is closed; actual defining main is requested for later curation.
+The original publisher route returned no chapter content. A full
+issue-version copy from the authors’ institution subsequently supplied
+the paired-end library chapter. The private model follows the custom
+oligo route for chromatin DNA, using the chapter’s own specifications.
+[Published chapter hosted by Fred Hutch](https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf)
 
 ## Author-hosted original and custom paired-end library
 
@@ -52,3 +48,15 @@ The exact cycle count for the selected library, acquired sequencing
 cycles and complete linked-source review remain open. No reads were
 sampled.
 [Teves et al., §§3.6–3.7 and Figure 7.4](https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf#page=14)
+
+## Final library cleanup and analytical allocation
+
+Section 3.7 places AMPure XP cleanup after Phusion PCR. The recovered
+DNA is checked on agarose, then quantified by PicoGreen or qPCR before
+flow-cell preparation. The private downstream workflow preserves the
+amplified product through cleanup and distinguishes analytical material
+from the retained sequencing library. Figure 7.4 specifies that both
+the input and CATCH-IT samples were sequenced paired-end on HiSeq 2000.
+The read cycles, selected quantification method and exact sequencing
+primers remain open.
+[Published chapter, §3.7 and Fig. 7.4](https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf#page=15)

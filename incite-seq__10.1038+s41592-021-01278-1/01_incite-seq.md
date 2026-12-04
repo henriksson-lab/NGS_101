@@ -43,3 +43,18 @@ primer contacts remain open. The HTO and ADT fractions still enter
 their separate, source-specified PCRs.
 [Associated article, inCITE-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8532076/)
 · [10x Chromium v3 guide, CG000183 Rev A](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf)
+
+## Reference indexing contacts
+
+The final author-hosted version of record (Methods, p. 11) confirms
+the 10 µl HeLa WTA aliquot, standard Chromium 3′ v3 gene-expression
+library finishing, and recovery in 30 µl of elution buffer. The
+CG000183 Rev A Appendix (pp. 54–55) gives the bead-derived arm,
+ligation product and partial Read 1 and Read 2 regions of the
+indexing primers. The model checks both opposed contacts on a
+conditional Rev A gene-expression duplex. The study does not
+name that exact revision, index member or occupied primer
+contacts, so the actual precursor retains its unresolved
+geometry. These reference contacts apply to gene expression
+only. No reads were sampled.
+[Published GEX Methods](https://static1.squarespace.com/static/652ddea794883939116cbf3c/t/652df744f4bc4b6dfbfae416/1697511251521/inCITE_paper.pdf#page=11)

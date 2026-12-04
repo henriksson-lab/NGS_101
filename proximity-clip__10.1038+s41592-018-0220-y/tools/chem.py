@@ -260,7 +260,11 @@ def protocol_graph():
     g.discard(rejects, 'Separated column workup fractions.')
     take=g.product('pippin_input','Source30ul of70ulrecoveredlibrary forPippin',K.LIBRARY);remain=g.product('library_remainder','Untransferredlibrary after30of70ulselection; nominal40ul, recoveryunassigned',K.LIBRARY)
     g.react('pippin_allocate','AllocateactualPippinlibrarycontribution',S.SPLIT,((recovered,R.TEMPLATE),),(take,remain));g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'Untransferredsourcepreparation'))
-    x=clean(g,'pippin',take,'SourcePippinsize-selection windows; fullproduct/adapterlengthassemblyunreviewed',kind=K.LIBRARY)
+    x = clean(g, 'pippin', take,
+              'Pippin Prep removes residual primers and linker dimers. Expected DNA sizes: '
+              '126 bp for linker-linker, 146–166 bp for the shorter footprint class, and '
+              '166–196 bp for the longer footprint class.',
+              kind=K.LIBRARY)
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Source footprintNGS; associatedAMHiSeq2500/3000, exact run/primer/index layout unassembled.'))
     g.declare_reviewed_scope(('cells','bp_reagent','bp','uv_crosslink_reagent','uv_crosslink','harvest_condition','harvest','lysis_reagent','lysis','clarify_condition','clarify','beads','capture','bound_washes_condition','bound_washes','aliquot','rnase_t1_reagent','rnase_t1','t1_wash_condition','t1_wash','cip_reagent','cip','cip_wash_condition','cip_wash','pnk_enzyme','hot_atp','pnk_hot','cold_atp','pnk','pnk_wash_condition','pnk_wash','ligate3_adapter','ligate3_mix','ligate3_heat_condition','ligate3_heat','ligate3_enzyme','ligate3','ligate5_adapter','ligate5_mix','ligate5_heat_condition','ligate5_heat','ligate5_enzyme','ligate5','pcr_allocation','diagnostic_supplies','diagnostic_prepare','diagnostic_split','preparative_supplies','preparative_prepare','preparative_split','zymo_supplies','zymo','pippin_allocate','pippin_condition','pippin'),SOURCE)
     g.add_source_item(SourceItem('pending_originals','Published main, sample-specific 3′ oligo, kit and read geometry','Published MOESM3 and Table 1 confirm the 5′ adapter. Sample-specific 3′ variant, exact end chemistry, and relevant predecessor and vendor originals remain open.'))

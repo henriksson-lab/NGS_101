@@ -1,7 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,revcomp,feature
+from chemdraw import Construct, Scene,Segment,revcomp,feature,complement_segments
+from dataclasses import replace
+import nextera as nx
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
@@ -77,6 +79,26 @@ def pcr_contact_reference():
                   "barcode junctions and selected sample index open.")
 
 
+def conditional_sequencing_contacts():
+    # The full N501 and N701 orderings supply opposite ends of this candidate product.
+    forward = pcr_primer('P5').strands['primer'].segs
+    reverse = pcr_primer('i7').strands['primer'].segs
+    parts = (
+        *forward,
+        Segment('Contact DNA and spatial barcode junctions', 'N' * 12, placeholder=True),
+        Segment('Copied barcode B constant prefix', revcomp(B_PREFIX)),
+        Segment('Copied Nextera Read 2 arm', revcomp(nx.READ2_PRIMER)),
+        *complement_segments(reverse[:2]),
+    )
+    scene = Scene.duplex([replace(part, inferred=True) for part in parts],
+                         label='INFERRED — conditional N501/N701 daughter duplex')
+    read1 = Segment('Candidate Nextera Read 1 primer', nx.READ1_PRIMER)
+    read2 = Segment('Candidate Nextera Read 2 primer', nx.READ2_PRIMER)
+    scene.anneal('Read 1 primer', [read1], to='bottom', pair=(read1.name, "source A extension'"))
+    scene.anneal('Read 2 primer', [read2], to='top', pair=(read2.name, 'Copied Nextera Read 2 arm'))
+    return scene
+
+
 def protocol_graph():
     b=B('Spatial-ATAC-Hi-C selected wholeROI contact/accessibility preparation',AUTHORITY,'Actual fresh-frozen7–10um tissue section onPLLslide, upstreamcollection/histology outsidegraph');g=b.g;tissue=b.x
     a=g.input('tn5_a','ActualsourceTn5ME-A oligo',K.OLIGO,state=single(ADAPTOR_S5,'source Tn5ME-A'))
@@ -133,6 +155,12 @@ def protocol_graph():
     b.clean('pcr_clean','Source1xAMPure/elute50ulwater')
     b.op('double_size','Sourceprinted0.55xthen0.15xAMPure double-size-selection',S.MAGIC,(b.stock('size_beads','ActualsourceAMPurestockallocations',K.SELECTION,R.SELECTION),),reason='Positive source double-size-selection; exactintermediatefraction/transfer schedule unassembled, notsilently interpreted as0.70xfinal.')
     lib=g.product('joint_library','Actualsinglecontact/accessibilityspatialDNA library; no physicalATACversusHiClibrarysplit',K.LIBRARY);g.react('load','SourceIlluminaXplus2x150paired-end',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},limitation='SourceR2containsDNA+spatialbarcodes; pipelinecomputationallysplitstoR1DNA/R2barcodes andoriginalR1→R3DNA. Exactwholelinkers/readlanding/indexmaskunassembled;2500pixels notphysicalaliquots.'))
+    g.annotate(DetailView(
+        lib.id, 'INFERRED — candidate sequencing sites on an N501/N701 product',
+        'The printed primer pair gives compatible Nextera sequencing sites. The internal '
+        'barcode registers and actual sequencing primers remain unassigned.',
+        conditional_sequencing_contacts(),
+    ))
     g.add_source_item(SourceItem('printed_reagent_descriptors','ActualmainPDFp15confirms36ul10percentSDS; prewashlists1MTris/5MNaCl/1MMgCl2/10percentTween/5percentBSAwithoutvolumes. Modelretainsprinteddescriptors, finalwashformulationunassembled.','No silentunitfix or provenpublicationerrorclaim; sourceonlyprimer/template/componentgeometrypartial.'));return g
 
 def selftest():

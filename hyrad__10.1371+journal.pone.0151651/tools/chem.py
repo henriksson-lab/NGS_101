@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+import seqprimers as sp
 from illumina import P5,P7
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
@@ -86,6 +87,21 @@ def target_pcr_reference():
                   'reference geometry. Actual molecules and sample index are unassigned.')
 
 
+def conditional_capture_amplicon():
+    reference = target_pcr_reference()
+    left, barcode, insert, right = reference.template.segments
+    left_remainder = left.top[reference.forward_hit.end:]
+    right_start = reference.template.span(right.name)[0]
+    right_remainder = right.top[:reference.reverse_hit.start - right_start]
+    return Construct((
+        Segment('ILLPCR1 and retained P1 interval', ORDERS['ILLPCR1'] + left_remainder, inferred=True),
+        barcode,
+        insert,
+        Segment('Retained P2 interval', right_remainder, inferred=True),
+        *complement_segments(segments('ILLPCR2_01')),
+    ), name='Conditional capture PCR product with the ILLPCR2_01 reference member')
+
+
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('wholeoccupiedmolecules','[unassembled]',placeholder=True)]);return sc
 def index_scene(index=None):
@@ -146,7 +162,7 @@ def protocol_graph():
     pool=g.product('rad_pooled','ActualpooledDISTINCTRADPCRreactionproducts',K.MOLECULAR);g.react('rad_pool','PhysicallypooldistinctPCRproductsAFTERtheiractualQCaliquots',S.POOL,((first_product,R.TEMPLATE),(other_product,R.TEMPLATE)),(pool,));x=pool
     clean('rad_pool_clean','Source1xAMPureafterreplicatepool')
     ref=g.product('rad_reference_aliquot','ActualRADlibraryaliquotforMiSeqSE300reference; amountunassigned',K.MOLECULAR);probe=g.product('rad_probe_rest','ActualremainingRADlibrarystockforprobefactory',K.MOLECULAR)
-    g.react('rad_branches','Actualaliquotsequenced/restconvertedtoprobes',S.SPLIT,((x,R.TEMPLATE),),(ref,probe));ref_lib=g.product('rad_reference_library','ActualsourceRADreferenceNGSlibrary; wholemoleculesunassembled',K.LIBRARY);g.react('rad_reference_load','SourcebutterflyRADreferenceMiSeqSE300',S.GENERIC,((ref,R.TEMPLATE),),(ref_lib,),changes_molecule=False);g.sequence(ref_lib,SequencingPlan(limitation='OptionalsourceRADreferenceMiSeqSE300branch only; wholeprimers/readlandingunassembled.'));x=probe
+    g.react('rad_branches','Actualaliquotsequenced/restconvertedtoprobes',S.SPLIT,((x,R.TEMPLATE),),(ref,probe));ref_lib=g.product('rad_reference_library','ActualsourceRADreferenceNGSlibrary; wholemoleculesunassembled',K.LIBRARY);g.react('rad_reference_load','SourcebutterflyRADreferenceMiSeqSE300',S.GENERIC,((ref,R.TEMPLATE),),(ref_lib,),changes_molecule=False);g.sequence(ref_lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 300}, limitation='Butterfly RAD reference MiSeq branch; sequencing primer placement remains open.'));x=probe
     alloc('probe_redigest_input','Actual30ulofremainingRADstockper50ulredigest; replicatecountunassigned')
     op('adapter_strip','Source50ul/5UMseI/10USbfI37C3h65C20min',(inp('strip_msei','Actualfresh5UMseI',K.CATALYST,R.CATALYST),inp('strip_sbfi','Actualfresh10USbfI',K.CATALYST,R.CATALYST),inp('strip_conditions','ActualCutSmart/sourceconditions')))
     clean('strip_clean','Source1.5xAMPure')
@@ -199,7 +215,7 @@ def protocol_graph():
     alloc('final_pool_allocation','Actualequimolarcapture-librarycontribution; amountunassigned')
     others=g.input('other_capture_libraries','Otheractualcapture-enrichedlibrarycontributions; identities/amountsunassigned',K.MOLECULAR);fp=g.product('final_pool','Actualequimolarcapture-librarysequencingpool',K.MOLECULAR);g.react('final_pooling','Sourceequimolarlibrarypoolforsequencing',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(fp,));x=fp
     alloc('loading','ActualMiSeqloadingallocation; volumeunassigned')
-    lib=g.product('captured_library','ActualbutterflyhyRADcapturelibraryNGSmaterial; wholegeometryunassembled',K.LIBRARY);g.react('load','SourcebutterflyMiSeqPE150; grasshopperPE100separate',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='MiSeqPE150butterflycapture. Exact occupied amplicons, sequencing-primer coordinates and barcode cycles remain unassembled.'))
+    lib=g.product('captured_library','ActualbutterflyhyRADcapturelibraryNGSmaterial; wholegeometryunassembled',K.LIBRARY);g.react('load','SourcebutterflyMiSeqPE150; grasshopperPE100separate',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='Butterfly capture MiSeq paired-end acquisition. Exact occupied amplicons, sequencing primers and separate index acquisition remain open.'))
     g.add_source_item(SourceItem('source_literals','Main234/PDFp8prints4mMGTP;main236/PDFp8printsP2primer15mM;Table3wholeILLPCR1asprinted.','SourcevaluesretainedwithoutdGTP/uM/canonicalprimersubstitution; tailactualsugar/concentrationinterpretation/wholeprimerlandingunassembled.'))
     g.add_source_item(SourceItem('scope','Published2016selectedbutterflyintacttarget+RADprobefactory;twoactualsequencingbranches.','No2016equivalencetoupdatedGitHubchiasto/hyRAD; BioNick, RAD and capture procedural predecessors remain open. X6/indexessamplemeaning, BOsixIphysicalinosinesnotUMI.'))
     return g
@@ -220,6 +236,10 @@ def render_page():
              'The occupied products and full read geometry remain unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'captured_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        sp.diagram(conditional_capture_amplicon(), (sp.TRUSEQ['R1'], sp.TRUSEQ['R2']),
+                   caption='INFERRED — candidate Read 1 and Read 2 sites on the butterfly capture product.'),
+        info('On the selected reference, Read 1 starts with the inline barcode and Read 2 starts '
+             'within the insert. The actual sequencing primer stocks and sample index assignments remain open.'),
         '</main>',
     ))
 

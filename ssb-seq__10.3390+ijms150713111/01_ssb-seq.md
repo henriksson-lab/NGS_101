@@ -32,3 +32,13 @@ termination sites remain unassigned. The library preparation displays
 both 3′ dA overhangs on a representative end-repaired duplex, with the
 unknown insert shown as paired DNA. Historical adapter and PCR landing
 geometry remain unresolved.
+
+## Blunt intermediate in the sequencing-library preparation
+
+Published Section 3.5 identifies the selected Epicentre END-Repair
+product as blunt DNA. The model carries the phosphorylated blunt duplex
+through purification into a separate dA-tailing reaction on the same
+unknown genomic region. This is the selected ligation precursor. The
+historical adapter mix, full PCR contacts, and fate of every nick
+translation product remain open.
+[Published SSB-Seq Sections 3.3 and 3.5](https://pmc.ncbi.nlm.nih.gov/articles/PMC4139894/)

@@ -29,3 +29,16 @@ well barcode and UMI as structural features. The pooled duplex is shown entering
 T7 transcription, as described in Muraro's Results and STAR Methods. Full
 capture-primer orders, the downstream CEL-Seq2 and TruSeq small RNA dependencies,
 and the study-specific read layout still require review.
+
+## Delegated library preparation
+
+Muraro's STAR Methods name the CEL-Seq2 procedure and TruSeq Small
+RNA library primers for the plate method. The CEL-Seq2 original
+Additional file 4 separates amplified RNA fragmentation and recovery,
+adapter-tailed random-primed RT, indexed PCR using RP1 and RPIX, and
+post-PCR bead cleanup. The provisional ProximID graph follows those
+operations from its existing amplified RNA output. The guide supports
+the order and primer families. Exact historical kit orders, the plate's
+index assignment, occupied molecular contacts and the run layout remain
+open. No study reads were sampled.
+[Muraro et al., STAR Methods](https://www.hubrecht.eu/app/uploads/2017/11/CELLSYSTEMS2016-1.pdf#page=13) · [Hashimshony et al., Additional file 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4848782/#MOESM4)

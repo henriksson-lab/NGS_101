@@ -5,6 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
 from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+from pcr import PCRGeometry
 from protocol_graph import (
     InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
     SourceItem, StepKind as S,
@@ -88,24 +89,51 @@ def protocol_graph():
                               K.MOLECULAR)
     graph.react('ivt', 'Linearly amplify pooled cDNA by transcription', S.TRANSCRIPTION,
                 ((aqueous, R.TEMPLATE), (t7, R.CATALYST)), (amplified,))
-    stock = graph.input('library_prep_stock', 'TruSeq small RNA primers and downstream library reagents',
-                        K.MOLECULAR)
-    prior = graph.product('library_prep_product', 'Library prepared from amplified RNA',
-                          K.MOLECULAR)
-    graph.react('library_prep', 'Prepare sequencing library from amplified RNA', S.MAGIC,
-                ((amplified, R.TEMPLATE), (stock, R.STRUCTURAL)), (prior,),
-                reason='The plate method delegates downstream library construction. Study-specific '
-                       'reagent orders and occupied library junctions remain open.')
-    library = graph.product('sequencing_library', 'Mouse intestinal CEL-Seq library', K.LIBRARY)
-    graph.react('load', 'Sequence library on a reported Illumina instrument', S.GENERIC,
-                ((prior, R.TEMPLATE),), (library,), changes_molecule=False)
+    delegate = 'Hashimshony et al., CEL-Seq2 Additional file 4, RNA fragmentation and library preparation'
+    fragment_buffer = graph.input('fragmentation_buffer', 'CEL-Seq2 aRNA fragmentation conditions',
+                                  K.CONDITION, source=delegate)
+    fragmented = graph.product('fragmented_rna', 'Fragmented amplified RNA', K.MOLECULAR, inferred=True)
+    graph.react('fragment_rna', 'INFERRED — fragment the amplified RNA', S.FRAGMENTATION,
+                ((amplified, R.TEMPLATE), (fragment_buffer, R.CONDITION)), (fragmented,), source=delegate)
+    beads = graph.input('rna_cleanup_beads', 'CEL-Seq2 RNAClean XP beads', K.SELECTION, source=delegate)
+    recovered = graph.product('recovered_rna', 'Retained RNA for library RT', K.MOLECULAR, inferred=True)
+    excluded = graph.product('rna_cleanup_excluded', 'RNA cleanup supernatant and washes', K.WASTE)
+    graph.react('clean_rna', 'INFERRED — recover fragmented RNA', S.CLEANUP,
+                ((fragmented, R.TEMPLATE), (beads, R.SELECTION)), (recovered, excluded), source=delegate)
+    graph.discard(excluded, 'Separated fractions from the delegate cleanup.')
+    primer = graph.input('library_rt_primer', 'CEL-Seq2 random hexamer with a sequencing adapter tail',
+                         K.OLIGO, inferred=True, source=delegate)
+    rt = graph.input('library_rt_enzyme', 'CEL-Seq2 reverse transcriptase', K.CATALYST, source=delegate)
+    cdna = graph.product('library_cdna', 'Random-primed library cDNA', K.MOLECULAR, inferred=True)
+    graph.react('library_rt', 'INFERRED — copy RNA using an adapter-tailed random primer',
+                S.REVERSE_TRANSCRIPTION, ((recovered, R.TEMPLATE), (primer, R.STRUCTURAL),
+                                          (rt, R.CATALYST)), (cdna,), source=delegate)
+    rp1 = graph.input('rp1', 'TruSeq Small RNA RP1 primer family', K.OLIGO, inferred=True, source=delegate)
+    rpix = graph.input('rpix', 'TruSeq Small RNA indexed RPIX primer family', K.OLIGO,
+                       inferred=True, source=delegate)
+    pcr_mix = graph.input('library_pcr_mix', 'CEL-Seq2 library PCR mix', K.CATALYST, source=delegate)
+    pcr_product = graph.product('library_pcr_product', 'Indexed library PCR mixture', K.MOLECULAR, inferred=True)
+    graph.react('library_pcr', 'INFERRED — amplify and index the cDNA', S.PCR,
+                ((cdna, R.TEMPLATE), (rp1, R.STRUCTURAL), (rpix, R.STRUCTURAL),
+                 (pcr_mix, R.CATALYST)), (pcr_product,), source=delegate,
+                geometry=PCRGeometry.unavailable(None, reason='The delegate names the two primer families. '
+                                                 'The study product and occupied contacts remain unresolved.'))
+    library = graph.product('sequencing_library', 'Mouse intestinal library after post-PCR cleanup',
+                            K.LIBRARY, inferred=True)
+    cleanup_stock = graph.input('library_cleanup_beads', 'CEL-Seq2 AMPure XP cleanup material',
+                                K.SELECTION, source=delegate)
+    cleanup_waste = graph.product('library_cleanup_excluded', 'Excluded PCR cleanup fractions', K.WASTE)
+    graph.react('library_cleanup', 'INFERRED — recover indexed library through bead cleanups',
+                S.CLEANUP, ((pcr_product, R.TEMPLATE), (cleanup_stock, R.SELECTION)),
+                (library, cleanup_waste), source=delegate)
+    graph.discard(cleanup_waste, 'Separated fractions from the delegate PCR cleanups.')
     graph.sequence(library, SequencingPlan(limitation='ProximID reports HiSeq 2500 and '
                    'NextSeq 500 across libraries; this library’s assigned instrument, '
                    'cycles and primer binding sites remain open.'))
     graph.add_source_item(SourceItem(
         'pending_library_sources', 'Complete plate library chemistry and run assignment',
         'The Muraro reference uses Hashimshony CEL-Seq2 and TruSeq small RNA primers. '
-        'Complete original dependencies and selected ProximID orders remain open.'))
+        'The CEL-Seq2 protocol supports this reference order. Historical kit originals and selected ProximID orders remain open.'))
     return graph
 
 

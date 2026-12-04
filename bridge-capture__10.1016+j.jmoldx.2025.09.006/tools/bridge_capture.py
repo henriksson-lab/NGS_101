@@ -23,11 +23,12 @@ PCR_LIMIT = ("The study names dual indexing after monomerization. The kit's actu
 
 
 def probe(name):
-    return (
-        role(f"{name} probe sequence with primer-binding and target-binding regions"),
-        role(f"{name} probe UMI", molecular_feature=feature(
-            f"bridge_capture_{name}_umi", "umi", "unknown")),
-    )
+    primer_site = role(f"{name} probe primer-binding region")
+    umi = role(f"{name} probe UMI", molecular_feature=feature(
+        f"bridge_capture_{name}_umi", "umi", "unknown"))
+    target = role(f"{name} probe target-binding region")
+    return (primer_site, umi, target) if name == "left" else (target, umi, primer_site)
+
 
 
 def protocol_graph():
@@ -56,9 +57,7 @@ def protocol_graph():
             source=SOURCE + "; " + PATENT,
             reason="Exact probe sequence, gap lengths and annealing contacts remain unassigned.")
     ligase = g.input("ligase", "DNA ligase", K.CATALYST)
-    # Each complete probe (including its UMI) is collapsed into one role here.
-    # The published schematic establishes the two joins between the two probes.
-    circle_parts = (role("left probe"), role("copied genomic gap"), role("right probe"),
+    circle_parts = (*left_parts, role("copied genomic gap"), *right_parts,
                     role("copied bridge gap"))
     circle = g.product("circle", "Covalently closed capture strand", K.MOLECULAR,
                        state=closed_circle("Capture strand", circle_parts))
@@ -80,9 +79,17 @@ def protocol_graph():
     g.react("copy_circle", "Extend from the bridge around the circle repeatedly", S.EXTENSION,
             ((cleaned_circle, R.TEMPLATE), (rca_pol, R.CATALYST)), (concatemer,))
     enzyme = g.input("restriction_enzyme", "Study restriction endonuclease", K.CATALYST)
-    monomer_view = molecule("Released monomer", (role("one capture unit; terminal bases unassigned"),))
-    monomers = g.product("monomers", "Restriction-released monomers", K.MOLECULAR, state=monomer_view)
-    g.react("release_units", "Cleave the concatemer at repeated restriction sites", S.DIGESTION,
+    # RCA reads the capture circle in its complementary orientation.
+    # Cleavage is within the copied bridge region; the exact register is open.
+    monomer_parts = (
+        role("bridge-derived terminal interval", inferred=True),
+        *(role(f"copy of {part.name}", molecular_feature=part.feature, inferred=True)
+          for part in reversed(circle_parts[:-1])),
+        role("opposite bridge-derived terminal interval", inferred=True),
+    )
+    monomer_view = molecule("INFERRED released capture-unit copy", monomer_parts)
+    monomers = g.product("monomers", "Restriction-released monomers", K.MOLECULAR, state=monomer_view, inferred=True)
+    g.react("release_units", "INFERRED geometry — cleave the concatemer at repeated restriction sites", S.DIGESTION,
             ((concatemer, R.TEMPLATE), (enzyme, R.CATALYST)), (monomers,),
             reason="The article gives the cleavage route. The kit enzyme and any complementary "
                    "oligo are open.")
@@ -134,7 +141,7 @@ def render_page():
         '<p class="research-notes"><a href="01_source_pending.html">Research notes</a></p>',
         info(f'<a href="{PAPER}">Adamusová et al. (2026)</a>. This working trace covers the '
              'study’s endogenous human DNA workflow. The drawings show the capture circle '
-             'and the path to the indexed library. Exact kit oligos remain to be verified.'),
+             'and the path to the indexed library. The released monomer layout is inferred from the source topology. Exact kit oligos remain open.'),
         WorkflowSection("From assembled probes to indexed libraries", paths=(("panel", ()), ("sequencing_stock", ()), ("qubit_result", ()))),
         "</div>",
     ))

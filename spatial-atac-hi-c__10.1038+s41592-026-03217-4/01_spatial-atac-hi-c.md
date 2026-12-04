@@ -55,3 +55,19 @@ No reads were sampled.
 ```
 {{scene: chem.pcr_contact_reference()}}
 ```
+
+## Conditional sequencing primer sites
+
+The N501 and N701 orders in Supplementary Table 1 support two candidate
+Nextera sequencing contacts on a representative PCR daughter. The Read 1
+primer faces the genomic DNA side. The opposite primer faces the copied
+barcode B constant prefix. The published data-processing Methods assign
+genomic DNA and both spatial barcodes to the original Read 2. The
+private duplex leaves their internal register, the actual sequencing
+primers and the instrument index acquisition open.
+
+```
+{{scene: chem.conditional_sequencing_contacts()}}
+```
+
+[Published Methods and Supplementary Tables 1–2](https://pmc.ncbi.nlm.nih.gov/articles/PMC13645645/)

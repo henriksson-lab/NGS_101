@@ -59,3 +59,17 @@ member and whole library geometry remain open. No reads were sampled.
 Fig. 1b shows the PCR handle, cell barcode, UMI and oligo(dT) in that order. The model preserves that arrangement and uses the same cell-barcode and UMI feature identities in the lookup and bead-bound cDNA views. The lookup well's PCR index and the bead's fluorescence-decoded optical tags have separate roles. The UMI width remains unassigned.
 
 Additional file 1 describes the NexterapolyA-primed Klenow extension before indexing. Table S2's P7 primer 1 ends in the same 15-base sequence that starts the installed NexterapolyA primer. P7 therefore pairs to a complementary copy of that interval. The private page shows this conditional contact alongside the actual selected Klenow product. The selected bead's P5 site, the extent of copying, and whole PCR geometry remain unresolved. The commercial bead order and cited Drop-seq original remain follow-up targets. No reads were sampled. [Defining Fig. 1 and Supplementary Methods](https://doi.org/10.1186/s13059-018-1607-x)
+
+## Universal P5 contact in the regional RNA library
+
+The SCOPE-Seq Methods name commercial Drop-seq beads and replace
+Nextera's i5 primer with the universal P5 order in Table S2.
+Macosko et al., Supplementary Table S6, lists two bead oligo
+orderings with the same region complementary to the 3′ end of
+the universal P5 primer. The preview checks this contact
+on a reference copy retaining that bead-derived interval.
+The contact does not assign the full commercial bead order or
+establish which fragments actually retained the interval.
+The regional i7 member, actual paired primer contacts and
+full library geometry remain open. No reads were sampled.
+[Original Drop-seq methods and supplement](https://doi.org/10.1016/j.cell.2015.05.002)
