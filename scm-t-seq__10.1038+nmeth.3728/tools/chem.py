@@ -166,10 +166,10 @@ def protocol_graph():
     copies=g.product('dna_first_copies','first-primer extension products plus carried DNA',MaterialKind.MOLECULAR,state=first_dna_copies())
     g.react('dna_first_synthesis','Repeated scBS-style first-strand synthesis with N6 oligo1',StepKind.EXTENSION,((converted,InputRole.TEMPLATE),(one,InputRole.STRUCTURAL),(kl,InputRole.CATALYST)),(copies,))
     exo=g.input('dna_exoi','inherited scBS exonucleaseI excess-primer digestion',MaterialKind.CATALYST)
-    digested=g.product('dna_after_exoi','first-strand mixture after excess-primer digestion',MaterialKind.MOLECULAR,state=copies.state)
-    hydro=g.product('dna_primer_hydrolysate','primer digestion products',MaterialKind.MOLECULAR)
-    g.react('dna_exonuclease','Digest excess first-strand primers',StepKind.DIGESTION,((copies,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),(digested,hydro))
-    g.mark_terminal(Terminal(hydro.id,Disposition.UNRESOLVED,'Catalysis is not separation; exact recovery through subsequent beads unassigned.'))
+    digested = g.product('dna_after_exoi', 'First-strand DNA and primer digestion products in one mixture',
+                         MaterialKind.MOLECULAR, state=copies.state)
+    g.react('dna_exonuclease', 'Digest excess first-strand primers', StepKind.DIGESTION,
+            ((copies, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (digested,))
     digested=cleanup(g,'dna_first_cleanup',digested,'inherited scBS0.8×AMPure recovery; no streptavidin capture')
     two=g.input('dna_oligo2','oligo2 with source N6 substitution',MaterialKind.OLIGO,state=Construct([Segment('oligo2 handle',DNA_H2),Segment('random hexamer','N'*N_RANDOM,placeholder=True)]))
     methylome_template=methylome_pcr_template()

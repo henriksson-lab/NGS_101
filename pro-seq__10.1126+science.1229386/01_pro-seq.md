@@ -44,3 +44,13 @@ Original SOM sequencing uses GenomeAnalyzer 2 or HiSeq 2000 and describes revers
 The missing-original-supplement claim has been withdrawn. The remaining original SOM figures/tables, separate analysis-code supplement and chemistry-relevant cited precursor methods still need bounded source/link checks. The original supplement's available title and Methods do not by themselves complete every linked-source obligation. No missing-information claim is accepted.
 
 Separate withdrawn trial amplification from the retained production cDNA. Pass the cycle decision into production; the products remain independent. Exact original trial PCR reagents and selected original RPI index remain unresolved.
+
+## Sequential 5′ end preparation
+
+The original Supporting Online Material, p. 3, specifies TAP followed
+by polynucleotide kinase, with ethanol precipitation after each
+reaction. The graph follows the retained RNA from the TAP workup into
+PNK and then from the second precipitation into the 5′ adapter
+ligation. It shows the selected 5′-monophosphate end class and leaves
+the native end distribution open. The PRO-cap AP/TAP route is separate.
+[Original PRO-seq Supporting Online Material](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf)

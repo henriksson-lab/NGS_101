@@ -196,14 +196,36 @@ def protocol_graph():
                 ((ligated3,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
                 (captured,uncaptured))
     graph.discard(uncaptured,"unlabelled RNA is removed during streptavidin purification")
-    repair=graph.input("end_repair_enzymes","TAP then PNK for PRO-seq; PRO-cap AP/TAP is a separate branch",
-                       MaterialKind.CATALYST)
-    repaired=graph.product("repaired","5-prime-monophosphorylated selected RNA",
-                           MaterialKind.MOLECULAR,
-                           state=tuple(_repaired_five_prime_scene().rows()))
-    graph.react("repair_five_prime","Decap and repair the selected RNA 5-prime end",
-                StepKind.END_REPAIR,
-                ((captured,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(repaired,))
+    tap = graph.input("tap", "Epicentre tobacco acid pyrophosphatase",
+                      MaterialKind.CATALYST)
+    tap_product = graph.product("tap_product", "RNA after the TAP reaction; end-class mixture",
+                                MaterialKind.MOLECULAR)
+    graph.react("decap_five_prime", "Treat the captured RNA with TAP",
+                StepKind.CHEMICAL_CONVERSION,
+                ((captured, InputRole.TEMPLATE), (tap, InputRole.CATALYST)),
+                (tap_product,))
+    ethanol = graph.input("repair_ethanol", "Ethanol precipitation workup",
+                          MaterialKind.CONDITION)
+
+    def recover_repair(key, incoming, label):
+        kept = graph.product(key + "_retained", label, MaterialKind.MOLECULAR,
+                             state=incoming.state)
+        waste = graph.product(key + "_waste", "Removed ethanol workup material", MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((incoming, InputRole.TEMPLATE), (ethanol, InputRole.CONDITION)),
+                    (kept, waste))
+        graph.discard(waste, "Outside the retained RNA fraction.")
+        return kept
+
+    tap_recovered = recover_repair("recover_tap", tap_product, "Ethanol-precipitate RNA after TAP")
+    kinase = graph.input("repair_kinase", "NEB polynucleotide kinase", MaterialKind.CATALYST)
+    repaired = graph.product("repaired", "Selected 5′-monophosphorylated RNA",
+                             MaterialKind.MOLECULAR, state=_repaired_five_prime_scene())
+    graph.react("repair_five_prime", "Phosphorylate the compatible RNA 5′ ends",
+                StepKind.PHOSPHORYLATION,
+                ((tap_recovered, InputRole.TEMPLATE), (kinase, InputRole.CATALYST)),
+                (repaired,))
+    repaired = recover_repair("recover_kinase", repaired, "Ethanol-precipitate RNA after PNK")
     vra5=graph.input("vra5","VRA5 RNA adapter",MaterialKind.ADAPTER,
                      state=_vra5_geometry().scenes[0])
     ligase5=graph.input("ligase5","5-prime RNA-adapter ligation enzyme; not named in the original SOM",MaterialKind.CATALYST)
@@ -272,8 +294,8 @@ def protocol_graph():
     graph.sequence(selected,SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope((
         "nascent_rna","biotin_ntp","engaged_polymerase","run_on","vra3",
-        "ligase3","ligate_vra3","streptavidin","capture","end_repair_enzymes",
-        "repair_five_prime","vra5","ligase5","ligate_vra5","rp1",
+        "ligase3","ligate_vra3","streptavidin","capture","tap","decap_five_prime","repair_ethanol","recover_tap","repair_kinase",
+        "repair_five_prime","recover_kinase","vra5","ligase5","ligate_vra5","rp1",
         "reverse_transcriptase","reverse_transcribe","rpi","pcr_polymerase",
         "split_trial","trial_forward","trial_reverse","trial_mix","trial_pcr",
         "library_pcr","library", "rna_extraction","fragment_rna","capture_first","first_capture", "capture_third","third_capture","page_selection","page_library","purify_library"),SOURCE)

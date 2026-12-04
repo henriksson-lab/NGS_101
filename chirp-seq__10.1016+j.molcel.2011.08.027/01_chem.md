@@ -27,6 +27,11 @@ Sample Kit 0801-0303. The recovered DNA enters end repair with T4 DNA
 polymerase, Klenow fragment and T4 polynucleotide kinase. The record
 describes the blunt 5′-phosphorylated product, 3′ dA tailing with Klenow
 exo-minus, and subsequent ligation to the matching adapter 3′ dT.
+Pages 2–3 of the historical Illumina ChIP kit protocol support the
+repaired duplex with blunt 5′-phosphorylated ends and a single 3′ dA
+at each end after tailing. The schematic carries the same unknown
+genomic insert through those end changes. It shows the local dA:dT
+contact separately from the whole adapter stock and sealed junction.
 The PCR uses Illumina primers for 15 cycles and is followed by recovery
 of the approximately 250 bp agarose band. [GSM820431, Extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM820431)
 

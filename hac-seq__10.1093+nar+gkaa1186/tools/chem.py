@@ -11,17 +11,17 @@ from illumina import P5, P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 def unknown(label):
  s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
+def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.DEPROTEINIZATION,S.DEPHOSPHORYLATION,S.PHOSPHORYLATION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
- st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR)
+ st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR,state=state)
  kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+ ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
@@ -40,9 +40,20 @@ VENDOR_FORWARD = P5 + VENDOR_FORWARD_ARM
 def demethylate(g,key,x,label):
  e=g.input(key+'_alkb','Source160pmolAlkB-WT+200pmolAlkB-D135S andRNasin; enzymeproduction/whole molecularcofactorstates unassembled',K.CATALYST)
  conditions=g.input(key+'_buffer','Source100ulreaction,50ul2xbuffer stock:0.6MKCl/4mMMgCl2/0.1mM(NH4)2Fe(SO4)2.6H2O/0.6mM2ketoglutarate/4mMascorbicacid/0.1mgmlBSA/0.1MMESpH5.0;stocknotfinal concentrations',K.CONDITION)
- y=g.product(key+'_product','Source treated RNA with variable demethylation/unconverted modifications,originalsubstrates/enzyme/buffer/byproducts; no perfect m3C removal predicted',K.MOLECULAR)
+ y=g.product(key+'_product','Source treated RNA with variable demethylation/unconverted modifications,originalsubstrates/enzyme/buffer/byproducts; no perfect m3C removal predicted',K.MOLECULAR,state=x.state)
  g.react(key,label+';2hRTdark,5mMEDTAquench',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(e,R.CATALYST),(conditions,R.CONDITION)),(y,))
  return cleanup(g,key+'_phenol',y,'Source acid phenol/chloroform RNA purification after demethylation; no assumed loss-free recovery')
+
+def rna_end_classes(*, cleaved):
+ s = Scene()
+ s.strand('uncleaved', [Segment('uncleaved RNA', '[RNA]', placeholder=True)],
+          label='End-repaired RNA without HAC cleavage', mod5='P', mod3='OH')
+ if cleaved:
+  s.strand('three_prime_fragment', [Segment('3′ cleavage fragment', '[RNA]', placeholder=True)],
+           label='Adapter-compatible 3′ fragment', mod5='P', mod3='OH')
+  s.strand('five_prime_fragment', [Segment('5′ cleavage fragment', '[RNA]', placeholder=True)],
+           label='5′ fragment with a damaged 3′ end', mod5='P', mod3='damaged end')
+ return s
 
 def library_state(parts, group):
  s=Scene()
@@ -145,12 +156,12 @@ def graph_for_group(group):
  x=op(g,'fragment',used,'Source10ulAM8740RNAfragmentation reagents70C10min;20mMEDTApH8quench; source~200nt size only nominal',S.FRAGMENTATION,'Source chemicalRNAfragmentation conditions; complete initialend inventoryunassembled')
  x=cleanup(g,'fragment_ethanol',x,'Source ethanol precipitation afterfragmentation')
  x=op(g,'dephosphorylate',x,'Source Antarcticphosphatase followingmanufacturer protocol; before HAC',S.DEPHOSPHORYLATION,'SourceAntarcticphosphatase,fullconditionsunassembled')
- x=op(g,'rephosphorylate',x,'Source T4PNK followingmanufacturer protocol; sourceend-repaired RNA5P/3OH,exactsequence/endpopulationsunassembled',S.PHOSPHORYLATION,'SourceT4polynucleotidekinase; before chemicalcleavage,not after')
+ x=op(g,'rephosphorylate',x,'Source T4PNK followingmanufacturer protocol; sourceend-repaired RNA5P/3OH,exactsequence/endpopulationsunassembled',S.PHOSPHORYLATION,'SourceT4polynucleotidekinase; before chemicalcleavage,not after',state=rna_end_classes(cleaved=False))
  x=cleanup(g,'end_repair_clean',x,'SourceZymoRNA-CleanandConcentrator5 afterinitialendprocessing')
  if group in {'HAC','DM-HAC'}:
   x=op(g,'hydrazine',x,'Source25ulicecold10%hydrazine/3MNaCl,onice4h; selectivechemistryreported,notcompleteconversion/absolute specificity imposed',S.CHEMICAL_CONVERSION,'Sourcehydrazine/highsalt conditions')
   x=cleanup(g,'hydrazine_ethanol',x,'Sourceethanolprecipitationstops hydrazinereaction;RNA pellet retained')
-  x=op(g,'aniline',x,'Source100ulH2O:glacialacid:aniline7:3:1,RTdark2h;RNA classes includeuncleaved plus3prime5P/3OHfragments and5primefragmentswithdamaged3ends; exactblockedterminalchemistry notassigned',S.CHEMICAL_CONVERSION,'Sourceanilinecleavageconditions; component classes remain together in same tube')
+  x=op(g,'aniline',x,'Source100ulH2O:glacialacid:aniline7:3:1,RTdark2h;RNA classes includeuncleaved plus3prime5P/3OHfragments and5primefragmentswithdamaged3ends; exactblockedterminalchemistry notassigned',S.CHEMICAL_CONVERSION,'Sourceanilinecleavageconditions; component classes remain together in same tube',state=rna_end_classes(cleaved=True))
   x=cleanup(g,'aniline_ethanol',x,'Sourceethanolprecipitationafteraniline,redissolveH2O; no perfect removal of blocked5primefragments')
  if group=='HAC':x=demethylate(g,'post_hac_alkb',x,'SourceHAC namedgroup post-cleavageAlkB;Fig2A onlyHAC hasthisstage')
  used,rest=split(g,'library_allocation',x,('Source100ngRNAfragments tolibrarypreparation','Untransferred treatedRNAstock; amount/fateunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'100ng isactual libraryallocation,notentire2ugfragmentationinput.'))

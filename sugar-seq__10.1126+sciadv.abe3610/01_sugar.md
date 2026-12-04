@@ -71,3 +71,10 @@ and shows the forward primer contact on a vendor reference. The private
 preview represents the source-named indexing step and shows that contact in
 a conditional guide reference. The study's exact kit revision, actual
 primer contacts and selected index well remain open. [10x Rev A guide](https://assets.ctfassets.net/an68im79xiti/qK5OD1PkukyaGakaui8yC/665db7617ec8de13b40f8c84b25e9366/CG000186_ChromiumSingleCellV_D_J_ReagentKit_FeatureBarcodingtechnology_RevA.pdf)
+
+The same guide’s §7.2 describes SPRIselect capture after the feature index
+PCR, ethanol washes of the retained pellet, and transfer of the Buffer EB
+eluate for the completed feature library. The preview places that
+physical recovery step after the combined HTO/ADT index PCR as a Rev A
+inference. The study’s exact cleanup schedule and recovery remain open.
+[10x CG000186 Rev A, §7.2](https://assets.ctfassets.net/an68im79xiti/qK5OD1PkukyaGakaui8yC/665db7617ec8de13b40f8c84b25e9366/CG000186_ChromiumSingleCellV_D_J_ReagentKit_FeatureBarcodingtechnology_RevA.pdf#page=72)

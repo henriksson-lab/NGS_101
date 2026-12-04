@@ -173,19 +173,25 @@ def protocol_graph() -> ProtocolGraph:
                               state=molecule("protected RNA", (role("glyoxal-protected G"), role("A and m6A in RNA"))))
     graph.react("protect_g", "Protect guanosines with glyoxal", StepKind.CHEMICAL_CONVERSION,
                 ((fragments, InputRole.TEMPLATE), (glyoxal, InputRole.CONDITION)), (protected,))
-    nitrite = graph.input("deaminate_condition", "750 mM NaNO₂, 40 mM MES pH6.0, glyoxal; 8 h 16 °C; ethanol precipitation",
+    nitrite = graph.input("deaminate_condition", "750 mM NaNO₂, 40 mM MES pH6.0, glyoxal; 8 h 16 °C",
                           MaterialKind.CONDITION, source=M23)
     converted = graph.product("deaminate_product", "A-to-I-converted RNA population", MaterialKind.MOLECULAR,
                               state=molecule("converted RNA", (role("inosine formed from unmethylated A"),
                                             role("m6A remains chemically unconverted"), role("protected G"))))
     graph.react("deaminate", "Deaminate unmethylated adenosines to inosine", StepKind.CHEMICAL_CONVERSION,
                 ((protected, InputRole.TEMPLATE), (nitrite, InputRole.CONDITION)), (converted,))
-    heat = graph.input("deprotect_condition", "triethylammonium acetate pH8.6/formamide; 95 °C 10 min; "
-                       "ethanol precipitation and RNA Clean & Concentrator", MaterialKind.CONDITION, source=M23)
+    converted = _purify(graph, "conversion_precipitation", converted,
+                        "Ethanol-precipitate RNA after deamination")
+    heat = graph.input("deprotect_condition", "triethylammonium acetate pH8.6/formamide; 95 °C 10 min",
+                       MaterialKind.CONDITION, source=M23)
     deprotected = graph.product("deprotect_product", "deprotected converted RNA", MaterialKind.MOLECULAR,
                                 state=molecule("converted RNA after deprotection", (role("RNA with inosine, m6A and restored G"),)))
     graph.react("deprotect", "Heat-deprotect guanosines", StepKind.THERMAL_TREATMENT,
                 ((converted, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (deprotected,))
+    deprotected = _purify(graph, "deprotect_precipitation", deprotected,
+                          "Ethanol-precipitate RNA after deprotection")
+    deprotected = _purify(graph, "deprotect_column", deprotected,
+                          "Recover the deprotected RNA with RNA Clean & Concentrator")
     pnk = graph.input("repair_enzyme", "T4 PNK M0201S, 3′ dephosphorylation", MaterialKind.CATALYST, source=M23)
     repaired = graph.product("repair_product", "3′-OH converted RNA", MaterialKind.MOLECULAR,
                              state=molecule("RNA acceptor", (role("converted RNA fragment"), role("3′ OH"))))
@@ -248,7 +254,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths=READ_LENGTHS,
                     read_uses={"Read 1": "not_used", "Read 2": "extract_then_include"}, limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope(("input", "fragment_condition", "fragment", "protect_g_condition", "protect_g",
-        "deaminate_condition", "deaminate", "deprotect_condition", "deprotect", "repair_enzyme", "repair",
+        "deaminate_condition", "deaminate", "conversion_precipitation_condition", "conversion_precipitation",
+        "deprotect_condition", "deprotect", "deprotect_precipitation_condition", "deprotect_precipitation",
+        "deprotect_column_condition", "deprotect_column", "repair_enzyme", "repair",
         "repair_precipitation_condition", "repair_precipitation", "ligate_adapter", "ligate_ligase", "ligate",
         "linker_cleanup_enzyme", "linker_cleanup", "linker_precipitation_condition", "linker_precipitation", "rt_primer", "rt_enzyme", "rt",
         "primer_cleanup_enzyme", "primer_cleanup", "cdna_purification_condition", "cdna_purification", "ligate_cdna_adapter", "ligate_cdna_ligase", "ligate_cdna",

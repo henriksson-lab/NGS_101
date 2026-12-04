@@ -134,15 +134,29 @@ def _sccc_graph(d, final):
                                   role("10x expression P7 end")], name="scCC expression endpoint roles")
     tso = graph.input("expression_tso", "10x_TSO added back only to expression aliquot", MaterialKind.OLIGO)
     expression_rt = graph.input("expression_rt", "expression-branch reverse transcriptase", MaterialKind.CATALYST)
-    switched = graph.product("expression_switched", "TSO-completed expression cDNA", MaterialKind.MOLECULAR, state=expression.state)
+    switched = graph.product("expression_switched", "TSO-completed expression aliquot", MaterialKind.MOLECULAR,
+        state=molecule("Native transcript cDNA class", (CELL, UMI, role("native transcript cDNA"))))
     graph.react("restore_expression_tso", "Add back TSO and complete expression-branch RT", StepKind.TEMPLATE_SWITCHING,
                 ((expression, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
                  (expression_rt, InputRole.CATALYST)), (switched,))
     reviewed.extend(("expression_tso", "expression_rt", "restore_expression_tso"))
+    silane = graph.input("expression_silane", "DynaBeads MyOne Silane cleanup mix",
+                         MaterialKind.SELECTION)
+    cleaned = graph.product("expression_cleaned", "Silane-cleaned expression cDNA eluate",
+                            MaterialKind.MOLECULAR, state=switched.state)
+    residual = graph.product("expression_cleanup_waste", "Excluded Silane wash and workup fractions",
+                             MaterialKind.WASTE)
+    graph.react("expression_cleanup", "Clean the TSO-completed expression aliquot with Silane beads",
+                StepKind.CLEANUP, ((switched, InputRole.TEMPLATE), (silane, InputRole.SELECTION)),
+                (cleaned, residual))
+    graph.discard(residual, "Excluded cleanup fractions; retained yield and carryover unassigned")
+    graph.declare_reviewed_scope(("expression_silane", "expression_cleanup"),
+        "Published Cell Methods, Single cell RNA-seq library preparation, explicitly resumes at step D "
+        "of 10x Post GEM-RT Cleanup – Silane DynaBeads. Historical kit reference: CG00052 Rev D, step 2.")
     expression_library = graph.product("expression_library", "scCC expression library",
                                        MaterialKind.LIBRARY, state=expression_final)
     graph.react("expression_library_prep", "Complete the expression library per 10x 3′ kit instructions",
-                StepKind.MAGIC, ((switched, InputRole.TEMPLATE),), (expression_library,),
+                StepKind.MAGIC, ((cleaned, InputRole.TEMPLATE),), (expression_library,),
                 reason="Cell Methods 'Single cell RNA-seq library preparation' delegates post-Silane "
                        "purification, amplification, fragmentation and final library amplification "
                        "to the manufacturer. Those kit steps and primer geometry are not reconstructed here.")

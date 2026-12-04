@@ -79,3 +79,15 @@ Published Methods line 197 distinguishes excision of the 199-bp hash band and ap
 ### Hash template entering the initial extension
 
 The published two-level Methods describe a shared initial extension before PCR cycling. Step 7 of the linked two-level protocol (ID 87966) states that hash and genomic templates carry Nextera P5 and P7 handles. For a full extension of the printed hash-capture oligo, its copied S7 handle supplies a terminal contact for the S7 annealing arm. The conditional panel checks that contact and derives the ordinary DNA copy through the sample-hash window. It shows only the terminal window, leaving extension across the VN junction and LNA tract unassigned. The ATAC fragments remain separate molecular inputs. The complete indexed PCR primers and native first-cycle products are still unresolved. [Booth et al., two-level Methods](https://doi.org/10.1186/s12864-023-09832-1)
+
+## Second-round well handoff
+
+The published two-level Methods and author protocol steps 5–7 place
+DAPI staining after pooling the first-round wells and before FACS.
+The receiving plate is already loaded with elution buffer, SDS and
+proteinase K. The graph follows the sorted nuclei into that stock
+and carries the same reagent contributions into crosslink reversal
+before PCR. DAPI is a sorting label. Exact molecular crosslink
+occupancy and the PCR primer contacts remain open.
+[Published two-level Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10696879/)
+[Linked two-level author protocol](https://www.protocols.io/view/sciplex-atac-2-level-cz56x89e)

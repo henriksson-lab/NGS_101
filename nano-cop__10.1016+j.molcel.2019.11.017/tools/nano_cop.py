@@ -52,6 +52,33 @@ def splint_region_view(tail):
     return scene
 
 
+def deplete_rrna(graph, purified):
+    reference = ('Drexler et al., library preparation; Illumina Ribo-Zero 15066012 v02, '
+                 'Hybridize Probes and Remove rRNA; Thermo Fisher MAN0007159 Rev. 4.0, pp. 5–6.')
+    probes = graph.input('rrna_probes', 'rRNA-depletion probes from the selected named kit',
+                         MaterialKind.OLIGO)
+    hybrid = graph.product('rrna_hybrid', 'RNA after selective hybridization to depletion probes',
+                           MaterialKind.MOLECULAR)
+    graph.react('rrna_hybridize', 'Hybridize the rRNA-depletion probes',
+                StepKind.HYBRIDIZATION,
+                ((purified, InputRole.TEMPLATE), (probes, InputRole.STRUCTURAL)),
+                (hybrid,), source=reference)
+    beads = graph.input('rrna_kit', 'Magnetic capture beads from Ribo-Zero Gold or RiboMinus v2',
+                        MaterialKind.SELECTION)
+    depleted = graph.product('depleted', 'Retained supernatant enriched for non-ribosomal RNA',
+                             MaterialKind.MOLECULAR, chemical_state=NativeRNA())
+    removed = graph.product('rrna_material', 'Excluded bead-bound material containing rRNA–probe complexes',
+                            MaterialKind.WASTE)
+    graph.react('rrna_deplete', 'Recover the unbound RNA after magnetic depletion',
+                StepKind.AFFINITY_CAPTURE,
+                ((hybrid, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (depleted, removed), source=reference)
+    graph.discard(removed, 'Excluded by magnetic separation. Capture completeness remains open.')
+    graph.declare_reviewed_scope(('rrna_probes', 'rrna_hybridize', 'rrna_kit', 'rrna_deplete'),
+                                 reference)
+    return depleted
+
+
 def graph_for_tail(tail):
     if tail not in {'A','I','none'}: raise ValueError('source branches are A,I,none')
     g=ProtocolGraph('nano-COP — '+tail+' tail branch',authority=SOURCE,representation='published_instance')
@@ -75,12 +102,7 @@ def graph_for_tail(tail):
     purified=g.product('purified_rna','miRNeasy-purified RNA with on-column DNase',MaterialKind.MOLECULAR,chemical_state=NativeRNA())
     reject=g.product('purification_waste','column and cleanup reject',MaterialKind.WASTE)
     g.react('purify','miRNeasy cleanup after elution',StepKind.CLEANUP,((eluate,InputRole.TEMPLATE),),(purified,reject));g.discard(reject,'Physical column reject')
-    kit=g.input('rrna_kit','source Ribo-Zero Gold or RiboMinus v2; per-sample assignment in gated TableS1',MaterialKind.SELECTION)
-    depleted=g.product('depleted','rRNA-depleted RNA population; kit molecular mechanics unreviewed',MaterialKind.MOLECULAR,chemical_state=NativeRNA())
-    removed=g.product('rrna_material','depletion-rejected molecular material; physical final fate unreviewed',MaterialKind.MOLECULAR)
-    g.react('rrna_deplete','Source kit rRNA depletion; molecular implementation unresolved',StepKind.MAGIC,
-            ((purified,InputRole.TEMPLATE),(kit,InputRole.SELECTION)),(depleted,removed),reason='The original names two rRNA depletion kits; molecular steps and rejected-material fate remain unreviewed.')
-    g.mark_terminal(Terminal(removed.id,Disposition.UNRESOLVED,'Source rRNA kit internals and rejected-material fate unreviewed.'))
+    depleted = deplete_rrna(g, purified)
     endpoint=depleted
     if tail!='none':
         enzyme=g.input('pap','yeast poly(A) polymerase37°C30min' if tail=='I' else 'E.coli PAP/NEB37°C1h (unperturbed branch)',MaterialKind.CATALYST)
@@ -104,7 +126,7 @@ def graph_for_tail(tail):
         g.react('supportive_rt','Source supportive RT; resulting cDNA is not sequenced',StepKind.REVERSE_TRANSCRIPTION,
                 ((joined,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(endpoint,))
     g.mark_terminal(Terminal(endpoint.id,Disposition.UNRESOLVED,'Source SQK-RNA001/002 motor-adapter attachment, complete chemical state and acquisition geometry remain unreviewed; no current ONT kit substituted.'))
-    g.declare_reviewed_scope(('labelled_chr_rna','biotin_hpdp','biotinylate','recover_tagged','streptavidin','capture','dtt','release','purify','rrna_kit','rrna_deplete'),SOURCE)
+    g.declare_reviewed_scope(('labelled_chr_rna','biotin_hpdp','biotinylate','recover_tagged','streptavidin','capture','dtt','release','purify'),SOURCE)
     return g
 
 def protocol_graph(): return selected_graph()
@@ -124,7 +146,7 @@ def selftest():
 
 
 PAGE_FILE='nano_cop.html'
-SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','dtt','release_conditions','release','column_reagents','bind_column','column_dnase','digest_column_dna','purify','rrna_kit','rrna_deplete','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
+SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','dtt','release_conditions','release','column_reagents','bind_column','column_dnase','digest_column_dna','purify','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
 
 TABLE_S4 = ("Drexler et al. (2020), published Table S4, "
             "https://dhmg.amu.edu.pl/uploads/molcell2022.pdf#page=44")
@@ -254,9 +276,7 @@ def selected_graph():
     g.react('purify', 'Recover RNA from the column', S.CLEANUP,
             ((digested, R.TEMPLATE),), (purified, reject))
     g.discard(reject, 'Physical column rejects.')
-    rrna=inp('rrna_kit','Source Ribo-ZeroGold orRiboMinusv2 depletion supplies; per-sample selection in unreadTableS1',K.SELECTION)
-    depleted=g.product('depleted','Source rRNA-depletedRNA; chosen kit/sample mapping unassigned',K.MOLECULAR);other=g.product('rrna_other','Other depletion-associated material; exact composition/finalfate unassigned',K.MOLECULAR)
-    g.react('rrna_deplete','Source rRNA-depletion handoff',S.MAGIC,((purified,R.TEMPLATE),(rrna,R.SELECTION)),(depleted,other),reason='Two source named kit alternatives; no modern molecular recipe or unverified sample assignment.');g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Depletion-side material not carried into selected trace'))
+    depleted = deplete_rrna(g, purified)
     pap=inp('pap','Actual source yeast poly(A)polymerase forpoly(I)route',K.CATALYST);itp=inp('itp','Actual source inosine triphosphate substrate; dose unassigned')
     tc=inp('tail_conditions','Source37C30min; historical manufacturer-internal recipe not reconstructed',K.CONDITION)
     tailed=g.product('tailed','NativeRNA withartificialpoly(I)tail plusreactioncomponents; length/occupancy unassigned',K.MOLECULAR,chemical_state=NativeRNA().tailed('I'),state=tailed_rna_view('I'))

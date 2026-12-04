@@ -82,12 +82,22 @@ def protocol_graph():
             source=LSK109)
     x=ligated
     clean('post_ligation_cleanup','Recover the ligated LSK109 preparation with AMPure')
-    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
-    remainder=g.product('untransferred_library','Any library material outside the loading allocation',K.MOLECULAR,state=x.state)
-    g.react('loading','Allocate the reported 750 ng–1 µg for MinION loading',S.SPLIT,
-            ((x,R.TEMPLATE),),(library,remainder))
-    g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred mass and fate are unassigned.'))
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    aliquot = g.product('loading_aliquot', 'Selected ligated DNA for MinION acquisition',
+                        K.MOLECULAR, state=x.state)
+    remainder = g.product('untransferred_library', 'Any library material outside the loading allocation',
+                          K.MOLECULAR, state=x.state)
+    g.react('loading', 'Allocate the reported 750 ng–1 µg for MinION loading', S.SPLIT,
+            ((x, R.TEMPLATE),), (aliquot, remainder))
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Untransferred mass and fate are unassigned.'))
+    flowcell = g.input('minion_flowcell', 'MinION FLO-MIN106 R9 flow cell', K.CONDITION)
+    library = g.product('library', 'Native DNA library loaded on the reported MinION flow cell',
+                        K.LIBRARY, state=aliquot.state)
+    g.react('load_minion', 'Load the selected native DNA library',
+            S.GENERIC, ((aliquot, R.TEMPLATE), (flowcell, R.CONDITION)),
+            (library,), changes_molecule=False)
+    g.sequence(library, SequencingPlan(acquired_roles=('Nanopore strand',),
+                                      limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

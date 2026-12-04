@@ -100,3 +100,16 @@ column material into DNA digestion and then recovers the RNA fraction.
 The direct RNA endpoint records one variable-length RNA read. Kit
 assignment and the native read-start chemistry remain open.
 [Study Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7060811/)
+
+## Physical rRNA depletion
+
+The nano-COP Methods name Ribo-Zero Gold MRZG126 and RiboMinus v2
+A15020. The published manufacturer guides for those catalogue numbers
+both hybridize rRNA probes before magnetic capture and recover the
+RNA-enriched supernatant. The graph follows that shared sequence and
+excludes the bead-bound fraction. The sample-specific kit choice,
+probe orders, extent of depletion and post-capture concentration
+procedure remain open.
+[Study Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7060811/)
+[Illumina Ribo-Zero guide v02](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf)
+[Thermo Fisher RiboMinus guide Rev. 4.0](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0007159.pdf)

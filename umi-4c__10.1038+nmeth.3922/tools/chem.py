@@ -224,16 +224,18 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("da_tail", "INFERRED — add one 3-prime dA to each end (from the printed adapter 3-prime T)", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE),
                  (tailing, InputRole.CATALYST)), (tailed,), reason=INFERRED_TAILING)
-    phosphatase = graph.input("alkaline_phosphatase", "alkaline phosphatase",
-                              MaterialKind.CATALYST, source=RELATED, inferred=True)
+    dephos_source = 'Defining study GEO GSE76763, GSM2037356, Extraction protocol'
+    phosphatase = graph.input("alkaline_phosphatase", "Alkaline phosphatase (NEB M0290S in deposited preparation)",
+                              MaterialKind.CATALYST, source=dephos_source)
     dephos = graph.product("dephosphorylated_dna", "5-prime-dephosphorylated dA-tailed 3C DNA",
                            MaterialKind.MOLECULAR, state=dephosphorylated_scene(),
-                           source=RELATED, inferred=True)
-    graph.react("dephosphorylate", "INFERRED — dephosphorylate 5-prime ends (related-study description)",
+                           source=dephos_source, inferred=True)
+    graph.react("dephosphorylate", "INFERRED product view — dephosphorylate 5-prime ends after dA tailing",
                 StepKind.DEPHOSPHORYLATION,
                 ((tailed, InputRole.TEMPLATE),
-                 (phosphatase, InputRole.CATALYST)), (dephos,), source=RELATED,
-                reason="Not stated in the inspected defining supplement; the C-walks study's 3way 4C description dephosphorylates so only the phosphorylated adapter strand can ligate.")
+                 (phosphatase, InputRole.CATALYST)), (dephos,), source=dephos_source,
+                reason="GSM2037356 directly reports dephosphorylation in the defining study. "
+                       "The example draws the resulting end class; individual fragment conversion is open.")
     adapters = graph.input("illumina_adapters", "printed forked adapter (strand 2 5-prime phosphate, six-base index window)",
                            MaterialKind.ADAPTER, state=adapter_scene(), source=SUPPLEMENT)
     adapter_ligase = graph.input("adapter_ligase", "adapter DNA ligase",
@@ -250,7 +252,7 @@ def protocol_graph() -> ProtocolGraph:
                  (adapter_ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.known(
                     "cohesive", dephosphorylated_scene(), adapter_scene(),
-                    statement="Adapter end source-known: fork pairing (12-bp core) and the single unpaired 3-prime T are computed from the two Supplementary Table 4 strands, strand 2 printed 5-prime (PO4). Substrate end inferred: the complementary single 3-prime dA is not stated in the inspected defining supplement, and the dephosphorylated substrate 5-prime ends come from the related-study 3way 4C description, under which only adapter strand 2 can be sealed (to the substrate 3-prime dA)."))
+                    statement="Adapter end source-known: fork pairing (12-bp core) and the single unpaired 3-prime T are computed from the two Supplementary Table 4 strands, strand 2 printed 5-prime (PO4). Substrate end inferred: the complementary single 3-prime dA is not stated in the inspected defining supplement, and the defining study’s GSM2037356 preparation reports removal of the substrate 5-prime phosphates. With those ends, only adapter strand 2 can be sealed (to the substrate 3-prime dA)."))
     polymerase = graph.input("pcr_polymerase", "library PCR polymerase",
                              MaterialKind.CATALYST)
     heat = graph.input("strand_release", "95 °C denaturation, ice, 1x SPRI",

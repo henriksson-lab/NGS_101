@@ -278,10 +278,12 @@ def molecular_walkthroughs():
       '50 µl: fresh PolI 2 µl and α-thio-dNTPs 2 µl (2.5 mM each), 15°C 90 min then 75°C 20 min. DyeEx-clean before nuclease treatment. The paper describes a 100–200-nt PT-oligo target class; no individual copied extent is imposed. Original template DNA remains copresent until digestion. The source NT negative reaction substitutes water for PolI, but its full separate production is not reconstructed by this positive-branch drawing.')
  step(nt,'5NT · ExoIII, then denaturation and RecJf digest background DNA','nt_digest',
       'ExoIII 200 U, 37°C 60 min; denature 95°C 3 min and ice-quench; RecJf 60 U, 37°C 60 min (an extra 60 U is source-qualified for some complex samples), then 80°C 10 min. ExoIII acts 3′→5′ and RecJf 5′→3′. The PT-protected copied class resists the intended digestion; DNA fragments and possible background are not physically removed by enzyme action alone.')
- step(nt,'6NT · Recover protected oligos; prepare the separate indexed NT library','nt_library',
-      'Zymo Oligo Clean & Concentrator physically purifies the target preparation. The historical SMART ChIP-seq kit supplies the library continuation and 12 final PCR cycles. Exact kit primers, adapter architecture and complete products remain unassembled; no modern or RNA library recipe is substituted. Pool each positive PCR product with its corresponding negative-control product before AMPure size selection.')
- step(nt,'7NT · Sequence the NT library on NextSeq500, paired-end75','nt_library',
-      'Select the actual loading contribution and keep remaining library stock explicit. NT read evidence is interpreted with the complementary TdT branch computationally; the branches are not one hybrid molecule or one inferred physical pool. The first three Read1 bases are trimmed computationally, not declared a UMI.')
+ step(nt,'6NT · Recover protected oligos','nt_purified',
+      'Zymo Oligo Clean & Concentrator recovers the PT-containing oligo preparation from the nuclease-treated mixture.')
+ step(nt,'7NT · Prepare the indexed NT library with the SMART ChIP-seq kit','nt_library',
+      'The paper delegates template preparation to the historical kit and reports 12 final PCR cycles. The intervening substrate preparation, exact kit primers and complete products remain unassembled.')
+ step(nt,'8NT · Pool with the matched control, then size-select and sequence','nt_library',
+      'Combine each positive PCR product with its corresponding negative-control product, then size-select with AMPure. Load the selected contribution on NextSeq 500 for paired-end 75-base sequencing. NT and TdT read evidence is combined computationally. The first three Read 1 bases are trimmed.')
  tdt=start('Other nicked-DNA aliquot: positive TdT branch','nicked')
  step(tdt,'4T · Denature before terminal transferase tailing','denatured',
       'Source nick-converted DNA 100 ng, 95°C 3 min in 20 µl water. Nick-derived genomic strand fragments become accessible as single strands; the old-end-blocked and other denatured DNA classes remain copresent. Denaturation does not create a new genomic sequence or remove the old end blocks.')

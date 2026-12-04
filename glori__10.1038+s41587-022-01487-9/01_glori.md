@@ -169,3 +169,14 @@ adapter on the tagged single strand. The specific 2023 primer and later
 paired PCR geometry remain unresolved.
 
 The [E7335 manufacturer guide](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5), Set 1 primer table, and Shen 2024 step 92 support a conditional example of the first two extensions. The indexed primer has a 22-base contact on the printed cDNA adapter arm. Its product copies the UMI, insert and full printed RT primer. The universal primer's 20-base contact then lands on that derived first copy. A complete second extension retains the P5 tail and the copied P7 arm, sample-index window and UMI. The six-base index window belongs to the reviewed E7335 family. The 2023 primer members and resulting amplicon remain unassigned.
+
+## Physical recovery between conversion and library preparation
+
+The defining 2023 Methods precipitate converted RNA before heat
+deprotection. After heating, a second ethanol precipitation and RNA
+Clean & Concentrator purification recover the RNA for 3′ end repair.
+The graph now follows these physical fractions separately while
+preserving the corresponding RNA base states. This source does not
+resolve the actual 2023 PCR oligo members or contacts, so the existing
+first-copy PCR comparisons remain conditional.
+[Defining GLORI article](https://doi.org/10.1038/s41587-022-01487-9)

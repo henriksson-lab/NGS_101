@@ -99,12 +99,19 @@ def protocol_graph():
             ((marked, InputRole.TEMPLATE), (trizol, InputRole.CONDITION)), (extracted,),
             changes_molecule=False)
     dnase = g.input("dnase", "RNase-free DNase I, 20 min at 37 °C", MaterialKind.CATALYST)
-    rna = g.product("total_rna", "DNase-treated total RNA (1 µg into library prep)",
+    rna = g.product("total_rna", "DNase-treated total RNA preparation, with DNA hydrolysis products",
                     MaterialKind.MOLECULAR, state=marked.state)
-    dna_waste = g.product("dna_digest", "hydrolysis products of contaminating genomic DNA", MaterialKind.MOLECULAR)
     g.react("dnase_step", "Digest contaminating DNA", StepKind.DIGESTION,
-            ((extracted, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (rna, dna_waste))
-    g.mark_terminal(Terminal(dna_waste.id,Disposition.UNRESOLVED,"DNase hydrolysis changes DNA into fragments/nucleotides, not a physical discard. Handling through source extraction/library preparation is not followed here."))
+            ((extracted, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (rna,))
+    library_input = g.product("directional_kit_input", "1 µg total RNA contribution",
+                              MaterialKind.MOLECULAR, state=rna.state)
+    remainder = g.product("rna_stock_remaining", "Any remaining DNase-treated RNA stock",
+                          MaterialKind.MOLECULAR, state=rna.state)
+    g.react("allocate_rna", "Select the reported RNA contribution for the directional library",
+            StepKind.SPLIT, ((rna, InputRole.TEMPLATE),), (library_input, remainder),
+            source=source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             "The amount and fate of any remaining stock are unreported."))
     vendor = "NEB E7760/E7765 §§ 1A.5–1A.9; E7335 Multiplex Oligos manual, adapter table"
     kit = g.input("kit", KIT, MaterialKind.CONDITION, source=vendor)
     insert = Segment("cDNA interior", "X" * 24, placeholder=True)
@@ -112,7 +119,7 @@ def protocol_graph():
     tailed = g.product("tailed_cdna", "Directional, dA-tailed cDNA", MaterialKind.MOLECULAR,
                        state=dA_tailed_scene(ready), inferred=True)
     g.react("kit_prep", "INFERRED ends — copy RNA to directional cDNA and prepare its ends",
-            StepKind.MAGIC, ((rna, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (tailed,),
+            StepKind.MAGIC, ((library_input, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (tailed,),
             reason="The manual establishes first-strand synthesis, directional second-strand "
                    "synthesis and end preparation. The study's exact RNA input processing is open.")
     hairpin = NEBNEXT_HAIRPIN_MODEL
@@ -161,7 +168,7 @@ def protocol_graph():
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),read_lengths=READ_LENGTHS,
         limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING))
     reviewed = ["cells", "fusion_plasmid", "fugene", "transfect", "growth", "deaminate",
-                "trizol", "extract", "dnase", "dnase_step", "kit", "kit_prep",
+                "trizol", "extract", "dnase", "dnase_step", "allocate_rna", "kit", "kit_prep",
                 "multiplex_oligos", "kit_ligase", "kit_ligate", "user_enzyme", "kit_user",
                 "pcr_polymerase", "pcr_forward", "pcr_reverse", "kit_pcr", "library"]
     g.declare_reviewed_scope(reviewed, source)

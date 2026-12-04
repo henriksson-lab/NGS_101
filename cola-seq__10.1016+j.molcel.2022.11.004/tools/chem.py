@@ -253,7 +253,15 @@ def protocol_graph():
     linear_view.strand('cDNA', list(cdna), mod5='p', mod3='OH',
                        label='Representative ligatable cDNA')
     linear_view.note('cDNA', 'Terminal chemistry follows the CircLigase substrate requirements.')
-    p.workup('cdna_clean', 'INFERRED ends — clean cDNA for CircLigase', state=linear_view)
+    p.workup('cdna_clean', 'INFERRED ends — recover first-strand cDNA for CircLigase',
+             (p.supply('cdna_clean_stock', 'Source Zymo Oligo Clean & Concentrator kit',
+                       K.SELECTION, R.SELECTION,
+                       chemical_state={'reference': 'Zymo D4060/D4061 guide, DNA/RNA Clean-up '
+                                                    'and post-RT cDNA appendix',
+                                       'limit': 'Guide column binding, washing and elution are a '
+                                                'same-named kit reference; historical kit and '
+                                                'study cleanup volumes remain open.'}),),
+             state=linear_view)
     p.op('circle', 'Close the selected single-stranded cDNA',
          (p.supply('circligase', 'Source CL4115K CircLigase'),),
          kind=S.CIRCULARIZATION, state=circularize_ssdna(cdna, five_prime_phosphate=True),
@@ -336,7 +344,7 @@ SOURCE_TARGETS=(
  ('SameacceptedSTARMethods224–226: twoSPRIselections/RiboZero/ncRNAASO/C1retainedsupernatant/TurboDNase/RppH/Terminator. Kitinventoryviewsbookkeep documentedclasses, not unknownwholeoligoorders or independentfreshdoses.',
   ('spri1','size1_conditions','size1','ribozero_kit','ribozero_inventory','ribozero','asos','aso_solution','aso_anneal','c1_beads','c1_conditions','c1','rna_clean_conditions','rna_clean','dnase_probes','probe_dnase','probe_cleanup_conditions','probe_cleanup','rpph_stock','rpph','terminator_stock','terminator','spri2','size2_conditions','size2','library_rna')),
  ('SameacceptedSTARMethods230:~500ngRNA/preAppN6UMIadapter/Rnl2K227Q/SPRI/SSIII/ExoSAP/EDTA-NaOH/cDNAcleanup/circle/Phusion15–18/175–750bpgel/HiSeq4000PE100. Table S5 supplies adapter, RT and indexing stocks. Actual full junctions remain open.',
-  ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap_conditions','exosap','edta','naoh','rt_stop_condition','stop','cdna_clean_conditions','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_forward','pcr_reverse','pcr_reagents','pcr_inventory','pcr','gel_load','gel_conditions','gel','load','sequence','library')),
+  ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap_conditions','exosap','edta','naoh','rt_stop_condition','stop','cdna_clean_conditions','cdna_clean_stock','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_forward','pcr_reverse','pcr_reagents','pcr_inventory','pcr','gel_load','gel_conditions','gel','load','sequence','library')),
 )
 def _publication_coverage(g):
  g.cover_source_item(SourceCoverage('accepted_main','modelled','sequence'))

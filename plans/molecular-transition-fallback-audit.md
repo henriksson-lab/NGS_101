@@ -1672,3 +1672,11 @@ fallbacks against the exact section of the original that describes the
 operation. Where a named kit delegates a reaction, keep the guide
 revision and application limits visible. Track vendor reference chemistry
 through the preparation without assigning unresolved historical stocks.
+
+Checkpoint 1940 distinguished missing physical recovery from missing primer
+geometry in both public and disabled protocols. For the next batch, follow
+the actual retained preparation across each workup. Where an operation is
+source-supported but a kit's historical primer or adapter is unassigned,
+record the exact missing contact and keep vendor examples conditional.
+Prioritize cases where a cited original can settle that contact or where
+an unsupported physical split misstates what enters the next reaction.

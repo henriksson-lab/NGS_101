@@ -152,12 +152,22 @@ def protocol_graph():
  stop=inp('stop_mix','EDTA/spermidine;37C15min')
  x=op('stop','Stop transposition',K.QUENCHING,tagged,tagged.state,((stop,I.CONDITION),))
  otherwells=inp('firstwell_peers','independently indexed/captured first-roundwell populations',M.MOLECULAR,x.state)
- x=op('pool_firstwell','Pool first-roundwells andaddDAPI',K.POOL,x,x.state,((otherwells,I.TEMPLATE),),changes_molecule=False)
- sort=inp('sort_rule','DAPI FACS;limitednuclei persecondwell, experiment-specific')
- selected=g.product('sorted','selectednuclei in secondPCRwell',M.MOLECULAR,state=x.state);unused=g.product('unsorted','nuclei notsortedinto selectedPCRwell',M.MOLECULAR,state=x.state)
- g.react('sort','Physically sort limitednuclei into reversecrosslinkbuffer',K.PARTITION,((x,I.TEMPLATE),(sort,I.CONDITION)),(selected,unused),changes_molecule=False);unresolved(unused,'Outside selectedPCRwell;actualcollection/disposal notassigned.')
- proteinase=inp('proteinase','proteinaseK/SDS65C13.5h',M.CATALYST)
- x=op('reverse_crosslinks','Reverse crosslinks',K.DEPROTEINIZATION,selected,selected.state,((proteinase,I.CATALYST),))
+ x=op('pool_firstwell','Pool the first-round wells',K.POOL,x,x.state,
+      ((otherwells,I.TEMPLATE),),changes_molecule=False)
+ dapi=inp('sort_dapi','DAPI dye for fluorescence-based sorting',M.MOLECULAR)
+ x=op('stain_for_sort','Add DAPI to the pooled nuclei before sorting',K.BINDING,x,x.state,
+      ((dapi,I.STRUCTURAL),))
+ sort=inp('sort_rule','DAPI FACS; limited nuclei per second-round well')
+ well_buffer=inp('second_well_buffer','Preloaded EB and SDS in the second-round plate')
+ proteinase=inp('proteinase','Proteinase K in the preloaded reverse-crosslinking buffer',M.CATALYST)
+ selected=g.product('sorted','Nuclei allocated to the preloaded second-round well',M.MOLECULAR,state=x.state)
+ unused=g.product('unsorted','Nuclei outside the selected second-round well',M.MOLECULAR,state=x.state)
+ g.react('sort','Sort nuclei into the preloaded reverse-crosslinking buffer',
+         K.PARTITION,((x,I.TEMPLATE),(sort,I.CONDITION),(well_buffer,I.CONDITION),
+                      (proteinase,I.CATALYST)),(selected,unused),changes_molecule=False)
+ unresolved(unused,'Outside the selected well; collection and disposal remain unassigned.')
+ x=op('reverse_crosslinks','Reverse crosslinks at 65 °C using the preloaded buffer',
+      K.DEPROTEINIZATION,selected,selected.state,((proteinase,I.CATALYST),(well_buffer,I.CONDITION)))
  f=inp('pcr_p5','indexedNexteraP5PCRprimer;nativeorderedstrandunassigned',M.OLIGO);r=inp('pcr_p7','indexedNexteraP7PCRprimer;nativeorderedstrandunassigned',M.OLIGO);pcrmix=inp('pcr_mix','NEBNextHighFidelity2X+sourceTween20',M.CATALYST)
  initial=inp('initial_hold','72C5min beforecycling')
  hash_copy = hash_capture_copy_reference()
@@ -220,4 +230,4 @@ def protocol_graph():
  g.sequence(atac,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':51,'Read 2':51,'Index 1 (i7)':18,'Index 2 (i5)':18},limitation='Sourcecustomsequencingprimerinventory shownabove. I1=8+27dark+10 andI2=10+21dark+8;18acquiredbases each. Complete nativeprimerlanding/endstructureunassigned; no samplehash isagenomicinsertsegment.'))
  g.sequence(hashes,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':18,'Index 1 (i7)':10,'Index 2 (i5)':10},limitation='SourcehashRead2≥16,Read1=18,index1/index2=10. PublishedUMI/P5-versuscapture-well assignmentconflictswithorderedcapturegeometry; cycles arenotassignedtobarcodeuntilresolved. Complete nativeprimerlandingunassigned.'))
  g.declare_reviewed_scope(REVIEWED,SOURCE);return g.require_publishable()
-REVIEWED=('nuclei','hash_oligo','hash','fixative','fix','sample_peers','pool_samples','fix_wash_selection','fix_wash','freeze','freeze_thaw','firstwell_rule','firstwell','capture_oligo','anneal_conditions','anneal','capture_pol','extend_hash','indexed_tn5_adapters','tn5','tagment','stop_mix','stop','firstwell_peers','pool_firstwell','sort_rule','sort','proteinase','reverse_crosslinks','pcr_p5','pcr_p7','pcr_mix','initial_hold','initial_extension','pcr','pcrwell_peers','pool_pcr','column_selection','column','gel_selection','gel','atac_gel_extraction_kit','atac_gel_extraction','hash_gel_extraction_kit','hash_gel_extraction','atac_library','hash_library')
+REVIEWED=('nuclei','hash_oligo','hash','fixative','fix','sample_peers','pool_samples','fix_wash_selection','fix_wash','freeze','freeze_thaw','firstwell_rule','firstwell','capture_oligo','anneal_conditions','anneal','capture_pol','extend_hash','indexed_tn5_adapters','tn5','tagment','stop_mix','stop','firstwell_peers','pool_firstwell','sort_dapi','stain_for_sort','sort_rule','second_well_buffer','sort','proteinase','reverse_crosslinks','pcr_p5','pcr_p7','pcr_mix','initial_hold','initial_extension','pcr','pcrwell_peers','pool_pcr','column_selection','column','gel_selection','gel','atac_gel_extraction_kit','atac_gel_extraction','hash_gel_extraction_kit','hash_gel_extraction','atac_library','hash_library')

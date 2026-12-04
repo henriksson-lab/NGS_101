@@ -27,14 +27,29 @@ def adapter_boundary(precursor, statement):
     return AdapterLigationGeometry('unavailable', 'unavailable', (precursor,), statement)
 
 
+def p2_retained_segments():
+    return (
+        Segment('Retained genomic span', 'N' * 12, placeholder=True,
+                note='Schematic width; fragment bases unassigned'),
+        Segment('Native 3′ P2-bearing end', 'N' * 8, placeholder=True,
+                note='Schematic width; native adapter sequence unassigned'),
+    )
+
+
+def denatured_p2_precursor():
+    sc = Scene()
+    sc.strand('retained', p2_retained_segments(),
+              label='Selected P2-bearing single-stranded template')
+    sc.strand('other', [Segment('Other separated strands', '[companion DNA classes]', placeholder=True)],
+              label='Co-present DNA strands remain in the same reaction')
+    return sc
+
+
 def p2_copy_scene(*, p1_ligated=False):
     sc = Scene()
     if not p1_ligated:
-        retained = Segment('Retained genomic span', 'N' * 12, placeholder=True,
-                           note='Schematic width; fragment bases unassigned')
-        adaptor = Segment('Native 3′ P2-bearing end', 'N' * 8, placeholder=True,
-                          note='Schematic width; native adapter sequence unassigned')
-        return Scene.duplex([retained, adaptor], label='Selected P2-primed copy paired to retained DNA')
+        return Scene.duplex(p2_retained_segments(),
+                            label='Selected P2-primed copy paired to retained DNA')
     regions = [
         Segment('P2 side', '[P2-defined region]', placeholder=True),
         Segment('copy', '[copied retained genomic span]', placeholder=True),
@@ -80,7 +95,8 @@ def protocol_graph():
     x=cleanup(g,'elute',x,'Sourceelutionoflambda-treatedDNAfromresin;exactworkupunreviewed')
     x=op(g,'pk',x,'Sourcecrosslinkreversal/proteinaseK65C',S.DEPROTEINIZATION,reagent='SourcePK/65C;detailedconditionsunreviewed',catalyst=True,product='DNAincludingselectedresectionproductsplusprotein/peptideremnantsandreagentsuntilprecipitation')
     x=cleanup(g,'ethanol',x,'SourceethanolprecipitationafterPK')
-    x=op(g,'denature',x,'Source95CDNAdenaturation',S.THERMAL_TREATMENT,reagent='Source95Cconditions',product='SeparatephysicalDNAstrandsplusretainedcompanions;denaturationdoesnotdeleteoriginalDNA')
+    x=op(g,'denature',x,'Source95CDNAdenaturation',S.THERMAL_TREATMENT,reagent='Source95Cconditions',product='Denatured DNA mixture with the selected P2-bearing template and other DNA classes',
+         state=denatured_p2_precursor())
     primer=g.input('p2_primer','SourceoriginalSOLiDP2primer;exactbody/endunreviewed',K.OLIGO);enzyme=g.input('extension_enzyme','Sourceprimer-extensionpolymeraseunreviewed',K.CATALYST);y=g.product('extended','SelectednewcomplementaryP2-primedcopiesplusoriginalresectedDNA,unextendedprimerandcompanions;fullprimer/productgeometryunassembled',K.MOLECULAR,state=p2_copy_scene())
     g.react('p2_extend','SourceP2-primerextensionafter95Cdenaturation',S.EXTENSION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,))
     a=g.input('p1_adapter','SourceoriginalSOLiDP1adapterfamily;exactbody/endgeometryunreviewed',K.OLIGO);cat=g.input('p1_ligase','SourceP1ligationcatalyticconditionsunreviewed',K.CATALYST);x=g.product('p1_product','SourceP1/P2libraryclassesplusunligatedtemplates/adapters/remnants;fulllibraryunassembled',K.MOLECULAR,state=p2_copy_scene(p1_ligated=True))

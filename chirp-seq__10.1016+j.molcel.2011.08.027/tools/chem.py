@@ -8,6 +8,7 @@ from illumina import P5, TRUSEQ_READ1
 from page import head, caveat
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from endprep import dA_tail_only, dA_tailed_scene
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -58,12 +59,20 @@ def add_library(graph, dna):
     repair = graph.input("end_repair_enzymes",
                          "T4 DNA polymerase, Klenow fragment and T4 polynucleotide kinase",
                          K.CATALYST, source=SAMPLE)
-    blunt = graph.product("blunt_dna", "Blunt, 5′-phosphorylated DNA class", K.MOLECULAR)
+    insert = role("recovered genomic DNA")
+    blunt_view = Scene.duplex([insert], label="Repaired genomic duplex", mod5="p",
+                             mod3="OH", unpaired=(insert.name + "'",))
+    blunt = graph.product("blunt_dna", "Blunt, 5′-phosphorylated DNA class",
+                          K.MOLECULAR, state=blunt_view)
     graph.react("end_repair", "Repair and phosphorylate the fragment ends", S.END_REPAIR,
                 ((dna, R.TEMPLATE), (repair, R.CATALYST)), (blunt,), source=SAMPLE)
     enzyme = graph.input("tailing_enzyme", "Klenow exo-minus", K.CATALYST, source=SAMPLE)
     datp = graph.input("tailing_datp", "dATP", K.MOLECULAR, source=SAMPLE)
-    tailed = graph.product("tailed_dna", "DNA class with 3′ dA overhangs", K.MOLECULAR)
+    tail_view = dA_tailed_scene(dA_tail_only(
+        Construct([insert]), top_five_prime_phosphate=True, bottom_five_prime_phosphate=True),
+        label="A-tailed genomic duplex")
+    tailed = graph.product("tailed_dna", "DNA class with opposed 3′ dA overhangs",
+                           K.MOLECULAR, state=tail_view)
     graph.react("a_tail", "Add 3′ dA overhangs", S.TAILING,
                 ((blunt, R.TEMPLATE), (enzyme, R.CATALYST), (datp, R.STRUCTURAL)),
                 (tailed,), source=SAMPLE)

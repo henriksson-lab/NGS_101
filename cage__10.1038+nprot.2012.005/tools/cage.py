@@ -431,14 +431,29 @@ def protocol_graph():
     amplified = amplify("bulk", bulk_template,
                         "Amplify the remaining bead-bound cDNA in six reactions using the tested cycle count",
                         ((chosen_cycles, InputRole.CONDITION),))
-    exo=graph.input("exonuclease_i","Exonuclease I, then QIAquick column",MaterialKind.CATALYST)
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
-                          state=FINAL_LIBRARY)
-    primers_waste=graph.product("degraded_primers","degraded single-stranded PCR primers",
-                                MaterialKind.WASTE)
-    graph.react("exo_cleanup","Degrade excess PCR primers and purify",StepKind.DIGESTION,
-                ((amplified,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),(library,primers_waste))
-    graph.discard(primers_waste,"removed by QIAquick purification")
+    exo = graph.input("exonuclease_i", "Exonuclease I for each three-reaction PCR pool",
+                      MaterialKind.CATALYST)
+    treated = graph.product("exo_treated", "Duplex tags and digestion products in the same pooled reactions",
+                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    graph.react("exo_cleanup", "Digest excess single-stranded PCR primers in each pool",
+                StepKind.DIGESTION, ((amplified, InputRole.TEMPLATE), (exo, InputRole.CATALYST)),
+                (treated,))
+    column = graph.input("qiaquick", "QIAquick PCR purification kit and EB elution",
+                         MaterialKind.SELECTION)
+    eluate = graph.product("purified_tags", "Purified CAGE tag eluate", MaterialKind.MOLECULAR,
+                           state=FINAL_LIBRARY)
+    excluded = graph.product("column_waste", "Excluded column fractions including primer digestion products",
+                             MaterialKind.WASTE)
+    graph.react("purify_tags", "Purify Exonuclease I-treated tags and elute in EB",
+                StepKind.CLEANUP, ((treated, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (eluate, excluded))
+    graph.discard(excluded, "Excluded column workup fractions; molecular recovery unassigned")
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    final_qc = graph.product("final_qc", "1 µl purified eluate for Bioanalyzer DNA 1000",
+                             MaterialKind.QC)
+    graph.react("allocate_final_qc", "Take the final Bioanalyzer aliquot from purified CAGE tags",
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (library, final_qc))
+    graph.mark_terminal(Terminal(final_qc.id, Disposition.QC, "Procedure step 58 concentration check."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS)))
     graph.declare_reviewed_scope((
@@ -450,5 +465,5 @@ def protocol_graph():
         "three_prime_ligase","ligate_three_prime","tag_streptavidin","remove_three_linker",
         "allocate_pcr","trial_forward","trial_reverse","trial_polymerase","trial_pcr",
         "bulk_forward","bulk_reverse","bulk_polymerase","bulk_pcr","allocate_trial_qc","exonuclease_i",
-        "exo_cleanup","library"),SOURCE)
+        "exo_cleanup","qiaquick","purify_tags","allocate_final_qc","library"),SOURCE)
     return graph.require_publishable()

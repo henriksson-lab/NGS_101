@@ -204,7 +204,6 @@ def protocol_graph():
     fwd=graph.input("pcr_forward","PCR primer (forward)",MaterialKind.OLIGO,state=first_copy.primer,source=SI)
     rev=graph.input("pcr_reverse","PCR primer (reverse) 2, a representative of the nine indexed primers (per-sample member not stated)",MaterialKind.OLIGO,state=second_copy.primer,source=SI)
     pol=graph.input("pcr_polymerase","Phusion DNA polymerase (Thermo F-530L; cycles not stated)",MaterialKind.CATALYST,source=SI)
-    library=graph.product("library",FINAL_LIBRARY.name+" (PCR products purified again)",MaterialKind.LIBRARY,state=FINAL_LIBRARY,source=SI)
     copied = graph.product("forward_copy","first PCR copy from forward primer",MaterialKind.MOLECULAR,
                            state=_single_strand(second_copy.template),chemical_state=second_copy.template)
     graph.react("pcr_first_copy","Within indexing PCR, extend the forward primer on first-strand cDNA",
@@ -216,15 +215,27 @@ def protocol_graph():
     graph.react("pcr_second_copy","Within indexing PCR, extend the indexed reverse primer on the first copy",
                 StepKind.EXTENSION,((copied,InputRole.TEMPLATE),(rev,InputRole.STRUCTURAL),
                 (pol,InputRole.CATALYST)),(indexed,),geometry=second_copy,source=SI)
+    amplified = graph.product("amplified_library", "Indexed PCR products before purification",
+                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY, source=SI)
     graph.react("library_pcr","Amplify the indexed descendants",StepKind.PCR,
                 ((indexed,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
-                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),
+                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
                     indexed.state,
                     reason="The preceding step supplies one indexed strand. The two initial "
                            "primer contacts are shown on their respective single-stranded "
                            "templates above. Later-cycle duplex occupancy is unresolved."),
                 source=SI)
+    cleanup = graph.input("library_cleanup_medium", "Post-PCR purification (method unspecified)",
+                          MaterialKind.SELECTION, source=SI)
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                            state=FINAL_LIBRARY, source=SI)
+    excluded = graph.product("library_cleanup_excluded", "Fractions excluded by purification",
+                             MaterialKind.WASTE, source=SI)
+    graph.react("library_cleanup", "Purify PCR products before sequencing", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (library, excluded), source=SI)
+    graph.discard(excluded, "Excluded by post-PCR purification; composition unspecified")
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
-    graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","library"],authority)
+    graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","amplified_library","library_cleanup_medium","library_cleanup","library_cleanup_excluded","library"],authority)
     return graph.require_publishable()

@@ -124,7 +124,10 @@ def protocol_graph():
     g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Actual stock balance and fate unassigned.'))
     gene=op('gex_library',gene,'Source5primegeneexpressionlibrarypreparation','Historicalmanufacturerlibraryreagents;unknownmoleculargeometry')
     tcr=op('tcr_enrichment',tcr,'SourcemouseTcellVDJenrichment andTCRlibrarypreparation','ChromiumSingleCellVDJEnrichmentKit,mouseTcell;exacthistoricalrecipeunreviewed')
-    f=feature_index_pcr(g,feature_input)
+    indexed_feature = feature_index_pcr(g, feature_input)
+    f = clean('feature_post_index', indexed_feature,
+              'INFERRED — Rev A §7.2 feature library cleanup: SPRIselect capture, ethanol washes, '
+              'then transfer the Buffer EB eluate')
     for x,label in ((gene,'Source5primeGEX'),(tcr,'SourceTCR'),(f,'CombinedsourceHTO/ADT')):
         end(g,x,label+' acquisitionexplicitlyreported;sequencer/readcycles/indexorientation/wholeprimersunassembledinselectedSUGARsource. NoRNAseq75SE orCRISPRscreenNextSeqrunborrowedfromseparatevalidationbranches.')
     return incomplete(g)
@@ -140,7 +143,7 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>', TITLE, '</h1>', info(LIMIT), discrepancy,
         '<p><a href="01_sugar.html">Research notes</a></p>',
         *(workflow_panel(workflow_from_protocol_graph(graph, terminal))
-          for terminal in ('gex_library_product', 'tcr_enrichment_product', 'feature_library_product')),
+          for terminal in ('gex_library_product', 'tcr_enrichment_product', 'feature_post_index_kept')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

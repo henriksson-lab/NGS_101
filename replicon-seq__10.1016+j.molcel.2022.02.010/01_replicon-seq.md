@@ -39,3 +39,13 @@ ligation and final AMPure recovery. The graph follows that path from the
 study's 1.2–1.8 µg DNA allocation to MinION loading. The applied kit
 revision, LSK110 path, adapter strands, occupied junction, and the cleanup
 to which the study's modified elution applies remain open.
+
+## Native DNA loading and acquisition
+
+The associated manuscript’s Replicon-seq library Methods record a
+750 ng–1 µg library contribution loaded onto MinION FLO-MIN106 R9
+flow cells. The graph follows the selected ligated DNA aliquot to
+the stated flow cell and records one native DNA strand readout.
+The remaining library stock stays outside that loading step.
+The exact run-to-kit and occupied adapter assignments remain open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC8995386/)

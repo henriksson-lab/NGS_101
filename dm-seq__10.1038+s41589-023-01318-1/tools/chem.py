@@ -8,6 +8,7 @@ from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -131,7 +132,7 @@ def render_page():
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_dm_seq.html">Research notes</a></p>',
         info("The new copy retains the published methylated v2 primer. The joined "
-             "genomic sequence, ligated adapter geometry and final PCR remain unresolved."),
+             "genomic sequence, custom adapter-side ligation geometry and final PCR remain unresolved."),
         workflow_panel(workflow_from_protocol_graph(protocol_graph(), "load_selected")),
         "</main>",
     ))
@@ -146,11 +147,16 @@ def graph_for_branch(branch='optimized_gbm'):
     x=op(g,'shear',x,'SourceCovarisshearing; detailedSI~550bp example',S.FRAGMENTATION)
     x=cleanup(g,'shear_clean',x,'Source1.2xSPRI')
     x=qc(g,'input_qubit',x,'SourceanalyticalQubitquantification')
-    x=op(g,'endprep',x,'SourceUltraIIendprep20°C30min65°C30min',S.END_REPAIR,reagent='SourcehistoricalUltraIIEndPrepenzymes',catalyst=True,
-         state=scene('End-prepared genomic and spike-in duplexes; native ends unresolved'))
+    end_prep = dA_tailed_scene(
+        EndPreparedDuplex((Segment('Human genomic DNA insert', 'N' * 12, placeholder=True),)),
+        label='Representative host DNA after end repair and dA-tailing')
+    x=op(g,'endprep',x,'Repair DNA ends and add 3′ dA with NEBNext Ultra II End Prep',S.END_REPAIR,
+         reagent='Source E7546S End Prep mix and buffer, 20 °C for 30 min then 65 °C for 30 min',catalyst=True,
+         state=end_prep,
+         product='End-prep mixture; representative host duplex shown with 5′ phosphates and 3′ dA overhangs')
     adapter=g.input('adapter','SourcecustomIDTxGENYadapterswithallC=5propynylC; fullbodies/endgeometryunreviewed',K.ADAPTER,state=scene('Annealed Y adapter with 5-propynyl C; native strands unresolved'));cat=g.input('ligase','SourceUltraIILigationMasterMix/enhancer',K.CATALYST);y=g.product('ligated','Source5pyCadapterligatedDNAplusunligatedDNA/adapter/reagents; sourcePCRscaffoldnotmCTruSeqdefault',K.MOLECULAR)
     g.react('ligate','Sourceannealed5pyCadapterligation20°C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state,adapter.state),
-            'Graphic shows the actual DNA and modified adapter classes. Native cohesive ends and the ligation junction remain unresolved.'))
+            'Supplementary Protocol specifies E7546S, which supplies the 3′ dA-tailed, 5′ phosphorylated DNA end class. The custom adapter contact and exact ligated junction remain unresolved.'))
     x=cleanup(g,'adapter_clean',y,'Source1.2xSPRI')
     x=qc(g,'ligated_qubit',x,'SourceanalyticalQubitofligatedDNA')
     used=g.product('copy_input','Source'+('10ng' if branch=='optimized_gbm' else '~1–10ng')+'ligatedDNAallocatedtocopyreaction',K.MOLECULAR);rest=g.product('copy_remainder','UnallocatedligatedDNA; laterfateunassigned',K.MOLECULAR);g.react('copy_allocate','Sourcecopyinputallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Sourceallocatedmassknown; noassumptionofperfectligationyieldorzero remainder.'))

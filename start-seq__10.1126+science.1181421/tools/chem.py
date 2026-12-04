@@ -217,7 +217,14 @@ def protocol_graph():
                 reference,
             ))
         reviewed.append(library.id)
-        g.sequence(library,SequencingPlan(library=final,primers=(),limitation='Separate end-reading library; exact acquired mask, physical primer and molecular entry geometry remain unassigned.'))
+        read_use = 'RNA 5′ end' if prefix == 'five' else 'RNA 3′ end'
+        g.sequence(library, SequencingPlan(
+            library=final,
+            acquired_roles=('Read 1',),
+            read_uses={'Read 1': read_use},
+            limitation='The original sample-linked submission reports single-end Genome Analyzer II acquisition. '
+                       'Exact cycles, native primer contacts and any index reads remain unassigned.',
+        ))
         return library
 
     branch('five','GSM463298','untreated 5-prime-read sample','standard Illumina small-RNA',FIVE_LIBRARY)

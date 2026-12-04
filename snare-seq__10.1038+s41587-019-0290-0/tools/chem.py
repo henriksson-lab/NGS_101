@@ -341,6 +341,14 @@ def protocol_graph() -> ProtocolGraph:
                                  "digested by Exonuclease I; which bead-bound species it removes "
                                  "is not stated (Drop-seq: unextended primers)"))
 
+    preamp_beads = mol("preamp_beads", "Source 10,000-bead aliquot recovered by centrifugation")
+    remaining_beads = mol("remaining_beads", "Exonuclease-treated stock outside the 10,000-bead aliquot")
+    add_step("allocate_preamp_beads", "Take and spin down 10,000 beads for preamplification",
+             StepKind.SPLIT, (Input(exo_beads.id, InputRole.TEMPLATE),),
+             (preamp_beads, remaining_beads))
+    graph.mark_terminal(Terminal(remaining_beads.id, Disposition.UNRESOLVED,
+                                 "Outside the selected preamplification aliquot; later fate open."))
+
     add_input("tso_pcr", "Tso-PCR", MaterialKind.OLIGO, state=TSO_PCR)
     add_input("nextera_r2", "Nextera-R2", MaterialKind.OLIGO, state=NEXTERA_R2)
     add_input("pcr_polymerase", "PCR polymerase (not named)", MaterialKind.CATALYST)
@@ -352,9 +360,8 @@ def protocol_graph() -> ProtocolGraph:
     ))
     preamp = mol("common_preamp", "co-amplified cDNA and chromatin product (10,000 beads)",
                  mixed_preamp_state)
-    add_step("preamp_pcr", "PCR 10,000 beads with Nextera-R2 / Tso-PCR, 16 cycles total; "
-             "column purification", StepKind.PCR,
-             (Input(exo_beads.id, InputRole.TEMPLATE),
+    add_step("preamp_pcr", "PCR 10,000 beads with Nextera-R2 / Tso-PCR for 16 cycles", StepKind.PCR,
+             (Input(preamp_beads.id, InputRole.TEMPLATE),
               Input("tso_pcr", InputRole.STRUCTURAL), Input("nextera_r2", InputRole.STRUCTURAL),
               Input("pcr_polymerase", InputRole.CATALYST)), (preamp,),
              geometry=PCRGeometry.exact(
@@ -362,10 +369,21 @@ def protocol_graph() -> ProtocolGraph:
                  PCRPrimer("Nextera-R2", NEXTERA_R2),
                  statement="Supplementary Table 4 prints both primers; drawn on the chromatin "
                  "product. cDNA amplifies through Tso-PCR sites at both ends."))
-    rna_half = mol("rna_half", "half of the PCR product for the cDNA library", preamp.state)
-    atac_half = mol("atac_half", "half of the PCR product for the chromatin library", preamp.state)
+    add_input("preamp_column", "Column purification supplies (kit and buffers unassigned)",
+              MaterialKind.SELECTION)
+    purified = mol("purified_preamp", "Recovered common cDNA and chromatin PCR preparation",
+                   preamp.state)
+    column_waste = mol("preamp_column_waste", "Excluded column fractions",
+                       kind=MaterialKind.WASTE)
+    add_step("purify_preamp", "Column-purify the common PCR product before splitting",
+             StepKind.CLEANUP,
+             (Input(preamp.id, InputRole.TEMPLATE), Input("preamp_column", InputRole.SELECTION)),
+             (purified, column_waste))
+    graph.discard(column_waste, "Excluded during column purification; composition and recovery open.")
+    rna_half = mol("rna_half", "half of the PCR product for the cDNA library", purified.state)
+    atac_half = mol("atac_half", "half of the PCR product for the chromatin library", purified.state)
     add_step("split_halves", "Split the purified PCR product into two halves", StepKind.SPLIT,
-             (Input(preamp.id, InputRole.TEMPLATE),), (rna_half, atac_half))
+             (Input(purified.id, InputRole.TEMPLATE),), (rna_half, atac_half))
 
     add_input("spri_06x", "First 0.6X bead size-selection inventory", MaterialKind.SELECTION)
     selected_rna_material = mol("rna_selection_retained", "Size-selected portion before enrichment; "
@@ -474,8 +492,8 @@ def protocol_graph() -> ProtocolGraph:
         "nucleus", "loaded_tn5_adapters", "tde1", "tagment", "capture_splint",
         "barcode_bead_oligo", "capture", "nextera_r1_bk", "nextera_ad2_bk", "block",
         "tso", "reverse_transcriptase", "gap_fill_polymerase", "t7_ligase", "rt_ligation",
-        "exonuclease_i", "exo_i", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
-        "split_halves", "spri_06x", "rna_pre_selection", "rna_enrich",
+        "exonuclease_i", "exo_i", "allocate_preamp_beads", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
+        "preamp_column", "purify_preamp", "split_halves", "spri_06x", "rna_pre_selection", "rna_enrich",
         "spri_06x_second", "rna_post_selection", "nextera_xt", "rna_xt_inventory",
         "rna_xt_tagment", "rna_finish_p5", "rna_finish_p7", "rna_xt_pcr_mix", "finish_rna", "p5xx_tso", "ad2x", "finish_atac", "page_gel", "size_atac",
         "rna_library", "atac_library",

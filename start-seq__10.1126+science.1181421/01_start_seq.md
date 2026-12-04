@@ -77,3 +77,12 @@ PCR Primer 2 has a checked terminal contact on the copied standard
 The study-era primer stock and opposite binding site remain open.
 The custom 3′-read preparation has a separate primer assignment.
 [Illumina v1/v1.5 oligo reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+### Acquisition of the two end-reading libraries
+
+The experiment records linked from GSM463298 and GSM463301 identify
+separate single-end Genome Analyzer II runs. The standard library reads
+from the RNA 5′ end, and the custom library reads from the RNA 3′ end.
+The 26-nt processing length does not establish a run cycle count. No
+reads were sampled.
+[5′ acquisition, SRX015110](https://www.ebi.ac.uk/ena/browser/view/SRX015110) · [3′ acquisition, SRX015113](https://www.ebi.ac.uk/ena/browser/view/SRX015113)
