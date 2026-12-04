@@ -65,6 +65,18 @@ NumCycles for their configured imaging length. MOESM31 has separate
 first-base and complete-cycle imaging entries and uses HP10 in its
 turnaround block. Script labels and repeat attributes alone do not assign
 a different acquisition length or show a physical primer sequence. The
-protocol follows Online Methods for read lengths and keeps MOESM32,
-historical kit geometry, HP10 sequence and index acquisition open. No
-reads were sampled. [Defining article](https://doi.org/10.1038/nbt.3295)
+protocol follows Online Methods for read lengths. No reads were sampled.
+[Defining article](https://doi.org/10.1038/nbt.3295)
+
+The original MOESM32 XML was checked directly. Its
+`ClusterGeneration` / `Denaturation-Hybridization` step delivers HP10
+before Read 1. Its `PETurnaround` step supplies formamide (`FDR`) and
+then HP10 before Read 2. MOESM33 gives the same order in the named
+first- and second-read preparation blocks and identifies `LDR` as
+formamide. MOESM31 uses `HP102` in the first priming block, with
+“Index Primer” in the reagent description, although both scheduled
+observations have `IsIndex="false"`. These recipe fields establish the
+priming handoff and inter-read denaturant. They leave the HP102 mixture
+assignment, historical kit geometry, physical primer contacts and
+study-specific index acquisition open.
+[Published MOESM32 XML](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3295/MediaObjects/41587_2015_BFnbt3295_MOESM32_ESM.xml)

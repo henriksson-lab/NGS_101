@@ -6,9 +6,11 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from illumina import PE_PCR_PRIMER_2, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
+from pcr import PCRGeometry
 from restriction import Digest, RestrictionEnzyme
 from page import head, info
 
@@ -53,6 +55,11 @@ def selftest():
     c("One recessed end acquires the derived HindIII complement",
       "".join(seg.top for seg in g.materials["fill_product"].state.strands["bottom"].segs[2:]),
       HINDIII_FILL.right_new_bottom)
+    c('Production PCR consumes the library remaining after trial allocation',
+      g.steps['production_pcr'].inputs[0].material, 'production_template')
+    c('The four trial reactions consume separate aliquots',
+      tuple(g.steps[f'trial_pcr_{cycles}'].inputs[0].material for cycles in (9, 12, 15, 18)),
+      ('trial_template_9', 'trial_template_12', 'trial_template_15', 'trial_template_18'))
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c('Every physical DNA output has a declared downstream operation or terminal', not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c.report()
@@ -61,9 +68,9 @@ PAGE_FILE='hi-c-original.html'
 TITLE='Hi-C (original2009)'
 NOTES='01_hi-c-original.html'
 SOURCE='<a href="https://doi.org/10.1126/science.1181369">Defining article</a>; Associated author manuscript PMC2858594, main112–118 and Fig1caption320; <a href="https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf">Original Supporting Online Material</a>, Hi-C methods pp. 2–5'
-CAVEAT='Selected HindIII branch. The local restriction and junction drawings derive from Figure 1A and the HindIII cut site. The original Supporting Online Material identifies biotin-14-dCTP and its removal at unligated ends. Final adapter and primer strands remain open. The NcoI replication uses a separate route.'
-READOUT='Illumina Genome Analyzer paired-end contact-pair sequencing; full adapter/run/index geometry unassembled.'
-PREVIEWS=(("Source-qualified partial molecular route","output"),)
+CAVEAT='Selected HindIII branch. The local restriction and junction drawings derive from Figure 1A and the HindIII cut site. The original Supporting Online Material identifies biotin-14-dCTP and its removal at unligated ends. The historical paired-end adapter and primer orders are source-backed. Occupied PCR contacts and sealed products remain open. The NcoI replication uses a separate route.'
+READOUT='Illumina Genome Analyzer. The original alignment methods describe two 76-base reads per pair.'
+PREVIEWS=(("Source-qualified partial molecular route","paired_library"),)
 
 HINDIII = RestrictionEnzyme("HindIII", "AAGCTT", 1, 5)
 HINDIII_FILL = Digest(HINDIII, "N", "N").fill_in(biotin_base="C")
@@ -105,6 +112,86 @@ def hindiii_junction():
                          left, right, Segment("second genomic flank", "N", placeholder=True)])
     scene.junction("top", left.name, right.name, text="blunt-end ligation")
     return scene
+
+
+PE_SOURCE = 'Illumina Adapter Sequences #1000000002694 v16, obsolete Paired End DNA oligos, p. 72'
+
+
+def paired_end_adapter():
+    tail = Segment('PE adapter 3′ dT', TRUSEQ_READ1[-1], inferred=True)
+    top_core = Segment('PE adapter top stem', TRUSEQ_READ1[-len(STEM)-1:-1])
+    bottom_core = Segment('PE adapter bottom stem', STEM)
+    scene = Scene()
+    scene.strand('PE top', [Segment('PE adapter top arm', TRUSEQ_READ1[:-len(STEM)-1]),
+                            top_core, tail])
+    scene.anneal('PE bottom', [bottom_core, Segment('PE adapter bottom arm', 'GGTTCAGCAGGAATGCCGAG')],
+                 to='PE top', pair=(bottom_core.name, top_core.name),
+                 unpaired=('PE adapter bottom arm',), mod5='p')
+    scene.ligation_end('PE top', tail.name, kind='cohesive', polarity='3-prime')
+    return scene
+
+
+def finish_library(g, captured, substrate):
+    adapter = paired_end_adapter()
+    donor = g.input('pe_adapter', 'Historical Illumina PE adapter duplex',
+                    K.ADAPTER, state=adapter, source=PE_SOURCE)
+    ligase = g.input('pe_ligase', 'Source T4 DNA ligase', K.CATALYST)
+    atp = g.input('pe_ligation_atp', 'Source ligation ATP', K.MOLECULAR)
+    adapted = g.product('adapted_capture', 'On-bead preparation after PE adapter ligation',
+                        K.MOLECULAR)
+    g.react('ligate_pe', 'INFERRED — attach PE adapters to dA-tailed DNA on beads', S.LIGATION,
+            ((captured, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST),
+             (atp, R.STRUCTURAL)), (adapted,),
+            geometry=AdapterLigationGeometry.known(
+                'cohesive', substrate, adapter,
+                statement='The original supplement names Illumina Paired End adapters. '
+                          'The historical adapter orders give a 3′ dT opposite the insert dA. '
+                          'Actual occupancy and sealed junctions remain unassigned.'))
+    washed = cleanup(g, 'adapter_wash', 'Wash away non-ligated adapters', adapted, adapted.state)
+    trials = tuple(g.product(f'trial_template_{cycles}', f'Bead-bound aliquot for the {cycles}-cycle trial',
+                             K.MOLECULAR) for cycles in (9, 12, 15, 18))
+    bulk = g.product('production_template', 'Remaining bead-bound adaptor-ligated library',
+                     K.MOLECULAR)
+    g.react('split_pcr', 'Allocate four trial PCR aliquots and retain the rest for production',
+            S.SPLIT, ((washed, R.TEMPLATE),), (*trials, bulk))
+    forward = g.input('pe1', 'Illumina PE PCR Primer 1.0', K.OLIGO,
+                      state=Construct([Segment('PE1.0', TRUSEQ_P5_FULL)]), source=PE_SOURCE)
+    reverse = g.input('pe2', 'Illumina PE PCR Primer 2.0', K.OLIGO,
+                      state=Construct([Segment('PE2.0', PE_PCR_PRIMER_2)]), source=PE_SOURCE)
+    pol = g.input('phusion', 'Phusion High-Fidelity master mix', K.CATALYST)
+    unresolved = PCRGeometry.unavailable(
+        molecule('On-bead ligation preparation', (role('occupied PE adapter sites unassigned'),)),
+        reason='The named primer orders are known. Actual occupied precursor contacts '
+               'and first-cycle geometry remain open.')
+    for cycles, aliquot in zip((9, 12, 15, 18), trials, strict=True):
+        trial = g.product(f'trial_pcr_{cycles}_product', f'{cycles}-cycle diagnostic PCR product', K.QC)
+        g.react(f'trial_pcr_{cycles}', f'Amplify the independent {cycles}-cycle test aliquot',
+                S.PCR, ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL),
+                        (reverse, R.STRUCTURAL), (pol, R.CATALYST)), (trial,), geometry=unresolved)
+        g.mark_terminal(Terminal(trial.id, Disposition.QC, 'Diagnostic PAGE to inform cycle selection.'))
+    programme = g.input('production_cycles', 'Production cycle count determined by trial PAGE',
+                        K.CONDITION)
+    amplified = g.product('production_pcr_product', 'Production Hi-C PCR preparation', K.MOLECULAR)
+    g.react('production_pcr', 'Amplify the retained on-bead DNA at the selected cycle count',
+            S.PCR, ((bulk, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (pol, R.CATALYST), (programme, R.CONDITION)), (amplified,), geometry=unresolved)
+    retained = g.product('production_retained', 'Production library retained for purification',
+                         K.MOLECULAR)
+    qc = g.product('before_ampure_qc', 'Pre-cleanup production PCR gel aliquot', K.QC)
+    g.react('pre_cleanup_qc', 'Allocate the pre-cleanup PCR gel aliquot', S.SPLIT,
+            ((amplified, R.TEMPLATE),), (retained, qc))
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Pre-cleanup library gel comparison.'))
+    cleaned = cleanup(g, 'ampure_library', 'Purify production PCR products with AMPure', retained, None)
+    library = g.product('paired_library', 'Purified Hi-C library for paired-end sequencing', K.LIBRARY)
+    qc = g.product('after_ampure_qc', 'Post-cleanup library gel aliquot', K.QC)
+    g.react('post_cleanup_qc', 'Allocate the post-cleanup library gel aliquot', S.SPLIT,
+            ((cleaned, R.TEMPLATE),), (library, qc))
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Post-cleanup library gel comparison.'))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 76, 'Read 2': 76},
+        limitation='The original Supporting Online Material analyzes paired 76-base reads. '
+                   'Sequencing-primer contacts, complete molecular products and actual '
+                   'production PCR cycle selection remain open.'))
 
 
 def protocol_graph():
@@ -163,13 +250,13 @@ def protocol_graph():
     current = cleanup(g, 'gel_selection', 'Recover 300–500 bp Hi-C DNA from agarose',
                       tailed, tailed.state)
     reagent=g.input('capture_reagent','Source streptavidin selection',K.SELECTION)
-    product=g.product('output','Source streptavidin selection',K.MOLECULAR,state=molecule('source product classes',(role('streptavidin-selected biotin-containing DNA; no perfect contact-product specificity assumed'),)))
+    product=g.product('output','Source streptavidin-selected biotin-containing DNA',
+                      K.MOLECULAR,state=tailed.state)
     other=g.product('capture_other','physically separated source flowthrough/washes; partition unquantified',K.WASTE)
     g.react('capture','Source streptavidin selection',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(reagent,R.SELECTION)),(product,other))
     g.discard(other,'Actual source isolation/washes; no perfect specificity asserted.')
-    current=product
-    g.mark_terminal(Terminal(current.id,Disposition.UNRESOLVED,'Supporting Online Material specifies adapter ligation, trial and production PCR and final cleanup. Historical adapter and primer strands and full producer assembly remain open.'))
+    finish_library(g, product, tailed.state)
     # Reviewed original methods inventory for the represented portion of the route.
     g.declare_reviewed_scope(('dna','fix_reagent','fix_conditions','fix','digest_reagent','digest','fill_reagent','fill_polymerase','fill','join_reagent','join','purify_product_condition','purify_product_step','strip_enzyme','strip_nts','strip_terminal_biotin','strip_cleanup_condition','strip_cleanup_step','shear_reagent','shear','repair_enzymes','repair_nts','repair','repair_cleanup_condition','repair_cleanup_step','tail_polymerase','datp','tail','gel_selection_condition','gel_selection_step','capture_reagent','capture'),g.authority)
-    g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Supporting Online Material specifies adapter ligation, trial and production PCR and final cleanup. Historical adapter and primer strands and full producer assembly remain open.'))
+    g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Actual occupied PE adapter junctions, complete PCR products and sequencing-primer contacts remain open.'))
     return g

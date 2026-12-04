@@ -31,3 +31,12 @@ the source RT primer's fixed sequence and variable anchor through RNA
 digestion and cDNA recovery. A separate detail shows the 5BioNotI contact
 that is possible if reverse transcription reaches through the capping
 oligo. The actual copying extent and occupied contacts remain unresolved.
+
+## Second primer contact in the full-length cDNA PCR
+
+The published supplementary Table 2 supplies matching RT, 5BioNotI and
+3AmpNotI oligos for each tube. In a reference path with complete copying
+through the capping oligo, the 5BioNotI extension creates the complementary
+site for the 3′ end of that tube's 3AmpNotI primer. The preview checks the
+contact on the derived first PCR copy. This is a conditional full-length
+example. The actual cDNA population and occupied PCR geometry remain open.

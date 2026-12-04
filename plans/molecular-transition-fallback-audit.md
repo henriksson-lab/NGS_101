@@ -1333,3 +1333,17 @@ supplement records, documented author copies and matching vendor
 revisions to repair access before searching for further indirect
 evidence. Record when a source establishes a separate assay rather than
 a handoff used by the modeled protocol.
+
+Checkpoint 1340 records source-backed changes from local primer contacts
+through library preparation and loading. Its
+[post-1320 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1320.tsv)
+identifies the exact source and remaining publication blockers.
+Keep representative products and verified local contacts in the workflow
+while retaining uncertainty about other members in the physical sample.
+
+For the next batch, give priority to protocols whose latest review lists
+one specific source or molecular blocker that can plausibly be resolved
+in a capped pass. Check the original document's scope and revision,
+rebuild the normal protocol preview, and evaluate the publication
+findings after the repair. Continue recording source-limited protocols
+with open evidence and without promoting incomplete workflows.

@@ -156,14 +156,65 @@ def protocol_graph():
         b.op('region_pcr'+str(j),'Source12cycles4x98/65/72then8x98/67/72',S.PCR,((cat,R.CATALYST),(nts,R.STRUCTURAL),(pr,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(templ.state,reason='SourcesingleSMRTspecies, completeinwardsites/productunassembled.',symmetric_species=True));froms.append(b.x)
     rpool=g.product('region_pcr_pool','ActualselectedregiontwoPCRproductpool',K.MOLECULAR);g.react('region_pool','SourcepooltwoPCRproductsofSAMEregion',S.POOL,tuple((x,R.TEMPLATE)for x in froms),(rpool,));b.x=rpool;b.clean('region_spri','SourceSPRI.6:1')
     b.split('tag_aliquot','Source.6ngcDNAselectedpertagmentation',[('selected','Source.6ngselectedcDNA',None),('rest','UntransferredamplifiedregionalcDNAstock',Disposition.UNRESOLVED)])
-    b.op('tagment','SourcehistoricalNexteraXTFC1311024.6nginput; loadedstockcompositionunassembled',S.MAGIC,(b.stock('xt_stock','ActualsourceXTtagmentationmolecularpreparation, loadedoligowholeorderingsunassembled',K.MOLECULAR,R.STRUCTURAL),))
-    b.op('regional_index_pcr','Sourcei7regionindex/universalP5REPLACESi5forselectivecDNA5end, wholeindexprimer/cyclesunassembled',S.MAGIC,(b.stock('index_p5','SourceuniversalP5 '+UNIVERSAL_RAW,K.OLIGO,R.STRUCTURAL,state=oligo_scene(UNIVERSAL,mod3='terminal2PSbonds')),b.stock('index_stock','SourceactualNexteraPCRreactionstocki7/enzyme/nt; exactcompositionunassembled',K.MOLECULAR,R.STRUCTURAL)))
+    guide = 'Illumina Nextera XT Reference Guide 15031942 v03, pp. 5–8 and 23'
+    stock = g.input('xt_stock', 'FC-131-1024 Amplicon Tagment Mix (ATM)',
+                    K.MOLECULAR, source=guide)
+    transposase = g.product('xt_transposase', 'Transposase within the same ATM stock',
+                            K.CATALYST, source=guide)
+    adapters = g.product('xt_adapters', 'Loaded adapters within the same ATM stock',
+                         K.ADAPTER, source=guide)
+    g.react('xt_components', 'Identify the enzyme and adapters within the supplied mixture',
+            S.GENERIC, ((stock, R.TEMPLATE),), (transposase, adapters),
+            changes_molecule=False, source=guide)
+    fragment = Scene()
+    fragment.strand('tagged cDNA', (
+        Segment('cDNA fragment with representative Nextera tag', '[cDNA / tag]',
+                placeholder=True, inferred=True),
+    ))
+    b.op('tagment', 'INFERRED — tagment the selected regional cDNA aliquot', S.TAGMENTATION,
+         ((transposase, R.CATALYST), (adapters, R.STRUCTURAL),
+          b.cond('xt_buffer', 'Reference Nextera XT tagmentation buffer')),
+         state=fragment)
+    b.op('neutralize_xt', 'INFERRED — neutralize the tagmentation reaction', S.QUENCHING,
+         (b.cond('xt_neutralizer', 'Reference Nextera XT Neutralize Tagment Buffer'),),
+         state=fragment)
+    p5 = b.stock('index_p5', 'Source universal P5 replaces the i5 primer', K.OLIGO,
+                 R.STRUCTURAL, state=oligo_scene(UNIVERSAL, mod3='terminal2PSbonds'))
+    i7 = b.stock('region_i7', 'One region-specific i7 primer; selected index unassigned',
+                 K.OLIGO, R.STRUCTURAL)
+    polymerase = b.stock('index_stock', 'Reference Nextera PCR Master Mix',
+                         K.CATALYST, R.CATALYST, source=guide)
+    b.op('regional_index_pcr', 'Amplify the selected cDNA end with universal P5 and region i7',
+         S.PCR, (p5, i7, polymerase), geometry=PCRGeometry.unavailable(
+             b.x.state, reason='The source prints the universal P5 primer. The occupied '
+                               'cDNA contacts and the selected region i7 member remain open.'))
     b.clean('index_spri1','SourceSPRI.6:1');b.clean('index_spri2','SourceSPRI1:1');b.split('regional_load','SourcequalifiedregionalRNA-libraryaliquotforpool',[('selected','Selectedregionlibraryaliquot',None),('rest','Untransferredregionlibrarystock',Disposition.UNRESOLVED)])
     otherlib=g.product('other_region_aliquots','Sourceother9separatelypreparedqualifiedRNA-libraryaliquotsforpool',K.MOLECULAR);otherrest=g.product('other_region_remainders','Untransferredotherregionpreparedlibrary/cDNAstocksandphysicalworkupfractions',K.MOLECULAR)
     g.react('other_region_libraries','Other9physicalregionlibraries:beadextraction/2PCR12cycles/0.6ngXT/universalP5+i7/2SPRI; per-regionwholeproductsunassembled',S.MAGIC,((otherregions,R.TEMPLATE),b.stock('other_region_preparation','ActualotherregionseparateRNA-libraryreagentpreparations',K.MOLECULAR,R.STRUCTURAL)),(otherlib,otherrest),reason='Sourceparallelregionpreparationpositive; nocrossregionDNAtemplatepoolinvented.');g.mark_terminal(Terminal(otherrest.id,Disposition.UNRESOLVED,'Otherregionstocks/workupfractions.'))
     pool=g.product('rna_pooled_library','ActualpooledregionalRNA-libraryaliquots',K.MOLECULAR);g.react('rna_pool','SourcepoolseparatequalifiedregionlibrariesAFTERindexing',S.POOL,((b.x,R.TEMPLATE),(otherlib,R.TEMPLATE)),(pool,))
     phix=g.input('rna_phix','Source20percentPhiXDNAcontrollibrary',K.MOLECULAR);out=g.product('rna_library','SourceRNA-derivedlibrarypool+20percentPhiX',K.LIBRARY);g.react('rna_phix_mix','SourceactualPhiXspike',S.GENERIC,((pool,R.TEMPLATE),(phix,R.SPIKE_IN)),(out,),changes_molecule=False);g.sequence(out,SequencingPlan(read_lengths={'Read 1': 21, 'Read 2': 66, 'Index 1': 8}, acquired_roles=('Read 1', 'Read 2', 'Index 1'), limitation='SourceNextSeq50021R1/66R2/8I1 customRead1 '+READ1+';12ntcellbarcodeandUMIexistenceexplicit, UMIlength/fullbeadsequence/wholelandingunassembled. TechnicalDNAlookupisnotsecondbiologicalmodality. Optical/celllinking/computationalfiltersnotphysicaldiscard.'))
     g.add_source_item(SourceItem('unassembled','Fullcommercialcaptureoligo/TSO/junctions/readprimerlanding/history-specificstockformulationsunassembled.','Source3originalcapclosed, noabsenceorfamilyrecipeinheritance.'));return g
+
+PAGE_FILE = 'scope-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'SCOPE-Seq'
+    return '\n'.join((
+        head(title),
+        '<main class="wrap"><h1>SCOPE-Seq</h1>',
+        '<p><a href="01_scope-seq.html">Research notes</a></p>',
+        info('Private preview of the 2018 preparation. The regional RNA library follows '
+             'the source universal P5 and region i7 design. The inferred kit steps '
+             'use the historical reference, with actual primer contacts unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have
@@ -172,6 +223,11 @@ def selftest():
     c=Check();g=protocol_graph();c('Sp18isnotnucleotide',OpticalOligo(CODES[0]).nucleotide_count,30);c('AdditionalterminalddCretained',OpticalOligo(CODES[0]).parts[-1],('modified_DNA','C','3ddC'));c('Uretained',OpticalOligo(CODES[0]).prefix.count('U'),1)
     c('LookupDNAreleasedbeforefirstopticaligation',g.steps['release1'].outputs[1],'factory1_supernatants');c('Secondlookupplatephysicallyretained',g.steps['other_lookup127'].inputs[1].material,'factory2_supernatants');c('DNApoolafterseparateindexedPCR',g.steps['lookup_pool128'].inputs[0].material,'lookup_pcr5_selected');c('Retainedlookupprimer',any(p.material=='lookup_retained_primer'and p.role==R.STRUCTURAL for p in g.steps['lookup_extend'].inputs),True)
     c('FactorybeadssupplyRNAcapture',any(p.material=='bead_aliquot_production'for p in g.steps['bead_load'].inputs),True);c('RTusesretainedexternalbeadprimer',any(p.material=='retained_bead_primer'and p.role==R.STRUCTURAL for p in g.steps['rt'].inputs),True);c('NoSELFprimingclaim',any(p.role==R.SELF_PRIMER for p in g.steps['rt'].inputs),False);c('Opticalcycles12',sum('optical_strip'+str(i)in g.steps for i in range(1,13)),12);c('Regionpooltakes2PCRproducts',len(g.steps['region_pool'].inputs),2);c('Otherregionlibrariesderivephysicalpieces',g.steps['other_region_libraries'].inputs[0].material,'regions_other9');c('PostelectrophoresisSYBRstain',g.steps['lookup_stain'].inputs[0].material,'lookup_gel_run_product');c('PhysicalPhiX2branches',sum(any(p.role==R.SPIKE_IN for p in g.steps[k].inputs)for k in ['lookup_phix_mix','rna_phix_mix']),2)
+    c('Regional index PCR follows tagmentation neutralization',
+      g.steps['regional_index_pcr'].inputs[0].material, 'neutralize_xt_product')
+    c('Physical regional PCR primers are universal P5 and selected i7',
+      tuple(p.material for p in g.steps['regional_index_pcr'].inputs if p.role == R.STRUCTURAL),
+      ('index_p5', 'region_i7'))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s13059-018-1607-x_supp_13059_2018_1607_MOESM4_ESM.xlsx.txt'
     if have(c,Source(p,'https://doi.org/10.1186/s13059-018-1607-x')):
         text=re.sub(r'\s+','',p.read_text())

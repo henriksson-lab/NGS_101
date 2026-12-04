@@ -35,3 +35,13 @@ Rechecked one existing associated author manuscript, PMC3684982: identity lines1
 KMnO4 is now a molecular oxidant contribution, separate from the unreviewed exposure conditions. The delegated Illumina preparation likewise receives molecular supplies with unassigned identities/packaging, rather than only a condition. Neither change supplies the unknown reaction products, workups, whole adapters or tail fate. A literal source inventory covers only the inspected operational classes; original-DNA end blocking, nuclease-created ends and subsequent biotin tailing remain distinct.
 
 The original `gated_original_si` item is still required and uncovered. Its historical retrieval record is not a new access test. Original2013 extended procedures, figures and workbook, exact lesions/ends and complete library/read geometry remain deferred. No later2017 S1 recipe is substituted and no missing-information claim is accepted.
+
+## Duplex continuity at the newly tagged end
+
+The associated manuscript's Results (PMC3684982, line 104) identifies
+double-stranded DNA ends after mung bean nuclease and before TdT labeling.
+Figure 3A confirms that the newly exposed DNA ends receive the label.
+The regional view now shows a paired DNA interval and the 3′ addition on
+the selected strand. The aligned interval omits the opposing terminal
+register. Neither overhang polarity nor exact ends or tail sequence are
+assigned, and the original extended procedures remain open.

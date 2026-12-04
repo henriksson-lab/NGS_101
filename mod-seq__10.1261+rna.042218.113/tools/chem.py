@@ -4,7 +4,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K,
+                            InputRole as R, StepKind as S, SourceItem, SequencingPlan)
+from protocol_views import render_annotations
 from pcr import PCRGeometry
 
 def clean(g,key,x,label,*, drawing=None, kind=K.MOLECULAR):
@@ -148,6 +150,20 @@ def reverse_primer():
     sc=Scene();sc.strand('corrected_reverse',[Segment('p7',P7),Segment('sampleindex','N'*6,placeholder=True,feature=feature('modseq.sample_index','sample_index','unknown')),Segment('correctedarm',CORRECTED_REVERSE_ARM)],label='corrected2019 reversePCR family; study index unassigned');return sc
 SOURCE_OLIGO_EXCEPTIONS={'reverse':CORRECTION+' No claim of absence; local main archived pre-correction value.'}
 
+def forward_circle_contact():
+    """Verified local pairing of the universal primer on the circle's first DNA block."""
+    first_block = rt_primer().nodes[0].sequence
+    binding_nt = 20
+    site = Segment('Circle primer site', first_block[-binding_nt:])
+    footprint = Segment('Forward primer 3′ footprint', P5[-binding_nt:])
+    tail = Segment('Forward primer 5′ tail', P5[:-binding_nt])
+    scene = Scene()
+    scene.strand('circle_window', (Segment('Upstream circle DNA', first_block[:-binding_nt]), site),
+                 label='Local circular cDNA window before the first C18 spacer')
+    scene.anneal('forward', (tail, footprint), to='circle_window',
+                 pair=(footprint.name, site.name), unpaired=(tail.name,))
+    return scene
+
 def graph_for_control(control='dms'):
     if control not in {'dms','none','stop'}:raise ValueError('source DMS/noDMS/postquenchDMScontrol required')
     g=ProtocolGraph('Mod-seq — '+control,authority=SOURCE,representation='published_instance')
@@ -203,6 +219,9 @@ def graph_for_control(control='dms'):
     remainder=g.product('pcr_remainder','Untransferred circular cDNA preparation',K.MOLECULAR)
     g.react('allocate_pcr','Take a circular cDNA aliquot for PCR',S.SPLIT,((x,R.TEMPLATE),),(pcr_input,remainder))
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Outside the selected PCR aliquot.'))
+    g.annotate(DetailView(pcr_input.id, 'Universal forward-primer contact on the circular cDNA',
+                          'The 20-base 3′ contact lands in the first DNA block of the RT-primer backbone. '
+                          'This local view stops before the first C18 spacer.', state=forward_circle_contact()))
     f=g.input('forward','SourceP5forwardPCRprimer',K.OLIGO,state=oligo_scene('forward',P5))
     r=g.input('reverse','Corrected2019 reversePCRfamily; exactsampleindexunassigned. '+CORRECTION,K.OLIGO,state=reverse_primer())
     poly=g.input('phusion','Source Phusion DNA polymerase',K.CATALYST)
@@ -212,7 +231,9 @@ def graph_for_control(control='dms'):
     g.react('pcr','Amplify with the corrected reverse-primer family',S.PCR,
             ((pcr_input,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),
              (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),
-            geometry=PCRGeometry.unavailable(pcr_input.state,reason='Full C18-circle copying path and occupied PCR sites remain unassembled.'))
+            geometry=PCRGeometry.unavailable(
+                pcr_input.state, reason='The forward contact is shown locally. The complete C18-circle copying path '
+                                        'and the corrected reverse-primer contact remain unresolved.'))
     purified=clean(g,'final_cleanup',amp,'Purify amplified library on MinElute',kind=K.LIBRARY)
     x=g.product('sequencing_contribution','Purified library contribution to the source pool',K.LIBRARY)
     qc=g.product('tapestation_qc','TapeStation analytical material',K.QC)
@@ -238,6 +259,7 @@ def render_page():
              'C18 spacers. The exact amplification path remains open. See the '
              '<a href="https://doi.org/10.1261/rna.072405.119">published primer correction</a>.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_contribution')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

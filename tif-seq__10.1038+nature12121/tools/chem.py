@@ -3,10 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from protocol_views import render_annotations
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
@@ -148,19 +148,23 @@ def branch(g, key, x):
     bi = oligo(g, 'bio_' + key, 'Published Table2 internally biotinylated 5BioNotI_' + key, BIO_A if key == 'a' else BIO_B)
     amp = oligo(g, 'amp_' + key, 'Published Table2 3AmpNotI_' + key, AMP_A if key == 'a' else AMP_B)
     copied_cap = CappingOligo().dna_copy()
-    cap_contact = Scene()
-    cap_contact.strand('Reference cDNA end', [Segment('Capping oligo copy', copied_cap, inferred=True)])
-    biotin_primer = ''.join(seg.top for seg in bi.state.strands[bi.id].segs)
-    paired_length = len(copied_cap)
-    cap_contact.anneal('5BioNotI_' + key, [
-        Segment('Biotin-bearing primer extension', biotin_primer[:-paired_length],
-                note='Contains the internal biotin-dT shown in the primer stock.'),
-        Segment('Capping-sequence contact', biotin_primer[-paired_length:]),
-    ], to='Reference cDNA end', pair=('Capping-sequence contact', 'Capping oligo copy'))
-    g.annotate(DetailView(x.id, f'INFERRED — Tube {key.upper()} primer on a complete capping-oligo copy',
-                          'The 5BioNotI primer pairs at this end if reverse transcription reaches '
-                          'through the capping sequence. Occupancy in the actual pool remains unresolved.',
-                          state=cap_contact))
+    reference_cdna = Construct([
+        *cdna.strands['First-strand cDNA'].segs[:2],
+        Segment('Copied native transcript', 'X' * 24, placeholder=True),
+        Segment('Complete capping oligo copy', copied_cap, inferred=True),
+    ], name='Representative full-length first-strand cDNA')
+    first = PrimerExtension(
+        reference_cdna, Construct(list(bi.state.strands[bi.id].segs)), len(copied_cap),
+        '5BioNotI pairs if reverse transcription reaches through the capping sequence.')
+    second = PrimerExtension(
+        first.product('Representative 5BioNotI extension'),
+        Construct(list(amp.state.strands[amp.id].segs)), 18,
+        'The 3′ end of 3AmpNotI pairs to the copied fixed portion of the matching RT primer.')
+    for label, extension in (('5BioNotI on capping-oligo copy', first),
+                             ('3AmpNotI on subsequent copy', second)):
+        g.annotate(DetailView(x.id, f'INFERRED — Tube {key.upper()} {label}',
+                              extension.statement + ' Occupancy in the actual pool remains unresolved.',
+                              state=extension.rows()))
     x = op(g, 'pcr_' + key, x, 'Source Phusion10-cycle full-length cDNA PCR', S.PCR, reagent='Phusion HF mixture; paired tube-specific barcode primers', structural=(bi, amp), product='Barcoded biotinylated dsDNA PCR products plus original templates/primers/reagents')
     return clean(g, 'pcr_clean_' + key, x, 'Source AMPure XP recovery before aliquot pooling')
 

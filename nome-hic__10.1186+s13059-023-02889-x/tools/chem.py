@@ -8,6 +8,7 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
+from restriction import DPNII, Digest
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -39,6 +40,16 @@ def qc_split(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 SOURCE='Fu et al.2023 DOI10.1186/s13059-023-02889-x publishedPMC10018866 mainMethods153/analysis155–163; publishedAdditionalfile1 SupplementaryMethodspp2–6, p3 allocationoriginalrendered.'
 ALLOCATION='PublishedSIp3 specifies300ulRNA/1200ulDNA; main153 saysone-thirdofnucleiRNA. Different allocation statements retained, volume homogeneity/nuclei-number relation unverified; selectedgraphusesSI volumes.'
+
+def dpnii_contact_scene():
+    """Local reference for a selected fully filled and sealed contact."""
+    filled = Digest(DPNII, 'X', 'X').fill_in(biotin_base='A')
+    return Scene.duplex([
+        Segment('First chromatin fragment', 'N' * 8, placeholder=True),
+        Segment('Filled DpnII ligation junction', filled.junction, inferred=True),
+        Segment('Second chromatin fragment', 'N' * 8, placeholder=True),
+    ], label='Selected sealed contact; fill-derived biotin-dA on each strand')
+
 @dataclass(frozen=True)
 class FootprintedDNA:
     sequence:str
@@ -78,7 +89,10 @@ def protocol_graph():
     biotin=g.input('biotin_datp','SourceprintedBiotin-1,4-dATP (notation retained), together with dGTP/dCTP/dTTP; exact adductstructure unassembled',K.MOLECULAR)
     enzyme=g.input('klenow','SourceKlenowM0210L',K.CATALYST);y=g.product('filled','KlenowfilledDNA ends containing sourcebiotin nucleotide, otherDNA andreactioncompanions retained; fullendgeometry unassembled',K.MOLECULAR)
     g.react('fill','Sourcebiotinfill37C90min withRNaseinhibitors',S.EXTENSION,((x,R.TEMPLATE),(biotin,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,))
-    x=op(g,'contact_ligation',y,'SourceT4DNA ligasein situ proximalbluntendligationRT4h',S.PROXIMITY_LIGATION,reagent='SourceT4ligaseM0202L/buffer/Triton/BSA',product='Crosslinked nuclei retaining ligatedcontactDNA plusunligatedends andphysicalRNA/protein/reactioncompanions; no perfectligation asserted')
+    x=op(g,'contact_ligation',y,'INFERRED — selected fully filled DpnII contact after T4 DNA ligation',
+         S.PROXIMITY_LIGATION, reagent='Source T4 ligase M0202L with buffer, Triton and BSA',
+         state=dpnii_contact_scene(),
+         product='Crosslinked nuclei with ligated contact DNA, unligated ends, RNA, proteins and reaction companions')
     x=clean(g,'pellet_ligated',x,'Source2500g5min4C nuclei pellet/resuspendGpCbuffer')
     donor=g.input('sam','Actual initial1.5ul32mM SAM methyl-donor contribution, distinct fromDNA',K.MOLECULAR);enzyme=g.input('mcvi','Actual initial50ul4U/ul M.CviPIM0227L',K.CATALYST)
     condition=g.input('footprint_buffer','SourceGpCbuffer/sucrose/RNaseinhibitors',K.CONDITION)

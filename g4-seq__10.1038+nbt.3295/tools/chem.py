@@ -95,9 +95,12 @@ class G4Observation:
 class SequencingPopulation:
     stage:str
     def rows(self):
-        if self.stage not in {'input','library','cluster','baseline','reset','reprimed','ready','stabilized'}:raise ValueError('unsupported G4-seq source stage')
+        if self.stage not in {'input','library','cluster','primed','baseline','reset','reprimed','ready','stabilized'}:raise ValueError('unsupported G4-seq source stage')
         sc=Scene()
         sc.strand('template',[role('original genomic DNA-derived template sequence; never converted to erroneous base calls')],label='DNA template, unassigned sequence/ends')
+        if self.stage == 'primed':
+            sc.strand('primer', [role('First-read primer mixture; sequence and landing site open')],
+                      label='First-read primed original template')
         if self.stage in {'reprimed','ready'}:sc.strand('primer',[role('annealed HP10 sequencing primer; exact coordinates unassigned')],label='HP10 on original template')
         if self.stage in {'baseline','stabilized'}:sc.strand('copies',[role('nascent sequencing-extension strands; exact orientation/length and stall classes unassembled')],label='sequencing products, not altered original template')
         sc.strand('other',[role('other library strands, reagents and possible unextended/stalled DNA; exact population unassigned')],label='other physical molecules')
@@ -109,10 +112,15 @@ def graph_for_condition(condition='Na++PDS'):
     current=g.input('genomic_dna','Human genomic DNA source NA18507',K.MOLECULAR,state=SequencingPopulation('input'),primary=True)
     current=op(g,'library_boundary','Prepare genomic library with TruSeq DNA Sample Prep',S.MAGIC,current,SequencingPopulation('library'),'TruSeq DNA Sample Prep kit; study-specific revision and native adapter/PCR geometry unassigned')
     current=op(g,'flowcell_boundary','Source independent sequencing clusters; exact bridge/strand geometry unassembled',S.MAGIC,current,SequencingPopulation('cluster'),'source Illumina array-sequencing workflow')
+    current=op(g,'first_prime','Hybridize the recipe’s first-read primer to the original template',
+               S.HYBRIDIZATION,current,SequencingPopulation('primed'),
+               'Published scripts deliver HP10 or the MOESM31 HP102 channel before Read 1',
+               K.OLIGO,R.STRUCTURAL)
     current=op(g,'first_read','Read 1 under sodium sequencing conditions',S.EXTENSION,current,SequencingPopulation('baseline'),'source sequencing polymerase and sodium system',K.CATALYST,R.CATALYST)
     reset=g.product('reset_template','Original immobilized template after first-read copy removal',K.MOLECULAR,state=SequencingPopulation('reset'))
     removed=g.product('removed_first_read','Removed first-read extension strand',K.WASTE)
-    denaturant=g.input('reset_condition','Source first-read copy denaturation',K.CONDITION)
+    denaturant=g.input('reset_condition','Formamide; recipe aliases FDR or LDR',K.CONDITION,
+                       source='Published scripts MOESM31–33, turnaround or second-read preparation')
     g.react('reset_read','Remove the first-read extension by denaturation',S.STRAND_SEPARATION,((current,R.TEMPLATE),(denaturant,R.CONDITION)),(reset,removed))
     g.discard(removed,'Online Methods state that denaturation removes the newly synthesized DNA strand from the template.')
     current=op(g,'reprime','Hybridize HP10 to the original template',S.HYBRIDIZATION,reset,SequencingPopulation('reprimed'),'Illumina HP10; exact physical bases and landing coordinates unassigned',K.OLIGO,R.STRUCTURAL)
@@ -122,7 +130,9 @@ def graph_for_condition(condition='Na++PDS'):
     g.react('second_read','Source stabilized second-read DNApolymerase interference; mismatch/quality is measured data, not a template mutation',S.EXTENSION,((current,R.TEMPLATE),(system,R.CATALYST)),(final,))
     g.mark_terminal(Terminal(final.id,Disposition.UNRESOLVED,'Two condition-specific acquisitions interrogate the same original template. Instrument-specific read lengths are reported; exact primer and index geometry remains open.'))
     g.add_source_item(SourceItem('kit_geometry','Study-specific TruSeq revision and complete genomic library geometry','Cambridge author manuscript, Online Methods p. 12, Genomic library preparation.'))
-    g.add_source_item(SourceItem('unreviewed_scripts','Original sequencing XML scripts and complete physical read geometry','MOESM31 and MOESM33 acquisition and primer actions inspected. MOESM32 and exact source-qualified primer coordinates remain open.'))
+    g.add_source_item(SourceItem('unreviewed_scripts','Original sequencing scripts and complete physical read geometry',
+        'MOESM31–33 acquisition and primer actions inspected. The exact sequences, relation of the HP102 '
+        'channel designation to its contents, and physical primer coordinates remain open.'))
     return g
 
 def protocol_graph():return graph_for_condition()

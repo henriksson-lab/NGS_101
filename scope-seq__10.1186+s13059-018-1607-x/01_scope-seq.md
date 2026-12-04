@@ -36,3 +36,20 @@ now uses a physical pool for those bead fractions, separate from the lookup
 DNA that stays in individual wells through indexed PCR. This change leaves
 the bead-bound junction, the cDNA primer sites and the historical tagmentation
 and index primer geometry open.
+
+## Regional tagmentation and indexing handoff
+
+The original Supplementary Methods, “Cellular RNA-seq library preparation,”
+names Nextera XT FC-131-1024, a selected 0.6 ng cDNA aliquot, a region-specific
+i7 primer and a universal P5 primer in place of i5. Table S2 supplies the
+universal P5 order, with the terminal phosphorothioate bonds.
+
+The period Nextera XT reference guide identifies the loaded Amplicon
+Tagment Mix, the neutralization before PCR, and the PCR master mix
+as distinct reagent roles. The private model now follows those phases
+for the selected region, using the original SCOPE-Seq primer
+substitution and post-PCR workup. The guide supports an inferred
+handoff. Its stock volumes, cycling parameters and default i5 primer do
+not determine the study-specific recipe. Exact occupied contacts, the i7
+member and whole library geometry remain open. No reads were sampled.
+[Illumina Nextera XT Reference Guide, 15031942 v03, pp. 5–8 and 23](https://genome.med.harvard.edu/documents/libraryPrep/IlluminaNexteraXTProtocol.pdf)

@@ -51,6 +51,9 @@ def selftest():
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c('Every DNA molecular output continues to an operation or explicit terminal',not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c('Unselected source preparation fractions remain explicitly unresolved',g.terminals['isolation_other'].disposition is Disposition.UNRESOLVED)
+    c('2D gel aliquot ends at QC and cloning receives its sister fraction',
+      (g.terminals['trapped_qc'].disposition, g.steps['clone_boundary'].inputs[0].material),
+      (Disposition.QC, 'trapped_for_clone'))
     c('Bubble topology is not inherited as native topology of propagated clones',isinstance(g.materials['clones'].state,BubblePopulation) and g.materials['clones'].state.stage=='cloned')
     c.report()
 
@@ -143,13 +146,21 @@ def protocol_graph():
             ((fragments,R.TEMPLATE),(agarose,R.SELECTION)),(trapped,other),
             changes_molecule=False,source='Mesner and Hamlin 2009, §§2.1–2.2 and 3.1–3.2')
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Exact fate of the material outside the recovered fraction remains unassigned.'))
+    qc = g.product('trapped_qc', 'Trapped origin material reserved for 2D gel replicon mapping', K.QC,
+                   state=trapped.state)
+    cloning_input = g.product('trapped_for_clone', 'Trapped origin material carried to cloning',
+                              K.MOLECULAR, state=trapped.state)
+    g.react('allocate_trapped', 'Reserve a trapped-material aliquot for 2D gel replicon mapping',
+            S.SPLIT, ((trapped, R.TEMPLATE),), (qc, cloning_input), changes_molecule=False,
+            source='Mesner et al. 2013 Methods; ' + CLONING_SOURCE)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Physical analytical aliquot outside the cloned library.'))
     vector = g.input('cloning_vector', 'EcoRI-digested pGem7 reference vector', K.MOLECULAR,
                      source=CLONING_SOURCE, inferred=True)
     cloning = g.input('cloning', 'Cloning, propagation and collection conditions', K.CONDITION)
     clones = g.product('clones', 'Selected cloned genomic origin library', K.MOLECULAR,
                        state=BubblePopulation('cloned'), inferred=True)
     g.react('clone_boundary', 'INFERRED — EcoRI cloning and clone propagation', S.MAGIC,
-            ((trapped,R.TEMPLATE), (vector,R.STRUCTURAL), (cloning,R.CONDITION)), (clones,),
+            ((cloning_input,R.TEMPLATE), (vector,R.STRUCTURAL), (cloning,R.CONDITION)), (clones,),
             reason='Defining Results identifies cloning. The cited preparation supplies the '
                    'EcoRI/pGem7 reference and pooled clone procedure. The selected junction '
                    'is a local example; the full plasmid and study-specific host remain open.',

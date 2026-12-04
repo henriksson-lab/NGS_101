@@ -58,3 +58,14 @@ separate VAHTS DNA Clean Beads purifications. The historical SMARTer
 manual names one PCR Primer II A species for its default preparation.
 The cycle count, complete primer sequence, occupied sites, and both
 platform-specific library structures remain open for this study.
+
+## MinION end preparation
+
+The study directs its MinION cDNA to the SQK-LSK109 Lambda control
+procedure. The 23 May 2018 checklist identifies combined DNA repair and
+dA tailing followed by AMPure XP cleanup. The private model follows the
+study cDNA into those stages and shows the two predicted 3′ dA
+overhangs. The checklist's Lambda and control DNA allocations do not
+establish cDNA allocations. The exact study checklist revision, motor
+adapter contact and assembled library remain open.
+[Oxford Nanopore 2018 checklist](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK109%29.pdf)

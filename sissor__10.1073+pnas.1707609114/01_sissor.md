@@ -72,3 +72,8 @@ keeps other chamber material alongside the representative fragment.
 The CoRE PCR geometry references the recovered USER-treated preparation.
 Precise nick and gap positions, the ligated junction and historical
 primer coordinates remain unassigned.
+
+The transposon branch keeps the protease-treated material in the end-fill
+reaction and shows the separate Klenow and dNTP additions from Supplementary
+Appendix I.4. The filled-in product enters the first library PCR. Exact
+Nextera adapter strands and the primer landing remain open.

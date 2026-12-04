@@ -121,7 +121,21 @@ def protocol_graph():
     fragmented=g.product('mnase_product','source fusion-targeted cleavage population before physical release',K.MOLECULAR,state=HybridPopulation('cut'))
     g.react('mnase','Activate already bound MNase with source calcium; do not add another enzyme aliquot',S.DIGESTION,((current,R.TEMPLATE),(g.materials['target_stock'],R.CATALYST),(calcium,R.CONDITION)),(fragmented,))
     current=fragmented
-    current=operation(g,'stop_release','Source-cited STOP/release WITHOUT RNaseA; retained hybrid RNA required',S.MAGIC,current,current.state,'source STOP mixture with RNaseA explicitly omitted; spike-in details/source revision unassembled')
+    quench = g.input('stop_release_stock', 'Modified MapR STOP buffer without RNase A',
+                     K.CONDITION)
+    stop_authority = ('BisMapR Methods 144; cited MapR associated manuscript PMC6870988, '
+                      'detailed steps at JATS 216–220')
+    stopped = g.product('stopped_hybrids', 'Quenched cleavage mixture with hybrid RNA retained',
+                        K.MOLECULAR, state=current.state)
+    g.react('stop_mnase', 'Quench MNase with the BisMapR STOP mixture', S.QUENCHING,
+            ((current, R.TEMPLATE), (quench, R.CONDITION)), (stopped,), source=stop_authority)
+    warm = g.input('release_condition', 'Warm release interval of the cited MapR procedure',
+                   K.CONDITION)
+    current = g.product('stop_release_product', 'Released material and accompanying chromatin',
+                        K.MOLECULAR, state=stopped.state)
+    g.react('stop_release', 'Warm the stopped mixture before supernatant recovery',
+            S.THERMAL_TREATMENT, ((stopped, R.TEMPLATE), (warm, R.CONDITION)),
+            (current,), source=stop_authority)
     current=cleanup(g,'supernatant','Source-cited MapR release centrifugation/supernatant collection',current,current.state)
     current=operation(g,'proteolyze','Source-cited MapR SDS/proteinaseK handling; no RNaseA substitution',S.DEPROTEINIZATION,current,current.state,'source-cited ProteinaseK; exact2019/2020 quantities unresolved',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=cleanup(g,'organic','Source-cited MapR DNA extraction, retaining RNA needed for hybrid protection; no perfect purity asserted',current,current.state)
@@ -163,6 +177,6 @@ def protocol_graph():
     # Independently reviewed literal source input/operation inventory. Unknown
     # precursor-specific washes/ConA/permeabilization/recovery and kit/product
     # obligations are not declared reviewed merely because MapR was cited.
-    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_release','bisulfite_stock','bisulfite','desulfonate_stock','desulfonate','desulfonation_condition','desulfonation_step','second_strand_buffer','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
+    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_mnase','release_condition','stop_release','bisulfite_stock','bisulfite','desulfonate_stock','desulfonate','desulfonation_condition','desulfonation_step','second_strand_buffer','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
     g.add_source_item(SourceItem('pending_originals','MapR2020, named vendor documents and exact UDG/adapter/primer assembly','Methods144 cites Yan2020 DOI10.1002/cpmb.113 and Yan2019; ZymoD5005/NEBE7760/E7600 vendor originals unreviewed.'))
     return g

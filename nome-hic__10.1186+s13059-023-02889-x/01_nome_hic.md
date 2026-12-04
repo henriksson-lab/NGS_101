@@ -44,3 +44,15 @@ uses a different specified KAPA formulation and does not establish the
 NOMe-HiC primer footprints.
 [NOMe-HiC article and supplement](https://doi.org/10.1186/s13059-023-02889-x)
 [Methyl-HiC Methods](https://doi.org/10.1038/s41592-019-0502-z)
+## Selected filled DpnII contact
+
+The published Additional file 1, Supplementary Methods “Biotin fill-in
+and proximal ligation,” specifies Klenow fill-in with biotin-dATP and
+the other three dNTPs before T4 DNA ligation. DpnII leaves a 5′ GATC
+overhang. The private graph derives the resulting GATCGATC junction for
+a selected fully filled and sealed contact, with fill-derived biotin-dA
+on each strand. The flanking genomic sequences and the distribution of
+partially filled, unligated or other products remain open. This local
+junction precedes GpC footprinting and later library adaptation.
+[Defining paper and Additional file 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/)
+[DpnII cleavage specificity](https://www.neb.com/en/products/r0543-dpnii)

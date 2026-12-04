@@ -128,3 +128,11 @@ That source establishes the platform and kit identity. The dedicated kit
 procedure and the REAP-seq main Methods comparison remain open for
 assigning molecular states after the RNA-branch handoff.
 [Cited Zheng et al. original](https://pmc.ncbi.nlm.nih.gov/articles/PMC5241818/)
+
+The retained RNA-derived cDNA proceeds into amplification and SPRI cleanup
+before shearing in published Supplementary Figure 3. The 10x guide
+CG000026 Rev B, sections 3.3–3.4, identifies the cDNA Primer Mix,
+Amplification Master Mix and cDNA Additive. The kit identifiers match the
+cited Zheng v1 procedure. The graph shows the two priming roles of the
+one mix. The individual oligo orders and occupied contacts remain open.
+[10x Genomics guide, Rev B](https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG00026_Chromium_Single_Cell_3__Reagent_Kits_User_Guide_RevB.PDF)

@@ -55,5 +55,14 @@ the separate nucleotide and buffer contributions stated in Methods. After
 MinElute, TapeStation material leaves the sequencing contribution. The
 publisher's correction confirms that the reverse-primer arm begins
 `GTGACTGG`. Both C18 spacers remain on the incoming circle, and the full
-copying path and occupied PCR sites remain unassigned.
+copying path and corrected reverse-primer contact remain unassigned.
+
+The published Methods (p. 718, reverse transcription through library
+amplification) state that the RT oligo carries Illumina PCR primer sites
+and specify the universal forward primer. Its last 20 bases pair to
+the end of the first DNA block immediately before the first C18 spacer.
+The private schematic shows this local contact on the circular cDNA,
+with the upstream primer tail unpaired. The model still retains both
+non-nucleotide spacers and leaves the complete copy path open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3988572/)
 [Published corrigendum](https://rnajournal.cshlp.org/content/25/9/1226_1.full)

@@ -60,3 +60,10 @@ No Endonuclease VIII addition is assigned to the BisMapR reaction. The
 defining bundle scraper found no candidates in this pass. No reads were
 sampled while required historical preparation sources remained open.
 [Defining article](https://doi.org/10.7554/eLife.65146) · [NEB E7600 manual](https://www.neb.com/en/en/-/media/nebus/files/manuals/manuale7600)
+
+The cited MapR detailed procedure separates the STOP addition from the
+warm release and supernatant recovery. BisMapR Methods specifies a local
+exception for the STOP buffer. The modeled release therefore preserves
+the RNA-containing state through collection, with no RNase A in that
+mixture. The later library second-strand reaction retains its own
+reported RNase H contribution. [Cited MapR procedure](https://pmc.ncbi.nlm.nih.gov/articles/PMC6870988/)

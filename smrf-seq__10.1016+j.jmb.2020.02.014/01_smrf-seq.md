@@ -50,3 +50,19 @@ now uses the incoming recovered population, keeping the exposed
 uracil-bearing strand class distinct from other DNA, RNA-associated
 material, and the plasmid control where used. Exact locus primer sites
 and whole products remain open.
+
+## SMRTbell library quality-control handoff
+
+The associated manuscript's “SMRTbell library construction” paragraph
+(PMC7669280, Methods line 148) places library quantification and size
+confirmation after kit preparation and before the RS II run. The private
+preview follows the produced SMRTbell stock into a separate analytical
+sample and a retained production fraction. The source lists gel
+electrophoresis or the 2100 Bioanalyzer without assigning the choice or
+sample volume for each library.
+
+The same authors' later detailed SMRF-seq protocol, section 3.5 and Note 9,
+adapts the same checklist number and describes its own end repair and
+ligation procedure. It uses a different pooling and run setup. The original
+PacBio checklist, the study-specific library ends, and the run-primer
+geometry remain open. [Later detailed protocol](https://escholarship.org/content/qt34k0m8vr/qt34k0m8vr.pdf)

@@ -1,4 +1,4 @@
-"""Bounded REAP-seq protein-library model from the published supplement.
+"""Bounded REAP-seq library model from the published supplement.
 
 This starts at the source's 0.6x SPRI split. It is deliberately not a complete
 cell-to-two-library graph. The inaccessible main Methods and the RNA branch remain
@@ -10,7 +10,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp, panel
+from chemdraw import (Construct, Scene, Segment, feature, revcomp, panel,
+                      workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
     StepKind as S, SequencingPlan, SourceItem, Terminal)
 from pcr import PCRGeometry
@@ -94,8 +95,33 @@ def protocol_graph():
                      K.MOLECULAR)
     g.react('spri_split', 'Separate the recovered DNA by 0.6× SPRI selection', S.SELECTION,
             ((mixed, R.TEMPLATE), (spri, R.SELECTION)), (protein, cdna))
-    g.mark_terminal(Terminal(cdna.id, Disposition.UNRESOLVED,
-                            'The captured cDNA enters the 10x v1 RNA-library branch.'))
+    guide = '10x Genomics CG000026 Rev B, sections 3.3–3.4'
+    primers = g.input('rna_cdna_primer_mix', '10x v1 cDNA Primer Mix',
+                      K.MOLECULAR, source=guide)
+    forward = g.product('rna_cdna_forward', 'Forward priming role of the cDNA Primer Mix', K.OLIGO)
+    reverse = g.product('rna_cdna_reverse', 'Reverse priming role of the cDNA Primer Mix', K.OLIGO)
+    g.react('rna_cdna_mix_inventory', 'Represent the two priming roles of the same cDNA Primer Mix',
+            S.GENERIC, ((primers, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
+    master = g.input('rna_cdna_master', '10x v1 Amplification Master Mix', K.CATALYST, source=guide)
+    additive = g.input('rna_cdna_additive', '10x v1 cDNA Additive', K.CONDITION, source=guide)
+    amplified = g.product('rna_cdna_amplified', 'Amplified cDNA from the longer SPRI fraction',
+                          K.MOLECULAR)
+    g.react('rna_cdna_amplification', 'Amplify the retained RNA-derived cDNA',
+            S.PCR, ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (master, R.CATALYST), (additive, R.CONDITION)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                Construct([Segment('Retained RNA-derived cDNA', '[cDNA]', placeholder=True)]),
+                reason='The guide identifies the mix but the primer orders and occupied contacts remain open.'),
+            source=guide)
+    beads = g.input('rna_cdna_cleanup_beads', 'SPRIselect cleanup stock', K.SELECTION, source=guide)
+    recovered = g.product('rna_cdna_recovered', 'Recovered amplified cDNA for shearing', K.MOLECULAR)
+    rejected = g.product('rna_cdna_rejected', 'Excluded cleanup fraction', K.WASTE)
+    g.react('rna_cdna_cleanup', 'Recover amplified cDNA by SPRI cleanup',
+            S.CLEANUP, ((amplified, R.TEMPLATE), (beads, R.SELECTION)), (recovered, rejected),
+            source=guide)
+    g.discard(rejected, 'Excluded by the documented post-amplification cleanup.')
+    g.mark_terminal(Terminal(recovered.id, Disposition.UNRESOLVED,
+                             'Shearing and subsequent 10x v1 RNA-library construction remain open.'))
     exo = g.input('exonuclease','Exonuclease I',K.CATALYST)
     cleaned = g.product('exo_treated','dsDNA protein reporters after excess ssDNA digestion',K.MOLECULAR,state=protein.state)
     g.react('exo_digest','Digest free ssDNA to reduce barcode crosstalk',S.DIGESTION,
@@ -124,10 +150,12 @@ def protocol_graph():
 
 def render_page():
     lib = protein_library()
+    graph = protocol_graph()
     return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
-        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The graph starts at the 0.6× SPRI selection of recovered DNA. The retained cDNA enters the RNA branch, with its downstream steps still open. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
+        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The graph starts at the 0.6× SPRI selection of recovered DNA. The retained cDNA is amplified and recovered for the RNA branch. Later RNA-library stages remain open. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
         panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_cdna_recovered')),
         sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,)),
         '</div>'])
 

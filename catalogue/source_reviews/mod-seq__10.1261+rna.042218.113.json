@@ -43,11 +43,16 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/rna.042218.113_PMC3988572.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3988572.1/PMC3988572.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_1340_source_reader",
+        "date": "2026-12-04",
+        "locations": "Methods pp. 718–719, extraction lines 593–623",
+        "finding": "The universal P5 primer has a checked 20-base 3-prime contact on the first RT-derived DNA block just before the first C18 spacer."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
+      "source_version": "Published PMC3988572 PDF",
       "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
     },
     {

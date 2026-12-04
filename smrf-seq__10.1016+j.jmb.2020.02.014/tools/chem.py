@@ -60,6 +60,10 @@ def selftest():
     c('Control is copresent rather than a separate terminal',('denatured_control' in g.terminals,tuple(p.material for p in g.steps['control_spike'].inputs)),(False,('restriction_cleanup','denatured_control')))
     c('Optional S9.6 route does not assert a source-specified post-IP spike schedule','control_spike' in graph_for_branch(False,True).steps,False)
     c('Separate direct-lysis paragraph does not acquire an invented control spike','control_spike' in graph_for_branch(True,False).steps,False)
+    c('Library QC and production draw on the same finished kit preparation',
+      g.steps['library_qc'].inputs[0].material, 'library')
+    c('Analytical sample is separate from the run input',
+      g.terminals['library_qc_sample'].disposition, Disposition.QC)
     c('Source direct and optionalIP branches retain publication boundaries',all(graph_for_branch(a,b).publication_problems() for a,b in ((True,False),(False,True))),True)
     c.report()
 
@@ -80,7 +84,7 @@ NOTES='01_smrf-seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.jmb.2020.02.014">Defining article</a>; Associated accepted-manuscript PMC7669280 Methods122–148 and Results52–69; linked published supporting originals gated'
 CAVEAT='Nondenaturing bisulfite selects exposed DNA C-to-U chemical footprints; PCR-derived reference-orientedC-to-T is not physical RNA mutation or loss. Original genomic DNA-extraction and optionalDRIP recipes are source-cited, not imported by family name. Historical PacBio001-143-835-08 and original primerTableS2 remain unreviewed/gated. Direct-lysis conversion is a distinct source branch withD5020, not interchangeable withD5030extracted-DNA branch.'
 READOUT='Source PacBioRSII6h movies, selected long amplicons and SMRTbell templates; no syntheticUMI, samplebarcode or standard short-read geometry is inferred.'
-PREVIEWS=(("Source-qualified molecular operation route","library"),)
+PREVIEWS=(("Source-qualified molecular operation route","assessed_library"),)
 
 @dataclass(frozen=True)
 class FootprintDNA:
@@ -158,7 +162,17 @@ def graph_for_branch(direct=False,enriched=False):
     kit=g.input('pacbio_kit','source PacBio2kbTemplatePreparation PN001-143-835-08; NO prior damage repair, all kit washes0.8xAMPure, ligation25C1h',K.CONDITION)
     library=g.product('library','source SMRTbell library; exact ends/adapters/ligation junctions and remaining kit operations unassembled',K.LIBRARY,state=SMRFPopulation('library',control=not direct and not enriched))
     g.react('smrtbell_boundary','Source historical SMRTbell construction with explicit reported modifications; no modern kit substitute',S.MAGIC,((current,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Main reports historical protocol/version, omission and modified ligation/washes; exact ordered internal kit geometry unavailable without its original.')
-    g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source PacBioRSII6h movies with QC sizing/quantitation; exact SMRTbell/run-primer geometry unassembled.'))
+    assessed = g.product('assessed_library', 'Production SMRTbell library after analytical sampling',
+                         K.LIBRARY, state=library.state)
+    qc_sample = g.product('library_qc_sample', 'SMRTbell quantification and size-check sample',
+                          K.QC, state=library.state)
+    g.react('library_qc', 'Take SMRTbell library material for quantification and size confirmation',
+            S.SPLIT, ((library, R.TEMPLATE),), (assessed, qc_sample), changes_molecule=False,
+            source='PMC7669280 accepted manuscript, Methods: SMRTbell library construction')
+    g.mark_terminal(Terminal(qc_sample.id, Disposition.QC,
+                             'Gel electrophoresis or Agilent 2100 Bioanalyzer; aliquot size unassigned.'))
+    g.mark_terminal(Terminal(assessed.id, Disposition.UNRESOLVED,
+                             'Input to the reported PacBio RS II run; exact library loading and primer geometry open.'))
     g.add_source_item(SourceItem('gated_si','Original supplementalMethods/figures/tables, including target primerTableS2','PMC7669280 NIHMS1568681supplements1–13 canonical requests gated; original contents uninspected.'))
     g.add_source_item(SourceItem('pending_vendor','Exact PacBio001-143-835-08, ZymoD5030/D5020 and DRIP predecessor originals','MainMethods130/138/140/148; exact cited source editions/chemistry remain unreviewed.'))
     return g

@@ -61,7 +61,9 @@ def selftest():
     c('Second processed material derives from second aliquot',g.steps['other_aliquot_processing'].inputs[0].material,'mnase_second')
     c('Naked positive derives from purified nonmethylated control',g.steps['positive_allocation'].inputs[0].material,'nonmeth_purified')
     c('Positive is repurified after its own marking',g.steps['positive_purification'].inputs[0].material,'positive_marked')
-    c('SAM initial and replenishing contributions are explicit',tuple(p.material for p in g.steps['mark'].inputs[-3:]),('sam_initial','sam_replenish','cutsmart'))
+    c('SAM doses enter the original reaction at distinct stages',
+      (g.steps['start_marking'].inputs[2].material, g.steps['mark'].inputs[2].material),
+      ('sam_initial', 'sam_replenish'))
     c('Final QA allocations do not become production library',tuple(g.terminals[k].disposition for k in ('qubit_1ul','bioanalyzer_1ul')),(Disposition.QC,Disposition.QC))
     c('Secondphysicalcleanup retained',g.steps['library_step'].inputs[0].material,'cleanup_one')
     c('Solubilization does not invent dialysis hardware','membrane/exchange operation invented' in g.steps['solubilize'].label,True)
@@ -180,8 +182,21 @@ def protocol_graph():
     sam_initial=g.input('sam_initial','Actual initial1mM SAM molecular contribution',K.MOLECULAR)
     sam_replenish=g.input('sam_replenish','Actual SAM replenishment to6.25mM at15min; separate physical contribution',K.MOLECULAR)
     cutsmart=g.input('cutsmart','Actual1xCutSmart reaction-buffer contribution',K.CONDITION)
-    x=op(g,'mark','Source1.5µgchromatin/200µl,1xCutSmart/1mMSAM/2.5µlEcoGIIstock2.5e4U/ml,37C30min;SAM6.25mMat15min',S.MAGIC,methylation_input,pop('EcoGII-markedm6dA chromatin and unmarked molecules; original native marks possible; no guaranteed saturation'),'Actual2.5ulEcoGII stock2.5e4U/ml',K.CATALYST,R.CATALYST,additional=((sam_initial,R.STRUCTURAL),(sam_replenish,R.STRUCTURAL),(cutsmart,R.CONDITION)))
-    x=op(g,'rnase','Source10µlRNaseART10min; RNAcleavage remnants remain',S.MAGIC,x,pop('markedDNA/protein, RNAcleavage fragments and reagents'),'source RNaseA',K.CATALYST,R.CATALYST)
+    ecogii = g.input('mark_stock', 'EcoGII adenine methyltransferase', K.CATALYST)
+    intermediate = g.product('initial_marking', 'Chromatin and ongoing methylation mixture',
+                             K.MOLECULAR, state=pop('Chromatin DNA with partially assigned adenine marks'))
+    g.react('start_marking', 'Begin EcoGII methylation with the initial SAM addition',
+            S.CHEMICAL_CONVERSION, ((methylation_input, R.TEMPLATE), (ecogii, R.CATALYST),
+                                   (sam_initial, R.STRUCTURAL), (cutsmart, R.CONDITION)),
+            (intermediate,))
+    x = g.product('mark_product', 'EcoGII-treated chromatin and reaction material',
+                  K.MOLECULAR, state=pop('Chromatin DNA with installed m6dA and possible native marks'))
+    g.react('mark', 'Replenish SAM after 15 min and continue the same marking reaction',
+            S.CHEMICAL_CONVERSION, ((intermediate, R.TEMPLATE), (ecogii, R.CATALYST),
+                                   (sam_replenish, R.STRUCTURAL), (cutsmart, R.CONDITION)), (x,))
+    x=op(g,'rnase','Treat the marking mixture with RNase A',S.DIGESTION,x,
+         pop('marked DNA, proteins, RNA cleavage products and reagents'),
+         'source RNase A',K.CATALYST,R.CATALYST)
     x=op(g,'proteolyze','Source20µlPK20mg/ml+20µl10%SDS65C at least2h/overnight; peptide remnants remain',S.DEPROTEINIZATION,x,pop('markedDNA, RNA fragments/peptides and reagents'),'source proteinaseK',K.CATALYST,R.CATALYST)
     x=cleanup(g,'organic','Source phenol:chloroform extraction/aqueous recovery',x,x.state)
     x=cleanup(g,'ethanol','Source NaOAc/GlycoBlue/3volEtOHovernight−20C;spin/70%EtOHwash/EB',x,x.state)

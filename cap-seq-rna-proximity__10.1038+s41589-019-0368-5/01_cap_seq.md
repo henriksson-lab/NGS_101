@@ -43,3 +43,20 @@ priming geometry unassigned. The published Methods could not be opened
 through the article or PDF route in this pass. The library-specific
 reagent list, any delegated preparation sources, and the acquired read
 layout remain open. No public sequencing reads were sampled.
+## Conditional RNA fragment termini
+
+The published reagent list in Supplementary Table 1 names NEB's RNA
+Fragmentation Module E6150S. Its Supplementary Figure 16 places
+fragmentation before biotin-azide conjugation. NEB identifies E6150
+as its magnesium fragmentation module and describes 5′ hydroxyl
+and 3′ phosphate termini for the resulting fragment class. The
+private detail view shows these termini for a conditional internal
+fragment. The exact reagent assignment to the sequencing samples
+and any subsequent end treatment remain open pending the main Methods.
+[Supplementary Information](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM15_ESM.pdf)
+[NEB fragmentation product description](https://www.neb.com/en/faqs/what-are-the-differences-between-the-reaction-products-of-fragmentation-with-the-nebnext-reg-magn)
+
+The published Reporting Summary's Data section directs the reader to
+figure-level Source Data for Figures 2–4, 6a and 6d. That section supplies
+no sequencing accession or library instructions.
+[Reporting Summary](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM16_ESM.pdf)

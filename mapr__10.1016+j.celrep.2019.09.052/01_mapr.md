@@ -54,3 +54,14 @@ that route. The selected PCR input now shows the recovered adapter-bearing
 genomic duplex class. Its adapter strands, occupied contacts and sequencing
 layout remain open. No reads were sampled.
 [Skene et al., 2018](https://doi.org/10.1038/nprot.2018.015).
+
+## STOP mixture and chromatin release
+
+The associated manuscript's detailed MapR steps place the single STOP
+addition before the 37 °C chromatin-release interval and subsequent
+centrifugation. The graph now tracks the quenched chromatin and copresent
+STOP components into that interval. Both reactions reference the same
+RNase A stock component. The warm release carries RNA digestion products
+and possible residual hybrid RNA into the physical separation. The printed
+RNase A ambiguity, exact reannealing, and composition of the recovered
+fraction remain unresolved.

@@ -6,7 +6,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K,
+                            InputRole as R, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
+from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
@@ -47,11 +49,11 @@ PAGE_FILE = 'cap-seq.html'
 TITLE = 'CAP-seq — RNA proximity labeling'
 
 
-def selected_fragment(note):
+def selected_fragment(note, *, mod5='', mod3=''):
     scene = Scene()
     site = Segment('G-origin labeling site', 'G', inferred=True)
     scene.strand('Selected RNA', [role('RNA flank'), site, role('RNA flank toward 3′ end')],
-                 label='INFERRED — RNA origin at a selected guanosine')
+                 label='INFERRED — RNA origin at a selected guanosine', mod5=mod5, mod3=mod3)
     scene.note('Selected RNA', note)
     return scene
 
@@ -63,8 +65,10 @@ def render_page():
         '<p><a href="01_cap_seq.html">Research notes</a></p>',
         info('Private preview of the route shown in Supplementary Figure 16. INFERRED — '
              'G denotes the original residue at one selected labeling site. Its exact '
-             'modified structure and the study RT primer remain open.'),
+             'modified structure and the study RT primer remain open. The fragment-end '
+             'detail is conditional on use of the listed magnesium fragmentation module.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 
@@ -78,6 +82,12 @@ def protocol_graph():
          reason='The figure establishes RNA recovery before fragmentation. Remaining cellular fractions and extraction chemistry are open.')
     x=op(g,'fragment',x,'Source Fig16 RNA fragmentation BEFORE click conjugation',S.FRAGMENTATION,reagent='source RNA-fragmentation conditions unreviewed',product='Fragmented modified/unmodified RNA and reaction remnants; no exact sizes/termini assigned',
          state=selected_fragment('Selected RNA fragment carrying a PA-derived alkyne.'))
+    g.annotate(DetailView(
+        x.id, 'INFERRED — Fragment ends if generated with the listed E6150S module',
+        'The study reagent table lists E6150S. NEB describes 5′ hydroxyl and 3′ phosphate '
+        'as product ends of magnesium fragmentation. The exact study assignment remains open.',
+        state=selected_fragment('Conditional internal RNA fragment carrying the selected label.',
+                                mod5='OH', mod3='p')))
     x=op(g,'click',x,'Source biotin-azide conjugation of extracted fragmented alkynyl RNA',S.CHEMICAL_CONVERSION,reagent='Actual source biotin-azide/click molecularsupplies; exactsequencing-sampleconditions/packagingunassembled',molecular=True,product='Selected clicked-biotin RNA adducts, residual PA/unmodified RNA and free reagent/products retained',
          state=selected_fragment('Click chemistry adds biotin to the selected RNA-associated label.'))
     beads=g.input('beads','Source streptavidin-coated beads',K.SELECTION)

@@ -47,7 +47,11 @@ def selftest():
     c = Check(); g = protocol_graph()
     c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
     c('Original nuclei assay and historical kit obligation stays uncovered','pending_originals' in g.source_coverage,False)
-    c('HeLa extract contributes physical source material',next(p.role for p in g.steps['initiate'].inputs if p.material=='hela_extract'),R.STRUCTURAL)
+    c('Replication uses the catalytic activity of the same original cytosolic input',
+      g.producer_of('extract_activity').inputs[0].material, 'hela_extract')
+    c('Other cytosolic material remains a physical contribution',
+      next(p.role for p in g.steps['initiate'].inputs if p.material == 'extract_components'),
+      R.STRUCTURAL)
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c('Every DNA molecular output continues to an operation or explicit terminal',not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c('Source input and IP remain separate downstream libraries',{'library','input_library'}<=set(g.terminals))
@@ -88,7 +92,11 @@ PAGE_FILE='ini-seq.html'
 TITLE='ini-seq'
 NOTES='01_ini-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gkw760">Defining article</a>; Published PMC5137433 Fig1/main54 and Methods62–80; published File010SI FigS1–S8 and TableS1(qPCR) scope'
-CAVEAT='Selected DIG-labelled cell-free origin initiation, not EdU/BrdU live-cell timing. Standard assay conditions/nuclei preparation defer to cited sources; source ChIP-seq sample-prep kit version and molecular library/read geometry remain unreviewed. qPCR validation primers inTableS1 are not NGS adapters. No complete origin specificity or uniform DIG incorporation assumed.'
+CAVEAT = (
+    'Selected DIG-labelled human cell-free origin initiation. The cited standard assay '
+    'supplies the buffered nucleotide and extract context. Exact EJ30 nuclei preparation, '
+    'historical ChIP-seq kit revision and full library geometry remain open.'
+)
 READOUT = (
     'The paper reports HiSeq 2000. '
     '<a href="https://www.ncbi.nlm.nih.gov/sra/ERX1268792%5Baccn%5D">The matched input deposit '
@@ -114,11 +122,35 @@ class DigPopulation:
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
-    current=g.input('nuclei','source mimosine-arrested lateG1EJ30 nuclei; preparation defers to cited predecessor',K.MOLECULAR,state=DigPopulation('nuclei'),primary=True)
-    extract=g.input('hela_extract','Actual soluble proliferating HeLa cell extract; source catalytic mixture/composition and standard cell-free conditions unreviewed, not a buffer-only condition',K.MOLECULAR)
-    nucleotide=g.input('dig_dutp','source digoxigenin-11-dUTP plus standard exogenous nucleotides',K.MOLECULAR,state=molecule('source nucleotide pool',(role('DIG-11-dUTP and nucleotides; exact standard-assay concentrations unassigned'),)))
-    labelled=g.product('labelled','source15min initiation/elongation population, no complete origin specificity asserted',K.MOLECULAR,state=DigPopulation('replicated'))
-    g.react('initiate','Cell-free replication initiation and DIG-dUTP incorporation15min',S.MAGIC,((current,R.TEMPLATE),(extract,R.STRUCTURAL),(nucleotide,R.STRUCTURAL)),(labelled,),reason='Source cell-free reaction known; named predecessor standard composition/replication molecular geometry unreviewed.')
+    current = g.input(
+        'nuclei', 'Human EJ30 nuclei from the source late-G1 preparation',
+        K.MOLECULAR, state=DigPopulation('nuclei'), primary=True,
+    )
+    extract = g.input(
+        'hela_extract', 'Soluble cytosolic extract from asynchronously proliferating HeLa cells',
+        K.MOLECULAR,
+    )
+    activity = g.product('extract_activity', 'DNA-synthesis activity in the same cytosolic extract',
+                         K.CATALYST)
+    retained_extract = g.product('extract_components', 'Other co-present cytosolic material',
+                                 K.MOLECULAR)
+    g.react('describe_extract', 'Identify co-present roles of the cytosolic extract', S.GENERIC,
+            ((extract, R.TEMPLATE),), (activity, retained_extract), changes_molecule=False)
+    tracer = g.input('dig_dutp', 'ini-seq digoxigenin-11-dUTP tracer', K.MOLECULAR)
+    assay = ('Krude (2000), Materials and Methods, p. 13700, standard DNA synthesis assay, '
+             'as invoked in ini-seq Methods; local nuclei, tracer and incubation take precedence')
+    nucleotide_pool = g.input('assay_nucleotides', 'Other replication-assay rNTPs and dNTPs',
+                              K.MOLECULAR, source=assay)
+    conditions = g.input('replication_conditions', 'Buffered cell-free replication assay',
+                         K.CONDITION, source=assay)
+    labelled = g.product('labelled', 'Nascent DIG-labelled DNA with original nuclei and cytosolic material',
+                         K.MOLECULAR, state=DigPopulation('replicated'))
+    g.react('initiate', 'Synthesize nascent DNA with the DIG-dUTP tracer', S.EXTENSION,
+            ((current, R.TEMPLATE), (activity, R.CATALYST),
+             (retained_extract, R.STRUCTURAL), (tracer, R.STRUCTURAL),
+             (nucleotide_pool, R.STRUCTURAL), (conditions, R.CONDITION)), (labelled,),
+            reason='The source selected a 15-minute incubation. Actual initiation sites, '
+                   'nucleotide occupancies and exact extract composition remain open.')
     current=operation(g,'stop','Source stop by ice-coldPBS',S.QUENCHING,labelled,labelled.state,'ice-coldPBS')
     current=cleanup(g,'nuclei_recovery','Source centrifugation recovery of nuclei',current,current.state)
     current=operation(g,'proteolyze','Source sarcosinate/proteinaseK2mg/ml55C18h',S.DEPROTEINIZATION,current,DigPopulation('proteolyzed'),'source proteinaseK inDNApurificationbuffer',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
@@ -165,8 +197,8 @@ def protocol_graph():
         ))
     # Literal independently reviewed source inventory. The two branch labels are
     # the actual matched input/IP source scopes, not graph-discovered targets.
-    g.declare_reviewed_scope(('nuclei','hela_extract','dig_dutp','initiate','stop_stock','stop','nuclei_recovery_condition','nuclei_recovery_step','proteolyze_stock','proteolyze','organic_first_condition','organic_first_step','rnase_stock','rnase','organic_second_condition','organic_second_step','shear_stock','shear','debris_spin_condition','debris_spin_step','allocate_input','capture_stock','capture','ip_wash_condition','ip_wash_step','elute_stock','elute_1','elute_2','recover_eluates'),g.authority)
+    g.declare_reviewed_scope(('nuclei','hela_extract','describe_extract','dig_dutp','initiate','stop_stock','stop','nuclei_recovery_condition','nuclei_recovery_step','proteolyze_stock','proteolyze','organic_first_condition','organic_first_step','rnase_stock','rnase','organic_second_condition','organic_second_step','shear_stock','shear','debris_spin_condition','debris_spin_step','allocate_input','capture_stock','capture','ip_wash_condition','ip_wash_step','elute_stock','elute_1','elute_2','recover_eluates'),g.authority)
     for k in ('ip','input'):
         g.declare_reviewed_scope(tuple(k+t for t in ('_organic_condition','_organic_step','_ethanol_condition','_ethanol_step','_kit','_library_boundary')),g.authority)
-    g.add_source_item(SourceItem('pending_originals','Cell-free assay/nuclei preparation and historical Illumina ChIP-seq kit applicability','Main Methods64/68 refs27/28 and Methods80 named kit; exact kit revision and applicability of Illumina guide 11257047 A remain open.'))
+    g.add_source_item(SourceItem('pending_originals','Full nuclei preparation and historical Illumina ChIP-seq kit applicability','Main Methods cite Krude for the cell-free assay, but exact EJ30 nuclei-preparation adaptations and the applicability of Illumina guide 11257047 A remain open.'))
     return g

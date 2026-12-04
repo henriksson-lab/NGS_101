@@ -75,3 +75,12 @@ manufacturer for library construction. The applicable genomic DNA
 instructions, adapters, primers, read lengths and index acquisition remain
 unresolved. No public sequencing reads were sampled.
 [GEO sample GSM949926](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM949926)
+
+The defining Methods state that the recovered origin preparations were
+assessed by 2D gel replicon mapping as in the 2011 predecessor. The
+predecessor’s “Bubble trapping and origin library preparation” section
+specifies that an aliquot of the recovered agarose fraction went to the
+gel and the remaining material went to cloning. The private graph
+shows those two physical paths and leaves the 2013 aliquot quantity
+unassigned. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3814878/)
+[Cited 2011 Methods, p. 388](https://genome.cshlp.org/content/21/3/377.full.pdf)

@@ -51,3 +51,9 @@ SMRTbell format, while the study Methods establish its use for the K562
 preparation. Exact adaptor orders, attachment sites, the study kit revision,
 and primer loading remain open.
 [PacBio template preparation guide, p. 4](https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf#page=4).
+
+The K562 workflow now separates the start of EcoGII marking from the SAM
+replenishment after 15 min. The same reaction mixture and enzyme carry
+into the second stage. The following RNase A reaction carries RNA
+cleavage products forward until cleanup. The model leaves methylation
+occupancy and the amount of residual RNA unassigned.

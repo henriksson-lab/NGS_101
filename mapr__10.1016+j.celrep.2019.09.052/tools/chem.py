@@ -136,11 +136,23 @@ def protocol_graph():
     # Copresent components of the one source-named 2X STOP stock. These views
     # neither prescribe separate additions nor introduce an extra enzyme dose.
     spike=g.input('yeast_spike','Copresent heterologous yeast DNA component of source 2X STOP buffer; no exact sequence assigned',K.MOLECULAR,state=unassembled('source spike-in genomic DNA'))
-    stop=g.input('stop_buffer','Other copresent components of source 100µL 2X STOP: NaCl, EDTA, EGTA, digitonin and linear acrylamide; excludes separately represented RNaseA and yeast DNA',K.MOLECULAR)
-    rnase=g.input('stop_rnase','Copresent RNaseA component of the same STOP stock, not an extra dose; detailed printed5 0µg versus short5µg remains unresolved',K.CATALYST)
-    release_condition=g.input('release_condition','Source 37°C10min release after STOP addition',K.CONDITION)
-    released=g.product('release_mixture','stopped,37C10min RNaseA/release mixture, before physical centrifugation',K.MOLECULAR,state=HybridPopulation('rna_processed'))
-    g.react('stop_rna_release','Source STOP/RNaseA and37C10min release; no physical deletion of RNA products',S.MAGIC,((current,R.TEMPLATE),(spike,R.STRUCTURAL),(stop,R.STRUCTURAL),(rnase,R.CATALYST),(release_condition,R.CONDITION)),(released,),reason='Coupled source stop/RNaseA/release envelope; exact RNA digestion and reannealing not predicted.')
+    stop = g.input('stop_buffer', 'Copresent 2× STOP buffer and carrier components: NaCl, EDTA, '
+                   'EGTA, digitonin and linear acrylamide', K.CONDITION)
+    rnase = g.input('stop_rnase', 'RNase A already present in the STOP stock; detailed printed '
+                    '5 0 µg and short 5 µg remain unresolved', K.CATALYST)
+    stop_source = 'PMC6870988 accepted manuscript, detailed MapR steps at JATS lines 216–220'
+    quenched = g.product('stopped_chromatin', 'Quenched chromatin and copresent STOP components',
+                         K.MOLECULAR, state=current.state)
+    g.react('stop_mnase', 'Quench MNase with the single 2× STOP addition', S.QUENCHING,
+            ((current, R.TEMPLATE), (stop, R.CONDITION), (spike, R.STRUCTURAL),
+             (rnase, R.CATALYST)), (quenched,), source=stop_source)
+    release_condition = g.input('release_condition', '37 °C release interval after STOP addition',
+                                K.CONDITION)
+    released = g.product('release_mixture', 'RNase-treated chromatin release mixture before centrifugation',
+                         K.MOLECULAR, state=HybridPopulation('rna_processed'))
+    g.react('stop_rna_release', 'Warm the stopped preparation for chromatin release with RNase A already present',
+            S.DIGESTION, ((quenched, R.TEMPLATE), (rnase, R.CATALYST), (release_condition, R.CONDITION)),
+            (released,), source=stop_source)
     current=cleanup(g,'supernatant','Source16000g5min4C and magnetic separation; transfer supernatant',released,released.state)
     current=operation(g,'proteolyze','SDS/proteinaseK70C10min; detailed2.5µl20mg/ml(50µg) versus short5µg discrepancy',S.DEPROTEINIZATION,current,current.state,'source ProteinaseK withSDS; peptide products retained',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=cleanup(g,'organic','Source phenol/chloroform/isoamyl extraction and phase-lock aqueous transfer',current,unassembled('recovered MapR DNA; RNA/protein-product carryover unquantified'))
@@ -162,6 +174,6 @@ def protocol_graph():
     current=amplify(g,'lm_pcr','Source Q5 ligation-mediated PCR; cycle count unassigned',current,'source custom barcoded Illumina primers')
     g.sequence(current, SequencingPlan(acquisition='unspecified', limitation=READOUT))
     # Display terminal aliases are physical material IDs, not new molecular transformations.
-    g.declare_reviewed_scope(('calcium','mnase','yeast_spike','stop_buffer','stop_rnase','release_condition','stop_rna_release'),'Associated manuscript PMC6870988 main Methods162 and detailed steps208–216. One STOP stock is represented by copresent components; no extra dosing or exact RNA/product geometry is claimed.')
+    g.declare_reviewed_scope(('calcium','mnase','yeast_spike','stop_buffer','stop_rnase','stop_mnase','release_condition','stop_rna_release'),'Associated manuscript PMC6870988 main Methods162 and detailed steps208–216. One STOP stock is represented by copresent components; no extra dosing or exact RNA/product geometry is claimed.')
     g.add_source_item(SourceItem('pending_originals','Historical MapR custom adapter and run construction','Skene 2018 was checked for the delegated CUT&RUN context. MapR describes its own custom adapter library steps. Exact study oligos and run geometry remain open.'))
     return g

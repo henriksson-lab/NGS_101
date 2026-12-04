@@ -112,10 +112,17 @@ def protocol_graph():
     x=op(g,'extract','Source genomicDNA extraction envelope:phenol/chloroform,RNaseA,proteinaseK,ethanol; exact internal order unassembled',S.MAGIC,x,pop('recovered BrdU-containingHMWgenomicDNA and possible carryover; extraction physical partitions unassembled'),'source genomic extraction conditions; no flow-cytometry SYTOX or BrdU-IP substitution')
     end_repair=g.input('repair_stock','NEBNext End Repair Module E6050',K.CATALYST)
     nick_repair=g.input('nick_repair_stock','NEBNext FFPE Repair Mix M6630 for the genomic input',K.CATALYST)
+    body = Segment('BrdU-bearing genomic duplex', 'N' * 24, placeholder=True)
+    polished = Scene()
+    polished.strand('DNA', [body], mod5='p', mod3='OH',
+                    label='Representative E6050-polished blunt end')
+    complementary = Segment('Opposite genomic strand', 'n' * 24, placeholder=True)
+    polished.anneal('DNA complement', [complementary], to='DNA',
+                    pair=(complementary.name, body.name), mod5='p', mod3='OH')
     repaired=g.product('repair_product','Repaired high-molecular-weight genomic DNA and co-carried species',
-                       K.MOLECULAR,state=pop('BrdU-bearing genomic DNA after source end and nick repair; '
-                                             'exact analogue retention at repaired sites unassigned'))
-    g.react('repair','End-repair the genomic DNA and repair nicks before bead cleanup',S.END_REPAIR,
+                       K.MOLECULAR,state=polished,inferred=True,
+                       source='NEB E6050 product information, representative intended end state.')
+    g.react('repair','INFERRED — end-repaired duplex after the named repair treatments',S.END_REPAIR,
             ((x,R.TEMPLATE),(end_repair,R.CATALYST),(nick_repair,R.CATALYST)),(repaired,),
             source='Associated Methods line 118 names both modules without fixing their internal order.')
     x=repaired
@@ -123,7 +130,7 @@ def protocol_graph():
     ds=mixture(('source1D adaptor',(role('originalLSK109 adaptor polymer and motor association; exact geometry unreviewed'),)))
     donor=g.input('adapter','source1DLSK109 adaptor',K.ADAPTER,state=ds);enzyme=g.input('ligase','source QuickT4DNA ligaseE6065',K.CATALYST)
     out=g.product('ligated','source1D adaptor-linked genomicDNA preparation',K.LIBRARY,state=pop('adaptor-linkedBrdU genomicDNA with associated motor; possible unligatedDNA/adaptor/reagents'))
-    g.react('ligate','Source selected1D adaptor ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=AdapterLigationGeometry('unavailable','unavailable',(ds,),'Historical1DLSK109 genomic substrate/adaptor ends unreviewed; no source-absence claim.'))
+    g.react('ligate','Source selected1D adaptor ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, ds),'The E6050 reference supplies a representative blunt substrate. The historical LSK109 adaptor contact and sealed junction remain open.'))
     x=cleanup(g,'library','Source0.4xAMPureXP/proprietary long-molecule wash',out,out.state)
     native(g,x,'Source native MinIONMk1/R9.4 translocation, no sequencing primer or arbitrary nucleotide cycle count. Exact historical adapter/motor/end geometry unreviewed.')
     pending(g,'Original historical LSK109/E6050/M6630 kit documents, TableS1 sampling schedule and finalVOR applicability')

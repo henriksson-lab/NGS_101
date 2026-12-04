@@ -72,3 +72,26 @@ preview uses the single-end layout specifically for the matched input and
 shows both instrument reports. The IP read layouts and index/cycle settings
 were not resolved in this pass. No read sequences were sampled.
 [Input BioSample](https://www.ncbi.nlm.nih.gov/biosample/SAMEA3716453) · [Input SRA record](https://www.ncbi.nlm.nih.gov/sra/ERX1268792%5Baccn%5D)
+
+## Cited cell-free assay and molecular inputs
+
+The defining Methods 64 and 68 delegate the nuclei preparation and cell-free
+assay. Krude (2000), Materials and Methods p. 13700, describes a buffered
+mixture of ribonucleoside and deoxyribonucleoside triphosphates, human nuclei,
+and a HeLa cytosolic extract. The private model now follows nascent DNA
+synthesis from those source roles. It keeps the DIG-11-dUTP tracer separate
+from the rest of the nucleotide pool and represents the catalytic activity
+within the one supplied cytosolic extract. The model uses the defining
+ini-seq EJ30 nuclei and the local 15-minute incubation with DIG-11-dUTP.
+The cited original's alternative tracer and longer reference incubation
+belong to its own experiments.
+[Krude (2000), Materials and Methods](https://www.jbc.org/article/S0021925819807408/pdf#page=2)
+
+Krude et al. (1997), pp. 117–118, documents the earlier human nuclear
+preparation and DNA synthesis protocols. The HeLa synchronization and
+separate experimental nuclear-extract supplementation in that study
+do not establish the corresponding EJ30 preparation or an extra
+ini-seq stock. The exact local reaction concentrations, full nuclei
+preparation, occupied genomic synthesis geometry, and historical kit
+revision remain open. No sequencing reads were examined.
+[Krude et al. (1997), Experimental Procedures](https://www.cell.com/article/S0092867400818632/pdf#page=9)

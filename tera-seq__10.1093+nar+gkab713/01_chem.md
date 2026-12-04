@@ -44,3 +44,13 @@ next to the phosphorylated 5′ end of the RTA top strand. The model now
 shows the splinted nick and the sealed local DNA–DNA junction entering
 reverse transcription. Exact historical RTA and motor-adapter geometry in
 other branches remain open.
+
+## 5′ monophosphate adapter contact
+
+The published TERA-Seq library Methods and Supplementary Table S1 distinguish
+two photocleavable-biotin RNA adapters by their 3′ ends. For the T4 RNA ligase 1
+branches, the private model now shows the free adapter 3′ hydroxyl adjacent to
+the eligible native RNA 5′ monophosphate and the sealed RNA junction. The
+adapter retains its distal 5′ photocleavable biotin. This local reference
+leaves transcript identity, other end classes and ligation occupancy open.
+The 5′ hydroxyl branch uses the separate 3′ phosphorylated adapter and RtcB.

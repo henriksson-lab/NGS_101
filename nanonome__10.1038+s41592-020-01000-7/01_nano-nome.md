@@ -47,3 +47,22 @@ cleanup, then ligation with the leader/motor reagent. The representative
 DNA state shows a 3′ dA tail after end preparation. Motor and leader
 are modeled as components of the supplied stock. The native leader
 end and its exact ligation register remain unassigned.
+
+## Native library cleanup and loading
+
+The selected Methods route in the associated manuscript, PMC7704922
+line 145, uses the NEBNext Ultra II end-preparation module, ligates the
+leader/motor adapter, cleans up the ligated preparation, and loads a
+selected contribution onto a flow cell. The inferred end-preparation
+view records a duplex with 5′ phosphates and opposed 3′ dA tails,
+consistent with the named module's manufacturer specification. The
+available manual is a later revision, so its reaction inputs or timing
+do not establish the historical lot or recipe.
+[NEBNext E7546 manual, version 4.0_9/22](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7546.pdf?hash=7DDF77C1C66D463801555E300C2C095B&rev=20a490890ea84bd5b3d856ffb237ba8d#page=1)
+
+The motor stays associated with the adapter supply as a molecular
+component. The T4 DNA ligase preparation supplies ligation activity.
+The model types the cleaned eluate as library material and allocates
+the selected native sequencing input separately from the remaining
+stock. Exact SQK-LSK108 leader termini, the sealed junction and final
+published-method applicability remain open. No reads were sampled.

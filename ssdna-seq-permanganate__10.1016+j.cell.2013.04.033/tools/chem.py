@@ -94,9 +94,20 @@ class EndHistory:
                           label='INFERRED representative blocked original end',mod3='no 3′ OH')
                 sc.junction('old_end',old_dna.name,terminator.name,'TdT addition')
             if self.stage in {'cleaved','tagged','sheared','captured'}:
-                end='new nuclease-associated DNA end; TdT-accepted3′OH class is a reaction-derived interpretation, exact5′geometry unreviewed'
-                if self.stage in {'tagged','sheared','captured'}:end='new DNA end with source3′TdT biotin-nucleotide tail; exact sequence/length/nucleotide identity unassembled'
-                sc.strand('new_end',[role(end,inferred=self.stage=='cleaved')],label='new end class;5′end not assigned')
+                interior = Segment('locally paired genomic interval', 'NNNN', placeholder=True)
+                partner = Segment('paired genomic complement', 'nnnn', placeholder=True)
+                strand = [interior]
+                if self.stage != 'cleaved':
+                    tail = role('3′ tail with biotinylated nucleotide residues')
+                    strand.append(tail)
+                sc.strand('new_end', strand, label='Regional view of a nuclease-generated duplex',
+                          mod3='inferred TdT-accepted OH' if self.stage == 'cleaved' else '')
+                sc.anneal('new_end_partner', [partner], to='new_end',
+                          pair=(partner.name, interior.name), label='complementary DNA interval')
+                sc.note('new_end_partner', 'Only a paired interior is aligned. The opposing 5′ end and '
+                        'its position relative to the selected 3′ end are unresolved.')
+                if self.stage != 'cleaved':
+                    sc.junction('new_end', interior.name, tail.name, 'TdT addition at the new 3′ end')
                 sc.strand('digestion_products',[role('other genomic fragments and possible cleavage products; no disposal at nuclease action')],label='other physical DNA')
         sc.strand('carryover',[role('possible unblocked/unlabelled/backgroundDNA, RNA/protein and reaction remnants; fractions unquantified')],label='possible other material, no perfect specificity')
         return sc.rows()

@@ -68,3 +68,22 @@ NcoI PCR oligos in the preceding section are junction quality-control
 primers. The historical adapter polymers, PE1.0/PE2.0 binding sites and
 complete producer graph remain open. The terminal is still a private
 intermediate. [Original Science Supporting Online Material](https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf)
+
+## Historical paired-end library finishing
+
+The original Supporting Online Material, pp. 4–6, places Illumina PE
+adapter ligation on the streptavidin beads, followed by removal of
+unligated adapter. Its four PAGE optimization reactions use separate
+bead-bound aliquots. The production PCR uses the material remaining
+on the beads and the cycle count selected by the trial. A pre-cleanup
+PCR aliquot and an AMPure-purified aliquot go to separate gel checks.
+The reported alignment uses two 76-base reads per pair.
+[Original Supporting Online Material](https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf)
+
+The source names PE1.0 and PE2.0. Illumina's PE DNA table supplies the
+matching whole primer orders and adapter strands. The model checks the
+paired adapter stem and shows its 3′ dT beside the genomic
+substrate's opposed 3′ dA tails. An inferred local view preserves the
+end chemistry of the selected fragment. The actual sealed products,
+first-cycle PCR contacts, and run-specific cycle selection remain open.
+[Illumina Adapter Sequences #1000000002694 v16, p. 72](https://aphl.org/docs/default-source/global-health/illumina-adapter-sequences.pdf#page=80)

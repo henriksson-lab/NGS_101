@@ -147,8 +147,14 @@ def graph_for_route(route='core'):
         x=op('tagment',x,'Source transposon tagmentation',S.TAGMENTATION,((tag,R.CATALYST),(tags,R.STRUCTURAL)))
         protease=inp('transposase_protease','Sourceprotease50°C10min/70°C20min')
         x=op('inactivate_transposase',x,'Protease inactivate transposase;no physical protein removal asserted',S.DEPROTEINIZATION,((protease,R.CATALYST),))
-        fill=inp('tag_klenow','Exo-Klenow+dNTPs37°C15min/75°C20min')
-        x=op('tag_fill',x,'Source single-stranded end filling;full product geometry unassembled',S.END_REPAIR,((fill,R.CATALYST),))
+        fill = inp('tag_klenow', 'Exonuclease-deficient Klenow')
+        fill_nt = inp('tag_fill_dntp', 'Source separately added end-fill dNTPs', K.MOLECULAR)
+        fill_condition = inp('tag_fill_condition', 'End-fill incubation and enzyme inactivation',
+                             K.CONDITION)
+        x = op('tag_fill', x, 'Extend single-stranded ends after transposase inactivation',
+               S.EXTENSION, ((fill, R.CATALYST), (fill_nt, R.STRUCTURAL),
+                             (fill_condition, R.CONDITION)),
+               state=unknown('Filled-in tagged DNA ends; exact adapter and genomic sequence unassigned'))
         a=inp('adapter1','Source adapter1PCRprimer;historical source polymerunreviewed',K.OLIGO)
         b=inp('barcode_adapter','Sourcechamber barcodeadapterPCRprimer;member/widthunassigned',K.OLIGO,state=index_inventory('Chamber barcodeadapter index'))
         kapa=inp('tag_poly','SourceKAPASYBRfast mastermix')
@@ -171,7 +177,7 @@ def graph_for_route(route='core'):
 # Source-dependent unresolved polymers stay behind historical_geometry.
 COMMON_SCOPE=tuple('cell device capture als lyse_separate partition ns neutralize mda_mix mda_components mda retrieval retrieve inactivate_phi29 mda_heat parallel_preparations pool_libraries cell_pool'.split())
 CORE_SCOPE=tuple('core_enzymes core_incision core_klenow core_dntps core_fill neb_loop core_ligation core_ligate loop_user loop_open loop_cleanup_procedure loop_cleanup_step core_f core_index core_poly core_pcr core_library_procedure core_library_step'.split())
-TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_pcr2 tag_library_procedure tag_library_step'.split())
+TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill_dntp tag_fill_condition tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_pcr2 tag_library_procedure tag_library_step'.split())
 
 def protocol_graph():return graph_for_route('core')
 def render_page():

@@ -38,3 +38,10 @@ typed repair step, and the repaired unsheared preparation carries into
 the selected cleanup and LSK109 ligation. Their internal order, analogue
 retention at repaired sites and historical adapter-facing geometry remain
 unassigned.
+
+The named NEB E6050 module defines the intended blunt duplex with
+5′ phosphate and 3′ hydroxyl termini. The private page shows those
+representative ends through cleanup and into the LSK109 ligation view.
+The order of the two repair treatments, actual substrate distribution
+and adapter-facing junction remain open.
+[NEB E6050 product information](https://www.neb.com/en-us/products/e6050-nebnext-end-repair-module)

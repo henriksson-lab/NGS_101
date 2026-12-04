@@ -7,6 +7,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
@@ -22,6 +23,7 @@ RT_PRIMER = Construct([
 ], name="Replacement SMART CDS Primer II A")
 AMPLIFICATION_SOURCE = "Jia et al., Nature Plants (2020), Methods, Library construction and sequencing using Nanopore and PacBio"
 SMARTER_REFERENCE = "Clontech SMARTer PCR cDNA Synthesis Kit 634926, PT4097-1 v040114, pp. 3, 5–6 and 10–12"
+ONT_REFERENCE = "Oxford Nanopore SQK-LSK109 Lambda checklist, CDE_9062_v109_revA_23May2018, pp. 1–3"
 SWITCH_HANDLE = Segment("SMARTer II A disclosed handle", SMART_HANDLE + "AC", inferred=True)
 
 OBLIGATIONS = (
@@ -150,10 +152,42 @@ def protocol_graph():
                     (recovered, excluded), source=AMPLIFICATION_SOURCE)
         graph.discard(excluded, "Excluded in source bead cleanup.")
         amplified = recovered
-    graph.mark_terminal(Terminal(amplified.id, Disposition.UNRESOLVED,
-                                 "Input to separate platform preparations. Their protocols remain open."))
+    nanopore = graph.product("minion_cdna", "Purified cDNA allocated to MinION library preparation",
+                             MaterialKind.MOLECULAR)
+    remainder = graph.product("unallocated_cdna", "Purified cDNA outside the selected allocation",
+                              MaterialKind.MOLECULAR)
+    graph.react("minion_allocation", "Select purified cDNA for MinION library preparation",
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (nanopore, remainder),
+                source=AMPLIFICATION_SOURCE)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "No assignment of this stock to the distinct Sequel II route."))
+    enzymes = graph.input("minion_end_prep_mix", "FFPE DNA Repair Mix and E7546 End Prep enzymes",
+                          MaterialKind.CATALYST, source=ONT_REFERENCE, inferred=True)
+    duplex = Construct([Segment("cDNA insert and terminal sequence unassigned",
+                                "N" * 24, placeholder=True)])
+    ends = dA_tailed_scene(EndPreparedDuplex(
+        duplex, five_prime_phosphate=False, overhang_inferred=True), label="End-prepared cDNA")
+    prepared = graph.product("minion_prepared", "Representative MinION end-prepared cDNA",
+                             MaterialKind.MOLECULAR, state=ends, inferred=True, source=ONT_REFERENCE)
+    graph.react("minion_end_prep", "INFERRED — repair and dA-tail MinION cDNA",
+                StepKind.END_REPAIR,
+                ((nanopore, InputRole.TEMPLATE), (enzymes, InputRole.CATALYST)),
+                (prepared,), source=ONT_REFERENCE)
+    beads = graph.input("minion_end_cleanup_beads", "AMPure XP cleanup stock",
+                        MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
+    ready = graph.product("minion_ligation_input", "Recovered MinION cDNA for adaptor ligation",
+                          MaterialKind.MOLECULAR, state=ends, inferred=True, source=ONT_REFERENCE)
+    excluded = graph.product("minion_cleanup_excluded", "Excluded MinION cleanup fraction",
+                             MaterialKind.WASTE)
+    graph.react("minion_end_cleanup", "INFERRED — recover end-prepared cDNA after bead cleanup",
+                StepKind.CLEANUP, ((prepared, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
+                (ready, excluded), source=ONT_REFERENCE)
+    graph.discard(excluded, "Excluded by the reference bead cleanup.")
+    graph.mark_terminal(Terminal(ready.id, Disposition.UNRESOLVED,
+                                 "The motor adaptor contact and assembled library remain open."))
+    graph.declare_reviewed_scope(("minion_end_prep", "minion_end_cleanup"), ONT_REFERENCE)
     graph.declare_reviewed_scope(
-        ("allocate_cdna", "cdna_pcr", "cdna_cleanup_1", "cdna_cleanup_2"), AMPLIFICATION_SOURCE,
+        ("allocate_cdna", "cdna_pcr", "cdna_cleanup_1", "cdna_cleanup_2", "minion_allocation"), AMPLIFICATION_SOURCE,
     )
     graph.declare_reviewed_scope(("switch_oligo", "switch_copy"), SMARTER_REFERENCE)
     graph.declare_reviewed_scope(
@@ -170,11 +204,11 @@ def render_page():
         head("FLEP-seq"), '<main class="wrap"><h1>FLEP-seq</h1>',
         '<p><a href="01_flep_seq.html">Research notes</a></p>',
         info(SOURCE),
-        info("Private preview through production cDNA cleanup. INFERRED — the displayed switch handle "
+        info("Private preview through MinION end preparation. INFERRED — the displayed switch handle "
              "is from the historical SMARTer kit manual. The RNA body, any native poly(A), "
              "and the switch junction are symbolic."),
-        workflow_panel(workflow_from_protocol_graph(graph, "recovered_cdna_2")),
-        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The study-specific switch junction, primer contacts, and both platform protocols remain under review."),
+        workflow_panel(workflow_from_protocol_graph(graph, "minion_ligation_input")),
+        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supplies a representative end-preparation handoff. The exact study revision, motor adaptor contact and Sequel II assembly remain under review."),
         "</main>",
     ])
 
@@ -185,8 +219,8 @@ def selftest():
     graph = protocol_graph()
     check = Check()
     check("Ligation cleanup supplies the RT template", graph.steps["rt_copy"].inputs[0].material, "purified_rna")
-    check("Purified double-stranded cDNA remains an unresolved platform precursor",
-          graph.terminals["recovered_cdna_2"].disposition, Disposition.UNRESOLVED)
+    check("MinION end-prepared cDNA remains an unresolved platform precursor",
+          graph.terminals["minion_ligation_input"].disposition, Disposition.UNRESOLVED)
     check("No published endpoint marker", "data-protocol-complete=" in render_page(), False)
     check("All four delegated source obligations remain open",
           set(graph.source_items) - set(graph.source_coverage), {"smarter", "isoseq", "nanopore", "pacbio"})

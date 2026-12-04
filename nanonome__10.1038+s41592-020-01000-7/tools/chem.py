@@ -17,9 +17,9 @@ def mixture(*species):
         sc.strand('s' + str(n), list(parts), label=label)
     return sc
 
-def cleanup(g, ident, source, template, state):
+def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR):
     reagent = g.input(ident + '_condition', source, K.CONDITION)
-    out = g.product(ident, 'recovered source preparation', K.MOLECULAR, state=state)
+    out = g.product(ident, 'recovered source preparation', kind, state=state)
     waste = g.product(ident + '_waste', 'physically separated workup fractions; exact molecular partition unquantified', K.WASTE)
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
@@ -56,7 +56,9 @@ def selftest():
     c('GCG provenance remains ambiguous',x.context_class(2),'ambiguous GCG')
     c('GpC outsideCpG supplies distinct accessibility context',x.context_class(4),'GCH accessibility context')
     c('Marking does not convert genomicC intoT',x.sequence,'AGCGCA')
-    c('Source acquisition retained despite unknown primer geometry',len(g.sequencing),1)
+    c('Flowcell loading uses the selected library aliquot', set(g.sequencing), {'loaded_library'})
+    c('Cleaned but untransferred library is outside acquisition',
+      g.terminals['library_remainder'].disposition, Disposition.UNRESOLVED)
     c.report()
 
 def pop(label):
@@ -73,9 +75,14 @@ PAGE_FILE='nano-nome.html'
 TITLE='nanoNOMe'
 NOTES='01_nano-nome.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-020-01000-7">Lee et al.2020</a>; associated manuscript PMC7704922 main71 and Methods139–145; published SI Figure1/call-interpretation scope.'
-CAVEAT='Selected approximately10kb original LSK-SQK108 nanopore route;20kb/Circulomics samples are separate source options. Validation WGBS/PCR and ChIP-qPCR are not native nanoNOMe preparation. Native and exogenous5mC chemical identity is the same, GCG origin is ambiguous and excluded from source computational analysis. No complete methylation/accessibility specificity or accurate-call guarantee; original historical kit/adaptor/read geometry and finalVOR method applicability remain unreviewed.'
+CAVEAT = (
+    'Selected approximately 10 kb SQK-LSK108 route. The end-preparation view shows an '
+    'inferred phosphorylated, dA-tailed duplex. Native and introduced 5mC share the same '
+    'chemical identity, and the source excludes GCG from provenance assignment. '
+    'Exact historical kit revision, adapter geometry and final-version applicability remain open.'
+)
 READOUT='Source unamplified long nanopore molecules retain methylated cytosines. Nanopolish dual-context calls and accessibility/footprint/phasing analyses are computational; an unmethylated call is not proof of protein occupancy. Source MinION Mk1b/GridION/PromethION, FLO-MIN106 orPRO-002, up to72h.'
-PREVIEWS=(('Selected10kb native methylation route','library'),)
+PREVIEWS=(('Selected approximately 10 kb native methylation route','loaded_library'),)
 @dataclass(frozen=True)
 class MethylatedDNA:
     sequence:str
@@ -118,9 +125,9 @@ class NOMePopulation:
                 tail = Segment('representative 3′ dA tail', 'A', inferred=True)
                 parts.append(tail)
                 free_end = (tail.name,)
-            sc.strand('genomic', parts, label='representative genomic strand')
+            sc.strand('genomic', parts, label='representative genomic strand', mod5='p')
             sc.anneal('reciprocal', parts, to='genomic', pair=(insert.name, insert.name),
-                      unpaired=free_end, label='reciprocal genomic strand')
+                      unpaired=free_end, label='reciprocal genomic strand', mod5='p')
         else:
             sc.strand('genomic', genomic, label='genomic DNA, no C-to-T base conversion')
         sc.strand('other',[role('proteinase peptides and possible other DNA/RNA/carryover' if self.stage in {'proteolyzed','sheared','end_repaired','end_prepared','library'} else 'source nuclear proteins/RNA and other material')],label='other physical material')
@@ -141,29 +148,43 @@ def protocol_graph():
     current=cleanup(g,'organic','Source phenol:chloroform extraction; wide-orifice tips avoid excessive fragmentation',current,current.state)
     current=cleanup(g,'ethanol','Source ethanol precipitation recovery',current,current.state)
     current=op(g,'shear','Selected source G-tube approximately10kb:2–3µg,5000g1min/invert/repeat',S.FRAGMENTATION,current,NOMePopulation('sheared'),'sourceCovarisG-tube; optional20kb/Circulomics branch unassembled separately')
+    end_guide = 'NEBNext Ultra II End Repair/dA-Tailing Module E7546 Guide v4.0_9/22'
     end_mix=g.input('end_prep_stock','NEBNext Ultra II end-preparation module',K.CATALYST)
     repaired=g.product('end_repaired','Representative repaired genomic DNA ends',
-                       K.MOLECULAR,state=NOMePopulation('end_repaired'),inferred=True)
-    g.react('end_repair','End-repair the sheared genomic DNA',S.END_REPAIR,
+                       K.MOLECULAR,state=NOMePopulation('end_repaired'),inferred=True,source=end_guide)
+    g.react('end_repair','INFERRED — repair and phosphorylate the genomic DNA ends',S.END_REPAIR,
             ((current,R.TEMPLATE),(end_mix,R.CATALYST)),(repaired,))
     tailed=g.product('end_prep_product','dA-tailed genomic DNA before bead cleanup',
-                     K.MOLECULAR,state=NOMePopulation('end_prepared'),inferred=True)
-    g.react('end_prep','Add dA tails in the same end-preparation module',S.TAILING,
+                     K.MOLECULAR,state=NOMePopulation('end_prepared'),inferred=True,source=end_guide)
+    g.react('end_prep','INFERRED — add dA tails in the same end-preparation module',S.TAILING,
             ((repaired,R.TEMPLATE),(end_mix,R.CATALYST)),(tailed,))
     current=tailed
     current=cleanup(g,'end_cleanup','Source1xAMPureXP after end preparation',current,current.state)
     donor_scene=Scene();donor_scene.strand('leader',[role('source leader DNA adaptor; exact polymer/end geometry unreviewed')],label='leader DNA component only')
     stock=g.input('leader_motor','Actual source LSK-SQK108 adaptor supply:leaderDNA and associated motorprotein; molecular packaging/occupancy unassembled',K.MOLECULAR)
     donor=g.product('leader_adapter','DNA component of same actual source adaptor supply; whole polymer/end geometry unassembled',K.ADAPTER,state=donor_scene)
-    motor=g.product('motor_component','Motor-protein component of same actual adaptor supply; not a nucleotide strand or fresh independent motor addition',K.CATALYST)
+    motor=g.product('motor_component','Motor-protein component of same actual adaptor supply; not a nucleotide strand or fresh independent motor addition',K.MOLECULAR)
     g.react('adapter_components','Expose DNA and protein components of one actual supplied adaptor stock',S.GENERIC,((stock,R.TEMPLATE),),(donor,motor),changes_molecule=False,reason='Source explicitly describes leader DNA and motor proteins in supplied sequencing adaptors. Inventory views of the same stock, not a separation or independently prepared protein dose.')
     ligase=g.input('ligase','source NEBBlunt/TALigaseMasterMix',K.CATALYST)
     library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',K.LIBRARY,state=NOMePopulation('library'))
     geometry=AdapterLigationGeometry('unavailable','unavailable',(current.state.scene(), donor_scene), 'The genomic duplex has representative reciprocal 3′ dA ends. Native leader adapter termini and the sealed junction remain unresolved.')
-    g.react('ligate','Source leaderDNA/motor adaptor ligation',S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.CATALYST),(ligase,R.CATALYST)),(library,),geometry=geometry)
-    final=cleanup(g,'library','Source0.4xAMPureXP/sequencingkit-reagent cleanup; greater400ngloaded per flowcell',library,library.state)
-    g.sequence(final,SequencingPlan(limitation='Source native MinION Mk1b/GridION/PromethION acquisition; motor-assisted translocation has no sequencing primer. No arbitrary nucleotide read length is assigned; historical leader/adaptor/end geometry and kit version remain unreviewed.'))
+    g.react('ligate','Source leaderDNA/motor adaptor ligation',S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.STRUCTURAL),(ligase,R.CATALYST)),(library,),geometry=geometry)
+    cleaned = cleanup(g, 'library', 'Recover ligated DNA after 0.4× AMPure and kit workup',
+                      library, library.state, kind=K.LIBRARY)
+    loaded = g.product('loaded_library', 'Selected native library for one flow cell',
+                       K.LIBRARY, state=cleaned.state)
+    remainder = g.product('library_remainder', 'Library stock outside the selected loading',
+                          K.LIBRARY, state=cleaned.state)
+    g.react('allocate_loading', 'Allocate the selected flow-cell input from the cleaned library',
+            S.SPLIT, ((cleaned, R.TEMPLATE),), (loaded, remainder))
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Untransferred library amount and subsequent fate are unassigned.'))
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=('Read 1',),
+        limitation='Selected native long-read sequencing with the source leader/motor preparation. '
+                   'The source used greater than 400 ng per flow cell. Read lengths are variable '
+                   'and the exact leader adapter junction and kit revision remain unresolved.'))
     # Literal associated-main operational scope; no graph-enumerated coverage.
-    g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_stock','shear','end_prep_stock','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_condition','library_step','library'),g.authority)
+    g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_stock','shear','end_prep_stock','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_condition','library_step','library','allocate_loading'),g.authority)
     g.add_source_item(SourceItem('historical_kit','Original LSK-SQK108 and NEBNextUltraII documents; finalVOR applicability','Associated mainMethods145 names exact historical kits; exact versions/assembly unreviewed.'))
     return g

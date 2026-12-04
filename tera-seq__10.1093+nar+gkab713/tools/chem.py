@@ -66,6 +66,27 @@ class MixedAdapter:
 def adapter5_scene(hydroxyl=False):
     sc=Scene();sc.strand('adapter5',[Segment('Source58ntRNA',ADAPTER5,note='Source TableS1 allRNA; identical Illumina-like base order does not confer Illumina use')],mod5='photocleavable biotin',mod3='phosphate' if hydroxyl else '');return sc
 
+def five_ligation_reference():
+    """T4 RNA ligase 1 joins the RNA adapter to an eligible 5′-P transcript."""
+    pre = adapter5_scene()
+    adapter = pre.strands['adapter5'].segs[0]
+    target = role('native transcript; internal RNA sequence unassigned')
+    pre.strand('native RNA', [target], mod5='phosphate')
+    pre.ligation_end('adapter5', adapter.name, kind='single-strand', polarity='3-prime',
+                     owner='adapter', text='Adapter RNA 3′ hydroxyl')
+    pre.ligation_end('native RNA', target.name, kind='single-strand', polarity='5-prime',
+                     owner='substrate', text='Eligible native RNA 5′ monophosphate')
+    geometry = AdapterLigationGeometry.known(
+        'single-strand', pre,
+        statement='Supplementary Table S1 and TERA-Seq Methods specify the adapter '
+                  'with a free 3′ end and the 5′-monophosphate RNA substrate.')
+    product = Scene()
+    product.strand('5′ tagged RNA', [adapter, target], mod5='photocleavable biotin',
+                   label='Representative 5′ adapter-bearing native RNA')
+    product.junction('5′ tagged RNA', adapter.name, target.name, 'sealed adapter–RNA junction')
+    return geometry, product
+
+
 def rta_top_parts():
     return [Segment('Known duplex core', RTA_CORE),
             Segment('Source top3primeextension', RTA_TOP[len(RTA_CORE):])]
@@ -165,7 +186,11 @@ def protocol_graph_for(mode='both'):
         x=clean(g,'decap_clean',x,'SourceRNACleanXP1x/20ulelution' if mode=='both' else 'ThreeWashingBufferB/oneRNL1bufferwash')
     if mode!='tera3':
         a=g.input('five_adapter','Published5primePCBio58ntRNA'+('/3PhosforRtcB' if mode=='5oh' else ';free3primeRNAterminus'),K.ADAPTER,state=adapter5_scene(mode=='5oh'))
-        x=op(g,'five_ligation',x,'SourceRtcB5OHligation;historicalconditionsunreviewed' if mode=='5oh' else ('T4RNL1 37C3h7.5percentPEG' if mode=='both' else 'OnbeadT4RNL1 37C3h12.5percentPEG'),S.LIGATION,reagent='RtcB/sourcebuffer' if mode=='5oh' else 'T4RNAligase1/sourcePEGbuffer',structural=(a,),product='5prime-adaptedRNAclasses plusunligatedRNA/adapters/reagents; adaptersareRNA,notPCRprimers')
+        geometry, state = (None, None) if mode == '5oh' else five_ligation_reference()
+        x=op(g,'five_ligation',x,'SourceRtcB5OHligation;historicalconditionsunreviewed' if mode=='5oh' else ('T4RNL1 37C3h7.5percentPEG' if mode=='both' else 'OnbeadT4RNL1 37C3h12.5percentPEG'),
+             S.LIGATION,reagent='RtcB/sourcebuffer' if mode=='5oh' else 'T4RNAligase1/sourcePEGbuffer',
+             structural=(a,),product='5′-adapted RNA classes with unligated RNA, adapter and reagents',
+             geometry=geometry,state=state)
         if mode=='both':
             x=affinity(g,'five_capture',x,'MyOneC1streptavidincaptureof5prime-adaptedRNA',retained='PCBio-associatedRNA/beadswithcarryover; actualunboundmaterialseparated')
             x=clean(g,'five_wash',x,'ThreeBW/oneRNAreactionbufferwash')
