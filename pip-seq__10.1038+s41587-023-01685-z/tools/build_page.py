@@ -40,10 +40,10 @@ def construction() -> str:
     lib = P.final_library()
     return f'''<h2>Library construction</h2>
 <h3>(1) Build split-pool-barcoded hydrogel beads</h3>
-{panel(P.bead_ligation_geometry().rows(), cls="small",
-       caption="Source limitation for the bead-building ligation substrate.")}
+{panel([row for scene in P.bead_ligation_inputs() for row in scene.rows()], cls="small",
+       caption="The prototype seed, barcode donors and complementary oligos enter successive split-pool ligations. Exact contacts remain unassigned.")}
 {panel([strand_row(bead), *annotation_rows(bead)], cls="small",
-       caption="INFERRED — the paper gives the bead's fixed ends, UMI and poly(T), but does not publish the intervening barcode blocks or splints.")}
+       caption="INFERRED — the paper gives the bead's fixed ends, UMI and poly(T), and the intervening barcode blocks and splints remain unassigned.")}
 <h3>(2) Vortex cells and beads into particle-templated droplets, then lyse</h3>
 {panel(P.rt_scene().rows(), cls="small",
        caption="mRNA hybridises in droplets; after emulsion break, reverse transcription and template switching occur in bulk on the beads.")}
@@ -64,7 +64,7 @@ def sequencing() -> str:
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
-{info('Read 1 reports the bead barcode cassette and 12-nt UMI; Index 1 reports the sample index; Read 2 reports cDNA. Exact barcode-cycle parsing is intentionally left to the research note because the paper does not publish the blocks.')}
+{info('Read 1 reports the bead barcode cassette and 12-nt UMI; Index 1 reports the sample index; Read 2 reports cDNA. Exact barcode-cycle parsing is intentionally left to the research note while the prototype blocks remain unassigned.')}
 {sp.diagram(lib, P.SEQ_PRIMERS)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
 {sp.read_content_table(lib,P.SEQ_PRIMERS,
@@ -76,7 +76,7 @@ def main() -> None:
     page = "\n".join([head("PIP-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>PIP-seq &mdash; particle-templated single-cell RNA sequencing</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-023-01685-z">Clark et al., <i>Nature Biotechnology</i> (2023)</a>.'),
-        '<div class="caveat"><b>Barcode boundary.</b> The defining paper does not print the split-pool barcode blocks or splints; those regions remain dotted instead of adopting upstream reconstructions.</div>',
+        '<div class="caveat"><b>Barcode boundary.</b> The prototype split-pool barcode and splint sequences are unassigned, so the barcode region is shown with placeholders.</div>',
         oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
         sequencing(), '</div>'])
     OUT.write_text(page, encoding="utf-8")

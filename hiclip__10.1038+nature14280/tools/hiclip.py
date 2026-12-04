@@ -94,6 +94,22 @@ def primer_scene():
     sc.anneal('RT',[*list(rt_primer())[:-1],Segment('RT body upstream',RT_BODY[:-9]),Segment('RT3′binding',RT_BODY[-9:])],to='A',pair=('RT3′binding','binding'),unpaired=('RT body upstream',))
     return sc
 
+def bridge_scene(adapter_a, adapter_b, *, sealed=False):
+    """Show chain order and end groups for the selected A/B class."""
+    arm1 = Segment("upstream RNA arm", "XXXXX", placeholder=True)
+    arm2 = Segment("downstream RNA arm", "XXXXX", placeholder=True)
+    b_parts = list(adapter_b.construct())
+    a_parts = list(adapter_a.construct())
+    sc = Scene()
+    if sealed:
+        sc.strand("hybrid", [arm1, *b_parts, arm2, *a_parts], mod5="p", mod3="ddC")
+        sc.junction("hybrid", b_parts[-1].name, arm2.name, "Sealed B–RNA junction")
+    else:
+        sc.strand("B arm", [arm1, *b_parts], mod5="p", mod3="OH")
+        sc.strand("A arm", [arm2, *a_parts], mod5="p", mod3="ddC")
+    return sc
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     rna=g.input('bound_duplex','STAU1-associated RNA duplex on beads after source3′dephosphorylation; pairing/arm sequences variable',K.MOLECULAR,primary=True)
@@ -105,17 +121,28 @@ def protocol_graph():
     geo=AdapterLigationGeometry.known('single-strand',*(e.scenes[0] for e in ends),statement='Source A/B5′rApp donor nucleotides attach to prepared RNA3′OH; typed adapter state preserves terminal blocks')
     g.react('first_ligation','Source equimolar A/B; displayed class is conditional, not guaranteed50% recovery',S.LIGATION,((rna,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(ligase,R.CATALYST)),(attached,),geometry=geo)
     def clean(identifier,prior,label):
-        keep=g.product(identifier,label,K.MOLECULAR,chemical_state=prior.chemical_state)
+        keep=g.product(identifier,label,K.MOLECULAR,state=prior.state,chemical_state=prior.chemical_state)
         waste=g.product(identifier+'_waste','Physical bead wash rejects; free adapter/reagent fractions unquantified',K.WASTE)
         g.react(identifier+'_wash','Source bead washing',S.CLEANUP,((prior,R.TEMPLATE),),(keep,waste));g.discard(waste,'Physical wash separation');return keep
     washed=clean('washed_first',attached,'Adapter-bearing duplexes after first-ligation washes')
     pnk=g.input('pnk','T4PNK plusATP37°C30min',K.CATALYST)
-    activated=g.product('deblocked','Selected A/B class: RNA5′phosphorylated; B3′OH restored; A remains ddC-blocked',K.MOLECULAR,chemical_state={'A':attached.chemical_state['A'].pnk(),'B':attached.chemical_state['B'].pnk(),'arm5':'phosphate'})
+    a_pnk = attached.chemical_state['A'].pnk()
+    b_pnk = attached.chemical_state['B'].pnk()
+    activated=g.product('deblocked','Selected A/B class: RNA5′phosphorylated; B3′OH restored; A remains ddC-blocked',
+                        K.MOLECULAR,state=bridge_scene(a_pnk,b_pnk),
+                        chemical_state={'A':a_pnk,'B':b_pnk,'arm5':'phosphate'})
     g.react('pnk_deblock','Source simultaneous RNA5′phosphorylation and adapterB3′dephosphorylation',S.END_REPAIR,((washed,R.TEMPLATE),(pnk,R.CATALYST)),(activated,))
     washed2=clean('washed_pnk',activated,'Activated duplexes after source PNK washes')
     ligase1=g.input('ligase1','T4RNA ligase1 withATP,16°C overnight',K.CATALYST)
-    joined=g.product('hybrid_rna','Conditional RNAarm1–B–RNAarm2–A product; terminal A ddC remains; alternative/unjoined products unassigned',K.MOLECULAR,chemical_state={'order':('RNAarm1','B','RNAarm2','A'),'A':activated.chemical_state['A'],'B':activated.chemical_state['B'].bridge()})
-    g.react('second_ligation','Selected intraduplex bridge by B3′OH→otherRNA5′p; no yield prediction',S.PROXIMITY_LIGATION,((washed2,R.TEMPLATE),(ligase1,R.CATALYST)),(joined,),geometry=AdapterLigationGeometry.unavailable('Conditional terminal compatibility/order modeled locally; actual duplex3D arm placement and ligation geometry are unassembled.'))
+    b_joined = b_pnk.bridge()
+    joined=g.product('hybrid_rna','Conditional RNAarm1–B–RNAarm2–A product; terminal A ddC remains; alternative/unjoined products unassigned',
+                     K.MOLECULAR,state=bridge_scene(a_pnk,b_joined,sealed=True),
+                     chemical_state={'order':('RNAarm1','B','RNAarm2','A'),'A':a_pnk,'B':b_joined})
+    g.react('second_ligation','Join B’s 3′ hydroxyl to the other RNA arm’s 5′ phosphate',
+            S.PROXIMITY_LIGATION,((washed2,R.TEMPLATE),(ligase1,R.CATALYST)),(joined,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'The selected arms are shown independently. Their pairing register and spatial arrangement remain open.',
+                washed2.state))
     washed3=clean('washed_hybrid',joined,'Source washed hybrid/unjoined RNA population before stringent purification')
     def stage(key, label, kind, template, extras=(), *, state=None, reason='', geometry=None):
         output = g.product(key + '_product', label, K.MOLECULAR, state=state)

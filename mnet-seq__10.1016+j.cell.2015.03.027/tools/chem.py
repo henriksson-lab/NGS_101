@@ -43,7 +43,8 @@ RNA=state("selected RNA","variable protected RNA with informative 3-prime hydrox
 RA3 = Segment("TruSeq Small RNA RA3", il.TRUSEQ_SMALL_RNA_RA3, inferred=True)
 PROTECTED_INSERT = role("variable protected RNA")
 LINKED3 = Construct((PROTECTED_INSERT, RA3), name="3′-adapter-ligated RNA")
-LIGATED = Construct((role("unassembled 5′ adapter"), *LINKED3.segments), name="two-adapter RNA")
+RA5_STOCK = role("RA5 stock; exact sequence unassigned")
+LIGATED = Construct((RA5_STOCK, *LINKED3.segments), name="two-adapter RNA")
 CDNA=state("first-strand cDNA","unassembled adapter-derived cDNA tract","variable RNA-derived cDNA","unassembled opposite adapter-derived tract")
 FINAL_LIBRARY=Construct([role("unassigned outer adapter/primer region"),
                          role("variable protected-RNA-derived interval"),
@@ -67,6 +68,31 @@ def ra3_ligation_ready():
                        polarity="3-prime", owner="substrate")
     scene.ligation_end("ra3", RA3.name, kind="single-strand", polarity="5-prime",
                        owner="adapter")
+    return scene
+
+
+def ra5_adapter_scene():
+    scene = Scene()
+    scene.strand("ra5", (RA5_STOCK,), label="Kit-family 5′ RNA adapter")
+    scene.ligation_end("ra5", RA5_STOCK.name, kind="single-strand",
+                       polarity="3-prime", owner="adapter", text="3′ joining end")
+    return scene
+
+
+def ra5_ligation_ready(substrate, adapter):
+    scene = Scene()
+    scene.strand("rna", tuple(substrate), mod5="P", label="3′-adapter-ligated RNA")
+    scene.ligation_end("rna", PROTECTED_INSERT.name, kind="single-strand",
+                       polarity="5-prime", owner="substrate", text="5′-phosphate joining end")
+    return AdapterLigationGeometry.known(
+        "single-strand", scene, adapter,
+        statement="The source prepares a phosphorylated RNA 5′ end. Illumina 15004197 Rev. C "
+                  "describes adding RA5 after RA3. The exact ordered RA5 and its modifications remain open.")
+
+
+def ra5_ligated_scene():
+    scene = role_scene(LIGATED, "INFERRED — selected RNA with both adapters")
+    scene.junction("molecule", RA5_STOCK.name, PROTECTED_INSERT.name, "RA5-to-RNA junction")
     return scene
 
 
@@ -120,12 +146,12 @@ def protocol_graph():
                 statement="The published route names TruSeq Small RNA. The 2011 kit guide establishes "
                           "3′ adapter ligation, and Illumina April 2015 release notes establish "
                           "the family bases. Actual terminal modifications and reagent lot remain open."))
-    adapter5=g.input("adapter5","TruSeq Small RNA 5-prime adapter; actual ordered reagent unassigned",MaterialKind.ADAPTER)
+    adapter5=g.input("adapter5","TruSeq Small RNA 5-prime adapter; actual ordered reagent unassigned",MaterialKind.ADAPTER, state=ra5_adapter_scene())
     ligase5=g.input("ligase5","kit-family 5-prime RNA-adapter ligase with ATP",MaterialKind.CATALYST)
-    linked5=g.product("linked5",LIGATED.name,MaterialKind.MOLECULAR,state=LIGATED)
+    linked5=g.product("linked5",LIGATED.name,MaterialKind.MOLECULAR,state=ra5_ligated_scene())
     g.react("ligate5","Ligate the kit-family 5′ RNA adapter",StepKind.LIGATION,
             ((linked3,InputRole.TEMPLATE),(adapter5,InputRole.STRUCTURAL),(ligase5,InputRole.CATALYST)),(linked5,),
-            geometry=AdapterLigationGeometry.unavailable("Actual 2015 ordered 5-prime adapter and end chemistry are unassigned; a shared small-RNA recipe supplies no replacement."))
+            geometry=ra5_ligation_ready(linked3.state, adapter5.state))
     rtprimer=g.input("rt_primer","kit RNA RT primer; selected ordered strand unassigned",MaterialKind.OLIGO)
     rt=g.input("rt_enzyme","kit reverse transcriptase; actual 2015 identity unassigned",MaterialKind.CATALYST)
     cdna=g.product("cdna",CDNA.name,MaterialKind.MOLECULAR,state=CDNA)
@@ -202,9 +228,10 @@ def walkthrough():
     add('6 · Attach RA3 to the informative RNA 3′ end', role_scene(LINKED3, 'INFERRED — protected RNA joined to RA3'),
         'INFERRED — kit-family RA3 bases immediately follow the RNA end',
         'The defining paper delegates library preparation to the TruSeq Small RNA kit. Illumina documentation dated April 2015 names the same RA3 bases as the current sequence table. The precise terminal modifications of the ordered adapter remain open.')
-    add('7 · Attach the 5′ adapter', role_scene(LIGATED, 'INFERRED — selected RNA with both adapters'),
-        'INFERRED — retain RA3 as the opposite 5′ adapter is added',
-        'The 2011 kit guide describes ligation of the 5′ adapter after RA3. The exact ordered 5′ adapter sequence and end modifications remain open.')
+    w.ligate_adapter('7 · Attach the 5′ adapter', ra5_ligation_ready(LINKED3, ra5_adapter_scene()),
+        ra5_ligated_scene().rows(), name='INFERRED — retain RA3 as the opposite 5′ adapter is added',
+        note='The 2011 kit guide describes ligation of the 5′ adapter after RA3. '
+             'The exact ordered 5′ adapter sequence and end modifications remain open.')
     add('8 · Reverse transcribe and amplify the source library',role_scene(FINAL_LIBRARY,'Source DNA-library roles; primer/index geometry unassembled'),
         'Source prepared DNA library; no invented barcode width or primer sequence',
         'Source RNA is converted to cDNA and PCR library through its named kit boundary. Complete historical RT/PCR primer polymers and read entry remain unassembled. The manufacturer family has a six-base RPI reference, which does not assign an index member or acquisition programme to the selected2015 library. No eight-base default or UMI is introduced.')

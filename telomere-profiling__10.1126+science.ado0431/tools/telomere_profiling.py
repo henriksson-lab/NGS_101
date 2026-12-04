@@ -11,7 +11,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import (Construct, Row, Scene, Segment, complement_segments, feature,
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
                       feature_rows, oligo, revcomp, strand_row)
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -230,24 +230,21 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.DIGESTION, ((captured, InputRole.TEMPLATE), (release_enzyme, InputRole.CATALYST)),
             (released, stub), source=PUBLISHED)
     g.discard(stub, "remains on the magnetically separated streptavidin beads")
-    motor = g.input("motor_adapter", "ONT Ligation Sequencing Kit V10 (SQK-LSK110) motor adapter", MaterialKind.ADAPTER,
-                    inferred=True, source=PUBLISHED + " The kit's motor-bearing adapter assembly is not disclosed.")
-    kit = g.input("motor_ligase", "SQK-LSK110 kit reagents (kit instructions not inspected); libraries eluted in 40 µl EB", MaterialKind.CATALYST,
-                  inferred=True, source=PUBLISHED)
-    library = g.product("library", "Telomere Profiling nanopore library", MaterialKind.LIBRARY, state=Construct([
-        Segment("motor-loaded ONT adapter", "[motor adapter]", placeholder=True, inferred=True),
-        Segment("enriched TeloTag–telomere fragment", "[released TeloTag–telomere–subtelomere]", placeholder=True)],
-        name="Telomere Profiling nanopore library"))
+    motor = g.input("motor_adapter", "SQK-LSK110 sequencing adapter stock", MaterialKind.ADAPTER,
+                    state=molecule("SQK-LSK110 adapter stock", (role("motor-bearing adapter assembly"),)),
+                    source=PUBLISHED)
+    kit = g.input("motor_ligase", "Delegated SQK-LSK110 ligation preparation", MaterialKind.CATALYST,
+                  source=PUBLISHED)
+    library = g.product("library", "Telomere Profiling nanopore library", MaterialKind.LIBRARY,
+                        state=molecule("Sequencing library", (role("adapter-ligated TeloTag–telomere DNA"),)))
+    geometry = AdapterLigationGeometry.unavailable(
+        "The PvuI eluate is the input to the delegated workflow. Its processed ends, the "
+        "historical kit’s adapter assembly and the sealed junction remain open.",
+        released.state, motor.state)
     g.react("ligate_motor", "Standard ONT ligation library preparation", StepKind.LIGATION,
             ((released, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (kit, InputRole.CATALYST)),
-            (library,), source=PUBLISHED, geometry=_ont_geometry())
+            (library,), source=PUBLISHED, geometry=geometry)
     g.sequence(library, SequencingPlan(acquired_roles=("Sequencing output",),
         limitation="MinION, R9.4.1 FLO-MIN106D flow cells, each library split into three loads of ~16 h with EXP-WSH004 washes; MinKNOW 5.7.5 without live basecalling; Guppy v6 super-high-accuracy basecalling (published Supplementary Materials pp. 4 and 6). Motor entry is platform-driven; no sequencing primer binds the library."))
     g.declare_reviewed_scope(tuple(list(g.materials) + list(g.steps)), SOURCE)
     return g.require_publishable()
-
-
-def _ont_geometry():
-    return AdapterLigationGeometry.unavailable("The Telomere Profiling protocol invokes the historical ONT ligation workflow, but the cited source does not disclose its complete motor-bearing adapter assembly.")
-
-def panels(): return [("Digest high-molecular-weight genomic DNA away from telomere ends",[Row(chunks=[("internal restriction cut | subtelomere -- telomere -- native 3′ overhang",None,False)])],"Restriction reduces non-telomeric length while leaving the native chromosome terminus available for tagging."),("Anneal six telomeric splints and ligate the biotinylated TeloTag",_telotag_scene(),"NB50 and its six phase splints are source-exact. The splint bridges the TeloTag to the native G-rich overhang; ** marks the terminal ligation."),("Select tagged ends on streptavidin and release at the adapter restriction site",[Row(chunks=[("biotin-TeloTag -> streptavidin capture -> wash -> restriction release",None,False)])],"Affinity selection removes most untagged genomic fragments; release retains the tagged telomere molecule."),("ONT adapter terminal geometry",_ont_geometry().rows(),_ont_geometry().statement),("Attach Oxford Nanopore sequencing adapters",[Row(chunks=[("[motor-loaded ONT adapter] ** [enriched TeloTag–telomere fragment]",None,False)])],"The selected material enters the historical ligation library workflow; ** marks adapter ligation.")]

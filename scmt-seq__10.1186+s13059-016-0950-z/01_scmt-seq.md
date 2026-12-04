@@ -14,6 +14,8 @@ The 2026-10-18 bounded pass inspected three originals: published PMC4858893 Meth
 
 🟢 Released nuclear DNA is digested with MspI with a lambda-DNA spike-in. End repair/dA tailing precedes adapter ligation, bisulfite conversion and purification. Lambda DNA remains an independent population, first introduced at digestion. The ligation-ready drawing shows opposed3′ A ends derived from the supplied duplex, while5′ phosphorylation and adapter geometry remain unassigned. A canonical Y-adapter or TruSeq index length is not substituted.
 
+The ligation panel shows the dA-tailed genomic and lambda duplexes with the adapter stock drawn separately. The earlier scRRBS study ([Guo et al. 2013](https://doi.org/10.1101/gr.161679.113), Methods, “scRRBS library construction”) describes premethylated indexed adapters. The directly cited 2015 protocol is the outstanding source for establishing stock applicability to scMT-seq.
+
 🟢 Two methylome PCR rounds use20 then12 cycles, followed by180–500bp PAGE selection and HiSeq2500 sequencing. The first PCR receives actual purified converted strands, where converted unprotected cytosines are physical U. T/A pairs arise on copying; final sequencing signal is not substituted for that substrate. The second PCR receives the first-round product. Primer identity relations, nestedness, aliquot choice and any inter-round purification remain unassigned; two cycle counts do not establish those details.
 
 🟡 Both native endpoints and sequencing-primer landing remain roles. Acquired read/index cycles and index identities are unassigned. Nonamplified RNA/DNA or candidate tagmentation outcomes are not automatically physical discard fractions. Explicit cleanup/PAGE fractions state only their described physical separation.

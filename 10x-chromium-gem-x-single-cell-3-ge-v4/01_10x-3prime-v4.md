@@ -25,13 +25,11 @@ the barcode and UMI positions and gives two inward primer sites. The diagrams
 mark both copy geometry and primer assignments as inferred. The native current-kit
 TSO structure and sample-index PCR primer binding remain open.
 
-The graph no longer inherits a shared assertion that **Ligation Mix PN-2001109**
-has a known 3′-dT adapter end. Its physical oligos and ligation-ready geometry are
-not established in this declaration. A final sequenced junction does not establish
-the reagent strands or ends used before ligation. Previous speculative adapter
-panels have been removed; the workflow renders this geometry limitation directly.
-The remaining precursor drawings are explicitly conditional predecessor-based
-illustrations, including any displayed RT-primer length and terminal-transferase tail.
+CG000731 Rev A §§3.1–3.3 describes fragmentation, end repair and A-tailing
+before size selection and addition of **Ligation Mix PN-2001109**. The workflow
+shows a representative dA-tailed duplex and the named stock independently.
+Stock strands, the ligating ends of the stock and the sealed junction remain open.
+The RT precursor drawings remain conditional predecessor-based illustrations.
 
 The separate **CG000791 Rev A** automation supplement (October 2024), pp. 5–9 and
 11, uses manually generated CG000731/CG000733 cDNA in automated Kit C

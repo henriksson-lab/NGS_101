@@ -9,13 +9,14 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
 import seqprimers as sp
+from illumina import INDEX1_PRIMER, STEM_COMPLEMENT
 ZIP1="GTAGCAACCACAGATCGCACCCGAGAATTCCATGATGC"+"A"*28
 
 TITLE="ZipSeq — sequential photo-uncaging of spatial zipcodes"
 NOTES="01_zipseq.html"
 SOURCE='<a href="https://doi.org/10.1038/s41592-020-0880-2">Hu et al., Nature Methods (2020)</a>'
 SUMMARY="Independent RNA and hybridized DNA zipcodes acquire the same GEM cell identifier. Physical SPRI fractionation separates transcript and zipcode products before native library construction and a 1:10 zipcode:RNA molar sequencing pool."
-CAVEAT="This is the tumor experiment's 10x 3-prime v3 branch, not the paper's v2 experiments. CG000183 Rev A supplies the represented 28/8/91 acquisition and 16-base cell barcode/12-base UMI; the actual experimental guide revision is unpinned. Native kit oligo bases, adapter geometry, additive-primer sequence and CITE RPI member/index extent remain unassigned in this capped pass. The published typeset oligo table was inspected: its text describes red NPOM-modified T positions, but those marks were not resolved; no preprint positions are substituted. Chemical uncaging and blocking do not themselves remove DNA. Computational RNA-cell whitelisting of zipcode counts does not physically discard GEM molecules."
+CAVEAT="This is the tumor experiment's 10x 3-prime v3 branch, not the paper's v2 experiments. CG000183 Rev A supplies the represented 28/8/91 acquisition and 16-base cell barcode/12-base UMI; the actual experimental guide revision is unpinned. The transcript ligation view follows the PN-2000094 drawing in the v3 guide. Other native kit oligos, the additive-primer sequence and the CITE RPI member/index extent remain open. The published typeset oligo table was inspected: its text describes red NPOM-modified T positions, but those marks were not resolved; no preprint positions are substituted. Chemical uncaging and blocking do not themselves remove DNA. Computational RNA-cell whitelisting of zipcode counts does not physically discard GEM molecules."
 CELL=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x Chromium v3")
 UMI=feature("umi","umi","random")
 INDEX=feature("sample_index_i7","sample_index","unknown")
@@ -65,11 +66,28 @@ def copies(which="both",amp=False):
  sc.strand("residual",[role("possible original RNA, zipcode templates, anchor/blocker DNA and amplification precursors; partition/integrity unresolved")],label="independent possible co-carried lineages; no purity assumption")
  return sc
 
+def v3_adapter_scene():
+ sc=Scene()
+ sc.strand("long adapter strand",[Segment("partial Read 2",INDEX1_PRIMER[:-1])])
+ sc.anneal("short adapter strand",[Segment("stem",STEM_COMPLEMENT),Segment("terminal T","T")],
+           to="long adapter strand",pair=("stem","partial Read 2"))
+ sc.ligation_end("short adapter strand","terminal T",kind="cohesive",polarity="3-prime",
+                 owner="adapter",text="3′-T ligation overhang")
+ return sc
+
 def gex_intermediate(ligated=False):
  parts=[*cell_parts(),role("fragmented transcript cDNA")]
  if ligated:
-  parts.extend([Segment("source dA junction","A"),role("ligated native v3 adapter; strand/ligation footprint unassigned")])
-  sc=Scene();add_duplex(sc,"adapted",parts,"adapter-ligated actual PCR precursor; native geometry bounded")
+  stem_length=len(STEM_COMPLEMENT)
+  stem=Segment("adapter stem",INDEX1_PRIMER[:stem_length])
+  dA=Segment("dA junction","A")
+  tail=Segment("unpaired Read 2 region",INDEX1_PRIMER[stem_length:-1])
+  sc=Scene()
+  sc.strand("adapted",[*parts,dA,stem,tail],label="One ligated end in the Rev A schematic")
+  bottom=complement_segments((*parts,dA,stem))
+  sc.anneal("opposite strand",bottom,to="adapted",pair=("adapter stem'","adapter stem"),
+            unpaired=tuple(part.name for part in bottom if part.is_role_token()))
+  sc.junction("adapted",dA.name,stem.name,"Sealed dA-to-adapter junction")
  else:
   sc=dA_tailed_scene(EndPreparedDuplex(Construct(parts),five_prime_phosphate=False,three_prime_overhang="A"),label="source guide3.1 fragmented/end-prepared dA-tailed cDNA;5′P marking unassigned")
  sc.strand("residual",[role("possible original RNA/zipcode/anchor/blocker/copied products; partition unassigned")],label="independent unresolved residual lineages")
@@ -92,7 +110,7 @@ def protocol_graph():
  def inp(i,l,k=MaterialKind.CONDITION,state=None): return g.input(i,l,k,state=state)
  def prod(i,l,state,k=MaterialKind.MOLECULAR): return g.product(i,l,k,state=state)
  def op(i,l,k,inputs,state):
-  out=prod(i+"_out",l,state); g.react(i,l,k,inputs,(out,),geometry=AdapterLigationGeometry.unavailable("Native v3 adapter strand/end geometry not assigned in this capped pass.") if k is StepKind.LIGATION else None); return out
+  out=prod(i+"_out",l,state); g.react(i,l,k,inputs,(out,)); return out
  def clean(i,l,x,state=None):
   sel=inp(i+"_selection",l,MaterialKind.SELECTION); out=prod(i+"_out",l,state or x.state); waste=prod(i+"_waste","physically removed wash/supernatant fraction",None,MaterialKind.WASTE)
   g.react(i,l,StepKind.CLEANUP,((x,InputRole.TEMPLATE),(sel,InputRole.SELECTION)),(out,waste));g.discard(waste,"physically removed fraction; exact molecular partition unassigned");return out
@@ -140,8 +158,14 @@ def protocol_graph():
  endmix=inp("fragment_endprep_mix","CG0001833.1 fragmentation/endrepair/A-tailing mix",MaterialKind.CATALYST)
  rna=op("fragment_endprep","Fragment/end-repair/A-tail cDNA (CG0001833.1)",StepKind.END_REPAIR,((rna,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),gex_intermediate())
  rna=clean("rna_size","Double-sided SPRI3.2",rna)
- adapter=inp("rna_adapter","native v3 adapter; ligation geometry unassigned",MaterialKind.OLIGO);lig=inp("ligase","native adapter-ligation mix",MaterialKind.CATALYST)
- rna=op("rna_ligate","Adapter ligation3.3; native geometry remains bounded",StepKind.LIGATION,((rna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),gex_intermediate(True))
+ adapter=inp("rna_adapter","CG000183 Rev A Adaptor Oligos PN-2000094",MaterialKind.ADAPTER,v3_adapter_scene())
+ lig=inp("ligase","native adapter-ligation mix",MaterialKind.CATALYST)
+ adapted=prod("rna_ligate_out","Adapter-ligated cDNA",gex_intermediate(True))
+ g.react("rna_ligate","Ligate the v3 transcript adapter",StepKind.LIGATION,
+         ((rna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),(adapted,),
+         geometry=AdapterLigationGeometry.known("cohesive",rna.state,adapter.state,
+             statement="CG000183 Rev A Appendix p. 54 shows the PN-2000094 3′-T overhang for dA-tailed cDNA."))
+ rna=adapted
  rna=clean("rna_lig_cleanup","Post-ligation cleanup3.4",rna)
  outputs=[]
  for prefix,x,iszip in (("rna",rna,False),("zip",z,True)):

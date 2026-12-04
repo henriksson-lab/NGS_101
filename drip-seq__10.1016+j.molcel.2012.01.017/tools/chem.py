@@ -129,15 +129,18 @@ def protocol_graph():
     g.react("library_substrate_boundary","Unresolved RNA fate and DNA-library substrate processing",
         StepKind.MAGIC,((selected,InputRole.TEMPLATE),),(substrate,),
         reason="The model reaches the reported DNA sequencing library from captured hybrid material, but has not reconstructed RNA recovery/removal, end processing or any amplification. No RNA-destruction enzyme, end repair, dA-tailing or PCR is imported from the separate2019 method.")
-    adapters=g.input("library_adapters","2012 Illumina barcoded adaptors (physical sequences/layout unassigned)",
-        MaterialKind.ADAPTER)
+    adapter_view = Scene()
+    adapter_view.strand("Illumina adaptor stock", [role("barcoded adaptor strands and ends unassigned")])
+    adapters=g.input("library_adapters","2012 Illumina barcoded adaptors",
+        MaterialKind.ADAPTER,state=adapter_view)
     ligase=g.input("dna_ligase","adaptor-ligation activity (enzyme formulation unassigned)",MaterialKind.CATALYST)
     library=g.product("sequencing_library","2012 DRIP-seq DNA-fragment sequencing library",
         MaterialKind.LIBRARY,state=unknown_library())
     g.react("adapter_ligation","Ligate the source-named barcoded Illumina adaptors",StepKind.LIGATION,
         ((substrate,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
         (library,),geometry=AdapterLigationGeometry.unavailable(
-            "The current2012 declaration has not assigned the physical adapter strands, substrate ends or ligation junction. Later2019 TruSeq/dA chemistry does not establish those values for this source."))
+            "The Methods name the barcoded adaptors after size selection. The processed DNA ends, "
+            "adaptor strands and sealed junction remain open.", substrate.state, adapters.state))
     g.sequence(library,SequencingPlan(limitation=SEQUENCING_INTRO))
     g.annotate(Highlight("restriction_digest", "Representative EcoRI end",
         "EcoRI is one of the source's five enzymes. The rendered 5′ AATT end represents a cleavage at a GAATTC site in duplex DNA outside the RNA:DNA hybrid. Its genomic locus and survival during later sonication are unassigned."))

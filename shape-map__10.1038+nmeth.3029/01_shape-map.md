@@ -42,7 +42,9 @@ The selected branch is fragmented ribosome/group II intron/HCV IRES RNA with ran
 
 Removed the queued shared TruSeq endpoint and its canonical sequencing/index defaults. The actual ligated mixture now supplies PCRGeometry, while ordered adapter strands, PCR primer sites, strand assembly and run cycles remain unassigned. PCR daughters and possible carried original templates, adapters and primers stay distinct. Quality trimming and demultiplexing are computational fates, not physical removal. Source Qubit/Bioanalyzer QC and pooling are recorded as a terminal limitation because actual aliquots, allocation volumes and companion libraries have not been reconstructed; no invented split or pool is drawn.
 
-Deferred: historical ordered TruSeq adapter/primer originals; detailed NEB module internals and strand-specific end geometry; exact physical QC/pool allocations and run acquisition; HIV LNA and targeted-PCR alternatives; comprehensive source/linked-material absence review. This bounded migration changes no existing absence disposition.
+The fragmented-library Methods (PMC4259394, PDF text lines 495–504) establish a double-stranded cDNA substrate, end repair and dA tailing. The ligation view shows a representative duplex with reciprocal 3′ dA overhangs and the separately declared forked adapter stock.
+
+Deferred: historical ordered TruSeq adapter/primer originals; detailed NEB module internals and adapter ligation ends; exact physical QC/pool allocations and run acquisition; HIV LNA and targeted-PCR alternatives; comprehensive source/linked-material absence review. This bounded migration changes no existing absence disposition.
 
 ## Fragmented 16S rRNA sequence (2026-12-03)
 

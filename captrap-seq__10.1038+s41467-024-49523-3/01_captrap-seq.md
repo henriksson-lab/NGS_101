@@ -86,9 +86,17 @@ extra C) are not stated; the model does not draw them as sequence.
 
 🟡 The LA-PCR product is, 5′→3′ on the mRNA-sense strand: forward-primer site, 19-nt
 spacer, UMI (8 nt), 5′-linker-complementary 20 nt, cDNA, anchor complement, poly(A) copy,
-then the 3′-linker-derived 40 nt. 🔴 The ONT kit end-prep, adapter bases and adapter
-positions, and the PacBio SMRTbell junctions, are not disclosed in the article; the page
-shows the ONT adapter as an inferred role token and does not draw the PacBio branch.
+then the 3′-linker-derived 40 nt. The ONT workflow shows this duplex at kit
+entry and the named stock independently. Exact prepared ends, motor-adapter
+strands, and sealed positions remain open. The PacBio SMRTbell route is also
+outside the diagram.
+
+The published JATS Methods, “ONT and PacBio sequencing” (lines 252–260),
+delegates the ONT step to SQK-LSK108 and SQK-LSK109 without specifying manual
+revisions. The current [ONT SQK-LSK109 gDNA guide](https://nanoporetech.com/document/gDNA-sqk-lsk109)
+identifies itself as revision AQ, March 2026. Its end-preparation and ligation
+sections are a later revision for gDNA. The historical cDNA instructions for
+the study are still to be located.
 
 ## Open questions
 

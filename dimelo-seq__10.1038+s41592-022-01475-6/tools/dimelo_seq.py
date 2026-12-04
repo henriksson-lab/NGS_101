@@ -5,6 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chromatin_epigenetics import dimelo_mark_rows
 from chemdraw import Construct, Scene, Segment
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
@@ -86,19 +87,28 @@ def protocol_graph():
                 (native_dna,),source=METHODS)
     end_prep=graph.input("end_prep_module","NEBNext End Repair/dA-tailing module (E7546S); 3 µg DNA input",
                          MaterialKind.CATALYST,source=PROTOCOLSIO+"; "+METHODS)
-    prepared=graph.product("end_prepared","end-prepared native DNA (ends per the ONT ligation-kit documentation)",
-                           MaterialKind.MOLECULAR)
+    insert = Construct([Segment("marked genomic duplex", "XXXX", placeholder=True,
+                                note="Representative region; sequence, length and marks unassigned")])
+    prepared_view = dA_tailed_scene(EndPreparedDuplex(
+        insert, five_prime_phosphate=False, three_prime_overhang="A"),
+        label="Representative dA-tailed native DNA")
+    prepared=graph.product("end_prepared","end-prepared native DNA",
+                           MaterialKind.MOLECULAR,state=prepared_view)
     graph.react("end_prep","End-prepare DNA (LSK110 branch: 1 h plus 30 min deactivation)",StepKind.END_REPAIR,
                 ((native_dna,InputRole.TEMPLATE),(end_prep,InputRole.CATALYST)),(prepared,),
                 source=METHODS+"; "+PROTOCOLSIO)
     sre=graph.input("sre_buffer","Circulomics SRE buffer pelleting, 70% ethanol washes",MaterialKind.SELECTION,source=METHODS)
-    prepared_clean=graph.product("end_prepared_clean","pelleted end-prepared DNA",MaterialKind.MOLECULAR)
+    prepared_clean=graph.product("end_prepared_clean","pelleted end-prepared DNA",
+                                 MaterialKind.MOLECULAR,state=prepared.state)
     sre_waste=graph.product("end_prep_supernatant","end-prep reaction supernatant and ethanol washes",MaterialKind.WASTE)
     graph.react("end_prep_cleanup","Pellet DNA with SRE buffer (LSK110 branch)",StepKind.CLEANUP,
                 ((prepared,InputRole.TEMPLATE),(sre,InputRole.SELECTION)),(prepared_clean,sre_waste),source=METHODS)
     graph.discard(sre_waste,"supernatant after centrifugation at 10,000 g")
+    adapter_view = Scene()
+    adapter_view.strand("AMX-F interval", [AMX_F_INTERVAL],
+                        label="Inferred regional sequence; stock ends unresolved")
     adapter=graph.input("ont_adapter","SQK-LSK110 motor-loaded Adapter Mix F",
-                        MaterialKind.ADAPTER, state=Construct([AMX_F_INTERVAL]), inferred=True,
+                        MaterialKind.ADAPTER, state=adapter_view, inferred=True,
                         source=ADAPTER_SOURCE)
     ligase=graph.input("adapter_ligase","NEBNext Quick Ligation Module (E6056S), half-volume 50 µl reaction, 1 h",
                        MaterialKind.CATALYST,source=PROTOCOLSIO+"; "+METHODS)
@@ -106,7 +116,7 @@ def protocol_graph():
                           MaterialKind.LIBRARY, state=adapted_library())
     geometry=AdapterLigationGeometry.unavailable(
         "The inferred interval is regional to the adapter. The exact termini, "
-        "sealed junction and motor-bearing strand remain open.")
+        "sealed junction and motor-bearing strand remain open.", prepared_clean.state, adapter.state)
     graph.react("attach_motor_adapter","INFERRED adapter interval — ligate the SQK-LSK110 motor adapter",
                 StepKind.LIGATION,
                 ((prepared_clean,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),

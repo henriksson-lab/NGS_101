@@ -350,3 +350,18 @@ Deferred: Published SupplementaryTable1 oligos, exact acquired mask, explicit be
 ## WTA primer handoff
 
 The article Methods adds a single PIPS_WTA_primer directly to the reverse-transcription preparation. The published bead fabrication Methods record the acrydite bead primer, and Supplementary Table 1 records PIPS_TSO and the exact WTA primer. The last equals the SMART handle carried by the bead primer and copied at the template-switch end. The WTA diagram shows the first extension on the single switched strand. The computed extension product pairs with that strand and supplies the substrate for both inward-facing PCR sites. The initial and later primer contributions are drawn from one addition in the reported WTA program. A symbolic transcript interval and template-switch junction separate the known handles. The nonannealing upstream bead spacer lies outside this primer-to-primer view. Barcodes, inferred Read 1 completion, and final indexing-PCR geometry retain their source qualifications.
+
+### Prototype bead ligation view
+
+The published Methods, “Synthesis of barcoded bead templates” (PMC10635830
+XML text line 255), gives the 5′ acrydite seed and describes annealing with a
+complementary oligo before each ligation round. The workflow shows the seed
+and separate views for the barcode donor and splint. It leaves the native
+contacts and intermediate junctions open. Published Supplementary Table 1
+(sheet Oligonucleotides) lists the downstream oligos. Delley and Abate 2021
+“Compact barcode synthesis by split-pool ligation” and Methods (PMC8149635
+XML text lines 48–58 and 140–144) establish the earlier splinted chemistry
+with a different seed and three barcode rounds. Their sequences do not
+establish the four-round PIP-seq prototype's ends. A follow-up should match
+GEO GSE202919 sample preparations and raw read layouts to the prototype
+before attempting to infer any sequenced barcode interval.

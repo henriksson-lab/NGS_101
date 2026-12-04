@@ -161,12 +161,7 @@ SECOND_STRAND = PrimerExtension(
 )
 SECOND_STRAND_PRODUCT = SECOND_STRAND.product("Representative completed second strand")
 LA_PCR_PRODUCT = Construct(list(SECOND_STRAND_PRODUCT), name="LA-PCR-amplified CapTrap cDNA")
-FINAL_LIBRARY = Construct(
-    [Segment("ONT adapter", "[SQK-LSK108/109 adapter]", "r2", placeholder=True, inferred=True),
-     *LA_PCR_PRODUCT],
-    name="ONT-adapted CapTrap-seq cDNA")
-FINAL_CAPTION = ("INFERRED — LA-PCR product after ONT adapter ligation; the SQK-LSK108/109 "
-                 "end-prep and adapter bases and the adapter positions are not given in the article.")
+FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = ("There is no synthesis sequencing primer on the ONT branch: the article states "
                      "that 500–1000 ng cDNA was prepared strictly following the SQK-LSK108 and "
@@ -190,7 +185,7 @@ def oligos():
 
 def protocol_graph():
     source = AUTHORITY
-    ont_source = source + " (ONT SQK-LSK108/109 adapter bases are not disclosed)"
+    ont_source = source + " (ONT and PacBio sequencing, named SQK-LSK108 and SQK-LSK109)"
     g = ProtocolGraph("CapTrap-seq", authority=source)
     rna = g.input("rna", "5 µg total RNA (capped, polyadenylated mRNA analysed)",
                   MaterialKind.BIOLOGICAL, primary=True)
@@ -294,18 +289,24 @@ def protocol_graph():
                 PCRPrimer("reverse LA-PCR primer", LA_REVERSE, anneal_nt=len(LA_REVERSE)),
                 statement="Methods print TCGTCGGCAGCGTC (the UMI8-primer 5′ end) and GTCTCGTGGGCTCGG "
                           "(the 5′ end of the derived 3′-linker lower strand)."))
-    ont_adapter = g.input("ont_adapter", "SQK-LSK108/109 end-prep and adapter-ligation reagents",
-                          MaterialKind.ADAPTER, inferred=True, source=ont_source)
+    before_ont = Scene.duplex(list(enriched.state), label="LA-PCR duplex entering the ONT workflow")
+    adapter_view = Scene()
+    adapter_view.strand("ONT adapter stock", [
+        Segment("motor adapter", "[strands and ends unresolved]", placeholder=True, inferred=True),
+    ])
+    ont_adapter = g.input("ont_adapter", "SQK-LSK108/109 adapter stock", MaterialKind.ADAPTER,
+                          state=adapter_view, inferred=True, source=ont_source)
     ont_ligase = g.input("ont_ligase", "ONT kit ligation reagents", MaterialKind.CATALYST,
                          inferred=True, source=ont_source)
-    library = g.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY,
+    library = g.product("library", "ONT-adapted CapTrap-seq cDNA", MaterialKind.LIBRARY,
                         inferred=True, source=ont_source)
-    g.react("ont_ligation", "Prepare the ONT adapter-ligation library", StepKind.LIGATION,
+    g.react("ont_ligation", "INFERRED — Prepare the ONT adapter-ligation library", StepKind.LIGATION,
             ((enriched, InputRole.TEMPLATE), (ont_adapter, InputRole.STRUCTURAL),
              (ont_ligase, InputRole.CATALYST)), (library,),
-            geometry=AdapterLigationGeometry.unavailable(
-                "The article names ONT SQK-LSK108 and SQK-LSK109 but not their end-prep or "
-                "motor-adapter end sequence or geometry; the kit manuals were not read."),
+            geometry=AdapterLigationGeometry(
+                "unavailable", "unavailable", (before_ont, adapter_view),
+                "The duplex is the LA-PCR output entering the delegated kit workflow. "
+                "Historical kit end preparation, physical adapter ends and sealed positions remain open."),
             source=ont_source)
     g.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope((

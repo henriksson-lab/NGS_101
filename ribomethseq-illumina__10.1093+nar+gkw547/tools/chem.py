@@ -123,8 +123,9 @@ def protocol_graph() -> ProtocolGraph:
                 ((purified, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)), (rna3,),
                 geometry=AdapterLigationGeometry.known("single-strand", sr_ligation_scene(),
                     statement="RNA 3′-OH and 5′-preadenylated donor. Donor sequence and 3′ block inferred for the historical kit."))
+    adapter5_view = molecule("E7330S 5′ adapter stock", (role("sequence and native ends unassigned"),))
     adapter5 = graph.input("ligate_5_adapter", "NEBNext E7330S 5′ RNA-adapter reagent (member/end state unassigned)",
-                           MaterialKind.ADAPTER, source=M16)
+                           MaterialKind.ADAPTER, state=adapter5_view, source=M16)
     ligase5 = graph.input("ligate_5_ligase", "E7330S 5′-adapter ligation enzyme component (unassigned)", MaterialKind.CATALYST, source=M16)
     rna5 = graph.product("ligate_5_product", "dual-adapter RNA preserving hydrolysis endpoints", MaterialKind.MOLECULAR,
                          state=molecule("dual-tagged RNA", (role("E7330S 5′ adapter"), role("hydrolysis fragment"), sr_adapter()),
@@ -132,8 +133,10 @@ def protocol_graph() -> ProtocolGraph:
                                           ("hydrolysis fragment", "E7330 3′ SR adapter", "direct 3′ RNA-end ligation"))))
     graph.react("ligate_5", "Ligate the kit 5′ adapter directly to the RNA 5′ end", StepKind.LIGATION,
                 ((rna3, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)), (rna5,),
-                geometry=AdapterLigationGeometry.unavailable("The E7330S vendor oligo/end-state original remains a "
-                    "review target; no Ion Torrent/Birkedal or generic adapter is substituted."))
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The defining Methods identify E7330S and the prepared RNA ends. "
+                    "The historical kit’s 5′ adapter sequence and end state remain open.",
+                    rna3.state, adapter5.state))
     rt_primer = graph.input("rt_primer", "E7330S reverse-transcription primer (member unassigned)", MaterialKind.OLIGO, source=M16)
     rt = graph.input("rt_enzyme", "E7330S reverse-transcription enzyme (unassigned)", MaterialKind.CATALYST, source=M16)
     cdna = graph.product("rt_product", "hydrolysis-fragment cDNA", MaterialKind.MOLECULAR,

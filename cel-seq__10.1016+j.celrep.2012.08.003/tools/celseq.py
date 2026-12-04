@@ -15,7 +15,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
 
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "whitelist",
@@ -136,15 +135,6 @@ def cel1_ligated_arna() -> Construct:
         _seg("unpublished RNA 3' adaptor", "[RNA 3' ADAPTOR]", placeholder=True,
              inferred=True),
     ], name="CEL-Seq ligated aRNA")
-
-
-def cel1_adapter_geometry() -> AdapterLigationGeometry:
-    return AdapterLigationGeometry.unavailable(
-        "The 2012 CEL-Seq detailed protocol ligates the Illumina TruSeq Small RNA kit 3′ "
-        "adapter (RA3, diluted 5-fold) to phosphatase- and PNK-treated fragmented aRNA with "
-        "T4 RNA ligase 2, truncated (28 °C, 1 h), but prints neither the RA3 bases nor its "
-        "terminal modifications or ligation-facing end geometry (\"sequences available from "
-        "Illumina\").")
 
 
 def final_library(protocol: str, design: PrimerDesign | None = None) -> Construct:

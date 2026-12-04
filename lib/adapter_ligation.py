@@ -122,7 +122,10 @@ class AdapterLigationGeometry:
         return cls("known", kind, tuple(scenes), statement)
 
     @classmethod
-    def unavailable(cls, reason: str) -> "AdapterLigationGeometry":
+    def unavailable(cls, reason: str, *scenes: Scene) -> "AdapterLigationGeometry":
+        """Preserve available reactant views when the adapter contact is unresolved."""
+        if scenes:
+            return cls("unavailable", "unavailable", scenes, reason)
         sc = Scene()
         sc.strand("adapter end", [Segment("adapter overhang not reported",
                                           "[adapter overhang not reported]",

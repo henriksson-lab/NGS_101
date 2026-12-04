@@ -67,12 +67,12 @@ KIT_SCOPE = (
 
 def swift_library(g, template):
     def stage(key, title, kind, prior, reagent_key, reagent_label, reagent_kind, reagent_role,
-              molecular_parts, *, geometry=None):
+              molecular_parts):
         reagent = g.input(reagent_key, reagent_label, reagent_kind)
         out = g.product(key + '_product', title, K.MOLECULAR,
                         state=mixture((title, molecular_parts)))
         g.react(key, title, kind, ((prior, R.TEMPLATE), (reagent, reagent_role)), (out,),
-                geometry=geometry, source=KIT_SOURCE)
+                source=KIT_SOURCE)
         return out
 
     ready = stage('denature', 'Maintain single strands for Adaptase', S.THERMAL_TREATMENT,
@@ -92,11 +92,18 @@ def swift_library(g, template):
             ((ready, R.TEMPLATE), (extension, R.CATALYST)), (extended,), source=KIT_SOURCE)
     ready = cleanup(g, 'extension_cleanup', 'Post-extension SPRI cleanup', extended, extended.state)
 
-    geometry = AdapterLigationGeometry.unavailable(
-        'Swift guide specifies attachment at the 5′ end; ligation-ready adapter end chemistry remains unassigned.')
-    ligated = stage('ligate_second', 'Attach the second truncated adapter at the 5′ end',
-                    S.LIGATION, ready, 'ligation_mix', 'Swift second adapter and Ligation mixture',
-                    K.ADAPTER, R.STRUCTURAL, (SECOND_STUB, INSERT, TAIL, FIRST_STUB), geometry=geometry)
+    adapter_view = mixture(('Swift second adapter stock', (role('adapter strands and ends unassigned'),)))
+    adapter = g.input('ligation_mix', 'Swift second adapter and Ligation mixture',
+                      K.ADAPTER, state=adapter_view, source=KIT_SOURCE)
+    ligated = g.product('ligate_second_product', 'DNA bearing both truncated adapter regions',
+                        K.MOLECULAR, state=mixture(
+                            ('Representative ligated strand', (SECOND_STUB, INSERT, TAIL, FIRST_STUB))))
+    g.react('ligate_second', 'Attach the second truncated adapter at the 5′ end',
+            S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL)), (ligated,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'The Swift guide identifies 5′ attachment after extension. Adapter termini, '
+                'strand register and the exact sealed junction remain open.',
+                ready.state, adapter.state), source=KIT_SOURCE)
     ready = cleanup(g, 'ligation_cleanup', 'Post-ligation SPRI cleanup', ligated, ligated.state)
 
     forward = g.input('index_forward', 'Swift forward PCR reagent; index member and format unassigned',

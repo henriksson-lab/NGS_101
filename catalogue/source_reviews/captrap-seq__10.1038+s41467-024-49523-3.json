@@ -6,9 +6,14 @@
       "id": "published_article",
       "role": "defining",
       "locator": "Nature Communications DOI 10.1038/s41467-024-49523-3",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "MANIFEST.tsv full text is manual; published article not on disk."
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-04",
+        "locations": "PMC11211341 published JATS Methods lines 206–238 and 252–260",
+        "finding": "Published Methods establish assay oligos, the LA-PCR output and delegation to SQK-LSK108/109. The matching historical terminal adapter geometry remains open."
+      }
     },
     {
       "id": "preprint",
@@ -80,7 +85,7 @@
       "evidence": "This is one located source-reading pass. An independent second pass is pending; relevant linked information may also be unavailable."
     }
   ],
-  "conclusion": "Defining article and period-specific ONT kit manuals unavailable; assay oligos are printed in preprint but ONT endpoint unresolved.",
+  "conclusion": "Published defining article reviewed. Historical ONT kit end preparation and terminal adapter remain open pending applicable kit originals and independent review.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-07",

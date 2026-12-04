@@ -81,15 +81,16 @@ def dna_population(stage):
     return sc
 
 
-def prepared_dna():
-    rows = []
+def prepared_dna_scenes():
+    scenes = []
     for identity in ('nuclear genomic DNA', 'lambda DNA spike-in'):
-        insert = Construct([role(identity + ' end-repaired body')], name=identity)
+        insert = Construct([Segment(identity + ' end-repaired body', 'XXXX', placeholder=True,
+                                    note='Schematic span; insert sequence and length unassigned')], name=identity)
         # False suppresses a phosphate drawing; the source has not assigned 5′ P status.
         declared = EndPreparedDuplex(insert, five_prime_phosphate=False,
                                      three_prime_overhang='A', overhang_inferred=False)
-        rows.extend(dA_tailed_scene(declared, label=identity + '; 5′ chemistry unassigned').rows())
-    return tuple(rows)
+        scenes.append(dA_tailed_scene(declared, label=identity + '; 5′ chemistry unassigned'))
+    return tuple(scenes)
 
 
 def converted_dna():
@@ -218,18 +219,25 @@ def protocol_graph():
             ((genome, InputRole.TEMPLATE), (lambda_dna, InputRole.SPIKE_IN),
              (mspi, InputRole.CATALYST)), (fragments,))
     prep = g.input('endprep', 'source-named end-repair/dA-tailing reagents; enzyme identities unassigned', MaterialKind.CATALYST)
+    prepared_scenes = prepared_dna_scenes()
     prepared = g.product('prepared', 'end-repaired and 3′-dA-tailed DNA', MaterialKind.MOLECULAR,
-                         state=prepared_dna())
+                         state=tuple(row for scene in prepared_scenes for row in scene.rows()))
     g.react('prepare_ends', 'End repair and dA tailing', StepKind.END_REPAIR,
             ((fragments, InputRole.TEMPLATE), (prep, InputRole.CATALYST)), (prepared,))
-    adapters = g.input('adapters', 'native scRRBS adaptors; strands/index/terminal geometry unassigned', MaterialKind.ADAPTER)
+    adapter_view = Scene()
+    adapter_view.strand('native scRRBS adapter stock', [role('adapter strands, indexes and ends unassigned')])
+    adapters = g.input('adapters', 'native scRRBS adaptors; strands/index/terminal geometry unassigned',
+                       MaterialKind.ADAPTER, state=adapter_view)
     ligase = g.input('ligase', 'adapter ligation enzyme', MaterialKind.CATALYST)
     ligated = g.product('ligated', 'adapter-ligated genomic/lambda fragments', MaterialKind.MOLECULAR,
                         state=dna_population('native adapter end A–DNA insert–native adapter end B'))
     g.react('ligate', 'Ligate native scRRBS adaptors', StepKind.LIGATION,
             ((prepared, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (ligated,),
-            geometry=AdapterLigationGeometry.unavailable('Native adapter strands and ligation-facing end geometry unassigned; no canonical Y/T-overhang substituted.'))
+            geometry=AdapterLigationGeometry.unavailable(
+                'The scMT-seq Methods establish dA-tailed genomic and lambda DNA as substrates. '
+                'Native adapter strands and ligation-facing ends remain unassigned.',
+                *prepared_scenes, adapter_view))
     bs = g.input('bisulfite', 'bisulfite conversion conditions', MaterialKind.CONDITION)
     converted = g.product('converted', 'physical bisulfite-converted single strands', MaterialKind.MOLECULAR,
                           state=converted_dna())

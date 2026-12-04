@@ -196,15 +196,21 @@ def protocol_graph() -> ProtocolGraph:
     g.react("ligate_capture", "INFERRED — unresolved product connectivity after capture ligation (37 °C overnight; 65 °C 10 min)",
         StepKind.NICK_SEALING, ((hybrid, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)), (tagged,),
         source=METHODS, geometry=AdapterLigationGeometry.unavailable(
-            "The source specifies ligation within the preassembled capture/telomere complex. NICK_SEALING is an operational classification only: neither a particular nick nor its covalent product is assigned from the inspected Methods."))
+            "The source specifies ligation within the preassembled capture/telomere complex. NICK_SEALING is an operational classification only: neither a particular nick nor its covalent product is assigned from the inspected Methods.",
+            hybrid.state))
     polymerase = g.input("pol_iv", "4 U Sulfolobus DNA polymerase IV; ThermoPol, dNTPs, ATP in same tube", MaterialKind.CATALYST, source=METHODS)
     filled = g.product("gap_filled", "INFERRED — potential-gap-filled capture/telomere assembly",
         MaterialKind.MOLECULAR, state=_product_state("post-Pol-IV DNA", gap_filled=True), inferred=True, source=METHODS)
     g.react("gap_fill", "INFERRED — fill potential gaps; tract unresolved (56 °C 2 min; 72 °C 15 min, 500 RPM)", StepKind.EXTENSION,
         ((tagged, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (filled,), source=METHODS)
     post_capture = _cleanup(g, filled, "capture_cleanup", "1.6×", "post-capture library, 60 µL ONT EB")
+    motor_stock = Scene()
+    motor_stock.strand("sequencing adapter stock", [
+        Segment("historical ONT adapter", "[AMII (R9) or NA (R10) stock]",
+                placeholder=True),
+    ], label="Named adapter stock; native strands and ends unassigned")
     motor = g.input("motor_adapter", "5 µL ONT AMII (R9) or NA (R10) sequencing adapter mix",
-        MaterialKind.ADAPTER, inferred=True, source=METHODS + "; historical assembly is unassigned, no current-kit sequence substituted")
+        MaterialKind.ADAPTER, state=motor_stock, source=METHODS)
     motor_ligase = g.input("motor_ligase", "10 µL Quick T4 DNA ligase + 20 µL 5× Quick ligase buffer + 5 µL water",
         MaterialKind.CATALYST, source=METHODS)
     ligated = g.product("motor_ligated", "INFERRED — ONT adapter-ligated captured chromosome ends", MaterialKind.LIBRARY,
@@ -212,7 +218,8 @@ def protocol_graph() -> ProtocolGraph:
     g.react("ligate_motor", "INFERRED — ligate ONT adapter; assembly unresolved (complete post-capture eluate, RT 1 h)", StepKind.LIGATION,
         ((post_capture, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (motor_ligase, InputRole.CATALYST)),
         (ligated,), source=METHODS, geometry=AdapterLigationGeometry.unavailable(
-            "Historical AMII/NA motor adapter end geometry remains unassigned; the 2025 author revision is not substituted for the 2024 preparation."))
+            "The post-capture assembly and named adapter stock enter ligation. Historical AMII/NA ends and sealed junctions remain unassigned.",
+            post_capture.state.assembly, motor.state))
     library = _cleanup(g, ligated, "motor_cleanup", "1.1×", "DTM nanopore sequencing library")
     g.sequence(library, SequencingPlan(acquired_roles=("Sequencing output",), limitation=
         "R9.4.1 or R10.4 PromethION/P2Solo; 20–50 fmol, 24–72 h, per defining Methods. Platform motor entry; no sequencing primer or Illumina index cycles. This graph models one representative sample; the up-to-eight-sample 1000-ng pool is deferred."))

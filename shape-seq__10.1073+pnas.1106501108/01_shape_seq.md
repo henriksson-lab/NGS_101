@@ -27,8 +27,9 @@ There is therefore no single universal terminal RT-primer sequence to assert.
 🟢 The single-stranded ligation oligo `A_adapter_b` is printed as
 `AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAGACCGATCTCGTATGCCGTCTTCTGCTTG`
 with a 3′ C3 spacer, which prevents concatemerization. 🟡 A 5′ phosphate is chemically
-required for ligation to the cDNA, but the SHAPE-Seq SI does not print that modification
-on this named oligo; it should not be presented as source-verbatim.
+required for ligation to the cDNA. The ligation view shows the recovered ssDNA
+with its 3′ hydroxyl alongside the separately declared adapter. Adapter 5′
+phosphorylation remains unverified for this stock (SI p. 1, PDF text lines 40–51).
 
 🟢 The cited Kozarewa *et al.* adapter supplement prints its own `A_adapter_b`
 beginning `GATC`, while the SHAPE-Seq SI prints `AGATC`. The SHAPE-Seq model follows

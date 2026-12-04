@@ -121,8 +121,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("da_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE),
                  (tailing, InputRole.CATALYST)), (tailed,))
+    adapter_stock = molecule("Illumina TruSeq adapter stock",
+                             (role("study-specific adapter strands and ends unassigned"),))
     adapters = graph.input("illumina_adapters", "Illumina TruSeq sequencing adapters",
-                           MaterialKind.ADAPTER)
+                           MaterialKind.ADAPTER, state=adapter_stock)
     adapter_ligase = graph.input("adapter_ligase", "NEBNext adapter-ligation reagents",
                                  MaterialKind.CATALYST)
     adapted = graph.product("adapter_ligated_dna", "adapter-ligated 3C DNA",
@@ -134,8 +136,9 @@ def protocol_graph() -> ProtocolGraph:
                  (adapter_ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The Online Methods name Illumina TruSeq indexed adapters ligated with NEBnext "
-                    "reagents (E6000/E6040/E7335/E7500; E7370 for low cell numbers) but print "
-                    "no adapter strands or end geometry."))
+                    "reagents (E6000/E6040/E7335/E7500; E7370 for low cell numbers). "
+                    "The prepared DNA is shown. Study-specific adapter ends and sealed junctions remain open.",
+                    tailed.state, adapters.state))
     polymerase = graph.input("pcr_polymerase", "Herculase II PCR kit (Agilent), 6–8 cycles",
                              MaterialKind.CATALYST)
     forward = graph.input("index_forward_primer", "library PCR primer 1 (sequence not printed)",

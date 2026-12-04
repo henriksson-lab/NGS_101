@@ -181,8 +181,9 @@ def _local_graph(d, final, primers):
     graph.react("a_tail", "Add 3′ dA to repaired contact DNA", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
                  (tail_polymerase, InputRole.CATALYST)), (tailed,))
+    adapter_view = molecule("Illumina indexed adapter", (role("stock strands and ends unresolved"),))
     adapter = graph.input("indexed_adapter", "Illumina indexed adapter, exact stock unresolved",
-                          MaterialKind.OLIGO)
+                          MaterialKind.ADAPTER, state=adapter_view)
     quick_ligase = graph.input("quick_ligase", "NEB DNA Quick Ligase", MaterialKind.CATALYST)
     adapted = graph.product("adapter_ready", "bead-bound PLAC-seq contacts with Illumina adapter ends",
                             MaterialKind.MOLECULAR, state=Construct([
@@ -193,7 +194,8 @@ def _local_graph(d, final, primers):
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (quick_ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "Rao 2014 step 54 names the indexed adapter but does not identify its stock or print its strands."))
+                    "Rao 2014 steps 48–54 establish the dA-tailed contact DNA and name the indexed adapter. "
+                    "The stock strands and sealed junction remain open.", tailed.state, adapter.state))
     reviewed = ["nuclei", "restriction_enzyme", "digest", "biotin_nucleotides",
                 "fill_polymerase", "fill", "proximity_ligase", "proximity_ligation",
                 "shear_condition", "shear", "antibody", "chip_capture",

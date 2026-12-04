@@ -89,7 +89,7 @@ def native(stage):
     if stage not in ('rna','modified'):
         parts=cdna_parts()
         if stage in ('ligated','library'):parts += [Segment('ligated A_adapter_b',SHAPE_A_B)]
-        sc.strand('native_cDNA',parts,mod3='C3 spacer on original adapter' if stage in ('ligated','library') else '',label='actual native single-stranded DNA; RNA adducts not copied')
+        sc.strand('native_cDNA',parts,mod3='C3 spacer on original adapter' if stage in ('ligated','library') else 'OH',label='actual native single-stranded DNA; RNA adducts not copied')
         if stage in ('ligated','library'):
             sc.junction('native_cDNA','DNA extension ending at RT stop; exact coordinate unassigned','ligated A_adapter_b','proposed 3′ DNA–5′ adapter junction; adapter 5′P unverified')
             sc.strand('unligated_DNA',cdna_parts(),label='possible original unligated stop cDNA; recovery unresolved')
@@ -165,7 +165,9 @@ def protocol_graph():
     ad=inp('adapter','source A_adapter_b with 3′ C3 spacer; 5′P unverified',M.ADAPTER,adapter_state())
     lig=inp('circligase','CircLigase ssDNA ligase; source ligation condition',M.CATALYST)
     adapted=g.product('adapted','native adapter-ligated ssDNA mixture',M.MOLECULAR,state=native('ligated'))
-    g.react('ligate','Intermolecular ssDNA adapter ligation, not cDNA circularization',K.LIGATION,((x,I.TEMPLATE),(ad,I.STRUCTURAL),(lig,I.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable('Source prints adapter DNA and terminal C3, but adapter 5′ phosphorylation remains unverified. Native ssDNA input retained; no cohesive/blunt adapter default.'))
+    g.react('ligate','Intermolecular ssDNA adapter ligation, not cDNA circularization',K.LIGATION,((x,I.TEMPLATE),(ad,I.STRUCTURAL),(lig,I.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable(
+        'The cDNA 3′ hydroxyl meets the adapter 5′ end. The source prints the adapter sequence and 3′ C3 spacer. Adapter 5′ phosphorylation remains unverified.',
+        x.state, ad.state))
     heat=inp('ligation_stop_condition','source heat stop')
     stopped=g.product('ligation_stopped','heat-stopped ligation mixture',M.MOLECULAR,state=adapted.state)
     g.react('stop_ligation','Stop ligation by heat',K.THERMAL_TREATMENT,((adapted,I.TEMPLATE),(heat,I.CONDITION)),(stopped,),changes_molecule=False)

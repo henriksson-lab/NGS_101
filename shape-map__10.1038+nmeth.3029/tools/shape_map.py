@@ -1,5 +1,6 @@
 """Source-owned fragmented, random-nonamer SHAPE-MaP preparation."""
-from chemdraw import Scene, Segment
+from chemdraw import Construct, Scene, Segment
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import (ProtocolGraph, MaterialKind as M, InputRole as I,
                             StepKind as K, SequencingPlan)
@@ -22,7 +23,16 @@ RIBOSOMAL_WINDOW = 'UGGCUCAGAUUGAACGCUGG'
 
 
 def native(stage):
-    sc = Scene()
+    insert = Segment('MaP DNA insert', 'X' * 24, placeholder=True,
+                     note='Representative duplex of unknown sequence and length')
+    if stage == 'tailed':
+        prepared = EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+                                     three_prime_overhang='A')
+        sc = dA_tailed_scene(prepared, label='Representative dA-tailed MaP duplex')
+    elif stage == 'repaired':
+        sc = Scene.duplex([insert], label='Representative end-repaired blunt MaP duplex')
+    else:
+        sc = Scene()
     if stage in ('rna', 'modified', 'fragmented'):
         sc.strand('RNA', [role('upstream 16S rRNA context'),
                           Segment('16S rRNA positions 20–39', RIBOSOMAL_WINDOW),
@@ -36,7 +46,7 @@ def native(stage):
         sc.strand('original_RNA', [role('possible carried original SHAPE-modified RNA/fragments; recovery unresolved')], label='original RNA lineage; adducts not copied into DNA')
         if stage == 'rt':
             sc.strand('cDNA', [Segment('incorporated random DNA primer', 'N'*9), role('new DNA copy; mutations at some adduct sites; exact positions unassigned')], label='independent primer-extended DNA; not modified RNA')
-        else:
+        elif stage not in ('repaired', 'tailed'):
             body = [role('MaP DNA insert; sequence and termini unassigned')]
             if stage in ('adapted', 'library'):
                 body = [role('forked-adapter-derived DNA left end; assembly unassigned'), *body,
@@ -86,12 +96,14 @@ def protocol_graph():
     x = op('end_repair', 'Repair double-stranded cDNA ends', K.END_REPAIR, x, ((repair,I.CATALYST),), 'repaired')
     x = cleanup('repair_cleanup', 'AMPure XP 1.6:1 bead cleanup', x)
     tail = inp('tail_mix', 'NEBNext E6053 dA tailing', M.CATALYST)
-    x = op('da_tail', 'Add DNA terminal dA; strand-specific geometry unassigned', K.TAILING, x, ((tail,I.CATALYST),), 'tailed')
+    x = op('da_tail', 'Add 3′ dA overhangs to the repaired duplex', K.TAILING, x, ((tail,I.CATALYST),), 'tailed')
     ads = Scene(); ads.strand('adapter_a',[role('ordered TruSeq forked-adapter strand A; bases/ends unassigned')]); ads.strand('adapter_b',[role('independent ordered forked-adapter strand B; bases/ends unassigned')])
     adapter = inp('truseq_adapters', 'Illumina-compatible forked TruSeq adapters named by source', M.ADAPTER, ads)
     ligase = inp('ligation_mix', 'NEB M2200 quick ligation module', M.CATALYST)
     ligated = g.product('adapted', 'native adapter-ligated DNA mixture', M.MOLECULAR, state=native('adapted'))
-    g.react('ligate_adapters', 'Ligate forked adapters onto dA-tailed DNA', K.LIGATION, ((x,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.unavailable('Ordered forked-adapter end bases, polarity and exact junction assembly remain unassigned in this source scope.'))
+    g.react('ligate_adapters', 'Ligate forked adapters onto dA-tailed DNA', K.LIGATION, ((x,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.unavailable(
+        'The dA-tailed duplex and forked adapter stock are shown separately. Ordered adapter strands, ends and sealed junctions remain open.',
+        x.state, adapter.state))
     f = inp('pcr_forward', 'fragmented-library forward PCR primer; identity unassigned', M.OLIGO)
     r = inp('pcr_reverse', 'fragmented-library reverse PCR primer; identity unassigned', M.OLIGO)
     pol = inp('pcr_polymerase', 'Q5 hot-start high-fidelity polymerase; source 30-cycle emulsion PCR', M.CATALYST)

@@ -12,16 +12,11 @@ from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, Prot
                             SequencingPlan, StepKind)
 
 CELL_CASSETTE = feature("cell_barcode_cassette", "cell_barcode", "combinatorial",
-                        note="four barcode blocks; internal boundaries unpublished")
+                        note="four barcode blocks; internal boundaries unassigned")
 UMI_FEATURE = feature("umi", "umi", "random")
 I7_FEATURE = feature("sample_index_i7", "sample_index", "fixed")
 FEATURES = {"ligated barcode/linker cassette": CELL_CASSETTE, "UMI": UMI_FEATURE,
             "i7 index read": I7_FEATURE}
-
-
-def bead_ligation_geometry():
-    return AdapterLigationGeometry.unavailable(
-        "The defining PIP-seq paper states that the hydrogel-bead barcode cassette is assembled by split-pool ligation, but it does not publish the barcode-block ends or splint oligos.")
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
@@ -51,12 +46,31 @@ def inferred_read1_completion() -> Segment:
                note="These five bases are absent from the printed bead primer.")
 
 
-def bead_oligo() -> Construct:
-    return Construct([
+def bead_seed_segments() -> list[Segment]:
+    return [
         seg("bead spacer", BEAD_PREFIX), seg("SMART handle", rt.SMART_HANDLE, "tso"),
         seg("bead junction", BEAD_JUNCTION),
         seg("partial TruSeq Read 1", BEAD_READ1_PART, "r1"),
-        inferred_read1_completion(), inferred_barcode_cassette(),
+    ]
+
+
+def bead_ligation_inputs() -> tuple[Scene, Scene, Scene]:
+    seed = Scene()
+    seed.strand("bead primer seed", bead_seed_segments(), mod5="5Acryd")
+    barcodes = Scene()
+    barcodes.strand("barcode donor", [
+        seg("round-specific barcode donor", "[sequence and ends unassigned]", placeholder=True),
+    ])
+    splint = Scene()
+    splint.strand("complementary oligo", [
+        seg("round-specific splint", "[sequence and contacts unassigned]", placeholder=True),
+    ])
+    return seed, barcodes, splint
+
+
+def bead_oligo() -> Construct:
+    return Construct([
+        *bead_seed_segments(), inferred_read1_completion(), inferred_barcode_cassette(),
         seg("UMI", "N" * 12, "umi", placeholder=True),
         seg("poly(T)", "T" * 19), seg("V anchor", "V", placeholder=True),
     ], name="PIP-seq bead oligo")
@@ -119,20 +133,28 @@ def final_scene() -> Scene:
 
 def protocol_graph() -> ProtocolGraph:
     source = "Defining source: https://doi.org/10.1038/s41587-023-01685-z"
-    unresolved = source + "; barcode-block and splint sequences are not published"
+    unresolved = source + "; prototype barcode-block and splint sequences remain unassigned"
     graph = ProtocolGraph("PIP-seq", authority=source)
+    seed_view, barcode_view, splint_view = bead_ligation_inputs()
     bead_seed = graph.input("bead_seed", "hydrogel bead primer seed",
-                            MaterialKind.MOLECULAR, primary=True)
+                            MaterialKind.MOLECULAR, primary=True, state=seed_view)
     barcode_cassettes = graph.input("barcode_cassettes",
                                     "four split-pool barcode/linker cassette rounds",
-                                    MaterialKind.ADAPTER, inferred=True, source=unresolved)
+                                    MaterialKind.ADAPTER, state=barcode_view, source=unresolved)
+    splints = graph.input("barcode_splints", "complementary oligos for successive rounds",
+                         MaterialKind.OLIGO, state=splint_view, source=unresolved)
     ligase = graph.input("ligase", "bead barcode ligase", MaterialKind.CATALYST)
     bead = graph.product("barcoded_bead", bead_oligo().name, MaterialKind.MOLECULAR,
                          state=bead_oligo(), inferred=True, source=unresolved)
     graph.react("bead_ligation", "Build split-pool-barcoded hydrogel beads",
                 StepKind.LIGATION,
                 ((bead_seed, InputRole.TEMPLATE), (barcode_cassettes, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (bead,), geometry=bead_ligation_geometry(),
+                 (splints, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (bead,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The prototype Methods name these inputs. Delley and Abate establish "
+                    "the earlier splinted-ligation method; PIP-seq uses a different primer seed. "
+                    "The exact prototype contacts and junctions remain unassigned.",
+                    bead_seed.state, barcode_cassettes.state, splints.state),
                 source=unresolved)
     cells = graph.input("cells", "single-cell suspension", MaterialKind.BIOLOGICAL,
                         primary=True)
@@ -245,9 +267,9 @@ def protocol_graph() -> ProtocolGraph:
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex",
                    "Read 2": "include"},
-        limitation="Exact cell-barcode cycle boundaries remain unavailable because the four barcode blocks and splints are unpublished."))
+        limitation="Exact cell-barcode cycle boundaries remain unavailable while the prototype barcode blocks and splints remain unassigned."))
     graph.declare_reviewed_scope((
-        "bead_seed", "barcode_cassettes", "ligase", "bead_ligation", "cells",
+        "bead_seed", "barcode_cassettes", "barcode_splints", "ligase", "bead_ligation", "cells",
         "partition", "lysis_condition", "lysis", "reverse_transcriptase",
         "reverse_transcription", "tso", "template_switch", "wta_primer",
         "polymerase", "wta_primer_allocation", "wta_first_copy", "wta_pcr", "tn5_adapter", "tn5", "tagmentation",

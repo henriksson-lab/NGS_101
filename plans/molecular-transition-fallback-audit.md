@@ -1022,3 +1022,15 @@ records twenty reviews across source recovery, PCR and ligation. Preserve known
 end preparation and model each supported incoming class when a stock or sealed
 junction remains open. Check guide revision and stock applicability before
 transferring an adapter assignment across kits.
+
+For the [next ligation batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-940.tsv),
+use the unavailable geometry constructor with source-supported reactant scenes
+when those scenes already exist in the graph. Use a typed known-end geometry
+when the reviewed source establishes it. Keep compatibility claims bounded to
+the source revision and reagent stock.
+
+Checkpoint 960 completed the twenty reviewed ligation entries in that ledger.
+Use the geometry view to show known substrate ends and a distinct stock where
+the source names it. Extend exact contact declarations when a matching original
+establishes them, as in the v3 ZipSeq transcript branch. Follow up on blocked
+historical stock revisions and delegated methods before assigning junctions.

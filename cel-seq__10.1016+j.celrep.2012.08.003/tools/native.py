@@ -43,12 +43,18 @@ def ivt_state(stage="intact",dnase=False):
  if stage!="intact":
   sc.strand("other RNA fragments",[role("other aRNA fragments without the RT1 tag; not expected to enrich with both PCR handles")],label="nonamplification does not physically remove these fragments")
  return sc
-def ligation_ready_state():
+def prepared_arna_state():
+ sc=ivt_state("fragmented; phosphatase and PNK treated")
+ sc.ligation_end("aRNA",rna_parts()[-1].name,kind="single-strand",polarity="3-prime",
+                 owner="substrate",text="RNA 3′ hydroxyl acceptor")
+ return sc
+
+def ra3_state():
  sc=Scene()
- sc.strand("fragmented aRNA",rna_parts(),label="representative tag-retaining aRNA fragment")
- sc.strand("RA3",adapter_parts(),mod3=ADAPTER_MOD3,label="native RA3 adapter")
- sc.ligation_end("fragmented aRNA",rna_parts()[-1].name,kind="single-strand",polarity="3-prime",owner="substrate",text="RNA 3′ acceptor end")
- sc.ligation_end("RA3",adapter_parts()[0].name,kind="single-strand",polarity="5-prime",text="RA3 5′ joining end; activation unassigned")
+ parts=adapter_parts()
+ sc.strand("RA3",parts,mod3=ADAPTER_MOD3,label="native RA3 adapter")
+ sc.ligation_end("RA3",parts[0].name,kind="single-strand",polarity="5-prime",
+                 text="RA3 5′ joining end; activation unassigned")
  return sc
 
 def ligated_state():
@@ -117,13 +123,13 @@ def protocol_graph():
  phosphatase=inp("phosphatase","Antarctic phosphatase37°C30min;65°C5min")
  arna=op("dephosphorylate","Phosphatase treatment of fragmented RNA",StepKind.DEPHOSPHORYLATION,((arna,InputRole.TEMPLATE),(phosphatase,InputRole.CATALYST)),arna.state)
  pnk=inp("pnk","T4PNK+ATP37°C60min")
- arna=op("phosphorylate","PNK treatment of fragmented RNA",StepKind.PHOSPHORYLATION,((arna,InputRole.TEMPLATE),(pnk,InputRole.CATALYST)),arna.state)
+ arna=op("phosphorylate","PNK treatment of fragmented RNA",StepKind.PHOSPHORYLATION,((arna,InputRole.TEMPLATE),(pnk,InputRole.CATALYST)),prepared_arna_state())
  arna=clean("rna_rneasy","RNeasyMinElute washes/elution;speedvac5µl",arna)
- adapter=inp("ra3","TruSeqSmallRNA RA3 diluted5fold; native geometry unassigned",MaterialKind.ADAPTER)
+ adapter=inp("ra3","TruSeq Small RNA RA3 stock",MaterialKind.ADAPTER,ra3_state())
  lig=inp("rna_ligase","T4 RNA ligase 2, truncated")
  hml=inp("hml","HML buffer and RNase inhibitor",MaterialKind.CONDITION)
  geom=AdapterLigationGeometry.known(
-  "single-strand",ligation_ready_state(),
+  "single-strand",arna.state,adapter.state,
   statement="The 2012 protocol joins the fragmented RNA 3′ end to RA3. "
             "The adapter bases, activation and distal modification remain unassigned.")
  ligated=op("ligate_adapter","Ligate native RA3 to treated RNA 3′ ends at 28 °C",

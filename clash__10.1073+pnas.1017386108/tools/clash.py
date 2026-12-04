@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
 from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Scene, Segment
 SOURCE='Kudla et al.2011 DOI10.1073/pnas.1017386108; published PMC3116431 Results1129–1151 and Methods1218–1220; SI pending and cited CRAC main article checked'
 
 @dataclass(frozen=True)
@@ -28,11 +29,19 @@ class SelectedJoin:
 
 def protocol_graph():
     g=ProtocolGraph('CLASH — nickel-immobilized hybrid ligation boundary',authority=SOURCE,representation='published_instance')
-    rna=g.input('nickel_complex','Source UV-crosslinked His-tagged protein/RNA complex on nickel resin after IgG/TEV/6Mguanidine purification; actual RNA end workup unreviewed',K.MOLECULAR,primary=True,chemical_state={'RNA_arms':'possibly base-paired; sequences and5′/3′ends unassigned','covalent_RNP':'retained','residual_background':'unassigned'})
+    first = Segment("first RNA arm", "XXXXX", placeholder=True)
+    second = Segment("second RNA arm", "XXXXX", placeholder=True)
+    incoming = Scene()
+    incoming.strand("first arm", [first], label="RNA arm on immobilized complex")
+    incoming.strand("second arm", [second], label="Partner RNA arm; pairing register and ends unresolved")
+    joined = Scene()
+    joined.strand("hybrid RNA", [first, second], label="Selected direct chimera class")
+    joined.junction("hybrid RNA", first.name, second.name, "Schematic RNA–RNA junction")
+    rna=g.input('nickel_complex','Source UV-crosslinked His-tagged protein/RNA complex on nickel resin after IgG/TEV/6Mguanidine purification; actual RNA end workup unreviewed',K.MOLECULAR,primary=True,state=incoming,chemical_state={'RNA_arms':'possibly base-paired; sequences and5′/3′ends unassigned','covalent_RNP':'retained','residual_background':'unassigned'})
     condition=g.input('ligation_conditions','Reported linker-ligation reactions16°C or25°C; SI ligase/reagent recipe not inspected',K.CONDITION,inferred=True)
     ligase=g.input('unreviewed_ligase','Source ligation enzyme identity/conditions unreviewed in gated SI; no specific ligase inferred',K.CATALYST,inferred=True)
-    hybrid=g.product('hybrid','Source-supported hybrid-RNA class: direct arm junction and two remaining ends available for linkers; unligated/off-target populations unresolved',K.MOLECULAR,chemical_state={'junction':'conditional direct RNAarm1–RNAarm2','adapter_sequences':'unreviewed','physical_other_products':'remain unassigned in reaction'},inferred=True)
-    g.react('hybrid_ligation','Selected hybrid-forming ligation; do not substitute an RT template-switching event',S.PROXIMITY_LIGATION,((rna,R.TEMPLATE),(condition,R.CONDITION),(ligase,R.CATALYST)),(hybrid,),geometry=AdapterLigationGeometry.unavailable('CRAC main article describes terminal linker chemistry but does not establish the RNA–RNA ligation end preparation used in CLASH; the CLASH SI remains unread.'))
+    hybrid=g.product('hybrid','Source-supported hybrid-RNA class: direct arm junction and two remaining ends available for linkers; unligated/off-target populations unresolved',K.MOLECULAR,state=joined,chemical_state={'junction':'conditional direct RNAarm1–RNAarm2','adapter_sequences':'unreviewed','physical_other_products':'remain unassigned in reaction'},inferred=True)
+    g.react('hybrid_ligation','Selected hybrid-forming ligation; do not substitute an RT template-switching event',S.PROXIMITY_LIGATION,((rna,R.TEMPLATE),(condition,R.CONDITION),(ligase,R.CATALYST)),(hybrid,),geometry=AdapterLigationGeometry.unavailable('The represented RNA arms are supported by the defining article. Strand pairing and end preparation await the CLASH supplement.', rna.state))
     g.mark_terminal(Terminal(hybrid.id,Disposition.UNRESOLVED,'Detailed CRAC purification/end repair/ligase and adapter chemistry, protein release/RT/PCR and acquired50nt Illumina–Solexa read geometry remain unassembled. Source supports the hybrid class, not this complete molecular reconstruction.'))
     g.declare_reviewed_scope(['nickel_complex','hybrid_ligation'],SOURCE)
     g.add_source_item(SourceItem('unreviewed_chemistry','CLASH SI Materials/Methods and CRAC deep-sequencing supplement, including ligase, RNA ends and linker variants','PMC3116431 SI link; DOI10.1073/pnas.0901997106'))

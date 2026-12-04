@@ -87,11 +87,17 @@ def protocol_graph():
  prep=EndPreparedDuplex(Construct((role('native end-prepared fragment'),)),five_prime_phosphate=False,three_prime_overhang='A',overhang_inferred=False)
  tailed=g.product('tailed','source opposed3-primeA substrate',M.MOLECULAR,state=dA_tailed_scene(prep,label='source3-primeA; native5-prime chemistry unassigned'))
  g.react('tail','Add3-prime dA in same FS reaction',K.TAILING,((repaired,I.TEMPLATE),(enzyme,I.CATALYST)),(tailed,))
- adapter=g.input('adapter','full-length UDI-UMI adapter;2025 native strands/end/index arrangement unassigned',M.ADAPTER)
+ adapter_view = Scene()
+ adapter_view.strand('UDI–UMI adapter stock', [role('native strands and ends unassigned')])
+ adapter = g.input('adapter', 'full-length UDI-UMI adapter; 2025 native strands/end/index arrangement unassigned',
+                   M.ADAPTER, state=adapter_view)
  ligase=g.input('ligase','UltraII LigationMasterMix/enhancer;20C15min',M.CATALYST)
  ligated=g.product('ligated','native sealed forked PCR-free DNA',M.MOLECULAR,state=forked_state())
  other=g.product('other_ligation','other/nonlibrary ligation products',M.MOLECULAR)
- g.react('ligate','INFERRED read-through intervals — ligate full-length UDI–UMI adapters',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.unavailable('Known3-primeA substrate is drawn; exact native2025 adapter strands/overhang and pairedstem are unassigned. Later2026 compatible-kit TA description is reference scope, not oldlot proof.'))
+ g.react('ligate','INFERRED read-through intervals — ligate full-length UDI–UMI adapters',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.unavailable(
+     'The 2025 manual establishes the dA-tailed substrate and adapter stock. '
+     'The 2026 compatible-kit manual leaves the earlier stock geometry unresolved.',
+     tailed.state, adapter.state))
  g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Nonproductive molecules are not removed merely by failing cluster/PCR eligibility. Actual recovery through the two source beads remains unassigned.'))
  first=recover(g,'cleanup',ligated,'§1.3.1–13 add40µl0.1XTE then50µlbeads; discard supernatant/washes; elute102µl and transfer100µl')
  final=recover(g,'size_select',first,'selected350bp §1.3.14–24 add65µlbeads to100µl; discard supernatant/washes; elute22µl and transfer20µl')

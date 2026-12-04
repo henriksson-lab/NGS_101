@@ -7,6 +7,7 @@ import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
@@ -123,13 +124,21 @@ def protocol_graph():
     graph.react("fragment", "Fragment 10 µl (25%) of purified cDNA at 32 °C, 5 min (§3.1)", StepKind.FRAGMENTATION,
                 ((cleaned, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST)), (fragments,))
     end_mix = graph.input("end_mix", "same Fragmentation Mix, no reagent added", MaterialKind.CATALYST)
-    tailed = graph.product("tailed", "end-repaired A-tailed cDNA", MaterialKind.MOLECULAR)
+    insert = Construct([Segment("cDNA fragment", "XXXX", placeholder=True,
+                                note="Representative region; sequence and length unassigned")])
+    prepared = dA_tailed_scene(EndPreparedDuplex(
+        insert, five_prime_phosphate=False, three_prime_overhang="A"),
+        label="End-repaired, dA-tailed cDNA")
+    tailed = graph.product("tailed", "end-repaired A-tailed cDNA",
+                           MaterialKind.MOLECULAR, state=prepared)
     graph.react("end_prep", "End-repair and A-tail in the same tube at 65 °C, 30 min (§3.1)", StepKind.END_REPAIR,
                 ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,))
     sized = double_sided(graph, tailed, "fragment_size_selection",
                          "Double-sided SPRIselect 0.6X/0.8X (§3.2)", "sized_fragments",
                          "size-selected A-tailed fragments")
-    adapter = graph.input("read2_adapter", "Ligation Mix PN-2001109", MaterialKind.ADAPTER)
+    adapter_view = molecule("Ligation Mix PN-2001109", (role("stock oligos and ends unassigned"),))
+    adapter = graph.input("read2_adapter", "Ligation Mix PN-2001109",
+                          MaterialKind.ADAPTER, state=adapter_view)
     ligase = graph.input("ligase", "DNA Ligase PN-220110/220131", MaterialKind.CATALYST)
     adapted = graph.product(
         "adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
@@ -138,7 +147,8 @@ def protocol_graph():
     graph.react("ligate", "Ligate adapters at 20 °C, 15 min (§3.3)", StepKind.LIGATION,
                 ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The current Ligation Mix PN-2001109 oligos and physical ligating ends are not established in this declaration; the final library alone does not establish reagent geometry."))
+                    "CG000731 §§3.1–3.3 establish the prepared cDNA and named ligation mix. "
+                    "The stock strands and sealed junction remain open.", sized.state, adapter.state))
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§3.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")

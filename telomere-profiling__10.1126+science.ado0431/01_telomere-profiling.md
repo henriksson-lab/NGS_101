@@ -42,7 +42,7 @@ The motor-loaded Oxford Nanopore adapter, rather than a sequencing primer, contr
 
 ## 5. Open questions
 
-- The SQK-LSK110 motor-adapter assembly and kit-internal reaction steps (ONT kit document not read).
+- The PvuI eluate enters the delegated SQK-LSK110 workflow. The [available ONT gDNA guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/) (GDE_9108_v110_revY_11Mar2026, §§2, 4–5) names Adapter Mix F and documents end preparation before adapter attachment for that revision. The published Methods give the kit version without pinning the guide revision. The historical procedure, adapter strands and sealed junction remain open.
 - The unit inconsistency in TeloTag annealing ("5mM"/"30 mM" vs "0.3μM").
 - The splint families of the 13 non-NB50 TeloTags (not printed; derived).
 - The fig. S5 alternative digests (AsiSI/PvuI, BamHI/EcoRI) are not drawn.
