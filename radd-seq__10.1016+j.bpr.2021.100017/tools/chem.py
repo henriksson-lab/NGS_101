@@ -18,6 +18,17 @@ from protocol_model import role
 KIT_GUIDE="Illumina TruSeq Nano DNA Library Prep Reference Guide 15041110 Rev. D, June 2015"
 
 
+def adapted_duplex(label):
+    """Project the paired insert and the two adapter-bearing end regions."""
+    insert = Segment('RADD-enriched genomic insert', 'N' * 24, placeholder=True,
+                     note='Schematic span. Insert length and biotin-dU positions are unresolved.')
+    state = Scene.duplex([insert])
+    state.note('top', label + ' The adapters flank the duplex insert. '
+               'The exact adapter strand paths and junction bases remain unassigned.')
+    return state
+
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL if CELL_INPUT else K.MOLECULAR,primary=True)
@@ -92,11 +103,7 @@ def protocol_graph():
     adapter_input=g.input('nano_adapter','Indexed TruSeq Nano adapter family',K.ADAPTER,
                           state=adapter,inferred=True,source=KIT_GUIDE)
     ligase=g.input('nano_ligase','TruSeq Nano ligation mix',K.CATALYST,source=KIT_GUIDE)
-    adapted=Scene()
-    adapted.strand('adapted DNA',[role('adapter-derived end; exact sequence unassigned'),
-                                 role('RADD-enriched genomic DNA; molecular marks unassigned'),
-                                 role('opposite adapter-derived end; exact sequence unassigned')],
-                   label="Representative adapter-bearing strand")
+    adapted=adapted_duplex('INFERRED — Representative two-ended ligation product.')
     ligated=g.product('nano_ligated','Source library precursor with adapter-bearing DNA',
                       K.MOLECULAR,state=adapted,inferred=True,source=KIT_GUIDE)
     g.react('nano_ligate','INFERRED — ligate the kit adapter to complementary dA ends',
@@ -119,13 +126,23 @@ def protocol_graph():
     g.react('nano_primer_components','Account for primer components in the same kit cocktail',
             S.GENERIC,((primer_mix,R.STRUCTURAL),),(first,other),changes_molecule=False)
     pcr_mix=g.input('nano_pcr_mix','TruSeq Nano enhanced PCR mix',K.CATALYST,source=KIT_GUIDE)
-    library=g.product('library','Source amplified sequencing library with unassigned full adapter/index geometry',
-                      K.LIBRARY)
+    amplified=g.product('nano_amplified','Successful indexed copies among PCR products',
+                        K.MOLECULAR,state=adapted_duplex('INFERRED — Representative PCR copy.'),
+                        inferred=True,source=KIT_GUIDE)
     g.react('nano_amplify','INFERRED — enrich adapter-bearing DNA by kit PCR',S.PCR,
-            ((recovered,R.TEMPLATE),(first,R.STRUCTURAL),(other,R.STRUCTURAL),(pcr_mix,R.CATALYST)),(library,),
+            ((recovered,R.TEMPLATE),(first,R.STRUCTURAL),(other,R.STRUCTURAL),(pcr_mix,R.CATALYST)),(amplified,),
             geometry=PCRGeometry.unavailable(
-                recovered.state,reason='The kit reference identifies the PCR primer cocktail and adapter '
-                                     'ligation. Exact study primer and adapter orderings remain open.'))
+                recovered.state,reason='The kit guide identifies the PCR primer cocktail and '
+                                       'the two-adapter substrate class. Exact study primer identities, '
+                                       'occupied contacts and adapter strand paths remain unresolved.'))
+    post_pcr_beads=g.input('nano_amplified_cleanup_beads','TruSeq Nano post-PCR purification beads',
+                          K.SELECTION,source=KIT_GUIDE)
+    library=g.product('library','Recovered sequencing library',K.LIBRARY,state=amplified.state,
+                       inferred=True,source=KIT_GUIDE)
+    post_pcr_waste=g.product('nano_amplified_cleanup_waste','Post-PCR purification fractions',K.WASTE)
+    g.react('nano_amplified_cleanup','INFERRED — recover the amplified library by kit cleanup',
+            S.CLEANUP,((amplified,R.TEMPLATE),(post_pcr_beads,R.SELECTION)),(library,post_pcr_waste))
+    g.discard(post_pcr_waste,'Physical kit workup with unquantified recovery and carryover.')
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},
                                      limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
@@ -150,6 +167,10 @@ def selftest():
     c('Proteinase precedes physicalelution',g.steps['elution_separate'].inputs[0].material,'elute_digest_product')
     c('TruSeq receives physically purified eluate',g.steps['library_kit'].inputs[0].material,'ip_clean_kept')
     c('No second fragmentation or size-selection transition',sum(st.kind==S.FRAGMENTATION for st in g.steps.values()),1)
+    c('PCR fallback renders the recovered ligation precursor',
+      g.steps['nano_amplify'].geometry.template is g.materials['nano_recovered'].state, True)
+    c('Post-PCR recovery consumes amplified DNA',
+      g.steps['nano_amplified_cleanup'].inputs[0].material, 'nano_amplified')
     c('Private partial graph remains incomplete',bool(g.publication_problems()),True)
     c.report()
 if __name__=='__main__':selftest()

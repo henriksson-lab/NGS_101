@@ -20,3 +20,9 @@ The private preview now shows the local dA/dT ligation boundary in Supplementary
 Figure S1A. Supplementary Table S1 supplies the representative adap5-1 terminal
 arm, including the phosphorothioate bond immediately before the final dT. The
 full quadruplex fold, USER cleavage and product assembly remain unresolved.
+
+The study specifies one addition of KAPA Library Amplification Primer Mix
+KK2623. Roche identifies P5 and P7 as its target regions. The model represents
+both primer components as part of the same stock. Exact primer sequences and
+occupied contacts on the converted DNA remain unresolved.
+[Vendor technical data sheet](https://rochesequencingstore.com/wp-content/uploads/2017/10/KR0408_KAPA-Library-Amplification-Kit-V.-8.17_KK2610-11-12-20-21-23.pdf)

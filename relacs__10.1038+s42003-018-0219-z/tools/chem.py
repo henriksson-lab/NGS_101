@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Scene,Segment,complement_segments,feature,revcomp
 from illumina import NEBNEXT_HAIRPIN
 from hairpin import Hairpin
 from adapter_ligation import AdapterLigationGeometry
@@ -12,6 +12,9 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 AUTHORITY='PublishedPMC6281648main145–201; publishedSI1actualFig1p1–2/Table2p22/Fig11p18. Closed2originals; detailed2018protocol/vendororiginalsunread.'
 SOURCE_ORDERS=('/5Phos/ATAATATCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGATATTAT*T', '/5Phos/AAAGCGGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCCGCTTT*T', '/5Phos/GCGAATGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCATTCGC*T', '/5Phos/CTGGCGGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCCGCCAG*T', '/5Phos/CCAACTCGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCGAGTTGG*T', '/5Phos/GAAAATTTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAAATTTTC*T', '/5Phos/CAAACGCTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGCGTTTG*T', '/5Phos/CTGACGCCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGGCGTCAG*T', '/5Phos/CCAGTATGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCATACTGG*T', '/5Phos/AAAATGCTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGCATTTT*T', '/5Phos/GTGACTAGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCTAGTCAC*T', '/5Phos/ATGACAGAAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTTCTGTCAT*T', '/5Phos/GGAACAGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCTGTTCC*T', '/5Phos/CTGGCTCTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGAGCCAG*T', '/5Phos/AGGGACTGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCAGTCCCT*T', '/5Phos/CAGGTAATAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTATTACCTG*T', '/5Phos/AAAACACTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGTGTTTT*T', '/5Phos/AAGGGATGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCATCCCTT*T', '/5Phos/GCGAAGCAAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTTGCTTCGC*T', '/5Phos/GGGAGACGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCGTCTCCC*T', '/5Phos/AAAGCGGCNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNGCCGCTTT*T', '/5Phos/CCAACTCGNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNCGAGTTGG*T', '/5Phos/CAGGTAATNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNATTACCTG*T', '/5Phos/AAGGGATGNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNCATCCCTT*T', '/5Phos/GGGAGACGNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNCGTCTCCC*T', '/5Phos/AAAGCGGCNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNGCCGCTTT*T', '/5Phos/CCAACTCGNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNCGAGTTGG*T', '/5Phos/CAGGTAATNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNATTACCTG*T', '/5Phos/AAGGGATGNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNCATCCCTT*T', '/5Phos/GGGAGACGNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNCGTCTCCC*T', '/5Phos/AAAGCGGCNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNGCCGCTTT*T', '/5Phos/CCAACTCGNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNCGAGTTGG*T', '/5Phos/CAGGTAATNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNATTACCTG*T', '/5Phos/AAGGGATGNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNCATCCCTT*T', '/5Phos/GGGAGACGNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNCGTCTCCC*T')
 BARCODES=tuple(x.removeprefix('/5Phos/')[:8]for x in SOURCE_ORDERS[:20])
+NUCLEAR_BARCODE = feature("relacs.nuclear_sample", "sample_index", "whitelist",
+                          whitelist="PublishedSI1Table2Bar1–20",
+                          note="Initial cell population, not a single-cell UMI")
 
 def barcoded_hairpin(bc):
     left,right=('A'+NEBNEXT_HAIRPIN).split('U')
@@ -19,19 +22,40 @@ def barcoded_hairpin(bc):
                    bc+left+'U'+right+revcomp(bc)+'T',21,overhang_3_len=1)
 
 
-def opened_hairpin_windows():
-    bc=BARCODES[0]
-    hairpin=barcoded_hairpin(bc)
-    opened=hairpin.user_open_at(hairpin.sequence.index('U'))
-    scene=Scene()
-    scene.strand('left',[Segment('nuclear barcode',bc),
-                         Segment('left opened arm',opened.left_arm[len(bc):],inferred=True)],
-                 mod3='phosphate',label='INFERRED USER-opened 5′ side, local window')
-    scene.strand('right',[Segment('right opened arm',opened.right_arm[:-len(bc)-1],inferred=True),
-                          Segment('nuclear barcode complement',revcomp(bc)),
-                          Segment('terminal thymidine','T')],
-                 mod5='phosphate',label='INFERRED USER-opened 3′ side, local window')
-    scene.note('left','The two windows belong to the selected hairpin adapter joined to a chromatin fragment.')
+def opened_chromatin():
+    """Derive the representative two-ended precursor shown in Supplementary Fig. 1C."""
+    barcode = BARCODES[0]
+    hairpin = barcoded_hairpin(barcode)
+    opened = hairpin.user_open_at(hairpin.sequence.index("U"))
+    right_stem = hairpin.right_stem[:-len(barcode)]
+    left_stem = hairpin.left_stem[len(barcode):]
+    insert = Segment("chromatin insert", "XXXXXXXX", placeholder=True)
+    other, = complement_segments([insert])
+
+    def strand(body):
+        return [
+            Segment("5′ fork arm", opened.right_arm[:-hairpin.stem_len-1], inferred=True),
+            Segment("5′ stem", right_stem),
+            Segment("5′ barcode", revcomp(barcode), feature=NUCLEAR_BARCODE),
+            Segment("adapter T", hairpin.overhang_3, note="Source PS bond before this T"),
+            body,
+            Segment("insert A", "A"),
+            Segment("3′ barcode", barcode, feature=NUCLEAR_BARCODE),
+            Segment("3′ stem", left_stem),
+            Segment("3′ fork arm", opened.left_arm[hairpin.stem_len:], inferred=True),
+        ]
+
+    scene = Scene()
+    scene.strand("top", strand(insert), mod5="phosphate", mod3="phosphate",
+                 label="INFERRED USER-opened precursor, representative Bar1")
+    scene.anneal("bottom", strand(other), to="top", pair=(other.name, insert.name),
+                 unpaired=("5′ fork arm", "3′ fork arm"), mod5="phosphate", mod3="phosphate")
+    for name in ("top", "bottom"):
+        body = insert.name if name == "top" else other.name
+        scene.junction(name, "adapter T", body)
+        scene.junction(name, "insert A", "3′ barcode")
+    scene.note("top", "The insert width is schematic. The source figure shows the "
+               "two opened adapters, and the published orders supply the representative barcode.")
     return scene
 
 
@@ -40,7 +64,7 @@ def hairpin_scene(barcode=None):
     if bc not in BARCODES:raise ValueError('Selectpublishedbaselinebarcode')
     left,right=('A'+NEBNEXT_HAIRPIN).split('U')
     barcoded_hairpin(bc)
-    sc=Scene();sc.strand('hairpin',[Segment('nuclear_sample_barcode',bc,feature=feature('relacs.nuclear_sample','sample_index','whitelist',whitelist='PublishedSI1Table2Bar1–20',note='Initialcellpopulation, notsinglecellUMI')),Segment('canonicalhairpinleft',left),Segment('physicaldeoxyU','U',note='SourceinternalDNAuracil; USERopensloopafterChIP'),Segment('canonicalhairpinright',right),Segment('nuclear_barcode_complement',revcomp(bc),feature=feature('relacs.nuclear_sample','sample_index','whitelist',whitelist='PublishedSI1Table2Bar1–20')),Segment('terminal3T','T',note='SourcePSbondimmediatelybeforethisT; physicalnucleotide, noextraPSbase')],mod5='P')
+    sc=Scene();sc.strand('hairpin',[Segment('nuclear_sample_barcode',bc,feature=NUCLEAR_BARCODE),Segment('canonicalhairpinleft',left),Segment('physicaldeoxyU','U',note='SourceinternalDNAuracil; USERopensloopafterChIP'),Segment('canonicalhairpinright',right),Segment('nuclear_barcode_complement',revcomp(bc),feature=NUCLEAR_BARCODE),Segment('terminal3T','T',note='SourcePSbondimmediatelybeforethisT; physicalnucleotide, noextraPSbase')],mod5='P')
     sc.ligation_end('hairpin','terminal3T',kind='cohesive',polarity='3-prime',text='Source3Tprotrusion/5Psinglehairpin compatiblewithsource3AdA-tailedchromatin; occupiedwholejunctionunassembled')
     return sc
 
@@ -120,13 +144,13 @@ def protocol_graph():
     user=g.input('user','Actual3ulUSERenzyme',K.CATALYST)
     primers=components('primer_supplies','Actual2ul10uMuniversal+2ul10uMindexedprimerstocks, aggregateinventorynotpremix',[
         ('universal',K.OLIGO,R.STRUCTURAL,'ActualuniversalPCRprimer; wholeordernotassembledinselectedpass'),('indexed',K.OLIGO,R.STRUCTURAL,'ActualindexedChIPPCRprimer; wholebody/indexidentityunassigned')],prepared=False)
-    opened=g.product('user_open_product','Source opened hairpin DNA plus co-present USER and unreacted classes',K.MOLECULAR,state=opened_hairpin_windows(),inferred=True)
+    opened=g.product('user_open_product','Source opened hairpin DNA plus co-present USER and unreacted classes',K.MOLECULAR,state=opened_chromatin(),inferred=True)
     carried=[];carryports=[]
     for m,role in pc+primers:
         c=g.product('carried_'+m.id,'SAMEphysicalcomponentcarriedthrough37CUSERincubation; nofreshaddition: '+m.label,m.kind)
         carried.append(c);carryports.append((c,role))
     g.react('user_open','Source18DNA+25PCRmaster+3USER+2universal+2indexed/37C15min; retainPCRcomponents',S.DIGESTION,((x,R.TEMPLATE),)+pc+((user,R.CATALYST),)+primers,(opened,)+tuple(carried),reason='SourceUSERdUopeningpositive; fullopenedDNA/endchemistry/coproduceduracilunassembled. PCRcomponentportsinventorysamephysicalmixture, notseparationorfreshadditions.');x=opened
-    op('pcr','Source98C30s/12cycles98C10s65C75s/65C5min; primerenzymeNTcarriedfromsameUSERmixture',ports=tuple(carryports),kind=S.PCR,geometry=PCRGeometry.unavailable(opened.state,reason='The local opened hairpin windows do not assign complete occupied templates or PCR primer landings.'))
+    op('pcr','Source98C30s/12cycles98C10s65C75s/65C5min; primerenzymeNTcarriedfromsameUSERmixture',ports=tuple(carryports),kind=S.PCR,geometry=PCRGeometry.unavailable(opened.state,reason='Supplementary Figure 1C supports the opened two-adapter precursor. The exact study primer stocks and occupied contacts remain unresolved.'))
     clean('ampure_first','Source.9xAMPure')
     clean('ampure_second','Source1xAMPure')
     alloc('qubit_qc','ActualQubitDNAHSaliquot; volumeunassigned',qc=True)

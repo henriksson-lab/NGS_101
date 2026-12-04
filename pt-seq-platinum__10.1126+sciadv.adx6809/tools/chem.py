@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Construct, Scene,Segment,feature,revcomp
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,STEM,STEM_COMPLEMENT,TRIM_SEEN_IN_READ1,INDEX2_PRIMER_RC
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
@@ -54,8 +54,8 @@ def first_adapter_scene():
 def unknown_scene():
     sc=Scene();sc.strand('unknown',[Segment('geometry','[source full substrate/adapter/end geometry unassembled]',placeholder=True)]);return sc
 
-def primer_regions(*, preamplified=False):
-    """Regional Pt-seq library template classes for the two PCRs."""
+def primer_regions():
+    """Conditional local contacts on two different template strands."""
     forward = ordering_oligo('universal').sequence
     reverse = ordering_oligo('index').sequence
     second = ordering_oligo('second_b').sequence
@@ -63,17 +63,16 @@ def primer_regions(*, preamplified=False):
     fwd_footprint = next(forward[i:] for i in range(len(forward)) if revcomp(forward[i:]) in second)
     rev_footprint = next(reverse[i:] for i in range(len(reverse)) if reverse[i:] in extension)
     sc = Scene()
-    sc.strand('parent', [
-        Segment('extension primer region', extension),
-        Segment('variable extension', '[genomic copy]', placeholder=True),
-        Segment('second adapter region', second, inferred=True),
-    ], label='INFERRED second-adapter ligated copy' if not preamplified else 'INFERRED retained preamplified strand interval')
-    sc.mark('parent', 'second adapter region', f'{len(fwd_footprint)}-base universal primer 3′ match')
-    sc.strand('opposite local region', [Segment('copied extension-primer footprint', revcomp(rev_footprint), inferred=True)],
+    sc.strand('adapter local region', [Segment('adapter footprint', revcomp(fwd_footprint), inferred=True)],
+              label='INFERRED interval if the second adapter is joined in this orientation')
+    sc.anneal('universal primer footprint', [Segment('universal terminal match', fwd_footprint)],
+              to='adapter local region', pair=('universal terminal match', 'adapter footprint'))
+    opposite = Scene()
+    opposite.strand('opposite local region', [Segment('copied extension-primer footprint', revcomp(rev_footprint), inferred=True)],
               label='INFERRED complementary-copy interval')
-    sc.anneal('indexed primer footprint', [Segment('terminal match', rev_footprint)],
+    opposite.anneal('indexed primer footprint', [Segment('terminal match', rev_footprint)],
               to='opposite local region', pair=('terminal match', 'copied extension-primer footprint'))
-    return sc
+    return sc, opposite
 
 def protocol_graph():
     g=ProtocolGraph('Pt-seq — platinum-DNA adduct mapping',authority='Published2025 PMC12571083 Results111–113/Methods193–205;publishedSI FigS1 originalp2;TableS1 originalxlsx rows5–11. DistinctfromphosphorothioatePT-seq.',representation='published_instance')
@@ -123,8 +122,23 @@ def protocol_graph():
     primer=reagent('extension');op('primer_extension','SourceQ5primerextension',S.EXTENSION,'SourceQ5M0544/dNTPconditionsunassigned','SelectedPt-stallednewDNAandnonstalledcopies plusoriginalDNA/unextendedprimer/reagents; no predictedstopposition',(primer,))
     op('primer_exo','Source exonucleaseI excessprimerdigestion',S.DIGESTION,'SourceexonucleaseIM0293','ExtendedandoriginalDNAplusprimer-digestproducts/reagents; no interveningcleanup invented')
     op('denature_second','Source second denaturation/ice',S.THERMAL_TREATMENT,'Sourcetemperatures/durationunassigned','Source separatedDNAclasses andreactionremnants')
-    second=assemble('second',reagent('second_u'),reagent('second_b'));op('second_ligation','Source secondadapterligation16Covernight',S.LIGATION,'SourceT4DNAligaseM0202/PEG8000','Second-adapterligatedDNAplusunligatedDNA/freeadapters/3amineblockedoligos/reactionremnants; exactNN6annealinggeometryunassembled',(second,),state=primer_regions())
-    f=reagent('universal');r=reagent('index');op('pcr1','SourceQ5 initial2PCRcycles',S.PCR,'SourceQ5M0544','Source amplified/newDNAplusoriginalDNA/primers/digestfragments/reagents',(f,r),state=primer_regions(preamplified=True))
+    adapted_strand = Scene()
+    adapted_strand.strand('Adapted DNA contribution', [
+        Segment('Second-adapter-bearing DNA', '[single strand; complete junction unresolved]',
+                placeholder=True),
+    ])
+    second=assemble('second',reagent('second_u'),reagent('second_b'));op('second_ligation','Source secondadapterligation16Covernight',S.LIGATION,'SourceT4DNAligaseM0202/PEG8000','Second-adapterligatedDNAplusunligatedDNA/freeadapters/3amineblockedoligos/reactionremnants; exactNN6annealinggeometryunassembled',(second,),state=adapted_strand)
+    universal_contact, indexed_contact = primer_regions()
+    g.annotate(DetailView(x.id, 'INFERRED — Universal primer contact',
+                          'The universal primer matches the second adapter in the shown orientation.',
+                          state=universal_contact))
+    g.annotate(DetailView(x.id, 'INFERRED — Indexed primer contact',
+                          'The indexed primer matches a complementary copy of the extension-primer interval.',
+                          state=indexed_contact))
+    preamplified = Construct([Segment('Retained amplified duplex interval',
+                                       '[DNA; endpoints unresolved]', placeholder=True)],
+                              name='Representative first-round duplex contribution')
+    f=reagent('universal');r=reagent('index');op('pcr1','SourceQ5 initial2PCRcycles',S.PCR,'SourceQ5M0544','Source amplified/newDNAplusoriginalDNA/primers/digestfragments/reagents',(f,r),state=preamplified)
     clean('pcr1_cleanup','Source1.2xAMPureXPcleanup')
     op('sbf1','SourceFIRSTSbfIdigest37C1h',S.DIGESTION,'SourceSbfIR3642','Sourcecut/uncutDNAandallfragments/reagents; background recognitionrequiresduplexsite, no perfectPtclassificationorautomaticphysicalfragmentloss',state=x.state)
     clean('sbf1_cleanup','Source1.2xAMPureXPcleanup')

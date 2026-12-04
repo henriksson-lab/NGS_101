@@ -107,8 +107,14 @@ def graph_for_group(group):
          ((ligated3,R.TEMPLATE),(rt,R.STRUCTURAL)),(primed,))
  ligated5,_=ligate_library_adapter(g,primed,group,parts,add_five_prime=True)
  reverse_transcriptase=g.input('kit_rt_enzyme','Historical kit reverse transcriptase',K.CATALYST)
- cdna=library_state((Segment('RNA-derived cDNA','[adapter-bearing cDNA]',placeholder=True,
-                             inferred=True),),group)
+ cdna = Scene()
+ cdna.strand('First-strand cDNA', [
+     Segment('RT primer-derived region', '[RT primer]', placeholder=True, inferred=True),
+     Segment('Copy of the RNA insert', '[cDNA]', placeholder=True, inferred=True),
+     Segment('Copied 5′ adapter side', '[5′ adapter copy]', placeholder=True, inferred=True),
+ ], label='Representative cDNA if RT reaches the 5′ adapter')
+ cdna.note('First-strand cDNA', 'This view shows the DNA contribution. Residual RNA and '
+                               'its pairing with cDNA are unresolved.')
  copied=g.product('kit_cdna','Adapter-bearing cDNA and co-carried reaction species',
                   K.MOLECULAR,state=cdna,inferred=True)
  g.react('kit_rt','Reverse-transcribe at the study-specific 60 °C for one hour',

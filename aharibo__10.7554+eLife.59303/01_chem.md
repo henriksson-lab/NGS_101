@@ -34,3 +34,10 @@ tracks the actual 5 ng allocation into that route. Exact study lot,
 primer bodies, and ribosomal cleavage occupancy remain open. The
 footprint branch still uses its separately named RiboLace kit.
 [Takara manual, Figure 1 and §V](https://device.report/m/dd156030f43a289de86f387200da7add354e1992a65db165383fe366f9a06a98.pdf)
+
+🟡 Figure 3 and §V of the 022819 manual support a representative intact
+PCR1 duplex with i5 on the P5 side and i7 on the P7 side. The graph
+carries this regional view through purification and ribosomal cDNA
+depletion into PCR2. The depleted preparation also contains cleavage
+products. Study index members, primer bodies, and occupied sites remain
+open. [Takara manual, Figure 3 and §V](https://device.report/m/dd156030f43a289de86f387200da7add354e1992a65db165383fe366f9a06a98.pdf)

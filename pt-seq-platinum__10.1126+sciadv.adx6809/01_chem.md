@@ -31,3 +31,10 @@ The model-sequence stock is an explicit input boundary: species, Pt-adduct compo
 ## PCR audit
 
 The representative second-adapter ligation product contains a compatible universal-primer region and an extension-primer-derived interval. The indexed primer can bind a complementary copy of the latter. The later PCR takes the selected preamplified material after restriction digestion and cleanup. Exact ligation junctions and off-products remain open.
+
+The published genomic-library Methods describe ligating the second adapter to
+single-stranded DNA before the first PCR. After cleanup and SbfI treatment, the
+second PCR receives the retained preparation, including amplified duplexes.
+The two local matches computed from Table S1 are shown separately in the model.
+The indexed primer's match requires a complementary copy of the
+extension-primer interval. The actual joined strands and occupied sites remain open.

@@ -71,7 +71,7 @@ def protocol_graph():
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
     def op(key,label,kind,reagent,product,oligos=(), *, state=None, geometry=None):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION}
+        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         for i,a in enumerate(oligos):
@@ -79,7 +79,6 @@ def protocol_graph():
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.LIGATION:kw['geometry']=geometry
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state,reason='The two native/protected product classes enter PCR. Exact primer inventories and occupied registers remain unresolved.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -109,7 +108,21 @@ def protocol_graph():
     op('denature','Add4ulformamide;85C10min/ice',S.THERMAL_TREATMENT,'Formamide/thermaldenaturation','Source20uldenaturedDNAmixture; bothstrandclassesremain')
     op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products('U'))
     clean('converted_clean','Source0.75xAMPure/elute16ul; mainPCRstates20ulinput,volume bridgeunassigned')
-    op('pcr','Source30sinitialdenaturation(temperatureunassigned);8–10cycles98C20s60C30s65C2min;65C5min',S.PCR,'Source25ulQ5UHotStartM0515 inlisted50ulreaction','SourcePCRDNAreportingchemicalUasT; nativeprotectedmethylationinformation encodedbyconversion,notretainedasidenticalPCRDNAmarks',('KAPAKK2623forwardprimer component ofone5ulsourcepremix','KAPAKK2623reverseprimer component ofsame5ulsourcepremix;notsecondaddition'),state=conversion_products('T'))
+    primer_mix = g.input('pcr_primer_mix', 'One KAPA KK2623 library-amplification primer mix', K.MOLECULAR)
+    p5 = g.product('pcr_oligo_0', 'P5-targeting primer in the KK2623 mix', K.OLIGO)
+    p7 = g.product('pcr_oligo_1', 'P7-targeting primer in the KK2623 mix', K.OLIGO)
+    g.react('pcr_primer_components', 'Identify the two primer components in the same stock',
+            S.GENERIC, ((primer_mix, R.TEMPLATE),), (p5, p7), changes_molecule=False)
+    polymerase = g.input('pcr_stock', 'Q5U Hot Start Master Mix M0515', K.CATALYST)
+    amplified = g.product('pcr_product', 'Amplified DNA reporting copied uracil as thymine',
+                          K.MOLECULAR, state=conversion_products('T'))
+    g.react('pcr', 'Amplify the converted library', S.PCR,
+            ((x, R.TEMPLATE), (polymerase, R.CATALYST), (p5, R.STRUCTURAL), (p7, R.STRUCTURAL)),
+            (amplified,),
+            geometry=PCRGeometry.unavailable(
+                x.state, reason='The KK2623 primers target P5 and P7 regions. Exact primer '
+                                'sequences and occupied contacts on the converted DNA remain unresolved.'))
+    x = amplified
     clean('pcr_clean','Sourceconsecutive0.65xAMPuretwice/final20uleluate')
     qc('qubit','SourceQubitdsDNAHSQC')
     qc('agilent','SourceAgilentHighSensitivityDNAQC')

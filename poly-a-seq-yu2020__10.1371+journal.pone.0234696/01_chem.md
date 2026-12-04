@@ -18,8 +18,8 @@ This entry denotes **Yu2020 Poly(A)-seq**, not the Derti2012 PolyA-seq namesake.
 
 Deferred source scope:
 
-- HistoricalGnomeGen sRNA-seq/K02420-L, ScriptSeqv2 and SMARTerStranded634837 originals: identity/complete internals not inspected, no modern-version substitution.
-- Source-cited terminal-tagging/strand-synthesis component originals and exact sample size-window assignments remain unreviewed/unassigned.
+- Historical GnomeGen sRNA-seq/K02420-L and SMARTer Stranded RNA-Seq 634837 originals remain unreviewed.
+- The exact ScriptSeq reagent lot, study PCR primer stocks and sample size-window assignments remain unassigned.
 - PublishedS3/S4tables and sourceFigure1/S3plusremainingfigures remain unreviewed; spike-template endpoints and exactchemistry unresolved.
 
 
@@ -38,3 +38,12 @@ particular molecule are unassigned. The NextSeq ScriptSeq and later
 SMARTer routes remain separate. The [related patent](https://patents.google.com/patent/CN105734053A/en)
 describes a GnomeGen K02420s and ScriptSeq combination, but the paper does
 not supply that exact stock assignment for the original NextSeq route.
+
+The NextSeq PCR input is shown as one terminal-tagged first DNA strand.
+Fig. 1 and sections 3.C–E of the [Epicentre ScriptSeq v2 manual, EPILIT329
+Rev. C (8/2014)](https://targetepigenomics.org/docs/library_construction_protocol_perlab/Bartolomei_RNAseq_ScriptSeq.pdf)
+show purification of the terminal-tagged first strand before second-strand
+synthesis in PCR. Yu et al. describe a GnomeGen adapter-complementary RT primer
+and 18 PCR cycles for this workflow. The manual supports the topology of the
+terminal-tagged precursor. The study PCR primers and their occupied contacts
+remain unresolved.

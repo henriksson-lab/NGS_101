@@ -28,3 +28,9 @@ The primary source now denotes cells before DSG/formaldehyde treatment, rather t
 ## Input to the 2013 DNA library
 
 The final article describes building an Illumina library from the released DNA. The graph shows the selected genomic fragment class at that boundary, with RNA and other release companions separate. The exact DNA purification, library reagents, and PCR geometry remain unresolved. The authors’ 141018 guide gives a NEBNext workflow for the 2014 experiments and supplies no direct evidence for the 2013 library. Caltech lists the 2013 supplemental PDF as a separate attachment. Its contents could not be retrieved in this pass. [2013 defining paper](https://doi.org/10.1126/science.1237973), [Caltech supplemental record](https://authors.library.caltech.edu/records/amcs7-wre05), [2014 guide](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/RAPDNARNA.pdf)
+
+The separate probe-production PCR takes the microarray-synthesized Xist oligo
+pool. Its input diagram shows the 120-nt target region of a representative
+member. Complete synthesis handles, oligo ends and occupied primer sites
+remain unresolved. The recorded Caltech supplemental PDF attachment was
+inaccessible in this review.

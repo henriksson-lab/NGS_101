@@ -1,18 +1,19 @@
 """LINNAEUS source-qualified conditional Methods routes and published SI primer inventory."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import Construct,Scene,Segment,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,feature,revcomp,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+from protocol_model import role
 from page import head,info
 PAGE_FILE='chem.html'
 TITLE='LINNAEUS — transcriptome and RFP-scar recovery'
 SOURCE='Conditional accepted-manuscript PMC5942543 Methods82–90,plus separately identified publishedSI MOESM11 Table1 originalPDFpage41;publishedmainHTML is subscriptionpreview,not finalMethods verification'
 GUIDE='10x Genomics CG00026 Rev B, PN-120233, introduction and Steps 4–5'
-LIMIT='Private model. CG00026 Rev B supports the transcriptome kit-family end preparation and identifier widths. The exact study revision, full oligos, final-version methods and study-specific primer placement remain open.'
+LIMIT='Private model. CG00026 Rev B supports the transcriptome kit-family end preparation and identifier widths. The exact study revision, full oligos, final-version methods and study-specific primer placement remain open. The scar PCR views show inferred primer-defined ends of successful amplicons.'
 TABLE='nbt.4124_41587_2018_BFnbt4124_MOESM11_ESM.pdf.txt'
 RFP1='CGGCACGCTGATCTACAAGG'
 RFP2=il.TRUSEQ_READ2+'GAGTTCAAGACCATCTACATGGCC'
@@ -35,6 +36,26 @@ def bulk_forward(which):
     barcode={'a':'CTGGTCGG','b':'AGGCTCTA'}[which]
     return Construct([Segment('source bulkPCR handle',BULK_HANDLE),Segment('source inline sample barcode',barcode,'idx',feature=feature('linnaeus.bulk_sample','sample_index','fixed')),
         Segment('RFP forward arm',RFP1)],'Published bulk forward'+('1' if which=='a' else '2'))
+
+def scar_template(label):
+    scene = Scene()
+    scene.strand('Scar-bearing input contribution', [
+        role('RFP scar interval', molecular_feature=LINEAGE),
+    ], label=label)
+    scene.note('Scar-bearing input contribution',
+               'Only the scar-bearing strand contribution is projected. Full boundaries remain open.')
+    return scene
+
+
+def scar_amplicon(forward_parts, reverse, *intervening):
+    return Construct([
+        *(replace(part, inferred=True) for part in forward_parts),
+        role('RFP scar interval', molecular_feature=LINEAGE),
+        *intervening,
+        Segment('Reverse-primer-derived end', revcomp(reverse), inferred=True),
+    ], name='INFERRED — Successful RFP PCR product class')
+
+
 
 def bead_inventory():
     sc = Scene()
@@ -60,15 +81,18 @@ def variant_graph(variant):
     if variant not in ('single_cell','bulk_dna','bulk_rna'):raise ValueError('Choose a source-defined recovery branch')
     g=ProtocolGraph(TITLE+' / '+variant,authority=SOURCE)
     def inp(key,label,kind=K.CATALYST,state=None):return g.input(key,label,kind,state=state)
-    def op(key,x,label,kind,reagents=(),geometry=None):
-        y=g.product(key+'_product',label+' reaction preparation;mixture not presumed pure',K.MOLECULAR);kw={} if geometry is None else {'geometry':geometry}
+    def op(key,x,label,kind,reagents=(),geometry=None,*,state=None):
+        y=g.product(key+'_product',label+' reaction preparation;mixture not presumed pure',K.MOLECULAR,state=state);kw={} if geometry is None else {'geometry':geometry}
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(reagents),(y,),**kw);return y
     def clean(key,x,label):
-        sel=inp(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Source retained preparation',K.MOLECULAR);w=g.product(key+'_waste','Physically removed workup fractions',K.WASTE)
+        sel=inp(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Source retained preparation',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Physically removed workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(y,w));g.discard(w,'Actual source workup,not computational scar filtering or complete purity assertion');return y
-    def pcr(key,x,f,r,label):
-        enzyme=inp(key+'_polymerase','Source PCR reagent/program unassembled;not inherited from later CARLIN/scGESTALT')
-        return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(Scene(),reason='Named source primers/handles known where displayed;full RFP alleles,kit-derived opposite strand and complete product ends unassembled.'))
+    def pcr(key,x,f,r,label,*,reason=None,geometry=None,state=None):
+        enzyme=inp(key+'_polymerase','Source PCR reagent/program unassembled')
+        if geometry is None:
+            geometry = PCRGeometry.unavailable(x.state, reason=reason)
+        return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),
+                  geometry,state=state)
     if variant=='single_cell':
         cells=g.input('cells','Source scarred ZebrabowM single-cell suspension',K.BIOLOGICAL,primary=True,state=RecorderContext())
         bead=inp('bead','Historical Chromium PN-120233 bead components; CG00026 Rev B widths',K.OLIGO,bead_inventory())
@@ -83,7 +107,8 @@ def variant_graph(variant):
         amp=inp('wta_reagents','Source first-amplification reagents/primers unassembled')
         amplified=op('initial_amplification',pooled,'Source first cDNA amplification',S.GENERIC,((amp,R.CATALYST),))
         gene=g.product('transcriptome_half','Half amplified whole-cDNA mixture for fragmented transcriptome library',K.MOLECULAR)
-        scar=g.product('scar_half','Half amplified whole-cDNA mixture retained UNfragmented for targeted RFP',K.MOLECULAR)
+        scar=g.product('scar_half','Half amplified whole-cDNA mixture retained unfragmented for targeted RFP',K.MOLECULAR,
+                       state=scar_template('Unfragmented RFP cDNA contribution'))
         g.react('library_split','Source half-and-half material allocation;not modality purification',S.SPLIT,((amplified,R.TEMPLATE),),(gene,scar))
         frag=inp('gene_fragmentation','Historical source transcriptome fragmentation reagents unassembled')
         gene=op('gene_fragment',gene,'Fragment transcriptome branch only',S.FRAGMENTATION,((frag,R.CATALYST),))
@@ -100,8 +125,19 @@ def variant_graph(variant):
         f1=inp('rfp_f1','PublishedSI RFP forward1 inventory',K.OLIGO,Construct([Segment('RFP forward1',RFP1)]))
         f2=inp('rfp_f2','PublishedSI nested RFP forward2 inventory',K.OLIGO,Construct([Segment('nested RFP forward2',RFP2)]))
         reverse=inp('scar_reverse','PublishedSI source reverse handle',K.OLIGO,Construct([Segment('reverse',REVERSE)]))
-        scar=pcr('scar_pcr1',scar,f1,reverse,'Source first RFP-targeted PCR;unfragmented substrate')
-        scar=pcr('scar_pcr2',scar,f2,reverse,'Source second nested RFP PCR;no invented intermediate cleanup')
+        first_amplicon = scar_amplicon(f1.state.segments, REVERSE,
+                                       role('Remaining Chromium-tagged cDNA interval'))
+        scar=pcr('scar_pcr1',scar,f1,reverse,'First RFP-targeted PCR on unfragmented cDNA (INFERRED — product boundaries)',
+                 reason='Actual occupied RFP and Chromium-adapter sites on the original cDNA are unresolved.',
+                 state=first_amplicon)
+        second_contact = PCRGeometry.single_contact(
+            scar.state, PCRPrimer('Published scar reverse primer', REVERSE, len(REVERSE)),
+            strand='top', statement='The reverse primer pairs with its copied end on the successful '
+            'first-round duplex. The nested forward contact and exact scar span remain unresolved.')
+        second_amplicon = scar_amplicon(f2.state.segments, REVERSE,
+                                        role('Remaining Chromium-tagged cDNA interval'))
+        scar=pcr('scar_pcr2',scar,f2,reverse,'Second nested RFP PCR (INFERRED — product boundaries)',
+                 geometry=second_contact,state=second_amplicon)
         g.sequence(scar,SequencingPlan(acquisition='unspecified',limitation='Source scar reads carry same cell identifier/UMI as transcript reads;NextSeq5002×75 orHiSeq25002×100 reported,full product/primer geometry unassembled. Computational truncation to75nt is not physical DNA trimming.'))
     else:
         rv=inp('bulk_reverse','PublishedSI bulk scar reverse primer',K.OLIGO,Construct([Segment('bulk reverse',BULK_REVERSE)]))
@@ -113,7 +149,8 @@ def variant_graph(variant):
             if variant=='bulk_dna':
                 alkali=inp(key+'_alkali','50mMNaOH95C20min',K.CONDITION);x=op(key+'_lysis',sample,'Source heated alkaline DNA preparation;debris/reaction species retained',S.EXTRACTION,((alkali,R.CONDITION),))
                 tris=inp(key+'_tris','One-tenthvolume1MTris-HClpH8.4',K.CONDITION);x=op(key+'_neutralize',x,'Neutralize without physical purification',S.QUENCHING,((tris,R.CONDITION),))
-                used=g.product(key+'_used','20uL source neutralized preparation for PCR',K.MOLECULAR);unused=g.product(key+'_unused','Untransferred DNA preparation',K.MOLECULAR)
+                used=g.product(key+'_used','20uL source neutralized preparation for PCR',K.MOLECULAR,
+                               state=scar_template('Genomic RFP strand contribution'));unused=g.product(key+'_unused','Untransferred DNA preparation',K.MOLECULAR)
                 g.react(key+'_aliquot','Take20uL PCR aliquot',S.SPLIT,((x,R.TEMPLATE),),(used,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Remainder not presumed disposed.'));x=used
             else:
                 trizol=inp(key+'_trizol','Source TRIzol isolation;vendor detailed phase chemistry unreviewed',K.CONDITION);x=op(key+'_rna_isolation',sample,'Source TRIzol RNA preparation',S.EXTRACTION,((trizol,R.CONDITION),))
@@ -121,15 +158,27 @@ def variant_graph(variant):
                 dt=inp(key+'_polyt','Source polyT RT primer;length/full sequence unassembled',K.OLIGO)
                 rt=inp(key+'_ssii','Source SuperScriptII and RNaseOUT at42C2h; supply packaging unassigned')
                 nt=inp(key+'_rt_dntps','Source1mMdNTP molecular contribution; total/per-base convention and packaging unassigned',K.MOLECULAR)
-                x=op(key+'_rt',x,'PolyT reverse transcription for bulk RNA scar detection',S.REVERSE_TRANSCRIPTION,((dt,R.STRUCTURAL),(rt,R.CATALYST),(nt,R.STRUCTURAL)))
+                x=op(key+'_rt',x,'PolyT reverse transcription for bulk RNA scar detection',S.REVERSE_TRANSCRIPTION,((dt,R.STRUCTURAL),(rt,R.CATALYST),(nt,R.STRUCTURAL)),
+                     state=scar_template('First-strand RFP cDNA contribution'))
             f=inp(key+'_bulk_forward','PublishedSI bulk primer member example;experimental sample assignment unassigned',K.OLIGO,bulk_forward(key))
-            products.append(pcr(key+'_bulk_pcr',x,f,rv,'Source barcoded RFP scar amplification'))
-        pool=g.product('bulk_pool','Pooled sample-barcoded firstPCR products',K.MOLECULAR)
+            products.append(pcr(key+'_bulk_pcr',x,f,rv,'Barcoded RFP scar amplification (INFERRED — product boundaries)',
+                                reason='Occupancy of both RFP primer sites on this input remains unresolved.',
+                                state=scar_amplicon(f.state.segments,BULK_REVERSE)))
+        product_class = scar_amplicon([
+            Segment('Source bulk PCR handle', BULK_HANDLE),
+            role('8-nt inline sample barcode',
+                 molecular_feature=feature('linnaeus.bulk_sample','sample_index','unknown')),
+            Segment('RFP forward arm', RFP1),
+        ], BULK_REVERSE)
+        pool=g.product('bulk_pool','Pooled sample-barcoded first PCR products',K.MOLECULAR,
+                       state=product_class)
         g.react('bulk_pooling','Pool firstPCR products before adapterPCR',S.POOL,tuple((x,R.TEMPLATE) for x in products),(pool,))
         pool=clean('bulk_ampure',pool,'AMPure magnetic-bead cleanup')
         f=inp('adapter_pcr_forward','Source Illumina-adapter PCR forward primer;full identity not located in this source pass',K.OLIGO)
         r=inp('adapter_pcr_reverse','Source Illumina-adapter PCR reverse primer;full identity not located in this source pass',K.OLIGO)
-        out=pcr('bulk_adapter_pcr',pool,f,r,'SecondPCR adds Illumina sequencing adapters')
+        out=pcr('bulk_adapter_pcr',pool,f,r,'Second PCR adds Illumina sequencing adapters',
+                reason='The first-round product carries the printed primer-defined ends. The exact '
+                       'second-round oligos and their contact lengths remain unresolved.')
         g.sequence(out,SequencingPlan(acquisition='unspecified',limitation='Source bulk scar assay usesNGS;exact final purification/read/index/primer geometry unassembled.No single-cell UMI or cell barcode inferred for this bulk route.'))
     g.declare_reviewed_scope(REVIEWED_INPUT_STEPS[variant],SOURCE)
     g.add_source_item(SourceItem('unassembled_source','Historical kit/final-version/whole strand and read geometry',LIMIT));return g
@@ -154,7 +203,12 @@ def selftest():
     c('Allbranches private',any(x.publishable for x in (g,bulk,rna)),False);c('No finished marker','data-protocol-complete=' in render_page(),False)
     c('Scar branch is not the fragmented gene branch',g.steps['scar_pcr1'].inputs[0].material,'scar_half')
     c('Nested scar PCRs carry previous reaction',g.steps['scar_pcr2'].inputs[0].material,'scar_pcr1_product')
+    c('Nested reverse site is checked on the actual first-round product view',
+      (g.steps['scar_pcr2'].geometry.template is g.materials['scar_pcr1_product'].state,
+       g.steps['scar_pcr2'].geometry.availability), (True, 'single_contact'))
     c('Bulk pooling precedes cleanup',bulk.steps['bulk_ampure'].inputs[0].material,'bulk_pool')
+    c('Bulk adapter PCR draws the pooled primer-ended input carried through cleanup',
+      bulk.steps['bulk_adapter_pcr'].geometry.template is bulk.materials['bulk_pool'].state, True)
     c('RNA source uses polyT SSII RT before RFP PCR',rna.steps['a_bulk_pcr'].inputs[0].material,'a_rt_product')
     p=sources_root()/Path(__file__).resolve().parents[1].name/TABLE
     if p.exists():

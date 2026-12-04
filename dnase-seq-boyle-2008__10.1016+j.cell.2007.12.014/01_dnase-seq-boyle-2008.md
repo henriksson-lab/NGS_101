@@ -80,3 +80,11 @@ for this documentation-only adjudication.
 ## Published version recheck, 2026-12-03
 
 The final Cell Methods support the preview's current sequence and operation claims. Publisher supplemental routes and the linked NIHMS106456 PDF did not supply a readable supplement in this pass. The source item blocking publication remains active. Detailed nuclei preparation, DNase-end conditioning, complete linker junctions, and reaction workups remain source review obligations.
+
+The private preview now shows two pairing references derived from the
+sequences on printed p. 320. The forward primer has a 20-base terminal
+match on the linker I bottom strand, with one linker base beyond the
+primer's 3′ end. The reverse primer matches the linker II top strand
+throughout. These references assume retention of the printed strands.
+The actual PCR input, full amplicon and sequencing-primer placement
+remain unresolved. [Cell Experimental Procedures](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)

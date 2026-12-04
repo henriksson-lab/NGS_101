@@ -18,15 +18,28 @@
 
 🟢 Add25µlNEBNextUltraIIPCRmaster/3µlUSER/2µl10µMuniversalprimer/2µl10µMindexedprimer;37°C15minUSERthen98°C30s;12cycles98°C10s/65°C75s;65°C5min. PCRmaster is one actualstock withcopresent enzyme/nucleotide/buffercomponents. Exact fullPCRprimer/index bodies are not inferred from kit name. Clean0.9×then1×AMPure; actualQubit/FragmentAnalyzerQCaliquots separate. Normalize actuallibrarycontributions, pool with10%PhiX, denature/load andHiSeq3000PE75. Sequence-demultiplexing filters are computational, not extraphysicaldiscard steps. SourceSI1saysbothreads begin withnuclearbarcode; fullprimerlanding/cyclemapping remainsunassembled.
 
-Sourcecap remains2. Fullnativechromatin, occupiedhairpinligation/opening/maturePCRproducts, actualbarcode/ChIPassignment, historicalkitinternals and protocol-specificyields remainunassembled. Mainlinked detailedprotocol DOI10.1038/protex.2018.098 is ordinaryunread, not inaccessible or confirmed absent. This privatepartial model is not a complete source/chemical or absence audit.
+Full native chromatin, mature PCR products, actual barcode/ChIP assignments
+and historical kit internals remain unassembled. This private partial model
+does not establish a complete source or absence review.
 
 The source hairpin body contains an additional leadingA before the canonical NEBNext hairpin sequence; the local constructor preserves it and verifies the complete modified order against Table2. PCRmaster and primer components are physically present during USER incubation and are carried forward as those same components into PCR, with no fresh duplicate doses. Two separateprimerstocks are grouped for inventory bookkeeping, not claimed to be one preparedpremix.
 
 ## Local adapter opening before PCR
 
 The published ChIP library Methods (PMC6281648 text line 189) specifies
-USER opening before cycling in the same PCR mixture. The model derives
-two local opened arms from the representative ordered hairpin and marks
-the termini adjoining the excised dU. PCR uses the opened-adapter view
-with the carried reagents. Complete occupied fragments and physical
-primer landings remain unassigned.
+USER opening before cycling in the same PCR mixture. Supplementary Fig. 1C
+shows the two opened adapters joined to a paired chromatin insert. The model
+derives the arms from the representative Bar1 oligo in Supplementary Table 2
+and marks the new termini and adapter–insert junctions. PCR uses this
+precursor with the carried reagents. The insert sequence and actual sample
+barcode assignment remain open.
+
+The cited [Protocol Exchange document, Research Square v1 mirror](https://www.researchsquare.com/article/nprot-6973/v1.pdf)
+identifies DOI 10.1038/protex.2018.098 and an August 22, 2018 posting date.
+Section 7 lists the NEB single-index primer sets 1–4 as the alternative to
+a dual-index primer pair. This supports the likely stock family for the
+study's universal/indexed additions, with the exact set, index member and
+occupied contacts unresolved. Section 7 specifies 0.8× for the first
+post-PCR cleanup, whereas the study reports 0.9×. Appendix I also specifies
+100 µM stock and 15 µM for annealing, whereas the study article prints mM.
+The model retains the study's reported values.

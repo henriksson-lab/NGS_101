@@ -14,6 +14,12 @@ The mandatory bundle scraper was run; its preprint-only oligo hits were not adop
 
 🟡 The accepted STAR Methods match the dissertation for the six-base 5′ UMI, preadenylated donor, K227Q ligase, 22°C and three hours. The workflow draws the dissertation’s fixed bases and ddC as inferred for this ligation only. The dissertation uses a different primer cleanup, so this evidence does not establish revision equivalence or justify carrying over RT or PCR oligo orders. The accepted Table S5 links back to a generic supplement list, and the candidate XLSX download encounters browser verification. The current Lucigen CircLigase vendor instructions establish a 5′-phosphate and 3′-hydroxyl requirement, but do not disclose the study primer or verify its historical manual revision. Table S5 and exact delegated historical manuals remain follow-up targets. Public reads were not analyzed.
 
+The workflow shows the topology change from single-stranded
+circular cDNA to a representative linear library duplex. The duplex
+view carries through gel selection and into the sequencing aliquot.
+The adapter and index positions, full amplicon, and contacts on the
+circle remain unresolved. [Accepted STAR Methods, CoLa-seq library prep](https://pmc.ncbi.nlm.nih.gov/articles/PMC10448999/#S25)
+
 ## Evidence-supported preparation
 
 🟢 K562 chromatin-associated RNA is isolated under cold conditions with EDTA and without added MgCl2 to suppress continued splicing. The fractionation reference uses50million cells, whereas the source library input is RNA from200million cells. Array multiplicity/scaling between these scopes is unassigned; the model must not invent four physical fractionation reactions or one unscaled reagent dose. The accepted JATS prints200mL NRB for the final chromatin-pellet resuspension; intended units remain unassigned without a publication-error claim.

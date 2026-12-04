@@ -87,3 +87,18 @@ physical pool is inferred. The full workflow remains visible on the page.
 ## Generic cDNA amplification input
 
 The defining Methods section “10X Genomics single cell processing and next generation sequencing” directly gives the additive oligo in the cDNA PCR. The public reaction shows the existing small-RNA-derived primer bases in the PCR inputs. Its full printed stock notation appears in the source oligo notes above. The cDNA template sequence, occupied primer sites, and finished amplicon remain open. The historical CITE-seq and Chromium library finishing references remain follow-up targets.
+
+The two PCR inputs now refer to their respective graph materials. Figure 1A
+and the defining Methods support the co-indexed pool before cDNA amplification.
+The next PCR consumes the antigen reporter fraction recovered by SPRI after
+that amplification. It is drawn as a representative paired interval with
+unspecified sequence, full length and ends.
+
+The [CITE-seq article](https://doi.org/10.1038/nmeth.4380), Methods section
+“10× – CITE-seq,” and its published Supplementary Protocol (version
+2017-07-11, pp. 4–5) establish the delegated order of cDNA amplification,
+SPRI separation and separate reporter amplification. LIBRA-seq uses a
+different reporter-capture design and reports its own second PCR cycle count
+and final purification. The historical website protocol revision and Chromium
+B-cell V(D)J guide remain open. No original CITE-seq oligos, capture geometry,
+SPRI ratio or exact primer landing is assigned to these PCR inputs.

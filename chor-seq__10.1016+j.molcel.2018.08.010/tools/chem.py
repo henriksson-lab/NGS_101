@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Scene,Segment,complement_segments,feature,revcomp
 from illumina import P5,P7
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
@@ -73,17 +73,25 @@ REVIEWED_SCOPE = (
 def indexed_fragment(index, *, clicked=False, copied=False):
     """Regional library view with symbolic arms and an unplaced sample index."""
     label = "PCR copy of selected library DNA" if copied else "Representative indexed DNA fragment"
-    insert = "genomic DNA copy" if copied else "EdU-labeled genomic DNA"
+    insert = Segment("insert", "[genomic DNA copy]" if copied else "XXXXXXXX",
+                     placeholder=True)
     s = Scene()
     regions = [
         Segment("indexed end", "[indexed adapter]", placeholder=True, feature=index),
-        Segment("insert", f"[{insert}]", placeholder=True),
+        insert,
         Segment("opposite end", "[adapter region]", placeholder=True),
     ]
     if copied:
         regions = [P7_WINDOW, *regions, P5_WINDOW]
     s.strand("indexed DNA", regions, label=label)
     s.junction('indexed DNA', 'indexed end', 'insert')
+    if not copied:
+        other, = complement_segments([insert])
+        s.anneal("insert complement", [other],
+                 to="indexed DNA", pair=(other.name, insert.name),
+                 label="Paired genomic insert interval")
+        s.note("insert complement", "Only the paired interval of the EdU-labeled genomic "
+               "insert is shown. Display width is schematic. Adapter pairing and ends are unresolved.")
     if clicked:
         s.note("indexed DNA", "A representative EdU residue carries the biotin click label. "
                "Its position within the genomic insert remains unassigned.")
@@ -125,7 +133,7 @@ def protocol_graph():
          (end_prep,), state=source_a_end(),
          product='dA-tailed ChIP DNA with other end-prep components retained')
     index = feature('chor.sample','sample_index','unknown')
-    adapters=g.input('indexed_adapters','Source Pentabase indexed adapter stock',K.ADAPTER,
+    adapters=g.input('indexed_adapters','PentaBase indexed PentAdapters, SKU 310',K.ADAPTER,
                      chemical_state={'sample_index_feature':index,'whole_adapter':'unassembled'})
     ready = source_a_end()
     ready.anneal('indexed adapter end', [Segment('Pentabase adapter body', '[adapter]', placeholder=True),

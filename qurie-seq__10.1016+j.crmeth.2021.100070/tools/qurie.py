@@ -34,12 +34,14 @@ def random_primer():
         name='PE2-N6 as printed; source name/length discrepancy unresolved')
 
 def rna_rt_product():
-    return Construct([
+    view = Scene()
+    view.strand('RNA-branch cDNA', [
         PE2_N6_ARM,
         Segment('random priming tract, length unresolved', '[random tract]',
                 placeholder=True, inferred=True),
         Segment('copied IVT RNA', '[cDNA insert]', placeholder=True),
-    ], name='RNA-branch cDNA with source-defined PE2-N6 arm')
+    ], label='RNA-branch cDNA with source-defined PE2-N6 arm')
+    return view
 
 
 def _one(g,key,label,kind,template,reagent,role,extra=()):
@@ -51,7 +53,8 @@ def _one(g,key,label,kind,template,reagent,role,extra=()):
 
 def _cleanup(g,key,template,reagent,extra=()):
     selection=g.input(key+'_beads',reagent,K.SELECTION)
-    kept=g.product(key+'_kept',key.replace('_',' ')+' retained material',K.MOLECULAR)
+    kept=g.product(key+'_kept',key.replace('_',' ')+' retained material',K.MOLECULAR,
+                   state=template.state)
     waste=g.product(key+'_waste',key.replace('_',' ')+' unretained material/reagents',K.WASTE)
     g.react(key,key.replace('_',' '),S.CLEANUP,
             ((template,R.TEMPLATE),(selection,R.SELECTION),*extra),(kept,waste))
@@ -101,7 +104,8 @@ def _antibody_tags(g):
 
 def _branch_finish(g,prefix,template,p1,p2):
     # Source explicitly consumes a qPCR aliquot to determine the final PCR cycles.
-    reserve=g.product(prefix+'_pcr_input','Actual9.5uL retained template for '+prefix+' library PCR',K.MOLECULAR)
+    reserve=g.product(prefix+'_pcr_input','Actual9.5uL retained template for '+prefix+' library PCR',K.MOLECULAR,
+                      state=template.state)
     qc=g.product(prefix+'_qpcr','Actual0.5uL qPCR calibration aliquot for '+prefix+' PCR cycle selection',K.QC)
     g.react(prefix+'_qpcr_split','Reserve aliquot for qPCR cycle determination',S.SPLIT,
             ((template,R.TEMPLATE),),(reserve,qc))
@@ -113,7 +117,10 @@ def _branch_finish(g,prefix,template,p1,p2):
     amplified=g.product(prefix+'_amplified',prefix+' PE1/PE2-amplified library material',K.MOLECULAR)
     g.react(prefix+'_pcr','Amplify '+prefix+' branch with PE1/PE2',S.PCR,
         ((reserve,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(Scene(),reason='Full branch templates/bead-promoter and RT-primer geometry remain unassigned in this capped reading; individual source oligos do not determine the final molecule.'))
+        geometry=PCRGeometry.unavailable(
+            reserve.state,
+            reason="The purified first-strand contribution is shown. Both occupied "
+                   "primer sites and the complete amplified product remain unresolved."))
     ratio='0.7× AMPure XP' if prefix=='rna' else '1.2× AMPure XP'
     selection=g.input(prefix+'_final_beads',ratio,K.SELECTION)
     lib=g.product(prefix+'_library',prefix+' QuRIE-seq library',K.LIBRARY)
@@ -227,7 +234,13 @@ def protocol_graph():
             ((protein_clean,R.TEMPLATE),),(backup,protein_rt_input))
     g.mark_terminal(Terminal(backup.id,Disposition.STORED,'Source explicitly stores half of the20µL eluate at−80°C'))
     specific=g.input('protein_rt_primers','PE2-NNNN-Next1 and PE2-NNNN-BioHash2; full designs unassigned',K.OLIGO)
-    protein_cdna=g.product('protein_cdna','Sequence-primed cDNA of amplified protein reporters',K.MOLECULAR)
+    protein_first_strand = Scene()
+    protein_first_strand.strand('Protein-branch cDNA', [
+        Segment('RT primer-derived region', '[Next1 or BioHash2 RT primer]', placeholder=True),
+        Segment('Copied reporter RNA', '[cDNA]', placeholder=True),
+    ])
+    protein_cdna=g.product('protein_cdna','Sequence-primed cDNA of amplified protein reporters',K.MOLECULAR,
+                           state=protein_first_strand)
     g.react('protein_rt','Protein-branch sequence-specific RT',S.REVERSE_TRANSCRIPTION,
             ((protein_rt_input,R.TEMPLATE),(specific,R.STRUCTURAL),(prime,R.CATALYST),(prime_nt,R.STRUCTURAL),(prime_buffer,R.CONDITION),(prime_rnase,R.CATALYST)),(protein_cdna,))
     protein_rt_clean=_cleanup(g,'protein_rt_cleanup',protein_cdna,'1.5× AMPure XP')

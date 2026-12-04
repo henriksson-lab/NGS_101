@@ -36,6 +36,11 @@ This capped pass models conditional accepted-manuscript operational routes, not 
 
 🟢 Dynabeads kilobaseBINDER captures biotin-tagged products for 3 h at room temperature, followed by actual magnet/wash separation. **Half** the bound beads enter 15-cycle 10X-CARLIN_2/P5-PR1 PCR. Remove Dynabeads by magnet, retain library-containing supernatant and perform 0.8× SPRIselect cleanup. **One tenth** of that product enters eight-cycle SI-primer/Chromium-i7 indexing. Remaining bound beads and unused PCR products have explicit unresolved fates. Source template/primer/capture heterogeneity and carryover are not replaced with perfect purity assertions.
 
+🟡 The private previews show a representative duplex from the nested-PCR
+product class in the retained supernatant, after cleanup and in the indexing
+aliquot. The duplex ends, modification positions and primer contacts remain
+unresolved. [Accepted manuscript, Single-Cell RNA Sequencing Protocols](https://pmc.ncbi.nlm.nih.gov/articles/PMC7529102/)
+
 🟢 The source uses polymerase supplied with the **10X v3 kit for all 10X PCRs**, including v2-derived capture material. Targeted acquisition is MiSeq 28/8/350 cycles, with 10% PhiX. Exact cell/UMI subdivisions, sample-index members and source-specific priming geometry are unassembled; current kit specifications do not fill them.
 
 ## Component ancestry and open sources

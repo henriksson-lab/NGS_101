@@ -43,3 +43,9 @@ imported. Historical whole polymers, Nextera implementation and adapter ends
 remain unassembled. The `kapa` inventory hit is an amplification catalyst, and
 `other_libraries` represents independent pool contributions, not a distinct
 established predecessor protocol.
+
+## HeLa index-PCR and reamplification inputs
+
+Figure 1 and the published Methods support a starting cDNA class with partial adapters on both sides. The graph carries that class and the two selected cut-fragment classes through protein removal and DNA recovery. The index-PCR view shows their adapter classes. It leaves occupied primer contacts and physical adapter strand geometry unresolved.
+
+After the first PCR, successful indexed products and other input DNA can contribute to the selected size fraction. Their exact retention remains unresolved. The reamplification view carries this selected and cleaned precursor and models a separate KAPA library amplification addition. Methods gives the dual-index primer class for the first reaction but does not identify the exact reamplification oligos in the reviewed section. The two reactions retain independent geometry limits. This update covers the HeLa branch.

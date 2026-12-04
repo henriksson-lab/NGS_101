@@ -67,6 +67,18 @@ def lariat_example_graph():
     return g
 
 
+def library_duplex():
+    region = Segment('amplified library DNA', 'N' * 26, placeholder=True,
+                     note='Schematic width; fragment sizes vary')
+    view = Scene()
+    view.strand('library strand', [region], label='INFERRED — representative linear library duplex')
+    view.anneal('library complement', [region], to='library strand',
+                pair=(region.name, region.name))
+    view.note('library strand', 'PCR adds sequencing adapters and sample indexes. '
+                                'Their sequence and exact positions are unresolved.')
+    return view
+
+
 class Prep:
     def __init__(self):
         self.g = ProtocolGraph('CoLa-seq accepted-manuscript K562 preparation', authority=AUTHORITY,
@@ -91,8 +103,8 @@ class Prep:
         self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), (sample,rest))
         self.g.mark_terminal(Terminal(sample.id,D.QC,'Analytical fraction excluded from production.'))
         self.x=rest
-    def select(self,key,label,remainder):
-        sample=self.g.product(key+'_selected',label,K.MOLECULAR)
+    def select(self,key,label,remainder,*,state=None):
+        sample=self.g.product(key+'_selected',label,K.MOLECULAR,state=state)
         rest=self.g.product(key+'_rest',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(sample,rest))
         self.g.mark_terminal(Terminal(rest.id,D.UNRESOLVED,remainder));self.x=sample
@@ -215,13 +227,17 @@ def protocol_graph():
     pcr_nt=g.product('pcr_nt','Nucleotide component from actualPCR supplies; quantities unassembled',K.MOLECULAR)
     pcr_buffer=g.product('pcr_buffer','Buffer component from actualPCR supplies; conditions unassembled',K.CONDITION)
     g.react('pcr_inventory','Copresent PCR supply classes; no invented premix or duplicate additions',S.GENERIC,((pcr_inventory,R.TEMPLATE),),(pol,pcr_nt,pcr_buffer),changes_molecule=False)
+    duplex = library_duplex()
     p.op('pcr','SourcePhusionPCR15–18cycles; reverse primers introduce sample indices',
          ((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
-         kind=S.PCR,geometry=PCRGeometry.unavailable(p.x.state,reason='Whole circular template and TableS5 primers are unassembled; source-positive PCR does not establish binding geometry.'))
-    p.select('gel_load','Actual selectedPCR gel-loading fraction, amount unassigned','Unloaded PCR stock')
-    p.workup('gel','Source6percentTBE gel selects175–750bp DNA')
-    p.select('load','Actual3nM library loading allocation; volume unassigned','Untransferred final library stock')
-    lib=g.product('library','SourceCoLa-seq library; whole occupied molecules and full primer landing unassembled',K.LIBRARY)
+         kind=S.PCR,geometry=PCRGeometry.unavailable(p.x.state,reason='Whole circular template and TableS5 primers are unassembled; source-positive PCR does not establish binding geometry.'),
+         state=duplex)
+    p.select('gel_load','Actual selectedPCR gel-loading fraction, amount unassigned','Unloaded PCR stock',
+             state=duplex)
+    p.workup('gel','Source6percentTBE gel selects175–750bp DNA',state=duplex)
+    p.select('load','Actual3nM library loading allocation; volume unassigned','Untransferred final library stock',
+             state=duplex)
+    lib=g.product('library','SourceCoLa-seq library; whole occupied molecules and full primer landing unassembled',K.LIBRARY,state=duplex)
     g.react('sequence','AcceptedsourceHiSeq4000 paired-end100',S.GENERIC,((p.x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(read_lengths={'R1':READ_LENGTH,'R2':READ_LENGTH},limitation='Accepted-version sourcePE100. Full TableS5 oligos, index assignment/acquisition and whole products unassembled.'))
     g.add_source_item(SourceItem('accepted_main',AUTHORITY,'Actual source-positive preparation, not proof of final-version equivalence.'))
@@ -248,7 +264,8 @@ def selftest():
     c('RNA depletion consumes actual kit probe class',g.steps['ribozero'].inputs[1].material,'ribozero_probes')
     c('Loaded library comes only from selected final allocation',g.steps['sequence'].inputs[0].material,'load_selected')
     c('Adapter N6 means UMI',adapter_scene().strands['adapter'].segs[0].feature.role,'umi')
-    c('Whole experimental library stays unassembled',g.materials['library'].state,None)
+    c('PCR geometry uses the incoming circle',g.steps['pcr'].geometry.template,
+      g.materials['circle_product'].state)
     c('Source-qualified publication gate',g.publication_problems(),[])
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2022.11.004_PMC10448999.xml.txt'
     if have(c,Source(p,'https://pmc.ncbi.nlm.nih.gov/articles/PMC10448999/')):

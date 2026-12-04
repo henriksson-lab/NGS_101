@@ -39,6 +39,15 @@ def render_page():
     parts.extend(['<h2>Source-qualified preparation</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     for title, content in globals().get('TOPOLOGY_PANELS', ()):
         parts.extend(['<h2>' + html.escape(title) + '</h2>', content])
+    parts.append(info('INFERRED — the PCR reference views show local pairing to '
+                      'the printed linker strands if those strands remain intact in the PCR input. '
+                      'The DNase-tag junctions and actual first-cycle geometry remain unresolved.'))
+    parts.extend((
+        panel(local_primer_contact(LINKER_I_BOTTOM, PCR_FORWARD, unpaired5=1).rows(),
+              caption='INFERRED — forward primer on the linker I bottom-strand reference'),
+        panel(local_primer_contact(LINKER_II_TOP, PCR_REVERSE).rows(),
+              caption='INFERRED — reverse primer on the linker II top-strand reference'),
+    ))
     sc = Scene(); sc.strand('final', list(FINAL_LIBRARY), label='source library roles')
     parts.extend([panel(sc.rows(), caption=FINAL_CAPTION), '<h2>Sequencing boundary</h2>',
                   '<p>' + html.escape(SEQUENCING_UNAVAILABLE) + '</p>',
@@ -90,6 +99,27 @@ def linker_ii():
     sc.note('bottom', 'NN retains source degeneracy; no identifier meaning asserted. Full MmeI substrate geometry remains unreviewed.')
     return sc
 TOPOLOGY_PANELS = (('Printed linker oligos — computed overlap only', panel(linker_i().rows())), ('Linker II — computed overlap only', panel(linker_ii().rows())))
+
+
+def local_primer_contact(linker, primer, *, unpaired5=0):
+    """Check a terminal match against one printed partner-strand reference."""
+    paired_width = len(linker) - unpaired5
+    template = Segment('linker contact region', linker[unpaired5:], inferred=True)
+    template_parts = [template]
+    if unpaired5:
+        template_parts.insert(0, Segment('linker base beyond primer 3′ end',
+                                         linker[:unpaired5], inferred=True))
+    primer_core = Segment('PCR primer 3′ contact', primer[-paired_width:])
+    primer_parts = [primer_core]
+    if len(primer) > paired_width:
+        primer_parts.insert(0, Segment('PCR primer upstream region', primer[:-paired_width]))
+    view = Scene()
+    view.strand('linker reference', template_parts)
+    view.anneal('PCR primer', primer_parts, to='linker reference',
+                pair=(primer_core.name, template.name))
+    return view
+
+
 FINAL_LIBRARY = Construct((role('linker-I PCR-derived source end; exact assembly deferred'), role('DNase-adjacent genomic tag; source readout 20 bases'), role('opposite linker-II-derived source end')), name='Solexa DNase library roles')
 FINAL_CAPTION = 'Exact oligo reagents are displayed above. Source-qualified library roles do not invent a fully assembled product through the unreviewed end-preparation/MmeI boundary.'
 SEQ_PRIMERS = ()

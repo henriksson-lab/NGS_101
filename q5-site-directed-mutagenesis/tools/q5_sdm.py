@@ -57,7 +57,10 @@ def protocol_graph():
     residual = g.product('residual_parent', 'parental-template carryover in PCR mixture', K.MOLECULAR, state=parent.state)
     g.react('inverse_pcr', 'Back-to-back primer exponential whole-plasmid PCR', S.PCR,
         [(parent,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(q5,R.CATALYST)], [amplicon,residual],
-        geometry=PCRGeometry.unavailable(Scene(), reason='Manual Figure3 specifies outward/back-to-back primer geometry. The selected control full map and mismatch coordinates are unassigned; no exact circular primer landing is claimed. The source circle is drawn in its input state.'))
+        geometry=PCRGeometry.unavailable(
+            parent.state,
+            reason='Manual Figure 3 specifies outward, back-to-back priming. '
+                   'The control template map and precise primer coordinates remain unresolved.'))
     kinase = g.input('kld_kinase', 'kinase component of the KLD mixture', K.CATALYST)
     ligase = g.input('kld_ligase', 'ligase component of the KLD mixture', K.CATALYST)
     dpni = g.input('kld_dpni', 'DpnI component of the KLD mixture', K.CATALYST)

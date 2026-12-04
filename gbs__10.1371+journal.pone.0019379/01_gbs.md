@@ -37,3 +37,7 @@ Main71/Discussion191 explicitly contrasts and develops the earlier Baird2008 RAD
 🟢 Published main Methods105–109 and Discussion197 were reread for the actual operational supplies and fractions. The added30µl ligation solution supplies both T4 ligase and ATP, with its buffer; functional components are views of that same solution, not extra doses. The50µl PCR contains the actual Taq master mix and25pmol of each primer; polymerase, nucleotide and buffer functions derive from that mixture. ApeKI buffer and the source3.6U enzyme are explicit inputs.
 
 The1µl Experion aliquot is separated from the30µl PCR eluate. A later loading allocation derives from the retained material; its quantity and unused remainder are unassigned. The acquired Read1 length is86nt. These operational declarations do not resolve the original historical-readout/whole nicked-library geometry hold. No source-absence claim is accepted.
+
+## PCR contacts after end filling
+
+Published Methods 105–107 prints PCRA and PCRB and describes the initial extension. Discussion 197 describes filling after displacement or dissociation of the unligated adapter strands. The private page shows both inward primer contacts on a derived barcode/common duplex with an unspecified genomic interior, separate from the incoming nicked population. The illustrated copy leaves the genomic junction sequences and the individual filled or displaced species unresolved. Original nicked molecules remain distinct from the filled copies.

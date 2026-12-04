@@ -11,9 +11,9 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -22,7 +22,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Exact source template/primer endpoint geometry unassembled, no ordinary complete library asserted.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
     if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION,S.REVERSE_TRANSCRIPTION} and not catalyst:
@@ -31,9 +30,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
         primer=g.input(key+'_primer','SourceRTprimer;exacthistoricalgeometryunassembled',K.OLIGO,state=scene(key+'_primer','[source RT primer]'));inputs.append((primer,R.STRUCTURAL))
     if kind==S.LIGATION:
         adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
-    if kind==S.PCR:
-        for arm in ('f','r'):
-            primer=g.input(key+'_primer_'+arm,'Source PCR primer family; exact oligo/endpoint unassembled',K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL))
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
@@ -196,10 +192,30 @@ def protocol_graph():
     x = op(g, "finishing_hydrolysis", x, "INFERRED — hydrolyze the RNA template",
            S.CHEMICAL_CONVERSION, reagent="Cited alkaline hydrolysis",
            product="cDNA and hydrolyzed RNA remnants")
-    x = clean(g, "finishing_workup", x, "INFERRED — neutralize and desalt the RT material")
-    x = op(g, "pcr", x, "INFERRED — amplify the cDNA sequencing library",
-           S.PCR, reagent="Cited library-PCR system; study polymerase and primer orders unresolved",
-           catalyst=True, product="Amplified DNA library with unassigned full boundaries")
+    first_strand = Scene()
+    first_strand.strand("First-strand cDNA", [
+        rt_primer, Segment("Copied RNA and adapter side", "[cDNA]", placeholder=True),
+    ], label="First-strand cDNA recovered after RNA hydrolysis")
+    x = clean(g, "finishing_workup", x, "INFERRED — neutralize and desalt the RT material",
+              state=first_strand)
+    forward = g.input("pcr_primer_f", "Solexa PCR forward primer", K.OLIGO,
+                      state=Construct([Segment("Solexa forward", "CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTACAGTCCGA")]),
+                      source=finishing_source)
+    reverse = g.input("pcr_primer_r", "Solexa PCR reverse primer", K.OLIGO,
+                      state=Construct([Segment("Solexa reverse", "AATGATACGGCGACCACCGGA")]),
+                      source=finishing_source)
+    enzyme = g.input("pcr_reagent", "Phusion Hot Start DNA polymerase", K.CATALYST, source=finishing_source)
+    nucleotides = g.input("pcr_dntps", "PCR dNTP stock", K.MOLECULAR, source=finishing_source)
+    buffer = g.input("pcr_buffer", "Phusion PCR buffer", K.CONDITION, source=finishing_source)
+    amplified = g.product("pcr_product", "Amplified DNA library with unassigned full boundaries", K.MOLECULAR)
+    g.react("pcr", "Amplify the cDNA library with the named Solexa primers", S.PCR,
+            ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)),
+            (amplified,), source=finishing_source,
+            geometry=PCRGeometry.unavailable(
+                x.state, reason="The recovered cDNA includes the RT primer. The extent of "
+                                "5′ adapter copying and both occupied PCR contacts remain open."))
+    x = amplified
     x = clean(g, "finishing_gel", x, "INFERRED — purify the amplified library by gel")
     g.add_source_item(SourceItem("finishing_sources", finishing_source,
                                  "The original lab protocol resolves the finishing reagents; complete PCR and sequencing contact assembly remains open."))

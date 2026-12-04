@@ -65,6 +65,18 @@ def v3_transcriptome_ends():
     return sc
 
 
+def nested_amplicon_view():
+    """Representative duplex from the soluble nested-PCR product class."""
+    insert = Segment('nested CARLIN amplicon', 'N' * 25, placeholder=True,
+                     note='Schematic width; amplicon length unresolved')
+    view = Scene()
+    view.strand('amplicon', [insert], label='INFERRED — representative nested PCR duplex')
+    view.anneal('opposite strand', [insert], to='amplicon', pair=(insert.name, insert.name))
+    view.note('amplicon', 'Ends and modification placements remain unresolved. '
+                         'The preparation can contain other molecular species.')
+    return view
+
+
 def variant_graph(variant):
     if variant not in ('single_cell_v2','single_cell_v3','bulk_dna','bulk_rna_in_vitro','bulk_rna_in_vivo'):raise ValueError('Choose a source-defined CARLIN recovery variant')
     g=ProtocolGraph(TITLE+' / '+variant,authority=SOURCE)
@@ -122,12 +134,14 @@ def variant_graph(variant):
         half=take('half_beads',bound,'Half sourceCARLIN-tagged Dynabeads for nestedPCR','Remaining bound beads not transferred')
         nested=inp('nested_forward','Source10X-CARLIN_2;sequence/modifications unassembled',K.OLIGO)
         x=op('target_pcr2',half,'15cycle nestedPCR from bound template',S.PCR,((nested,R.STRUCTURAL),(p5,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(half.state,reason='Exactsource nestedprimer/duplex geometry unassembled.No copied biotin on every new strand asserted.'),BiotinProduct(True))
-        x=clean('remove_beads',x,'Magnetic Dynabead removal;retain library-containing supernatant')
-        x=clean('nested_spri',x,'0.8×SPRIselect purification')
+        soluble_duplex = nested_amplicon_view()
+        x=clean('remove_beads',x,'Magnetic Dynabead removal;retain library-containing supernatant',
+                state=soluble_duplex)
+        x=clean('nested_spri',x,'0.8×SPRIselect purification',state=x.state)
         x=take('index_aliquot',x,'One tenth nestedPCR product for indexing','Untransferred nestedPCR products')
         si=inp('si_primer','SourceSIprimer;sequence unassembled',K.OLIGO)
         i7=inp('chromium_i7','Source Chromiumi7 sampleprimer;member/full sequence unassembled',K.OLIGO,state=feature_inventory(umi_only=False,index_width=8))
-        x=op('index_pcr',x,'8cycle source indexingPCR',S.PCR,((si,R.STRUCTURAL),(i7,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(Scene(),reason='Historicalsource sampleprimer/member and final CARLINproduct/priming geometry unassembled.'))
+        x=op('index_pcr',x,'8cycle source indexingPCR',S.PCR,((si,R.STRUCTURAL),(i7,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(x.state,reason='The nested amplicon duplex is shown schematically. Its ends, occupied primer sites and complete indexed product remain unresolved.'))
         g.sequence(x,SequencingPlan(acquired_roles=('Read 1','Index 1','Read 2'),read_lengths={'Read 1':28,'Index 1':8,'Read 2':350},limitation='Source MiSeq500cyclev2kit with10%PhiX;named acquisition preserved.Fullcell/UMI/array read spans and priming positions unassembled.'))
     elif variant=='bulk_dna':
         dna=g.input('dna','Source genomicDNA of pooled cells,up to250ng',K.MOLECULAR,primary=True,state=RecorderContext())

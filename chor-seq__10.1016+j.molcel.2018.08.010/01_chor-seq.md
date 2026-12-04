@@ -51,3 +51,9 @@ route. The windows are not complete stock primers. The exact menu of
 pairing remain open. No public sequencing reads were inspected in this pass.
 [Detailed ChOR protocol](https://curis.ku.dk/ws/files/275991048/s41596_021_00585_3.pdf)
 [Illumina TruSeq oligo sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm)
+
+The on-bead PCR input now shows the paired genomic insert interval from the
+adapter-ligated DNA. Its click label remains on the insert through capture and
+washing. The 2018 Key Resources Table specifies PentaBase indexed PentAdapters,
+SKU 310. The 2021 protocol specifies SKU 316, so its product name alone cannot
+assign exact ends or PCR primer contacts to the 2018 material.

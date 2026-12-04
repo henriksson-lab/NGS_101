@@ -1149,3 +1149,21 @@ establish the occupied site.
 Start the next batch with the Poly(A)-seq and CARLIN index amplification inputs.
 For each, compare the defining recipe with its cited sources before assigning
 stock identity or binding geometry.
+
+Checkpoint 1140 records twenty reviews. Distinguish a source-defined
+first-strand cDNA product from a duplex that becomes available during PCR.
+The [post-1140 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1140.tsv)
+tracks that distinction across separate library branches and records which
+historical kit or supplement would establish the remaining contacts.
+
+Use a single-strand Scene for a recovered first-strand cDNA PCR input.
+The PCR renderer draws both strands for a Construct, so passing a Construct
+for this input adds an unearned complement. Verify strand count in the rendered
+geometry as well as running pairing lint.
+
+Checkpoint 1160 includes twenty reviews. The next batch prioritizes actual
+PCR input and output states whose topology or local sequence can be verified
+against defining and delegated originals. Compare the historically named kit
+and revision with the source recipe before assigning primer stock identity.
+When separate conditional contacts are supported, render each pair in its own
+panel and check the reaction input independently.

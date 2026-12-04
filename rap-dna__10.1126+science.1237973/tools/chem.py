@@ -34,7 +34,11 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
         enzyme=g.product(key+'_enzyme','ActualsourcePCRpolymerasefunction, identityunreviewed',K.CATALYST);nt=g.product(key+'_nt','ActualsourceDNA-PCRnucleotidefunction, amounts/formulationunreviewed',K.MOLECULAR);f=g.product(key+'_primer_f','ActualsourcePCRforwardprimerclass, fullbody/promoterdirectionunreviewed',K.OLIGO);r=g.product(key+'_primer_r','ActualsourcePCRreverseprimerclass, fullbody/promoterdirectionunreviewed',K.OLIGO);buf=g.product(key+'_conditions','ActualsourcePCRconditions, detailedSIunreviewed',K.CONDITION)
         g.react(key+'_parts','ActualPCRsupplyfunctions, no namedpremixorindividualfreshdoseclaim',S.GENERIC,((supplies,R.TEMPLATE),),(enzyme,nt,f,r,buf),changes_molecule=False)
         inputs.extend(((enzyme,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)))
-        kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Actualsourcepromoter-PCRproducer; wholeoligo/amplicon/primergeometryunreviewed.')
+        kwargs['geometry'] = PCRGeometry.unavailable(
+            x.state,
+            reason="The input is the microarray-synthesized Xist oligo pool. "
+                   "The published Methods establish the tiled target regions and PCR "
+                   "addition of a T7 promoter. Complete input ends and primer contacts remain unresolved.")
     elif key in {'sonicate','proteinase_release'} or catalyst:
         enzyme=g.product(key+'_enzyme','ActualsourceTURBODNase catalyst' if key=='sonicate' else 'ActualsourceProteinaseK catalyst' if key=='proteinase_release' else 'Actualsourcecatalyticfunction',K.CATALYST)
         other=g.product(key+'_other','Otheractualsourceaddedmolecularsupplies, dosesunassembled',K.MOLECULAR);conditions=g.product(key+'_conditions',label+'; actualsourceconditions',K.CONDITION)
@@ -72,7 +76,11 @@ class AntisenseRNAProbe:
 def protocol_graph():
     g=ProtocolGraph('RAP-DNA — published2013RNA-probe capture',authority=SOURCE,representation='published_instance')
     cells=g.input('cells','Actualsourcecells BEFOREDSG/FAcrosslinking; XistRNAcontext, exactsampleunassigned',K.BIOLOGICAL,primary=True)
-    templates=g.input('probe_dna_templates','ActualmicroarrayDNAoligopool with120nttargetregions,15nttiling; completepolymers/endgeometryunreviewed',K.OLIGO)
+    template = scene("microarray oligo", "[representative 120-nt Xist target region]")
+    template.note("microarray oligo", "One member of the tiled DNA pool. The view covers its "
+                  "target region and leaves synthesis handles and complete ends unresolved.")
+    templates = g.input("probe_dna_templates", "Microarray-synthesized Xist DNA oligo pool",
+                        K.OLIGO, state=template)
     p=op(g,'probe_pcr',templates,'SourcePCRincorporatesT7promoter intoDNAtargetpool',S.PCR,reagent='SourceprobePCRprimer/polymerasecomponentsunreviewed')
     ivt=g.input('ivt_supplies','AggregateactualsourceRNA-IVTsupplies; stockcount/packaging/UTPsubstitutionfraction/formulationunreviewed',K.MOLECULAR)
     utp=g.product('biotin_utp','Actualsourcebiotin-UTP RNAbuildingblock; preciseadduct/fractionunreviewed',K.MOLECULAR);othernt=g.product('other_ivt_nt','OtheractualRNA-polymerizationsubstratefunctions; exactNTPmix/UTPfractionunassembled',K.MOLECULAR);t7=g.product('t7','Actualpromoter-compatibleIVTpolymerasefunction; preciseenzymeidentity/doseunreviewed',K.CATALYST);cond=g.product('ivt_conditions','ActualsourceIVTconditions, detailedSIunreviewed',K.CONDITION)

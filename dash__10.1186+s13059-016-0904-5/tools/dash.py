@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene
+from chemdraw import Row, Scene, Segment
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 from pcr import PCRGeometry
 from protocol_handoff import declare_input_origin
@@ -34,22 +34,47 @@ class SelectedCas9Break:
         i=self.cut_position;f=self.fragment
         return Fragment(f.dna[:i],f.outer_sites&{'left'}),Fragment(f.dna[i:],f.outer_sites&{'right'})
 
+@dataclass(frozen=True)
+class LibraryPopulation:
+    forms: tuple[str, ...]
+
+    def rows(self):
+        rows = []
+        for form in self.forms:
+            if rows:
+                rows.append(Row())
+            duplex = Scene.duplex([
+                Segment('cDNA duplex body', 'N' * 12, placeholder=True,
+                        note='Schematic span. Actual length, sequence and ends are unresolved.')
+            ])
+            duplex.note('top', form)
+            rows.extend(duplex.rows())
+        return rows
+
+
+TAGGED_FORM = 'Original duplex with partial adapters on both sides'
+CUT_FORMS = ('Cut duplex retaining one original outer adapter (left fragment)',
+             'Cut duplex retaining one original outer adapter (right fragment)')
+INDEXED_FORM = 'Successful dual-index PCR product class; complete ends unresolved'
+
+
 def protocol_graph():
     g=ProtocolGraph('DASH — published RNA-seq depletion branch',authority=SOURCE,representation='published_instance')
-    dna=g.input('tagmented_cdna','Source HeLa/CSF NuGEN-amplified, Nextera-partial-adapter cDNA; historical full polymers unassembled',K.MOLECULAR,primary=True)
+    dna=g.input('tagmented_cdna','Source HeLa NuGEN-amplified, Nextera-partial-adapter cDNA',K.MOLECULAR,
+                primary=True,state=LibraryPopulation((TAGGED_FORM,)))
     cas9=g.input('cas9','Source recombinant SpCas9 protein before guide assembly',K.MOLECULAR)
     guides=g.input('guide_pool','Source54 mitochondrial-rRNA sgRNAs; full RNA-start/scaffold composition unassembled',K.OLIGO)
     buffer=g.input('rnp_buffer','Source Cas9 buffer; RNP assembly37°C10min',K.CONDITION)
     rnp=g.product('rnp','Source assembled Cas9/sgRNA RNP population',K.CATALYST)
     g.react('assemble_rnp','Source RNP assembly; no guide-pool stoichiometry inferred from one selected target',S.BINDING,((cas9,R.TEMPLATE),(guides,R.STRUCTURAL),(buffer,R.CONDITION)),(rnp,))
-    digest=g.product('digest','Source37°C2h digestion mixture: cut and uncut DNA plus RNP; both cut fragments retained',K.MOLECULAR,chemical_state={'DNA_fate':'no physical discard at cleavage','adapter_relation':'each selected cut product retains one original outer site','other_products':'unassigned'})
+    digest=g.product('digest','Source37°C2h digestion mixture: cut and uncut DNA plus RNP; both cut fragments retained',K.MOLECULAR, state=LibraryPopulation((TAGGED_FORM, *CUT_FORMS)),chemical_state={'DNA_fate':'no physical discard at cleavage','adapter_relation':'each selected cut product retains one original outer site','other_products':'unassigned'})
     g.react('cut','Cas9 treatment of adapter-bearing library DNA; no total depletion/off-target prediction',S.DIGESTION,((dna,R.TEMPLATE),(rnp,R.CATALYST)),(digest,))
     pk=g.input('proteinase','Source ProteinaseK1µl,37°C15min',K.CATALYST)
-    proteolyzed=g.product('proteolyzed','DNA and proteolysis products remain in reaction; no automatic protein-fragment disposal',K.MOLECULAR)
+    proteolyzed=g.product('proteolyzed','DNA and proteolysis products remain in reaction; no automatic protein-fragment disposal',K.MOLECULAR,state=digest.state)
     g.react('proteolyze','Source rRNA-library Cas9 workup branch',S.DEPROTEINIZATION,((digest,R.TEMPLATE),(pk,R.CATALYST)),(proteolyzed,))
-    def clean(key,x,label,procedure):
+    def clean(key,x,label,procedure,*,state=None):
         reagent=g.input(key+'_reagent',procedure,K.SELECTION)
-        keep=g.product(key+'_kept',label,K.MOLECULAR)
+        keep=g.product(key+'_kept',label,K.MOLECULAR,state=x.state if state is None else state)
         waste=g.product(key+'_waste','Physical '+key+' rejection fractions; exact molecular recovery unquantified',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(keep,waste));g.discard(waste,'Actual physical separation, without assuming complete species-specific removal');return keep
     extracted=clean('organic_extract',proteolyzed,'Recovered aqueous DNA mixture','Three phenol/chloroform/isoamyl extractions then one chloroform extraction')
@@ -57,21 +82,39 @@ def protocol_graph():
     f=g.input('index_forward','Source dual-index forward primer; exact historical polymer/index member unreviewed',K.OLIGO)
     r=g.input('index_reverse','Source dual-index reverse primer; exact historical polymer/index member unreviewed',K.OLIGO)
     kapa=g.input('kapa','Source KAPA library-amplification chemistry',K.CATALYST)
-    def pcr(key,x,label):
-        out=g.product(key+'_product',label,K.MOLECULAR)
-        g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(kapa,R.CATALYST)),(out,),geometry=PCRGeometry.unavailable(Scene(),reason='Historical complete partial-adapter/primer/strand geometry and index members unassembled.'));return out
-    amplified=pcr('index_pcr',recovered,'Source10–12cycle dual-index amplification; cut/original templates still present, no molecular deletion by PCR')
-    selected=clean('size_selection',amplified,'Source360–540bp DNA fraction','BluePippin360–540bp selection; not an all-cut-fragments-rejected claim')
+    amplified = g.product('index_pcr_product', 'Indexed products and remaining input DNA',
+                          K.MOLECULAR, state=LibraryPopulation((INDEXED_FORM, *recovered.state.forms)))
+    g.react('index_pcr', 'Source dual-index amplification of surviving eligible DNA', S.PCR,
+            ((recovered,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(kapa,R.CATALYST)),
+            (amplified,), geometry=PCRGeometry.unavailable(
+                recovered.state, reason='The incoming pool includes a two-adapter class and cut '
+                'fragments with only one original outer adapter. Actual adapter strand geometry '
+                'and occupied dual-index primer sites are unresolved.'))
+    selected = clean('size_selection', amplified, 'Source 360–540 bp DNA fraction',
+                     'BluePippin 360–540 bp size selection',
+                     state=LibraryPopulation(tuple('Possible retained class: ' + form
+                                                   for form in amplified.state.forms)))
     purified=clean('dna_cleanup',selected,'Source Zymo-cleaned DNA','DNA Clean and Concentrator-5')
-    reamplified=pcr('q_pcr',purified,'Source qPCR-guided reamplification, stopped in exponential phase; exact cycle count not assigned')
+    reamp_mix = g.input('q_pcr_kapa', 'Fresh source KAPA Library Amplification Kit addition', K.CATALYST)
+    reamp_forward = g.input('q_pcr_forward', 'Reamplification primer for the forward end; identity open', K.OLIGO)
+    reamp_reverse = g.input('q_pcr_reverse', 'Reamplification primer for the reverse end; identity open', K.OLIGO)
+    reamplified = g.product('q_pcr_product','DNA after qPCR-guided library amplification',
+                            K.MOLECULAR,state=purified.state)
+    g.react('q_pcr', 'Reamplify size-selected DNA under qPCR monitoring', S.PCR,
+            ((purified,R.TEMPLATE),(reamp_forward,R.STRUCTURAL),(reamp_reverse,R.STRUCTURAL),
+             (reamp_mix,R.CATALYST)),(reamplified,),
+            geometry=PCRGeometry.unavailable(
+                purified.state, reason='The size-selected input can contain indexed products and '
+                'other retained DNA. Exact reamplification primer identities, contacts and '
+                'individual product boundaries are unresolved.'))
     other=g.input('other_libraries','Other source separately prepared, quantified libraries for sequencing pool',K.LIBRARY)
     pooled=g.product('pooled_library','Pooled source DASH/control libraries; mixing ratios and residual material unassigned',K.LIBRARY)
     g.react('pool','Source library pooling/quantification handoff',S.POOL,((reamplified,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,))
     g.sequence(pooled,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':135,'Read 2':135},limitation='Source HiSeq4000PE135; exact final-library/run-primer/index landing remains unassembled.'))
-    g.declare_reviewed_scope(['tagmented_cdna','cas9','guide_pool','rnp_buffer','assemble_rnp','cut','proteinase','proteolyze','organic_extract_reagent','organic_extract','ethanol_recovery_reagent','ethanol_recovery','index_forward','index_reverse','kapa','index_pcr','size_selection_reagent','size_selection','dna_cleanup_reagent','dna_cleanup','q_pcr','other_libraries','pool','pooled_library'],SOURCE)
+    g.declare_reviewed_scope(['tagmented_cdna','cas9','guide_pool','rnp_buffer','assemble_rnp','cut','proteinase','proteolyze','organic_extract_reagent','organic_extract','ethanol_recovery_reagent','ethanol_recovery','index_forward','index_reverse','kapa','index_pcr','size_selection_reagent','size_selection','dna_cleanup_reagent','dna_cleanup','q_pcr_kapa','q_pcr_forward','q_pcr_reverse','q_pcr','other_libraries','pool','pooled_library'],SOURCE)
     declare_input_origin(g,'tagmented_cdna',protocol='ovation-rna-seq-v2__10.1093+nar+gkr547',page='ovation-rna-seq-v2.html',
         stage='Ovation v2 amplified cDNA after a separately described Nextera partial-adapter preparation',
-        source='Published PMC4778327, Preparation of cDNA from HeLa RNA and CSF samples, text191.',
+        source='Published PMC4778327, Preparation of cDNA from HeLa RNA and CSF samples, text191 (HeLa input).',
         limitation='The source explicitly names NuGEN Ovation v2 for amplification, then applies a Nextera preparation before DASH. The linked Ovation product alone is not the final DASH substrate. Historical kit revision, Nextera implementation, complete polymers and adapter ends remain unassembled; this reference imports no molecular state.')
     g.add_source_item(SourceItem('unreviewed_full_input_geometry','Exact NuGEN/Nextera input, full guide RNA transcription and historical index/primer/read geometry','Published Methods191/197/211 and directly cited originals'))
     return g
@@ -86,6 +129,13 @@ def selftest():
     try:SelectedCas9Break(Fragment(dna[:25]+'AA'+dna[27:],original.outer_sites),GUIDE,24);bad=False
     except ValueError:bad=True
     c('nonNGG is outside selected exact-match source relation',bad,True)
+    graph = protocol_graph()
+    index_template = graph.steps['index_pcr'].geometry.template
+    c('Index PCR carries the recovered cut and uncut classes',
+      index_template is graph.materials['ethanol_recovery_kept'].state, True)
+    q_template = graph.steps['q_pcr'].geometry.template
+    c('Reamplification carries the size-selected library classes from cleanup',
+      q_template is graph.materials['dna_cleanup_kept'].state, True)
     source=Source(sources_root()/'dash__10.1186+s13059-016-0904-5'/'s13059-016-0904-5_supp_13059_2016_904_MOESM1_ESM.pdf.txt','published guide table')
     if have(c,source,label='original recognition-domain transcription'):c('selected guide sequence printed in source',GUIDE in source.path.read_text(),True)
     c.report()

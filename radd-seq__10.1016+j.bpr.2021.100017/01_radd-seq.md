@@ -32,3 +32,7 @@ index assignments and PCR timing remain open. The guide's historical
 revision does not identify the study lot.
 [Published RADD-seq Methods](https://doi.org/10.1016/j.bpr.2021.100017)
 [TruSeq Nano guide revision D](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqnanodna/truseq-nano-dna-library-prep-guide-15041110-d.pdf)
+
+## Kit PCR and library recovery
+
+Revision D, pages 21–23, identifies the primer cocktail and its two-adapter substrate class. The PCR now draws the representative paired insert and records both adapter-bearing ends. Exact strand paths, occupied contacts and study index assignments remain unresolved, as does the recovery of partially ligated species. The successful product class passes through the kit's separate post-PCR bead cleanup before sequencing. The graph follows the article's exception for additional fragmentation and size selection.

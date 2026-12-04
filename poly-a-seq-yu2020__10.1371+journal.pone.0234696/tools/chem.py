@@ -12,18 +12,13 @@ def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), geometry=None, state=None):
-    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
+    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
     kwargs = {}
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
-    if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
-        if len(structural) < 2:
-            for arm in ('f', 'r'):
-                inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
     if kind == S.LIGATION:
@@ -33,9 +28,10 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
-def clean(g, key, x, label):
+def clean(g, key, x, label, *, recovered_state=None):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified',
+                     K.MOLECULAR, state=recovered_state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -47,6 +43,7 @@ def qc(g, key, x, label):
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
 
 SOURCE='PublishedPMC7297374 Methods77–99/Results126–130,299;S1/S2workbookheadersonly. NextSeqScriptSeq andHiSeq/NovaSMARTer actualpreparationskeptseparate.'
+SCRIPTSEQ_SOURCE = "Epicentre ScriptSeq v2, EPILIT329 Rev. C (8/2014), Fig. 1 and §§3.C–E"
 def native_tail_parts():
     return [role('representative retained 3′ mRNA fragment'),
             role('native poly(A) tract; length and individual bases unassigned')]
@@ -83,6 +80,16 @@ def first_cdna_scene():
     return sc
 
 
+def tagged_first_cdna_scene():
+    sc = Scene()
+    sc.strand("tagged cDNA", [role("incorporated GnomeGen adapter-complementary RT primer"),
+                              role("copied poly(T) interval, length unassigned"),
+                              role("cDNA copied upstream of the tail"),
+                              role("ScriptSeq terminal tag copied onto the cDNA 3′ end")],
+              label="representative terminal-tagged first-strand cDNA")
+    return sc
+
+
 def protocol_graph_for(mode='nextseq'):
     if mode not in {'nextseq','hiseq','novaseq'}:raise ValueError('Explicit sourcepreparation/readout route required')
     g=ProtocolGraph('Poly(A)-seq Yu2020 '+mode+' — privatepartialpath',authority=SOURCE,representation='published_instance')
@@ -110,13 +117,34 @@ def protocol_graph_for(mode='nextseq'):
          reagent='Historical source RT component; enzyme and conditions unassigned',
          structural=(rt_primer,),state=first_cdna_scene(),
          product='Representative first cDNA and RNA/reagent companions; physical RNA fate unassigned')
-    x=op(g,'second',x,'ScriptSeqv2Terminal-TaggingDNA synthesis'if mode=='nextseq'else'SMARTerStrandedRNA-seq634837second-strandcomponent',reagent='HistoricalScriptSeqv2Terminal-Taggingoligo/kit'if mode=='nextseq'else'HistoricalSMARTerStrandedRNA-seqkit634837',product='SourceDNAwithsecondlibraryhandleclasses;exactterminaltaggingversusstrand-synthesismechanismunassembled;notinheritedfromSHERRYorPAT')
     if mode=='nextseq':
-        x=clean(g,'cdna_clean',x,'SourcecDNApurificationbeforePCR;reagentdetailunassigned')
-        x=op(g,'pcr',x,'Source18cyclePCR',S.PCR,reagent='HistoricalsourcePCRprimer/enzymestockunassigned')
+        x = op(g, "second", x, "Copy the ScriptSeq v2 terminal tag onto first-strand cDNA",
+               reagent="ScriptSeq v2 Terminal-Tagging oligo and kit",
+               product="Terminal-tagged first-strand cDNA and reaction companions",
+               state=tagged_first_cdna_scene())
+        x = clean(g, "cdna_clean", x, "Purify the tagged cDNA before PCR",
+                  recovered_state=x.state)
+        mix = g.input("pcr_reagent", "Study PCR enzyme and mixture, exact stock unresolved", K.CATALYST)
+        fwd = g.input("pcr_f", "Study forward PCR primer, identity unresolved", K.OLIGO,
+                      state=scene("forward primer", "[study forward primer]"))
+        rev = g.input("pcr_r", "Study reverse PCR primer, identity unresolved", K.OLIGO,
+                      state=scene("reverse primer", "[study reverse primer]"))
+        amplified = g.product("pcr_product", "Amplified cDNA and PCR companions", K.MOLECULAR)
+        g.react("pcr", "Amplify the purified cDNA (18 cycles)", S.PCR,
+                ((x, R.TEMPLATE), (mix, R.CATALYST), (fwd, R.STRUCTURAL), (rev, R.STRUCTURAL)),
+                (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    x.state,
+                    reason=(f"{SCRIPTSEQ_SOURCE} establishes the tagged first-strand topology. "
+                            "The study's RT primer was complementary to its GnomeGen adapter. "
+                            "The study PCR primer identities and occupied contacts remain unresolved.")))
+        x = amplified
         x=clean(g,'size',x,'Source250–350bpor300–500bpPCRproductpurification;per-samplewindowassignmentunresolved')
         x=qc(g,'quantify',x,'Separatepurifiedlibraryquantitationaliquot;assayvolumeunassigned')
     else:
+        x = op(g, "second", x, "SMARTer Stranded RNA-Seq 634837 second-strand component",
+               reagent="Historical SMARTer Stranded RNA-Seq kit 634837",
+               product="Source DNA with second library handle, exact synthesis geometry unresolved")
         x=op(g,'finish',x,'SourceSMARTerlibraryfinishing/PCR/cleanupboundarynotreconstructedfromNextSeqroute',reagent='HistoricalsourceSMARTercomponentoriginalunreviewed',product='SourceactualHiSeq/NovaSeqDNA libraryclasseswithfinishgeometry/reactionorderunassembled; no18cycleassignment')
     if mode=='nextseq':x=op(g,'storage',x,'Sourcepurifiedlibraryminus80Cstorageuntiluse',S.THERMAL_TREATMENT,reagent='Sourceminus80Cstoragecondition',product='StoredphysicalNextSeqlibrarypreparation;no molecularchangeorlossassigned')
     lib=g.product('library','SourcephysicalPoly(A)-seqDNApreparation;kitends/readprimersunassembled',K.LIBRARY)

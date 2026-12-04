@@ -11,9 +11,9 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -23,7 +23,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Exact source template/primer endpoint geometry unassembled, no ordinary complete library asserted.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else (R.STRUCTURAL if molecular else R.CONDITION))]
     if key=='rnase_stop':
@@ -32,9 +31,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
     if kind==S.LIGATION:
         adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
-    if kind==S.PCR:
-        for arm in ('f','r'):
-            primer=g.input(key+'_primer_'+arm,'Source PCR primer family; exact oligo/endpoint unassembled',K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL))
     if kind==S.GENERIC:kwargs['changes_molecule']=False
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
@@ -142,9 +138,33 @@ def graph_for_scope(footprints=False,aha_present=True):
     g.add_source_item(SourceItem('pending','ActualhistoricalSMARTSeqStranded634443/RiboLacemodule2/DBCO/sBlockvendororiginals andfullassociatedsourcefigures/data','Sourceknownbranches throughacquisition, exactkit/modifiedmolecule/primer/readgeometry unreviewed; noacceptedabsence.'))
     return g
 
+def stranded_indexed_duplex():
+    """Regional kit-family view of an intact indexed cDNA molecule."""
+    i5 = feature('aharibo.i5', 'sample_index', 'unknown')
+    i7 = feature('aharibo.i7', 'sample_index', 'unknown')
+    insert = Segment('cDNA insert', 'N' * 24, placeholder=True,
+                     note='Schematic width; insert length varies')
+    parts = [
+        Segment('P5-side adapter', 'N' * 12, placeholder=True),
+        Segment('i5 sample index', 'N' * 8, placeholder=True, feature=i5),
+        Segment('Read 1 priming region', 'N' * 12, placeholder=True),
+        insert,
+        Segment('Read 2 priming region', 'N' * 12, placeholder=True),
+        Segment('i7 sample index', 'N' * 8, placeholder=True, feature=i7),
+        Segment('P7-side adapter', 'N' * 12, placeholder=True),
+    ]
+    duplex = Scene()
+    duplex.strand('cDNA', parts, label='INFERRED — intact kit-family cDNA')
+    duplex.anneal('cDNA complement', list(reversed(parts)), to='cDNA',
+                  pair=(insert.name, insert.name))
+    duplex.note('cDNA', 'Adapter and insert widths are schematic. '
+                       'Study index members and exact primer contacts remain open.')
+    return duplex
+
+
 def stranded_library(g, rna):
     """Regional kit-family route for the RNA-seq branch named by the article."""
-    guide = 'Takara SMART-Seq Stranded Kit 634443, User Manual, Figure 1 and §V'
+    guide = 'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), Figures 1 and 3 and §V'
     n6 = g.input('smart_scn6', 'SMART scN6 first-strand primer', K.OLIGO, source=guide)
     rt = g.input('smartscribe', 'SMARTScribe reverse transcriptase', K.CATALYST, source=guide)
     first = g.product('stranded_first_copy', 'First-strand cDNA with RNA template', K.MOLECULAR)
@@ -171,12 +191,13 @@ def stranded_library(g, rna):
         return product
 
     indexed = amplify('stranded_pcr1', switched, 'PCR1 adds the sequencing adapters and indexes',
-                       'Indexed PCR1 primer', scene('indexed cDNA', '[indexed kit-family cDNA]'), 'stranded_indexed')
-    purified = clean(g, 'stranded_pcr1_cleanup', indexed, 'Purify PCR1 material with AMPure beads')
+                       'Indexed PCR1 primer', stranded_indexed_duplex(), 'stranded_indexed')
+    purified = clean(g, 'stranded_pcr1_cleanup', indexed, 'Purify PCR1 material with AMPure beads',
+                     state=indexed.state)
     probes = g.input('stranded_scr_probes', 'Mammalian rRNA-directed scR-Probes', K.OLIGO, source=guide)
     zap = g.input('stranded_sczapr', 'scZapR', K.CATALYST, source=guide)
     depleted = g.product('stranded_depleted', 'Indexed cDNA with ribosomal cDNA cleavage products',
-                          K.MOLECULAR, state=indexed.state)
+                          K.MOLECULAR, state=purified.state)
     g.react('stranded_ribo_depletion', 'Cleave ribosomal cDNA before final amplification',
             S.DIGESTION, ((purified,R.TEMPLATE), (probes,R.STRUCTURAL), (zap,R.CATALYST)),
             (depleted,), source=guide)

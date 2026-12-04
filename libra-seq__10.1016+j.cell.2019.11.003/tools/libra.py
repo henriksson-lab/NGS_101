@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, complement_segments, feature,
                       panel, revcomp, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
@@ -21,6 +21,30 @@ def antigen_tag():
     return Construct([Segment('smallRNA-derived handle',PREFIX),
         Segment('antigen identity','N'*13,'cbc',placeholder=True,feature=feature('libra.antigen','feature_barcode','whitelist',whitelist=SOURCE+';13-base antigen dictionary')),
         Segment('beadTSO annealing sequence',CAPTURE_TAIL,note='Three PS bonds as written:CCCATATAAGA*A*A')],name='Source13-base antigen-tag pattern')
+
+
+def coindexed_input():
+    sc = Scene()
+    sc.strand("cellular cDNA", [Segment("cell-indexed first cDNA", "[cellular cDNA]",
+                                       placeholder=True)],
+              label="Representative indexed BCR first strand")
+    sc.note("cellular cDNA", "The same preparation carries indexed antigen reporters. "
+            "Their bead oligo contacts and complete copied strands remain unresolved.")
+    return sc
+
+
+def antigen_pcr_input():
+    sc = Scene()
+    strand = Segment("reporter duplex interval", "XXXXXX", placeholder=True)
+    sc.strand("reporter", [strand], label="Representative interval in an antigen PCR product")
+    other, = complement_segments([strand])
+    sc.anneal("complement", [other], to="reporter",
+              pair=(other.name, strand.name), label="Complementary reporter interval")
+    sc.note("reporter", "SPRI-recovered material from the preceding cDNA PCR. "
+            "The diagram shows an internal paired interval with termini unassigned.")
+    return sc
+
+
 def cleanup(g,key,template,reagent,label,kind=K.MOLECULAR):
     r=g.input(key+'_reagent',reagent,K.SELECTION)
     kept=g.product(key+'_kept',label,kind);waste=g.product(key+'_waste','Unretained '+key+' material',K.WASTE)
@@ -76,7 +100,8 @@ def protocol_graph():
     g.discard(rejected,'Not collected in antigen-positive sorted input; no perfect binding-specificity claim')
     bead=g.input('bead','Cited Chromium B-cellV(D)J bead-delivered primers; historical revision unresolved',K.OLIGO)
     rt,rt_nt,rt_buffer=supplies(g,'rt','Actual historical Chromium RT aggregate supplies; stock packaging and formulation unassigned','Actual reverse-transcriptase functional class')
-    barcoded=g.product('barcoded','Cell-indexed BCR cDNA and antigen reporter products',K.MOLECULAR)
+    barcoded=g.product('barcoded','Cell-indexed BCR cDNA and antigen reporter products',K.MOLECULAR,
+                       state=coindexed_input())
     g.react('barcode','Co-encapsulate B cells and index BCR/antigen material',S.REVERSE_TRANSCRIPTION,
         ((selected,R.TEMPLATE),(bead,R.STRUCTURAL),(rt,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(barcoded,))
     add=g.input('additive','Source PS-protected additive antigen primer',K.OLIGO,state=Construct([Segment('additive',ADDITIVE,note=ADDITIVE_WRITTEN)]))
@@ -86,10 +111,14 @@ def protocol_graph():
     amplified=g.product('amplified','Amplified cellular/BCR and antigen products',K.MOLECULAR)
     g.react('cdna_pcr','Amplify cDNA with additive antigen primer',S.PCR,
         ((barcoded,R.TEMPLATE),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(add,R.STRUCTURAL),(pol,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(Scene(),reason='Complete historical bead/cDNA strand geometry not assigned; no poly(A) antigen-capture recipe imported.'))
+        geometry=PCRGeometry.unavailable(
+            barcoded.state,
+            reason="The incoming pool contains indexed cellular cDNA and antigen reporters. "
+                   "The historical bead contacts, complete strand geometry and primer sites remain unresolved."))
     spri=g.input('spri','Source SPRI size separation; initial ratio unassigned',K.SELECTION)
     bcr=g.product('bcr_fraction','Cellular/BCR cDNA fraction',K.MOLECULAR)
-    tags=g.product('antigen_fraction','Antigen reporter fraction',K.MOLECULAR)
+    tags=g.product('antigen_fraction','Antigen reporter fraction',K.MOLECULAR,
+                   state=antigen_pcr_input())
     g.react('size_split','Retain both BCR and antigen fractions',S.SPLIT,((amplified,R.TEMPLATE),(spri,R.SELECTION)),(bcr,tags))
     bcrlib=g.product('bcr_library','BCR sequencing library',K.LIBRARY)
     g.react('bcr_handoff','Cited10xV(D)J library preparation',S.MAGIC,((bcr,R.TEMPLATE),),(bcrlib,),
@@ -100,7 +129,10 @@ def protocol_graph():
     tag_pcr=g.product('tag_pcr','10–12-cycle antigen PCR products',K.MOLECULAR)
     g.react('tag_pcr_step','Amplify antigen library10–12cycles',S.PCR,
         ((tags,R.TEMPLATE),(tag_fw,R.STRUCTURAL),(tag_rv,R.STRUCTURAL),(tag_pol,R.CATALYST),(tag_nt,R.STRUCTURAL),(tag_buffer,R.CONDITION)),(tag_pcr,),
-        geometry=PCRGeometry.unavailable(Scene(),reason='Full antigen PCR product/library-adapter geometry remains unassigned while cited protocol/supplements are unread.'))
+        geometry=PCRGeometry.unavailable(
+            tags.state,
+            reason="The incoming material is the SPRI-recovered reporter fraction after cDNA PCR. "
+                   "The study's tag amplicon ends and second PCR primer contacts remain unresolved."))
     taglib=cleanup(g,'tag_cleanup',tag_pcr,'1.6× purification as reported','Antigen sequencing library',K.LIBRARY)
     for key,lib in (('bcr',bcrlib),('antigen',taglib)):
         loading=g.product(key+'_loading','Actual '+key+' library sequencing allocation; fraction/absolute amount unassigned',K.LIBRARY)
@@ -135,9 +167,7 @@ def amplification_handle_panel(graph):
     after = Scene()
     after.strand('products', [Segment('Unmapped PCR products', '…', placeholder=True)],
                  label='Amplified library material')
-    template = Scene()
-    template.strand('template', [Segment('Source cDNA', '…', placeholder=True)],
-                    label='cDNA input')
+    template = graph.materials[step.inputs[0].material].state
     workflow = Workflow(MolecularState('cDNA before PCR setup', tuple(template.rows())),
                         track_graph=False)
     workflow.react('Supply the additive primer to cDNA PCR',
