@@ -224,7 +224,9 @@ def protocol_graph():
              StepKind.DEPROTEINIZATION,
              ((six_tagged,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))
  column=graph.input("zymo_column","Zymo Clean & Concentrator-5 (5× binding buffer), elute 12 µl",MaterialKind.SELECTION)
- purified=graph.product("purified_tagged_dna","column-purified six-tag DNA",MaterialKind.MOLECULAR)
+ precursor = Scene()
+ precursor.strand("six-tag DNA", [Segment("six-tag DNA", "[native strand and terminal order unresolved]", placeholder=True)])
+ purified=graph.product("purified_tagged_dna","column-purified six-tag DNA",MaterialKind.MOLECULAR,state=precursor)
  column_waste=graph.product("column_waste","column flow-through and washes",MaterialKind.WASTE)
  graph.react("column_cleanup","Purify DNA on Zymo columns",StepKind.CLEANUP,
              ((released,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(purified,column_waste))
@@ -238,7 +240,7 @@ def protocol_graph():
              ((purified,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
               (polymerase,InputRole.CATALYST)),(amplified,),
              geometry=PCRGeometry.unavailable(
-                 FINAL_LIBRARY,reason="The Methods name 25 µM indexed Illumina primers; a selected physical primer pair and its precursor binding sites are not assembled in this model."))
+                 purified.state,reason="The Methods name 25 µM indexed Illumina primers; a selected physical primer pair and its precursor binding sites are not assembled in this model."))
  gel=graph.input("gel_selection","1% E-gel, excise 300–1,000 bp; Zymo gel purification, elute 20 µl",
                  MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)

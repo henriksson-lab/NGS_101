@@ -264,7 +264,11 @@ def protocol_graph():
     transposome=graph.input("transposome","Nextera XT tagmentation reagent (FC-131-1096)",
                             MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase (in Nextera XT)",MaterialKind.CATALYST)
-    tagged=graph.product("tagged","tagmented spatial cDNA",MaterialKind.MOLECULAR)
+    tagged_view = Scene()
+    tagged_view.strand("tagmented spatial cDNA", [
+        Segment("barcoded precursor", "[tagmented cDNA; native ends unresolved]", placeholder=True),
+    ])
+    tagged=graph.product("tagged","tagmented spatial cDNA",MaterialKind.MOLECULAR,state=tagged_view)
     waste=graph.product("tagment_waste","internal and SMART-end fragments without the bead TruSeq handle",
                         MaterialKind.WASTE)
     graph.react("tagment","Tagment 600 pg amplified cDNA (Nextera XT, manufacturer's instructions)",
@@ -284,7 +288,7 @@ def protocol_graph():
                 ((tagged,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),
                 (pcr_lib,),geometry=PCRGeometry.unavailable(
-                    final,reason="The final sites are exact but N7xx index identities vary."))
+                    tagged.state,reason="Native tagmented ends and first-cycle footprints remain unresolved."))
     ampure2=graph.input("ampure_library","AMPure XP 0.6× (30 µl to 50 µl); 10 µl water",
                         MaterialKind.SELECTION)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)

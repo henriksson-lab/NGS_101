@@ -20,8 +20,8 @@ def cleanup(g,key,x,label,procedure,state=None):
     return kept
 
 def aliquot(g,key,x,label):
-    chosen=g.product(key+'_chosen',label,K.MOLECULAR)
-    rest=g.product(key+'_remainder','Untransferred '+key+' material',K.MOLECULAR)
+    chosen=g.product(key+'_chosen',label,K.MOLECULAR,state=x.state)
+    rest=g.product(key+'_remainder','Untransferred '+key+' material',K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(chosen,rest))
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source aliquot remainder fate is not specified in the inspected section; no disposal inferred'))
     return chosen
@@ -160,19 +160,20 @@ def protocol_graph():
     tenxprimers=g.input('tenx_primers','Historical10xcDNA primer mix; exact members unassembled',K.OLIGO)
     additive=g.input('additive','Published SI19nt MULTI-seq additive primer',K.OLIGO,state=Construct([Segment('additive',ADDITIVE_SI)]))
     amplified=g.product('amplified','Amplified endogenous and barcode-derived populations in same reaction',K.MOLECULAR)
-    g.react('cdna_amplification','Amplify with source10xprimer mix plus SI-specific additive primer',S.PCR,((captured,R.TEMPLATE),(tenxprimers,R.STRUCTURAL),(additive,R.STRUCTURAL),(mix,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(unknown('postRTmixedtemplate'),reason='Known additive sequence is not sufficient to assemble original10xcDNA substrate or all primer landings.'))
+    g.react('cdna_amplification','Amplify with source10xprimer mix plus SI-specific additive primer',S.PCR,((captured,R.TEMPLATE),(tenxprimers,R.STRUCTURAL),(additive,R.STRUCTURAL),(mix,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(captured.state,reason='Known additive sequence is not sufficient to assemble original10xcDNA substrate or all primer landings.'))
     spri=g.input('partition_spri','0.6×SPRI size selection',K.SELECTION)
     endogenous=g.product('endogenous','Bead-bound endogenous cDNA fraction retained for separate10x library preparation',K.MOLECULAR)
     tags=g.product('tag_supernatant','Barcode-derived DNA supernatant; RETAINED, not discarded',K.MOLECULAR)
     g.react('size_partition','Separate endogenous bead fraction from barcode supernatant',S.SELECTION,((amplified,R.TEMPLATE),(spri,R.SELECTION)),(endogenous,tags))
     g.mark_terminal(Terminal(endogenous.id,Disposition.UNRESOLVED,'Original10x endogenous library preparation and run geometry remain unassembled; this fraction is physically retained'))
-    clean=cleanup(g,'barcode_enrichment',tags,'Recovered barcode-derived cDNA','3.2×finalSPRI plus1.8×isopropanol;ethanol washes;EBelution')
+    clean=cleanup(g,'barcode_enrichment',tags,'Recovered barcode-derived cDNA','3.2×finalSPRI plus1.8×isopropanol;ethanol washes;EBelution',
+                  state=unknown('Recovered barcode-derived cDNA'))
     selected=aliquot(g,'barcode_aliquot',clean,'3.5ng barcode-derived cDNA into libraryPCR')
     p5=g.input('p5','Published SI UniversalI5/P5 primer',K.OLIGO,state=Construct([Segment('P5 primer',P5)]))
     rpi=g.input('rpi','Published SI TruSeqRPIX with unassigned6base library index',K.OLIGO,state=rpi_primer())
     kapa=g.input('kapa','KAPAHiFiHotStart;SI prints repeat98/60/72°C steps8–12times; total-cycle interpretation unassigned',K.CATALYST)
     library=g.product('library_pcr','Barcode library-PCR products with source sample tags and distinct sequencer index',K.MOLECULAR)
-    g.react('library_amplify','Amplify barcode library using SI-specific workflow',S.PCR,((selected,R.TEMPLATE),(p5,R.STRUCTURAL),(rpi,R.STRUCTURAL),(kapa,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(unknown('barcode-derivedcDNA'),reason='Full first-strand/cDNA end geometry and run-primer landing remain unassembled; two source index meanings stay distinct.'))
+    g.react('library_amplify','Amplify barcode library using SI-specific workflow',S.PCR,((selected,R.TEMPLATE),(p5,R.STRUCTURAL),(rpi,R.STRUCTURAL),(kapa,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(selected.state,reason='Full first-strand/cDNA end geometry and run-primer landing remain unassembled; two source index meanings stay distinct.'))
     final=cleanup(g,'library_cleanup',library,'Purified MULTI-seq barcode-library material','1.6×SPRI cleanup;ethanol washes;EBelution')
     return limit(g,final)
 

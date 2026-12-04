@@ -104,7 +104,7 @@ def protocol_graph():
     r=inp('pcr_r','Source PCRPrimer4;fullTableS1 polymer/member unreviewed',K.OLIGO)
     pol=inp('pcr_polymerase','Source common-polymerase read-through sufficient for PCR;precise library enzyme/cycles unreviewed. No efficiency prediction.')
     nts=g.input('pcr_nucleotides','INFERRED — nucleotide supply required for reported PCR copying; actual source formulation/dose unreviewed',K.MOLECULAR,inferred=True)
-    x=op('pcr',x,'INFERRED — functional nucleotide inventory for source directPCR; new DNA coexists with original modified templates/remnants',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(nts,R.STRUCTURAL)),ClickMixture('pcr'),PCRGeometry.unavailable(Scene(),reason='SourcePCR reported but full primer/product geometry and polymerase behavior at triazole junction unassembled;no guaranteed read-through or covalent-bond transfer.'))
+    x=op('pcr',x,'INFERRED — functional nucleotide inventory for source directPCR; new DNA coexists with original modified templates/remnants',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(nts,R.STRUCTURAL)),ClickMixture('pcr'),PCRGeometry.unavailable(x.state,reason='SourcePCR reported but full primer/product geometry and polymerase behavior at triazole junction unassembled;no guaranteed read-through or covalent-bond transfer.'))
     x=clean('bead_size',x,'Source AMPure bead fragment-size selection after PCR')
     x=clean('gel_size',x,'Source final300–500nt library selection and gel extraction;precise workup details unreviewed')
     library=g.product('library','Reported source ClickSeq library;exact full product/primer/strand geometry unassembled',K.LIBRARY,state=x.state)

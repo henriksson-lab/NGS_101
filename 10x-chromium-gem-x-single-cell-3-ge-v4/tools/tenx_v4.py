@@ -131,7 +131,10 @@ def protocol_graph():
                          "size-selected A-tailed fragments")
     adapter = graph.input("read2_adapter", "Ligation Mix PN-2001109", MaterialKind.ADAPTER)
     ligase = graph.input("ligase", "DNA Ligase PN-220110/220131", MaterialKind.CATALYST)
-    adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR)
+    adapted = graph.product(
+        "adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
+        state=molecule("adapter-ligated precursor", (
+            role("barcoded cDNA"), role("attached adapter; strand ends unresolved"))))
     graph.react("ligate", "Ligate adapters at 20 °C, 15 min (§3.3)", StepKind.LIGATION,
                 ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
@@ -146,7 +149,7 @@ def protocol_graph():
     indexed = graph.product("indexed", "sample-index PCR product", MaterialKind.LIBRARY, state=final)
     graph.react("index_pcr", "Select the barcode-bearing end and add sample indexes (98/54/72 °C, 5–16 total cycles by cDNA input; §3.5)", StepKind.PCR,
                 ((ligated, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL), (index_r, InputRole.STRUCTURAL),
-                 (index_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(final,
+                 (index_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
                     reason="The TT table supplies index pairs, not full physical PCR oligos; exact primer geometry is not declared."))
     library = double_sided(graph, indexed, "library_size_selection",
                            "Post-sample-index double-sided SPRIselect 0.6X/0.8X (§3.6)", "library",

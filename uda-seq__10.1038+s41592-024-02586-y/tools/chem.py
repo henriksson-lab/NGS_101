@@ -193,11 +193,11 @@ READ_SPECS={
 }
 
 
-def _pcr(g, ident, label, template, primers, polymerase, product, final, reason):
+def _pcr(g, ident, label, template, primers, polymerase, product, reason):
     g.react(ident, label, StepKind.PCR,
             ((template,InputRole.TEMPLATE),*((p,InputRole.STRUCTURAL) for p in primers),
              (polymerase,InputRole.CATALYST)),(product,),
-            geometry=PCRGeometry.unavailable(final, reason=reason))
+            geometry=PCRGeometry.unavailable(template.state or Scene(), reason=reason))
 
 
 def _cleanup(g, ident, label, template, kept, waste_label):
@@ -293,8 +293,8 @@ def protocol_graph():
             (pooled,unpooled,pool_waste))
     g.mark_terminal(Terminal("unpooled_half",Disposition.STORED,"not used in the described library construction"))
     g.discard(pool_waste,"removed by the bead cleanup")
-    atac_in=g.product("atac_input","40 µL post-indexing product for ATAC",MaterialKind.MOLECULAR)
-    rna_in=g.product("rna_input","40 µL post-indexing product for cDNA",MaterialKind.MOLECULAR)
+    atac_in=g.product("atac_input","40 µL post-indexing product for ATAC",MaterialKind.MOLECULAR,state=indexed.state)
+    rna_in=g.product("rna_input","40 µL post-indexing product for cDNA",MaterialKind.MOLECULAR,state=indexed.state)
     g.react("split_modalities","Take 40 µL each for ATAC and cDNA enrichment",StepKind.SPLIT,
             ((pooled,InputRole.TEMPLATE),),(atac_in,rna_in),changes_molecule=False)
 
@@ -302,7 +302,7 @@ def protocol_graph():
     p7=g.input("p7_primer","P7 primer",O,state=(seg("P7 primer",P7_PRIMER,"p7"),))
     atac_amp=g.product("atac_amplified","amplified ATAC library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"atac_pcr","ATAC enrichment with Partial P5 and P7 primer (98 °C 45 s, 7–9 × 98 °C 20 s / "
-         "67 °C 30 s / 72 °C 20 s, 72 °C 1 min)",atac_in,(p5,p7),kapa,atac_amp,ATAC,
+         "67 °C 30 s / 72 °C 20 s, 72 °C 1 min)",atac_in,(p5,p7),kapa,atac_amp,
          "Methods name a 'Partial P5' primer absent from Supplementary Table 7; exact post-indexing PCR precursor and effective primer identity remain unresolved.")
     atac_lib=g.product("atac_library",ATAC.name,MaterialKind.LIBRARY,state=ATAC,inferred=True,source=KIT)
     atac_size_waste=g.product("atac_size_waste","fragments outside 0.5–1.4× XP",MaterialKind.WASTE)
@@ -315,7 +315,7 @@ def protocol_graph():
                     state=(seg("Bio-Partial TSO (5′ biotin)",PARTIAL_TSO,"tso"),))
     biotin_cdna=g.product("biotin_cdna","5′-biotinylated amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"cdna_bio_pcr","cDNA enrichment with Partial P5 and Bio-Tso/ISPCR (98 °C 3 min, 4–5 × "
-         "98 °C 15 s / 63 °C 20 s / 72 °C 1 min)",rna_in,(p5,bio_tso),kapa,biotin_cdna,RNA,
+         "98 °C 15 s / 63 °C 20 s / 72 °C 1 min)",rna_in,(p5,bio_tso),kapa,biotin_cdna,
          "The TSO-side 10x template end and the Methods 'Partial P5' identity are not disclosed.")
     c1=g.input("streptavidin_c1","Dynabeads MyOne Streptavidin C1 (B&W buffer, RT 60 min)",MaterialKind.SELECTION)
     captured=g.product("captured_cdna","streptavidin-captured cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
@@ -325,7 +325,7 @@ def protocol_graph():
     g.discard(unbound,"removed with supernatant and B&W/EB washes")
     cdna_amp=g.product("cdna_amplified","on-bead amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"cdna_pcr","On-bead cDNA amplification with Partial P5 and Tso/ISPCR (4–5 cycles)",
-         captured,(p5,tso),kapa,cdna_amp,RNA,"As for the biotinylated enrichment PCR.")
+         captured,(p5,tso),kapa,cdna_amp,"As for the biotinylated enrichment PCR.")
     cdna=g.product("cdna","purified cDNA (0.6× XP, 40 µL EB)",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _cleanup(g,"cdna_cleanup","0.6× XP cleanup",cdna_amp,cdna,"0.6× XP supernatant")
 
@@ -349,7 +349,7 @@ def protocol_graph():
                 state=tuple(nextera_i7_index_primer("sample")))
     rna_amp=g.product("rna_amplified","amplified RNA library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"rna_pcr","Library PCR with Partial P5 and Nextare-i7 index primer (72 °C 5 min, 98 °C 45 s, "
-         "8–9 × 98 °C 20 s / 60 °C 30 s / 72 °C 1 min, 72 °C 5 min)",frag,(p5,i7s),q5,rna_amp,RNA,
+         "8–9 × 98 °C 20 s / 60 °C 30 s / 72 °C 1 min, 72 °C 5 min)",frag,(p5,i7s),q5,rna_amp,
          "Methods name a 'Partial P5' primer absent from Supplementary Table 7.")
     rna_lib=g.product("rna_library",RNA.name,MaterialKind.LIBRARY,state=RNA,inferred=True,source=KIT)
     rna_size_waste=g.product("rna_size_waste","fragments outside 0.6–0.8× XP",MaterialKind.WASTE)

@@ -131,7 +131,7 @@ def protocol_graph():
     f=inp('first_forward','Source FS_0968–0974 forward family;Table6 binding arm andNote1stagger design as one incomplete primer inventory',K.OLIGO,first_primer_inventory())
     r=inp('first_reverse','Source FS_0911',K.OLIGO,FS0911)
     first_mix=master('first_mix','Actualsource NEBNextHighFidelity2xPCRMasterMix, amountunassigned')
-    x=op('first_pcr',x,'Source22cycle firstPCR;parental one-primer and expanded two-primer classes not assigned exclusive yields',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL))+first_mix,geometry=PCRGeometry.unavailable(Scene(),reason='Source reaction,primer components and relative eligibility known;native complete primer/template geometry and PCR/background fates unassembled.'))
+    x=op('first_pcr',x,'Source22cycle firstPCR;parental one-primer and expanded two-primer classes not assigned exclusive yields',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL))+first_mix,geometry=PCRGeometry.unavailable(x.state,reason='Source reaction,primer components and relative eligibility known;native complete primer/template geometry and PCR/background fates unassembled.'))
     x=source_pool('first_pool',x,'Source firstPCR pooling, membershipunassigned')
     x=clean('first_cleanup',x,'Source magnetic bead cleanup1:1.6(v/v),recover25µlTE')
     i5=inp('second_forward','Source universal secondPCR BC1 family',K.OLIGO,SECOND_F)

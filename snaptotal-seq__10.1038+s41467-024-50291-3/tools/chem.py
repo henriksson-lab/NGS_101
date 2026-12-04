@@ -197,8 +197,12 @@ def protocol_graph():
     adapter = graph.input("y_adapter", "Y-shape adapter (Truseq-P5-index primer + P*-complement)",
                           MaterialKind.ADAPTER, state=(TRUSEQ_P5_INDEX, Y_COMPLEMENT))
     ligase = graph.input("ligase", "Quick Ligase", MaterialKind.CATALYST)
+    ligated_view = Scene()
+    ligated_view.strand("ligation precursor", [
+        Segment("Y-adapter-ligated fragments", "[full native strands unresolved]", placeholder=True),
+    ])
     precursor = graph.product("adapter_ligated", "Y-adapter-ligated fragments",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=ligated_view)
     graph.react("adapter_ligation", "Ligate the Y adapter (RT, 20 min), EDTA, 1.2X AMPure",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
@@ -218,11 +222,16 @@ def protocol_graph():
                 ((precursor, InputRole.TEMPLATE), (adapter_pcr, InputRole.STRUCTURAL),
                  (p5, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST)), (amplified_lib,),
                 geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY, reason="The intermediate handle-to-P5 amplicon is not drawn; "
+                    precursor.state, reason="The first PCR product ends remain unresolved; "
                     "Adapter-PCR anneals inside the Adapter-DSC handle."))
     dsn = graph.input("dsn", "duplex-specific nuclease (Evrogen): 100 ng, 95 °C denature, "
                       "80 °C 3 h re-annealing, 80 °C 15 min", MaterialKind.CATALYST)
-    normalized = graph.product("dsn_treated", "DSN-normalized fragments", MaterialKind.MOLECULAR)
+    normalized_view = Scene()
+    normalized_view.strand("normalized PCR precursor", [
+        Segment("handle-to-P5 fragments after DSN", "[complete strands unresolved]", placeholder=True),
+    ])
+    normalized = graph.product("dsn_treated", "DSN-normalized fragments", MaterialKind.MOLECULAR,
+                               state=normalized_view)
     digested = graph.product("dsn_digested", "re-annealed abundant (ribosomal) duplexes digested by DSN",
                              MaterialKind.WASTE)
     graph.react("dsn_treatment", "Remove ribosomal reads with DSN, EDTA quench, 1.2X AMPure",
@@ -238,7 +247,7 @@ def protocol_graph():
                 ((normalized, InputRole.TEMPLATE), (adapter_dsc, InputRole.STRUCTURAL),
                  (p5, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST)), (enriched,),
                 geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY, reason="The intermediate Adapter-DSC-to-P5 amplicon is not drawn."))
+                    normalized.state, reason="Exact Adapter-DSC and P5 footprints on the normalized population remain open."))
     truseq_p7 = graph.input("p7_primer", "Truseq-P7 primer (8-nt i7 index)", MaterialKind.OLIGO,
                              state=TRUSEQ_P7_EXAMPLE)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)

@@ -249,7 +249,7 @@ def protocol_graph() -> ProtocolGraph:
          ((ivt_cdna, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
           (pe2ind, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (ivt_lib,),
          geometry=PCRGeometry.unavailable(
-             final, reason="Table S1 prints PE1 and PE2-Ind sequences; this role-level model "
+             ivt_cdna.state, reason="Table S1 prints PE1 and PE2-Ind sequences; this role-level model "
              "does not place them on drawn bases."))
     graph.sequence(ivt_lib, SequencingPlan(limitation=_IVT_SEQ))
     reviewed.append("ivt_library")

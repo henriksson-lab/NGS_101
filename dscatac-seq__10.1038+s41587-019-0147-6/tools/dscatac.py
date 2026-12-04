@@ -186,7 +186,7 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
     if sci:
         cycle_template = filled
         cycle_geometry = PCRGeometry.unavailable(
-            final, reason="The custom Read-1 and library-primer bases are unresolved from the checked "
+            filled.state, reason="The custom Read-1 and library-primer bases are unresolved from the checked "
                           "article, Supplementary Table 6 and Bio-Rad guide.")
     else:
         copy = bead_extension.product("INFERRED first bead-primer copy")
@@ -218,7 +218,10 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                 ((amplicons, InputRole.TEMPLATE), (cell_free, InputRole.TEMPLATE)), (broken,),
                 source=METHODS)
     ampure = graph.input("cleanup_beads", "AMPure XP beads", MaterialKind.SELECTION, source=METHODS)
-    clean1 = graph.product("cleaned_amplicons", "AMPure-purified barcoded amplicons", MaterialKind.MOLECULAR)
+    reamp_view = Scene()
+    reamp_view.strand("barcoded amplicons", [role("AMPure-purified droplet PCR products; ends unresolved")])
+    clean1 = graph.product("cleaned_amplicons", "AMPure-purified barcoded amplicons",
+                           MaterialKind.MOLECULAR, state=reamp_view)
     waste1 = graph.product("ampure_1_waste", "material not retained by AMPure XP", MaterialKind.WASTE)
     graph.react("ampure_1", "AMPure XP cleanup", StepKind.CLEANUP,
                 ((broken, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (clean1, waste1),
@@ -234,7 +237,7 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                 ((clean1, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), source=METHODS, geometry=PCRGeometry.unavailable(
-                    final, reason="The article does not name the second-PCR primers; it refers to the Bio-Rad User Guide."))
+                    clean1.state, reason="The article does not name the second-PCR primers; it refers to the Bio-Rad User Guide."))
     library = graph.product("library", final.name, MaterialKind.LIBRARY, inferred=True,
                             source=SOURCE + " (bead/P5 arm unresolved from checked sources)")
     waste2 = graph.product("ampure_2_waste", "material not retained by AMPure XP", MaterialKind.WASTE)

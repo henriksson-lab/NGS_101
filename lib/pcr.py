@@ -8,12 +8,11 @@ target class is stated but whose transcript coordinates are not supplied by the 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Protocol, Sequence
 
 import seqprimers
 from chemdraw import (ArrowVisual, Construct, Row, Scene, Segment, SpanVisual, StrandVisual,
                       is_real_dna, iupac_complement, revcomp, strand_row)
-from circular import ClosedCircle
 
 
 @dataclass(frozen=True)
@@ -81,9 +80,14 @@ def _primer_row(template: Construct, primer: PCRPrimer, hit: seqprimers.Landing,
     return row
 
 
+class PCRTemplateView(Protocol):
+    def rows(self) -> Sequence[Row]:
+        """Draw the incoming material with its declared molecular state."""
+
+
 @dataclass(frozen=True)
 class PCRGeometry:
-    template: Construct | Scene | ClosedCircle
+    template: Construct | PCRTemplateView
     forward: PCRPrimer | None
     reverse: PCRPrimer | None
     availability: str
@@ -100,10 +104,8 @@ class PCRGeometry:
             raise ValueError("invalid PCR geometry availability")
         if not self.statement.strip():
             raise ValueError("PCR geometry needs a source-scoped statement")
-        if isinstance(self.template, Scene) and self.availability != "unavailable":
-            raise ValueError("a Scene PCR template supports unavailable geometry only")
-        if isinstance(self.template, ClosedCircle) and self.availability != "unavailable":
-            raise ValueError("a closed-circle PCR template supports unavailable geometry only")
+        if not isinstance(self.template, Construct) and self.availability != "unavailable":
+            raise ValueError("a PCR template view supports unavailable geometry only")
         if self.availability == "exact":
             if (self.forward is None or self.forward_hit is None
                     or self.reverse is None or self.reverse_hit is None):
@@ -175,14 +177,14 @@ class PCRGeometry:
         return cls(template, None, primer, "single_contact", statement, None, hit)
 
     @classmethod
-    def unavailable(cls, template: Construct | Scene | ClosedCircle, *, reason: str,
+    def unavailable(cls, template: Construct | PCRTemplateView, *, reason: str,
                     symmetric_species: bool = False) -> "PCRGeometry":
         """Record a PCR without declared usable primer/site information."""
         return cls(template, None, None, "unavailable", reason, None, None,
                    symmetric_species=symmetric_species)
 
     def rows(self) -> list[Row]:
-        if isinstance(self.template, (Scene, ClosedCircle)):
+        if not isinstance(self.template, Construct):
             # Preserve the incoming strand count and topology while sites are unassigned.
             return [*self.template.rows(), Row(chunks=[(
                 "PCR primer sites unavailable — " + self.statement, None, False)])]

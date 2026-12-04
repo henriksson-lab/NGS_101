@@ -77,7 +77,7 @@ def protocol_graph():
                    state=duplex(mega_parts,'first-PCR megaprimer product'))
     g.react('first_pcr','Amplify insert and add the recipient homology tail',S.PCR,
             [(source,R.TEMPLATE),(f1,R.STRUCTURAL),(r1,R.STRUCTURAL),(pol,R.CATALYST)],[mega],
-            geometry=PCRGeometry.unavailable(Construct(insert_parts(),'insert template'),
+            geometry=PCRGeometry.unavailable(source.state,
               reason='Figure1A role architecture only. A particular insert, primer sequences and exact binding coordinates are not assigned.'))
     purified=g.product('purified_megaprimer','INFERRED — purified megaprimer',K.MOLECULAR,state=mega.state)
     removed=g.product('first_cleanup_waste','material removed during PCR-product purification',K.WASTE)

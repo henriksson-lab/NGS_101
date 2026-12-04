@@ -133,7 +133,7 @@ def protocol_graph() -> ProtocolGraph:
                     ((switched, InputRole.TEMPLATE), (cdna_primers, InputRole.STRUCTURAL),
                      (cdna_primers_rt, InputRole.STRUCTURAL), (cdna_polymerase, InputRole.CATALYST)), (amplified,),
                     geometry=PCRGeometry.unavailable(
-                        Construct(list(switched.state.strands["molecule"].segs), name=label + " switched cDNA substrate"),
+                        switched.state,
                         reason="The preprint names the kit cDNA primer mix. This model has not assigned the original kit-specific primer sequences or footprints on the switched cDNA; the two end components remain inferred."))
         library = graph.product(prefix + "_library", label + " i7-assigned sequencing library",
                                 MaterialKind.LIBRARY, state=final)

@@ -391,7 +391,12 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         uses = V1_READ_USES
     else:
         pe2n6 = graph.input("pe2_n6", "PE2-N6 random primer", MaterialKind.OLIGO)
-        converted = graph.product("sense_cdna", "PE2-tagged sense cDNA", MaterialKind.MOLECULAR)
+        second_rt_view = Scene()
+        second_rt_view.strand("second-strand synthesis product", [
+            role("PE2-tagged sense cDNA; complete order unresolved"),
+        ])
+        converted = graph.product("sense_cdna", "PE2-tagged sense cDNA", MaterialKind.MOLECULAR,
+                                  state=second_rt_view)
         graph.react("second_rt", "Random-prime aRNA with PE2-N6",
                     StepKind.REVERSE_TRANSCRIPTION,
                     ((arna, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),
@@ -441,7 +446,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         reviewed_tail = (*reviewed_tail, "library_first_extension")
     else:
         pcr_geometry = PCRGeometry.unavailable(
-            final, reason="The pre-PCR IVT-conversion intermediate is not represented base-for-base.")
+            pcr_template.state, reason="The pre-PCR IVT-conversion intermediate is not represented base-for-base.")
     out = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                         source=boundary)
     graph.react("library_pcr", "Add P5 and P7 by enrichment PCR (10–13 cycles)" if protocol == V1 else

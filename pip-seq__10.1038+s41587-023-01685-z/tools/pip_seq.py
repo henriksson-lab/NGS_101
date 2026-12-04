@@ -216,13 +216,19 @@ def protocol_graph() -> ProtocolGraph:
                     "the amplified interval."))
     tn5_adapter = graph.input("tn5_adapter", "s7 tagmentation adapter", MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 transposase", MaterialKind.CATALYST)
-    tagged = graph.product("tagged_cdna", "s7-tagmented WTA fragments", MaterialKind.MOLECULAR)
-    tag_waste = graph.product("tagmentation_waste", "non-library tagmentation products",
-                              MaterialKind.WASTE)
+    tagged_preview = Scene()
+    tagged_preview.strand("bead-end fragment", [
+        *list(bead_oligo())[1:],
+        seg("Transcript-derived sequence", "[fragment]", placeholder=True),
+    ])
+    tagged_preview.note(
+        "bead-end fragment", "Retained bead-end interval. Tn5 junction and opposing strand remain unresolved.")
+    tagged = graph.product(
+        "tagged_cdna", "Tagmented WTA mixture, including fragments lacking the selected end pair",
+        MaterialKind.MOLECULAR, state=tagged_preview)
     graph.react("tagmentation", "Tagment the amplified cDNA", StepKind.TAGMENTATION,
                 ((wta, InputRole.TEMPLATE), (tn5_adapter, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST)), (tagged, tag_waste))
-    graph.discard(tag_waste, "fragments without a usable bead-end/s7 pair do not amplify")
+                 (tn5, InputRole.CATALYST)), (tagged,))
     p5 = graph.input("p5_primer", "published bead-end-selective P5 primer", MaterialKind.OLIGO)
     p7 = graph.input("p7_primer", "named N7xx indexed P7 primer", MaterialKind.OLIGO)
     final = final_library()
@@ -232,7 +238,8 @@ def protocol_graph() -> ProtocolGraph:
                 ((tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    final, reason="Unpublished barcode/linker bases prevent an exact full PCR landing model."),
+                    tagged.state, reason="The selected bead-end interval is shown. The native s7 junction, "
+                                         "opposing strand and complete primer footprints remain unresolved."),
                 source=unresolved)
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,

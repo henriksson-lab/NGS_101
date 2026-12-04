@@ -177,7 +177,7 @@ def protocol_graph():
         product=g.product(key+"_product","INFERRED TLA PCR product class from actual aliquot"+str(i),K.MOLECULAR,state=pcr_state)
         g.react(key+"_reaction","INFERRED amplicon boundaries — actual inverse-PCR aliquot"+str(i),S.PCR,
             [(template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)],[product],
-            geometry=PCRGeometry.unavailable(duplex("INFERRED opened circle reference","outward anchor primer sites","captured circular DNA"),reason="Generic source preparation: no study-specific Table2 pair or target map selected. Exact primer sites and amplicon boundaries are unassigned; source primers have no dangling NGS adapters."))
+            geometry=PCRGeometry.unavailable(template.state,reason="Generic source preparation: no study-specific Table2 pair or target map selected. Exact primer sites and amplicon boundaries are unassigned; source primers have no dangling NGS adapters."))
         products.append(product)
     pooled=g.product("amplified","Actual pooled population of the eight source TLA PCR aliquots",K.MOLECULAR,state=pcr_state)
     g.react("pool_pcr","Pool the eight actual source PCR products",S.POOL,[(x,R.TEMPLATE)for x in products],[pooled])

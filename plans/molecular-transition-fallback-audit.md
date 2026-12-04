@@ -1001,3 +1001,11 @@ records source follow-up and PCR precursor repairs. In the next batch, look for
 unavailable PCR geometry built from a synthetic template, matured library or
 empty view while the incoming material already has usable evidence. Preserve
 strand topology and physical mixture membership through workups and aliquots.
+
+The [checkpoint 900 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-880.tsv)
+records twenty PCR precursor reviews. The unavailable geometry renderer now
+accepts the workflow's existing molecular views, including modeled mixtures.
+Continue where a finished library stands in for native template geometry.
+For shared builders, inspect real callers and their input states before changing
+defaults. Preserve local contact views when they represent evidence about the
+declared incoming material.

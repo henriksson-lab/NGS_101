@@ -110,9 +110,9 @@ def protocol_graph():
     recovered={}
     for key,x,volume in (('genomic',gdna,40),('transcript',cdna,80)):
         soak=g.input(key+'_soak',str(volume)+'µl water;crush/soak37°C8–12h',K.CONDITION)
-        soluble=g.product(key+'_soaked','Eluted '+key+' nucleic acids mixed with gel fragments',K.MOLECULAR)
+        soluble=g.product(key+'_soaked','Eluted '+key+' nucleic acids mixed with gel fragments',K.MOLECULAR,state=x.state)
         g.react(key+'_elution','Diffuse nucleic acids out of excised/crushed gel',S.EXTRACTION,((x,R.TEMPLATE),(soak,R.CONDITION)),(soluble,))
-        recovered[key]=cleanup(g,key+'_filter',soluble,'Gel-filtered '+key+' fraction','8µm mesh filter;2600RCF5min')
+        recovered[key]=cleanup(g,key+'_filter',soluble,'Gel-filtered '+key+' fraction','8µm mesh filter;2600RCF5min',state=soluble.state)
     protease=g.input('protease','Qiagen protease0.9AU/ml;50°C15min then70°C15min',K.CATALYST)
     deproteinized=g.product('deproteinized','Genomic DNA plus proteolysis products; nucleosomes depleted, not physically purified by protease',K.MOLECULAR)
     g.react('deproteinize','Proteolyse genomic fraction before NexteraXT',S.DEPROTEINIZATION,((recovered['genomic'],R.TEMPLATE),(protease,R.CATALYST)),(deproteinized,))
@@ -120,7 +120,8 @@ def protocol_graph():
     water=g.product('genomic_water','Evaporated water fraction',K.WASTE)
     vacuum=g.input('vacuum','Source vacufuge; do not equate concentration with DNA purification',K.CONDITION)
     g.react('genomic_concentration','Reduce genomic sample volume to5µl',S.CLEANUP,((deproteinized,R.TEMPLATE),(vacuum,R.CONDITION)),(gcon,water));g.discard(water,'Water physically evaporated; proteins/reaction products not assumed removed')
-    tcon=g.product('cdna_concentrated','10µl concentrated RNA/cDNA fraction',K.MOLECULAR)
+    tcon=g.product('cdna_concentrated','10µl concentrated RNA/cDNA fraction',K.MOLECULAR,
+                   state=recovered['transcript'].state)
     twater=g.product('transcript_water','Evaporated transcript-fraction water',K.WASTE)
     g.react('transcript_concentration','Reduce RNA/cDNA sample volume to10µl',S.CLEANUP,((recovered['transcript'],R.TEMPLATE),(vacuum,R.CONDITION)),(tcon,twater));g.discard(twater,'Only water removal claimed')
     single=g.input('pcr_primer','Source PCRPrimerIIA12µM, one declared species; full polymer unassembled',K.OLIGO)
@@ -135,7 +136,7 @@ def protocol_graph():
     water = g.input('qpcr_water', 'Water added to the qPCR reaction', K.CONDITION)
     amplified=g.product('amplified_cdna','Amplified cDNA plus unassigned original RNA and reaction-material fractions',K.MOLECULAR)
     g.react('cdna_pcr','Amplify cDNA for 20–30 cycles before Nextera XT',S.PCR,((tcon,R.TEMPLATE),(single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),(dye,R.STRUCTURAL),(mix_buffer,R.CONDITION),(water,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(unknown('source SMART cDNA'),symmetric_species=True,reason='Source specifies one PCRPrimerIIA species; exact full historical cDNA handles/primer polymer are unassembled, not supplied by platform name.'))
+        geometry=PCRGeometry.unavailable(tcon.state,symmetric_species=True,reason='Source specifies one PCRPrimerIIA species; exact full historical cDNA handles/primer polymer are unassembled, not supplied by platform name.'))
     clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered amplified cDNA; carryover unquantified','SMART-Seq v4 manual section V.C: AMPure XP retention, ethanol washes and elution; exact scaled allocations unassigned')
     for branch, material in (('genomic', gcon), ('transcript', clean)):
         kit = g.input(branch + '_xt_kit', 'Nextera XT library kit for half-volume reactions',

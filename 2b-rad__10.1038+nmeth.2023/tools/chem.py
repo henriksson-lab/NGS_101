@@ -103,9 +103,10 @@ def protocol_graph():
         d=g.product('adapter'+str(number),'AlfI adapter stock with checked ordinary duplex core and 3′ NN; cap bond unassigned',
                     K.MOLECULAR,state=adapter_core_scene(body,cap),chemical_state=cap)
         g.react('prepare_adapter'+str(number),'Sourcecombinelongandcappedshortoligosseparatelyforeachadapterstock',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL)),(d,));duplexes.append(d)
-    ligase=g.input('ligase','SourceATP/T4DNAligase/buffer;20ulmastermix+5ulretaineddigest',K.CATALYST);ligated=g.product('ligated','Source25ulligationmixture:adapter-tagclassesplusflanking/uncutDNA,freeadapters,cappedshortstrandsandreagents;nodepletionassumed',K.MOLECULAR)
+    ligase=g.input('ligase','SourceATP/T4DNAligase/buffer;20ulmastermix+5ulretaineddigest',K.CATALYST);ligated=g.product('ligated','Source25ulligationmixture:adapter-tagclassesplusflanking/uncutDNA,freeadapters,cappedshortstrandsandreagents;nodepletionassumed',K.MOLECULAR,
+        state=scene('Adapter-tag ligation mixture; native junctions and strand assemblies unresolved'))
     g.react('ligate','SourceAlfIligation16C1h thenholdonice;neverabove65CbeforePCR',S.LIGATION,((remain,R.TEMPLATE),*( (a,R.STRUCTURAL) for a in duplexes),(ligase,R.CATALYST)),(ligated,),geometry=ligation_geometry())
-    test=g.product('test_input','Source4ulligationfortestPCR',K.MOLECULAR);production=g.product('prep_input','Source20ulligationforpreparatoryPCR',K.MOLECULAR);rest=g.product('ligation_remainder','Unallocatedphysicalremainderof25ulligation;source laterfateunassigned',K.MOLECULAR)
+    test=g.product('test_input','Source4ulligationfortestPCR',K.MOLECULAR,state=ligated.state);production=g.product('prep_input','Source20ulligationforpreparatoryPCR',K.MOLECULAR,state=ligated.state);rest=g.product('ligation_remainder','Unallocatedphysicalremainderof25ulligation;source laterfateunassigned',K.MOLECULAR)
     g.react('allocate_ligation','Sourceindependent4ultest/20ulprepallocationwithunallocatedremainder',S.SPLIT,((ligated,R.TEMPLATE),),(test,production,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))
     primers=[]
     for key,body in (('p3',P3),('p5',P5),('p6',P6)):
@@ -113,7 +114,7 @@ def protocol_graph():
     primers.append(g.input('p4','Sourceappendixsld-4/detailedprotocolsld-p4;6ntstudysampleindexmemberunassigned',K.OLIGO,state=p4_family()))
     for key,substrate,label in (('test_pcr',test,'Source20ultestPCR;sample5ulat6/8/10/12cycles for2%gel'),('prep_pcr',production,'Source100ulpreparatoryPCR;QCselectedminimumvisible130bpcyclecount,notuniversally12')):
         enzyme=g.input(key+'_phusion','SourcePhusion/HFbuffer/dNTPs;fourprimersatprintedconcentrations',K.CATALYST);out=g.product(key+'_mixture','SourcePCRcopiesplusoriginalDNA,unextendedprimers,cappedadapterstrands,reagents/remnants;fullcopy/endgeometryunassembled',K.QC if key=='test_pcr' else K.MOLECULAR)
-        g.react(key,label,S.PCR,((substrate,R.TEMPLATE),*((a,R.STRUCTURAL) for a in primers),(enzyme,R.CATALYST)),(out,),geometry=PCRGeometry.unavailable(scene('Sourcefourprimer/cappedadapter/duplexproductgeometryunassembled'),reason='SelectedPCRknown;nativeDNA/endmarks arenotassumedfaithfullyretainedonnewcopies.'))
+        g.react(key,label,S.PCR,((substrate,R.TEMPLATE),*((a,R.STRUCTURAL) for a in primers),(enzyme,R.CATALYST)),(out,),geometry=PCRGeometry.unavailable(substrate.state,reason='SelectedPCRknown;nativeDNA/endmarks arenotassumedfaithfullyretainedonnewcopies.'))
         if key=='test_pcr':g.mark_terminal(Terminal(out.id,Disposition.QC,'Sourceentire20ultestPCRsampled4x5ulforcycle-choicegels;analyticalmaterialnotproduction.'));test_out=out
         else:x=out
     # CyclechoiceisaQCobservation,notphysicalmixingoftestPCRintoprepPCR.

@@ -267,8 +267,14 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.ADAPTER, inferred=True, source=inferred_source)
     tn5 = graph.input("tn5", "customized transposase, TruePrep DNA Library Prep Kit V2 for Illumina (Vazyme)",
                       MaterialKind.CATALYST, source=star)
+    tagged_preview = Scene()
+    tagged_preview.strand("bead-end fragment", [
+        *list(bead_oligo())[2:],
+        seg("Transcript-derived sequence", "[fragment]", placeholder=True),
+    ])
+    tagged_preview.note("bead-end fragment", "Retained bead-derived interval. Native Tn5 junction remains unresolved.")
     tagged = graph.product("tagged_cdna", "tagmented WTA fragments", MaterialKind.MOLECULAR,
-                           inferred=True, source=inferred_source)
+                           state=tagged_preview, inferred=True, source=inferred_source)
     graph.react("tagmentation", "INFERRED — Tagment WTA with a single-insertion-sequence TruePrep V2 transposase; the insertion-sequence bases are not printed (s7-ME inferred)",
                 StepKind.TAGMENTATION,
                 ((wta, InputRole.TEMPLATE), (tn5_adapter, InputRole.STRUCTURAL),
@@ -289,7 +295,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library, looped),
                 geometry=PCRGeometry.unavailable(
-                    final, reason="The final construct is reconstructed from exact PCR primers around an unpublished Tn5 adapter."),
+                    tagged.state, reason="The bead-derived interval precedes PCR. Native Tn5 adapter assembly and complete primer footprints remain open."),
                 source=inferred_source)
     graph.mark_terminal(Terminal(looped.id, Disposition.UNRESOLVED,
         "STAR Methods: fragments without the bead end 'form self-loops, which impede their "

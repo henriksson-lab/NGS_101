@@ -78,13 +78,13 @@ def variant_graph(variant):
     def pcr(key,x,forward,reverse,label,polymerase,state=None):
         f=inp(key+'_forward',forward,K.OLIGO);r=inp(key+'_reverse',reverse,K.OLIGO)
         enzyme=inp(key+'_enzyme',polymerase)
-        return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(Scene(),reason='Actual sourceS1primer original is gated;no whole polymer/primer geometry filled from preprint or another assay.'),state)
+        return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(x.state or Scene(),reason='Actual sourceS1primer original is gated;no whole polymer/primer geometry filled from preprint or another assay.'),state)
     def take(key,x,label,remainder):
-        chosen=g.product(key+'_chosen',label,K.MOLECULAR);unused=g.product(key+'_unused',remainder,K.MOLECULAR)
+        chosen=g.product(key+'_chosen',label,K.MOLECULAR,state=x.state);unused=g.product(key+'_unused',remainder,K.MOLECULAR,state=x.state)
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(chosen,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred source fraction not presumed disposed.'));return chosen
     if variant.startswith('single_cell'):
         cdna=g.input('cdna','Source Chromium3prime'+('v2' if variant.endswith('v2') else 'v3')+' amplified whole cDNA at sourceStep2.3;upstream capture/RT historicalkit original unreviewed',K.MOLECULAR,primary=True,state=feature_inventory(True))
-        target=g.product('target_aliquot','3–5ng amplified whole-cDNA mixture for CARLIN capture',K.MOLECULAR)
+        target=g.product('target_aliquot','3–5ng amplified whole-cDNA mixture for CARLIN capture',K.MOLECULAR,state=cdna.state)
         gene=g.product('gene_aliquot','Distinct source amplifiedcDNA aliquot for whole-transcriptome library',K.MOLECULAR)
         unused=g.product('unused_cdna','Unallocated source cDNA preparation',K.MOLECULAR)
         g.react('library_allocation','Allocate independent aliquots;not physical CARLIN purification',S.SPLIT,((cdna,R.TEMPLATE),),(target,gene,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Amounts outside source3–5ng target allocation not assigned disposal.'))
@@ -114,14 +114,14 @@ def variant_graph(variant):
         bio=inp('biotin_forward','Source10X-CARLIN_1-bio;exactmodifiedoligo not located',K.OLIGO,BiotinPrimer())
         p5=inp('p5_pr1','SourceP5-PR1;full sequence unassembled',K.OLIGO)
         enzyme=inp('sc_polymerase','Polymerase supplied with10Xv3kit used forALL source10XPCRs,includingv2capture inputs')
-        x=op('target_pcr1',target,'15cycle initial biotin-targeted CARLINPCR',S.PCR,((bio,R.STRUCTURAL),(p5,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(Scene(),reason='GatedsourceTable1 prevents full primer/binding/end reconstruction;source biotin modification class known.'),BiotinProduct())
+        x=op('target_pcr1',target,'15cycle initial biotin-targeted CARLINPCR',S.PCR,((bio,R.STRUCTURAL),(p5,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(target.state,reason='GatedsourceTable1 prevents full primer/binding/end reconstruction;source biotin modification class known.'),BiotinProduct())
         x=clean('target_spri',x,'0.8×SPRIselect cleanup',BiotinProduct())
         beads=inp('dynabeads','SourceDynabeads kilobaseBINDER3h roomtemperature roller',K.SELECTION)
         bound=g.product('bound','Source biotin-DNA/Dynabead retained fraction',K.MOLECULAR,state=BiotinProduct(True));w=g.product('unbound','Source supernatant/wash fractions',K.WASTE)
         g.react('biotin_capture','Capture biotinPCR products;magnetremove supernatant/wash',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,w));g.discard(w,'Actual source magnetic separation/washes;capture purity not assumed')
         half=take('half_beads',bound,'Half sourceCARLIN-tagged Dynabeads for nestedPCR','Remaining bound beads not transferred')
         nested=inp('nested_forward','Source10X-CARLIN_2;sequence/modifications unassembled',K.OLIGO)
-        x=op('target_pcr2',half,'15cycle nestedPCR from bound template',S.PCR,((nested,R.STRUCTURAL),(p5,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(Scene(),reason='Exactsource nestedprimer/duplex geometry unassembled.No copied biotin on every new strand asserted.'),BiotinProduct(True))
+        x=op('target_pcr2',half,'15cycle nestedPCR from bound template',S.PCR,((nested,R.STRUCTURAL),(p5,R.STRUCTURAL),(enzyme,R.CATALYST)),PCRGeometry.unavailable(half.state,reason='Exactsource nestedprimer/duplex geometry unassembled.No copied biotin on every new strand asserted.'),BiotinProduct(True))
         x=clean('remove_beads',x,'Magnetic Dynabead removal;retain library-containing supernatant')
         x=clean('nested_spri',x,'0.8×SPRIselect purification')
         x=take('index_aliquot',x,'One tenth nestedPCR product for indexing','Untransferred nestedPCR products')
