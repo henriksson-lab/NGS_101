@@ -41,3 +41,24 @@ copy of the reverse-route 5′ RNA adapter. The private page shows the
 local contact as a reference conditional on RT reaching that adapter.
 The branch assignment of the RT primer and the length of the actual
 first-strand cDNA remain unresolved.
+
+## Capture wash, primer comparison and reverse readout
+
+The associated manuscript's “3′READS” Methods (text line 131) specifies
+binding followed by a low-salt formamide wash and then RNase H release.
+The workflow now has a distinct wash before RNase H, with a retained
+bead-bound population and a separate wash fraction. The same Methods
+paragraph names 12 Phusion PCR cycles and 72-cycle single-end GAIIx
+sequencing. Its “Identification of pA” section describes the reverse
+Read 1 order: four random identifier bases, the variable poly(T)
+tract, then transcript-derived sequence. Trimming and PASS comparison
+are computational. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC3560312/)
+
+Published Supplementary Table 1, p. 10, was checked for the two
+adapter and RT-primer families. The private page aligns the complete
+reverse-labelled RT primer to the forward-labelled 3′ adapter,
+retaining the terminal ddC base and sugar block. It shows a local
+sequence match while keeping the observed RT stock assignments open.
+The final published Methods comparison and the historical Poly(A)Purist
+MAG manufacturer-protocol dependency remain open. No study reads were
+sampled. [Published oligo table](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2288/MediaObjects/41592_2013_BFnmeth2288_MOESM157_ESM.pdf)

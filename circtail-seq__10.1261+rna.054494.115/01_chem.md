@@ -19,15 +19,28 @@ Code imports canonical P5/P7/read arms, checks the whole source-written indexed 
 
 🟢 Production uses KAPA2G Robust with weighted dNTP mixture; CO1 has33cycles and CO3p32cycles at95/62/72°C15s. The source says0.25µl cDNA per stated reaction but the scaling relation between optimization and100µl production is not resolved. The supplementary Method explicitly divides100µl into20µl aliquots and recombines after PCR; these are five parallel physical reactions in the graph, not five consecutive amplification rounds. The detailed diagnostic optimization uses independent aliquots and remains outside this selected production branch.
 
-🟢 Products are selected by6%nativePAGE over the expected zero-tail to150nt-tail window, eluted using the cited Riley2014 method with400µl/two columns, ethanol precipitated and resuspended15µl. The source's external Riley component remains opaque. Separate Bioanalyzer and KapaQC fractions precede an approximately equal-quantity six-library pool. An independent PhiX library is then added for the underclustered MiSeqV2 paired-end150 run. The paper describes12barcoded samples/sixRNAs overall, while TableS1 supplies the two selected targets; other run-member identities remain unassigned.
+🟢 Products are selected by6%nativePAGE over the expected zero-tail to150nt-tail window, eluted using the cited Riley2014 method with400µl/two columns, ethanol precipitated and resuspended15µl. Riley §3.4 steps 5–7 supplies the gel dispersion, DNA elution and filter separation. Separate Bioanalyzer and KapaQC fractions precede an approximately equal-quantity six-library pool. An independent PhiX library is then added for the underclustered MiSeqV2 paired-end150 run. The paper describes12barcoded samples/sixRNAs overall, while TableS1 supplies the two selected targets; other run-member identities remain unassigned.
 
 🟡 Full nativeRNA sequences, intermolecular ligation alternatives, circularization/primer junction geometry, diagnostic allocation and run-member selection remain unassembled. Physical RNA/PCR remnants remain until an actual separation. Downstream trimming of diversity offsets, read merging and tail filtering never removes physical library molecules. Private incomplete graph only; no public promotion or accepted absence claim.
 
 Deferred source scope:
 
-- Riley2014 original recovery method, directly cited by main Methods152; modified400ulelution/twocolumns locally established, full component not inherited.
 - Source-cited conventional circularRT-PCR predecessor originals, including Slomovic/Schuster; no original read within cap.
 - Exact diagnostic optimization/production sample allocation, remaining run members and full transcript/junction geometries remain open questions.
 
 
 🟡 The model records intramolecular RNA closure for the representative circular product and follows the RT preparation into each of the five PCR tubes. Native RNA ends, the actual circle junction sequence, and occupied PCR sites remain open.
+
+## Private library preview
+
+The gel excision, release of DNA from gel debris, spin-column separation
+and pellet recovery are distinct graph operations. The adopted source is
+[Riley et al. (2014), §3.4 steps 5–7](https://pmc.ncbi.nlm.nih.gov/articles/PMC4265583/),
+read in the archival author manuscript (JATS text lines 263–267). It applies
+to post-electrophoresis DNA recovery only. The circTAIL-seq paper's
+local changes define the elution volume, column count and final
+resuspension. The original chapter's SELEX selection and sequencing-library
+reactions do not carry over. The private preview traces one PCR aliquot
+to the recombined preparation and records the two acquired 150-base reads.
+Native circle-junction sequence, occupied PCR sites and exact index-read
+coordinates remain open. No public reads were analyzed.

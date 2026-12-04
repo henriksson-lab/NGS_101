@@ -8,11 +8,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/(manual) rna.072405.119 full text",
       "original": "https://doi.org/10.1261/rna.072405.119",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+      "reason": "Alternate access route for the same corrigendum read at correction_publisher. The original source itself remains relevant."
     },
     {
       "id": "source_2",
@@ -20,11 +20,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/(manual) rna.072405.119_PMC6800519.html",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6800519/",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+      "reason": "Alternate access route for the same corrigendum read at correction_publisher. The original source itself remains relevant."
     },
     {
       "id": "source_3",
@@ -32,11 +32,11 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/(manual) rna.072405.119_PMC6800519.xml",
       "original": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6800519/fullTextXML",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+      "reason": "Alternate access route for the same corrigendum read at correction_publisher. The original source itself remains relevant."
     },
     {
       "id": "source_4",
@@ -93,6 +93,19 @@
       },
       "pass_2": null,
       "source_version": "Published2019formalcorrection; indexedprimarytext scope explicit"
+    },
+    {
+      "id": "correction_publisher",
+      "role": "supplement",
+      "locator": "https://rnajournal.cshlp.org/content/25/9/1226_1.full",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Full publisher corrigendum doi:10.1261/rna.072405.119, correction paragraph",
+        "finding": "Corrects the initial bases of the reverse PCR arm from TGTACTGG to GTGACTGG."
+      }
     }
   ],
   "linked_information": {

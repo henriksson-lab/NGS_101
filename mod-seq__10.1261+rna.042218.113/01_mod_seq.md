@@ -49,3 +49,11 @@ through its spacer-containing regions.
 ```
 {{scene: chem.rt_linker_contact()}}
 ```
+
+The private workflow now carries a 1 µL circular cDNA aliquot into PCR with
+the separate nucleotide and buffer contributions stated in Methods. After
+MinElute, TapeStation material leaves the sequencing contribution. The
+publisher's correction confirms that the reverse-primer arm begins
+`GTGACTGG`. Both C18 spacers remain on the incoming circle, and the full
+copying path and occupied PCR sites remain unassigned.
+[Published corrigendum](https://rnajournal.cshlp.org/content/25/9/1226_1.full)

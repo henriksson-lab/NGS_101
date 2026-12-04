@@ -1302,3 +1302,20 @@ For the next batch, give notes-stage entries with an available defining
 original and documented oligos priority alongside disabled entries with a
 specific recoverable blocker. Build and verify the resulting workflows
 through the normal protocol entry point before changing status.
+
+Checkpoint 1300 concentrates on private drafts with a documented reaction
+or source that can improve them. In several cases the source identifies a
+short primer contact or an adapter class while leaving the actual molecule
+and template assignment open. Preserve those distinctions in private
+schematics and disable entries that still fail publication. The
+[post-1280 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1280.tsv)
+records the source reviewed and remaining blocker for each pass.
+
+For the next batch, use the open-sources report to prioritize available
+oligo tables, cited kit revisions and delegated step descriptions that can
+resolve a library handoff. Check the original's contents and role before
+using it to assign a physical molecule. In this batch, EndoVIPER Table S15
+proved to be a computational trimming list, while the hyRAD predecessor
+manual supported a conditional PCR model. Keep catalogue status and the
+source review open until the publication checks and original-source scope
+are satisfied.

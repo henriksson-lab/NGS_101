@@ -43,3 +43,16 @@ gDNA sequencing primer by role and the final article names deposit
 GSE24924. Exact run geometry and primer landing remain unassigned. No read
 sequences were sampled.
 [Journal reprint](https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf) · [November 2010 protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)
+
+## Private sequencing schematic and local PCR contact
+
+The private page follows splint-mediated capture, dTTP-only tail copying,
+RNase H release, adapter attachment and the historical Solexa finishing
+workflow. On a first strand that copied through the 5′ RNA adapter, the
+printed forward PCR primer has a 21-base complementary 3′ arm. The
+published detailed protocol's reverse PCR primer differs from the
+corresponding 21-base RT-primer prefix at its final two positions (GA
+in the reverse primer and AG in the RT-primer prefix). The model leaves
+that exact second contact, whole PCR geometry and acquired run schedule
+open. It retains both source-written orders.
+[November 2010 protocol, pp. 2 and 8–9](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=2)

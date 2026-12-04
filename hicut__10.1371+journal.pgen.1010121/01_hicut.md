@@ -27,3 +27,24 @@ Full reagent factories, exact loaded pAG-Tn5 structures, occupied contact/juncti
 ## Local PCR primer intervals
 
 Table S4 gives the i5 and i7 primer sequences, ending in 10 and 7 bases of the mosaic end respectively. The private model pairs each terminal interval to its inferred complementary template in a separate view. Full priming spans, loaded transposase oligos and the connection through a single contact fragment remain open.
+
+## Post-tagmentation fill-in before cycling
+
+The published “Library amplification” Methods lists two initial holds at
+58 °C and 72 °C before the 18 PCR cycles. EpiCypher’s period CUT&Tag
+Protocol v1.4 (10 June 2020), §VI 38a–b, identifies the matching holds as
+fill-in and extension. The model now follows the Zymo-recovered DNA
+through these holds and then into amplification. Both operations reference
+the original 25 µl master-mix components and the same primer additions.
+The HiCuT Methods supply the PCR schedule and their separate Zymo
+purification; the comparison does not assign the vendor’s direct-to-PCR
+handling, cleanup ratio or i7 addition volume to the study.
+[EpiCypher v1.4 protocol](https://d1lqgfmy9cwjff.cloudfront.net/bio/pdf/admin/ep_CUTANA_CUT%26Tag_protocol.pdf)
+
+The PCR input records the post-fill DNA mixture, with the Table S4
+mosaic-end contacts kept as separate conditional reference views. Full
+occupied primer sites, the loaded transposase oligos and complete final
+library remain open. The sequencing plan now records the published
+75 cycles on each mate. Index-read cycles and study-selected i7 members
+remain open. No study reads were sampled.
+[Published HiCuT methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/)

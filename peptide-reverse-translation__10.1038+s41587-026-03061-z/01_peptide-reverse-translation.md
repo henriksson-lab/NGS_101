@@ -41,3 +41,16 @@ window. Table 7 still specifies the nominal N30 design, separately
 from the staggered forward-primer windows. The code establishes positions
 relative to the two motifs. Acquired read-cycle positions, complete
 physical library geometry and sample indexes remain open.
+
+## Local forward-primer contact
+
+Published Supplementary Table 2 (MOESM3, ODN-S41 and ODN-S46–S53)
+shows an 18-base terminal contact shared by all eight Fig. 5
+forward-primer orders and complementary to the ODN-S41 barcode terminus.
+The private schematic shows the cycle-one ODN-S46 arm against that local
+interval on a reporter that retains its base sequence. The contact view
+leaves reporter modifications unassigned and preserves the whole modified
+ODN-S41 order separately. The staggered segments, reporter
+occupancy, reverse contact and full paired product remain open. The
+contact reference does not determine whether the alternate staggered
+primers went into one reaction or separate aliquots.

@@ -3,14 +3,17 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from adapter_ligation import reported_adapter_end
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
-def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified'):
-    condition=g.input(key+'_condition',procedure,K.CONDITION)
-    out=g.product(key+'_kept',retained,K.MOLECULAR)
-    waste=g.product(key+'_separated','Source physically separated fractions; no perfect molecular recovery/removal claimed',K.WASTE)
-    g.react(key,procedure,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(out,waste));g.discard(waste,'Actual source physical separation only.');return out
+def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified',
+          *, source=None, state=None, kind=K.MOLECULAR):
+    condition=g.input(key+'_condition',procedure,K.CONDITION,source=source)
+    out=g.product(key+'_kept',retained,kind,source=source,state=state,inferred=source is not None)
+    waste=g.product(key+'_separated','Source physically separated fractions; no perfect molecular recovery/removal claimed',K.WASTE,source=source)
+    g.react(key,procedure,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(out,waste),source=source);g.discard(waste,'Actual source physical separation only.');return out
 
 def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',changes_molecule=True,molecular=False):
     inputs=[(x,R.TEMPLATE)]
@@ -33,6 +36,65 @@ class CrosslinkedRNP:
         return bool(self.biotinylated_proteins&self.crosslinked_proteins)
     def proteolyzed(self):
         return {'rna_id':self.rna_id,'direct_rna_biotinylation':False,'possible_peptide_remnants':True,'original_protein_ids':self.protein_ids}
+
+PAGE_FILE = 'apex-rip.html'
+FINISHING_GUIDE = 'Illumina TruSeq RNA Sample Preparation v2 Guide 15026495 Rev F, pp. 26–42 and 66–85'
+
+
+def finish_library(g, second_cdna):
+    """Model the common Rev F phases without assigning the study's kit variant."""
+    insert = Segment('cDNA insert (symbolic length)', 'NNNNNNNN', placeholder=True)
+    blunt = Scene.duplex([insert], label='Blunt cDNA')
+    tailed = dA_tailed_scene(EndPreparedDuplex(
+        Construct([insert]), five_prime_phosphate=False, overhang_inferred=True),
+        label='dA-tailed cDNA')
+
+    def reaction(key, label, kind, template, reagent, *, state):
+        stock = g.input(key + '_mix', reagent, K.CATALYST, source=FINISHING_GUIDE)
+        product = g.product(key + '_product', label, K.MOLECULAR, state=state,
+                            source=FINISHING_GUIDE, inferred=True)
+        g.react(key, 'INFERRED — ' + label, kind, ((template, R.TEMPLATE), (stock, R.CATALYST)),
+                (product,), source=FINISHING_GUIDE)
+        return product
+
+    cdna = clean(g, 'purify_cdna', second_cdna, 'INFERRED — purify double-stranded cDNA',
+                 source=FINISHING_GUIDE)
+    repaired = reaction('repair_ends', 'Repair cDNA to blunt ends', S.END_REPAIR,
+                        cdna, 'End Repair Mix', state=blunt)
+    purified = clean(g, 'purify_repaired', repaired, 'INFERRED — purify end-repaired cDNA',
+                     retained='Recovered blunt cDNA', source=FINISHING_GUIDE, state=blunt)
+    adenylated = reaction('tail_ends', 'Add one dA to each cDNA 3′ end', S.TAILING,
+                          purified, 'A-Tailing Mix', state=tailed)
+    adapter = g.input('indexed_adapter', 'TruSeq v2 indexed adapter; study member unassigned',
+                      K.ADAPTER, source=FINISHING_GUIDE)
+    ligase = g.input('ligase_mix', 'DNA Ligase Mix', K.CATALYST, source=FINISHING_GUIDE)
+    attached = g.product('adapted_cdna', 'Adapter ligation reaction products', K.MOLECULAR,
+                         inferred=True, source=FINISHING_GUIDE)
+    geometry = reported_adapter_end(
+        'TruSeq v2 indexed adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
+        substrate_scenes=(tailed,), inferred=True,
+        statement='Rev F describes complementary dA/dT ligating ends. The indexed '
+                  'member and full sealed junction sequences are unassigned.')
+    g.react('ligate_adapters', 'INFERRED — ligate indexed adapters to dA-tailed cDNA',
+            S.LIGATION, ((adenylated, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                         (ligase, R.CATALYST)), (attached,), geometry=geometry,
+            source=FINISHING_GUIDE)
+    ligated = clean(g, 'purify_ligated', attached, 'INFERRED — clean up the ligation products',
+                    source=FINISHING_GUIDE)
+    primers = g.input('primer_cocktail', 'PCR Primer Cocktail; composition and study contacts unassigned',
+                      K.OLIGO, source=FINISHING_GUIDE)
+    master_mix = g.input('pcr_master_mix', 'PCR Master Mix', K.CATALYST, source=FINISHING_GUIDE)
+    amplified = g.product('amplified_cdna', 'Indexed cDNA after enrichment', K.MOLECULAR,
+                          inferred=True, source=FINISHING_GUIDE)
+    g.react('enrich_library', 'INFERRED — enrich cDNA with adapters on both ends',
+            S.MAGIC, ((ligated, R.TEMPLATE), (primers, R.STRUCTURAL), (master_mix, R.CATALYST)),
+            (amplified,), source=FINISHING_GUIDE,
+            reason='Rev F describes PCR enrichment with one supplied primer cocktail. '
+                   'The individual oligos, contact sites and full product are unresolved.')
+    return clean(g, 'purify_amplified', amplified, 'INFERRED — clean up enriched cDNA',
+                 retained='Source uniquely indexed RNA-derived library',
+                 source=FINISHING_GUIDE, kind=K.LIBRARY)
+
 
 def protocol_graph():
     g=ProtocolGraph('APEX-RIP — optimized published route',authority=SOURCE,representation='published_instance')
@@ -99,9 +161,7 @@ def protocol_graph():
     current=op(g,'second_cdna',current,'INFERRED — prepare double-stranded cDNA',
                S.EXTENSION,reagent='TruSeq v2 second-strand enzyme mixture',catalyst=True,
                product='Representative double-stranded cDNA before library finishing')
-    kit=g.input('truseq','ActualTruSeqRNA sampleprepv2 molecularsupplies for library finishing; uniqueindex/member/oligos/packagingunreviewed',K.MOLECULAR)
-    lib=g.product('library','Source uniquely indexedRNA-derived library; exact strand/end/read geometry unassembled',K.LIBRARY)
-    g.react('library_prep','Historical TruSeq v2 indexed library finishing',S.MAGIC,((current,R.TEMPLATE),(kit,R.STRUCTURAL)),(lib,),reason='The study names the kit and indexed result. Its exact adapter member, primer geometry and finishing allocation remain unassigned.')
+    lib = finish_library(g, current)
     qa=g.product('dna_qa','SourceDNA-HSBioanalyzer libraryQA aliquot; amountunassigned',K.QC)
     stock=g.product('post_qa_library','Sourcepreparedindexedlibrary stockafterQAallocation',K.LIBRARY)
     g.react('dna_qa_allocate','Allocate actualsourceDNA-HS libraryQA',S.SPLIT,((lib,R.TEMPLATE),),(qa,stock));g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actualanalyticalmaterial, notreturnedtopool'))
@@ -115,8 +175,25 @@ def protocol_graph():
     g.react('loading_allocate','Select actualsourcepoolloadingcontribution',S.SPLIT,((pool,R.TEMPLATE),),(loaded,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Poolstockoutsideselectedacquisition'))
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':50,'Read 2':50},limitation='Source HiSeq2500rapidPE50thenindex; exact indexcycles/architecture and full primergeometry unassembled.'))
     g.declare_reviewed_scope(('cells','bp_stock','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_mix','ribo_beads','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
-    g.add_source_item(SourceItem('pending_library','Historical kit finishing and full polymer/read assembly','Published Methods536/540'))
+    g.add_source_item(SourceItem('pending_library','Study-specific kit implementation and full polymer/read assembly','Published Methods536/540'))
     return g
+
+def render_page():
+    from page import head, info
+
+    title = 'APEX-RIP'
+    graph = protocol_graph()
+    return '\n'.join((
+        head(title),
+        '<main class="wrap"><h1>APEX-RIP</h1>',
+        '<p><a href="01_apex_rip.html">Research notes</a></p>',
+        info('Private preview of the optimized host-cell RNA route. The historical TruSeq v2 '
+             'guide supplies representative inferred steps. The study guide revision, sample '
+             'variant, exact indexed adapter and primer contacts remain unassigned.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'purify_amplified_kept')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check

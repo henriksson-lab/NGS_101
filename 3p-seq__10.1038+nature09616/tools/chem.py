@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -198,8 +198,25 @@ def protocol_graph():
     ], label="First-strand cDNA recovered after RNA hydrolysis")
     x = clean(g, "finishing_workup", x, "INFERRED — neutralize and desalt the RT material",
               state=first_strand)
+    forward_sequence = "CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTACAGTCCGA"
+    forward_arm = Segment("Solexa forward primer 3′ arm", forward_sequence[-21:])
+    copied_adapter = Segment("Complement of source 5′ adapter prefix",
+                             revcomp(five_prime.top[:len(forward_arm.top)].replace("U", "T")),
+                             inferred=True)
+    pcr_contact = Scene()
+    pcr_contact.strand("complete-copy reference", [
+        rt_primer, Segment("Other copied sequence", "[cDNA]", placeholder=True), copied_adapter,
+    ], label="INFERRED — first strand copied through the 5′ adapter")
+    prefix = Segment("Solexa forward 5′ tail", forward_sequence[:-len(forward_arm.top)])
+    pcr_contact.anneal("Solexa forward", [prefix, forward_arm], to="complete-copy reference",
+                       pair=(forward_arm.name, copied_adapter.name), unpaired=(prefix.name,))
+    g.annotate(DetailView(x.id, "INFERRED — Solexa forward primer on a complete 5′ adapter copy",
+                          "The primer has a 21-base terminal contact. The printed reverse primer "
+                          "differs at its last two bases from the corresponding RT-primer prefix, "
+                          "so the second exact contact remains open.",
+                          state=pcr_contact.rows()))
     forward = g.input("pcr_primer_f", "Solexa PCR forward primer", K.OLIGO,
-                      state=Construct([Segment("Solexa forward", "CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTACAGTCCGA")]),
+                      state=Construct([Segment("Solexa forward", forward_sequence)]),
                       source=finishing_source)
     reverse = g.input("pcr_primer_r", "Solexa PCR reverse primer", K.OLIGO,
                       state=Construct([Segment("Solexa reverse", "AATGATACGGCGACCACCGGA")]),
@@ -214,7 +231,7 @@ def protocol_graph():
             (amplified,), source=finishing_source,
             geometry=PCRGeometry.unavailable(
                 x.state, reason="The recovered cDNA includes the RT primer. The extent of "
-                                "5′ adapter copying and both occupied PCR contacts remain open."))
+                                "5′ adapter copying and actual PCR occupancy remain open. The reverse primer does not exactly match the expected RT-primer prefix."))
     x = amplified
     x = clean(g, "finishing_gel", x, "INFERRED — purify the amplified library by gel")
     g.add_source_item(SourceItem("finishing_sources", finishing_source,
@@ -222,6 +239,28 @@ def protocol_graph():
     lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='AssociatedoriginalexplicitIllumina;source-sequencingbeginsatRNA3endadenylatecomplements,reverse-complementreadsusedastags. Exactrunlength/primergeometryunreviewed;latermiddle-imagebasecallingimprovementseparatefromoriginalruns.'))
     g.add_source_item(SourceItem('pending','Remaining library PCR and run contact geometry','Final article and 2010 lab protocol are identified. Complete library primer contacts, run schedule and modified adaptor inventory remain open.'));return g
+
+
+PAGE_FILE = '3p-seq.html'
+
+
+def render_page():
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head('3P-seq'), '<main class="wrap"><h1>3P-seq</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private schematic based on Jan et al. and the Bartel Lab November 2010 protocol. '
+             'The terminal poly(A) illustration and local primer contacts represent selected '
+             'molecules. Full PCR and sequencing contacts remain open.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check,Source,have

@@ -1,4 +1,4 @@
-"""Private partial sc-rDSeq preparation; inherited pre-IVT chemistry unassembled."""
+"""Private sc-rDSeq preparation with a source-scoped inDrops handoff."""
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
@@ -8,6 +8,10 @@ from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,INDEX2_PRIMER_RC
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 AUTHORITY='PublishedPMC13076218main70–76/98–142; SIactualFigS1p2/TableS1p20; nestedrDS_220.xlsxfirstsheetrows1–6. Closed3originals.'
+INDROPS_HANDOFF = (
+    "Zilionis et al. 2017, https://doi.org/10.1038/nprot.2016.154, steps 129 and 131–142. "
+    "Inherited between sc-rDSeq post-RT pooling (Methods line 116) and the study-specific post-IVT cleanup."
+)
 ANCHOR='CGATGACGTAATACGACTCACTATAGGGATACCACCATGGCTCTTTCCCTACACGACGCTCTTC'
 SP1='AGCAATCACTC'
 SP2='TAGTAGACGAC'
@@ -96,7 +100,27 @@ def protocol_graph():
     g.mark_terminal(Terminal(unselected.id,Disposition.UNRESOLVED,'Any unselected array material is not implicitly pooled; no positive remainder quantity asserted'))
     pooled=g.product('well_pool_product','Actual pooled2–3well sample/1000–3000cells; identities/individual volumes unassigned',K.MOLECULAR)
     g.react('well_pool','Physically combine one selected well plus actual remaining1–2 selected wells',S.POOL,((firstwell,R.TEMPLATE),(otherwells,R.TEMPLATE)),(pooled,));x=pooled
-    op('through_ivt','SourceinDropsref18routeafterfirstRTthroughIVT, full inheritedrecipeUNASSEMBLED',ports=(inp('inherited_supplies','Unassembledinheritedreagentinventory/packaging, no otherprotocolrecipeimported',K.MOLECULAR,R.STRUCTURAL),),product='SourceaRNA/amplificationmixture; completeDNAsecondstrand/dropletbreakup/IVTproductsunassembled')
+    clean('post_rt_oil', 'Remove excess mineral and carrier oil before breaking the pooled emulsion')
+    op('break_droplets', 'Release the post-RT aqueous preparation by breaking the emulsion',
+       S.GENERIC, (inp('demulsifier', 'Inherited PFO and HFE-7500 addition', K.MOLECULAR, R.STRUCTURAL),),
+       product='Aqueous post-RT material, oil, beads and debris before separation', source=INDROPS_HANDOFF)
+    clean('aqueous_recovery', 'Recover aqueous cDNA material and filter out beads and debris')
+    exoi = inp('primer_exoi', 'Inherited Exonuclease I for unused primers', K.CATALYST, R.CATALYST)
+    hinfi = inp('primer_hinfi', 'Inherited HinfI for primer-derived substrates', K.CATALYST, R.CATALYST)
+    op('primer_digestion', 'Digest unused primer and primer-dimer material', S.DIGESTION,
+       (exoi, hinfi), product='cDNA:RNA hybrid preparation with digestion products and possible carryover',
+       source=INDROPS_HANDOFF)
+    clean('hybrid_cleanup', 'Recover first-strand cDNA:RNA hybrids after inherited primer digestion')
+    sss = inp('second_strand_mix', 'Inherited NEBNext mRNA Second Strand Synthesis module',
+              K.CATALYST, R.CATALYST)
+    op('second_strand', 'Synthesize the second DNA strand before IVT', S.EXTENSION,
+       (sss,), product='Double-stranded cDNA carrying the T7 promoter in eligible products',
+       source=INDROPS_HANDOFF)
+    t7 = inp('ivt_t7', 'T7 RNA polymerase from the inherited HiScribe T7 kit', K.CATALYST, R.CATALYST)
+    ntps = inp('ivt_ntps', 'Inherited IVT ribonucleotide pool', K.MOLECULAR, R.STRUCTURAL)
+    op('through_ivt', 'Transcribe eligible double-stranded cDNA to amplified RNA', S.TRANSCRIPTION,
+       (t7, ntps), product='Amplified RNA with DNA templates and possible reaction carryover',
+       source=INDROPS_HANDOFF)
     clean('arna_clean','Source1.3xAMPureafterIVT/elute20ul10mMTris')
     saved=g.product('arna_backup','Actual9ulaRNAbackup-80C',K.MOLECULAR);used=g.product('arna_used','Actual9ulaRNAproduction',K.MOLECULAR);rest=g.product('arna_rest','Nominal2ulaRNAunallocated',K.MOLECULAR)
     g.react('arna_split','Actual20uleluate→9backup/9production/nominal2unassigned',S.SPLIT,((x,R.TEMPLATE),),(saved,used,rest));g.mark_terminal(Terminal(saved.id,Disposition.STORED,'SourceaRNAbackup'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'UnallocatedaRNA'));x=used
@@ -122,7 +146,14 @@ def protocol_graph():
     g.react('load','SourceNovaSeq6000S1kitlabel100cycles; actualR1/R2/i1/i2=50/70/8/8',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(read_lengths=RUN_LENGTHS,limitation='Sourceactualsinglecell50/70/8/8; kitlabel100cycles retainedwithoutkiterrorclaim. No55/65bulkmerge. Exactprimerlanding/featurecycles/barcodesunassembled; rRNAalignmentfilter/dedup/trimmingcomputational.'))
     g.add_source_item(SourceItem('volume_trace','MainfragmentaRNAeluate10ul; nextsecondRTcalls12ulRNAin20ulreaction.','Retainbothsourcevalues; stockorigin/dilution/allocationunassembled, no2ultopuporpublicationerrorclaim.150ulfirstRTinletstockisdifferentstage.'))
-    g.add_source_item(SourceItem('inheritance','Main70–76/98–118 defines inDrops-based three-round rDS/polyT5C8N capture and delegates post-firstRT through IVT to ref18, identified at main416–420 as Zilionis2017,10.1038/nprot.2016.154.','Noautomaticfamilyrecipeinheritance orlaterBiomethodsrevisionmerge; completeinheritedoperationsunassembled.'))
+    g.declare_reviewed_scope((
+        'post_rt_oil_conditions', 'post_rt_oil', 'demulsifier', 'break_droplets',
+        'aqueous_recovery_conditions', 'aqueous_recovery', 'primer_exoi', 'primer_hinfi',
+        'primer_digestion', 'hybrid_cleanup_conditions', 'hybrid_cleanup',
+        'second_strand_mix', 'second_strand', 'ivt_t7', 'ivt_ntps', 'through_ivt'),
+        INDROPS_HANDOFF)
+    g.add_source_item(SourceItem('inheritance','Exact inherited hydrogel factory and occupied molecular products',
+                                 'Zilionis2017 10.1038/nprot.2016.154; study-specific rDS and polyT assembly still unresolved.'))
     return g
 
 def selftest():

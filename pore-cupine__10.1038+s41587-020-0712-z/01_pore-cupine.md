@@ -37,8 +37,8 @@ The closed pass reread only the published main preview abstract/ExtendedData4 an
 
 ## Tetrahymena adapter evidence
 
-Supplementary Table 3 (MOESM5 workbook) lists phosphorylated Oligo A and
-Oligo B Tetrahymena as the pair that replaces the RTA. Their stated sequences
+Supplementary Table 3 (MOESM5 workbook) lists Oligo A with a 5′ phosphate and
+Oligo B Tetrahymena with no modification specified as the pair that replaces the RTA. Their stated sequences
 support a 20-base duplex between A bases 1–20 and B bases 20–39, numbered
 from each strand's 5′ end. A full straight duplex fails the pairing check at the flanks, so this
 interval is a local pairing inference. The flank conformation is unresolved. The exact RNA docking interval
@@ -52,3 +52,17 @@ does not identify the exposure duration, so it remains supporting evidence for
 the route and does not assign that run to the five-minute branch. The full
 Methods and applicability of the cited Garalde direct-RNA method remain open
 before any read analysis.
+
+The private preview keeps the standalone oligo inventory and the inferred
+20-base contact separate from the selected library route. Only the local
+contact is rendered as paired. The SRA construction field does not resolve
+the selected branch's ligating geometry or determine whether the
+preparation included protective cDNA. No sequencing reads were examined.
+
+The [published Garalde et al. (2018) preview](https://www.nature.com/articles/nmeth.4577.pdf)
+confirms native direct-RNA sequencing in the abstract. It links a historical
+Oxford Nanopore direct-RNA protocol in reference 17. The preview does not
+expose the Methods and the historical protocol link was inaccessible. This
+blocks applying particular Garalde ligation, reverse-transcription or motor
+operations to the PORE-cupine branch. The current Oxford Nanopore protocol
+would not establish the version used in this experiment.

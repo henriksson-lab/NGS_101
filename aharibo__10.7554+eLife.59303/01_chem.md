@@ -41,3 +41,24 @@ carries this regional view through purification and ribosomal cDNA
 depletion into PCR2. The depleted preparation also contains cleavage
 products. Study index members, primer bodies, and occupied sites remain
 open. [Takara manual, Figure 3 and §V](https://device.report/m/dd156030f43a289de86f387200da7add354e1992a65db165383fe366f9a06a98.pdf)
+
+## Private sequencing schematic
+
+The private page follows the published eLife RNA-seq and AHARIBO RIBO-seq
+routes independently. The 5 ng associated-RNA allocation continues through
+the SMART-Seq Stranded kit-family steps and the final library retains its
+regional representation through cleanup and the analytical split. The
+25–35 nt footprint fraction continues through its own RiboLace module 2
+library handoff. The published Methods report a 50-base single-end
+HiSeq 2500 run for that branch. The RNA-seq Methods name HiSeq 2500 without
+the full acquisition schedule.
+
+The 022819 manual for 634443, Figure 3, gives the kit-family read orientation
+and the three adapter-derived bases at the start of Read 2 when acquired.
+Its pp. 6–7 distinguish proprietary primer sequences and candidate index
+choices. The schematic does not identify a study index member or substitute
+a different SMART kit's oligo sequences. Exact study library oligos,
+historical RiboLace module 2 internals and unresolved RNA-seq acquisition
+details continue to hold publication. No public reads were sampled.
+[Takara manual, 022819](https://www.demlab.es/pub/media/wysiwyg/catalogos-pdf/NGSSC_SMART-Seq_Stranded_Kit_634442-634444.pdf)
+[Published eLife v2](https://elifesciences.org/articles/59303)

@@ -15,7 +15,7 @@ def oligo(g, key, name, bases, **mods):
     sc.strand(key, [Segment(key, bases, placeholder=bool(set(bases)-set('ACGTU')))], **mods)
     return g.input(key, name, K.OLIGO, state=sc)
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -25,7 +25,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
-    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
+    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
 def clean(g, key, x, label, *, recovered_state=None):
@@ -95,15 +95,51 @@ def ligated_fragment(*, splint_retained):
     return sc
 
 
+def bio_ee_scene(*, extended=False, paired=True):
+    """Selected poly(A) register and local RNA-to-DNA extension."""
+    handle = END_EXTEND.rstrip('T')
+    dts = END_EXTEND[len(handle):]
+    rna = [
+        Segment('RNA body and any earlier tail bases', '[variable RNA]', placeholder=True),
+        Segment('selected terminal RNA poly(A) window', 'A' * len(dts), inferred=True),
+    ]
+    if extended:
+        rna.append(Segment('new DNA tag copied from the Bio-EE handle', revcomp(handle), inferred=True))
+    template = [Segment('Bio-EE 5′ DNA handle', handle), Segment('Bio-EE dT tract', dts)]
+    sc = Scene()
+    sc.strand('RNA', rna, label='INFERRED — representative tail register')
+    if paired:
+        sc.anneal('Bio-EE', template, to='RNA',
+                  pair=(template[-1].name, rna[1].name), mod5='biotin',
+                  label='Separate 5′-biotinylated DNA template')
+    else:
+        sc.strand('Bio-EE', template, mod5='biotin', label='Independent DNA template after heating')
+    if extended:
+        sc.junction('RNA', rna[1].name, rna[2].name, 'RNA 3′ end extended with DNA')
+    return sc
+
+
 def protocol_graph():
     g=ProtocolGraph('PAT-seq — selected published supplementary workflow',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','Source1ug total yeastRNA; target and other RNAs retained',K.MOLECULAR,primary=True)
     ee=g.input('end_extend','Published5primeBio end-extend DNA; template then bead-bound RT primer, not a covalent RNA-biotin tag',K.OLIGO,state=(lambda sc:(sc.strand('ee',[Segment('Published Bio-EE DNA',END_EXTEND)],mod5="biotin"),sc)[1])(Scene()))
-    x=op(g,'extend',x,'Klenow exo-minus3prime RNA extension on annealed DNA template37C30min;80C5min',S.EXTENSION,reagent='Klenow exo-minus/dNTP/SSIIIbuffer/DTT/RNaseOUT',structural=(ee,),product='RNA-DNA chimeric3prime-extended classes annealed to separate biotinylated DNA templates; unextendedRNA/freeoligos retained')
+    annealed = g.product('bio_ee_annealed', 'Representative Bio-EE contact at a free RNA 3′ end',
+                         K.MOLECULAR, state=bio_ee_scene(), inferred=True)
+    g.react('anneal_bio_ee', 'INFERRED — align the RNA 3′ poly(A) terminus with Bio-EE',
+            S.HYBRIDIZATION, ((x,R.TEMPLATE),(ee,R.STRUCTURAL)), (annealed,))
+    x=op(g,'extend',annealed,'INFERRED — Klenow extends the RNA 3′ end with DNA at 37°C',
+         S.EXTENSION,reagent='Klenow exo-minus/dNTP/SSIII buffer/DTT/RNaseOUT',
+         state=bio_ee_scene(extended=True),
+         product='RNA–DNA chimeras, separate Bio-EE templates and possible unextended material')
+    x=op(g,'inactivate_klenow',x,'Heat at 80°C before limited RNA digestion',
+         S.THERMAL_TREATMENT,reagent='Source 80°C hold and digest-buffer addition',
+         state=bio_ee_scene(extended=True,paired=False),
+         product='Tagged RNA and separate Bio-EE after denaturation; carryover unassigned')
     x=op(g,'digest',x,'SI RNaseT1 dilution1:1000 digestion on ice2min; main says1min',S.DIGESTION,reagent='Source RNaseT1/digestbuffer',product='PhysicalRNAfragments plus retainedDNA/polyAtails; no guaranteed perfectpolyAselection')
     x=clean(g,'phenol',x,'Immediateacidphenol/chloroform quench and chloroform extraction')
     beads=g.input('beads','Streptavidinmagneticbeads',K.SELECTION)
-    bound=g.product('bound','Biotin-DNA associatedRNA/otherboundmaterial',K.MOLECULAR);w=g.product('capture_unbound','Actualunboundphysicalfraction',K.WASTE)
+    bound=g.product('bound','Biotin-DNA associatedRNA/otherboundmaterial',K.MOLECULAR,
+                    state=bio_ee_scene(extended=True));w=g.product('capture_unbound','Actualunboundphysicalfraction',K.WASTE)
     g.react('capture','DNA:RNAduplexcapture15min37C then magneticseparation',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,w));g.discard(w,'Physicalunboundfraction;not computationalfilter')
     x=clean(g,'capture_wash',bound,'Source55C dilutedSSIIIbuffer wash and37C ligasebufferwash')
     pnk = g.input("pnk_reagent", "T4 PNK in ATP-containing T4 DNA Ligase buffer", K.CATALYST)

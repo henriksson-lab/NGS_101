@@ -1,8 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 class B:
@@ -65,6 +65,21 @@ def oligo(name):
 def oligo_input(b,key,name):
     return b.stock(key,name+' source whole modified ordering',K.OLIGO,R.STRUCTURAL,state=oligo(name),chemical_state={'source_ordering':ORDERS[name],'modifications':'c7 denotes deazapurine where printed; Sp18/DBCO/TCO/BiodT/AmC6 and source 2-O3PO retained verbatim; not normal DNA substitutions','whole_conjugate':'Peptide/protein and linker chemistry represented separately; exact occupied covalent complex unassembled',**({'physical_nucleotide_order':'T'+''.join(seg.top for seg in oligo(name).strands[name].segs),'internal_biotin_nucleotide_index_1based':1,'nonnucleotide_boundaries':'5DBCO → Sp18 → biotin-dT nucleotide1 → Sp18 → Sp18 → DNA body; displayed as separate covalently linker-connected DNA tracts, not free oligos'}if name=='ODN-S29'else{})})
 
+
+def reporter_forward_contact():
+    """Local reference for a Fig. 5 reporter carrying the intact barcode terminus."""
+    barcode_end = oligo('ODN-S41').strands['ODN-S41'].segs[-1]
+    forward = oligo('ODN-S46').strands['ODN-S46'].segs[0]
+    contact = Segment('ODN-S46 terminal contact', forward.top[-18:])
+    template = Segment('ODN-S41 terminal interval', barcode_end.top[-18:], inferred=True)
+    view = Scene()
+    view.strand('conditional reporter template', [template],
+                label='INFERRED — reporter retaining the ODN-S41 terminal interval')
+    view.anneal('forward primer arm', [contact], to='conditional reporter template',
+                pair=(contact.name,template.name), label='ODN-S46 3′ arm')
+    view.note('conditional reporter template', 'Base projection only. The modified ODN-S41 order remains separate; chemical modifications on the reporter are unassigned.')
+    return view
+
 def protocol_graph():
     b=B('Peptide reverse translation: selected Fig5 four-cycle source-qualified partial preparation',AUTHORITY,'Actual Fig5 FWFWGGGX peptide with GGGGGGX carrier preparation; amino-acid polymers, NOT nucleotide sequences');g=b.g
     parts=[oligo_input(b,'anchor','ODN-S24'),oligo_input(b,'molecule_barcode','ODN-S41')]
@@ -98,8 +113,35 @@ def protocol_graph():
     y=g.product('reporter_pool','LogicalcollectionofselectedcycleDNAreporteraliquots; physicalpooling/wholelibrary/readlayoutunassembled',K.MOLECULAR)
     g.react('pool','Opaque finishing interface for selected cycle reporters; physical pooling unassigned',S.MAGIC,tuple((x,R.TEMPLATE)for x in chosen),(y,),reason='Publishedabstract establishes DNA reporter NGS readout; whether/how cycle aliquots physically mix, pool amounts and remaining construction are unassembled. This interface is not a physical pooling claim.');b.x=y
     b.op('library_load','SourceIlluminaDNAreadout',S.MAGIC,(b.cond('sequencing_condition','IlluminaNGS; runlengths/indexorientationunassigned'),),reason='PositivepublishedNGSreporterreadout, notcomplete library readiness.');g.mark_terminal(Terminal(b.x.id,Disposition.UNRESOLVED,'Source-positiveDNA reporter readout; full library/primers/readlengthsunassembled.'))
+    g.annotate(DetailView('read_1_pea_product', 'INFERRED — forward primer contact on a barcode-derived reporter',
+                          'The Table 2 cycle-one ODN-S46 arm pairs with the ODN-S41 terminal '
+                          'interval on a reporter that retains it. The other forward orders '
+                          'share this arm. The staggered sequences and occupied precursor '
+                          'structure remain unassigned.',
+                          state=reporter_forward_contact()))
     g.add_source_item(SourceItem('published_scope',AUTHORITY,'Partial positive component/operation scope, not source absence or library readiness.'))
     return g
+
+PAGE_FILE = 'peptide-reverse-translation.html'
+
+
+def render_page():
+    from page import head, info
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    title = 'Peptide reverse translation'
+    return '\n'.join((
+        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_peptide-reverse-translation.html">Research notes</a></p>',
+        info('Private schematic of the Fig. 5 analytical reporter preparation. The four '
+             'cycle-specific reporter branches remain distinct. Complete PCR and sequencing '
+             'library assembly remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_load_product')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
+
 def selftest():
     from checks import Check
     import xml.etree.ElementTree as ET,zipfile

@@ -3,12 +3,14 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5,P7
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,Terminal,Disposition,SourceItem,SequencingPlan
-AUTHORITY='PublishedPMC4801390 main149–250/Table3; actualsameoriginalPDFp7/p8. Closed1original; no updatedGitHub/vendor/predecessor recipe inherited.'
+PAGE_FILE = 'hyrad.html'
+AUTHORITY = ('Published PMC4801390 Methods and Table 3. References 15 and 24 reviewed '
+             'for second-strand design and P1 adapter/primer architecture.')
 ORDERS={'RAD-P1.1': 'ACACTCTTTCCCTACACGACGCTCTTCCGATCTxxxxxxCCTGCA', 'RAD-P1.2': 'GGxxxxxxAGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT', 'RAD-P2.1': 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT', 'RAD-P2.2': 'TAAGATCGGAAGAGCGAGAACAA', 'P1.1': 'ACACTCTTTCCCTACACGACGCTCTTCCGATCTxxxxxx', 'P1.2': 'xxxxxxAGATCGGAAGAGC', 'P2': 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCTCCCCC', 'ILLPCR1': 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTT', 'ILLPCR2_01': 'CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_02': 'CAAGCAGAAGACGGCATACGAGATACATCGGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_03': 'CAAGCAGAAGACGGCATACGAGATGCCTAAGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_04': 'CAAGCAGAAGACGGCATACGAGATTGGTCAGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_05': 'CAAGCAGAAGACGGCATACGAGATCACTGTGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_06': 'CAAGCAGAAGACGGCATACGAGATATTGGCGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_07': 'CAAGCAGAAGACGGCATACGAGATGATCTGGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_08': 'CAAGCAGAAGACGGCATACGAGATTCAAGTGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_09': 'CAAGCAGAAGACGGCATACGAGATCTGATCGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_10': 'CAAGCAGAAGACGGCATACGAGATAAGCTAGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_11': 'CAAGCAGAAGACGGCATACGAGATGTAGCCGTGACTGGAGTTCAGACGTGTGC', 'ILLPCR2_12': 'CAAGCAGAAGACGGCATACGAGATTACAAGGTGACTGGAGTTCAGACGTGTGC', 'BO1.P5.F': 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT', 'BO2.P5.R': 'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGCCGTATCATT', 'BO3.P7.F': 'CAAGCAGAAGACGGCATACGAGATIIIIIIGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT', 'BO4.P7.R': 'AGATCGGAAGAGCACACGTCTGAACTCCAGTCACIIIIIIATCTCGTATGCCGTCTTCTGCTTG'}
 SOURCE_OLIGO_EXCEPTIONS={k:'PublishedTable3actualPDFp7 prints six literalx positions for an unassigned inline samplebarcode; generic source guard normalizes modeled window toN6 but source parser doesnot retainx6. Whole printed sourceorder fixture plus actual Table3 originalimage verify allflanks/windowwidth. Narrow sourceformattingexception only; noselectedbarcode or molecularproduct asserted.'for k in ('rad_p1_a','rad_p1_b','target_p1_a','target_p1_b')}
 INDEXES=tuple(ORDERS['ILLPCR2_'+str(i).zfill(2)][len(P7):len(P7)+6]for i in range(1,13))
@@ -65,6 +67,25 @@ def target_ligation_product():
     return scene
 
 
+def target_pcr_reference():
+    """Conditional filled target with the two source-local adapter bodies."""
+    p1_body, barcode = segments('P1.1')
+    p2_body = ORDERS['P2'][:-5]
+    reverse = ORDERS['ILLPCR2_01']
+    template = Construct([
+        Segment(p1_body.name, p1_body.top, inferred=True),
+        barcode,
+        Segment('Target insert (symbolic length)', 'NNNNNNNN', placeholder=True),
+        Segment('Copied P2 body', revcomp(p2_body), inferred=True),
+    ], name='Conditional filled target duplex')
+    return PCRGeometry.exact(
+        template, PCRPrimer('ILLPCR1', ORDERS['ILLPCR1'], anneal_nt=26),
+        PCRPrimer('ILLPCR2_01 (reference member)', reverse, anneal_nt=len(reverse) - len(P7) - 6),
+        statement='Conditioned on both P1 fill-in and P2 copying. The printed ILLPCR1 '
+                  'and one source ILLPCR2 member have contiguous 3′ matches in this '
+                  'reference geometry. Actual molecules and sample index are unassigned.')
+
+
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('wholeoccupiedmolecules','[unassembled]',placeholder=True)]);return sc
 def index_scene(index=None):
@@ -79,7 +100,7 @@ def protocol_graph():
         nonlocal x
         y=g.product(k+'_product',product,K.MOLECULAR,state=state)
         if k in ('rad_pcr','rad_other_pcr','target_pcr','capture_pcr'):
-            kind=S.PCR;kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Wholeprintedprimersretained; occupiedILLPCR1possiblegappedlandingandcompleteampliconsunassembled.')
+            kind=S.PCR;kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='The actual occupied precursor molecules and their complete amplicons remain unassigned.')
         if kind==S.MAGIC:kw.setdefault('reason','Positive sourceoperation; fulloccupiedmolecularproducts/endchemistry/yieldsunassembled, noabsenceclaim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
@@ -153,6 +174,9 @@ def protocol_graph():
     clean('target_lig_clean','Source1xAMPure/elute20ulTris')
     op('bst_fill','Source40ul/20DNA/12UBst/.25mMdNTPeach/ThermoPol37C20min',(inp('bst','Actual12UBstpolymerase',K.CATALYST,R.CATALYST),inp('bst_nts','Actual.25mMdNTPeach',K.MOLECULAR,R.STRUCTURAL),inp('bst_conditions','Actual1xThermoPolbuffer')),kind=S.EXTENSION)
     alloc('target_pcr_input','Actual10ulof40ulBstfillstock','Actualnominal30ulBstfillstocknottransferred; fateunassigned')
+    reference = target_pcr_reference()
+    g.annotate(DetailView(x.id, 'INFERRED — conditional target PCR contacts',
+                          reference.statement, state=reference))
     op('target_pcr','Source10ultemplate+15ulpreparedmix:5buffer/.2dNTP/2.5primerpair/.5UQ5;25cycles98C10s60C20s72C25s',pcr_supplies('target_pcr_mix','ONEactual15ulpreparedQ5PCRmix; exactlistedcomponentvolumes/balanceunassigned',True))
     alloc('target_gel_qc','ActualgelQCaliquotofPCR; amountunassigned',qc=True)
     clean('target_pcr_clean','Source.7xAMPure')
@@ -175,10 +199,30 @@ def protocol_graph():
     alloc('final_pool_allocation','Actualequimolarcapture-librarycontribution; amountunassigned')
     others=g.input('other_capture_libraries','Otheractualcapture-enrichedlibrarycontributions; identities/amountsunassigned',K.MOLECULAR);fp=g.product('final_pool','Actualequimolarcapture-librarysequencingpool',K.MOLECULAR);g.react('final_pooling','Sourceequimolarlibrarypoolforsequencing',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(fp,));x=fp
     alloc('loading','ActualMiSeqloadingallocation; volumeunassigned')
-    lib=g.product('captured_library','ActualbutterflyhyRADcapturelibraryNGSmaterial; wholegeometryunassembled',K.LIBRARY);g.react('load','SourcebutterflyMiSeqPE150; grasshopperPE100separate',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='MiSeqPE150butterflycapture. Exactwholeamplicons/ILLPCR1possiblegapped3primelanding/readsites/barcodecyclesunassembled; no primerbodyrepair orUMIassignment.'))
+    lib=g.product('captured_library','ActualbutterflyhyRADcapturelibraryNGSmaterial; wholegeometryunassembled',K.LIBRARY);g.react('load','SourcebutterflyMiSeqPE150; grasshopperPE100separate',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='MiSeqPE150butterflycapture. Exact occupied amplicons, sequencing-primer coordinates and barcode cycles remain unassembled.'))
     g.add_source_item(SourceItem('source_literals','Main234/PDFp8prints4mMGTP;main236/PDFp8printsP2primer15mM;Table3wholeILLPCR1asprinted.','SourcevaluesretainedwithoutdGTP/uM/canonicalprimersubstitution; tailactualsugar/concentrationinterpretation/wholeprimerlandingunassembled.'))
-    g.add_source_item(SourceItem('scope','Published2016selectedbutterflyintacttarget+RADprobefactory;twoactualsequencingbranches.','No2016equivalencetoupdatedGitHubchiasto/hyRAD; BioNick/vendor/predecessororiginalsunread. X6/indexessamplemeaning, BOsixIphysicalinosinesnotUMI.'))
+    g.add_source_item(SourceItem('scope','Published2016selectedbutterflyintacttarget+RADprobefactory;twoactualsequencingbranches.','No2016equivalencetoupdatedGitHubchiasto/hyRAD; BioNick, RAD and capture procedural predecessors remain open. X6/indexessamplemeaning, BOsixIphysicalinosinesnotUMI.'))
     return g
+
+def render_page():
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    title = 'hyRAD'
+    graph = protocol_graph()
+    return '\n'.join((
+        head(title),
+        '<main class="wrap"><h1>hyRAD</h1>',
+        '<p><a href="01_hyrad.html">Research notes</a></p>',
+        info('Private preview of the selected intact butterfly target library. '
+             'Inferred diagrams show local geometry and a conditional filled PCR template. '
+             'The occupied products and full read geometry remain unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'captured_library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

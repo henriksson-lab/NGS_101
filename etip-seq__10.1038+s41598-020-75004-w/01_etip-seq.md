@@ -30,3 +30,5 @@ Main188–190 filtering removes reads starting with ligation-adaptor sequence an
 ## eTIPb PCR substrate
 
 The published eTIPb Methods specify on-bead end repair, dA tailing and paired-end adapter ligation before PCR. The private model carries a representative genomic duplex with symbolic sequencing adapters at its ends into PCR. These are the later sequencing adapters. Their exact strands and the primer-cocktail binding sites remain open.
+
+The later sequencing-adapter preparation now shows the blunt repaired duplex and its two opposing 3′ dA overhangs as separate states. The Methods identify the steps without assigning the later repair and tailing enzymes or the adapter strands.

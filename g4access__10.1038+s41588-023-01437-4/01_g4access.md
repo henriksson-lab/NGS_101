@@ -32,3 +32,26 @@ remain leads and have not been treated as library oligos. The official main
 PDF URL still lacks a local PDF copy. Upstream stock allocations, exact
 adapter and index choices, and complete reaction and read geometry remain
 open. No raw reads were sampled.
+
+## Adapter ligation and pre-PCR cleanup
+
+The published “G4access library preparation” Methods describe ligating
+Illumina-compatible adapters after dA-tailing, then recovering the
+adapter-ligated DNA with CleanNGS at the reported 2:1 bead:DNA ratio.
+The model now follows the Raji aliquot through those two operations,
+with the separated cleanup fraction distinct from the DNA entering
+PCR. The source's selected input is MNase-derived DNA. The independently
+sonicated reference preparation remains outside the illustrated branch.
+[Published article copy](https://studylib.net/doc/27792891/2023-esnault-et-al-nature-genetics)
+
+The named E7645S manual, Version 6.1_5/20, Fig. 1 and §§1–3, shows its
+optional 3′ dT donor pairing to the repaired duplex. The diagram uses
+that compatible local end as an inference for the study. The adapters
+are separate supplies in the manual, and its USER steps apply only to
+the listed NEBNext adapter route. The source does not assign that adapter
+or an opening treatment to the Raji preparation. Complete adapter arms,
+index selections, PCR contacts and loaded sequencing primers remain
+open. The eight PCR cycles, 0.8:1 final cleanup and NextSeq 500 paired
+75-base readout are documented downstream stages outside this precursor.
+No study reads were sampled.
+[NEBNext manual v6.1_5/20](https://www.neb.com/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6)

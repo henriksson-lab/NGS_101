@@ -2,7 +2,7 @@
 
 Harrison et al. (2015), PAT-seq: a method to study the integration of 3′-UTR dynamics with gene expression in the eukaryotic transcriptome. DOI10.1261/rna.048355.114.
 
-🟢 This is an NGS adaptation of the ePAT end-extension strategy, not merely a tail-length analysis applied to an ordinary RNA-seq library. The source directly credits Janicke2012 for the Klenow-mediated tagging component. That predecessor original remains unreviewed, so no constructor or complete recipe is inherited.
+🟢 This is an NGS adaptation of the ePAT end-extension strategy, not merely a tail-length analysis applied to an ordinary RNA-seq library. The source directly credits Janicke2012 for the Klenow-mediated tagging component. The cited predecessor establishes the local extension principle, as described below.
 
 🟢 Read sources: published main article PMC4509939, methodology/Methods; published `SuppMethods.docx`, steps1–7/reagent list. Mandatory whole-bundle primer scraper completed; adopted oligos were checked in those originals. Figures supplement and expression workbook remain unreviewed. The main article calls the laboratory-ready protocol “Supplemental file3”; the actual downloaded `SuppFile3_DGE_wt_vs_dccr4.xlsx` is expression data, while `SuppMethods.docx` is the workflow. Filename alone did not establish identity.
 
@@ -32,7 +32,6 @@ Published differences retained: main Methods specify RNaseT1 for1min, while deta
 
 Open source scope:
 
-- Janicke et al. (2012), [ePAT](https://doi.org/10.1261/rna.031898.111), is cited for Klenow-mediated 3′ tagging. The relevant original remains unread.
 - ProtocolExchange1889 linked by supplementary PAGE step6; same-scope original not followed within cap.
 - Historical ScriptSeq indexed primer product/revision and selected indices; source selection not yet assigned.
 
@@ -40,3 +39,25 @@ The PCR input diagram shows the size-selected first-strand cDNA from
 Supplementary Methods steps 5–7. Its 5′ end retains the biotinylated
 Bio-EE primer. The copy extent at the opposite end and the selected
 ScriptSeq reverse-primer member remain unresolved.
+
+
+## Bio-EE template and 3′ RNA extension
+
+The cited ePAT original, Figure 1A and its accompanying text, shows
+Klenow extending RNA with deoxynucleotides from a separate annealed
+DNA template. PAT-seq Figure 1A and original Supplementary Methods
+step 1 use this relation with the 5′-biotinylated Bio-EE oligo. The
+private diagram checks its 18-base dT tract against an eligible
+terminal RNA poly(A) window and derives the new DNA tag as the
+complement of the Bio-EE handle. Biotin stays on the separate DNA
+template. The drawing shows one selected register and leaves tail
+length, extension efficiency and fragment populations open.
+[ePAT original](https://pmc.ncbi.nlm.nih.gov/articles/PMC3358650/)
+
+The PAT-seq source keeps its own 37 °C extension and 80 °C heat
+steps, limited RNA digestion and subsequent bead capture. The graph
+shows heating between extension and digestion and paired selected
+material at capture. Exact ScriptSeq indexing geometry, the published
+mixed-sugar rT notation and ProtocolExchange 1889 PAGE recovery remain
+open. No study reads were sampled.
+[PAT-seq original and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)

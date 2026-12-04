@@ -41,3 +41,26 @@ One narrow external-input text-matching exception covers TableS1's `[8bp_Barcode
 🟡 Complete factory/capture molecules, all220rDS members, barcode-plate choices, physical versus copied primer fates, imperfect cleanup, inherited pre-IVT operations,10/12µl stock reconciliation and sequencing-primer landing remain unfinished. Whole-oligo transcription does not validate all reactions. Later Biomethods protocol was not opened or assumed revision-equivalent. No missing-information claim, source-absence pass2 or completed schematic is asserted.
 
 Physical well pooling explicitly allocates one selected collected well plus the other actual1–2 selected wells from the first-RT collection, then pools them. Exact identities, volumes and any unselected collection material remain unassigned; the graph does not force three fixed wells or a positive stock remainder.
+
+## Delegated post-RT handoff
+
+The sc-rDSeq Methods (text line 116) explicitly delegates the pooled
+post-RT sample through IVT to ref. 18. The named inDrops original is
+Zilionis et al. 2017, DOI `10.1038/nprot.2016.154`. Steps 129 and
+131–142 (pp. 62–64) establish excess-oil removal, emulsion breaking,
+aqueous recovery and bead filtration, ExoI/HinfI digestion, cDNA:RNA
+hybrid cleanup, second-strand synthesis and T7 transcription. The
+private graph now represents these operations in order, following the
+study's two- to three-well pool. The source does not establish exact
+carryover or occupied products in the altered capture-primer population.
+[inDrops original](https://www.iccb.med.harvard.edu/files/iccb/files/zilionis_et_al-2016-nature_protocols.pdf)
+
+The local sc-rDSeq RT and well pooling take precedence over the
+predecessor's static RT and subdivision steps 128 and 130. The model
+returns to the sc-rDSeq Methods immediately after IVT, so the
+predecessor's IVT recovery and backup volumes in steps 143–145 are
+outside this handoff. The source's 10 µl-to-12 µl downstream volume
+trace remains unresolved, along with full barcode and primer products,
+complete factory chemistry and native PCR and sequencing contacts.
+No study reads were sampled.
+[sc-rDSeq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13076218/)

@@ -22,3 +22,9 @@ the 5′-adenylated DNA linker, with the linker's distal 3′ block retained.
 The representative product marks that bond and keeps reaction companions
 in the same preparation pending gel recovery. Full linker and primer
 sequences remain outside this pass.
+
+The private graph shows the representative RNA 3′ hydroxyl after PNK and
+the two specified linker modifications on the input stock. The
+[Table S4 workbook](https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Table_S4.xlsx)
+is listed in the associated manuscript. The file is absent from the local
+source bundle after a download gate, so its oligo rows still need review.

@@ -2,11 +2,20 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment
+from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
+
+PAGE_FILE = 'poly-a-seq.html'
+TITLE = 'Poly(A)-seq — Yu et al. 2020'
+TAIL_WINDOW = 'A' * 10
+ACQUISITIONS = {
+    'nextseq': ('NextSeq 500', {'Read 1': 300}),
+    'hiseq': ('HiSeq X Ten', {'Read 1': 150, 'Read 2': 150}),
+    'novaseq': ('NovaSeq 6000', {'Read 1': 250, 'Read 2': 250}),
+}
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
@@ -46,7 +55,8 @@ SOURCE='PublishedPMC7297374 Methods77–99/Results126–130,299;S1/S2workbookhea
 SCRIPTSEQ_SOURCE = "Epicentre ScriptSeq v2, EPILIT329 Rev. C (8/2014), Fig. 1 and §§3.C–E"
 def native_tail_parts():
     return [role('representative retained 3′ mRNA fragment'),
-            role('native poly(A) tract; length and individual bases unassigned')]
+            role('remaining poly(A) tract; length unassigned'),
+            Segment('Representative terminal poly(A) window', TAIL_WINDOW, inferred=True)]
 
 
 def rnase_end_scene(*, adapter=False, ligated=False):
@@ -74,7 +84,8 @@ def rnase_end_scene(*, adapter=False, ligated=False):
 def first_cdna_scene():
     sc=rnase_end_scene(ligated=True)
     sc.strand('first cDNA',[role('incorporated RT primer; adapter-complementary'),
-                           role('copied poly(T) interval; length unassigned'),
+                           Segment('Copied terminal poly(A) window', revcomp(TAIL_WINDOW), inferred=True),
+                           role('remaining copied poly(T) tract; length unassigned'),
                            role('cDNA copied upstream of the tail')],
               label='representative first cDNA shown independently')
     return sc
@@ -83,7 +94,8 @@ def first_cdna_scene():
 def tagged_first_cdna_scene():
     sc = Scene()
     sc.strand("tagged cDNA", [role("incorporated GnomeGen adapter-complementary RT primer"),
-                              role("copied poly(T) interval, length unassigned"),
+                              Segment("Copied terminal poly(A) window", revcomp(TAIL_WINDOW), inferred=True),
+                              role("remaining copied poly(T) tract, length unassigned"),
                               role("cDNA copied upstream of the tail"),
                               role("ScriptSeq terminal tag copied onto the cDNA 3′ end")],
               label="representative terminal-tagged first-strand cDNA")
@@ -149,11 +161,32 @@ def protocol_graph_for(mode='nextseq'):
     if mode=='nextseq':x=op(g,'storage',x,'Sourcepurifiedlibraryminus80Cstorageuntiluse',S.THERMAL_TREATMENT,reagent='Sourceminus80Cstoragecondition',product='StoredphysicalNextSeqlibrarypreparation;no molecularchangeorlossassigned')
     lib=g.product('library','SourcephysicalPoly(A)-seqDNApreparation;kitends/readprimersunassembled',K.LIBRARY)
     g.react('identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    readout={'nextseq':'NextSeq500single-end300nt','hiseq':'HiSeqXTenpaired-end150nt','novaseq':'NovaSeq6000paired-end250nt'}[mode]
-    g.sequence(lib,SequencingPlan(limitation='Published'+readout+';exactprimer/cyclemappingunassembled. ThefirstDNAstrandwithpolyTservesastemplateforpolyAsequencecalls;calledAisnotchemicalT-to-Aconversion. pA-finder/polyG/qualityfiltersoccurafteracquisition.'))
+    instrument, lengths = ACQUISITIONS[mode]
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=tuple(lengths), read_lengths=lengths,
+        limitation=f'Published {instrument} acquisition. Exact primers and acquired index roles remain open. '
+                   'Poly(A) calls come from reading the complementary DNA. Analysis filters occur after acquisition.'))
     g.add_source_item(SourceItem('pending','HistoricalGnomeGen/ScriptSeqv2/SMARTeroriginals;fulljunctions/spikepreparation/actualsamplewindow/readgeometry','Selectedpublishedsourceonly;notabsence.'));return g
 
 def protocol_graph():return protocol_graph_for()
+
+
+def render_page():
+    from page import head, info
+
+    parts = [head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+             '<p><a href="01_chem.html">Research notes</a></p>',
+             info('Private schematic from the published Methods. The inferred ten-base poly(A) and '
+                  'poly(T) windows show part of a representative molecule. Kit oligo orders and '
+                  'the exact primer contacts remain open.')]
+    for mode, (instrument, lengths) in ACQUISITIONS.items():
+        graph = protocol_graph_for(mode)
+        reads = ' + '.join(f'{name} {length} nt' for name, length in lengths.items())
+        parts.extend((f'<h2>{instrument} · {reads}</h2>',
+                      workflow_panel(workflow_from_protocol_graph(graph, 'library'))))
+    return '\n'.join((*parts, '</main>'))
+
+
 def selftest():
     from checks import Check
     c=Check();a=protocol_graph();b=protocol_graph_for('hiseq');d=protocol_graph_for('novaseq')

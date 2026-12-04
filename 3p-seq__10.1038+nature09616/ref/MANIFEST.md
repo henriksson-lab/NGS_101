@@ -11,6 +11,6 @@ Selected inspected originals:
 Actual blocked/deferred targets:
 
 - https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf: Identifiedfinalpublishedfirst-partyPDFstandardretrievalcurl60;notretried/bypassed.
-- Citedstrand-specificmRNAseqprotocol31 and historicaldetailed3Pprotocol: Directlinkedchemistryfollow-updeferred;currentV2versionnotassumedorimported.
+- [Bartel Lab November 2010 3P-Seq protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=2): inspected authors, article DOI, oligo list and steps 5b–6 in the indexed PDF. This is the earlier detailed protocol, distinct from V2. The exact reverse-primer contact and study-specific run details remain open.
 
 ReviewJSONrecordsallactualmanifestURLs/unreadinventory. Noacceptedabsenceorfullversionequivalence.

@@ -27,3 +27,24 @@ in the defining manuscript. Exact historical kit identity and applicability
 of the full later route to the original study remain open. The later route
 does not establish the original study's physical oligo sequences, sample
 index assignments, or complete primer and junction geometry.
+
+## Historical kit handoff
+
+The associated manuscript's “NaBH4 treatment and RedaC:T-seq library
+preparation” names the directional Ultra II kit E7760. Its Key Resources
+Table prints E7770S under the directional name. NEB identifies E7770 as
+the non-directional kit and distinguishes E7760's dUTP marking of the
+second strand. The private workflows now show reverse transcription at the
+study's 48 °C and the common second-strand handoff. The represented duplex
+has unknown sequence and unassigned uracil chemistry. Whole library
+finishing stays open pending the actual kit and study-specific primer and
+index identities. The later STAR Protocols route does not resolve the
+historical discrepancy.
+
+The associated manuscript also gives E7850 for rRNA depletion in Methods
+and E6310L in Key Resources. NEB identifies these as the bacterial and
+human/mouse/rat reagents, respectively. Their probe sets are not
+interchangeable, so the selected schematic leaves the study probe mixture
+unassigned.
+[NEB library kit comparison](https://www.neb.com/en-us/faqs/what-is-the-difference-between-the-nebnext-ultra-ii-directional-rna-library-prep-kit-neb-e7760-an)
+[NEB depletion product identifiers](https://www.neb.com/en/protocols/appendix-a)

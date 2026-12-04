@@ -2,8 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy,AnnotationSlot
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -49,7 +49,32 @@ def protocol_graph():
         oligos=g.product(key+'_kit_oligos','Actualkitoligoinventory; counts/polymer/wholebodies/endsandindexassignmentunassembled',K.OLIGO,chemical_state={'sample_identity':feature('redac.sample_'+key,'sample_index','unknown',note='Sourcemultiplexedsampleidentity; exactindexarchitecture/sequence/coordinateunassembled')})
         other=g.product(key+'_kit_other','Otheractuallibrarykitreagents/conditions; fullreactionorderingunassembled',K.MOLECULAR)
         g.react(key+'_kit_components','Inventorydecompositiononly, notclaimedonepremixoradditionalfreshsupplies',S.GENERIC,((inventory,R.TEMPLATE),),(enzyme,nt,oligos,other),changes_molecule=False)
-        b.op(key+'_library_build','SourceUltraIIDirectionallibraryconstructionwithRT48C',inputs=((enzyme,R.CATALYST),(nt,R.STRUCTURAL),(oligos,R.STRUCTURAL),(other,R.STRUCTURAL),b.cond(key+'_rt48','Actualsource48CRTstep; remainingkitprogrammesunassembled')),product='SourceDNAsequencinglibrarypreparationfromtreatedRNA; reactionordering/wholeduplexes/indices/strandmarkingunassembled')
+        rt_state = Scene()
+        rt_state.strand('RNA template', [Segment('reduced RNA and remaining modifications',
+                                                 'XXXXXX', placeholder=True)])
+        rt_state.strand('first cDNA strand', [Segment('RNA-derived DNA sequence',
+                                                      'XXXXXX', placeholder=True)])
+        first = g.product(key+'_first_strand', 'First-strand cDNA and RNA-containing RT preparation',
+                          K.MOLECULAR, state=rt_state)
+        g.react(key+'_library_build', 'Reverse-transcribe the selected treated RNA at 48 °C',
+                S.REVERSE_TRANSCRIPTION, ((b.x,R.TEMPLATE), (enzyme,R.CATALYST),
+                 (nt,R.STRUCTURAL), (oligos,R.STRUCTURAL),
+                 b.cond(key+'_rt48','Source 48 °C reverse-transcription step')), (first,))
+        synthesis = b.cat(key+'_second_strand_enzyme',
+                          'Second-strand synthesis enzyme activity common to the two candidate kit families')
+        second = g.product(key+'_second_strand', 'Representative second-strand cDNA product',
+                           K.MOLECULAR, state=Scene.duplex([
+                               Segment('cDNA duplex body, sequence unspecified', 'XXXXXX', placeholder=True)
+                           ]))
+        g.react(key+'_second_strand_synthesis', 'INFERRED — produce double-stranded cDNA',
+                S.EXTENSION, ((first,R.TEMPLATE), synthesis, (other,R.STRUCTURAL)), (second,),
+                source='NEB E7760 and E7770 manufacturer protocols, Second Strand cDNA Synthesis.')
+        b.x = second
+        b.op(key+'_library_finish', 'Complete the NEBNext library from double-stranded cDNA',
+             inputs=((other,R.STRUCTURAL), (oligos,R.STRUCTURAL)),
+             product='DNA sequencing library; exact adapter, strand selection and PCR geometry unresolved',
+             reason='Both named kit families produce duplex cDNA. Their second-strand chemistry '
+                    'and strand-selection consequences differ, leaving the full original route open.')
         b.aliquot(key+'_pool_input','Actualselectedmultiplexingcontribution; volume/proportionunassigned','Actualsourcegenotypelibrarycontribution','Anyuntransferredpreparedlibrarystock')
         contributions.append(b.x)
     others=g.input('other_biological_library_contributions','Otheractualbiologicalreplicatelibrarycontributions; source2biologicalreplicatesmentioned, exactpools/stocks/volumesunassembled',K.MOLECULAR)
@@ -59,7 +84,54 @@ def protocol_graph():
     lib=g.product('library','SourceRedaC:T-seqRNA-derivedDNApool; wholemolecules/readlandingunassembled',K.LIBRARY)
     g.react('load','SourceHiSeq2500/TruSeqV4paired-end126cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Associatedmain231HiSeq2500TruSeqV4paired-end126cyclesassourcewording; exactindexmasks/primerlanding/wholelibrarystrandorientationunassembled. C:TmappingobservationnotliteralRNA C→U conversion; untreated/genotypefilteringcomputational.'))
+    g.annotate(SourceDiscrepancy(
+        'wt_library_build', 'Two kit numbers identify different library chemistries',
+        (SourceClaim('Associated manuscript STAR Methods, RedaC:T-seq preparation',
+                     'E7760, NEBNext Ultra II Directional RNA.'),
+         SourceClaim('Associated manuscript Key Resources Table',
+                     'E7770S, which NEB identifies as the non-directional kit.')),
+        'The schematic shows first- and second-strand synthesis common to both kit families.',
+        'Both catalog numbers are printed by the study. NEB documents dUTP marking of the '
+        'second strand for E7760.',
+        'The used kit, second-strand marking, and strand selection remain unresolved.',
+        slot=AnnotationSlot.INTRO,
+    ))
+    g.annotate(SourceDiscrepancy(
+        'wt_ribodeplete', 'Two rRNA depletion kits are listed',
+        (SourceClaim('Associated manuscript STAR Methods, RedaC:T-seq preparation',
+                     'E7850, which NEB identifies as the bacterial rRNA depletion kit.'),
+         SourceClaim('Associated manuscript Key Resources Table',
+                     'E6310L, which NEB identifies as the human/mouse/rat kit.')),
+        'The schematic uses a source-named depletion boundary without assigning its probe mix.',
+        'The catalog numbers refer to distinct products with different target organisms.',
+        'The study-used depletion reagent remains unresolved.',
+        slot=AnnotationSlot.INTRO,
+    ))
     return g
+
+
+PAGE_FILE = 'redac-t-seq.html'
+
+
+def render_page():
+    from page import head, info
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head('RedaC:T-seq'), '<main class="wrap"><h1>RedaC:T-seq</h1>',
+        '<p><a href="01_redac-t-seq.html">Research notes</a></p>',
+        info('Private schematic of the separate wild-type and NAT10-null HeLa RNA preparations. '
+             'The cDNA duplex is a kit-family reference with unresolved strand marking.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>Wild-type library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'wt_pool_input_selected')),
+        '<h2>NAT10-null library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'null_pool_input_selected')),
+        info('The resulting libraries enter the multiplexed HiSeq 2500 pool. '
+             'Index assignments and primer placement remain open.'),
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check,Source,have

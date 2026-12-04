@@ -3,13 +3,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry
 
-def clean(g,key,x,label,*, drawing=None):
+def clean(g,key,x,label,*, drawing=None, kind=K.MOLECULAR):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR,state=drawing)
+    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',kind,state=drawing)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
@@ -29,6 +29,8 @@ from protocol_graph import Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry
 from illumina import P5,P7
+PAGE_FILE = 'mod-seq.html'
+TITLE = 'Mod-seq — RNA structure probing library'
 SOURCE='Talkish et al.2014 DOI10.1261/rna.042218.113 publishedPMC3988572 Methods98–116/Fig1; official2019corrigendum DOI10.1261/rna.072405.119 primary publisher indexed text inspected, local XML retrievalHTTP500.'
 ORIGINAL_REVERSE_ARM='TGTACTGGAGTTCAGACGTGTGCTCTTCCG'
 CORRECTED_REVERSE_ARM='GTGACTGGAGTTCAGACGTGTGCTCTTCCG'
@@ -197,15 +199,49 @@ def graph_for_control(control='dms'):
     kept=g.product('depleted_cdna','Remaining cDNA enriched against5linker-completecopies; no puretrue-stop assertion',K.MOLECULAR,state=y.state);bound=g.product('depletion_bound','Physically removed source5linker-cDNA/probe/beadfraction',K.WASTE)
     g.react('subtractive','Sourceanneal oppositebiotinprobe thenstreptavidin subtractivehybridization',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(probe,R.STRUCTURAL),(bead,R.SELECTION)),(kept,bound));g.discard(bound,'Source removes5linker-cDNAcontainingfraction from sequencingpreparation; not computationalreadfilter.')
     x=clean(g,'depletion_recover',kept,'Sourceethanolprecipitation ofremainingcDNA',drawing=kept.state)
-    f=g.input('forward','SourceP5forwardPCRprimer',K.OLIGO,state=oligo_scene('forward',P5));r=g.input('reverse','Corrected2019 reversePCRfamily; exactsampleindexunassigned. '+CORRECTION,K.OLIGO,state=reverse_primer());poly=g.input('phusion','SourcePhusion/HFbuffer12cycles64°C',K.CATALYST);amp=g.product('amp','PCRproducts plusoriginalspacer-containingtemplates/remnants; source-index/geometryunassembled',K.MOLECULAR)
-    g.react('pcr','Source12cyclePhusionPCR usingofficialcorrectedreversearm',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='ExactC18-circlepolymerasetraversal/product/priminggeometryunassembled; no erasedspacers.'))
-    x=clean(g,'final_cleanup',amp,'SourceMinElutePCRpurification thenTapeStationQC/pooling')
+    pcr_input=g.product('pcr_input','1 µL of source circular cDNA preparation',K.MOLECULAR,state=x.state)
+    remainder=g.product('pcr_remainder','Untransferred circular cDNA preparation',K.MOLECULAR)
+    g.react('allocate_pcr','Take a circular cDNA aliquot for PCR',S.SPLIT,((x,R.TEMPLATE),),(pcr_input,remainder))
+    g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Outside the selected PCR aliquot.'))
+    f=g.input('forward','SourceP5forwardPCRprimer',K.OLIGO,state=oligo_scene('forward',P5))
+    r=g.input('reverse','Corrected2019 reversePCRfamily; exactsampleindexunassigned. '+CORRECTION,K.OLIGO,state=reverse_primer())
+    poly=g.input('phusion','Source Phusion DNA polymerase',K.CATALYST)
+    dntps=g.input('pcr_dntps','Source dNTP mix',K.MOLECULAR)
+    buffer=g.input('pcr_buffer','Source Phusion HF buffer',K.CONDITION)
+    amp=g.product('amp','PCR products and original spacer-containing templates',K.MOLECULAR)
+    g.react('pcr','Amplify with the corrected reverse-primer family',S.PCR,
+            ((pcr_input,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),
+             (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),
+            geometry=PCRGeometry.unavailable(pcr_input.state,reason='Full C18-circle copying path and occupied PCR sites remain unassembled.'))
+    purified=clean(g,'final_cleanup',amp,'Purify amplified library on MinElute',kind=K.LIBRARY)
+    x=g.product('sequencing_contribution','Purified library contribution to the source pool',K.LIBRARY)
+    qc=g.product('tapestation_qc','TapeStation analytical material',K.QC)
+    g.react('allocate_library_qc','Reserve library material for TapeStation',S.SPLIT,
+            ((purified,R.TEMPLATE),),(x,qc))
+    g.mark_terminal(Terminal(qc.id,Disposition.QC,'Outside the sequenced contribution.'))
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Publishedmain116HiSeq2000; acquiredcycles/primergeometryunassembled. Computational5adapterreadfilter is separate from physicalsubtraction. '+CORRECTION))
     g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture','hydrolyze_reagent','hydrolyze_conditions','hydrolyze'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
     g.add_source_item(SourceItem('pending','ActualSupplementalFiles, historicalvendors and specificBrar/Laupredecessors','MainSupplementalMaterial named; EuropePMCzipcontainsfigurealiasesonly. Correctionfile retrievalfailed; exactprimarypublishercorrectiontext inspectedonline. Noabsenceclaim.'))
     return g
 
 def protocol_graph():return graph_for_control()
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_mod_seq.html">Research notes</a></p>',
+        info('Private schematic of the selected DMS preparation. The circular DNA retains both '
+             'C18 spacers. The exact amplification path remains open. See the '
+             '<a href="https://doi.org/10.1261/rna.072405.119">published primer correction</a>.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_contribution')),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

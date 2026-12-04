@@ -12,7 +12,7 @@ Defining DOI: https://doi.org/10.1371/journal.pone.0151651
 
 🟢 Capture40ul:6xSSC/50mMEDTA/1%SDS/2xDenhardt/2uMeachBO1–4/500–1000ngprobes/500–1000ngshotgunlibrary;95°C10min65°C48h. HumanCot1DNA500ng is sourcegrasshopperalternative, not automaticallyaddedtoselectedbutterflycapture.10ulM280beadswashed3xTEN/resuspend200ul;add40ulhybmixRT30min. Retainbeads, removeactualsupernatant;200ul65°C15minwashes2x1xSSC.1%SDS,1x.5xSSC,1x.1xSSC. Elute**targetlibraryoffprobes**30ul80°Cwater10min, retainedprobe/beadstockseparate. Actual15ulof30ul eluate→50ulQ5PCR(1U/.2mMdNTP/.5uMprimers),25cycles/1xAMPure;equimolarlibrarypool/MiSeqPE150. GrasshopperHiSeqPE100 branch not merged.
 
-🟢 Table3 I=inosine (sixI inBO3/4), not randomUMI. X6inlinebarcodes and6ntILLPCR2indexes identify samples, actualXvaluesunassembled. SourceILLPCR1 keptverbatim; wholeprimerlanding/possiblegappedalignmenttoreportedP1adapterbodies notvalidated or silentlychangedtocanonicalprimer. Wholemodifiedorders:
+🟢 Table3 I=inosine (sixI inBO3/4), not randomUMI. X6inlinebarcodes and6ntILLPCR2indexes identify samples, actualXvaluesunassembled. SourceILLPCR1 keptverbatim; the selected template contact remains conditional on P1 fill-in, as checked below. Wholemodifiedorders:
 
 - RAD-P1.1: `ACACTCTTTCCCTACACGACGCTCTTCCGATCTxxxxxxCCTGCA`
 - RAD-P1.2: `GGxxxxxxAGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT`
@@ -39,11 +39,11 @@ Defining DOI: https://doi.org/10.1371/journal.pone.0151651
 - BO3.P7.F: `CAAGCAGAAGACGGCATACGAGATIIIIIIGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`
 - BO4.P7.R: `AGATCGGAAGAGCACACGTCTGAACTCCAGTCACIIIIIIATCTCGTATGCCGTCTTCTGCTTG`
 
-Source investigation closed before implementation at1published originals; mandatorybundle scraper run. Wholeproduct/linkedsource/absenceaudit unfinished.
+Source investigation closed before implementation at1published originals; mandatorybundle scraper run. Whole-product and two-reader absence review remain open; the targeted predecessor review follows below.
 
 Deferred:
 
-- PublishedcitedRAD/degradedDNApredecessors/vendorBioNick instructions ordinaryunread; no inheritedrecipe.
+- The cited RAD and capture methods and vendor BioNick instructions remain open.
 - Actualupdatedprotocol https://github.com/chiasto/hyRAD is explicitlyupdated, currentversionunread/notassumed2016equivalent.
 - ExacttailGTPsugar/P2concentrationinterpretation/ILLPCR1occupiedlanding andwholeheterogeneousproductsunassembled, notacceptedabsence.
 
@@ -62,3 +62,26 @@ P2 against a representative guanine-tail window and marks the inferred
 P1-to-target bond. The printed GTP designation stands, with the sugar and
 full tail length unresolved. The reaction graph distinguishes tailing,
 second-strand extension, blunt-end repair, ligation and fill-in.
+
+## Conditional shotgun PCR contacts
+
+The model checks the printed ILLPCR1 and representative ILLPCR2_01
+against a duplex with a filled-in P1 end and a copied P2 arm. The two
+3′ contacts are contiguous and face inward. The representative duplex
+keeps the inline sample barcode and the internal target bases unresolved.
+The PCR itself still uses the source-listed primer family, with the
+actual occupied molecules and sample index unassigned.
+
+[Meyer and Kircher (2010), Figure 1A, Table 1 and steps 17–21](https://banana-slug.soe.ucsc.edu/_media/meyer_kircher.pdf)
+identify Bst fill-in for their ligated adapter architecture and print the
+same ILLPCR1 sequence under IS4_indPCR.P5. This supports the local P1
+fill-in interpretation already described in hyRAD. No P7 adapter or
+blocking-oligo modifications are inherited from Meyer and Kircher.
+
+[Tin et al. (2014), genomic shotgun library preparation and second-strand
+synthesis](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0096793)
+explicitly describes riboguanine tailing and reports a 15 µM P2 stock
+for its own workflow. hyRAD reports 15 mM with a different P2 oligo.
+The hyRAD literal is retained. The Tin study supports the interpretation
+of the GTP as riboguanosine, while the actual hyRAD tail length and
+chemistry remain unverified. The actual per-sample index, occupied contacts and full amplicon remain open.

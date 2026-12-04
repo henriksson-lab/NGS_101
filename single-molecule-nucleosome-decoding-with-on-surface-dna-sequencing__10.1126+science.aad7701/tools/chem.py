@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -10,8 +10,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -32,6 +32,26 @@ def adapter_scene():
     s.strand('non_biotinylated',[Segment('Source non-biotinylated adapter strand containing uracils','[dU-containing adapter strand]',placeholder=True)],at=0);s.note('non_biotinylated','Source dU resides in this non-biotinylated strand; positions and pairing context unassembled')
     return s
 
+
+def surface_dna_view(stage):
+    """Regional arrangement from Fig. 4A, with no ordered adapter assigned."""
+    scene = Scene()
+    insert = Segment('native DNA duplex', 'XXXXXX', placeholder=True)
+    site = Segment('adapter priming interval', 'XXXXXX', placeholder=True)
+    scene.strand('retained template', [insert, site],
+                 label='INFERRED — regional view of DNA retained on the slide')
+    partners = complement_segments([insert, site] if stage == 'intact' else [insert])
+    scene.anneal('nucleosomal complementary strand', partners, to='retained template',
+                 pair=(partners[-1].name, insert.name),
+                 label='Original DNA complement')
+    if stage == 'primed':
+        primer, = complement_segments([site])
+        scene.anneal('sequencing primer', [primer], to='retained template',
+                     pair=(primer.name, site.name), label='Annealed complementary primer')
+    scene.note('retained template', 'Primer-site and duplex widths are schematic. '
+               'The surface tether is retained; its attachment position is unassigned.')
+    return scene
+
 def protocol_graph():
     b=B('Single-molecule nucleosome decoding followed by same-surface DNA sequencing',AUTHORITY,'Actual ESC preparation selectedforH3K27me3/H3K4me3 surfaceDNAsequencing; othercell/drug/peptidebranchesoutsidegraph');g=b.g
     b.op('mnase','SourceMNase digestion/isolationofmononucleosomes',S.MAGIC,(b.stock('mnase_stock','ActualsourceMNasecatalyst; dose/endworkupunassembled'),b.cond('mnase_conditions','Sourcecell/nucleiisolation/digestprogrammeunassembled')),reason='Positive sourceMNasenucleosomepreparation; sourceenddistribution/endprocessing/stoichiometryunassembled, no assumedligationreadyMNaseends.')
@@ -45,18 +65,39 @@ def protocol_graph():
     b.op('cleave_adapter_dye','Sourcechemicalcleavageofadapterfluorophore AFTERpositionimaging',S.MAGIC,(b.stock('dye_cleavage','Actualsourcefluorophorecleavagepreparation; identity/linkageconditionsunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Source dye removedbeforehistone-antibodydecoding; exactcleavageproducts/bond and washfatesunassembled. Biotinanchor notsilentlyremovedwithdye.')
     b.op('antibodies','ActualfluorescentH3K27me3/H3K4me3 probesbind/dissociaterepeatedly',S.BINDING,(b.stock('antibody_stocks','Actualsourcefluorescenthistoneantibodypreparations; Alexa647/Alexa555 probes/preciselabelpositionsunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('antibody_conditions','Sourceprobes/timecourseconditionsunassembled; no permanentcovalentDNAbarcodeclaim')))
     b.op('modification_image','SourceTIRFrecordsbindingeventsatcapturednucleosomepositions',S.GENERIC,(b.cond('modification_imaging','Modificationcalls integrate repeatedbindingevents computationally; no idealizedperfectspecificity'),))
-    dna=g.product('retained_surface_dna','Actualsurface-retained double-strandednucleosomalDNA afterhistoneeviction',K.MOLECULAR);histones=g.product('evicted_histones','Actualsalt-evictedhistonecomponents; laterfatesunassigned',K.MOLECULAR)
+    dna=g.product('retained_surface_dna','Actualsurface-retained double-strandednucleosomalDNA afterhistoneeviction',K.MOLECULAR,state=surface_dna_view('intact'));histones=g.product('evicted_histones','Actualsalt-evictedhistonecomponents; laterfatesunassigned',K.MOLECULAR)
     g.react('histone_evict','Sourceincreasedsalt evictshistones WHILERETAININGsurfaceDNA',S.MAGIC,((b.x,R.TEMPLATE),b.cond('eviction_conditions','Sourceincreaseinsalt, exactcomposition/programmeunassembled')),(dna,histones),reason='SourceDNAretentionversushistoneeviction explicit; no wholeduplexdenaturation/biotintethercleavageinferred.');g.mark_terminal(Terminal(histones.id,Disposition.UNRESOLVED,'ActualevictedhistonesnotsequencingDNA; solublewashfateunassigned.'));b.x=dna
     b.op('user', 'Digest the dU-containing, non-biotinylated adapter strand',
          S.DIGESTION,
          (b.stock('user_stock', 'Source USER enzyme preparation'),),
-         product='Surface-tethered DNA with an exposed primer site, with digestion products of unresolved fate')
+         product='Surface-tethered DNA with an exposed primer site, with digestion products of unresolved fate',
+         state=surface_dna_view('exposed'))
     primer=g.input('sequencing_primer','Actualsourcecomplementarysequencingprimer; wholebases/endlabelpositionsunassembled',K.MOLECULAR,chemical_state={'source_label':'Fig4A primerAlexa555 inbindingimage, covalentpositionunassigned'})
-    b.op('primer_hybridize','SourceprimerannealstotheUSER-exposedadaptor site',S.HYBRIDIZATION,((primer,R.STRUCTURAL),b.cond('primer_conditions','Wholebindinggeometry/thermalprogrammeunassembled')))
-    library=g.product('surface_library','Actualsame-surfaceDNApreparation fordirectsinglemoleculeSBS; nosolubleIlluminalibraryinvented',K.LIBRARY)
+    b.op('primer_hybridize','SourceprimerannealstotheUSER-exposedadaptor site',S.HYBRIDIZATION,((primer,R.STRUCTURAL),b.cond('primer_conditions','Wholebindinggeometry/thermalprogrammeunassembled')),
+         state=surface_dna_view('primed'))
+    library=g.product('surface_library','Actualsame-surfaceDNApreparation fordirectsinglemoleculeSBS; nosolubleIlluminalibraryinvented',K.LIBRARY,state=b.x.state)
     g.react('sequencing_ready','Source directsame-surface singlemolecule sequencing substrate',S.GENERIC,((b.x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(limitation='DirectsinglemoleculeSBS/TIRFcycles nucleotideaddition→fluorophore/terminatorcleavage; actualcyclecount/completeprimerends/instrumentreagentinventoryunassembled. No PCR/readpair/indexmaskinvented. Sameflowcellx-ycoordinatesjoinimagingandDNAreadscomputationally, notsequenceUMIs.'))
     g.add_source_item(SourceItem('strand_fates','Fig4A USERacts specifically non-biotinylated dU-containing adapterstrand afterhistoneeviction; sourceDNAdoublestrandssurface-retained.','MainFig1A chemicallycleavesadaptorfluorophore BEFOREantibodyimaging; no assumedbiotinanchorremoval. Wholemodifiedoligos/SBSreactionsunassembled.'));return g
+
+
+PAGE_FILE = 'nucleosome-decoding.html'
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(graph.name), '<main class="wrap"><h1>Single-molecule nucleosome decoding</h1>',
+        '<p><a href="01_single-molecule-nucleosome-decoding-with-on-surface-dna-sequencing.html">'
+        'Research notes</a></p>',
+        info('Private schematic based on the associated author manuscript, Figure 4A. '
+             'The local duplex, exposed adapter interval and primer contact are schematic. '
+             'Exact adapter sequence, USER cleavage positions and run configuration remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'surface_library')),
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check,Source,have

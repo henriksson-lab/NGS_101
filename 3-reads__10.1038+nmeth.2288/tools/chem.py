@@ -10,6 +10,7 @@ from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKin
 from protocol_views import render_annotations
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+import seqprimers as sp
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -88,10 +89,17 @@ def render_page():
         info('The reverse RT primer printed in Supplementary Table 1 matches the '
              'forward 3′ adapter, including its terminal ddC base. The preview '
              'retains the source labels and leaves the branch-specific RT and PCR '
-             'geometry unresolved. The PCR reference assumes that RT copied '
-             'through the reverse-route 5′ RNA adapter.'),
+             'geometry unresolved. The reference panels separate the cross-labelled '
+             'RT contact from the conditional PCR contact on the reverse-route 5′ adapter.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Sequencing</h2>',
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', 72, 'Reverse route: four random identifier bases, variable poly(T), '
+            'then transcript-derived sequence', 'extract_then_include'),),
+            'Genome Analyzer IIx. The source trims the identifier and poly(T) before '
+            'alignment and compares the T tract with the reference for PASS classification. '
+            'Exact loaded primer and index acquisition remain open.'),
         '</main>',
     ))
 
@@ -114,6 +122,19 @@ class BlockedAdapter:
 def rna_adapter(direction):return revcomp(TRUSEQ_SMALL_RNA_RA3).replace('T','U') if direction=='forward' else TRUSEQ_SMALL_RNA_RA5.replace('T','U')
 def rt_primer(direction):return 'CTAGCAGCCTGACATCTTGAGACTTG' if direction=='forward' else 'GCCTTGGCACCCGAGAATTCCA'
 def reverse_pcr_primer():return Construct([Segment('P7',P7),Segment('i7','CGTGAT',feature=INDEX),Segment('fixed','GTGACTGGAGTT'+revcomp(TRUSEQ_SMALL_RNA_RA3))])
+
+
+def cross_labelled_rt_contact():
+    adapter = Segment('forward adapter including its terminal ddC',
+                      TRUSEQ_SMALL_RNA_RA3 + 'C')
+    primer = Segment('printed reverse RT primer', rt_primer('reverse'))
+    reference = Scene()
+    reference.strand('forward adapter', [adapter], label='Forward 3′ adapter', mod5='rApp', mod3='ddC')
+    reference.anneal('reverse RT primer', [primer], to='forward adapter',
+                     pair=(primer.name, adapter.name), label='RT primer labelled reverse in Table 1')
+    return reference
+
+
 def three_prime_join(rna, adapter):
     parts = adapter.construct().segments + [Segment('terminal_ddC', 'C')]
     ready = adapter.scene()
@@ -161,8 +182,15 @@ def graph_for_direction(direction='reverse'):
     oligo=CaptureOligo();a=g.input('capture_oligo','Source5biotin-DNA45T/RNA5Uchimera',K.OLIGO,state=oligo.scene(),chemical_state=oligo);beads=g.input('beads','SourceMyOnestreptavidinC1beads',K.SELECTION);coated=g.product('coated_beads','Sourcebiotin-oligoassociatedbeads;freeoligocarryoverunquantified',K.SELECTION)
     g.react('coat_beads','Sourcecaptureoligoboundthrough5biotin',S.BINDING,((a,R.TEMPLATE),(beads,R.SELECTION)),(coated,))
     bound=g.product('bound','SourcepolyAtail/captureoligo/beadcomplexesplusnonidealcarryover',K.MOLECULAR,
-                    state=selected_tail_capture(oligo));unbound=g.product('capture_unbound','Sourcephysicallyseparatedunboundcapturefraction',K.WASTE);g.react('capture','INFERRED — show the selected poly(A) contact during capture and washing',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(coated,R.SELECTION)),(bound,unbound));g.discard(unbound,'Sourcecapturedfractionselected,notperfectpolyAtailclassifier.')
-    x=op(g,'rnase_h',bound,'SourceRNaseH37C1htailcleavage/release',S.DIGESTION,reagent='SourceRNaseH5U',catalyst=True,product='ReleasedRNAwithselectedterminalAspluscleavedRNAresidues/beads/chimericcaptureoligos/reagents;exactcleavageboundarynotfixedtofiveAs')
+                    state=selected_tail_capture(oligo));unbound=g.product('capture_unbound','Sourcephysicallyseparatedunboundcapturefraction',K.WASTE);g.react('capture','INFERRED — selected poly(A) contact during capture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(coated,R.SELECTION)),(bound,unbound));g.discard(unbound,'Sourcecapturedfractionselected,notperfectpolyAtailclassifier.')
+    wash = g.input('capture_wash_buffer', 'Low-salt Tris/EDTA buffer with 10% formamide', K.CONDITION)
+    washed = g.product('washed_capture', 'Washed bead-bound RNA and capture oligo complexes',
+                       K.MOLECULAR, state=bound.state)
+    wash_waste = g.product('capture_wash_waste', 'Separated low-salt wash fraction', K.WASTE)
+    g.react('capture_wash', 'Wash bound RNA before RNase H release', S.CLEANUP,
+            ((bound, R.TEMPLATE), (wash, R.CONDITION)), (washed, wash_waste))
+    g.discard(wash_waste, 'The low-salt wash is physically separated from the beads.')
+    x=op(g,'rnase_h',washed,'SourceRNaseH37C1htailcleavage/release',S.DIGESTION,reagent='SourceRNaseH5U',catalyst=True,product='ReleasedRNAwithselectedterminalAspluscleavedRNAresidues/beads/chimericcaptureoligos/reagents;exactcleavageboundarynotfixedtofiveAs')
     released=g.product('released','SourcecollectedelutedRNAfraction',K.MOLECULAR);remains=g.product('capture_remains','Remainingbead/captureoligo/tailfragmentcompanions;laterfateunassigned',K.MOLECULAR);g.react('collect','SourceelutedRNAphysicalrecovery',S.CLEANUP,((x,R.TEMPLATE),),(released,remains));g.mark_terminal(Terminal(remains.id,Disposition.UNRESOLVED,'Nofabricatedbead/remnantstorageordiscard.'))
     x=clean(g,'organic',released,'Sourcephenol/chloroformandEtOH')
     x=op(g,'pnk',x,'SourceT4kinase5endphosphorylation',S.END_REPAIR,reagent='SourceT4kinase',catalyst=True,product='5phosphorylatedRNAclassesplusenzymaticremnants;notadjacentRNAseqSAP3enddephosphorylation')
@@ -199,6 +227,11 @@ def graph_for_direction(direction='reverse'):
                   K.MOLECULAR, state=first_strand)
     g.react('rt', 'Reverse-transcribe the adapted RNA', S.REVERSE_TRANSCRIPTION,
             ((z, R.TEMPLATE), (p, R.STRUCTURAL), (cat, R.CATALYST)), (x,))
+    g.annotate(DetailView(
+        'rt', 'Table 1 RT primer aligns to the differently labelled adapter',
+        'The full primer labelled reverse in Table 1 pairs with the forward 3′ adapter '
+        'including the ddC base. The diagram checks sequence compatibility. Actual RT '
+        'primer assignments for each preparation remain open.', cross_labelled_rt_contact()))
     p5 = Segment('P5 tail', P5)
     landing = Segment('3′ annealing region', TRUSEQ_SMALL_RNA_RA5[:-5])
     f = g.input('pcr_f', 'Published Table 1 forward PCR primer', K.OLIGO, state=Scene())
@@ -214,7 +247,7 @@ def graph_for_direction(direction='reverse'):
                'its terminal ddC base. The branch assignments of the actual RT products and '
                'their downstream PCR primer sites remain unresolved.',
     )
-    g.react('pcr', 'Amplify cDNA with Phusion', S.PCR,
+    g.react('pcr', 'Amplify cDNA with Phusion for 12 cycles', S.PCR,
             ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST)),
             (y,), geometry=geometry)
     if direction == 'reverse':
@@ -233,7 +266,20 @@ def graph_for_direction(direction='reverse'):
     lib=g.product('library','Sourcephysical3READSDNAsequencingpreparation;fulltemplategeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinalpreparationidentity',S.GENERIC,((y,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 72},
                                  limitation='AssociatedmainGAIIx1x72nt;publishedTable1forward/reverseinventoriesretainedbutcompleteRT/PCRlandingunassembled. SourceN4israndomfragmentidentifier/clusteringaid;PASSclassificationdoesnotphysicallyselectperfectpolyAsites.'))
-    g.add_source_item(SourceItem('pending','Finalmainapplicability/wholeTable1orientation/linkedhistoricalsources','AssociatedmainandpublishedSIreadseparately;noassumedfullversionequivalence. AdjacentCLIP/RNAseqrecipesnotimported.'));return g
+    g.declare_reviewed_scope((
+        'total_rna', 'poly_a_reagent', 'poly_a', 'fragment_reagent', 'fragment',
+        'capture_oligo', 'beads', 'coat_beads', 'capture', 'capture_wash_buffer', 'capture_wash',
+        'rnase_h_reagent', 'rnase_h', 'collect', 'organic_condition', 'organic',
+        'pnk_reagent', 'pnk', 'rneasy_condition', 'rneasy', 'three_adapter', 'rnl2',
+        'three_ligate', 'five_adapter', 'rnl1', 'five_ligate', 'rt_primer', 'ssiii', 'rt',
+        'pcr_f', 'pcr_r', 'phusion', 'pcr', 'identity', 'library'), SOURCE)
+    g.add_source_item(SourceItem('published_methods', 'Final published Methods comparison',
+                                 'https://doi.org/10.1038/nmeth.2288'))
+    g.add_source_item(SourceItem('pending_rt', 'Actual branch-specific RT and PCR geometry',
+                                 'Published Supplementary Table 1; whole experimental assignments unresolved.'))
+    g.add_source_item(SourceItem('kit_manual', 'Historical Poly(A)Purist MAG preparation instructions',
+                                 'PMC3560312 Methods, 3′READS: explicit manufacturer-protocol delegation.'))
+    return g
 def protocol_graph():return graph_for_direction()
 def selftest():
     from checks import Check,Source,have

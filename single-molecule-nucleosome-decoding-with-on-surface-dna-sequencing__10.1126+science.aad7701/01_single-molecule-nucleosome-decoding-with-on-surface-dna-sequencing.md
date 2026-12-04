@@ -28,3 +28,16 @@ surface DNA after histone eviction. The model now represents the strand-specific
 digestion and sends the exposed, still-tethered template to primer hybridization.
 The figure establishes exposure of the primer site. Cleavage positions and
 physical recovery or retention of the excised material remain open.
+
+## Private surface-DNA handoff
+
+The associated manuscript, Figure 4A and the on-surface sequencing
+paragraph, describe double-stranded DNA remaining on the slide after
+histone eviction. USER then exposes an adapter interval on that
+retained DNA, followed by complementary primer annealing. The private
+workflow now draws the local duplex, the exposed interval and the
+primer-bound state in sequence. Region widths are schematic and no
+biotin position, cleavage coordinates or ordered oligo sequence is
+assigned. The complete Materials and Methods supplement and the exact
+single-molecule sequencing chemistry remain open.
+[Associated manuscript and Figure 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4904710/)

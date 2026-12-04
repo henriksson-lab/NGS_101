@@ -47,3 +47,16 @@ synthesis in PCR. Yu et al. describe a GnomeGen adapter-complementary RT primer
 and 18 PCR cycles for this workflow. The manual supports the topology of the
 terminal-tagged precursor. The study PCR primers and their occupied contacts
 remain unresolved.
+
+## Private workflow and read acquisition
+
+The private schematic shows the NextSeq, HiSeq X Ten and NovaSeq preparations
+separately. A ten-base window represents the end of one poly(A) tract and its
+copied poly(T) counterpart without choosing a full tail length. Figure 6M
+also measures a ten-base terminal window and its adjacent adapter readout in
+the spike-in experiments. Those readout bases leave the full ordered adapter
+and its modification chemistry unresolved.
+
+The acquisition model records NextSeq Read 1 at 300 bases, HiSeq X Ten
+paired-end at 150 bases per read, and NovaSeq paired-end at 250 bases per
+read. The exact index acquisition and contact geometry remain open.

@@ -32,3 +32,19 @@ describes the random-primer component and first- and second-strand
 synthesis (pp. 20–26 and 59–66). The model uses that catalog-linked
 sequence of phases while leaving the exact study revision, short- or
 high-sample variant, finishing oligos and priming sites unresolved.
+
+## Private TruSeq v2 workflow
+
+The published Methods, Part III, delegates library preparation beginning at
+Incubate RFP. Illumina guide 15026495 Rev F describes the same downstream
+phases in its low- and high-sample protocols (pp. 26–42 and 66–85). The private
+schematic uses those common phases to show cDNA purification, repair to blunt
+ends, adenylation of both 3′ ends, complementary 3′ dT adapter ligation,
+ligated-material cleanup, PCR enrichment and final cleanup. The symbolic
+duplex preserves end polarity while leaving the insert sequence and length
+unassigned. The guide gives the ligating base and identifies the supplied
+PCR Primer Cocktail. The study guide revision, sample variant, exact indexed
+adapter, complete junction and primer contacts remain open. The
+`pending_library` publication hold applies to the study-specific implementation
+and full polymer/read assembly. The upstream Ribo-Zero reagent geometry also
+remains open. Public reads were not analyzed in this pass.

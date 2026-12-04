@@ -30,6 +30,8 @@ This is the standard order for the named kit. The defining study identifies alre
 
 ## Open scope
 
-The final published article and actual named SI files remain subject to source verification. Synthetic oligo/hairpin assays, glyoxal chemical atom maps, complete RNA/adapter/library molecules, per-step off-products, exact historical kit internals and read landing are outside this capped model. No information is declared absent.
+The final published article and the supplemental figures remain subject to source verification. Synthetic oligo/hairpin assays, glyoxal chemical atom maps, complete RNA/adapter/library molecules, per-step off-products, exact historical kit internals and read landing are outside this capped model. No information is declared absent.
 
 The associated manuscript Results52 describes approximately4ng for library preparation, while detailed Methods96 specifies8ng from each replicate. The model uses the detailed Methods allocation; the actual value and final published wording remain unverified. This is a discrepancy within the inspected associated manuscript, not a claimed final-publication error.
+
+The [published workbook](https://doi.org/10.1021/jacs.9b13406.s001) labels Table S15 as a list for trimming reads. It includes reference sequences from several library families. It does not assign an adapter strand or an index to a physical EndoVIPER library. The workflow distinguishes RNA binding by MBP–eEndoV in calcium buffer from the subsequent magnetic bead capture.

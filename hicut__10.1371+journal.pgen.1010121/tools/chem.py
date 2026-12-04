@@ -7,8 +7,11 @@ from chemdraw import Scene,Segment,feature,revcomp
 from illumina import P5,P7
 from nextera import S5,S7,ME
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_model import role
 AUTHORITY='PublishedPMC8979432main143/147/151/153/157; publishedS4Tableactualp1. Closed2originals.'
+PCR_HOLD_SOURCE = ('HiCuT published Library amplification; matching fill-in and extension holds '
+                   'in the EpiCypher CUT&Tag Protocol v1.4 (10 June 2020), §VI step 38a–b.')
 I5='TAGATCGC'
 I7=('TCGCCTTA','CTAGTACG','TTCTGCCT','GCTCAGGA','AGGAGTCC','CATGCCTA','GTAGAGAG','CCTCTCTG','AGCGTAGC','CAGCCTCG','TGCCTCTT','TCCTCTAC')
 SOURCE_OLIGO_EXCEPTIONS={'universal_i5':'ActualpublishedS4p1 universal i5 Sequencecell wraps after55nt; GTGTAT remains same Sequencecell. Whole61nt sourcefixture checked and actualoriginalrender inspected. Generic scraper keeps55nt only; no sourcebody/chemistry waiver, no sharedparser change.'}
@@ -30,15 +33,16 @@ def inferred_pcr_contacts():
             unpaired=tuple(segment.name for segment in primer[:-1]),
             label=f'{arm} primer, terminal {binding_length} bases shown paired',
         )
+    scene.blank('i7')
     return scene
 
 def protocol_graph():
     g=ProtocolGraph('HiCuT selected CTCF contact/tagmentation preparation',authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','Source100000cells; selectedCTCFpreparation, exactcell/genomeunassigned',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return g.input(k,label,kind,**kw),role
-    def op(k,label,ports=(),kind=S.MAGIC,product='Actualsourceheterogeneousmixture; wholeproducts/ends/occupancy/yieldsunassembled',**kw):
+    def op(k,label,ports=(),kind=S.MAGIC,product='Actualsourceheterogeneousmixture; wholeproducts/ends/occupancy/yieldsunassembled',state=None,**kw):
         nonlocal x
-        y=g.product(k+'_product',product,K.MOLECULAR)
+        y=g.product(k+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Sourcepositiveoperation; occupiedmolecules/endstates/fullproductsunassembled, noabsenceclaim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
@@ -90,14 +94,36 @@ def protocol_graph():
     f=g.input('universal_i5','Actual2ulsourceuniversal i5',K.OLIGO,state=primer_scene('i5'));i=g.input('indexed_i7','Actualsource10uMi7primer, VOLUMEunassigned/notassumed2ul; studyindexunassigned',K.OLIGO,state=primer_scene('i7'))
     pm=components('pcr_master','ONEactual25ulCUTANAHighFidelity2xPCRMasterMix',[
         ('polymerase',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclasscopresentinsame25ulstock'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclasscopresentinsame25ulstock'),('conditions',K.CONDITION,R.CONDITION,'ActualPCRbufferco-componentsinsame25ulstock')])
-    op('pcr','Source2uli5/10uMi7volumeunassigned/25ulmaster;58C5min72C5min98C45s/18cycles98C15s60C10s72C1min',((f,R.STRUCTURAL),(i,R.STRUCTURAL))+pm,kind=S.PCR,geometry=PCRGeometry.unavailable(inferred_pcr_contacts(), reason='S4 supplies the terminal mosaic-end intervals. The implied complementary sites are shown separately. The complete binding registers and connection through one contact fragment remain unresolved.'))
+    prepared = Scene()
+    prepared.strand('prepared DNA', [role('post-fill tagmented fragments and possible other DNA')],
+                    label='DNA mixture after initial fill-in and extension')
+    primers = ((f,R.STRUCTURAL),(i,R.STRUCTURAL))
+    op('pcr_fill', 'Fill in and extend before cycling: 58°C for 5 min, then 72°C for 5 min',
+       primers+pm, kind=S.EXTENSION, state=prepared,
+       product='DNA after the initial holds, with the original PCR supplies still present',
+       source=PCR_HOLD_SOURCE)
+    op('pcr', 'Amplify in the same mixture: 98°C 45 s, then 18 cycles at 98°C 15 s, '
+              '60°C 10 s and 72°C 1 min',
+       primers+pm, kind=S.PCR,
+       geometry=PCRGeometry.unavailable(
+           prepared, reason='The primer arms and their possible local contacts are shown separately. '
+                            'The actual post-fill strand ends and both occupied contact sites remain unresolved.'))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — two local mosaic-end primer references',
+        'Table S4 supplies the 3′ primer ends. The reference checks each terminal interval '
+        'separately. Their occurrence on the same HiCuT fragment remains open.',
+        inferred_pcr_contacts()))
+    g.declare_reviewed_scope(('pcr_fill',), PCR_HOLD_SOURCE)
     clean('size_select','SourceAMPureXPsize-selectionratioUNASSIGNED/elute15ulQiagenbuffer')
     allocate('qubit_qc','ActualQubitfluorometeraliquot; volumeunassigned',qc=True)
     allocate('qpcr_qc','ActualqPCRagainstIlluminaprimersaliquot; volumeunassigned',qc=True)
     allocate('loading','ActualNextSeqloadingallocation; volumeunassigned')
     lib=g.product('library','ActualHiCuTNextSeqDNAsequencinglibrary; wholemoleculargeometryunassembled',K.LIBRARY)
     g.react('load','SourceNextSeq75bppairedend',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='SourceNextSeqPE75. WholeloadedTn5strands/fullmaturelibrary/readlanding/indexcyclesunassembled; no biotinpulldown or physicalantibodyIP invented.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 75, 'Read 2': 75},
+        limitation='The published library method uses NextSeq paired-end 75-base reads. '
+                   'Exact loaded Tn5 strands, mature library, primer placement and index cycles remain open.'))
     g.add_source_item(SourceItem('release_edta','Main153ReleaseBufferlistsboth.2mMEDTAand22.5mMEDTA.','Bothretained; intendedconcentrationunassignedwithoutnormalization/publicationerrorclaim.'))
     g.add_source_item(SourceItem('universal_wrap','OriginalS4p1universali5Sequencecell55nt+GTGTATwrap=61nt; i7_11/12rowsrepeatidentically.','Samecellwrapnotbarcodecolumn/error.12uniquei7; canonicaldecompositiondoesnotestablishloadedvendoroligos.'))
     return g

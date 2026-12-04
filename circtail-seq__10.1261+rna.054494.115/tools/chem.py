@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from circular import CircularizationGeometry
@@ -38,11 +38,11 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
-def clean(g, key, x, label):
-    condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
-    waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
-    g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
+def clean(g, key, x, label, *, source=None):
+    condition = g.input(key + '_condition', label, K.CONDITION, source=source)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR, source=source)
+    waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE, source=source)
+    g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste), source=source)
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
 
 def qc(g, key, x, label):
@@ -53,7 +53,8 @@ def qc(g, key, x, label):
 
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 from chemdraw import feature
-SOURCE='PublishedPMC4748824 Results60–78/Methods150–160; publishedSupplementaryMethodsteps1–12/TableS1p2rendered. LinkedRiley2014recoveryoriginalunreviewed.'
+PAGE_FILE = 'circtail-seq.html'
+SOURCE='PublishedPMC4748824 Results60–78/Methods150–160; publishedSupplementaryMethodsteps1–12/TableS1p2rendered. Riley et al. 2014, PMC4265583 author manuscript §3.4 steps 5–7 reviewed for gel recovery.'
 RT={'co1':'GTAATGAGTACGTTGTAAAACTG','co3p':'AAACCCTCCTCCTCTGGCGGT'}
 REV={'co1':'ACTTAAGCACACAAGACATAG','co3p':'GCCTTTTTATTCAATTTTAAACAATCC'}
 FWD={'co1':'TTTTATATTTTTTTTTGACAAG','co3p':'AGGGTTTAGTTGGAATGAA'}
@@ -92,17 +93,50 @@ def protocol_graph_for(gene='co1',replicate='a'):
     for i,a in enumerate(aliquots):
         products.append(op(g,'pcr_'+str(i),a,'Source'+('33'if gene=='co1'else'32')+'cycles95/62/72C15seach;enzymeandprimersalreadycarriedinthisaliquot',S.PCR,reagent='KAPA2GRobust/knownsourceprimersalreadyinmastermix',structural=(fp,rp),catalyst_stock=c))
     x=g.product('recombined','Recombinedfive20ulPCRaliquots',K.MOLECULAR);g.react('recombine','Sourcepost-PCRrecombination',S.POOL,tuple((a,R.TEMPLATE)for a in products),(x,))
-    x=clean(g,'page',x,'6percentnativePAGE/selectednominal0–150nt-tailrange;Riley2014recoverywith400ulelution/twocolumns/ethanol/15ulwater')
+    x = clean(g, 'page', x, 'Excise selected slabs after 6% native PAGE')
+    recovery_source = ('Gazestani et al., Methods: library generation, adapting Riley et al. '
+                       '2014, PMC4265583 author manuscript §3.4 steps 5–7')
+    eluent = g.input('gel_eluent', 'DNA elution buffer; circTAIL-seq uses 400 µL',
+                     K.CONDITION, source=recovery_source)
+    eluate = g.product('gel_eluate', 'DNA eluate with gel debris present',
+                       K.MOLECULAR, source=recovery_source)
+    g.react('elute_dna', 'Disperse the excised gel and elute DNA', S.EXTRACTION,
+            ((x, R.TEMPLATE), (eluent, R.CONDITION)), (eluate,),
+            changes_molecule=False, source=recovery_source)
+    x = clean(g, 'gel_recovery', eluate, 'Recover DNA eluate through two spin columns',
+              source=recovery_source)
+    x = clean(g, 'dna_precipitation', x, 'Ethanol-precipitate DNA and resuspend the pellet')
     x=qc(g,'bioanalyzer',x,'SeparateBioanalyzerquality/quantityassay')
     x=qc(g,'kapaqc',x,'SeparateKapaQCtestofamplifiability')
     other=g.input('other_libraries','Otherfivelibrariesfortheactualsix-libraryrun;identities/amountsunassigned',K.LIBRARY,primary=True)
     pool=g.product('pooled','Six-libraryapproximatelyequalBioanalyzerquantitypool',K.MOLECULAR);g.react('pool','Physicalsix-librarypool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
     phix=g.input('phix','IndependentdiversePhiXlibrary;sourcefractionunassigned',K.LIBRARY,primary=True);mixed=g.product('with_phix','PhysicalcircTAIL/PhiXloadingmixture',K.LIBRARY)
     g.react('spike','SourcePhiXadditiontounderclusteredrun',S.POOL,((pool,R.TEMPLATE),(phix,R.TEMPLATE)),(mixed,))
-    g.sequence(mixed,SequencingPlan(limitation='PublishedMiSeqV2paired-end150bp;actualindexed/offsetprimercoordinatesnotassembled. SourceNNNN/NNNNNNdiversityoffsetsaretrimmedcomputationally,notmolecularUMIs.'))
-    g.add_source_item(SourceItem('pending','FullgeneRNA/circle/PCRjunctiongeometry,sourceoptimizationreactionallocations,remainingrunmembers andRiley2014original','Privatepartialgraph;source-tableoligosonly,nofullsource/absenceaudit.'));return g
+    g.sequence(mixed,SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='MiSeq v2 paired-end run. Sample-index acquisition and primer coordinates '
+                   'remain unassigned. Diversity offsets are trimmed during read processing.'))
+    g.add_source_item(SourceItem('pending','FullgeneRNA/circle/PCRjunctiongeometry,sourceoptimizationreactionallocations,remainingrunmembers and procedural predecessor scope','Privatepartialgraph;source-tableoligosonly,nofullsource/absenceaudit.'));return g
 
 def protocol_graph():return protocol_graph_for()
+def render_page():
+    from page import head, info
+
+    title = 'circTAIL-seq'
+    graph = protocol_graph()
+    return '\n'.join((
+        head(title),
+        '<main class="wrap"><h1>circTAIL-seq</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private preview of the source-selected library route. The diagram follows one '
+             'representative PCR aliquot. All five independent PCR products contribute to '
+             'the recombined material. The native RNA junction, occupied primer sites and '
+             'full polymer assembly remain unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'with_phix')),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

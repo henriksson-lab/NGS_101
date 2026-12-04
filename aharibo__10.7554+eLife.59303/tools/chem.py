@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -17,10 +17,10 @@ def clean(g,key,x,label,*,state=None):
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
-def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None):
+def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None,product_kind=K.MOLECULAR):
     molecular=kind==S.GENERIC or key=='rnase_stop'
     stock=g.input(key+'_reagent',reagent,K.CATALYST if catalyst else (K.MOLECULAR if molecular else K.CONDITION))
-    y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
+    y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',product_kind,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
@@ -36,7 +36,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
 
 def qc_split(g,key,x,label):
     assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
-    kept=g.product(key+'_retained','Unassayed retained production DNA library',K.LIBRARY)
+    kept=g.product(key+'_retained','Unassayed retained production DNA library',K.LIBRARY,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 from dataclasses import replace
 def supplies(g,key,label,items):
@@ -123,7 +123,11 @@ def graph_for_scope(footprints=False,aha_present=True):
     x=clean(g,'pellet',x,'Source ethanol wash 14000g 10min; air-dry pellet and resuspend 10ul water')
     if footprints:
         x=clean(g,'rpf_size',x,'SourceTBE-ureagel25–35ntRNAexcision/recovery')
-        x=op(g,'library',x,'SourceRiboLacekitmodule2RL001_mod2 librarypreparation',reagent='Historicalmodule2internaloligos/ends/RT/PCRunreviewed; not2018wholeRiboLacerecipeimport')
+        x=op(g,'library',x,'Prepare the footprint library with RiboLace module 2',
+             reagent='Historical RiboLace RL001_mod2 supplies',
+             product='Footprint DNA library with ordered ends and primers unassigned',
+             state=scene('footprint DNA library', '[RiboLace library ends and insert unresolved]'),
+             product_kind=K.LIBRARY)
         acquisition='SourceHiSeq2500single-end50bp; exactprimer/index/kitendgeometryunassembled.'
     else:
         selected=g.product('library_rna_5ng','Actual 5 ng RNA selected from recovered 10 ul RNA stock',K.MOLECULAR)
@@ -134,7 +138,12 @@ def graph_for_scope(footprints=False,aha_present=True):
         x = stranded_library(g, x)
         x=qc_split(g,'library_qc',x,'SourceBioAnalyzerDNA1000/QubitdsDNAHS analyticalaliquots,retainedproductionlibrary')
         acquisition='SourceHiSeq2500; exactrunlength/primer/index/kitgeometryunreviewed.'
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=acquisition+' PeptidemetaboliccaptureidentifiesassociatedRNA/RPFs,notRNAcovalentbiotinmark; separateproteomicsonMag-DBCObeadsnotsequencinglibrary.'))
+    if footprints:
+        plan = SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
+                              limitation=acquisition)
+    else:
+        plan = SequencingPlan(acquisition='unspecified', limitation=acquisition)
+    g.sequence(x, plan)
     g.add_source_item(SourceItem('pending','ActualhistoricalSMARTSeqStranded634443/RiboLacemodule2/DBCO/sBlockvendororiginals andfullassociatedsourcefigures/data','Sourceknownbranches throughacquisition, exactkit/modifiedmolecule/primer/readgeometry unreviewed; noacceptedabsence.'))
     return g
 
@@ -203,8 +212,37 @@ def stranded_library(g, rna):
             (depleted,), source=guide)
     amplified = amplify('stranded_pcr2', depleted, 'PCR2 amplifies surviving library molecules',
                         'Universal PCR2 primer', indexed.state, 'library_product')
-    return clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads')
+    return clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads',
+                 state=amplified.state)
 
+
+
+PAGE_FILE = 'aharibo.html'
+
+
+def render_page():
+    from page import head, info
+
+    rna = protocol_graph()
+    footprints = graph_for_scope(footprints=True)
+    return '\n'.join((
+        head('AHARIBO'), '<main class="wrap"><h1>AHARIBO</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private schematic based on the published eLife Methods. The two workflows recover '
+             'RNA associated with nascent peptides through capture of the labeled peptide. '
+             'The RNA-seq kit diagram shows a regional library reference. Exact oligos and '
+             'primer occupancy remain open.'),
+        '<h2>Associated RNA sequencing</h2>',
+        workflow_panel(workflow_from_protocol_graph(rna, 'library_qc_retained')),
+        info('The SMART-Seq Stranded 634443 guide describes Read 1 as antisense to the source RNA. '
+             'For paired acquisition, Read 2 is sense and begins with three adapter-derived '
+             'nucleotides. The study reports HiSeq 2500 without its complete acquisition schedule.'),
+        '<h2>Ribosome footprints</h2>',
+        workflow_panel(workflow_from_protocol_graph(footprints, 'library_product')),
+        info('The footprint libraries use RiboLace module 2 and a 50-base single-end HiSeq 2500 run. '
+             'The ordered adapters and primer placement remain open.'),
+        '</main>',
+    ))
 
 def protocol_graph():return graph_for_scope()
 def selftest():

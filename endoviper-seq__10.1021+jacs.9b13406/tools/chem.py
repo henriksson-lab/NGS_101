@@ -48,7 +48,12 @@ def protocol_graph():
     buf=g.input('ev_buffer','Source1x EV binding buffer with30ug/ml BSA; preparation packaging unassigned',K.MOLECULAR)
     carrier=g.product('buffer_bsa','Same binding-buffer BSA component',K.MOLECULAR);condition=g.product('buffer_conditions','Same buffer19mMTris/100mMNaCl/1mMCaCl2/15uMEDTA/150uMDTT/.025percentTriton/7percentglycerol pH7.4',K.CONDITION)
     g.react('binding_buffer_components','Copresent source buffer components, not physical fractions or extra BSA addition',S.GENERIC,((buf,R.TEMPLATE),),(carrier,condition),changes_molecule=False)
-    b.op('bind','Source500ng/250ul100nM MBP-eEndoV+120U RNasin RT30min; binding not source nuclease cleavage',inputs=(b.stock('endov','Actual source MBP-eEndoV recognition protein100nM',K.SELECTION,R.SELECTION),(carrier,R.STRUCTURAL),(condition,R.CONDITION),b.cond('rnasin','Actual120U RNasin Plus protective reagent')))
+    b.op('bind', 'Bind glyoxal-treated RNA with MBP–eEndoV in calcium buffer',
+         kind=S.BINDING,
+         inputs=(b.stock('endov','Actual source MBP-eEndoV recognition protein100nM',K.SELECTION,R.SELECTION),
+                 (carrier,R.STRUCTURAL),(condition,R.CONDITION),
+                 b.cond('rnasin','Actual120U RNasin Plus protective reagent')),
+         product='RNA–MBP–eEndoV complexes and unbound RNA in the same preparation')
     beadstock=g.input('bead_slurry','Source300ul anti-MBP magnetic bead slurry; allocation across replicates unassigned',K.MOLECULAR)
     washed=g.product('washed_beads','Source washed anti-MBP bead preparation',K.MOLECULAR);wash=g.product('bead_wash','Actual excluded bead-wash fraction',K.WASTE)
     g.react('wash_beads','Source extensive EV-buffer wash before binding',S.CLEANUP,((beadstock,R.TEMPLATE),b.cond('ev_wash','Source19mMTris/100mMNaCl/1mMCaCl2/7percentglycerol pH7.4')),(washed,wash));g.discard(wash,'Source prewash excluded.')
@@ -78,7 +83,7 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('Native affinity route not EndoV cleavage',g.steps['bind'].kind,S.MAGIC)
+    c('Native affinity route not EndoV cleavage',g.steps['bind'].kind,S.BINDING)
     c('Capture consumes selected500ng',g.steps['bind'].inputs[0].material,'selected')
     c('Actual unbound capture fraction discarded',g.terminals['unbound'].disposition,Disposition.DISCARD)
     c('Elution supernatant retained',g.steps['spin_filter'].inputs[0].material,'eluate')

@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Construct, Scene, Segment, revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
@@ -96,9 +97,27 @@ def preparation_graph(branch='b'):
                 ('adapters',K.OLIGO,R.STRUCTURAL,'Actualkitadapterclass, wholeoligos/modificationsunassembled'),('forward',K.OLIGO,R.STRUCTURAL,'ActualkitPCRforwardprimerclass; wholebodyunassembled'),('reverse',K.OLIGO,R.STRUCTURAL,'ActualkitPCRreverseprimerclass; wholebody/indexunassigned'),('enzymes',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclass; otherkitcatalysts/exactcompositionunassembled'),('nts',K.MOLECULAR,R.STRUCTURAL,'Actualkitnucleotidecomponentclasses, exactstocks/dosesunassigned'),('conditions',K.CONDITION,R.CONDITION,'Actualkitconditions unassembled')])
             b.op(prefix+'_library_pcr','SourceTruSeqDNALTpreparation/'+str(cycles)+'PCRcycles; no inheritedvendorrecipe',ports=inv)
         else:
-            inv=b.components(prefix+'_endprep_supplies','Actualon-beadendrepair/dA-tail/paired-endadaptor supplies aggregateinventory; packaging/dosesunassigned',[
-                ('adapters',K.OLIGO,R.STRUCTURAL,'Actualpaired-endsequencingadapterclass; wholebodies/ends/modsunassembled'),('catalysts',K.CATALYST,R.CATALYST,'Actualendrepair/tailing/ligationcatalystclasses; exactcomponentsunassigned'),('nts',K.MOLECULAR,R.STRUCTURAL,'Actualendprep/tailing nucleotideinventoryclass; exactstocks/dosesunassigned'),('conditions',K.CONDITION,R.CONDITION,'Actualsourceon-beadendprepconditionsunassembled')])
-            b.op(prefix+'_library_adapter','Sourceon-beadendrepair/dA-tail/paired-endadapterligation',ports=inv,state=adapted_etipb_fragment())
+            insert = Construct([Segment('captured DNA', 'N' * 24, placeholder=True)])
+            blunt = Scene()
+            blunt.strand('fragment', list(insert), label='Blunt end-repaired DNA')
+            blunt.anneal('DNA complement', [Segment('complement', 'n' * 24, placeholder=True)],
+                         to='fragment', pair=('complement', 'captured DNA'))
+            b.op(prefix+'_library_repair', 'End-repair the bead-bound fragments',
+                 ports=(b.cat(prefix+'_repair_enzymes', 'End-repair enzymes, identities unassigned'),),
+                 kind=S.END_REPAIR, state=blunt)
+            tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                                     label='Bead-bound DNA with opposing 3′ dA overhangs')
+            b.op(prefix+'_library_tail', 'dA-tail the end-repaired bead-bound fragments',
+                 ports=(b.cat(prefix+'_tail_enzymes', 'dA-tailing enzyme, identity unassigned'),),
+                 kind=S.TAILING, state=tailed)
+            adaptor = b.inp(prefix+'_sequencing_adaptor', 'Paired-end sequencing adaptor',
+                            K.ADAPTER, R.STRUCTURAL)
+            b.op(prefix+'_library_adapter', 'Ligate the paired-end sequencing adaptor',
+                 ports=(adaptor, b.cat(prefix+'_library_ligase', 'Sequencing-adaptor ligase, identity unassigned')),
+                 kind=S.LIGATION, state=adapted_etipb_fragment(),
+                 geometry=AdapterLigationGeometry.unavailable(
+                     'The captured duplex has source-specified 3′ dA tails. The sequencing adaptor '
+                     'strands and exact sealed junctions remain unresolved.', tailed))
             master=b.components(prefix+'_pcr_master','ONEactualIlluminaPCRmastermix; sourcevolumeunassigned',[
                 ('enzyme',K.CATALYST,R.CATALYST,'PCRenzymecomponentofsameactualmaster'),('nts',K.MOLECULAR,R.STRUCTURAL,'PCRnucleotidecomponentofsameactualmaster'),('buffer',K.CONDITION,R.CONDITION,'PCRbuffercomponentofsameactualmaster')])
             primers=b.components(prefix+'_primer_cocktail','ONEactualIlluminaPCRprimercocktail; volumeunassigned',[
