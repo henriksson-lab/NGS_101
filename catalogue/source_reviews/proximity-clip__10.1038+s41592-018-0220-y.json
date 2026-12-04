@@ -127,9 +127,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-1.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Associated NIHMS1508063-supplement-1 Table 1, items 28–39",
+        "finding": "Two adapter bodies and eight RPI orders match published counterparts for the shared 21-base contact."
+      },
       "pass_2": null,
       "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
     },

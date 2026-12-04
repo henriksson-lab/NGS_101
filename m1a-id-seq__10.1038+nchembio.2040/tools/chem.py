@@ -27,19 +27,28 @@ def rna_window(center):
 
 def molecular_window(center, *, stage='input'):
     scene = Scene()
-    scene.strand('rna', (role('upstream RNA context'), *rna_window(center),
+    upstream, site, downstream = rna_window(center)
+    scene.strand('rna', (role('upstream RNA context'), upstream, site, downstream,
                         role('downstream RNA context')), label='Human 28S model interval')
+    downstream_context = role('downstream DNA context')
     if stage == 'selected stop':
         first_dna = SelectedRNA(NATIVE).selected_stop(len(UPSTREAM))
-        scene.strand('cdna', (role('downstream DNA context'),
-                             Segment('copied downstream interval', first_dna, inferred=True)),
+        copied = Segment('copied downstream interval', first_dna, inferred=True)
+        scene.anneal('cdna', (downstream_context, copied), to='rna',
+                     pair=(copied.name, downstream.name), unpaired=(downstream_context.name,),
                      label='Selected cDNA that stops before m1A1322')
     if stage == 'selected copy':
         demethylated = SelectedRNA(NATIVE).demethylated({len(UPSTREAM)})
         first_dna = revcomp(''.join(demethylated.residues).replace('U', 'T'))
-        scene.strand('cdna', (role('downstream DNA context'),
-                             Segment('copied interval across A1322', first_dna, inferred=True),
-                             role('upstream DNA context')), label='Selected first-strand cDNA')
+        downstream_count = len(DOWNSTREAM)
+        copied = Segment('copied downstream interval', first_dna[:downstream_count], inferred=True)
+        copied_site = Segment('DNA opposite demethylated A1322', first_dna[downstream_count], inferred=True)
+        copied_upstream = Segment('copied upstream interval', first_dna[downstream_count+1:], inferred=True)
+        upstream_context = role('upstream DNA context')
+        scene.anneal('cdna', (downstream_context, copied, copied_site, copied_upstream,
+                             upstream_context), to='rna', pair=(copied.name, downstream.name),
+                     unpaired=(downstream_context.name, upstream_context.name),
+                     label='Selected first-strand cDNA across A1322')
     return scene
 
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
-from illumina import P5, TRUSEQ_SMALL_RNA_RA5
+from illumina import P5, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
@@ -49,6 +49,20 @@ def first_strand_view():
     return scene
 
 
+def rt_primer_contact():
+    """Local reference shared by both written adapter candidates and all listed RPIs."""
+    scene = Scene()
+    adapter = Segment('Shared 3′ adapter body', TRUSEQ_SMALL_RNA_RA3, inferred=True)
+    primer = Segment('Shared RPI 3′ priming arm', revcomp(adapter.top), inferred=True)
+    scene.strand('Adapter-bearing RNA footprint', [
+        Segment('Footprint and variable adapter prefix', '[footprint and adapter prefix]',
+                placeholder=True), adapter,
+    ])
+    scene.anneal('Reverse primer contact', [primer], to='Adapter-bearing RNA footprint',
+                 pair=(primer.name, adapter.name), label='RPI priming arm')
+    return scene
+
+
 def forward_primer_contact():
     remainder = TRUSEQ_SMALL_RNA_RA5[len(FORWARD_PRIMER_ARM):]
     scene = Scene()
@@ -81,9 +95,9 @@ def render_page():
     ))
 
 
-def clean(g,key,x,procedure,*,state=None):
+def clean(g,key,x,procedure,*,state=None,kind=K.MOLECULAR):
     reagent=g.input(key+'_condition',procedure,K.CONDITION)
-    out=g.product(key+'_kept','Recovered source preparation; exact molecular recovery/carryover unquantified',K.MOLECULAR,state=state)
+    out=g.product(key+'_kept','Recovered source preparation; exact molecular recovery/carryover unquantified',kind,state=state)
     waste=g.product(key+'_separated','Actual separated source workup fractions; no ideal molecular partition assumed',K.WASTE)
     ports=[(x,R.TEMPLATE),(reagent,R.CONDITION)]
     if 'GlycoBlue' in procedure:
@@ -184,7 +198,12 @@ def protocol_graph():
                            state=ligated_footprint_scene())
     g.react('rt_heat', 'Denature ligated RNA before adding RT mix', S.THERMAL_TREATMENT,
             ((x, R.TEMPLATE), (rt_heat, R.CONDITION)), (heated_rna,))
-    primer=g.input('rt_primer','Source reverse PCR primer; Table 1 lists indexed candidates; sample assignment and annealed interval unresolved',K.OLIGO);rt=g.input('ssiii','Source SuperScriptIII1h50°C',K.CATALYST)
+    primer=g.input('rt_primer','Source reverse PCR primer; Table 1 lists indexed candidates with a shared local contact',K.OLIGO);rt=g.input('ssiii','Source SuperScriptIII1h50°C',K.CATALYST)
+    g.annotate(DetailView(heated_rna.id, 'INFERRED — Shared RT-primer contact on a candidate 3′ adapter',
+                          'The Table 1 variants share this adapter body. Their eight RPI '
+                          'candidates have the same complementary 3′ priming arm. '
+                          'The selected variant, index, terminal block and occupied molecule remain open.',
+                          state=rt_primer_contact()))
     cdna=g.product('cdna','Source first-strand products with original RNA/peptide remnants retained; selected T-to-C copying signature is not RNA mutation',K.MOLECULAR,
                    state=first_strand_view())
     nts=g.input('rt_nt','Actual source RT dNTP substrates; supply packaging unassigned',K.MOLECULAR)
@@ -227,12 +246,12 @@ def protocol_graph():
         g.react('diagnostic_gel_'+str(i),'Sourcewhole-tubeanalyticalgelinspection',S.MAGIC,((product,R.TEMPLATE),),(qa,),reason='Actualsourceanalyticalgel; assayreagents/wholeDNAgeometryunassembled.');g.mark_terminal(Terminal(qa.id,Disposition.QC,'Spentdiagnosticreaction'))
     prep_products=pcr_array('preparative',prep,3,300,(None,)*3)
     zymo=g.input('zymo_supplies','ActualsourceZymoPCRpurification/concentration supplies',K.SELECTION)
-    recovered=g.product('zymo_kept','SourcePCR-arraylibraryrecoveredto70ul; orderofcombination/cleanupunassembled',K.MOLECULAR)
+    recovered=g.product('zymo_kept','SourcePCR-arraylibraryrecoveredto70ul; orderofcombination/cleanupunassembled',K.LIBRARY)
     rejects=g.product('zymo_rejects','ActualsourceZymoworkuprejects',K.WASTE)
     g.react('zymo','SourceparallelPCRproductworkup/concentration, notanassertedone-tubeprecleanuppool',S.MAGIC,tuple((p,R.TEMPLATE) for p in prep_products)+((zymo,R.SELECTION),),(recovered,rejects),reason='Source108concentratesPCRproductto70ul; exactpool/cleanup scheduling ofthreePCRtubesunassembled.');g.discard(rejects,'Actualsourcecolumnworkupfractions')
-    take=g.product('pippin_input','Source30ul of70ulrecoveredlibrary forPippin',K.MOLECULAR);remain=g.product('library_remainder','Untransferredlibrary after30of70ulselection; nominal40ul, recoveryunassigned',K.MOLECULAR)
+    take=g.product('pippin_input','Source30ul of70ulrecoveredlibrary forPippin',K.LIBRARY);remain=g.product('library_remainder','Untransferredlibrary after30of70ulselection; nominal40ul, recoveryunassigned',K.LIBRARY)
     g.react('pippin_allocate','AllocateactualPippinlibrarycontribution',S.SPLIT,((recovered,R.TEMPLATE),),(take,remain));g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'Untransferredsourcepreparation'))
-    x=clean(g,'pippin',take,'SourcePippinsize-selection windows; fullproduct/adapterlengthassemblyunreviewed')
+    x=clean(g,'pippin',take,'SourcePippinsize-selection windows; fullproduct/adapterlengthassemblyunreviewed',kind=K.LIBRARY)
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Source footprintNGS; associatedAMHiSeq2500/3000, exact run/primer/index layout unassembled.'))
     g.declare_reviewed_scope(('cells','bp_reagent','bp','uv_crosslink_reagent','uv_crosslink','harvest_condition','harvest','lysis_reagent','lysis','clarify_condition','clarify','beads','capture','bound_washes_condition','bound_washes','aliquot','rnase_t1_reagent','rnase_t1','t1_wash_condition','t1_wash','cip_reagent','cip','cip_wash_condition','cip_wash','pnk_enzyme','hot_atp','pnk_hot','cold_atp','pnk','pnk_wash_condition','pnk_wash','ligate3_adapter','ligate3_mix','ligate3_heat_condition','ligate3_heat','ligate3_enzyme','ligate3','ligate5_adapter','ligate5_mix','ligate5_heat_condition','ligate5_heat','ligate5_enzyme','ligate5','pcr_allocation','diagnostic_supplies','diagnostic_prepare','diagnostic_split','preparative_supplies','preparative_prepare','preparative_split','zymo_supplies','zymo','pippin_allocate','pippin_condition','pippin'),SOURCE)
     g.add_source_item(SourceItem('pending_originals','Published main, sample-specific 3′ oligo, kit and read geometry','Published MOESM3 and Table 1 confirm the 5′ adapter. Sample-specific 3′ variant, exact end chemistry, and relevant predecessor and vendor originals remain open.'))

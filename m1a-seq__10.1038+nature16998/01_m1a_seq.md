@@ -42,3 +42,18 @@ The historical [NEB E7530 protocol](https://www.neb.com/en/protocols/2014/05/23/
 identifies a candidate library workflow for the named kit family. The
 associated manuscript does not specify enough to assign that revision,
 study adapter set or read-primer landing. No public reads were sampled.
+
+## First-strand synthesis follow-up
+
+The associated manuscript’s m1A-seq Methods name the NEBNext Ultra RNA
+kit specifically at first-strand synthesis. Published Supplementary
+Note 2 describes arrest and read-through in untreated and partially
+rearranged RNA. Both graph branches now show that RT reaction, with
+arrested and extended cDNA represented as separate outcomes and RNA
+templates still present. The NEB E7530 manual v10.1_5/20, §3.1–3.2,
+documents random priming for the kit family. It is a later reference,
+so the historical study primer pool and its occupied sites remain
+unassigned. The study describes prior RNA fragmentation. The model
+does not add the reference guide’s fragmentation step a second time.
+Subsequent strand preparation, adapters and sequencing-primer geometry
+remain open. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4842015/) · [NEB E7530 §3](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?rev=071d46347b5c4d1aa116f27abd8f1d22#page=20)

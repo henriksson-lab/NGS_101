@@ -4,9 +4,16 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from chemdraw import workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
+from protocol_model import role
 from page import head,info
 SOURCE='Khoddami/Cairns2013 DOI10.1038/nbt.2566; associated accepted manuscript PMC3791587 mechanism27–42, Methods90–100, Fig2caption372; VOR applicability unverified'
+
+VENDOR_CARD = ('https://www.encodeproject.org/documents/570c06c7-644e-4046-bf9e-bf92b76aff9a/'
+               '%40%40download/attachment/Directional-RNA-Seq-Experienced-User-Card.pdf')
+
 
 @dataclass(frozen=True)
 class Site:
@@ -50,31 +57,58 @@ def protocol_graph():
     rna=g.product('recovered_rna','Physically extracted RNA-containing material; residual adduct chemistry/purity unassigned',K.MOLECULAR,chemical_state=Site().processed())
     extract_waste=g.product('extraction_waste','Physical source extraction rejects',K.WASTE)
     g.react('extract','Source RNA extraction after fragmentation/precipitation',S.EXTRACTION,((pellet,R.TEMPLATE),(trizol,R.SELECTION)),(rna,extract_waste));g.discard(extract_waste,'Physical source extraction rejects; no perfect depletion asserted')
-    prior = rna
-    # The manuscript identifies stages and their order. The kit version and
-    # occupied reactants are still open, so stages carry opaque molecular stocks.
-    for key, label, contribution in (
-        ('directional_ligation', 'Ligate directional adapters to fragmented RNA',
-         'Actual directional RNA adapter reagents and ligation formulation'),
-        ('first_strand', 'Reverse transcribe adapter-ligated RNA',
-         'Actual reverse-transcription reagents and associated primers'),
-        ('library_pcr', 'Amplify the cDNA library',
-         'Actual amplification master mix and primers'),
-    ):
-        stock = g.input(key + '_stock', contribution, K.MOLECULAR)
-        product = g.product(key + '_product', label + ' product population', K.MOLECULAR)
-        g.react(key, label, S.MAGIC, ((prior, R.TEMPLATE), (stock, R.STRUCTURAL)),
-                (product,), reason='Positive source stage; historical stock and occupied molecular geometry unresolved.')
-        prior = product
+    adapters = g.input('directional_adapters', 'Directional RNA-adapter oligos; identities unassigned',
+                       K.ADAPTER)
+    ligase = g.input('directional_ligase', 'Directional RNA ligation catalyst; study stock unassigned',
+                     K.CATALYST)
+    adapted_state = Scene()
+    adapted_state.strand('rna', [role('Directional adapter-ligated RNA; exact ends unresolved')])
+    adapted = g.product('adapted_rna', 'Directional adapter-ligated RNA',
+                        K.MOLECULAR, state=adapted_state)
+    g.react('directional_ligation', 'Ligate directional adapters to fragmented RNA',
+            S.LIGATION, ((rna, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (adapted,), geometry=AdapterLigationGeometry.unavailable(
+                'The manuscript and associated supplement name the directional protocol. '
+                'The historical card gives a candidate 3′-then-5′ route. Actual adapter '
+                'ends, stock revision and occupied junctions remain unresolved.'))
+
+    rt_primer = g.input('rt_primer', 'Directional reverse-transcription primer; identity unassigned',
+                        K.OLIGO)
+    rt = g.input('rt_enzyme', 'Reverse transcriptase; study stock unassigned', K.CATALYST)
+    cdna_state = Scene()
+    cdna_state.strand('rna', [role('Adapter-ligated RNA template; exact sites unresolved')])
+    cdna_state.strand('cdna', [role('First-strand cDNA; copied boundaries unresolved')])
+    cdna = g.product('first_strand_cdna', 'RNA and first-strand cDNA preparation',
+                     K.MOLECULAR, state=cdna_state)
+    g.react('first_strand', 'Reverse transcribe adapter-ligated RNA', S.REVERSE_TRANSCRIPTION,
+            ((adapted, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (rt, R.CATALYST)), (cdna,))
+
+    forward = g.input('pcr_forward', 'Forward amplification primer role; sequence unassigned', K.OLIGO)
+    reverse = g.input('pcr_reverse', 'Reverse amplification primer role; sequence unassigned', K.OLIGO)
+    pcr_mix = g.input('pcr_mix', 'PCR catalyst supply; study stock unassigned', K.CATALYST)
+    amplified = g.product('amplified_cdna', 'Amplified directional library and possible original templates',
+                          K.MOLECULAR)
+    g.react('library_pcr', 'Amplify the cDNA library', S.PCR,
+            ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (pcr_mix, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(cdna.state,
+                reason='Native cDNA ends and actual forward and reverse primer contacts remain unresolved.'))
     ampure = g.input('ampure', 'Reported AMPure library cleanup', K.SELECTION)
     library = g.product('loaded_library', 'Recovered directional library', K.LIBRARY)
     excluded = g.product('ampure_excluded', 'Excluded physical cleanup fraction', K.WASTE)
     g.react('ampure_cleanup', 'Perform AMPure cleanup before sequencing', S.CLEANUP,
-            ((prior, R.TEMPLATE), (ampure, R.SELECTION)), (library, excluded))
+            ((amplified, R.TEMPLATE), (ampure, R.SELECTION)), (library, excluded))
     g.discard(excluded, 'Physical cleanup fraction excluded from retained library.')
     g.sequence(library, SequencingPlan(
-        limitation='The manuscript reports 50 single-end cycles; primer landing, index acquisition and final-library geometry are unresolved.'))
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
+        limitation='HiSeq 2000 single-end 50 cycles; primer landing and index acquisition remain open.'))
     g.declare_reviewed_scope(['bound_rnp','fragmentation_reagent','fragment','stop_solution','stop','supernatant_collection','collect','precipitation_reagents','precipitate','trizol','extract'],SOURCE)
+    g.declare_reviewed_scope(
+        ('directional_adapters', 'directional_ligase', 'directional_ligation',
+         'rt_primer', 'rt_enzyme', 'first_strand', 'pcr_forward', 'pcr_reverse',
+         'pcr_mix', 'library_pcr', 'ampure', 'ampure_cleanup', 'loaded_library'),
+        'NIHMS463348 associated Supplementary Methods, Library preparation and high-throughput sequencing. '
+        'Primer names denote roles, corroborated by the candidate Illumina directional card at pp. 5–7.')
     g.add_source_item(SourceItem('unreviewed_full_library','Final VOR, complete directional mRNA library polymers/read plan and proposed ring-open mechanism applicability','DOI10.1038/nbt.2566; cited earlier ring-opening mechanism and detailed2014 protocol'))
     return g
 
@@ -91,6 +125,8 @@ def render_page():
              'Adapter ligation, reverse transcription, PCR and AMPure cleanup follow RNA recovery. '
              'The HiSeq 2000 single-end run is reported as 50 cycles. '
              'Final publication equivalence and exact library sequences remain open.'),
+        info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
+             'supports the order of the library stages. The study does not identify its exact kit revision.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
         '</main>',
     ))

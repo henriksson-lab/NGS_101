@@ -22,3 +22,9 @@ The November 2010 TruSeq Small RNA guide (15004197 Rev. A, pp. 3–5, 10–11 an
 - RA3 ordered bases, 5′→3′. `{{= illumina.TRUSEQ_SMALL_RNA_RA3 }}`
 
 The contemporaneous TruSeq RNA guide (15008136 Rev. A, pp. 36–38, 44–51 and 55–64), linked from Illumina’s FC-122-1001 support record, shows a distinct B-RNA library route. Fragmentation precedes cDNA synthesis. The kit places indexed adapters on dA-tailed double-stranded cDNA before PCR. The kit inventory identifies the index adapter family as AR001–AR012. GeneWorks’ exact B-RNA input workup and index assignment remain unresolved. [Illumina TruSeq RNA 15008136 Rev. A](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq_rna_sampleprep_guide_15008136_a.pdf)
+
+## Private molecular schematic
+
+The graph starts with the published 30 µg mouse brain RNA input and traces separate material outputs from RNase T1 cleavage. The released I-RNA receives TAP and PNK before RA3 and RA5 ligation, RTP copying and RP1/RPI amplification. A distinct aliquot of the bead-retained B-RNA receives the TruSeq RNA fragmentation, duplex cDNA synthesis, end preparation and indexed ligation workflow. The B-RNA adapter family is assigned from the named kit documentation. Its selected duplex and exact junction remain open.
+
+The two outputs end at the published paired 65-nt acquisition. Index acquisition, actual library PCR binding geometry and exact physical size-selection paths are unresolved. The publication gate requires the detailed Supplemental Protocol and resolution of the conflicting I-RNA size-selection descriptions.

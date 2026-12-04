@@ -151,11 +151,31 @@ def protocol_graph():
     sheared = g.product('sheared', 'sonicated chromatin; bulk aliquot 100–1000 bp', K.MOLECULAR, state=chromatin(True, True))
     g.react('shear', 'Sonicate fixed chromatin', S.FRAGMENTATION, ((lysed, R.TEMPLATE), (sonic, R.CONDITION)), (sheared,))
     cleared = cleanup(g, 'clear', '15000g, 5 min, 4C; transfer supernatant from cellular debris', sheared, sheared.state)
-    solvent = g.input('solvent', 'phenol/chloroform; repeat extraction then chloroform', K.SELECTION)
-    aqueous = g.product('aqueous', 'aqueous FAIRE-enriched DNA fraction', K.MOLECULAR, state=mixture(('aqueous DNA', (role('genomic DNA preferentially depleted of nucleosome crosslinks'),)), ('RNA carryover', (role('independent RNA species'),))))
-    nonaqueous = g.product('nonaqueous', 'interphase and other non-recovered fractions', K.WASTE)
-    g.react('extract', 'Recover aqueous DNA, separating crosslinked material preferentially to interphase', S.EXTRACTION, ((cleared, R.TEMPLATE), (solvent, R.SELECTION)), (aqueous, nonaqueous))
-    g.discard(nonaqueous, 'Physical phase separation; no complete-purity or perfect chromatin-class partition assumption.')
+    fraction_state = mixture(
+        ('aqueous DNA', (role('genomic DNA preferentially depleted of nucleosome crosslinks'),)),
+        ('RNA carryover', (role('independent RNA species'),)),
+    )
+    aqueous = cleared
+    extraction_scope = []
+    for key, label, composition in (
+        ('extract', 'Transfer the aqueous phase after the first extraction',
+         'Fresh phenol/chloroform/isoamyl alcohol (25:24:1)'),
+        ('extract_again', 'Re-extract the transferred aqueous fraction',
+         'Fresh phenol/chloroform/isoamyl alcohol (25:24:1)'),
+        ('chloroform', 'Transfer the aqueous phase after the final chloroform extraction',
+         'Fresh chloroform/isoamyl alcohol (24:1)'),
+    ):
+        solvent = g.input(key + '_solvent', composition, K.MOLECULAR)
+        spin = g.input(key + '_spin', 'Phase-separation centrifugation', K.CONDITION)
+        retained = g.product(key + '_aqueous', 'Transferred aqueous DNA and possible RNA carryover',
+                             K.MOLECULAR, state=fraction_state)
+        other = g.product(key + '_nonaqueous', 'Interphase and non-recovered fractions', K.WASTE)
+        g.react(key, label, S.EXTRACTION, ((aqueous, R.TEMPLATE), (solvent, R.STRUCTURAL),
+                                         (spin, R.CONDITION)), (retained, other))
+        g.discard(other, 'Outside the transferred aqueous fraction in the selected standard path.')
+        aqueous = retained
+        extraction_scope.extend((key, solvent.id, spin.id))
+    g.declare_reviewed_scope(extraction_scope, g.authority)
     recovered = cleanup(g, 'precipitate', 'Sodium acetate/glycogen/ethanol precipitation; 70% ethanol wash', aqueous, aqueous.state)
     rnase = g.input('rnase', 'RNase A, 1h at 37C', K.CATALYST)
     digested = g.product('rnase_treated', 'DNA and RNA digestion products remain together', K.MOLECULAR, state=mixture(('DNA', (role('FAIRE genomic DNA'),)), ('RNA debris', (role('RNA digestion products; physically retained until next cleanup'),))))
@@ -197,7 +217,7 @@ def protocol_graph():
         selected.state, reason="The conditional reference derives both primer contacts from the "
                                "legacy kit sequences. Study lot assignment and occupancy remain unresolved."))
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1':36}, acquired_roles=('Read 1',)))
-    g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysis_condition','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','solvent','aqueous','nonaqueous','extract','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)
+    g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysis_condition','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original cultured-cell supplemental protocol',
                                  'The associated manuscript names this one-page bench protocol. '
                                  'Its original attachment remains inaccessible in this review.'))

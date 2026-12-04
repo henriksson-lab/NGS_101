@@ -19,13 +19,13 @@
       "id": "original_2",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/fc-cet__10.1038+nmeth.3569/nmeth.3569_supp_NIHMS714853-supplement-1.pdf.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": {
-        "reviewer": "expansion_dna_round13",
-        "date": "2026-10-29",
-        "locations": "Mandatoryscraper/identitypointers only; full associatedSIchemistry not separately reviewed",
-        "finding": "PublishedSI selected as active chemistryoriginal; this associatedsupplement remains distinct, not whole-versionequivalence."
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "NIHMS714853 associated supplement Figures 5–9, especially 8a and 9e–g",
+        "finding": "DTT-released DNA retains 5fC-AI-SH. The published counterpart supports that local species identity. Neither inspected figure assigns TELP finishing."
       }
     },
     {

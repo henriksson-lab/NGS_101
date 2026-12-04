@@ -106,6 +106,23 @@ def pcr_duplex():
                      name="Duplex after the first extension from source ssDNA")
 
 
+def initial_pcr_contact():
+    """Local primer match on the selected ligated first strand before copying."""
+    footprint = pcr_duplex().segments[0]
+    target = Segment("DNA5′ adapter contact", A5[:len(footprint.top)])
+    distal = Segment("remaining DNA5′ adapter", A5[len(footprint.top):])
+    primer_tail = Segment("forward primer 5′ tail", FORWARD.sequence[:-len(footprint.top)])
+    scene = Scene()
+    scene.strand("ligated cDNA", (
+        RT_PART, CDNA_INSERT, target, distal,
+        Segment("source six random nucleotides", "NNNNNN", placeholder=True),
+    ), mod3="C3 spacer")
+    scene.junction("ligated cDNA", CDNA_INSERT.name, target.name, text="sealed ligation junction")
+    scene.anneal("forward primer", [primer_tail, footprint], to="ligated cDNA",
+                 pair=(footprint.name, target.name), unpaired=(primer_tail.name,))
+    return scene
+
+
 def final_library():
     return Construct((Segment("forward PCR primer", FORWARD.sequence),
                       *pcr_duplex().segments[1:],
@@ -186,6 +203,10 @@ def graph_for_condition(condition='K+'):
         pcr_duplex(), FORWARD, REVERSE,
         statement="The resulting duplex has both primer sites. The distal N6 and blocked end "
                   "of the ligated adapter lie outside this reference product.")
+    g.annotate(DetailView(ready.id, "INFERRED — initial forward-primer contact on ligated cDNA",
+                          "The Table 1 forward primer can pair to the incoming single strand. "
+                          "The reverse-primer site requires the copied strand.",
+                          state=initial_pcr_contact().rows()))
     g.annotate(DetailView(ready.id, "INFERRED — primer contacts on the derived PCR duplex",
                           reference.statement, state=reference.rows()))
     g.react("pcr","Copy and amplify adapter-bearing DNA",S.PCR,

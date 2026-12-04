@@ -34,3 +34,29 @@ The bounded preflight reread associated-manuscript Methods82–100 and ran the m
 The private preview now follows the Aza-IP recovered RNA through the associated manuscript's directional adapter ligation, reverse transcription, PCR and AMPure cleanup to the HiSeq 2000 single-end endpoint. The 50 reported cycles describe acquisition. The exact historical oligos and their positions are still unassigned.
 
 The period Illumina *Directional mRNA-Seq Library Prep* experienced-user card is a candidate for resolving the library boundary. Its title and ligation-first procedure fit the account, but the article gives no version or complete list of bought reagents. The card does not identify which adapters were used in this experiment. The final Version of Record Methods and full text of the detailed 2014 protocol remain follow-up originals. No public sequencing reads were sampled.
+
+## Associated supplement and period directional guide
+
+The associated NIHMS463348 supplement's “Library preparation and
+high-throughput sequencing” section independently supplies the same
+order as the manuscript: ligate directional adapters to fragmented
+RNA, reverse transcribe, amplify, and clean up with AMPure. It reports
+HiSeq 2000 single-end 50 cycles. The graph now represents each operation
+separately, preserves RNA in the first-strand preparation, and assigns
+the 50 cycles to Read 1. The source does not establish the index
+acquisition. [Associated article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC3791587/)
+
+The Illumina *Directional mRNA-Seq Library Prep* experienced-user card
+prints the v1.0 pre-release designation. Pages 5–7 describe the
+candidate 3′-then-5′ RNA adapter order, followed by a dedicated RT primer
+and two PCR primers. Aza-IP's associated supplement cites the
+procedure by name without specifying that revision. The graph keeps
+ligation ends, primer footprints, exact stock identities, and adapter
+occupancy unresolved. No product from the distinct RNA bisulfite assay
+was used here.
+[Illumina directional card](https://www.encodeproject.org/documents/570c06c7-644e-4046-bf9e-bf92b76aff9a/%40%40download/attachment/Directional-RNA-Seq-Experienced-User-Card.pdf)
+
+The authors' 2014 protocol landing page exposes the abstract and figure
+material but gated the full text in this pass. The final publication
+Methods and exact historical chemistry remain open. No study reads
+were sampled. [2014 detailed protocol](https://doi.org/10.1038/nprot.2014.014)

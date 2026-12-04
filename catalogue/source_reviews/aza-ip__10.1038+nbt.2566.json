@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "rna_round07_reader",
         "date": "2026-10-29",
-        "locations": "Accepted-manuscript provenance17; covalent mechanism27\u201331; experiment34\u201342; lysis/IP/fragmentation/extraction/library82\u2013100; proposed ring-open Fig2caption372",
+        "locations": "Accepted-manuscript provenance17; covalent mechanism27–31; experiment34–42; lysis/IP/fragmentation/extraction/library82–100; proposed ring-open Fig2caption372",
         "finding": "Actual covalent RNA capture and fragment/supernatant/precipitation/Trizol recovery read. Ring-opening/readout is retained as a source-proposed mechanism, not established universal RNA chemistry."
       },
       "pass_2": null
@@ -105,10 +105,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aza-ip__10.1038+nbt.2566/nbt.2566_supp_NIHMS463348-supplement-1.doc",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3791587.1/NIHMS463348-supplement-1.doc",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Associated NIHMS463348 supplement-1, Library preparation and high-throughput sequencing",
+        "finding": "Confirms directional adapter ligation, RT, PCR, AMPure and HiSeq 2000 SE50 for the selected IP route. Exact kit revision and full publisher version remain open."
+      },
       "pass_2": null
     },
     {
@@ -199,7 +204,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Defining originals and available chemistry material first; precise limited inspection recorded",
-      "locations": "Accepted-manuscript provenance17; covalent mechanism27\u201331; experiment34\u201342; lysis/IP/fragmentation/extraction/library82\u2013100; proposed ring-open Fig2caption372; Original title/DOI and opening SupplementaryResult1; validation-table headings and relevant tRNA/primer scraper contexts, not library-oligo assumptions",
+      "locations": "Accepted-manuscript provenance17; covalent mechanism27–31; experiment34–42; lysis/IP/fragmentation/extraction/library82–100; proposed ring-open Fig2caption372; Original title/DOI and opening SupplementaryResult1; validation-table headings and relevant tRNA/primer scraper contexts, not library-oligo assumptions",
       "findings": "Actual covalent RNA capture and fragment/supernatant/precipitation/Trizol recovery read. Ring-opening/readout is retained as a source-proposed mechanism, not established universal RNA chemistry.",
       "deferred": [
         "https://doi.org/10.1038/nbt.2566",
@@ -214,8 +219,8 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Read-only publication eligibility preflight; required source obligation retained",
-      "locations": "Associated AM Methods82\u2013100, especially actual per-replicate pooling96 and directional-library recipe100",
-      "findings": "Required final VOR/complete directional-library polymers/read plan/proposed processed-site chemistry applicability not adjudicated. AM100 positively names RNA-adapter ligation\u2192RT\u2192PCR\u2192AMPure\u2192HiSeq2000 SE50; current graph only recovers RNA. Existing publishedSI was not newly reopened; no VOR-equivalence or whole library obligation satisfied by endpoint prose.",
+      "locations": "Associated AM Methods82–100, especially actual per-replicate pooling96 and directional-library recipe100",
+      "findings": "Required final VOR/complete directional-library polymers/read plan/proposed processed-site chemistry applicability not adjudicated. AM100 positively names RNA-adapter ligation→RT→PCR→AMPure→HiSeq2000 SE50; current graph only recovers RNA. Existing publishedSI was not newly reopened; no VOR-equivalence or whole library obligation satisfied by endpoint prose.",
       "deferred": [
         "unreviewed_full_library"
       ],

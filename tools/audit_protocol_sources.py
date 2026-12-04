@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import sys
 from collections import Counter
 from html import escape
 from pathlib import Path
@@ -178,7 +179,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", metavar="DIR", nargs="+",
                         help="validate these protocols and fail if any is absent")
-    parser.add_argument("--pending", action="store_true", help="list protocols lacking a review")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--pending", action="store_true", help="list protocols lacking a review")
+    output.add_argument("--open-sources", action="store_true",
+                        help="write a TSV of relevant originals still needing review")
     args = parser.parse_args()
     known = catalogue()
     unknown = [name for name in args.check or () if name not in known]
@@ -187,6 +191,7 @@ def main() -> int:
     names = list(dict.fromkeys(args.check)) if args.check else list(known)
     counts: Counter[str] = Counter()
     failures: list[str] = []
+    open_sources = []
     for name in names:
         path = REVIEWS / (name + ".json")
         if not path.is_file():
@@ -202,13 +207,30 @@ def main() -> int:
             failures.append(name + ": " + str(exc))
             continue
         counts[review.get("status", "invalid")] += 1
-        failures.extend(validate(name, review, known))
+        issues = validate(name, review, known)
+        failures.extend(issues)
+        if args.open_sources and not issues:
+            for source in review["source_checklist"]:
+                if source["relevance"] == "relevant" and source["availability"] != "read":
+                    open_sources.append((
+                        name, known[name]["status"], source["availability"], source["role"],
+                        source["id"], source["locator"], source.get("reason", ""),
+                    ))
     extra = {p.stem for p in REVIEWS.glob("*.json")} - set(known)
     failures.extend(name + ": review has no catalogue protocol" for name in sorted(extra))
+    diagnostics = sys.stderr if args.open_sources else sys.stdout
+    if args.open_sources:
+        priority = {"available": 0, "unread": 1, "unavailable": 2}
+        open_sources.sort(key=lambda row: (priority[row[2]], row[1] != "disabled", row[0], row[4]))
+        writer = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
+        writer.writerow(("protocol", "catalogue_status", "availability", "role",
+                         "source_id", "locator", "reason"))
+        writer.writerows(open_sources)
     print(f"{len(known)} protocols: " + ", ".join(f"{key} {counts[key]}" for key in
-          ("accepted_missing", "reviewed", "in_progress", "blocked", "pending")))
+          ("accepted_missing", "reviewed", "in_progress", "blocked", "pending")),
+          file=diagnostics)
     for problem in failures:
-        print("FAIL", problem)
+        print("FAIL", problem, file=diagnostics)
     return bool(failures)
 
 

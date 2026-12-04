@@ -7,9 +7,14 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/g4rp-seq__10.1038+s41467-018-07224-8/s41467-018-07224-8_PMC6226477.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6226477.1/PMC6226477.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Published main PDF, G4RP sequencing (G4RP-seq) and analysis; JATS line 148",
+        "finding": "DNase, fragmentation, Ribo-Zero depletion and TruSeq are successive operations. Kit revision and cleanup path stay open."
+      },
       "pass_2": null,
       "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
     },
@@ -23,8 +28,8 @@
       "pass_1": {
         "reviewer": "rna_round09_reader",
         "date": "2026-10-29",
-        "locations": "Provenance36; Results60\u201376; limitations116; Methods138\u2013148capture/release/extraction/library/readout",
-        "finding": "Source-known capture\u2192TRIZOL\u2192DNase\u2192thermalfragment\u2192RiboZero\u2192TruSeq\u2192NextSeqPE75; noncovalent probe binding and no perfect G4 specificity."
+        "locations": "Provenance36; Results60–76; limitations116; Methods138–148capture/release/extraction/library/readout",
+        "finding": "Source-known capture→TRIZOL→DNase→thermalfragment→RiboZero→TruSeq→NextSeqPE75; noncovalent probe binding and no perfect G4 specificity."
       },
       "pass_2": null,
       "source_version": "Published non-manuscript original"
@@ -39,8 +44,8 @@
       "pass_1": {
         "reviewer": "rna_round09_reader",
         "date": "2026-10-29",
-        "locations": "Identityp1; selected BioTASQcharacterizationpp5\u20136; Fig6p11/Fig7p12; Table3in-vitro oligos/source594ff",
-        "finding": "Source-known capture\u2192TRIZOL\u2192DNase\u2192thermalfragment\u2192RiboZero\u2192TruSeq\u2192NextSeqPE75; noncovalent probe binding and no perfect G4 specificity."
+        "locations": "Identityp1; selected BioTASQcharacterizationpp5–6; Fig6p11/Fig7p12; Table3in-vitro oligos/source594ff",
+        "finding": "Source-known capture→TRIZOL→DNase→thermalfragment→RiboZero→TruSeq→NextSeqPE75; noncovalent probe binding and no perfect G4 specificity."
       },
       "pass_2": null,
       "source_version": "Published SI"
@@ -50,9 +55,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/g4rp-seq__10.1038+s41467-018-07224-8/s41467-018-07224-8_supp_41467_2018_7224_MOESM2_ESM.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6226477.1/41467_2018_7224_MOESM2_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Published MOESM2, review record identity",
+        "finding": "Review history file. No preparation instructions identified in inspected scope."
+      },
       "pass_2": null,
       "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
     },
@@ -61,9 +71,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/g4rp-seq__10.1038+s41467-018-07224-8/s41467-018-07224-8_supp_41467_2018_7224_MOESM3_ESM.docx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6226477.1/41467_2018_7224_MOESM3_ESM.docx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Published MOESM3, supplementary data index and descriptions",
+        "finding": "Analysis file descriptions for transcript and enrichment data. These files supply no kit geometry."
+      },
       "pass_2": null,
       "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
     },
@@ -104,7 +119,7 @@
       "reviewer": "rna_round09_reader",
       "date": "2026-10-29",
       "locations": "Selected exact source sections above and protocol notes",
-      "finding": "Source-known capture\u2192TRIZOL\u2192DNase\u2192thermalfragment\u2192RiboZero\u2192TruSeq\u2192NextSeqPE75; noncovalent probe binding and no perfect G4 specificity. Directly named originals deferred at source cap; no independent second pass."
+      "finding": "Source-known capture→TRIZOL→DNase→thermalfragment→RiboZero→TruSeq→NextSeqPE75; noncovalent probe binding and no perfect G4 specificity. Directly named originals deferred at source cap; no independent second pass."
     },
     "pass_2": null
   },
@@ -131,8 +146,8 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Defining/chemistry originals first, no recursive source chase",
-      "locations": "Provenance36; Results60\u201376; limitations116; Methods138\u2013148capture/release/extraction/library/readout; Identityp1; selected BioTASQcharacterizationpp5\u20136; Fig6p11/Fig7p12; Table3in-vitro oligos/source594ff",
-      "findings": "Source-known capture\u2192TRIZOL\u2192DNase\u2192thermalfragment\u2192RiboZero\u2192TruSeq\u2192NextSeqPE75; noncovalent probe binding and no perfect G4 specificity.",
+      "locations": "Provenance36; Results60–76; limitations116; Methods138–148capture/release/extraction/library/readout; Identityp1; selected BioTASQcharacterizationpp5–6; Fig6p11/Fig7p12; Table3in-vitro oligos/source594ff",
+      "findings": "Source-known capture→TRIZOL→DNase→thermalfragment→RiboZero→TruSeq→NextSeqPE75; noncovalent probe binding and no perfect G4 specificity.",
       "deferred": [
         "Historical TRIZOL,RiboZero and TruSeqRNA manufacturer documents named in Methods138/148",
         "Main explicitly cited RIP-predecessor reference30; exact linked original not followed in cap"
@@ -163,13 +178,13 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/g4rp-seq__10.1038+s41467-018-07224-8/s41467-018-07224-8_PMC6226477.xml.txt",
         "version": "Published non-manuscript defining article",
-        "sections": "Identity1\u20134; limits116; Methods134\u2013148, particularly140/148",
+        "sections": "Identity1–4; limits116; Methods134–148, particularly140/148",
         "scope": "Actual reagent quantities/workup/capture order, baseline/drug/biotincontrol distinctions, historical library delegation and PE75; dose-response/qPCR separate from NGSproducer."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/g4rp-seq__10.1038+s41467-018-07224-8/s41467-018-07224-8_supp_41467_2018_7224_MOESM1_ESM.pdf.txt",
         "version": "Published SI",
-        "sections": "Identity1\u201317; Fig6caption261\u2013265/Fig7caption270\u2013275; Table3header612\u2013617 only",
+        "sections": "Identity1–17; Fig6caption261–265/Fig7caption270–275; Table3header612–617 only",
         "scope": "Crosslink-control validation and computationalworkflow; FRET/validation oligos notNGSlibraryadapters. No full BioTASQ synthesis or graphical/wholetable chemistry audit."
       }
     ],

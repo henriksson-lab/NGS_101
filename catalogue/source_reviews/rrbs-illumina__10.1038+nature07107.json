@@ -45,9 +45,15 @@
       "id": "rrbs_2005",
       "role": "predecessor",
       "locator": "https://doi.org/10.1093/nar/gki901",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Explicitly cited RRBS predecessor; directly linked follow-up deferred; no complete historical library recipe imported."
+      "reason": "Explicitly cited RRBS predecessor; directly linked follow-up deferred; no complete historical library recipe imported.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Meissner et al. 2005, Nucleic Acids Research pp. 5869–5870, RRBS library construction and sequencing and Fig. 1.",
+        "finding": "BglII fragment selection, conversion-dependent PCR and clone sequencing establish the predecessor strategy. The 2008 methods select MspI and a different Illumina library workflow."
+      }
     },
     {
       "id": "publisher_supplementary_data",

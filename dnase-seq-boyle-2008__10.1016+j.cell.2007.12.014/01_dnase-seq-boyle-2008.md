@@ -88,3 +88,12 @@ primer's 3′ end. The reverse primer matches the linker II top strand
 throughout. These references assume retention of the printed strands.
 The actual PCR input, full amplicon and sequencing-primer placement
 remain unresolved. [Cell Experimental Procedures](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)
+
+The earlier Crawford MPSS Methods use a different biotinylated linker with
+the same terminal MmeI recognition motif. Its finishing workflow uses MPSS
+and provides no authority for the Solexa oligos. The private page now shows
+a conditional downstream cut-end reference from Boyle's printed linker I
+site and MmeI's nominal 20/18 offsets. It leaves tag bases and the actual
+genomic junction unassigned.
+[MPSS predecessor](https://doi.org/10.1101/gr.4074106)
+[MmeI recognition and cut positions](https://www.neb.com/en/products/r0637-mmei)

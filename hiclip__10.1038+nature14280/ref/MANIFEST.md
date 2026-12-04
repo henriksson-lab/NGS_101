@@ -31,3 +31,6 @@ Originals/extractions remain under `/husky/henriksson/NGS101_papers/sources/hicl
 - https://pmc-oa-opendata.s3.amazonaws.com/PMC4376666.1/NIHMS62067-supplement-Supp_Tab_2.xlsx — available; Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.
 
 One capped reading pass, not a complete source or two-reader absence audit. No third-party material stored in this directory.
+## BamHI follow-up
+
+The associated manuscript PMC4376666 PDF and JATS, “hiCLIP (Circulization and linearization of cDNAs)” and “hiCLIP (PCR amplification of cDNA library),” identify the FD0055 enzyme and subsequent cDNA recovery. [Thermo MAN0012419 Rev. 9](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012419_FastDigest_BamHI_UG.pdf), p. 1, specifies the cleavage coordinates. The published MOESM48 supplement is a discussion of RNA structure probing and does not provide the detailed library procedure.

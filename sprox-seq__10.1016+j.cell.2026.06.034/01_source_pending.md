@@ -1,6 +1,6 @@
 # Sprox-seq — human tonsil library routes
 
-Xia et al., *Spatial proximity sequencing maps developmental dynamics in the germinal center*, [published article](https://doi.org/10.1016/j.cell.2026.06.034).
+Wang, Xia et al., *Spatial proximity sequencing maps developmental dynamics in the germinal center*, [published article](https://doi.org/10.1016/j.cell.2026.06.034).
 
 ## Separate sequencing libraries
 
@@ -9,3 +9,26 @@ The submitter records for untreated tonsil sample D1 identify two library prepar
 The [published Vistain et al. predecessor](https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/Van_nature_2022.pdf) documents preamplification followed by adapter and index PCR for plate-based single-cell Prox-seq. That workflow provides context. Sprox-seq’s actual PLA precursor, primer set and PCR steps remain open pending the local supplement.
 
 The published Sprox-seq full Methods and supplement could not be opened in this pass. The exact Visium guide revision and library alterations remain open. No reads were sampled.
+
+## Published-source retrieval follow-up — 2026-12-04
+
+The indexed Cell article confirms the published Sprox-seq method and its human
+tonsil application. The Cell and ScienceDirect routes did not expose the full
+STAR Methods or the linked chemistry supplement in this pass. The source
+manifest records HTTP 403 for the exact published ScienceDirect article.
+The version of record's full Methods and the attachment containing the
+ordered probe, connector and amplification oligos remain the specific
+retrieval targets. [Cell version of record](https://www.cell.com/cell/fulltext/S0092-8674(26)00754-3)
+[ScienceDirect record](https://www.sciencedirect.com/science/article/pii/S0092867426007543)
+
+The authors' October 2025 preprint PDF was readable through their lab site.
+Its STAR Methods identify a USER-cleavable probe design, local modifications
+to Visium processing, physical recovery of PLA products separately from
+mRNA-derived cDNA, and a distinct PLA indexing PCR. Its own Tables S2 and S4
+are the preprint's probe and primer locators. The selected GEO records confirm
+separate libraries and the broad method labels but do not validate this
+preprint's local steps or oligo orders against the published protocol. The
+author GitHub repository describes downstream analysis and supplies no
+procedural substitute. No workflow or sequences were assigned from these
+sources. [Author-hosted preprint v1](https://taylab.uchicago.edu/uploads/9/1/8/0/91804060/2025.10.27.684659v1.full.pdf)
+[Author analysis repository](https://github.com/jjxia955/Spatial-Prox-seq)

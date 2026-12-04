@@ -34,9 +34,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-id-seq__10.1038+nchembio.2040/nchembio.2040_41589_2016_BFnchembio2040_MOESM158_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.2040/MediaObjects/41589_2016_BFnchembio2040_MOESM158_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Published MOESM158, four worksheet headers and representative body rows",
+        "finding": "WT, knockout, oxidative-stress and starvation worksheets provide peak coordinates and enrichment data. They do not establish native library chemistry or oligos."
+      },
       "pass_2": null,
       "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
     },

@@ -27,9 +27,15 @@
       "id": "faire_2007",
       "role": "predecessor",
       "locator": "https://doi.org/10.1101/gr.5533506",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Explicitly cited original FAIRE report; source-positive fractionation ancestry candidate, no NGS recipe inheritance."
+      "reason": "Explicitly cited original FAIRE report; source-positive fractionation ancestry candidate, no NGS recipe inheritance.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "PMC1891346 Fig. 1 and Methods lines 210–220; cross-check against 2009 PMC2710428 Isolation of DNA.",
+        "finding": "The predecessor confirms aqueous isolation. Its routine TE back-extraction, pooled aqueous phase and microarray LM-PCR remain scoped to the predecessor. The selected 2009 workflow instead uses its local sequence of two phenol/chloroform extractions and a final chloroform extraction."
+      }
     }
   ],
   "linked_information": {

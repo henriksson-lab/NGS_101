@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "rna_round06_reader",
         "date": "2026-10-29",
-        "locations": "Provenance44, Introduction46\u201348, detailed hiCLIP Methods104\u2013174; actual adapter modifications/RT primers verified; sequencing206; barcode-processing240/290",
+        "locations": "Provenance44, Introduction46–48, detailed hiCLIP Methods104–174; actual adapter modifications/RT primers verified; sequencing206; barcode-processing240/290",
         "finding": "Limited actually inspected source scope; protocol-owned partial model/notes only. Remaining sections/linked originals unreviewed; no absence conclusion."
       },
       "pass_2": null
@@ -99,10 +99,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/nature14280_41586_2015_BFnature14280_MOESM48_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14280/MediaObjects/41586_2015_BFnature14280_MOESM48_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Published MOESM48 discussion",
+        "finding": "RNA structure probing discussion, without the original library procedure."
+      },
       "pass_2": null
     },
     {
@@ -132,10 +137,15 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/nature14280_PMC4376666.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4376666.1/PMC4376666.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Associated PMC4376666 PDF, cDNA circularization, linearization and PCR Methods",
+        "finding": "Supports reopening at BamHI and ethanol recovery before amplification. Final version applicability remains open."
+      },
       "pass_2": null
     },
     {
@@ -203,7 +213,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Bounded originals-first source review; partial protocol-owned model with explicit unreviewed SourceItems",
-      "locations": "Provenance44, Introduction46\u201348, detailed hiCLIP Methods104\u2013174; actual adapter modifications/RT primers verified; Opening inventory identifying supplementary note and two result tables; Opening title/discussion scope only; embedded reference-code noise not treated as chemistry",
+      "locations": "Provenance44, Introduction46–48, detailed hiCLIP Methods104–174; actual adapter modifications/RT primers verified; Opening inventory identifying supplementary note and two result tables; Opening title/discussion scope only; embedded reference-code noise not treated as chemistry",
       "findings": "Final VOR procedure applicability, upstream purification and downstream RT/circle/cut/PCR/read geometry unresolved. Selected A/B bridge class modeled locally; no inherited recipe.",
       "deferred": [
         "https://doi.org/10.1038/nature14280",
@@ -218,7 +228,7 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Human STAU1 high-RNase adapter-gating and downstream non-pathogenic RNA library, associated manuscript only.",
-      "locations": "PMC4376666 Methods 151\u2013174, RNA isolation, cDNA synthesis, circularization/linearization, library PCR; High-throughput DNA sequencing line 206.",
+      "locations": "PMC4376666 Methods 151–174, RNA isolation, cDNA synthesis, circularization/linearization, library PCR; High-throughput DNA sequencing line 206.",
       "findings": "Now models the documented downstream path with representative Rt15clip-derived cDNA, source Cut_oligo and P5/P3 orders, size selection, physical recovery, PCR aliquot/remainder and limited sequencing declaration. No full junctions or normalized source-volume reinterpretation assigned.",
       "deferred": [
         "Detailed final published Methods; front-end physical producer, stringent purification/radiolabel allocations and recovery details; exact cDNA ends and primer/read geometry; independently review applicable Kiel/iCLIP originals. No public reads analyzed."
@@ -236,7 +246,7 @@
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_source_model_scope",
-    "source_scope": "nature14280_PMC4376666.xml.txt104\u2013174: actualadapteradenylationfactory,cellUV/capture/twoligations/deblocking/ureasecondIP/radiolabelarray/membranePK/RTalkalihydrolysis/cDNAgel/circle/BamHI/PCR;202\u2013207 distinguishingseparateRibo/mRNAseqfinishingfromhiCLIP/MiSeq196cycles. Associated accepted manuscript, notwholeVORreconciliation; priorGuide/Notehistorynotcountedasnewlyread. Nofigurelayout/modifiedmarks newlyadoptedfromuninspectedpublisheroriginals.",
+    "source_scope": "nature14280_PMC4376666.xml.txt104–174: actualadapteradenylationfactory,cellUV/capture/twoligations/deblocking/ureasecondIP/radiolabelarray/membranePK/RTalkalihydrolysis/cDNAgel/circle/BamHI/PCR;202–207 distinguishingseparateRibo/mRNAseqfinishingfromhiCLIP/MiSeq196cycles. Associated accepted manuscript, notwholeVORreconciliation; priorGuide/Notehistorynotcountedasnewlyread. Nofigurelayout/modifiedmarks newlyadoptedfromuninspectedpublisheroriginals.",
     "originals_read": 1,
     "source_cap": 3,
     "source_investigation_closed": true,

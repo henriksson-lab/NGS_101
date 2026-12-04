@@ -48,3 +48,17 @@ occupation of particular fC-CET molecules open. The fC-CET manuscript’s
 library method (JATS line 129) changes the extension and amplification setup,
 so TELP Figure 4 does not establish the adapted library’s PCR contacts or
 read/index layout. [Peng et al., publisher PDF](https://academic.oup.com/nar/article-pdf/43/6/e35/17434177/gku818.pdf)
+
+## Associated supplement release review
+
+Associated manuscript supplement NIHMS714853-supplement-1, Figures 8a and
+9e–g, depicts the washed, bead-associated DNA and the DTT release. It names
+5fC-AI-SH as the enriched released strand class. The corresponding publisher
+supplement panels agree. The DTT reaction now shows the released modified
+DNA and bead-associated material as separate species still in the same
+reaction mixture. The subsequent supernatant collection separates them,
+with recovery and carryover left unquantified. The T signal described by the
+model-DNA experiments follows copying; the recovered strand retains its
+chemical adduct. The associated supplement's model and validation oligos
+do not establish the genomic TELP finishing primers or run layout.
+[Published article and supplements](https://www.nature.com/articles/nmeth.3569)

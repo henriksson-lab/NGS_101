@@ -14,7 +14,7 @@ BioTASQ100µM overnight4°C associates with RNA-containing complexes. Its biotin
 
 Streptavidin magnetic beads10µg2h4°C capture complexes, followed by four G4RP-buffer washes5min. The bead fraction is heated70°C1h for reverse crosslinking, then TRIZOL RNA extraction. Heating alone is not physical removal of beads/probe/protein, nor proof all crosslinks reverse. The graph retains these materials until extraction and gives actual separated fractions unquantified recovery.
 
-Main Methods148 explicitly orders DNase treatment, brief thermal fragmentation, IlluminaRiboZero rRNA removal and IlluminaTruSeq RNA Library Prep. Exact historical kit editions/internal strand steps/oligos are unassembled. RiboZero is an opaque kit boundary: the graph retains an unresolved processed preparation and RNA/DNA/remnant fates, without assuming affinity capture, a specific internal reaction or immediate physical disposal. No modern RiboZero/TruSeq recipe is substituted. Sequencing is NextSeq500PE75; exact adapter/index/primer geometry remains unresolved. Input-control and pull-down libraries are compared computationally, not physically merged by normalization.
+Main Methods148 explicitly orders DNase treatment, brief thermal fragmentation, Illumina Ribo-Zero rRNA removal and Illumina TruSeq RNA Library Prep. The graph shows the period Ribo-Zero kit mechanism, with the exact kit variant, cleanup and molecular recovery unresolved. Sequencing is paired-end 75 bases on NextSeq 500. The TruSeq edition, adapter and primer geometry and index scheme remain unresolved. Input-control and pull-down libraries are compared computationally, without physical pooling inferred from normalization.
 
 ## Physical relation and interpretation
 
@@ -53,3 +53,9 @@ the remaining phases, and the precise bead-specific extraction and RNA
 recovery settings remain open. Ribo-Zero and TruSeq library assembly still
 block publication.
 [Historical TRIzol insert](https://www.yumpu.com/en/document/view/38132492/trizol-reagent)
+
+## Historical Ribo-Zero kit mechanism
+
+The published Methods name the stand-alone Illumina Ribo-Zero rRNA Removal Kit after DNase treatment and thermal RNA fragmentation. The matching family’s August 2016 reference guide (15066012 v02, printed pp. 11–14) describes hybridizing removal probes to rRNA, capturing the probes and hybrids on magnetic beads, and transferring the depleted supernatant. The graph now shows those as distinct molecular and physical events. The bead fraction is excluded from the library, with its eventual fate unassigned. The study-selected probe formulation, cleanup method and compatibility with the actual fragment distribution remain open. The guide covers more than one kit variant and offers several cleanup methods. [Illumina Ribo-Zero 15066012 v02](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf)
+
+The publication’s Library Preparation and Analysis paragraph was checked in the published PDF and JATS. MOESM2 is a peer-review record, and MOESM3 describes the transcript-count and enrichment tables. The precise TruSeq preparation is still a source obligation. Reads from the published GSE112898 deposit were not sampled. [G4RP-seq article](https://doi.org/10.1038/s41467-018-07224-8)

@@ -63,3 +63,26 @@ unassigned. The probe illustration and the selected circular-cDNA preparation
 still show separate source-supported intervals while the defining Methods and
 the modified iCLIP procedure remain open.
 [Wild-type pulldown deposition](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813)
+
+## Published site-call workbook review
+
+The Springer MOESM158 workbook contains six visible sheets. The table
+records their scope from the original workbook and the extracted columns.
+
+| Worksheet | Contents |
+| --- | --- |
+| new ψ sites in rRNA | Transcript accessions, positions and replicate RT-stop-rate differences |
+| ψ sites in human | Human transcript positions, stop-rate differences, regions and genes |
+| PUS1 dependent ψ sites in human | Human positions and stop-rate comparisons between controls and the PUS1 knockout |
+| Stress inducible ψ sites | Positions, stop-rate comparisons for control, hydrogen peroxide and heat shock, and response labels |
+| ψ Sites in Mouse Brain | Mouse brain transcript positions, stop-rate differences, regions and genes |
+| ψ Sites in Mouse Liver | Mouse liver transcript positions, stop-rate differences, regions and genes |
+
+These sheets report site calls and analysis fields. They provide no ordered
+library oligos or preparation steps. The other published supplement's
+SCARLET and validation primers apply to separate assays. The defining full
+Methods and the exact modified iCLIP procedural source remain required to
+connect the upstream preparation to the production library. The König
+protocol remains a candidate for the latter. No public sequencing reads
+were sampled.
+[Published MOESM158 workbook](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.1836/MediaObjects/41589_2015_BFnchembio1836_MOESM158_ESM.xlsx)

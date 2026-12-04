@@ -35,10 +35,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ceu-seq__10.1038+nchembio.1836/nchembio.1836_41589_2015_BFnchembio1836_MOESM158_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.1836/MediaObjects/41589_2015_BFnchembio1836_MOESM158_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "MOESM158 XLSX workbook.xml, six original worksheets and all sheet headers",
+        "finding": "Worksheets report pseudouridine sites and RT-stop comparisons. They do not provide preparation steps, probe orders or sequencing oligos."
+      },
       "pass_2": null
     },
     {

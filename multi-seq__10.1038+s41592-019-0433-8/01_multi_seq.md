@@ -80,3 +80,15 @@ R2 bases 17–26 for UMI extraction. The vendor geometry puts the UMI
 immediately after the cell barcode, leaving its equivalent physical read
 placement in this modified library open. Supplementary Table 2 gives instrument
 and lane allocation by dataset. The required publication hold remains active.
+
+## Barcode library endpoint
+
+Published MOESM1 protocol steps 37–39 transfer the SPRI-cleaned barcode
+library, measure a diluted Bioanalyzer High Sensitivity DNA aliquot and
+sequence the barcode library independently or alongside the endogenous
+library. The private graph now shows the analytical allocation separately
+from the barcode library's sequencing handoff. The handoff does not imply
+a selected pool proportion. The acquisition uses Read 1 and Read 2 as in
+the published preprocessing description. Complete run cycles, index
+acquisition and the physical UMI placement remain open, as does the
+separate endogenous library preparation.

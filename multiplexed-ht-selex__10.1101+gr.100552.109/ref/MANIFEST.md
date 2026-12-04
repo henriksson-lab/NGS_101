@@ -8,3 +8,6 @@ Run `python3 tools/get_sources.py --slugs multiplexed-ht-selex__10.1101+gr.10055
 - Unavailable: https://www.ebi.ac.uk/europepmc/webservices/rest/PMC2877582/fullTextXML — full-text JATS XML (Europe PMC); HTTP 500
 
 See [source scope and pending originals](../01_chem.md).
+
+- [University of Turin copy of the publisher version](https://cmb.i-learn.unito.it/pluginfile.php/13370/mod_folder/content/0/Biblio_htSELEX_GenomeRes2010.pdf?forcedownload=1) — journal pages 861–873 and printed DOI verified. External file `unito_Biblio_htSELEX_GenomeRes2010.pdf`.
+- [Publisher Supplemental Table S3 landing page](https://genome.cshlp.org/content/suppl/2010/04/01/gr.100552.109.DC1) — redirected to login. Native ligand and primer sequences remain open.

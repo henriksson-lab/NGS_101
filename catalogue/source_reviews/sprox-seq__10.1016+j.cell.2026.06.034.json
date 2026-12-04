@@ -86,6 +86,20 @@
         "Applicable historical Visium guide revision",
         "Sprox-seq PLA precursor and exact amplification/index/read geometry"
       ]
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1240",
+      "reviewer": "bounded-source-model-pass",
+      "date": "2026-12-04",
+      "documents": 3,
+      "scope": "Compare the exact published article identity with preprint and submitter records for the two D1 libraries.",
+      "locations": "Lab-hosted bioRxiv v1 Methods lines 320–339 and D1 GSM9156297/GSM9156305 extraction and platform fields.",
+      "findings": "The preprint supplies table locators for its design. The inspected GEO descriptions establish platform and route, with no evidence of exact equivalence to the published oligo orders. Corrected the repository source manifest.",
+      "deferred": [
+        "Published STAR Methods and ordered spatial PLA probe, connector and primer supplement"
+      ],
+      "oligo_scraper": "Ran the external manifest-only bundle. No readable files, with no absence conclusion.",
+      "verification": "Targeted notes built and git diff check passed."
     }
   ],
   "linked_information": {

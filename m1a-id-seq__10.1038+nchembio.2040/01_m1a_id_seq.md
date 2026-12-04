@@ -33,3 +33,23 @@ Required item **blocked_main** remains unchanged and uncovered: Real required de
 Supplementary Figures 4–5 identify the human 28S m1A1322 site in the assay and its AMV reverse-transcription comparison. The preview shows RefSeq NR_003287.4 positions 1313–1331, with separate native and demethylated inputs. It illustrates the selected cDNA stop before native m1A and a selected copy across demethylated A. These are local sequence outcomes for the reference interval. Other RNA modifications, fragment ends and actual primer identity are left unassigned. [Human 28S reference](https://www.ncbi.nlm.nih.gov/nuccore/NR_003287.4).
 
 The authors’ original GEO records identify wild-type IP replicate 1 and demethylated replicate 1 as separate preparations, both using NEB library preparation modules and AMV RT with low dNTP. They report two artificial 5′ bases removed computationally and paired mapped reads on HiSeq 2500. ENA identifies WT-IP run SRR2636907 as paired. These records establish the library family and sample identity. They leave the exact NEB module, adapters, demethylase stock, and sequencing-primer geometry unassigned. The publisher PDF route returned the abstract page, so the defining main Methods remain open. [WT IP record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1906563). [WT demethylated record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1906565). [WT IP run](https://www.ebi.ac.uk/ena/browser/view/SRR2636907).
+
+## Supplementary workbook and local hybrid geometry
+
+The published MOESM158 workbook was checked across all four sheets.
+Its wild-type HEK293T, ALKBH3-knockout, hydrogen peroxide and serum
+starvation sheets list peak coordinates and enrichment statistics.
+The workbook does not establish a library demethylase stock, primer
+or adapter identity, or acquisition schedule. The primary article's
+full Methods remain unavailable through the publisher route. The
+authors' later protocol chapter describes the method family and
+remains a separate original for follow-up.
+[Published workbook](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.2040/MediaObjects/41589_2016_BFnchembio2040_MOESM158_ESM.xlsx)
+[Later protocol chapter](https://doi.org/10.1007/978-1-4939-6807-7_16)
+
+The selected 28S example now aligns both inferred first-strand
+products to the same RNA reference interval. The native cDNA ends
+before m1A1322. The demethylated comparison pairs DNA T with RNA A
+at position 1322 and extends across the upstream reference window.
+Both drawings leave the actual RT primer, fragment ends and frequency
+of each copying outcome open. No study reads were sampled.

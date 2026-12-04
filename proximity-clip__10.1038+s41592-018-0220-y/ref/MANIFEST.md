@@ -26,7 +26,7 @@ Published-protocol wholeRNA and footprint order; selected4SU-copying report sepa
 
 - https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/PMC6289640.1.xml — read; Associated accepted manuscript; main final-VOR applicability unverified; Provenance22; overview32–48; acquisition/analysis184
 
-- https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-1.pdf — available; Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed.
+- https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-1.pdf — read; associated Table 1 items 28–39, cross-checked against the published MOESM1 oligo table for the shared adapter and reverse-primer contact.
 
 - https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-2.docx — read; Associated-manuscript protocol, preliminary/history only; active order subsequently based on published protocol; Source154–196/209–307 selected preparation/library sections; not assumed whole-version equivalent
 

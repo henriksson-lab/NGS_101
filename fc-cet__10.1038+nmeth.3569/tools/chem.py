@@ -158,10 +158,18 @@ def protocol_graph():
     x=cleanup(g,'capture_wash','Sourcecanonicalwash5times then1xSSCwash',bound,bound.state)
     x=op(g,'alkali','Sourcefresh0.15MNaOHRT10min;duplexdenaturationnotcovalentbiotinrelease',S.MAGIC,x,pop('bead-associatedbiotinadductDNAstrands anddissociatednonbiotinDNA/othermaterial'),'Actualsource0.15MNaOH',K.MOLECULAR,R.STRUCTURAL)
     x=cleanup(g,'strand_wash','Sourcewash0.1MNaOH thenB&W thenTE; removesdissociatedcompanionstrandswithoutperfectspecificity',x,pop('retainedbiotin-taggedAI-DNAstrandclasswithpossiblebackground; exactendsunassigned'))
-    x=op(g,'dtt','Source50mMDTT37C2h,S-Slinkercleavage;5fC-AIadductnoterased',S.CHEMICAL_CONVERSION,x,pop('releasedAI-DNAwithsourcecleavedlinkerremnant plusbeads/tagfragments/reagents'),'ActualsourceDTT molecularreductant',K.MOLECULAR,R.STRUCTURAL)
-    condition=g.input('release_condition','SourcesupernatantcollectionafterDTT',K.CONDITION)
-    released=g.product('released','SourcecollectedDNAcontainingsupernatant; publishedSI names5fC-AI-SHclass, notunmodifiedC',K.MOLECULAR,state=pop('AI-DNAwithcleavedlinkerremnant andpossiblecarryover'))
-    residual=g.product('bead_residual','Sourcepostreleaseresidualbeadmaterial',K.MOLECULAR,state=pop('beads/biotinlinkerfragments/possibleunreleasedDNA'))
+    released_dna = ('released DNA', (role('genomic ssDNA bearing the 5fC-AI-SH adduct'),))
+    bead_material = ('bead-associated material',
+                     (role('streptavidin beads with biotin-side linker fragments and possible unreleased DNA'),))
+    background = ('other material', (role('reagents and possible carryover'),))
+    x=op(g,'dtt','Reduce the linker disulfide without removing the 5fC-AI adduct',
+         S.CHEMICAL_CONVERSION,x,mixture(released_dna, bead_material, background),
+         'Source DTT, 50 mM at 37°C for 2 h',K.MOLECULAR,R.STRUCTURAL)
+    condition=g.input('release_condition','Source supernatant collection after DTT',K.CONDITION)
+    released=g.product('released','Collected supernatant enriched for 5fC-AI-SH DNA',
+                       K.MOLECULAR,state=mixture(released_dna, background))
+    residual=g.product('bead_residual','Residual bead fraction after collection',
+                       K.MOLECULAR,state=mixture(bead_material))
     g.react('collect','SourcephysicallycollectDTTsupernatant',S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(released,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Sourceultimatebeaddisposalunassigned.'))
     output=cleanup(g,'desalt','SourceMicroBioSpinP6removesDTTfromcollectedsupernatant',released,released.state)
     for branch,current in (('preai',preai),('ai',ai_input),('output',output)):

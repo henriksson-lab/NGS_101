@@ -36,6 +36,11 @@ class SelectedRNA:
 
 COMMON_SCOPE=('rna','fragment_reagent','fragment','fragment_cleanup_reagent','fragment_cleanup','antibody_beads','ip','competitor','competitive_elution','elute')
 REARRANGEMENT_SCOPE=('alkali','dimroth','alkaline_cleanup_reagent','alkaline_cleanup')
+LIBRARY_SCOPE=('rt_primer','rt_enzyme','first_strand','kit','library_prep','library')
+FIRST_STRAND_SOURCE = (
+    'Associated manuscript Methods, m1A-seq; published Supplementary Note 2; '
+    'NEB E7530 kit-family reference, manual v10.1_5/20, §3.'
+)
 
 def graph_for_branch(rearranged=True):
     g=ProtocolGraph('m1A-seq — published SI and associated AM-qualified route',authority=SOURCE,representation='published_instance')
@@ -60,11 +65,31 @@ def graph_for_branch(rearranged=True):
         alkali=g.input('alkali','Associated AM50mMNa2CO3/2mMEDTApH10.4,1h at source50°C or60°C alternatives; no single temperature chosen',K.CONDITION)
         out=g.product('rearranged','Selected partial m1A→m6A RNA rearrangement population; RNA residues retained, no assumption complete conversion',K.MOLECULAR)
         g.react('dimroth','Published SI Note2 alkaline rearrangement after IP before RT',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(alkali,R.CONDITION)),(out,));current=clean(g,'alkaline_cleanup',out,'RNA Clean&Concentrator after rearrangement')
-    kit=g.input('kit','Actual historicalNEBNextUltra RNA library molecularsupplies; exactedition/oligos/strandprocessing/stockpackagingunreviewed',K.MOLECULAR)
+    primers = g.input('rt_primer', 'Random priming in the E7530 reference; study primer pool unassigned',
+                      K.OLIGO, source=FIRST_STRAND_SOURCE, inferred=True)
+    rt = g.input('rt_enzyme', 'NEBNext Ultra RNA first-strand synthesis enzyme contribution',
+                 K.CATALYST, source=FIRST_STRAND_SOURCE)
+    first_strand = Scene()
+    first_strand.strand(
+        'stopped', [Segment('Arrested first-strand cDNA', '[extent variable]', placeholder=True)],
+        label='First-strand cDNA stopped before an uncopied residue')
+    first_strand.strand(
+        'extended', [Segment('Read-through first-strand cDNA', '[sequence variable]', placeholder=True)],
+        label='First-strand cDNA copied through the interrogated region')
+    first_strand.strand(
+        'rna', [Segment('RNA templates', '[RNA still present at this step]', placeholder=True)],
+        label='Original RNA templates in the first-strand reaction')
+    cdna = g.product('first_strand_product', 'First-strand reaction mixture with variable copy outcomes',
+                     K.MOLECULAR, state=first_strand, source=FIRST_STRAND_SOURCE)
+    g.react('first_strand', 'Synthesize first-strand cDNA with the named NEBNext Ultra RNA kit',
+            S.REVERSE_TRANSCRIPTION, ((current, R.TEMPLATE), (primers, R.STRUCTURAL), (rt, R.CATALYST)),
+            (cdna,), source=FIRST_STRAND_SOURCE,
+            reason='The study describes both arrest and read-through. Primer occupancy and bases incorporated at native m1A are unassigned.')
+    kit=g.input('kit','Downstream library-preparation supplies; exact composition and historical oligos unassigned',K.MOLECULAR)
     library=g.product('library','Source library population; full DNA polymers/read sites/indices unassembled',K.LIBRARY)
-    g.react('library_prep','Associated AM source first-strand/library kit handoff',S.MAGIC,((current,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='Named historical kit operation, full source edition and internal transitions unreviewed; no borrowed recipe.')
+    g.react('library_prep','Finish the sequencing library from the first-strand reaction',S.MAGIC,((cdna,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The associated Methods name E7530-family first-strand synthesis. Subsequent strand processing and complete adapter assembly remain unassigned.')
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1',),limitation='Associated AM HiSeq2500/TruSeqSRv3; cycles, full primer/index geometry and final-VOR applicability unverified.'))
-    g.declare_reviewed_scope(COMMON_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
+    g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
     g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))
     g.add_source_item(SourceItem('pending_vor','Final published Methods applicability','https://doi.org/10.1038/nature16998'))
     return g

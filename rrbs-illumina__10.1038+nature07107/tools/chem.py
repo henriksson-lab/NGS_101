@@ -11,6 +11,7 @@ from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 import illumina as il
 from pcr import PCRGeometry
+from restriction import Digest, MSPI
 import seqprimers as sp
 
 def mixture(*species):
@@ -157,13 +158,36 @@ SEQ_PRIMERS = ()
 SEQUENCING_UNAVAILABLE = 'Illumina 1G Genome Analyser, 36 bp end reads; complete original adapter/run-primer/index architecture not assembled in this pass.'
 SEQUENCING_ENDING = 'Alignment against a converted reduced-representation reference permits strand-aware C/T interpretation. This graph does not establish perfect conversion or discrimination of every modified cytosine.'
 READ_SPECS = (sp.read_spec('Read 1', 36, 'bisulfite-derived genomic copy', 'include'),)
+
+
+def mspi_views():
+    """Local reference for the source-named enzyme and one cut end."""
+    digest = Digest(MSPI, 'N', 'N')
+    site = Segment('MspI recognition site', digest.enzyme.site)
+    left = Segment('Unknown left flank', 'N', placeholder=True)
+    right = Segment('Unknown right flank', 'N', placeholder=True)
+    intact = Scene.duplex([left, site, right], on=site.name,
+                          label='Representative genomic duplex')
+    overhang = Segment('5′ overhang', digest.enzyme.overhang)
+    paired = Segment('Paired end base', digest.right_top[-2])
+    opposite = Segment('Complementary end base', digest.right_bottom_drawn[0])
+    end = Scene()
+    end.strand('cut top', [overhang, paired, right], mod5='p',
+               label='Representative right-hand cut fragment')
+    end.anneal('cut bottom', [Segment('Complementary flank', 'N', placeholder=True), opposite],
+               to='cut top', pair=(opposite.name, paired.name))
+    end.overhang('cut top', overhang.name, polarity='5-prime', owner='substrate', text='5′ CG')
+    return intact, end
+
+
 def protocol_graph():
     g = ProtocolGraph(TITLE, representation='published_instance', authority='Meissner 2008 final published Online Methods and Supplementary Figure S2')
-    dna = g.input('dna', '1–10 µg purified mouse genomic DNA', K.MOLECULAR, state=BisulfiteState('input'), primary=True)
+    intact, cut_end = mspi_views()
+    dna = g.input('dna', '1–10 µg purified mouse genomic DNA', K.MOLECULAR, state=intact, primary=True)
     enzyme = g.input('mspi', '10–100 U MspI', K.CATALYST)
-    cut = g.product('cut', 'MspI digested genomic DNA; all fragments still present', K.MOLECULAR, state=BisulfiteState('input', debris=True))
+    cut = g.product('cut', 'MspI digested genomic DNA; all fragments still present', K.MOLECULAR, state=cut_end)
     g.react('digest', 'MspI digestion', S.DIGESTION, ((dna, R.TEMPLATE), (enzyme, R.CATALYST)), (cut,))
-    selected = cleanup(g, 'select', 'Size selection: 40–120 bp and 120–220 bp fractions', cut, BisulfiteState('input'))
+    selected = cleanup(g, 'select', 'Size selection: 40–120 bp and 120–220 bp fractions', cut, cut_end)
     selected=selected_stock(g,'fraction_selection',selected,'Selected actual source fraction contribution;40–120/120–220 displayed interval unassigned; source keeps fractions separate')
     repair = g.input('repair', 'Klenow exo-minus in NEB buffer 2; 15 min at 25 °C then 15 min at 37 °C', K.CATALYST)
     repair_nt=g.input('repair_nucleotides','0.4 mM dATP, 0.04 mM dGTP, and 0.04 mM 5-methyl-dCTP',K.MOLECULAR)

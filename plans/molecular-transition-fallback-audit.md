@@ -1277,3 +1277,18 @@ comparison against the molecular-transition ledgers found entries for all
 reviews. For the next batch, prioritize the latest unresolved blockers with
 specific original-source targets, including disabled notes-only entries
 whose original kit documentation is now available.
+
+Use `python3 tools/audit_protocol_sources.py --open-sources` to queue
+individual relevant originals by recorded availability. It emits source
+locators and reasons and lists disabled protocols first within each
+availability class. Run the existing `--pending` report for catalogue
+entries that still need a structured review file. Ledger coverage, source
+inspection and schematic publication are separate completion checks.
+
+Checkpoint 1260 records twenty further bounded reviews in the
+[post-1240 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1240.tsv).
+iSeq, multiplexed HT-SELEX and Halo-seq gained normal private build entry
+points. The disabled source queue now reports 78 available original rows
+and 99 unavailable rows. Prioritize unreviewed sources that can establish
+actual reaction geometry or source applicability, and keep analytical
+supplement scope separate from procedural coverage.

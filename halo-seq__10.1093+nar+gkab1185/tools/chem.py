@@ -3,8 +3,13 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+
+PAGE_FILE = 'halo-seq.html'
+TITLE = 'Halo-seq — input and pulldown libraries'
 
 def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified',*,molecular_reagent=False):
     condition=g.input(key+'_condition',procedure,K.MOLECULAR if molecular_reagent else K.CONDITION)
@@ -20,6 +25,8 @@ def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',c
     g.react(key,label,kind,tuple(inputs)+tuple(additional),(out,),reason=reason,changes_molecule=changes_molecule);return out
 from pcr import PCRGeometry
 SOURCE='Engel et al.DOI10.1093/nar/gkab1185; published non-manuscript PMC8887463 Methods83–115,Results159–165; published SIlegends/figurelabels. Selected5minRNAseq photolabeling, not7mincomparison or later detailedprotocol.'
+HYPERPREP_REFERENCE = ('Conditional common workflow from the KAPA RNA HyperPrep KK8541 and '
+                       'HyperPrep with RiboErase KR1351 data sheets, p. 2; study edition unassigned')
 @dataclass(frozen=True)
 class SelectedRNA:
     sequence:str
@@ -94,25 +101,69 @@ def add_library(g, current, *, prefix, stock_description):
     g.react(prefix + 'library_input_allocation','Actual100ng RNA library-input allocation',S.SPLIT,((current,R.TEMPLATE),),(library_input,untransferred))
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'No total eluate RNA mass, volume allocation or subsequent stock fate inferred.'))
     current=library_input
-    kit=g.input(prefix + 'kapa','Source rRNA-depletedRNAHyperPreplibrary(KAPA/Roche),100ngRNA; exact edition/rRNA-removal mechanism/internal stepsunreviewed',K.CONDITION)
-    # The rRNA-depleted study library names the kit family, but not the catalogue number.
-    # KR1351 v4.21 §§7–12 are a conditional reference for the precursor class only.
+    kit = g.input(prefix + 'kapa', 'KAPA RNA HyperPrep library reagents; exact edition and depletion stocks unassigned',
+                  K.CONDITION)
+    insert = Construct([Segment('RNA-derived paired cDNA; sequence unassigned', 'XXXX',
+                                placeholder=True, inferred=True)])
+    end_prep = EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True)
+    tailed = dA_tailed_scene(end_prep, 'INFERRED — conditional RNA-derived cDNA duplex')
+    tailed.note('bottom', 'In both kit guides, this second strand contains dU at variable positions.')
+    prepared = g.product(prefix + 'tailed_cdna', 'Representative dA-tailed cDNA',
+                         K.MOLECULAR, state=tailed, inferred=True, source=HYPERPREP_REFERENCE)
+    g.react(prefix + 'kit_handoff', 'INFERRED — prepare dA-tailed cDNA using the named kit family',
+            S.MAGIC, ((current, R.TEMPLATE), (kit, R.CONDITION)), (prepared,),
+            reason='Both guide candidates use first-strand copying, second-strand dU marking '
+                   'and dA-tailing. The actual depletion route, kit edition and workup remain open.')
+    geometry = reported_adapter_end(
+        'Conditional DNA adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
+        substrate_scenes=(tailed,), inferred=True,
+        statement='Both HyperPrep guides describe ligation of a separately supplied DNA adapter '
+                  'with a 3′ dT end to this class of dA-tailed duplex. The study stock and '
+                  'whole adapter sequence remain unresolved.')
+    adapter = g.input(prefix + 'adapter', 'Separately supplied adapter in the vendor reference route',
+                      K.ADAPTER, inferred=True, source=HYPERPREP_REFERENCE)
+    ligase = g.input(prefix + 'ligase', 'DNA ligase role in the vendor reference route',
+                     K.CATALYST, inferred=True, source=HYPERPREP_REFERENCE)
     precursor = Scene.duplex(
         (Segment('RNA-derived cDNA', 'XXXX', placeholder=True, inferred=True),
          Segment('adapter-bearing context; ends unassigned', 'XXXX', placeholder=True, inferred=True)),
         label='INFERRED — representative adapter-ligated cDNA region')
-    pre=g.product(
-        prefix + 'pre_pcr', 'RNA-derived preparation after the delegated HyperPrep workflow',
-        K.MOLECULAR, state=precursor, inferred=True,
-        source='Conditional KAPA RNA HyperPrep with RiboErase (HMR) KR1351 v4.21 §§7–12; study revision unpinned')
-    g.react(prefix + 'kit_handoff','INFERRED — historical HyperPrep preparation up to library amplification',
-            S.MAGIC, ((current,R.TEMPLATE),(kit,R.CONDITION)),(pre,),
-            reason='KR1351 supports the representative adapter-ligated cDNA class before amplification. '
-                   'Study kit revision, depletion chemistry, selected adapters and physical workup remain open.')
+    ligated = g.product(prefix + 'ligated_cdna', 'Representative adapter-ligated cDNA class',
+                        K.MOLECULAR, state=precursor, inferred=True, source=HYPERPREP_REFERENCE)
+    g.react(prefix + 'ligation', 'INFERRED — ligate compatible adapters to the prepared cDNA',
+            S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (ligated,), geometry=geometry)
+    cleanup = g.input(prefix + 'ligation_cleanup', 'Post-ligation bead cleanup in both candidate guides',
+                      K.SELECTION, inferred=True, source=HYPERPREP_REFERENCE)
+    pre = g.product(prefix + 'pre_pcr', 'Recovered representative adapter-ligated cDNA class',
+                    K.MOLECULAR, state=precursor, inferred=True, source=HYPERPREP_REFERENCE)
+    rejected = g.product(prefix + 'ligation_cleanup_rejects', 'Separated cleanup fractions',
+                         K.WASTE, inferred=True, source=HYPERPREP_REFERENCE)
+    g.react(prefix + 'pre_pcr_cleanup', 'INFERRED — retain ligated cDNA after bead cleanup',
+            S.CLEANUP, ((ligated, R.TEMPLATE), (cleanup, R.SELECTION)), (pre, rejected))
+    g.discard(rejected, 'Physical cleanup rejects in the reference route; composition unassigned.')
     f=g.input(prefix + 'pcr_forward','SourcekitPCRforwardmember, exactidentityunreviewed',K.OLIGO);r=g.input(prefix + 'pcr_reverse','SourcekitPCRreversemember, exactidentityunreviewed',K.OLIGO);enzyme=g.input(prefix + 'pcr_enzyme','SourcekitPCRcatalyst, exactidentityunreviewed',K.CATALYST)
     library=g.product(prefix + 'library','Source14cycleamplifiedlibrary plus originaltemplates/reactioncarryover; exact selectiongeometryunassembled',K.LIBRARY)
     g.react(prefix + 'pcr','Source14PCRcycles',S.PCR,((pre,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(pre.state, reason='The matching-family guide supplies a representative precursor class. Study-specific adapter ends, primer identities and binding sites remain open.'))
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='SourceNovaSeqPE150; exactfullRNA-derivedlibrary/runprimer/indexgeometryunassembled.'))
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_halo_seq.html">Research notes</a></p>',
+        info('Private schematic. Inferred cDNA and adapter ends reflect the two candidate KAPA '
+             'manuals. The deposited libraries’ depletion method, adapter sequences and occupied '
+             'primers remain unassigned.'),
+        '<h2>Pulldown library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<h2>Pre-enrichment input library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check

@@ -59,3 +59,22 @@ The defining Results describe separate sequencing libraries from RNA before and 
 The bounded recheck covered defining Methods JATS 95–115, Results 177–181, Data Availability, supplementary legends Table S1–S4 and Figure S1, and the later method's Basic Protocol 4 step 8 and Basic Protocol 6 materials and steps 16–17. The source bundle was rescanned. The supplementary tables describe RNA enrichments, and motif hits belong to the sequence-enrichment analysis.
 
 The later method lists KK8541 as an example and explicitly leaves the library construction strategy open. This supplies a vendor-document lead rather than identifying the deposited study libraries' depletion reagents, adapters or PCR primers. A follow-up should compare the KK8541 guide with the RiboErase guide already consulted. The original paper identifies GSE172281, and reads were left unsampled pending review of the applicable preparation sources. [GSE172281](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE172281), [KK8541 vendor guide candidate](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-RNA-HyperPrep-Kit-1.pdf)
+
+## Shared end geometry in the two HyperPrep guides
+
+Compared each guide’s Product Description (p. 2) and Library
+Construction Protocol. KK8541 accepts RNA already depleted of rRNA.
+KR1351 adds a built-in RiboErase workflow. Both describe first-strand
+synthesis, second-strand dU marking and 3′ dA-tailing, ligation with
+3′ dT-ended DNA adapters supplied separately, and bead cleanup before
+amplification. The study names rRNA-depleted RNA HyperPrep but does not
+identify which of these routes supplied its depletion reagents.
+[KAPA KK8541 guide](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-RNA-HyperPrep-Kit-1.pdf)
+[KAPA KR1351 with RiboErase guide](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-RNA-HyperPrep-Kit-with-RiboErase-HMR-Technical-Data-Sheet.pdf)
+
+Both library branches now show the conditional dA-tailed duplex
+and separately supplied dT end, followed by distinct ligation and
+cleanup before PCR. The model leaves the study adapter bodies and
+junctions, dU positions, study-specific selection and PCR contacts
+unassigned. The actual depletion and pre-ligation workup remain open.
+No study reads were sampled.

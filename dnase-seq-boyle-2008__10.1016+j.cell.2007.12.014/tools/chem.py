@@ -98,7 +98,33 @@ def linker_ii():
     sc.anneal('bottom', [Segment('linker II core complement', core), Segment('degenerate ligation end', LINKER_II_BOTTOM[len(core):])], to='top', pair=('linker II core complement','linker II core'), label='Linker II bottom')
     sc.note('bottom', 'NN retains source degeneracy; no identifier meaning asserted. Full MmeI substrate geometry remains unreviewed.')
     return sc
-TOPOLOGY_PANELS = (('Printed linker oligos — computed overlap only', panel(linker_i().rows())), ('Linker II — computed overlap only', panel(linker_ii().rows())))
+def mmei_cut_reference():
+    """Local reference for the linker-anchored cut using vendor offsets."""
+    motif = LINKER_I_TOP[-6:]
+    if motif not in ('TCCAAC', 'TCCGAC'):
+        raise ValueError('printed linker I must end at an MmeI recognition site')
+    site = Segment('MmeI site', motif)
+    genomic = Segment('Unknown paired genomic tag', 'X' * 18, placeholder=True)
+    overhang = Segment('Two-base genomic overhang', 'XX', placeholder=True)
+    opposite_site = Segment('Opposite MmeI site', revcomp(motif))
+    opposite_tag = Segment('Unknown paired genomic tag complement', 'X' * 18,
+                           placeholder=True)
+    scene = Scene()
+    scene.strand('linker-directed strand', [site, genomic, overhang],
+                 label='INFERRED — local retained cut-end reference')
+    scene.anneal('opposite strand', [opposite_tag, opposite_site], to='linker-directed strand',
+                 pair=(opposite_site.name, site.name))
+    scene.overhang('linker-directed strand', overhang.name, polarity='3-prime',
+                   owner='substrate', text='3′ overhang')
+    scene.note('linker-directed strand', 'Expected stagger if the terminal site abuts the genomic insert.')
+    return scene
+
+
+TOPOLOGY_PANELS = (
+    ('Printed linker oligos — computed overlap only', panel(linker_i().rows())),
+    ('Linker II — computed overlap only', panel(linker_ii().rows())),
+    ('MmeI — conditional reference from the linker-I site', panel(mmei_cut_reference().rows())),
+)
 
 
 def local_primer_contact(linker, primer, *, unpaired5=0):

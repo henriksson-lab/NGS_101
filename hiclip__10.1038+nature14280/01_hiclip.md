@@ -87,3 +87,16 @@ the four terminal adenosines remain outside the checked pairing.
 The preview draws this local contact on the cDNA circle. The complete
 linearized molecules and occupied PCR sites remain unresolved.
 [Associated manuscript, circularization and linearization](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/)
+
+The original manuscript names FastDigest BamHI FD0055. Thermo’s 2012
+product sheet (MAN0012419 Rev. 9, p. 1) specifies the cut between the
+first and second G of the paired recognition site. The preview now
+opens the selected cDNA circle at that bond. From the new 5′ end
+through the new 3′ end, the strand contains the downstream Rt15clip
+sequence, the unassigned RNA-derived cDNA, the former CircLigase
+junction, and the original barcode, UMI segments and upstream Rt15clip
+sequence. The diagram retains this strand through ethanol recovery
+and PCR aliquot allocation. Cut_oligo-fragment carryover, cDNA stops
+and occupied PCR primer sites remain unassigned. The associated
+manuscript is the authority for this modeled branch. The final
+publisher Methods remain unverified. [Thermo FastDigest BamHI FD0055](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012419_FastDigest_BamHI_UG.pdf)

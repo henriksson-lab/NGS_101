@@ -93,3 +93,10 @@ RNA entering reverse transcription. The private page depicts one of the six
 reported routes, bisulfite-treated poly(A) RNA. Complete study 3′ adapter,
 barcoded RT and PCR geometry, and read-primer layout remain unresolved. No
 public sequencing reads were sampled.
+
+The published SI library Methods p. 6 specify a 10 µL aliquot of the
+first-strand preparation for Phusion PCR. The graph now shows that aliquot
+and the separate nucleotide, buffer and water inputs. It leaves the
+remainder's fate and primer contacts open. The published correction changes
+the funding acknowledgment and supplies no library amendment.
+[PNAS correction](https://pmc.ncbi.nlm.nih.gov/articles/PMC6500115/)

@@ -37,3 +37,16 @@ Bounded private correction: gamma-32P ATP and fresh cold ATP are molecular subst
 🟢 MOESM3 steps 100–103 distinguish primer addition and reverse transcription from the subsequent water dilution to 100 µl and allocation of diluted cDNA to PCR. The 5′ primer is MOESM1 Table 1 item 29. Table 1 also lists indexed reverse primer candidates, but matching a candidate to a sample and establishing its contact on the actual first-strand input still require review. The GEO series is [GSE110380](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE110380). Read sampling stays pending review of the cited library procedures, including [Benhalevy et al.](https://doi.org/10.1016/j.ymeth.2016.11.009) and [Hafner et al.](https://doi.org/10.1016/j.ymeth.2012.07.030), and the version-of-record Methods applicability check.
 
 🟡 The Table 1 item 29 forward primer has a 3′ arm that pairs with the complement of the 5′ RNA adapter prefix. The private page shows that contact on a first-strand reference that copied the whole adapter. It preserves the first-strand cDNA contribution through the diagnostic and preparative allocations while leaving actual template boundaries, reverse-primer occupancy and dsDNA product geometry open.
+
+## Shared reverse-transcription contact
+
+The associated manuscript's Supplementary Table 1 (NIHMS1508063-supplement-1,
+items 30–39) agrees with the published MOESM1 table for the two listed 3′
+adapter bodies and eight RPI orders. Both adapter candidates share the same
+21-base terminal body, and all eight reverse primers share its complementary
+3′ priming arm. Published MOESM3 steps 99–101 add a reverse PCR primer to the
+adapter-ligated RNA for reverse transcription. The preview now shows the
+computed local adapter–primer contact as a conditional reference. The
+sample-specific adapter variant, terminal block, RPI identity and full
+occupancy remain unassigned. The associated table does not resolve the
+historical intact-RNA kit or demonstrate equivalence of the full versions.

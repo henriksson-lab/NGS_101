@@ -39,10 +39,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/etam-seq__10.1038+s41587-022-01587-6/s41587-022-01587-6_41587_2022_1587_MOESM2_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01587-6/MediaObjects/41587_2022_1587_MOESM2_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Reporting Summary p. 1, Software and code",
+        "finding": "Transcriptome-wide libraries used NovaSeq. MiSeq is the separate amplicon route."
+      },
       "pass_2": null
     },
     {
@@ -50,10 +55,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/etam-seq__10.1038+s41587-022-01587-6/s41587-022-01587-6_41587_2022_1587_MOESM3_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01587-6/MediaObjects/41587_2022_1587_MOESM3_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Supplementary Table 1, Sheet1",
+        "finding": "Probe-context conversion table. No additional library-preparation information in the inspected sheet."
+      },
       "pass_2": null
     },
     {
@@ -61,10 +71,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/etam-seq__10.1038+s41587-022-01587-6/s41587-022-01587-6_41587_2022_1587_MOESM4_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01587-6/MediaObjects/41587_2022_1587_MOESM4_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Supplementary Table 2, Sheet1",
+        "finding": "Sample-level reads, mapping and deduplication counts. No oligo ordering or exact acquisition geometry in the inspected sheet."
+      },
       "pass_2": null
     },
     {

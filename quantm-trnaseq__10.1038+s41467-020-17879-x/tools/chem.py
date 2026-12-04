@@ -41,6 +41,7 @@ AD3_BODY=re.sub(r'/[^/]+/','',SOURCE_ORDERS['ad3'])
 RT_LEFT=SOURCE_ORDERS['rt'].split('/iSp18/')[0].rsplit('/',1)[-1]
 RT_BIND=SOURCE_ORDERS['rt'].split('/iSp18/')[1]
 AUTHORITY='PublishedPMC7428014 main59/189/193 andFig1p4; publishedData1MOESM5 actualmodifiedlibraryorders andSI1. UntreatedHEK293 branch; noYAMAT/DM/mim constructor inheritance.'
+CIRCLIGASE_REFERENCE = 'Epicentre CircLigase ssDNA Ligase, EPILIT222 Rev. A (October 2012), §§4–5.'
 SOURCE_OLIGO_EXCEPTIONS={'ad3':'Published Data1 whole order ends /3ddC/, a physical terminal dideoxy-C nucleotide. Model retains that additional C; generic source parser can remove the modification without retaining its nucleotide. Narrow raw-order extraction exception backed by whole original workbook fixture, not a chemistry or source-absence exemption.'}
 def canon(text):
     # Reuse exact canonical sequences only when present in the source body.
@@ -146,13 +147,23 @@ def protocol_graph():
     b.op('page','Source7Murea6percentPAGE/SYBRGold15min/UVexcision of alltRNAderivedcDNA bands',inputs=(b.stock('sybr_gold','ActualSYBRGold stain'),b.cond('page_conditions','Actual gel/excision conditions')),product='SourceexcisedfullandtruncatedcDNA region; no forcedfull-lengthselection',state=linear_view)
     b.clean('extract_cdna','Sourcecrush400ul300mMNaCl/10mMTris8/1mMEDTA/dryice30min/RTnight/isopropanol/two75percentwashes/12ulwater',inputs=(b.stock('glycoblue_extract','ActualGlycoBluecarrier'),))
     closed = circularize_ssdna(body, five_prime_phosphate=True)
-    b.op('circle','Close a single cDNA strand with CircLigase',S.CIRCULARIZATION,
-         inputs=(b.cat('circligase','ActualCircLigase'),
-                 b.cond('circle_conditions','Sourcemanufacturerreactionconditionsunassembled')),
-         state=closed,geometry=CircularizationGeometry.known(
+    other_cdna = Scene()
+    other_cdna.strand('circularization residuals',
+                      [role('Possible unclosed linear cDNA and adenylated intermediate')],
+                      label='Other molecular classes in the same ligation mixture')
+    circle_mixture = tuple(closed.rows()) + tuple(other_cdna.rows())
+    b.op('circle','Close a single cDNA strand with CircLigase at 60°C for 1 h',S.CIRCULARIZATION,
+         inputs=(b.cat('circligase','Epicentre CircLigase, study concentration 0.5 U/µL'),
+                 b.stock('circ_atp','ATP supply in the named CircLigase reference; study dose unassigned',
+                         source=CIRCLIGASE_REFERENCE, inferred=True),
+                 b.cond('circle_conditions','CircLigase reaction conditions; study buffer and MnCl₂ assignment unresolved')),
+         state=circle_mixture,geometry=CircularizationGeometry.known(
              'single-strand intramolecular ligation',
              statement='Figure 2e tracks the junction between the copied 3′ end and the degenerate 5′ RT-primer bases.'),
-         product='Selected closed cDNA class; exact copied endpoints and other products remain open')
+         product='CircLigase mixture with a representative closed cDNA and possible unclosed products')
+    b.op('circle_heat_stop','Terminate the CircLigase reaction at 80°C for 20 min',
+         S.THERMAL_TREATMENT, inputs=(b.cond('circle_stop_condition','Source heat termination'),),
+         state=circle_mixture, product='Heat-treated circularization mixture')
     b.clean('circle_precip','Sourceethanol/two75percentwashes/12.5ulwater',inputs=(b.stock('glycoblue_circle','ActualGlycoBluecarrier'),))
     pf=source_oligo(b,'pcr_forward','pcr_f');pr=source_oligo(b,'pcr_reverse','pcr_r')
     master=g.input('q5_master','ActualsourceNEBNextUltraIIQ5commercialmaster; detailedformulationunassembled',K.MOLECULAR)
@@ -185,7 +196,8 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Private partial preview of published Figure 1a and Supplementary Data 1. '
              'The terminal pairing selects a tRNA with an inferred U discriminator '
-             'for the published rGrA adapter. The tRNA body varies.'),
+             'for the published rGrA adapter. The tRNA body varies. The CircLigase '
+             'reference supports the ATP-dependent closure and possible unclosed classes.'),
         info('The article writes rGrT for one adapter variant. Supplementary Data 1 '
              'lists the corresponding RNA order ending rGrU. The model follows that '
              'published ordering table. The exact ordered stock remains unverified.'),

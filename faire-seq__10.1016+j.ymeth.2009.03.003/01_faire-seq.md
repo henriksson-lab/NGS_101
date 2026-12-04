@@ -67,3 +67,21 @@ named by the manuscript as an unresolved authoritative source item. The
 publisher's article preview identifies the bench supplements, but the
 original cultured-cell attachment remains unread after retrieval attempts.
 The entry remains disabled.
+
+## Sequential aqueous transfers — 2026-12-04
+
+The 2007 FAIRE original's Methods and Figure 1 describe recovery of aqueous
+DNA after a phenol/chloroform extraction. That older implementation
+back-extracts the organic fraction with TE and then re-extracts the pooled
+aqueous fractions before microarray analysis. The 2009 cultured-cell
+Methods retain TE back-extraction as a conditional branch for a large
+interphase. Their standard path instead takes the first aqueous fraction
+through another phenol/chloroform extraction and a final chloroform
+extraction. The model now shows each fresh solvent addition and the
+corresponding transfer and separated fraction, then continues to DNA
+precipitation. The predecessor establishes the extraction principle.
+The selected extraction order and GAII endpoint come from the 2009 method.
+The one-page cultured-cell bench supplement and exact study sequencing
+geometry remain open.
+[2007 FAIRE original](https://pmc.ncbi.nlm.nih.gov/articles/PMC1891346/)
+[2009 associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/)

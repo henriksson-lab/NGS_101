@@ -62,9 +62,14 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/halo-seq__10.1093+nar+gkab1185/nar_gkab1185_PMC8887463.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8887463.1/PMC8887463.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Published PDF, Library preparation and high-throughput sequencing",
+        "finding": "The paper specifies rRNA-depleted KAPA HyperPrep libraries without an exact kit SKU, adapter order or depletion method."
+      },
       "pass_2": null,
       "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
     },
@@ -78,7 +83,7 @@
       "pass_1": {
         "reviewer": "rna_round10_reader",
         "date": "2026-10-29",
-        "locations": "Provenance49; Methods83\u2013115; Results159\u2013165;7mincomparison145 distinct from5minRNAseq",
+        "locations": "Provenance49; Methods83–115; Results159–165;7mincomparison145 distinct from5minRNAseq",
         "finding": "Source HaloDBF/greenlight/PA RNAalkynylation then extractedRNA clickbiotin and streptavidin/trizol release; rRNA-depletedKAPA library and14PCR/PE150. Adduct/site structure and historical kit internals unassembled."
       },
       "pass_2": null,
@@ -105,7 +110,7 @@
       "pass_1": {
         "reviewer": "rna_round10_reader",
         "date": "2026-10-29",
-        "locations": "TableS1\u20134 identities and FigS1\u2013S4 legends; validation/control context, no libraryadapter assignments",
+        "locations": "TableS1–4 identities and FigS1–S4 legends; validation/control context, no libraryadapter assignments",
         "finding": "Source HaloDBF/greenlight/PA RNAalkynylation then extractedRNA clickbiotin and streptavidin/trizol release; rRNA-depletedKAPA library and14PCR/PE150. Adduct/site structure and historical kit internals unassembled."
       },
       "pass_2": null,
@@ -121,7 +126,7 @@
       "pass_1": {
         "reviewer": "rna_round10_reader",
         "date": "2026-10-29",
-        "locations": "FigS1\u2013S4 extracted panel/axis labels, no visual image chemistry interpretation; legend read separately",
+        "locations": "FigS1–S4 extracted panel/axis labels, no visual image chemistry interpretation; legend read separately",
         "finding": "Source HaloDBF/greenlight/PA RNAalkynylation then extractedRNA clickbiotin and streptavidin/trizol release; rRNA-depletedKAPA library and14PCR/PE150. Adduct/site structure and historical kit internals unassembled."
       },
       "pass_2": null,
@@ -223,7 +228,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Defining and chemistry originals first; no recursive predecessor chase",
-      "locations": "Provenance49; Methods83\u2013115; Results159\u2013165;7mincomparison145 distinct from5minRNAseq; TableS1\u20134 identities and FigS1\u2013S4 legends; validation/control context, no libraryadapter assignments; FigS1\u2013S4 extracted panel/axis labels, no visual image chemistry interpretation; legend read separately",
+      "locations": "Provenance49; Methods83–115; Results159–165;7mincomparison145 distinct from5minRNAseq; TableS1–4 identities and FigS1–S4 legends; validation/control context, no libraryadapter assignments; FigS1–S4 extracted panel/axis labels, no visual image chemistry interpretation; legend read separately",
       "findings": "Source HaloDBF/greenlight/PA RNAalkynylation then extractedRNA clickbiotin and streptavidin/trizol release; rRNA-depletedKAPA library and14PCR/PE150. Adduct/site structure and historical kit internals unassembled.",
       "deferred": [
         "MainResults161 explicitly cited photochemistry predecessors refs20/21; exact component/version unreviewed",
@@ -242,13 +247,13 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/halo-seq__10.1093+nar+gkab1185/nar_gkab1185_PMC8887463.xml.txt",
         "version": "Published non-manuscript defining article",
-        "sections": "Identity1\u20134; Methods83\u2013115; mechanism159\u2013165",
+        "sections": "Identity1–4; Methods83–115; mechanism159–165",
         "scope": "Actual DBF/PA/light/RNA extraction/click/pulldown/releases/kitinput/PCR/readout and controls; dotblot/imaging distinctassays."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/halo-seq__10.1093+nar+gkab1185/nar_gkab1185_supp_gkab1185_supplemental_files_SUPPLEMENTARY_DATA_LEGENDS.docx",
         "version": "Published SI legends original",
-        "sections": "Original DOCX word/document.xml whole TableS1\u20134descriptions/FigS1\u20134legends",
+        "sections": "Original DOCX word/document.xml whole TableS1–4descriptions/FigS1–4legends",
         "scope": "Analysis/input-pulldown and imagingcontrol context; no NGS adapters or wholechemistry inheritance."
       },
       {

@@ -8,6 +8,6 @@ Re-obtain with `python3 tools/get_sources.py --slugs ceu-seq__10.1038+nchembio.1
 
 - unavailable: https://doi.org/10.1038/nchembio.1836 — Deferred/unavailable; not read.
 
-- available: https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.1836/MediaObjects/41589_2015_BFnchembio1836_MOESM158_ESM.xlsx — Deferred/unavailable; not read.
+- available: https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.1836/MediaObjects/41589_2015_BFnchembio1836_MOESM158_ESM.xlsx — Read and classified as site-call results. All six sheets and their field types are listed in the protocol note.
 
 One bounded pass; no second-reader or confirmed absence conclusion. No third-party material is stored in this directory.

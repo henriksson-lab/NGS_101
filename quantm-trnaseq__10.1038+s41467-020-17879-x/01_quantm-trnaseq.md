@@ -32,3 +32,21 @@ RT-derived DNA upstream of iSp18. The indexed primer's 3′ 15 bases
 match the first 15 bases of the RT priming arm, placing its complementary
 site on the copied strand. These matches leave the behavior at iSp18
 and the boundaries of the amplified products open.
+
+## CircLigase source follow-up
+
+The published Methods name Epicentre CircLigase and specify 0.5 U/µL,
+60°C for 1 h and a separate 80°C heat termination for 20 min. The
+original CircLigase ssDNA Ligase manual (EPILIT222 Rev. A, October 2012,
+§§4–5) describes ATP-dependent closure of a strand with 5′ phosphate
+and 3′ hydroxyl termini. Its gel analysis distinguishes circular DNA
+from linear DNA and an adenylated intermediate. The model now
+preserves these possible classes through heat termination and the
+study’s ethanol recovery. The manufacturer’s optional nuclease treatment
+is outside the depicted study route.
+
+The manual’s reference reaction uses a different enzyme concentration
+and heat termination. The schematic uses the publication’s settings and
+leaves the study’s ATP amount, buffer and MnCl₂ use unassigned. The
+exact enzyme lot, completeness of closure, Q5 and Rnl2 procedures and
+PCR register remain open. [Epicentre EPILIT222 Rev. A](https://cambio.co.uk/library/images/html_images/2022%20protocols/manual__circligase-ssdna-ligase.pdf)

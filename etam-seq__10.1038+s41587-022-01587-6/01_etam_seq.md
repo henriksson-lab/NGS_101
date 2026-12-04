@@ -34,7 +34,7 @@ The graph begins at prepared bead-bound target RNA and continues through purifie
 | RT primer | `ACACGACGCTCTTCCGATCT` |
 | cDNA adapter | `/5Phos/NNNNNNAGATCGGAAGAGCACACGTCTG/3SpC3/` |
 
-The C3 block is non-nucleotide; it is not deleted to create an ordinary DNA string. The local cDNA-adapter inventory carries a structured random-identifier feature; UMI semantics remain an explicit inference pending full processing review. Actual E6440S index members, sample-sheet values, acquired read cycles and exact run-primer geometry are unassigned, not declared absent.
+The C3 block is non-nucleotide. The manuscript’s data-preprocessing section assigns the random cDNA-adapter identifier to the first six Read 2 bases and uses it for UMI-tools extraction and deduplication. Actual E6440S index members, sample-sheet values, acquired read cycles and exact run-primer geometry remain unassigned.
 
 The IVT target is modification-free RNA produced through oligo(dT), a biotin/T7 template-switch oligo, second-strand synthesis and T7 IVT (Methods 179–181). This does not imply that subsequently added methylated calibration probes are modification-free. The local IVT-site paths describe the target component; calibration material is separate and not yet modelled.
 
@@ -96,3 +96,26 @@ into the Q5 amplification described in the associated manuscript Methods.
 The historical E6440S primer roles and subsequent AMPure cleanup are explicit.
 The exact ordered primer strands, study index pair, occupied footprint and
 sequencing acquisition remain open.
+
+
+## Published supplementary files and sequencing scope
+
+The published Reporting Summary (MOESM2, updated 7 October 2022,
+p. 1 “Software and code”) assigns Illumina NovaSeq to the
+transcriptome-wide preparation and MiSeq to the separately prepared
+amplicon deep-sequencing assay. The private library endpoint uses the
+NovaSeq designation. The existing manuscript’s “eTAM-seq data
+pre-processing” section identifies the first six bases of Read 2 as
+the random barcode processed by UMI-tools before deduplication.
+[Published Reporting Summary](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01587-6/MediaObjects/41587_2022_1587_MOESM2_ESM.pdf)
+
+The two published workbooks were checked by their single Sheet1 and
+the publisher’s file labels. Supplementary Table 1 (MOESM3) records
+probe sequence contexts and conversion counts. Supplementary Table 2
+(MOESM4) records sample, treatment, mapping and deduplication
+counts. These are analytical results and supply no final library
+reagents or acquired cycle schedule. MOESM5 remains deferred under
+the three-source limit. The final-version Methods comparison,
+historical E6440S primer geometry, selected index members and exact
+run acquisition remain open. No study reads were sampled.
+[Publisher supplementary file list](https://www.nature.com/articles/s41587-022-01587-6)

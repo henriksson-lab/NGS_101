@@ -10,7 +10,7 @@ Source SI establishes IP-RNA demethylation comparison and AMV optimization; full
 
 - https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.2040/MediaObjects/41589_2016_BFnchembio2040_MOESM157_ESM.pdf — read; Published SI; original p1 footer/title visually inspected; Title/authors/Table1p2, Fig2–5pp4–7/source109–169; originalp1render /tmp/rna09-m1aid-page1.png
 
-- https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.2040/MediaObjects/41589_2016_BFnchembio2040_MOESM158_ESM.xlsx — available; Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename.
+- https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnchembio.2040/MediaObjects/41589_2016_BFnchembio2040_MOESM158_ESM.xlsx — read; four workbook sheets on peak coordinates and enrichment were scoped. This analytical workbook does not specify the library preparation.
 
 - https://www.nature.com/articles/nchembio.2040 — read; Published publisher preview only; not full main Methods; Title/abstract/Fig1caption in discovery pass
 

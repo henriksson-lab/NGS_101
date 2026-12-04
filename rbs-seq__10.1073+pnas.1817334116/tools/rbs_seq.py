@@ -203,9 +203,27 @@ def graph_for_sample(fraction='polyA',bs=True):
     rt_view.note("RNA template class", "Copresent material. Pairing and occupancy remain unresolved.")
     hybrid=g.product('hybrid','Source cDNA with original RNA retained; conditional Psi bypass changes cDNA only, native m1A copy distribution unassigned',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'copy_scope':'selected classes; no RNA residue deletion','Psi_mechanism':'heat/Mg-qualified bypass explanation; exact library exposure/conformation unassembled'})
     g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((linked5,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,));scope+=['rt_primer','ssii','rt']
+    pcr_template = g.product('pcr_input', '10 µL of source first-strand preparation',
+                             K.MOLECULAR, state=hybrid.state)
+    remainder = g.product('rt_stock_remainder', 'Unassigned remainder of first-strand preparation',
+                          K.MOLECULAR, state=hybrid.state)
+    g.react('allocate_pcr_input', 'Take the preparative PCR aliquot', S.SPLIT,
+            ((hybrid, R.TEMPLATE),), (pcr_template, remainder))
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Outside the selected preparative PCR; fate unspecified.'))
     f=g.input('pcr_forward','Source Illumina forward primer; historical sequence unreviewed',K.OLIGO);r=g.input('pcr_reverse','Source Illumina reverse primer; historical sequence unreviewed',K.OLIGO);poly=g.input('phusion','Source PhusionHF,15cycles',K.CATALYST)
+    nucleotides = g.input('pcr_nucleotides', 'Source dNTP mix', K.MOLECULAR)
+    buffer = g.input('pcr_buffer', 'Source Phusion HF buffer', K.CONDITION)
+    water = g.input('pcr_water', 'Source nuclease-free water', K.CONDITION)
     amplified=g.product('amplified','Source amplified cDNA plus original/carryover molecular material',K.MOLECULAR)
-    g.react('pcr','Source15cycle PCR; exact template/primer geometry unassembled',S.PCR,((hybrid,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(hybrid.state,reason='Historical original full adapters, barcodedRT/PCR/run-primer sites unassembled.'));scope+=['pcr_forward','pcr_reverse','phusion','pcr']
+    g.react('pcr', 'Preparative PCR; exact template and primer geometry unassembled', S.PCR,
+            ((pcr_template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+             (poly, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
+             (water, R.CONDITION)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                pcr_template.state, reason='Historical adapters and barcoded RT/PCR sites remain unassembled.'))
+    scope += ['allocate_pcr_input', 'pcr_input', 'pcr_forward', 'pcr_reverse',
+              'phusion', 'pcr_nucleotides', 'pcr_buffer', 'pcr_water', 'pcr']
     purified=clean('ampure',amplified,'Source AMPure-recovered library','Source AMPureXP cleanup',K.LIBRARY)
     qa = g.product('library_qc', 'Bioanalyzer DNA-chip analytical sample', K.QC)
     stock = g.product('library_stock', 'Library stock for lane loading following quality control', K.LIBRARY)

@@ -45,3 +45,4 @@ Deferred actual originals/identity boundaries: https://doi.org/10.1038/nature169
 Final-VOR main procedure applicability, predecessor scope/edition, exact historical library/primer/index/run geometry. No recipe import.
 
 One capped pass; no independent two-reader linked-material absence audit. No third-party original is stored here.
+First-strand follow-up: associated manuscript m1A-seq Methods, published Supplementary Note 2, and [NEB E7530 manual v10.1_5/20, §3](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?rev=071d46347b5c4d1aa116f27abd8f1d22#page=20). The NEB source documents the candidate kit family’s primer class and first-strand stage. The fetched revision follows publication and does not establish historical lot composition.

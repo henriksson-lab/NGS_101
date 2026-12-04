@@ -7,9 +7,14 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_PMC6452723.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/PMC6452723.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-04",
+        "locations": "Published PDF Methods and SI pp. 5–6, source library route and PCR stock",
+        "finding": "Main article and SI identify transcriptome-wide library preparation distinct from MiSeq validation. SI specifies the actual first-strand aliquot and individual PCR inputs."
+      },
       "pass_2": null,
       "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
     },
@@ -165,8 +170,8 @@
       "locator": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6500115/fullTextXML",
       "original": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6500115/fullTextXML",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "HTTP500; bibliographic metadata alone identifies actual Correction for Khoddami et al., Transcriptome-wide profiling of multiple RNA modifications simultaneously at single-base resolution, PNAS2019;116(18):9136; PMID31010919; DOI10.1073/pnas.1905628116. Printed correction contents not obtained or read. This URL is an alternate route to the same original now read via PMC, as recorded on correction_14.",
+      "relevance": "not_relevant",
+      "reason": "Verified alternate retrieval route for the same original DOI and PMID as correction_14. The read original reports a funding acknowledgment only.",
       "pass_1": null,
       "pass_2": null
     },
@@ -191,8 +196,8 @@
       "locator": "https://www.pnas.org/doi/10.1073/pnas.1905628116",
       "original": "https://www.pnas.org/doi/10.1073/pnas.1905628116",
       "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "HTTP403; bibliographic metadata alone identifies actual Correction for Khoddami et al., Transcriptome-wide profiling of multiple RNA modifications simultaneously at single-base resolution, PNAS2019;116(18):9136; PMID31010919; DOI10.1073/pnas.1905628116. Printed correction contents not obtained or read. This URL is an alternate route to the same original now read via PMC, as recorded on correction_14.",
+      "relevance": "not_relevant",
+      "reason": "Verified alternate retrieval route for the same original DOI and PMID as correction_14. The read original reports a funding acknowledgment only.",
       "pass_1": null,
       "pass_2": null
     }

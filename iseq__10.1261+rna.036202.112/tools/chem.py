@@ -1,0 +1,242 @@
+"""Private source-qualified iSeq graph for the two mouse brain libraries."""
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1] / 'lib'))
+
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from chemdraw import (
+    Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel,
+)
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from pcr import PCRGeometry
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
+from protocol_graph import (
+    Disposition, InputRole as R, MaterialKind as M, ProtocolGraph, SequencingPlan,
+    SourceClaim, SourceDiscrepancy, SourceItem, StepKind as K, Terminal,
+)
+from protocol_model import role
+
+PAGE_FILE = 'iseq.html'
+TITLE = 'iSeq'
+AUTHORITY = 'Cattenoz et al., RNA (2013), Results p. 259 and Methods p. 266.'
+SMALL_RNA = 'Illumina TruSeq Small RNA 15004197 Rev. A, pp. 10–11 and 17–24.'
+TRUSEQ_RNA = 'Illumina TruSeq RNA 15008136 Rev. A, pp. 36–64.'
+READ_LAYOUT = {'Read 1': 65, 'Read 2': 65}
+RA5 = TRUSEQ_SMALL_RNA_RA5.replace('T', 'U')
+RA3 = TRUSEQ_SMALL_RNA_RA3
+RTP = 'G' + revcomp(RA3)
+RP1 = P5 + TRUSEQ_SMALL_RNA_RA5[:21]
+RPI_INDEX = feature('iseq_i7', 'sample_index', 'unknown')
+
+
+def strand(label, *parts, junction=None):
+    state = Scene()
+    state.strand('molecule', parts or [role(label)], label=label)
+    if junction:
+        state.junction('molecule', *junction)
+    return state
+
+
+def protocol_graph():
+    g = ProtocolGraph(TITLE, authority=AUTHORITY)
+
+    def operation(key, label, kind, template, *inputs, state=None, source=None,
+                  reason='', geometry=None, output_kind=M.MOLECULAR):
+        output = g.product(key + '_product', label, output_kind,
+                           state=state if state is not None else strand(label), source=source)
+        g.react(key, label, kind, ((template, R.TEMPLATE), *inputs), (output,),
+                source=source, reason=reason, geometry=geometry)
+        return output
+
+    def reagent(key, label, kind, role_, *, state=None, source=None):
+        return g.input(key, label, kind, state=state, source=source), role_
+
+    def aliquot(key, label, template):
+        used = g.product(key + '_used', label, M.MOLECULAR, state=template.state)
+        remainder = g.product(key + '_remainder', 'Possible remaining stock', M.MOLECULAR,
+                              state=template.state)
+        g.react(key, label, K.SPLIT, ((template, R.TEMPLATE),), (used, remainder))
+        g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'Remaining stock and later handling are unassigned.'))
+        return used
+
+    total = g.input('rna', '30 µg mouse brain total RNA', M.BIOLOGICAL,
+                    state=strand('Total RNA'), primary=True)
+    tag = reagent('biotin', 'Biotinylation reagent; molecular identity unresolved', M.CONDITION, R.CONDITION)
+    tagged = operation('tag_rna', 'Biotinylate the RNA 3′ end', K.CHEMICAL_CONVERSION, total, tag)
+    mask = reagent('glyoxal_borate', 'Glyoxal and boric acid', M.CONDITION, R.CONDITION)
+    protected = operation('protect_g', 'Protect guanosines with glyoxal and borate',
+                          K.CHEMICAL_CONVERSION, tagged, mask)
+    beads = reagent('streptavidin', 'Streptavidin magnetic beads', M.SELECTION, R.SELECTION)
+    captured = operation('bind', 'Immobilize tagged RNA on streptavidin beads', K.BINDING, protected, beads)
+    nuclease = reagent('rnase_t1', 'RNase T1', M.CATALYST, R.CATALYST)
+    released = g.product('released', 'I-RNA: collected released RNA', M.MOLECULAR,
+                         state=strand('Released RNA, including 3′ inosine products'))
+    bead_retained = g.product('retained', 'Residual RNA on capture beads', M.MOLECULAR,
+                              state=strand('Bead-retained RNA with original 3′ biotin tag'))
+    g.react('cleave', 'RNase T1 cleaves accessible sites and releases the I-RNA fraction',
+            K.DIGESTION, ((captured, R.TEMPLATE), nuclease), (released, bead_retained))
+    formamide = reagent('formamide', 'Formamide', M.CONDITION, R.CONDITION)
+    eluted = operation('elute', 'Elute the separate B-RNA fraction with formamide',
+                       K.EXTRACTION, bead_retained, formamide)
+    heat = reagent('heat', 'Heat to remove glyoxal', M.CONDITION, R.CONDITION)
+    i_uncapped = operation('i_deprotect', 'Remove glyoxal from the I-RNA fraction',
+                           K.CHEMICAL_CONVERSION, released, heat)
+    b_input = operation('b_deprotect', 'Remove glyoxal from the B-RNA fraction',
+                        K.CHEMICAL_CONVERSION, eluted, heat)
+    tap = reagent('tap', 'TAP', M.CATALYST, R.CATALYST)
+    decapped = operation('decap', 'Remove cap-like 5′ modifications', K.CHEMICAL_CONVERSION, i_uncapped, tap)
+    pnk = reagent('pnk', 'PNK', M.CATALYST, R.CATALYST)
+    i_input = operation('repair', 'Repair the I-RNA termini with PNK', K.END_REPAIR, decapped, pnk)
+    i_input = aliquot('i_aliquot', 'Use 200 ng of repaired I-RNA', i_input)
+
+    insert = role('I-RNA insert, including terminal inosine species')
+    ra3 = Segment('TruSeq RA3', RA3)
+    ra5 = Segment('TruSeq RA5', RA5)
+    for key, adapter, end, product in (
+        ('ra3', ra3, '5-prime', (insert, ra3)),
+        ('ra5', ra5, '3-prime', (ra5, insert, ra3)),
+    ):
+        seq = adapter.top
+        cut = 1 if end == '5-prime' else -1
+        tip, body = (seq[:cut], seq[cut:]) if cut == 1 else (seq[cut:], seq[:cut])
+        stock = reagent(key, adapter.name, M.ADAPTER, R.STRUCTURAL,
+                        state=strand(adapter.name, adapter), source=SMALL_RNA)
+        ligase = reagent(key + '_ligase', 'TruSeq RNA ligase preparation', M.CATALYST,
+                          R.CATALYST, source=SMALL_RNA)
+        joined = tuple(seg.name for seg in (product[:2]))
+        i_input = operation(key + '_ligate', 'Ligate ' + adapter.name, K.LIGATION,
+                            i_input, stock, ligase, source=SMALL_RNA,
+                            state=strand('Kit-defined RNA ligation product', *product,
+                                         junction=(*joined, 'Ligated junction')),
+                            geometry=reported_adapter_end(
+                                adapter.name, kind='single-strand', polarity=end,
+                                terminal_sequence=tip, body_sequence=body,
+                                statement='Kit-defined ligating end; accession-specific terminal modifications remain unassigned.'))
+
+    rt = reagent('irt', 'TruSeq RTP', M.OLIGO, R.STRUCTURAL,
+                 state=strand('RTP', Segment('RTP', RTP)), source=SMALL_RNA)
+    rt_enzyme = reagent('irt_enzyme', 'Reverse transcriptase', M.CATALYST, R.CATALYST, source=SMALL_RNA)
+    i_copy = operation('i_copy', 'Reverse-transcribe the adapter-ligated RNA', K.REVERSE_TRANSCRIPTION,
+                       i_input, rt, rt_enzyme, source=SMALL_RNA,
+                       state=strand('Representative cDNA',
+                                    Segment('TruSeq RTP', RTP), role('Copied I-RNA'),
+                                    Segment('RA5-derived cDNA', revcomp(TRUSEQ_SMALL_RNA_RA5))))
+    rp1 = strand('TruSeq RP1', Segment('RP1', RP1))
+    rpi = strand('TruSeq RPI family', Segment('P7', P7),
+                 role('Six-base index choice', molecular_feature=RPI_INDEX),
+                 Segment('RPI common arm', TRUSEQ_SMALL_RNA_PCR_ARM))
+    i_lib = amplify(operation, reagent, 'i', i_copy, SMALL_RNA,
+                    'RP1 and an RPI member amplify cDNA and add the index', 'RP1', 'RPI family',
+                    forward_state=rp1, reverse_state=rpi)
+    i_lib = operation('i_selection', 'I-RNA library endpoint with disputed size-selection history',
+                      K.MAGIC, i_lib, output_kind=M.LIBRARY, state=i_lib.state,
+                      reason='Methods report an AMPure selection for inserts over 100 nt; Results report no size selection. The stage and actual recovery are unresolved.')
+
+    b_input = aliquot('b_aliquot', 'Use 500 ng of B-RNA', b_input)
+    fragmentation = reagent('b_fragmentation', 'TruSeq RNA fragmentation conditions', M.CONDITION, R.CONDITION, source=TRUSEQ_RNA)
+    fragmented = operation('b_fragment', 'Fragment B-RNA before cDNA synthesis', K.FRAGMENTATION,
+                           b_input, fragmentation, source=TRUSEQ_RNA,
+                           state=strand('Fragmented B-RNA; selected original tag-bearing class unassigned'))
+    b_rt = reagent('brt_primer', 'TruSeq RNA random primer mix', M.OLIGO, R.STRUCTURAL, source=TRUSEQ_RNA)
+    b_rt_enzyme = reagent('brt', 'Reverse transcriptase', M.CATALYST, R.CATALYST, source=TRUSEQ_RNA)
+    b_copy = operation('b_copy', 'Copy B-RNA fragments', K.REVERSE_TRANSCRIPTION,
+                       fragmented, b_rt, b_rt_enzyme, source=TRUSEQ_RNA)
+    second = reagent('second_strand', 'Second-strand synthesis mix', M.CATALYST, R.CATALYST, source=TRUSEQ_RNA)
+    insert_b = Segment('B-RNA-derived cDNA', 'X' * 16, placeholder=True)
+    duplex = Scene.duplex([insert_b], label='B-RNA-derived duplex DNA')
+    b_duplex = operation('b_second', 'Make second-strand cDNA', K.EXTENSION, b_copy, second,
+                         source=TRUSEQ_RNA, state=duplex)
+    end_mix = reagent('end_mix', 'End repair mix', M.CATALYST, R.CATALYST, source=TRUSEQ_RNA)
+    repaired = operation('b_repair', 'Repair duplex cDNA ends', K.END_REPAIR, b_duplex, end_mix,
+                         source=TRUSEQ_RNA, state=duplex)
+    tail_mix = reagent('tail_mix', 'A-tailing mix', M.CATALYST, R.CATALYST, source=TRUSEQ_RNA)
+    tailed = operation('b_tail', 'Add 3′ dA to the repaired duplex', K.TAILING, repaired, tail_mix,
+                       source=TRUSEQ_RNA, state=dA_tailed_scene(
+                           EndPreparedDuplex(Construct([insert_b]), five_prime_phosphate=False)))
+    adapter = reagent('b_adapter', 'TruSeq RNA AR001–AR012 indexed adapter family',
+                      M.ADAPTER, R.STRUCTURAL, source=TRUSEQ_RNA)
+    ligase = reagent('b_ligase', 'TruSeq RNA DNA ligase mix', M.CATALYST, R.CATALYST, source=TRUSEQ_RNA)
+    b_adapted = operation('b_ligate', 'Ligate a TruSeq RNA indexed adapter to dA-tailed cDNA',
+                          K.LIGATION, tailed, adapter, ligase, source=TRUSEQ_RNA,
+                          geometry=AdapterLigationGeometry.unavailable(
+                              'The selected adapter and original native product geometry remain unassigned.',
+                              tailed.state))
+    b_lib = amplify(operation, reagent, 'b', b_adapted, TRUSEQ_RNA,
+                    'Enrich the already indexed cDNA by PCR',
+                    'TruSeq RNA forward', 'TruSeq RNA reverse')
+    selection = reagent('b_selection_condition', 'Reported B-RNA size selection', M.SELECTION, R.SELECTION)
+    b_lib = operation('b_selection', 'B-RNA library endpoint with reported size selection', K.MAGIC,
+                      b_lib, selection, state=b_lib.state, output_kind=M.LIBRARY,
+                      reason='Results report B-RNA library size selection; its placement and range remain unassigned.')
+
+    for output in (i_lib, b_lib):
+        g.sequence(output, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'), read_lengths=READ_LAYOUT,
+            limitation='Published Genome Analyzer IIx paired-end 65-nt reads. Index read acquisition and primer landing are unresolved.'))
+    g.annotate(SourceDiscrepancy(
+        'i_selection', 'I-RNA size-selection history',
+        (SourceClaim('Published Results, p. 259', 'No size selection.'),
+         SourceClaim('Published Methods, p. 266', 'AMPure selection for inserts over 100 nt.')),
+        'Leave the I-RNA selection history unresolved.',
+        'Both descriptions refer to preparation of the same I-RNA library.',
+        'Exact timing, applied selection, and recovered classes are unassigned.'))
+    g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), AUTHORITY)
+    g.add_source_item(SourceItem(
+        'supplemental_protocol', 'Detailed iSeq Supplemental Protocol',
+        'The published Methods p. 266 delegate mouse RNA extraction and fraction preparation details to this source.'))
+    g.add_source_item(SourceItem(
+        'i_size_history', 'I-RNA size-selection history',
+        'Published Results p. 259 and Methods p. 266 give different I-RNA size-selection descriptions.'))
+    return g
+
+
+def amplify(operation, reagent, key, template, source, label, forward, reverse,
+            *, forward_state=None, reverse_state=None):
+    f = reagent(key + '_forward', forward, M.OLIGO, R.STRUCTURAL, state=forward_state, source=source)
+    r = reagent(key + '_reverse', reverse, M.OLIGO, R.STRUCTURAL, state=reverse_state, source=source)
+    pol = reagent(key + '_polymerase', 'Library PCR polymerase', M.CATALYST, R.CATALYST, source=source)
+    return operation(key + '_pcr', label, K.PCR, template, f, r, pol, source=source,
+                     state=strand('Amplified library', role('Library end'), role('cDNA insert'), role('Opposite library end')),
+                     geometry=PCRGeometry.unavailable(
+                         template.state, reason='First-cycle primer placement and exact index member remain unassigned.'))
+
+
+def render_page():
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    g = protocol_graph()
+    return '\n'.join((
+        head(TITLE), '<div class="wrap"><h1>iSeq</h1>',
+        '<p><a href="01_iseq.html">Research notes</a></p>',
+        info('Private preview. The detailed Supplemental Protocol remains unread. The commercial '
+             'library reactions follow the named kit documentation. Both libraries were sequenced '
+             'with paired 65-nt reads on Genome Analyzer IIx.'),
+        render_annotations(g, AnnotationSlot.INTRO),
+        '<h2>I-RNA — RNase T1 release</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'i_selection_product')),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>B-RNA — bead-retained material</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'b_selection_product')),
+        '</div>',
+    ))
+
+
+def selftest():
+    from checks import Check
+
+    g = protocol_graph()
+    c = Check()
+    c('RNase T1 produces distinct collected and retained inputs', g.steps['cleave'].outputs,
+      ('released', 'retained'))
+    c('I-RNA index enters at PCR', g.steps['i_pcr'].inputs[2].material, 'i_reverse')
+    c('B-RNA adapter enters before PCR', g.steps['b_pcr'].inputs[0].material, 'b_ligate_product')
+    c('Supplemental Protocol continues to gate publication',
+      "authoritative source item 'supplemental_protocol' is not accounted for" in g.publication_problems(), True)
+    c('Conflicting I-RNA size-selection descriptions continue to gate publication',
+      "authoritative source item 'i_size_history' is not accounted for" in g.publication_problems(), True)
+    c.report()

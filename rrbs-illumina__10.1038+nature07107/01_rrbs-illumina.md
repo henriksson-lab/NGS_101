@@ -62,3 +62,14 @@ column recovery and the final wash/elution each expose the removed
 material. The experimental kit revision and carrier RNA use remain
 unassigned. The publication gate still holds the exact stock applicability
 and complete adapter–template and sequencing assignments open.
+
+## Restriction window and 2005 predecessor
+
+The 2005 predecessor used BglII-selected fragments, conversion-dependent
+PCR primers and clone-based sequencing. The 2008 configuration uses its
+locally specified MspI and Illumina preparation. The digest shows one
+representative intact MspI site and the resulting 5′ CG overhang on a
+selected daughter fragment, with unknown genomic flanks. Neither the old
+primer set nor a genomic coordinate is assigned to this digest.
+[2005 Methods and Figure 1](https://doi.org/10.1093/nar/gki901)
+[NEB MspI cleavage specification](https://www.neb.com/products/r0106-mspi)

@@ -3,7 +3,7 @@
 Re-obtain with `CHEM_DATA=/husky/henriksson/NGS101_papers python3 tools/get_sources.py --slugs fc-cet__10.1038+nmeth.3569`. Sources/texttwins/URLchecksums stay at `/husky/henriksson/NGS101_papers/sources/fc-cet__10.1038+nmeth.3569/`, neverincheckout.
 
 - `nmeth.3569_PMC4626315.xml.txt`: read; Associated manuscript NIHMS714853 mainMethods93–131/Fig1e; matchingPDFunittext. PhysicalAIadduct/click/strandwash/reductiverelease and downstreamTELPadaptation plus3comparisonsourcebranches.
-- `nmeth.3569_supp_NIHMS714853-supplement-1.pdf.txt`: read; AssociatedSI mandatoryscraper/identitypointers only; not a separate chemistryauthority. PublishedSI is the selected chemistryoriginal; associatedSI remains distinct and not whole-versionequivalent.
+- `nmeth.3569_supp_NIHMS714853-supplement-1.pdf.txt`: read; Associated supplement Figures 5–9 were checked, especially 8a and 9e–g for the selected release and readout distinction. PublishedSI is the selected chemistryoriginal; associatedSI remains distinct and not whole-versionequivalent.
 - `https://www.nature.com/articles/nmeth.3569`: read; Primarypublisher21September2015Changehistory; integratedSI chemistrycaptions1–9. Updatecorrects ChuanHeaffiliations (Tsinghuaremoved/missingPekingChemicalBiologyadded); no chemistrycorrection stated. PublisherSI download/review beyond selectedassociatedoriginal remains deferred.
 
 No supersededpreprint authority or kitrecipebyresemblance; source/version and actualdeferredtargets inresearchnote.

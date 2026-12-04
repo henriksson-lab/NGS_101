@@ -8,6 +8,7 @@ from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
+from restriction import RestrictionEnzyme
 import illumina as il
 PAGE_FILE = 'hiclip.html'
 TITLE = 'hiCLIP — high-RNase STAU1 library'
@@ -19,6 +20,7 @@ A_RNA=revcomp(il.PE_READ2_ARM)[:20].replace('T','U')
 # Source-specific bridging linker; no inherited recipe.
 B_RNA='CUGUAGGCACCAUACAAUG'
 RT_BODY=il.INDEX2_PRIMER_RC[:14]+'TCGTGGATCCTGAACCGC'
+BAMHI = RestrictionEnzyme('FastDigest BamHI FD0055', 'GGATCC', 1, 5)
 
 @dataclass(frozen=True)
 class BlockedNucleotide:
@@ -114,7 +116,7 @@ def cut_oligo_contact():
     """Local pairing window in the Rt15clip-derived part of the circle."""
     core = CUT_OLIGO[:-4]
     site_sequence = revcomp(core)
-    if RT_BODY.count(site_sequence) != 1 or 'GGATCC' not in site_sequence:
+    if RT_BODY.count(site_sequence) != 1 or site_sequence.count(BAMHI.site) != 1:
         raise ValueError('Cut_oligo must expose the single designed RT-body BamHI site')
     site = Segment('Rt15clip-derived pairing window', site_sequence, inferred=True)
     opener = Segment('Cut_oligo paired core', core)
@@ -124,6 +126,26 @@ def cut_oligo_contact():
     view.anneal('Cut_oligo', [opener, tail], to='circular cDNA region',
                 pair=(opener.name, site.name), unpaired=(tail.name,))
     view.mark('circular cDNA region', site.name, 'Contains the paired BamHI recognition site')
+    return view
+
+
+def bamhi_reopened_cdna(cdna):
+    """Linear strand obtained by cutting the selected circle at the known RT-body site."""
+    parts = list(cdna)
+    rt_body = next(index for index, part in enumerate(parts) if part.name == 'RT body')
+    sequence = parts[rt_body].top
+    if sequence.count(BAMHI.site) != 1:
+        raise ValueError('The retained RT body must contain one known BamHI site')
+    cut = sequence.index(BAMHI.site) + BAMHI.top_cut
+    after_cut = Segment('Rt15clip after the cut', sequence[cut:], inferred=True)
+    before_cut = Segment('Rt15clip before the cut', sequence[:cut], inferred=True)
+    through_circle = parts[rt_body + 1:] + parts[:rt_body]
+    reopened = [after_cut, *(replace(part, inferred=True) for part in through_circle), before_cut]
+    view = Scene()
+    view.strand('reopened cDNA', reopened, mod5='P', mod3='OH',
+                label='INFERRED — selected cDNA reopened at the designed BamHI site')
+    view.junction('reopened cDNA', through_circle[0].name, parts[0].name,
+                  'Former CircLigase junction')
     return view
 
 
@@ -248,12 +270,13 @@ def protocol_graph():
     annealed = stage('anneal_cut_oligo', 'Anneal the restriction-site oligo to circular cDNA',
                      S.HYBRIDIZATION, circular, ((cut_oligo, R.STRUCTURAL),),
                      state=cut_oligo_contact())
-    bamhi = g.input('bamhi', 'FastDigest BamHI', K.CATALYST)
-    linear_view = Scene()
-    linear_view.strand(
-        'linearized cDNA', [Segment('linearized cDNA', '[sequence unresolved]', placeholder=True)])
-    linear = stage('linearize_cdna', 'Reopen the cDNA at the BamHI site',
-                   S.DIGESTION, annealed, ((bamhi, R.CATALYST),), state=linear_view)
+    bamhi = g.input('bamhi', 'FastDigest BamHI FD0055', K.CATALYST,
+                    source='Accepted manuscript Methods 170 and Thermo MAN0012419, FD0055 cleavage site.')
+    linear = stage('linearize_cdna', 'INFERRED — reopen the selected cDNA at the designed BamHI site',
+                   S.DIGESTION, annealed, ((bamhi, R.CATALYST),),
+                   state=bamhi_reopened_cdna(cDNA_body),
+                   reason='The derived strand assumes cleavage at the Cut_oligo-paired site. '
+                          'Other circles, Cut_oligo fragments and carryover remain unresolved.')
     ethanol = g.input('linear_precipitation', 'Ethanol precipitation workup', K.SELECTION)
     prec = g.product('linear_recovered', 'Recovered linearized cDNA stock', K.MOLECULAR, state=linear.state)
     supernatant = g.product('linear_waste', 'Physically removed precipitation fractions', K.WASTE)
@@ -276,7 +299,8 @@ def protocol_graph():
             ((allocation, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (library,),
             geometry=PCRGeometry.unavailable(allocation.state,
-                reason='The full linearized strands, exact primer landing and off-products remain open.'))
+                reason='The selected single-strand precursor preserves the designed BamHI ends. '
+                       'Native strand classes, primer landing and amplified products remain open.'))
     g.sequence(library, SequencingPlan(acquisition='unspecified',
         limitation='The original hiCLIP Methods report MiSeq Reagent Kit v2 and 196 cycles. '
                    'The exact acquired read mask and index layout remain open.'))
@@ -306,7 +330,8 @@ def render_page():
         '<p><a href="01_hiclip.html">Research notes</a></p>',
         info('Private preview based on the associated author manuscript. The selected '
              'adapter-bearing RNA population is followed through the high-RNase library. '
-             'The inferred Cut_oligo panel shows the local binding region of a cDNA circle. '
+             'The inferred Cut_oligo panel shows the local binding region of a cDNA circle '
+             'and the designed cut that reorders the retained Rt15clip sequence. '
              'Preparation and reaction details still require source reconciliation.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</main>',
@@ -335,6 +360,10 @@ def selftest():
         for sequence in (CUT_OLIGO, P5_SOLEXA, P3_SOLEXA):
             c('Downstream oligo matches the source ordering', sequence in text, True)
     graph = protocol_graph()
+    reopened = graph.materials['pcr_allocation'].state.strands['reopened cDNA'].segs
+    c('BamHI-reopened PCR allocation retains the former circular junction',
+      tuple(part.name for part in reopened[1:5]),
+      ('Unassigned RNA-derived cDNA', 'UMI part1', 'sample barcode', 'UMI part2'))
     c('Only the remaining published source and preparation scope blocks promotion',
       graph.publication_problems(), ["authoritative source item 'unreviewed_final_vor' is not accounted for"])
     c.report()

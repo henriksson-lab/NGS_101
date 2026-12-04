@@ -22,3 +22,41 @@ Deferred sources/questions:
 - Physical protein/plate capture,ligand recovery/amplification and individualround/library fractions;source-kit identities and full readgeometry
 
 Mandatory standard primer scraper completed;source pointers were verified only in the scopes stated. No complete source/absence audit or two-reader irrelevance decision claimed.
+
+## Published version and private sequencing-preparation graph
+
+The University of Turin hosts a publisher-typeset copy with the
+printed DOI and Genome Research pages 861–873. This supersedes the
+access hold for the main article. Checked the rendered Fig. 1B–C
+(p. 862), Results “Multiplexed sequencing and initial analysis of data”
+and Methods “SELEX and massively parallel sequencing”, “Sequencing
+sample preparation and sequencing” and “Data analysis” (pp. 870–871).
+The whole-bundle scraper returned AttB cloning-primer hits, which belong
+to the expression construct preparation. [Published original](https://cmb.i-learn.unito.it/pluginfile.php/13370/mod_folder/content/0/Biblio_htSELEX_GenomeRes2010.pdf?forcedownload=1)
+
+The private graph starts with independent PCR products from selection
+wells in an illustrative sequencing pool. Fig. 1B gives example
+barcodes `AAACA` and `AAAGC`, each a 4-base in-read sample identifier
+with a checksum base, followed by the 14-base random ligand region.
+The figure shows flanking sequencing and bridge-primer regions. Exact
+constant-region sequences and study lane assignments remain open.
+The selection cycle is upstream of the preview. The article distinguishes
+retained well products used in later rounds from aliquots pooled for
+sequencing, and describes partially nested amplification across rounds.
+
+The Methods give two alternative purification paths. Use MinElute PCR
+purification for the pool when the gel shows the expected product, or
+recover the 105-bp band with MinElute gel extraction if additional
+bands appear. The prepared pool enters the Genome Analyzer mk.2 with a
+custom primer, described as the standard genomic DNA sequencing primer
+without its terminal 3′ thymine. Data analysis verifies the in-read
+barcode/checksum and a 5-base common window after the randomized region.
+The total acquired read length remains open.
+
+Supplemental Table S3 remains blocked. The linked publisher supplement
+landing page redirected to login. This table is the original locator
+for the full ligand, partially nested primer series and custom sequencing
+primer. The historical MinElute PCR purification and gel extraction
+instructions remain unread, and the article supplies no revision for
+either kit. No public sequencing reads were sampled.
+[Publisher supplements](https://genome.cshlp.org/content/suppl/2010/04/01/gr.100552.109.DC1)

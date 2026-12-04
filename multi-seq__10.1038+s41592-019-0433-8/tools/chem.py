@@ -4,16 +4,16 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 from page import head,info
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
-def cleanup(g,key,x,label,procedure,state=None):
+def cleanup(g,key,x,label,procedure,state=None,*,kind=K.MOLECULAR):
     sel=g.input(key+'_selection',procedure,K.SELECTION)
-    kept=g.product(key+'_kept',label,K.MOLECULAR,state=state)
+    kept=g.product(key+'_kept',label,kind,state=state)
     waste=g.product(key+'_waste','Physically separated '+key+' rejects',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(kept,waste))
     g.discard(waste,'Source-described physical separation; purity and quantitative recovery are not assumed')
@@ -25,12 +25,6 @@ def aliquot(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(chosen,rest))
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source aliquot remainder fate is not specified in the inspected section; no disposal inferred'))
     return chosen
-
-def limit(g,x):
-    g.mark_terminal(Terminal(x.id,Disposition.UNRESOLVED,LIMIT))
-    g.declare_reviewed_scope(REVIEWED,SOURCE)
-    g.add_source_item(SourceItem('unassembled_source','Remaining source library/input chemistry and full strand/read assembly',LIMIT))
-    return g
 
 def render_page():
     g=protocol_graph()
@@ -70,7 +64,7 @@ ADDITIVE_MAIN='CCTTGGCACCCGAGAATTCC'
 P5=il.NEBNEXT_UNIVERSAL_PRIMER
 RPI_TAIL='GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
 TRANSCRIBED=(ANCHOR_SI,CO,HANDLE+'N'*8+'A30',ADDITIVE_SI,il.P7+'N'*6+RPI_TAIL,P5)
-ENDPOINTS=('library_cleanup_kept','assembly')
+ENDPOINTS=('barcode_loading','assembly')
 @dataclass(frozen=True)
 class MembraneComplex:
     version:str='published_si'
@@ -183,8 +177,28 @@ def protocol_graph():
     kapa=g.input('kapa','KAPAHiFiHotStart;SI prints repeat98/60/72°C steps8–12times; total-cycle interpretation unassigned',K.CATALYST)
     library=g.product('library_pcr','Barcode library-PCR products with source sample tags and distinct sequencer index',K.MOLECULAR)
     g.react('library_amplify','Amplify barcode library using SI-specific workflow',S.PCR,((selected,R.TEMPLATE),(p5,R.STRUCTURAL),(rpi,R.STRUCTURAL),(kapa,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(selected.state,reason='Full first-strand/cDNA end geometry and run-primer landing remain unassembled; two source index meanings stay distinct.'))
-    final=cleanup(g,'library_cleanup',library,'Purified MULTI-seq barcode-library material','1.6×SPRI cleanup;ethanol washes;EBelution')
-    return limit(g,final)
+    final=cleanup(g,'library_cleanup',library,'Purified MULTI-seq barcode-library material',
+                  '1.6× SPRI cleanup, ethanol washes and EB elution',kind=K.LIBRARY)
+    qa = g.product('barcode_library_qa', 'Analytical aliquot for Bioanalyzer High Sensitivity DNA',
+                   K.QC)
+    loading = g.product('barcode_loading', 'Barcode library contribution for sequencing',
+                        K.LIBRARY)
+    g.react('barcode_library_allocate', 'Allocate an analytical aliquot and retain the barcode library',
+            S.SPLIT, ((final, R.TEMPLATE),), (qa, loading))
+    g.mark_terminal(Terminal(qa.id, Disposition.QC,
+                             'Published SI step 38: Bioanalyzer concentration measurement at 1:5 dilution.'))
+    g.sequence(loading, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='The published analysis uses the first 16 bases of Read 1 for the cell barcode '
+                   'and the first eight bases of Read 2 for the sample tag. Exact cycles, index '
+                   'acquisition, occupied sequencing-primer sites and UMI cycle placement remain open.',
+    ))
+    g.declare_reviewed_scope(REVIEWED + ('barcode_library_allocate', 'barcode_library_qa',
+                                        'barcode_loading'), SOURCE)
+    g.add_source_item(SourceItem('unassembled_source',
+                                 'Remaining source library/input chemistry and full strand/read assembly',
+                                 LIMIT))
+    return g
 
 def detail():
     return (

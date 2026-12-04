@@ -25,3 +25,5 @@ Deferred actual originals/identity boundaries: Historical TRIZOL,RiboZero and Tr
 Exact kit editions, full molecular geometry and input-control aliquot exposure timing remain unassembled. Distinct from rG4 RT-stall frontend.
 
 One capped pass; no independent two-reader linked-material absence audit. No third-party original is stored here.
+
+Follow-up originals: the published main PDF, “G4RP sequencing (G4RP-seq) and analysis,” confirms the Ribo-Zero-to-TruSeq order. The [Illumina Ribo-Zero rRNA Removal Kit 15066012 v02 guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf), August 2016, pp. 11–14, establishes the probe hybridization, bead capture, recovered supernatant and alternative cleanups for the named kit family.

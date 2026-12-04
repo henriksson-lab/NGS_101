@@ -14,6 +14,7 @@ HPRT1_QPCR_PRIMERS = ('ACCAGTCAACAGGGGACATAA', 'CTTCGTGGGGTCCTTTTCACC')
 
 
 SOURCE='Yang et al.2018 DOI10.1038/s41467-018-07224-8; published non-manuscript PMC6226477 Methods138–148, limitations116 and SI Fig6/7. Exact historical kits unreviewed.'
+RIBO_ZERO = 'Illumina Ribo-Zero rRNA Removal Kit 15066012 v02 (August 2016), pp. 11–14.'
 @dataclass(frozen=True)
 class SelectedPartition:
     inputs:tuple[str,...]
@@ -84,9 +85,29 @@ def protocol_graph():
     frag=g.input('fragment_condition','Source brief thermal fragmentation; exact conditions unreviewed',K.CONDITION)
     fragments=g.product('fragmented','RNA fragments and reaction products retained; no exact ends/size distribution assigned',K.MOLECULAR)
     g.react('fragment','Source thermal RNA fragmentation',S.FRAGMENTATION,((treated,R.TEMPLATE),(frag,R.CONDITION)),(fragments,))
-    ribozero=g.input('ribozero','Source IlluminaRibo-Zero rRNA removal kit; historical edition/internal mechanism unreviewed',K.CONDITION)
-    depleted=g.product('ribodepleted','Source kit-processed preparation containing ribodepleted RNA and unresolved RNA/DNA/remnant/carryover fates; no physical separation or disposal asserted',K.MOLECULAR)
-    g.react('ribodeplete','Opaque source Ribo-Zero processing after fragmentation',S.MAGIC,((fragments,R.TEMPLATE),(ribozero,R.CONDITION)),(depleted,),reason='Main names historical kit only; no affinity mechanism, internal reactions or physical removal/discard inferred. Molecular remnant/partition fates remain unresolved.')
+    probes = g.input('ribozero', 'Ribo-Zero removal probes; exact variant and sequences unassigned',
+                     K.OLIGO, source=RIBO_ZERO)
+    hybrids = g.product('ribo_hybrids', 'Mixture containing rRNA–probe hybrids and unbound RNA',
+                        K.MOLECULAR, inferred=True, source=RIBO_ZERO)
+    g.react('ribozero_hybridize', 'Ribo-Zero reference mechanism — hybridize removal probes to rRNA',
+            S.HYBRIDIZATION, ((fragments, R.TEMPLATE), (probes, R.STRUCTURAL)),
+            (hybrids,), source=RIBO_ZERO)
+    depletion_beads = g.input('ribozero_beads', 'Prepared Ribo-Zero magnetic beads',
+                              K.SELECTION, source=RIBO_ZERO)
+    supernatant = g.product('ribozero_supernatant', 'Transferred rRNA-depleted RNA supernatant',
+                            K.MOLECULAR, inferred=True, source=RIBO_ZERO)
+    bead_fraction = g.product('ribozero_bead_fraction', 'Beads with captured probes and RNA hybrids',
+                              K.MOLECULAR, inferred=True, source=RIBO_ZERO)
+    g.react('ribodeplete', 'Ribo-Zero reference mechanism — collect the supernatant after bead capture',
+            S.AFFINITY_CAPTURE, ((hybrids, R.TEMPLATE), (depletion_beads, R.SELECTION)),
+            (bead_fraction, supernatant), source=RIBO_ZERO)
+    g.mark_terminal(Terminal(bead_fraction.id, Disposition.UNRESOLVED,
+                             'Physical bead fraction excluded from this library. Study disposal is unassigned.'))
+    depleted = g.product('ribodepleted', 'Recovered rRNA-depleted RNA for library preparation',
+                         K.MOLECULAR, inferred=True, source=RIBO_ZERO)
+    g.react('ribozero_cleanup', 'Carry recovered RNA into library preparation',
+            S.MAGIC, ((supernatant, R.TEMPLATE),), (depleted,), source=RIBO_ZERO,
+            reason='The guide offers several cleanup routes. The study-selected cleanup and carryover are unassigned.')
     kit=g.input('truseq','Source Illumina TruSeq RNA Library Prep kit; exact edition/strand/oligos/index member unreviewed',K.CONDITION)
     library=g.product('library','Source RNA-derived DNA library; exact physical template/remnant/end geometry unassembled',K.LIBRARY)
     g.react('library_prep','Source named TruSeq library preparation handoff',S.MAGIC,((depleted,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Historical kit internal transitions/read assembly unreviewed; no modern kit substitute.')
@@ -104,7 +125,8 @@ def protocol_graph():
         'quench_environment', 'quench', 'lysis_buffer', 'buffer_components', 'sonicate',
         'biotasq', 'probe_binding', 'aliquot', 'beads', 'capture', 'release_heat',
         'reverse_crosslink', 'trizol', 'trizol_reagent', 'trizol_chloroform', 'trizol_phase_spin', 'trizol_recovery', 'dnase', 'dnase_digest',
-        'fragment_condition', 'fragment', 'ribozero', 'ribodeplete', 'truseq',
+        'fragment_condition', 'fragment', 'ribozero', 'ribozero_hybridize', 'ribozero_beads',
+        'ribodeplete', 'ribozero_cleanup', 'truseq',
         'library_prep', 'library', 'input_library_prep', 'input_library',
     ), SOURCE)
     g.add_source_item(SourceItem('unreviewed_kit','Historical RiboZero/TruSeq, remaining TRIzol workup and full read geometry','Published mainMethods138/148'))
@@ -138,7 +160,8 @@ def render_page():
              f'<p><a href="{NOTES}">Research notes</a></p>',
              info('Private preview of the untreated MCF7 pull-down and input control. '
                   'The pull-down path represents one of two sequenced replicates. '
-                  'The historical library and extraction instructions remain open.')]
+                  'The Ribo-Zero steps show the 2016 kit-family mechanism. The study lot, '
+                  'cleanup, complete library construction and extraction details remain open.')]
     for endpoint, label in (('library', 'Baseline pull-down library'),
                             ('input_library', 'Baseline input-control library')):
         parts.extend((f'<h2>{label}</h2>', workflow_panel(workflow_from_protocol_graph(graph, endpoint))))

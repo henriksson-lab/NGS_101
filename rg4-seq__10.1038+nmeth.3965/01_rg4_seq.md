@@ -60,3 +60,9 @@ remain separate. No public sequencing reads were examined.
 The indexing reaction starts with adapter-ligated single-stranded cDNA.
 The two-site PCR diagram is a separate reference for its derived duplex.
 It does not specify the occupied first-cycle geometry.
+
+The incoming-strand detail now computes the Table 1 forward primer's local
+contact on the ligated DNA5′ adapter. It retains the adapter's distal
+sequence and blocked end and leaves the primer's 5′ tail unpaired. The
+reverse site appears in the separate derived-duplex reference. This checks
+pairing geometry for the selected strand, with actual occupancy unmeasured.

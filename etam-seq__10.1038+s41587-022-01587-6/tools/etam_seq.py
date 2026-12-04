@@ -10,6 +10,10 @@ from protocol_model import role
 import illumina as il
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, SourceItem, Terminal, Disposition
 SOURCE='Xiao et al.2023 doi:10.1038/s41587-022-01587-6, accepted manuscript Methods203–211 and publisher SI Note1; final VOR procedure unverified'
+REPORTING_SUMMARY = (
+    'https://media.springernature.com/original/springer-static/esm/'
+    'art%3A10.1038%2Fs41587-022-01587-6/MediaObjects/41587_2022_1587_MOESM2_ESM.pdf'
+)
 RNA_ADAPTER_BASES = il.INDEX2_PRIMER_RC[:19]
 RNA_ADAPTER = '/5rApp/' + RNA_ADAPTER_BASES + '/3Bio/'
 RT_PRIMER=il.TRUSEQ_READ1[-20:]
@@ -25,9 +29,10 @@ PRIMER_SITE = Segment('RT primer pairing region', RT_PRIMER[1:])
 CDNA_BODY = role('complementary cDNA extension')
 CDNA_FIRST_STRAND = (PRIMER_OVERHANG, PRIMER_SITE, CDNA_BODY)
 CDNA_ADAPTER_SEGMENTS = (
-    Segment('random adapter identifier', 'NNNNNN', placeholder=True, inferred=True,
+    Segment('random adapter UMI', 'NNNNNN', placeholder=True,
             feature=feature('etam_random_identifier', 'umi', 'random',
-                            note='identifier role inferred pending complete read-processing review')),
+                            note='Manuscript data preprocessing extracts the six 5′ Read 2 bases '
+                                 'with UMI-tools and deduplicates mapped reads.')),
     Segment('fixed cDNA adapter DNA', CDNA_ADAPTER_BASES),
 )
 
@@ -94,8 +99,10 @@ def render_page():
     preview = workflow_panel(workflow_from_protocol_graph(graph, 'clean_library'))
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Partial workflow from prepared bead-bound RNA through library PCR and its cleanup. '
-             'The cDNA adapter’s random identifier is shown with an inferred UMI role.'),
+        info('Partial workflow from prepared bead-bound RNA through library PCR and its cleanup.'),
+        info('Transcriptome-wide libraries were sequenced on Illumina NovaSeq. The manuscript '
+             'extracts the first six Read 2 bases as a UMI before deduplication. '
+             f'<a href="{REPORTING_SUMMARY}">Published Reporting Summary</a>.'),
         info('Source: ' + SOURCE + '.'), preview,
         '<p><a href="01_etam_seq.html">Research notes and remaining source review</a></p></main>',
     ))
@@ -222,12 +229,14 @@ def graph_for_control(control):
     g.discard(library_waste, 'Source physical AMPure cleanup.')
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 2',), read_uses={'Read 2': 'extract_then_include'},
-        limitation='The manuscript analyzes Read 2 and extracts its first six bases as a '
-                   'molecular identifier. The rest of the acquired read and index layout, '
+        limitation='The published Reporting Summary identifies Illumina NovaSeq for this route. '
+                   'The manuscript analyzes Read 2 and extracts its first six bases as a '
+                   'molecular identifier. The remaining acquired read and index layout, '
                    'historical primer orders and binding sites remain unresolved.'))
     g.add_source_item(SourceItem('final_route', 'Final publication and study run verification',
-                                 'The library endpoint is based on the associated accepted manuscript. '
-                                 'The version-of-record procedure and exact read layout remain to be verified.'))
+                                 'The published Reporting Summary establishes the instrument. '
+                                 'The version-of-record library Methods and exact run acquisition '
+                                 'remain to be verified: https://doi.org/10.1038/s41587-022-01587-6.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'reverse_transcribe', 'sds_elution', 'release_cdna', 'dna_cleanup', 'clean_cdna',
               'cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',
