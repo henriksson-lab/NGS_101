@@ -79,11 +79,8 @@ def protocol_graph() -> ProtocolGraph:
     tagged = _tagment(graph, pooled, tagmented, reviewed)
     capture = graph.input("streptavidin_beads", "Dynabeads MyOne Streptavidin C1 in BB buffer",
                           MaterialKind.SELECTION)
-    captured = graph.product("captured_cdna", "captured biotinylated tagmented cDNA",
+    captured = graph.product("captured_cdna", "Streptavidin capture mixture with bead-associated cDNA",
                              MaterialKind.MOLECULAR, state=tagmented)
-    capture_waste = graph.product("capture_waste",
-                                  "unbound tagmented fragments without a biotinylated end",
-                                  MaterialKind.WASTE)
     # Table 1 prints 5'Bio on STRT-P1-T31 and DI-PCR-P1A as well as on the
     # TSO-end primers, so oligo-dT-end terminal fragments are also candidates
     # for streptavidin capture.  No sequence state is claimed for them.
@@ -94,25 +91,41 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("capture", "Capture biotinylated tagmented cDNA (RT 15 min)",
                 StepKind.AFFINITY_CAPTURE,
                 ((tagged, InputRole.TEMPLATE),
-                 (capture, InputRole.SELECTION)), (captured, dt_end, capture_waste))
-    graph.discard(capture_waste, "fragments without a 5′-biotinylated end are not retained "
-                                 "by streptavidin capture and are removed in the TNT washes")
+                 (capture, InputRole.SELECTION)), (captured, dt_end))
     graph.mark_terminal(Terminal(dt_end.id, Disposition.UNRESOLVED,
         "Candidate only: both cDNA ends carry 5′ biotin in Table 1, and the inspected "
         "Methods describe no separation of oligo-dT-end fragments at capture. P1_2nd_PCR "
         "differs from the oligo-dT-end AATGATACGGCGACCACCGATCG sequence in its last four "
         "3′ bases, and analysis discards reads ending in poly(A) with <25 remaining bases; "
         "neither establishes physical removal or carryover."))
+    pooled_capture, capture_pool_reviewed = _pool(
+        graph, captured, captured.state, identifier="pooled_capture",
+        label="other indexed subarray cDNA captured on streptavidin beads")
+    reviewed.extend(capture_pool_reviewed)
+    tnt = graph.input("capture_tnt", "TNT buffer for two washes of pooled beads", MaterialKind.CONDITION)
+    washed = graph.product("capture_washed", "Washed pooled streptavidin beads carrying cDNA",
+                           MaterialKind.MOLECULAR, state=tagmented)
+    wash_waste = graph.product("capture_wash_waste", "Excluded pre-digestion TNT washes and unbound material",
+                               MaterialKind.WASTE)
+    graph.react("wash_capture", "Wash pooled beads before ExoSAP-IT", StepKind.CLEANUP,
+                ((pooled_capture, InputRole.TEMPLATE), (tnt, InputRole.CONDITION)),
+                (washed, wash_waste))
+    graph.discard(wash_waste, "Removed from the pooled capture; exact carryover open.")
     exosap = graph.input("exosap", "ExoSAP-IT", MaterialKind.CATALYST)
-    cleaned = graph.product("adapter_cleaned_cdna", "adapter-cleaned captured cDNA",
+    digest = graph.product("adapter_digest", "Bead-associated cDNA with treated residual adapter material",
+                           MaterialKind.MOLECULAR, state=tagmented)
+    graph.react("remove_adapters", "Treat residual adapters with ExoSAP-IT", StepKind.DIGESTION,
+                ((washed, InputRole.TEMPLATE), (exosap, InputRole.CATALYST)), (digest,))
+    buffers = graph.input("post_digest_buffers", "TNT and EB washes after ExoSAP-IT",
+                          MaterialKind.CONDITION)
+    cleaned = graph.product("adapter_cleaned_cdna", "Washed captured cDNA for heat elution",
                             MaterialKind.MOLECULAR, state=tagmented)
     cleanup_waste = graph.product("adapter_cleanup_waste",
-                                  "digested residual adapters", MaterialKind.WASTE)
-    graph.react("remove_adapters", "Remove leftover adapters with ExoSAP-IT",
-                StepKind.CLEANUP,
-                ((captured, InputRole.TEMPLATE),
-                 (exosap, InputRole.CATALYST)), (cleaned, cleanup_waste))
-    graph.discard(cleanup_waste, "residual adapters digested before elution")
+                                  "Excluded post-digestion TNT and EB washes", MaterialKind.WASTE)
+    graph.react("wash_after_digest", "Wash the treated beads before heat elution", StepKind.CLEANUP,
+                ((digest, InputRole.TEMPLATE), (buffers, InputRole.CONDITION)),
+                (cleaned, cleanup_waste))
+    graph.discard(cleanup_waste, "Removed by the source washes; digestion product carryover open.")
     heat = graph.input("heat_elution", "70 °C strand-elution condition",
                        MaterialKind.CONDITION)
     eluted = heat_eluted_reference(tagmented)
@@ -209,8 +222,8 @@ def protocol_graph() -> ProtocolGraph:
         acquired_roles=tuple(p.role for p in S.TWO_I_INDEX_PRIMERS)))
     reviewed.extend([
         "indexed_p1b_primer", "indexed_pcr_polymerase", "graft_well_index",
-        "p1a_primer", "indexed_pcr", "streptavidin_beads", "capture", "exosap",
-        "remove_adapters", "heat_elution", "strand_elution", "p1_second_pcr",
+        "p1a_primer", "indexed_pcr", "streptavidin_beads", "capture", "capture_tnt", "wash_capture", "exosap",
+        "remove_adapters", "post_digest_buffers", "wash_after_digest", "heat_elution", "strand_elution", "p1_second_pcr",
         "p2_second_pcr", "second_pcr_polymerase", "copy_p1", "second_pcr",
         "size_selection_beads", "size_select", "library",
         "captured_dt_end_fragments", "ampure_binding_beads", "ampure_bind",

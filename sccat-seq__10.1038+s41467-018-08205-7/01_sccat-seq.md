@@ -110,3 +110,7 @@ intermediate and DNB formation. Actual pool membership, platform
 adapter tails and splint contacts remain open.
 [Published scCAT-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6349937/)
 [Cited BGISEQ-500 reference](https://pmc.ncbi.nlm.nih.gov/articles/PMC5467036/)
+
+### Preserve the separate tagmentation mixtures
+
+The [defining Methods, scCAT-seq library preparation and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC6349937/) stop the accessibility branch with EDTA before carrier addition and bead cleanup. The RNA branch uses SDS to release Tn5 before library PCR. Each stopped reaction carries its DNA products together. The schematic does not assign physical removal to a fragment solely from its adapter configuration.

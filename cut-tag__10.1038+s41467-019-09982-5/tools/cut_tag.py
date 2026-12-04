@@ -149,12 +149,21 @@ def protocol_graph():
                  (tn5, InputRole.CATALYST), (magnesium, InputRole.CONDITION)), (tagged, same))
     graph.mark_terminal(Terminal(same.id, Disposition.UNRESOLVED,
         'Same-end products are shown explicitly. Their abundance and physical fate are unassigned; absence of both distinct library ends is not proof that single-primer amplification is impossible.'))
-    extraction = graph.input('dna_extraction', 'EDTA/SDS/Proteinase K and AMPure DNA extraction (published bulk route)', MaterialKind.CONDITION)
+    stop = graph.input('tagmentation_stop', 'EDTA and SDS in the published bulk stop reaction',
+                       MaterialKind.CONDITION)
+    protease = graph.input('extraction_proteinase_k', 'Proteinase K in the same bulk stop reaction',
+                           MaterialKind.CATALYST)
+    stopped = graph.product('stopped_dna', 'Quenched tagmentation mixture after protease treatment',
+                            MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react('stop_tagmentation', 'Quench tagmentation and treat with Proteinase K',
+                StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION),
+                                     (protease, InputRole.CATALYST)), (stopped,))
+    extraction = graph.input('dna_extraction', 'AMPure DNA extraction (published bulk route)', MaterialKind.CONDITION)
     recovered = graph.product('recovered_dna', 'extracted tagmented DNA', MaterialKind.MOLECULAR, state=tagged.state)
     extraction_waste = graph.product('extraction_waste', 'DNA-extraction wash material', MaterialKind.WASTE,
                                      state=molecule('discarded wash fractions', (role('material not recovered with DNA'),)))
-    graph.react('extract_dna', 'Stop tagmentation and extract DNA using the published article route', StepKind.CLEANUP,
-                ((tagged, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (recovered, extraction_waste))
+    graph.react('extract_dna', 'Recover tagmented DNA by the published AMPure extraction', StepKind.CLEANUP,
+                ((stopped, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (recovered, extraction_waste))
     graph.discard(extraction_waste, 'The published article withdraws AMPure supernatant and ethanol wash fractions.')
     mix = graph.input('pcr_mix', '25 µL NEBNext HiFi 2× PCR Master Mix in the shared reaction', MaterialKind.CATALYST)
     i5 = graph.input('universal_i5', 'source universal i5 primer; exact oligo unassigned', MaterialKind.OLIGO,
@@ -182,5 +191,5 @@ def protocol_graph():
     graph.discard(cleanup_waste, 'The article removes the bead supernatant and ethanol washes and elutes the library in 30 µL Tris.')
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(
-        ('target_chromatin', 'tagment', 'extract_dna', 'gap_fill', 'pcr', 'cells', 'primary_antibody', 'secondary_antibody', 'loaded_adapter_pool', 'pa_tn5', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'dna_extraction', 'recovered_dna', 'extraction_waste', 'pcr_mix', 'gap_filled', 'universal_i5', 'barcoded_i7', 'amplified_library', 'post_pcr_cleanup', 'post_pcr_ampure', 'post_pcr_waste', 'library'), graph.authority)
+        ('target_chromatin', 'tagment', 'tagmentation_stop', 'extraction_proteinase_k', 'stop_tagmentation', 'extract_dna', 'gap_fill', 'pcr', 'cells', 'primary_antibody', 'secondary_antibody', 'loaded_adapter_pool', 'pa_tn5', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'dna_extraction', 'recovered_dna', 'extraction_waste', 'pcr_mix', 'gap_filled', 'universal_i5', 'barcoded_i7', 'amplified_library', 'post_pcr_cleanup', 'post_pcr_ampure', 'post_pcr_waste', 'library'), graph.authority)
     return graph.require_publishable()

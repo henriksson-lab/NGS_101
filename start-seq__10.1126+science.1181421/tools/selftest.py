@@ -7,7 +7,6 @@ sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 from storage import data_root
 import chem as M
 from checks import Check, Source, have
-from protocol_graph import Disposition, MaterialKind
 c=Check()
 root=data_root()/"sources"/H.parent.name
 g=M.protocol_graph()
@@ -28,7 +27,7 @@ for prefix,accession in (('five','GSM463298'),('three','GSM463301')):
         processing=next(x for x in text.splitlines() if x.startswith('!Sample_data_processing'))
         c(accession+' 26 nt is explicitly a trimming rule','trimmed to 26nt' in processing)
         c(accession+' does not turn trimmed 26 nt into acquired cycle count',M.READ_LENGTHS.get('Read 1') is None)
-    degraded=prefix+'_digested_uncapped'
-    c(accession+' nuclease products have no asserted immediate physical discard',g.terminals[degraded].disposition,Disposition.UNRESOLVED)
-    c(accession+' nuclease products remain a molecular product class',g.materials[degraded].kind,MaterialKind.MOLECULAR)
+    preparation=prefix+'_cap_enriched'
+    c(accession+' nuclease digestion leaves one preparation',g.steps[prefix+'_digest_uncapped'].outputs,(preparation,))
+    c(accession+' linker ligation receives the same preparation',g.steps[prefix+'_ligate3'].inputs[0].material,preparation)
 c.report()

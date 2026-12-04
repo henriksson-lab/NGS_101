@@ -59,3 +59,7 @@ Both PCR primers and the master mix are already present during the
 initial gap-fill incubation in the published bulk protocol. The
 amplification step uses that same reaction. The sketch leaves the exact
 universal i5 oligo and study-selected i7 member unresolved.
+
+### Bulk recovery and the single-cell route
+
+The [defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6488672/) place the EDTA, SDS and Proteinase K treatment before AMPure recovery in the bulk route. The diagram shows that recovery as a separate step. In the single-cell route, the authors use an EDTA/DAPI stop before ICELL8 dispensing. Selected wells receive combinations from 72 i5 and 72 i7 indices, undergo on-chip PCR, and are collected and purified in a pool before a 25 × 8 × 8 × 25 run. Reference 33 is the Buenrostro workbook listed above. Its index orders identify available families, and the study-specific well assignments remain unassigned in this model.

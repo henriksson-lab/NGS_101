@@ -1687,3 +1687,10 @@ batch, review the preparation around each fallback for a misplaced transfer,
 a missing precursor, or a guide used outside its applicable route. Prefer
 originals that can determine both the incoming molecular state and the
 specific evidence limit at the operation.
+
+Checkpoint 1980 made native material continuity explicit through extraction,
+quench, pooling and recovery. The next batch should prioritize places where
+the visible sequence pertains to a representative construct but known ends,
+features or co-carried products disappear before a later reaction. Check the
+original and any directly delegated workflow before assigning those features.
+Record the specific historical contact if it remains unresolved.

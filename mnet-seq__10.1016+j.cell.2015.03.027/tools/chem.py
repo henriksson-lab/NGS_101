@@ -137,10 +137,24 @@ def protocol_graph():
     phosphorylated=g.product("phosphorylated_ip","on-bead RNA with phosphorylated 5-prime ends",MaterialKind.MOLECULAR)
     g.react("phosphorylate","Phosphorylate RNA 5′ ends on the IP beads",StepKind.PHOSPHORYLATION,
             ((selected,InputRole.TEMPLATE),(kinase,InputRole.CATALYST),(atp,InputRole.STRUCTURAL)),(phosphorylated,))
-    extraction=g.input("rna_extraction","one 1-ml NET-2 wash after the kinase, then Trizol RNA extraction",MaterialKind.CONDITION)
-    rna=g.product("extracted_rna","extracted immunoprecipitated RNA",MaterialKind.MOLECULAR,state=RNA)
-    g.react("extract_rna","Wash the beads, then extract RNA",StepKind.EXTRACTION,
-            ((phosphorylated,InputRole.TEMPLATE),(extraction,InputRole.CONDITION)),(rna,))
+    wash = g.input("post_kinase_buffer", "1 ml NET-2 buffer for the post-kinase wash",
+                   MaterialKind.CONDITION)
+    washed = g.product("washed_kinase_beads", "Washed immunoprecipitate retained on the beads",
+                       MaterialKind.MOLECULAR)
+    wash_waste = g.product("post_kinase_wash_waste", "Removed post-kinase wash solution",
+                           MaterialKind.WASTE)
+    g.react("wash_after_kinase", "Wash the kinase-treated beads once in NET-2",
+            StepKind.CLEANUP, ((phosphorylated, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+            (washed, wash_waste))
+    g.discard(wash_waste, "Removed solution outside the retained bead fraction.")
+    extraction = g.input("rna_extraction", "TRIzol RNA extraction reagent", MaterialKind.CONDITION)
+    rna = g.product("extracted_rna", "Extracted immunoprecipitated RNA", MaterialKind.MOLECULAR,
+                    state=RNA)
+    residue = g.product("rna_extraction_waste", "Nonretained bead and extraction material",
+                        MaterialKind.WASTE)
+    g.react("extract_rna", "Extract RNA from the washed beads with TRIzol", StepKind.EXTRACTION,
+            ((washed, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (rna, residue))
+    g.discard(residue, "Material outside the retained RNA fraction.")
     size=g.input("rna_size_rule","35–100-nt interval from an 8% acrylamide/7 M urea gel; elution in 1 M NaOAc/1 mM EDTA and ethanol precipitation",MaterialKind.SELECTION)
     sized=g.product("sized_rna","35–100-nt protected RNA",MaterialKind.MOLECULAR,state=RNA)
     excluded=g.product("excluded_rna","gel-excluded RNA sizes",MaterialKind.WASTE)
@@ -202,7 +216,7 @@ def protocol_graph():
         "Defining article JATS, original supplemental methods PDF text and deposited GEO extraction metadata.",
         "The actual wash volume is unresolved. The GEO paragraph also writes other microlitre/microgram amounts as ml/mg (for example 500 ml PNKT, 40 mg antibody), so its unit rendering is not used to infer any reaction dose."))
     g.declare_reviewed_scope(("native_chromatin","mnase","mnase_digest","egta","stop_mnase","fractionation","recover_soluble",
-        "polii_beads","immunoprecipitate","rna_kinase","atp","phosphorylate","rna_extraction","extract_rna","rna_size_rule","select_rna",
+        "polii_beads","immunoprecipitate","rna_kinase","atp","phosphorylate","post_kinase_buffer","wash_after_kinase","rna_extraction","extract_rna","rna_size_rule","select_rna",
         "adapter3","ligase3","ligate3","adapter5","ligase5","ligate5","rt_primer","rt_enzyme","reverse_transcribe",
         "pcr_forward","pcr_index","pcr_enzyme","library_pcr","library"),SOURCE)
     return g.require_publishable()

@@ -228,14 +228,25 @@ def protocol_graph():
                 source=SI)
     cleanup = graph.input("library_cleanup_medium", "Post-PCR purification (method unspecified)",
                           MaterialKind.SELECTION, source=SI)
-    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
-                            state=FINAL_LIBRARY, source=SI)
+    purified = graph.product("purified_sample_library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                             state=FINAL_LIBRARY, source=SI)
     excluded = graph.product("library_cleanup_excluded", "Fractions excluded by purification",
                              MaterialKind.WASTE, source=SI)
     graph.react("library_cleanup", "Purify PCR products before sequencing", StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
-                (library, excluded), source=SI)
+                (purified, excluded), source=SI)
     graph.discard(excluded, "Excluded by post-PCR purification; composition unspecified")
+    controls_source = SI + "; ‘Preparation of spike-ins’, printed p. 6"
+    phix = graph.input("phix_library", "Prepared PhiX sequencing control library (FC-110-3001)",
+                       MaterialKind.MOLECULAR, source=controls_source)
+    controls = graph.input("poly_a_controls", "Independently amplified and gel-purified barcoded poly(A) calibrators",
+                           MaterialKind.MOLECULAR, source=controls_source)
+    library = graph.product("library", "TAIL-seq sequencing mixture with independent controls",
+                            MaterialKind.LIBRARY, state=FINAL_LIBRARY, source=controls_source)
+    graph.react("pool_controls", "Combine the sample library with the prepared PhiX and poly(A) controls",
+                StepKind.POOL,
+                ((purified, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE),
+                 (controls, InputRole.TEMPLATE)), (library,), source=controls_source)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
-    graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","amplified_library","library_cleanup_medium","library_cleanup","library_cleanup_excluded","library"],authority)
+    graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","amplified_library","library_cleanup_medium","library_cleanup","library_cleanup_excluded","phix_library","poly_a_controls","pool_controls","library"],authority)
     return graph.require_publishable()

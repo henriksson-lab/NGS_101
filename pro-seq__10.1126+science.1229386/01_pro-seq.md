@@ -54,3 +54,9 @@ PNK and then from the second precipitation into the 5′ adapter
 ligation. It shows the selected 5′-monophosphate end class and leaves
 the native end distribution open. The PRO-cap AP/TAP route is separate.
 [Original PRO-seq Supporting Online Material](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf)
+
+The original Supporting Online Material, p. 2, puts TRIzol extraction
+and ethanol precipitation before base hydrolysis. Neutralization and
+P-30 desalting follow hydrolysis before the first streptavidin capture.
+The PRO-seq model now follows the retained RNA through these separate
+operations. [Original supplementary methods](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf#page=2)

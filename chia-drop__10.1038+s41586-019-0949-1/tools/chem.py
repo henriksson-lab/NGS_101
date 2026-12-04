@@ -209,8 +209,12 @@ def _chia_graph(spec):
     graph.discard(excluded, "Material outside the retained DNA purification fraction; composition open.")
     end_reagents = graph.input("end_repair_reagents", "commercial end-repair reagents",
                                MaterialKind.CATALYST)
-    insert = Construct([Segment("unknown barcoded DNA fragment", "XXX...XXX", placeholder=True)],
-                       name="Barcoded duplex with unknown insert sequence")
+    genomic_fragment = Segment("unknown copied genomic DNA", "XXX...XXX", placeholder=True)
+    insert = Construct([
+        _seg("GEM complex barcode", "B" * 16, "cbc", placeholder=True, feature=CHIA_COMPLEX),
+        _seg("Random-primer UMI", "U" * 8, "umi", placeholder=True, feature=CHIA_UMI),
+        genomic_fragment,
+    ], name="Representative barcoded duplex with unknown genomic insert")
     repaired = graph.product("repaired", "Blunt-ended barcoded DNA duplex", MaterialKind.MOLECULAR,
                              state=Scene.duplex(list(insert), label="Blunt-ended barcoded duplex"))
     graph.react("end_repair", "Repair purified barcoded DNA to blunt ends", StepKind.END_REPAIR,
@@ -229,7 +233,7 @@ def _chia_graph(spec):
     tail = Segment("fragment 3-prime dA", "A", inferred=True)
     adapter_body = Segment("unknown adapter sequence", "XXX...XXX",
                            placeholder=True, inferred=True)
-    insert_name = next(iter(insert)).name
+    insert_name = genomic_fragment.name
     joined = [*insert, tail, adapter_body]
     joined_complement = complement_segments(joined)
     sealed = Scene()

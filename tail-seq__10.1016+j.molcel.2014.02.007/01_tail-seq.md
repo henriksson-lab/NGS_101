@@ -59,7 +59,11 @@ ligation. This is a mechanistic reading; the source states only the order.
 ## Read layout
 
 🟢 HiSeq 2500, 51 × 251 paired-end, with 20% PhiX and 1% spike-in mixture (mmc1;
-Experimental Procedures). Read 1 (51 nt) identifies the transcript. Read 2 begins with the
+Experimental Procedures). The supplement’s “Preparation of spike-ins,”
+printed p. 6, describes independently amplified, gel-purified and
+barcoded synthetic controls. The prepared controls and PhiX first join
+the sample library at sequencing pool assembly. The diagram shows the
+sample molecule within that mixture. Read 1 (51 nt) identifies the transcript. Read 2 begins with the
 15 degenerate bases (deduplication with read-1 cycles 21–35), then `GTCAG`. The article's
 "231 nt from the 3′ end" equals 251 cycles minus those 20 adapter bases (🟡 arithmetic).
 Tail length is called from relative T fluorescence with a Gaussian-mixture HMM, because

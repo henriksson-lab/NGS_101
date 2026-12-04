@@ -289,3 +289,10 @@ for the first join to accessible RNA 3′ hydroxyl. RA5 contributes its
 3′ hydroxyl to the second join, on RA3-ligated molecules with an RNA 5′
 phosphate. Both products carry a marked bond, and the RA5 product retains
 the UMI. The view selects the ligatable strand and its ends.
+
+The 2016 Online Methods pool the indexed PCR products and purify the pool
+on a Zymo DNA Clean & Concentrator-5 column. The modeled 2018 detailed
+route specifies the 1 µL per-well transfer in Step 32 and offers the same
+column in Step 32A. The graph follows one tagged well's aliquot into the
+combined pool, preserves its well remainder, and carries the column eluate
+to the 2018 optional size-selection stage. [2016 article](https://doi.org/10.1038/nbt.3701) · [2018 detailed protocol](https://doi.org/10.1038/s41596-018-0049-y)

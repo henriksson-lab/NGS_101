@@ -15,7 +15,7 @@ The mandatory scraper found12 candidates across the two read text sources; no ex
 
 🟡 Each DNA elution records RNase A and RNase H as distinct catalysts.
 The pooled eluate enters the crosslinker-specific treatment, followed by
-aqueous phase transfer and ethanol recovery. The graph keeps these
+transfer of the DNA-bearing aqueous phase after extraction with an equal volume of organic solvent. The source then precipitates DNA with ethanol overnight at −80 °C. The precipitation liquid is excluded at recovery. The paper leaves the resuspension conditions open. The graph keeps these
 physical recovery steps separate from the delegated library construction.
 
 

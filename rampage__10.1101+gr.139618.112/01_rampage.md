@@ -33,7 +33,7 @@ RAMPAGE selects 5′-complete capped transcripts and uses paired-end sequencing 
 3. 🟢 Optional: qPCR quantification with rampage_F/R and equimolar pooling of barcoded samples, then RNAClean XP. The defining paper pooled all samples of a library right after RT.
 4. 🟢 Cap oxidation: NaIO4 in NaOAc pH 4.5, 45 min on ice in the dark (oxidizes cap riboses and 3′-terminal riboses); glycerol and Tris stop; RNAClean XP.
 5. 🟢 Biotinylation with biotin hydrazide (long arm), sodium citrate pH 6.0, 14–15 h at room temperature; no cleanup.
-6. 🟢 RNase I, 37 °C 30 min (up to 60 min when pooling), 65 °C 5 min; RNAClean XP. The typeset figure legend: RNase I removes single-stranded RNA, leaving biotin only at the 5′ ends of capped transcripts hybridized to 5′-complete cDNAs.
+6. 🟢 RNase I, 37 °C 30 min (up to 60 min when pooling), 65 °C 5 min. The detailed protocol (steps 22–26) places RNAClean XP cleanup between digestion and cap trapping. Digest products coexist with the hybrids until the physical cleanup; the recovered eluate enters cap trapping. The typeset figure legend: RNase I removes single-stranded RNA, leaving biotin only at the 5′ ends of capped transcripts hybridized to 5′-complete cDNAs.
 7. 🟢 Streptavidin pulldown on tRNA-blocked MPG beads; washes with buffers 1–4; supernatants discarded.
 8. 🟢 Elution with 50 mM NaOH, 10 min, neutralized into Tris-HCl pH 7.0; AMPure XP.
 9. 🟢 PCR with rampage_F and rampage_R, Ex Taq HS, 16 cycles.

@@ -104,3 +104,9 @@ The commercial strand-selection step and its single-stranded PCR substrate
 are inferred for TT-seq from those kit-family sources. The specific historical
 manual, stock primer sequences, exact termini and first-cycle landing remain
 unresolved. The final Illumina-compatible panel represents inferred run geometry.
+
+The published supplementary RNA-seq Methods add the labelled and
+unlabelled ERCC controls during TRIzol extraction. Purified total RNA is
+then divided, and only the selected fragmented portion enters the TT-seq
+route shown here. The graph preserves the separate unfragmented comparator
+portion at that boundary. [Published article and supplement](https://doi.org/10.1126/science.aad9841)

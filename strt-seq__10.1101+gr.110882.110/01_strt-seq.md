@@ -221,7 +221,7 @@ Upstream calls the oligo-dT "C1-P1-T31" — it is the same sequence as C1's (com
    and RT copies the TSO, so the cDNA's other end gets handle-`GCAGTGCT`-<barcode>-`GGG`
    (as complement). 🟡 (standard [template switching](../ref/concepts/template-switching.md))
 3. **Pool and clean**: MyOne carboxylate beads in 14 % PEG / 0.9 M NaCl added per well;
-   all wells pooled, ethanol washed, eluted in 37 µL.
+   pool the beads carrying cDNA from each well, wash the pooled beads twice with 70% ethanol, dry, and elute in 37 µL EBT.
 4. **Single-primer PCR, 20 cycles**: 200 nM biotin STRT-PCR, Advantage2; 95 °C 1 min;
    20 × (95 °C 15 s, 65 °C 30 s, 68 °C 4 min). Both ends carry the handle, so short
    products fold back on themselves (suppression PCR). 🟡 Both strands now 5'-biotinylated.

@@ -319,15 +319,22 @@ def protocol_graph():
                 StepKind.LIGATION,
                 ((released,InputRole.TEMPLATE),(linker5,InputRole.STRUCTURAL),
                  (ligase5,InputRole.CATALYST)),(linked,),geometry=_five_prime_geometry())
-    ampure5=graph.input("linker_ampure","two AMPure XP purifications; barcoded samples pooled",
-                        MaterialKind.SELECTION)
-    pooled=graph.product("pooled","purified, pooled 5′-linker-ligated cDNA",MaterialKind.MOLECULAR,
-                         state=linked.state)
-    free_linker=graph.product("free_five_linker","excess 5′ linker",MaterialKind.WASTE)
-    graph.react("purify_pool","Purify twice to remove excess 5′ linker and pool barcodes",
-                StepKind.CLEANUP,((linked,InputRole.TEMPLATE),(ampure5,InputRole.SELECTION)),
-                (pooled,free_linker))
-    graph.discard(free_linker,"removed with the AMPure supernatants")
+    recovered = linked
+    for pass_number, output_id in enumerate(("first_linker_eluate", "second_linker_eluate"), 1):
+        step_id = f"linker_cleanup_{pass_number}"
+        beads = graph.input(step_id + "_beads", f"AMPure XP for cleanup {pass_number}",
+                            MaterialKind.SELECTION)
+        eluate = graph.product(output_id, f"5′-linker-ligated cDNA after cleanup {pass_number}",
+                               MaterialKind.MOLECULAR, state=linked.state)
+        excluded = graph.product(step_id + "_excluded", "Excluded linker and cleanup fractions",
+                                 MaterialKind.WASTE)
+        graph.react(step_id, f"Recover linker-ligated cDNA by AMPure cleanup {pass_number}",
+                    StepKind.CLEANUP, ((recovered, InputRole.TEMPLATE),
+                                       (beads, InputRole.SELECTION)), (eluate, excluded),
+                    source="CAGE protocol Steps 33–34, repeating Steps 6–10")
+        graph.discard(excluded, "Excluded during AMPure cleanup")
+        graph.declare_reviewed_scope((step_id, beads.id), SOURCE)
+        recovered = eluate
     second_primer=graph.input("second_primer","5′-biotinylated 2nd SOL primer",
                               MaterialKind.OLIGO,state=SECOND_STRAND_PRIMER)
     polymerase=graph.input("second_polymerase","TaKaRa LA Taq; 94/42/68 °C",
@@ -335,7 +342,7 @@ def protocol_graph():
     duplex=graph.product("duplex","double-stranded CAGE construct",MaterialKind.MOLECULAR,
                          state=tuple(_second_strand_scene().rows()))
     graph.react("second_strand","Synthesize the second CAGE strand",StepKind.EXTENSION,
-                ((pooled,InputRole.TEMPLATE),(second_primer,InputRole.STRUCTURAL),
+                ((recovered,InputRole.TEMPLATE),(second_primer,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(duplex,))
     phosphatase=graph.input("phosphatase","Antarctic phosphatase; then AMPure XP",
                             MaterialKind.CATALYST)
@@ -460,7 +467,7 @@ def protocol_graph():
         "capped_rna","rt_primer","reverse_transcriptase","reverse_transcribe",
         "cap_chemistry","biotinylate_cap","rnase_i","rnase_digest","streptavidin","cap_trap",
         "naoh_release","release_cdna","five_prime_linker","five_prime_ligase","ligate_five_prime",
-        "linker_ampure","purify_pool","second_primer","second_polymerase","second_strand",
+        "second_primer","second_polymerase","second_strand",
         "phosphatase","dephosphorylate","ecop15i","digest","three_prime_linker",
         "three_prime_ligase","ligate_three_prime","tag_streptavidin","remove_three_linker",
         "allocate_pcr","trial_forward","trial_reverse","trial_polymerase","trial_pcr",

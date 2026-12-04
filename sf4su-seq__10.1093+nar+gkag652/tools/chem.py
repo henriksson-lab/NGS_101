@@ -316,19 +316,29 @@ def protocol_graph():
          (pcr_polymerase, InputRole.CATALYST)),
         (indexed_product,), geometry=indexed_docking)
 
-    library = graph.product("library_library", "indexed sequencing library",
-                            MaterialKind.LIBRARY, state=SPEC.FINAL_LIBRARY)
+    amplified = graph.product("library_amplified", "indexed library preparation after PCR",
+                              MaterialKind.MOLECULAR, state=SPEC.FINAL_LIBRARY)
     dimer = graph.product("adapter_dimer", "source-observed adapter-dimer product class", MaterialKind.MOLECULAR, state=molecule("adapter dimer", (role("adapter-derived short DNA product"),)))
     graph.react("library_pcr", "INFERRED kit reference — continue library amplification", StepKind.PCR,
                 ((indexed_product, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)),
-                (library, dimer), geometry=PCRGeometry.unavailable(
+                (amplified, dimer), geometry=PCRGeometry.unavailable(
                     founding_duplex, reason="The founding reference retains the unpaired indexed tail. "
                     "Subsequent copies and actual later-cycle occupancy remain open."))
     graph.mark_terminal(Terminal(dimer.id, Disposition.UNRESOLVED, "Supplementary Figure4C shows an adapter-dimer band; its experiment-specific removal or carryover is not assigned by the inspected source."))
+    library = graph.product("library_library", "indexed sequencing library retained after QC allocation",
+                            MaterialKind.LIBRARY, state=SPEC.FINAL_LIBRARY)
+    qc = graph.product("library_quality_check", "Bioanalyzer DNA High Sensitivity analytical allocation",
+                       MaterialKind.QC)
+    graph.react("allocate_library_qc", "Allocate a separate DNA High Sensitivity chip QC sample",
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (library, qc),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source library quality assessment. "
+                                 "Assay amount and sampled species proportions remain unassigned."))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=SPEC.ACQUIRED_ROLES, read_lengths=SPEC.READ_LENGTHS, limitation=SPEC.SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_pcr_forward", "library_pcr_reverse", "library_pcr_polymerase",
-                     "sr_pcr_extension", "indexed_pcr_extension", "library_pcr", "library_library", "adapter_dimer"))
+                     "sr_pcr_extension", "indexed_pcr_extension", "library_pcr", "library_amplified",
+                     "allocate_library_qc", "library_quality_check", "library_library", "adapter_dimer"))
     graph.annotate(Highlight("library_pcr", "Source-observed adapter dimers",
                             "Supplementary Figure 4C shows a separate adapter-dimer band. The graph retains that product class with an unresolved study-specific fate, rather than inventing complete removal."))
     graph.annotate(Highlight("ligate_3p", "Conditional dated kit-guide implementation",

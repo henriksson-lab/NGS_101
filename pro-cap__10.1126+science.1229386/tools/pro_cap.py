@@ -198,12 +198,24 @@ def protocol_graph():
                         name='Selected first-strand cDNA reaching the 5′ RNA adapter'), inferred=True)
     graph.react('reverse_transcribe', 'INFERRED — selected cDNA copy from the original standard Illumina RT reaction', StepKind.REVERSE_TRANSCRIPTION,
         ((enriched5,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
+    trial = graph.product('trial_pcr_aliquot', 'RT product removed for trial amplification',
+                          MaterialKind.QC, state=cdna.state, inferred=True)
+    production = graph.product(
+        'production_rt_remainder', 'RT product retained for library PCR',
+        MaterialKind.MOLECULAR, state=cdna.state, inferred=True,
+    )
+    graph.react('allocate_rt', 'Remove an RT-product aliquot for trial amplification',
+                StepKind.SPLIT, ((cdna, InputRole.TEMPLATE),), (trial, production))
+    graph.mark_terminal(Terminal(
+        trial.id, Disposition.QC,
+        'Trial amplification guides the production cycle count. Its detailed reaction remains unassigned.',
+    ))
     pcr_reverse = graph.input('pcr_reverse', 'second PCR primer for PRO-cap; SOM names GX1 or RPI-index for PRO-seq, PRO-cap identity unassigned', MaterialKind.OLIGO)
     polymerase = graph.input('pcr_polymerase', 'Phusion polymerase (original SOM)', MaterialKind.CATALYST)
     library = graph.product('library', final.name, MaterialKind.LIBRARY, state=final)
-    graph.react('library_pcr', 'Amplify 12-18 cycles (trial PCR on an RT portion sets cycles); excess RT primer is one PCR primer', StepKind.PCR,
-        ((cdna,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(pcr_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-        geometry=PCRGeometry.unavailable(cdna.state,reason='The selected first strand carries '
+    graph.react('library_pcr', 'Amplify retained RT product for the trial-selected 12–18 cycles', StepKind.PCR,
+        ((production,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(pcr_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
+        geometry=PCRGeometry.unavailable(production.state,reason='The selected first strand carries '
             'the copied 5′ RNA adapter. The original PRO-cap primer orders, occupied contacts '
             'and selected indexing variant remain unassigned.'))
     page = graph.input('page_selection','source PAGE library purification',MaterialKind.SELECTION)
@@ -218,5 +230,6 @@ def protocol_graph():
         'three_prime_adapter','three_prime_ligase','three_prime_ligation','enrich_three_prime_ligated_rna',
         'phosphatase','dephosphorylate','tap','decap','five_prime_adapter','five_prime_ligase','five_prime_ligation',
         'enrich_five_prime_ligated_rna','rt_primer','reverse_transcriptase','reverse_transcribe',
+        'trial_pcr_aliquot','production_rt_remainder','allocate_rt',
         'pcr_reverse','pcr_polymerase','library_pcr','library','page_selection','purified_library','purify_library'),source)
     return graph.require_publishable()

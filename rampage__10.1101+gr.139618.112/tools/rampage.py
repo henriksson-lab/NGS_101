@@ -211,17 +211,25 @@ def protocol_graph():
     graph.react("biotinylate", "Biotinylate the oxidized riboses",
                 StepKind.CHEMICAL_CONVERSION,
                 ((oxidized, InputRole.TEMPLATE), (biotin, InputRole.CONDITION)), (biotinylated,))
-    rnase = graph.input("rnase_i", "RNase I, 37 °C 30–60 min, 65 °C 5 min; RNAClean XP",
+    rnase = graph.input("rnase_i", "RNase I, 37 °C 30–60 min, then 65 °C 5 min",
                         MaterialKind.CATALYST)
-    trimmed = graph.product("trimmed", "hybrids with single-stranded RNA (and its 3′ biotin) removed",
+    trimmed = graph.product("trimmed", "Trimmed RNA:cDNA hybrids still mixed with RNase I digest products",
                             MaterialKind.MOLECULAR)
-    rnase_frag = graph.product("rnase_fragments", "digested single-stranded RNA",
-                               MaterialKind.WASTE)
-    graph.react("rnase_i_digest", "RNase I leaves biotin only on caps of 5′-complete hybrids",
+    graph.react("rnase_i_digest", "Digest exposed single-stranded RNA, retaining biotin on protected caps",
                 StepKind.DIGESTION,
                 ((biotinylated, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)),
-                (trimmed, rnase_frag))
-    graph.discard(rnase_frag, "digested RNA is not recovered by the RNAClean XP cleanup")
+                (trimmed,))
+    rnase_beads = graph.input("rnase_cleanup_beads", "RNAClean XP cleanup supplies",
+                             MaterialKind.SELECTION)
+    cleaned_hybrids = graph.product("cleaned_hybrids", "Recovered cap-tagged hybrids for cap trapping",
+                                    MaterialKind.MOLECULAR)
+    rnase_frag = graph.product("rnase_fragments", "Excluded RNAClean XP supernatant and wash fractions",
+                               MaterialKind.WASTE)
+    graph.react("rnase_cleanup", "Recover digested hybrids by RNAClean XP before cap trapping",
+                StepKind.CLEANUP,
+                ((trimmed, InputRole.TEMPLATE), (rnase_beads, InputRole.SELECTION)),
+                (cleaned_hybrids, rnase_frag))
+    graph.discard(rnase_frag, "Physical cleanup fractions; exact fragment and hybrid recovery open.")
     captrap = graph.input("streptavidin", "tRNA-blocked MPG streptavidin beads; washes with buffers 1–4",
                           MaterialKind.SELECTION)
     captured = graph.product("captured", "bead-bound cap-trapped 5′-complete hybrids",
@@ -229,7 +237,7 @@ def protocol_graph():
     unbound = graph.product("unbound", "unbiotinylated hybrids and wash supernatants",
                             MaterialKind.WASTE)
     graph.react("cap_trap", "Streptavidin pulldown (cap trapping)", StepKind.AFFINITY_CAPTURE,
-                ((trimmed, InputRole.TEMPLATE), (captrap, InputRole.SELECTION)),
+                ((cleaned_hybrids, InputRole.TEMPLATE), (captrap, InputRole.SELECTION)),
                 (captured, unbound))
     graph.discard(unbound, "the supernatant and washes are discarded")
     naoh = graph.input("naoh", "50 mM NaOH 10 min RT, neutralised with Tris-HCl pH 7.0; AMPure XP",
@@ -277,7 +285,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "rna", "tex", "tex_digest_step", "rt_primer", "tso", "reverse_transcriptase",
         "reverse_transcribe", "template_switch", "pooling", "pool", "periodate", "oxidize",
-        "biotin_hydrazide", "biotinylate", "rnase_i", "rnase_i_digest", "streptavidin",
+        "biotin_hydrazide", "biotinylate", "rnase_i", "rnase_i_digest", "rnase_cleanup_beads", "rnase_cleanup", "streptavidin",
         "cap_trap", "naoh", "release_cdna", "pcr_forward", "pcr_reverse", "pcr_polymerase",
         "library_pcr", "size_selection", "size_select", "library"), SOURCE)
     return graph.require_publishable()

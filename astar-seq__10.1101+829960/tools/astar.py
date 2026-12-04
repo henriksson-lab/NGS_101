@@ -344,12 +344,23 @@ def protocol_graph():
                                  "Physical recovery of this same-end fragment class is unassigned."))
     graph.mark_terminal(Terminal(rna_s7_waste.id, Disposition.UNRESOLVED,
                                  "Physical recovery of this same-end fragment class is unassigned."))
+    neutralization_source = "ASTAR bioRxiv v1 supplement, §2.3, prepublication RNA-library recipe"
+    neutralizer = graph.input("rna_neutralization_buffer", "Nextera XT NT Buffer",
+                               MaterialKind.CONDITION, source=neutralization_source)
+    neutralized = graph.product("rna_neutralized", "RNA-library tagmentation preparation after neutralization",
+                                MaterialKind.MOLECULAR, state=rna_tagged.state)
+    graph.react("rna_neutralization", "INFERRED — neutralize the RNA-library tagmentation reaction",
+                StepKind.CHEMICAL_CONVERSION,
+                ((rna_tagged,InputRole.TEMPLATE),(neutralizer,InputRole.CONDITION)),
+                (neutralized,), source=neutralization_source)
+    graph.declare_reviewed_scope(("rna_neutralization_buffer", "rna_neutralization"),
+                                 neutralization_source)
     rna_i5=graph.input("rna_i5","RNA-library Nextera i5 primer",MaterialKind.OLIGO)
     rna_i7=graph.input("rna_i7","RNA-library Nextera i7 primer",MaterialKind.OLIGO)
     rna_final=rna_library()
     rna_lib=graph.product("rna_library",rna_final.name,MaterialKind.LIBRARY,state=rna_final)
     graph.react("rna_index_pcr","Complete and index the RNA library",StepKind.PCR,
-                ((rna_tagged,InputRole.TEMPLATE),(rna_i5,InputRole.STRUCTURAL),
+                ((neutralized,InputRole.TEMPLATE),(rna_i5,InputRole.STRUCTURAL),
                  (rna_i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),(rna_lib,),
                 geometry=PCRGeometry.exact(
                     tagmented_pair("s5","s7","cDNA"),

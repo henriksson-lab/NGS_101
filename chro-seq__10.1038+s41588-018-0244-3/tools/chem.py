@@ -197,9 +197,13 @@ def protocol_graph():
     buffer = graph.input("pcr_buffer", "Q5 reaction buffer",
                          MaterialKind.CONDITION, source=Q5_REFERENCE, inferred=True)
     blunt_dna = Scene.duplex(
-        list(FINAL_LIBRARY), label="INFERRED — representative blunt Q5 duplex",
-        unpaired=tuple(segment.name + "'" for segment in FINAL_LIBRARY),
+        [Segment("Unassigned left library arm", "X" * 8, placeholder=True),
+         Segment("Nascent-RNA-derived cDNA", "X" * 22, placeholder=True),
+         Segment("Unassigned right library arm", "X" * 8, placeholder=True)],
+        label="INFERRED — representative blunt Q5 duplex",
     )
+    blunt_dna.note("top", "Paired sequence and lengths are schematic. Sample-specific primer "
+                   "orders and acquired index geometry remain unassigned.")
     final = graph.product("library", "ChRO-seq sequencing library", MaterialKind.LIBRARY,
                           state=blunt_dna, inferred=True)
     graph.react("library_pcr", "INFERRED — amplify cDNA to a blunt Illumina-compatible duplex",

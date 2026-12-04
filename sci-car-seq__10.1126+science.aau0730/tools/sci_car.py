@@ -243,10 +243,17 @@ def protocol_graph():
  second_pol=g.input("second_polymerase","mRNA Second Strand Synthesis buffer and enzyme (NEB), 16 °C 180 min; no added primer is printed",MaterialKind.CATALYST,source=SM)
  ds=g.product("double_stranded","nuclei containing double-stranded cDNA and ATAC fragments",MaterialKind.MOLECULAR,state=population(copied=True,tagged=True,ds=True))
  g.react("second_strand","Make second-strand cDNA before lysis",StepKind.EXTENSION,((redistributed,InputRole.TEMPLATE),(second_pol,InputRole.CATALYST)),(ds,))
- cleanup=g.input("cleanup","6 µL Zymo DNA binding buffer (5 min), 24 µL AMPure XP, elute 12.5 µL EB",MaterialKind.SELECTION,source=SM)
+ binding_buffer=g.input("second_strand_stop_buffer","Zymo DNA binding buffer",MaterialKind.CONDITION,source=SM)
+ stopped=g.product("second_strand_stopped","Mixed cDNA/ATAC preparation after stopping second-strand synthesis",
+                   MaterialKind.MOLECULAR,state=ds.state)
+ g.react("stop_second_strand","Stop second-strand synthesis with DNA binding buffer",
+         StepKind.GENERIC,((ds,InputRole.TEMPLATE),(binding_buffer,InputRole.CONDITION)),(stopped,),
+         changes_molecule=False,source=SM)
+ g.declare_reviewed_scope(("second_strand_stop_buffer","stop_second_strand"),SM)
+ cleanup=g.input("cleanup","AMPure XP, elute in EB",MaterialKind.SELECTION,source=SM)
  purified=g.product("purified","12.5 µL bead-recovered mixed cDNA/ATAC material",MaterialKind.MOLECULAR,state=ds.state)
  cwaste=g.product("cleanup_waste","AMPure supernatant and washes",MaterialKind.WASTE)
- g.react("purify","Stop with DNA binding buffer and AMPure-purify",StepKind.CLEANUP,((ds,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(purified,cwaste),changes_molecule=False)
+ g.react("purify","AMPure-purify the stopped reaction",StepKind.CLEANUP,((stopped,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(purified,cwaste),changes_molecule=False)
  g.discard(cwaste,"physical bead supernatant and washes; molecular-class depletion unassigned")
  rna=g.product("rna_branch","6 µL mixed aliquot for RNA-directed reactions",MaterialKind.MOLECULAR,state=ds.state)
  atac=g.product("atac_branch","6 µL mixed aliquot for ATAC-directed reactions",MaterialKind.MOLECULAR,state=ds.state)

@@ -142,3 +142,7 @@ remain on their respective strands after joining. The barcoded fragment
 and adapter body have unknown sequence in this view. The distal adapter
 architecture and the study-specific stock remain unresolved.
 [10x CG00043 Rev A guide, Library Construction](https://assets.ctfassets.net/an68im79xiti/1Jw6vQfW1GOGuO0AsS2gM8/9dd2a091194693dd9dc11a1cd7768c17/CG00043_GenomeReagentKitv2UserGuide_RevA.pdf)
+
+### Preserve identifiers through end finishing
+
+[Figure 1a and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7001875/) show the GEM barcode and random-primer sequence on each independent barcoded copy before end repair, A-tailing and library-adaptor ligation. The selected duplex view now carries both identifier features through those steps. The insert sequence and full commercial adaptor junction remain unresolved.

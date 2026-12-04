@@ -90,18 +90,42 @@ def protocol_graph():
                       primary=True)
     s4u=graph.input("s4u","4-thiouridine pulse label",MaterialKind.MOLECULAR)
     rnap=graph.input("rna_polymerase","cellular RNA polymerases",MaterialKind.CATALYST)
-    labelled=graph.product("labelled_rna","4sU-labelled newly synthesized RNA",
-                           MaterialKind.MOLECULAR)
+    labelled=graph.product("labelled_rna","Pulsed cells containing labelled and unlabelled RNA",
+                           MaterialKind.BIOLOGICAL)
     graph.react("pulse_label","Transcribe RNA during the five-minute 4sU pulse",
                 StepKind.TRANSCRIPTION,
                 ((cells,InputRole.TEMPLATE),(s4u,InputRole.STRUCTURAL),
                  (rnap,InputRole.CATALYST)),(labelled,))
+    trizol = graph.input("trizol", "TRIzol extraction reagent", MaterialKind.CONDITION)
+    spike = graph.input(
+        "rna_spike_ins", "Defined mixture of three labelled and three unlabelled ERCC RNA controls",
+        MaterialKind.MOLECULAR,
+    )
+    extracted = graph.product("extracted_rna", "Purified total RNA and carried spike-in controls",
+                              MaterialKind.MOLECULAR)
+    extraction_residue = graph.product("extraction_residue", "Nonretained extraction material",
+                                       MaterialKind.WASTE)
+    graph.react("extract_rna", "Extract RNA with TRIzol and add the spike-in mixture",
+                StepKind.EXTRACTION,
+                ((labelled, InputRole.TEMPLATE), (trizol, InputRole.CONDITION),
+                 (spike, InputRole.SPIKE_IN)), (extracted, extraction_residue))
+    graph.discard(extraction_residue, "Material outside the retained RNA fraction.")
+    to_fragment = graph.product("to_fragment", "Total RNA portion assigned to fragmentation",
+                                MaterialKind.MOLECULAR)
+    unfragmented = graph.product("unfragmented_input", "Separate unfragmented RNA portion",
+                                 MaterialKind.MOLECULAR)
+    graph.react("split_rna", "Divide the purified RNA into two portions", StepKind.SPLIT,
+                ((extracted, InputRole.TEMPLATE),), (to_fragment, unfragmented))
+    graph.mark_terminal(Terminal(
+        unfragmented.id, Disposition.UNRESOLVED,
+        "Separate comparator preparation outside the selected fragmented TT-seq route.",
+    ))
     sonication=graph.input("fragmentation_condition","BioRuptor fragmentation condition",
                            MaterialKind.CONDITION)
-    fragmented=graph.product("fragmented","fragmented 4sU-labelled RNA",
+    fragmented=graph.product("fragmented","Fragmented total RNA with labelled and unlabelled molecules",
                              MaterialKind.MOLECULAR)
     graph.react("fragment","Fragment RNA before selection",StepKind.FRAGMENTATION,
-                ((labelled,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),
+                ((to_fragment,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),
                 (fragmented,))
     biotin=graph.input("biotin_reagent","EZ-Link Biotin-HPDP",
                        MaterialKind.CONDITION,source=CAPTURE_SOURCE)
@@ -185,7 +209,8 @@ def protocol_graph():
                                           primers=tuple(SEQ_PRIMERS),
                                           read_lengths={"Read 1":50,"Index 1 (i7)":6,"Read 2":50}))
     graph.declare_reviewed_scope((
-        "cells","s4u","rna_polymerase","pulse_label","fragmentation_condition",
+        "cells","s4u","rna_polymerase","pulse_label","trizol","rna_spike_ins","extract_rna",
+        "split_rna","fragmentation_condition",
         "fragment","biotin_reagent","biotinylate","streptavidin","capture",
         "dtt","release","turbo_dnase","dnase",
         "rt_primer","reverse_transcriptase","reverse_transcribe","adapter",

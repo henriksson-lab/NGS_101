@@ -49,7 +49,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            Disposition, StepKind, Terminal)
 
 TITLE = "Small-seq — single-cell small-RNA sequencing"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nbt.3701">Faridani et al. (2016)</a>; detailed protocol: <a href="https://doi.org/10.1038/s41596-018-0049-y">Hagemann-Jensen et al. (2018)</a>.'
@@ -397,6 +397,29 @@ def protocol_graph():
                     pcr1_state, PCRPrimer("RP1", RP1, anneal_nt=RP1_ANNEAL_NT),
                     PCRPrimer("SRX (SR001)", SRX_SEQUENCE, anneal_nt=len(RTP)),
                     statement="Detailed-protocol Supplementary Table 1 prints every full SRX primer; SR001 is the representative geometry."))
+    aliquot = graph.product("pooling_aliquot", "1 µL from the indexed PCR well",
+                            MaterialKind.LIBRARY, state=unselected.state)
+    remainder = graph.product("indexed_well_remainder", "Remaining indexed library in the PCR well",
+                              MaterialKind.LIBRARY, state=unselected.state)
+    graph.react("allocate_pool", "Take the indexed well's aliquot for pooling", StepKind.SPLIT,
+                ((unselected, InputRole.TEMPLATE),), (aliquot, remainder))
+    graph.mark_terminal(Terminal(
+        remainder.id, Disposition.UNRESOLVED, "Later use of the remainder is outside the illustrated route.",
+    ))
+    peers = graph.input("other_indexed_aliquots", "1 µL aliquots from the other indexed PCR wells",
+                        MaterialKind.LIBRARY)
+    pooled = graph.product("pooled_library", "Pool of separately indexed small-RNA libraries",
+                           MaterialKind.LIBRARY, state=unselected.state)
+    graph.react("pool_libraries", "Pool the separately indexed well aliquots", StepKind.POOL,
+                ((aliquot, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pooled,))
+    cleanup = graph.input("pool_cleanup_column", "Zymo DNA Clean & Concentrator-5 column",
+                          MaterialKind.SELECTION)
+    cleaned = graph.product("cleaned_pool", "Purified library pool before optional size selection",
+                            MaterialKind.LIBRARY, state=pooled.state)
+    cleanup_waste = graph.product("pool_cleanup_waste", "Nonretained cleanup material", MaterialKind.WASTE)
+    graph.react("clean_pool", "Purify the library pool on the Zymo column (Step 32A)", StepKind.CLEANUP,
+                ((pooled, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, cleanup_waste))
+    graph.discard(cleanup_waste, "Material outside the retained eluate.")
     size=graph.input("size_selection","130–160-bp Pippin or 120–200-bp gel selection",
                      MaterialKind.SELECTION)
     final=library()
@@ -404,7 +427,7 @@ def protocol_graph():
                            source=SOURCE)
     offsize=graph.product("offsize","off-size library and some adapter dimers",MaterialKind.WASTE)
     graph.react("size_select","Select the small-RNA library size range",StepKind.SELECTION,
-                ((unselected,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(selected,offsize))
+                ((cleaned,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(selected,offsize))
     graph.discard(offsize,"off-size molecules are excluded, although the overlapping adapter dimer is not fully removed")
     graph.sequence(selected,SequencingPlan(
         library=final,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),
@@ -414,6 +437,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(("single_cell_rna","rrna_mask","mask_rrna","ra3","rnl2",
       "ligate_3p","rtp","deadenylase","deadenylate","lambda_exonuclease",
       "digest_free_adapter","ra5","rnl1","ligate_5p","reverse_transcriptase",
-      "reverse_transcribe","rp1","polymerase","pcr1","srx","pcr2","size_selection",
+      "reverse_transcribe","rp1","polymerase","pcr1","srx","pcr2","allocate_pool","other_indexed_aliquots","pool_libraries",
+      "pool_cleanup_column","clean_pool","size_selection",
       "size_select","library"),SOURCE)
     return graph.require_publishable()

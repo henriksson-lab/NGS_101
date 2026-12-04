@@ -242,20 +242,32 @@ def graph_for(protocol: str) -> ProtocolGraph:
     graph = ProtocolGraph(protocol, authority=source)
     switched, reviewed = _front(graph, protocol)
 
-    pooled, pool_reviewed = _pool(
-        graph, switched, switched.state, identifier="pooled_cdna",
-        label="other well-barcoded cDNA from the plate")
-    reviewed.extend(pool_reviewed)
-    beads = graph.input("cleanup_beads", "carboxylate cleanup beads",
+    beads = graph.input("cleanup_beads", "MyOne carboxylate beads in PEG/NaCl, added separately per well",
                         MaterialKind.SELECTION)
-    clean = graph.product("clean_cdna", "cleaned pooled cDNA",
-                          MaterialKind.MOLECULAR, state=switched.state)
-    clean_waste = graph.product("cleanup_waste", "unretained cleanup material",
+    well_beads = graph.product("well_cdna_beads", "Barcoded cDNA retained on beads from one well",
+                               MaterialKind.MOLECULAR, state=switched.state)
+    well_liquid = graph.product("well_liquid", "Per-well liquid left outside the bead pool",
                                 MaterialKind.WASTE)
-    graph.react("pool_cleanup", "Clean the pooled cDNA", StepKind.CLEANUP,
-                ((pooled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+    graph.react("bind_well_cdna", "Capture cDNA on carboxylate beads in each well",
+                StepKind.CLEANUP,
+                ((switched, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (well_beads, well_liquid))
+    graph.discard(well_liquid, "Outside the pooled bead fraction; exact primer and cDNA carryover open.")
+    pooled, pool_reviewed = _pool(
+        graph, well_beads, well_beads.state, identifier="pooled_cdna",
+        label="other well-barcoded cDNA on separately prepared beads")
+    reviewed.extend(pool_reviewed)
+    wash_elute = graph.input("pooled_bead_workup", "Two 70% ethanol washes and 37 µL EBT elution",
+                             MaterialKind.CONDITION)
+    clean = graph.product("clean_cdna", "Pooled cDNA recovered in EBT",
+                          MaterialKind.MOLECULAR, state=pooled.state)
+    clean_waste = graph.product("cleanup_waste", "Excluded ethanol washes and residual beads",
+                                MaterialKind.WASTE)
+    graph.react("pool_cleanup", "Wash and dry the pooled beads before eluting cDNA",
+                StepKind.CLEANUP,
+                ((pooled, InputRole.TEMPLATE), (wash_elute, InputRole.CONDITION)),
                 (clean, clean_waste))
-    graph.discard(clean_waste, "not retained by the post-pooling bead cleanup")
+    graph.discard(clean_waste, "Physical wash and bead fractions; exact cDNA recovery open.")
     primer = PCRPrimer("STRT-PCR", S.H)
     preamp_primer = graph.input("preamp_primer", "biotinylated STRT-PCR primer",
                                 MaterialKind.OLIGO,
@@ -384,7 +396,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
         library=final, primers=(S.STRT_READ1,), acquired_roles=("Read 1",),
         read_lengths={"Read 1": 55}, limitation="Custom primer is a derived reference site; original supplement remains deferred."))
     reviewed.extend([
-        "cleanup_beads", "pool_cleanup", "preamp_primer", "preamp_polymerase",
+        "cleanup_beads", "bind_well_cdna", "pooled_bead_workup", "pool_cleanup", "preamp_primer", "preamp_polymerase",
         "preamp", "streptavidin_beads", "immobilize", "dnase_i", "fragment",
         "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
         "p2_adapter", "dna_ligase", "ligate_p2", "sali", "sali_select", "ebt_wash", "wash_ligated",

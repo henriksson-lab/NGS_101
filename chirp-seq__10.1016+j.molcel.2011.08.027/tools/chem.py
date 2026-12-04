@@ -182,13 +182,24 @@ def graph_for_scope(pool='odd',crosslinker='glutaraldehyde'):
     x=g.product('pooled_eluate','Actualcombinedfirst+secondDNA-containingeluents, withunremovedreactioncompanions',K.MOLECULAR);g.react('combine_eluents','Sourcecombinesbothelutionsteps',S.POOL,tuple((z,R.TEMPLATE) for z in eluents),(x,))
     if crosslinker=='formaldehyde':x=op(g,'reverse_crosslink',x,'SourceFA65Covernightcrosslinkreversal',S.CHEMICAL_CONVERSION,reagent='Source65Covernightconditions')
     else:x=op(g,'proteinase',x,'SourceGA/nonreversiblecrosslinkpreparation PK65C45min',S.DEPROTEINIZATION,reagent='SourcePK0.2U/ul',catalyst=True,product='ProteolyzedDNA/RNA/proteinremnantmixture; GAdoesnotbecomeFAreversiblecrosslinks')
-    organic = g.input('organic_extraction_mix', 'Phenol/chloroform/isoamyl alcohol', K.CONDITION)
+    organic = g.input('organic_extraction_mix',
+                      'Equal volume of phenol/chloroform/isoamyl alcohol', K.CONDITION)
     aqueous = g.product('aqueous_dna', 'Recovered DNA-bearing aqueous phase', K.MOLECULAR)
     other_phase = g.product('organic_residue', 'Excluded organic and interphase material', K.WASTE)
     g.react('organic_extract', 'Extract DNA into the recovered aqueous phase', S.EXTRACTION,
             ((x,R.TEMPLATE), (organic,R.CONDITION)), (aqueous, other_phase))
     g.discard(other_phase, 'Excluded during aqueous phase transfer; exact carryover open.')
-    x = clean(g, 'organic_recover', aqueous, 'Recover DNA by ethanol precipitation')
+    ethanol = g.input('organic_recover_condition', 'Ethanol precipitation at −80 °C overnight',
+                      K.SELECTION)
+    precipitated = g.product('organic_recover_kept', 'Recovered DNA precipitate for downstream library preparation',
+                              K.MOLECULAR)
+    remaining_liquid = g.product('organic_recover_waste', 'Excluded ethanol precipitation liquid',
+                                 K.WASTE)
+    g.react('organic_recover', 'Precipitate and recover DNA from the aqueous phase',
+            S.CLEANUP, ((aqueous,R.TEMPLATE), (ethanol,R.SELECTION)),
+            (precipitated, remaining_liquid))
+    g.discard(remaining_liquid, 'Excluded by DNA recovery; exact carryover and recovery open.')
+    x = precipitated
     if selected:
         add_library(g, x)
         graph_scope = (

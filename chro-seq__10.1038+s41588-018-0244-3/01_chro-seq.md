@@ -149,7 +149,7 @@ primer orders and contacts, cycle count, and historical vendor revision
 remain open. The cited Wuarin and Schibler 1994 methods body and Mahat
 2016 supplement remain unread. No public sequencing reads were examined.
 [Published article](https://doi.org/10.1038/s41588-018-0244-3)
-[NEB M0491 PCR protocol](https://www.neb.com/en-us/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491)
+[NEB M0491 PCR protocol](https://www.neb.com/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491?device=pdf)
 
 ## Primer contact in the cited TruSeq option
 
@@ -174,3 +174,7 @@ the GX 5′ adapter. The supplement uses carried-over GX2 with GX1 in PCR.
 Exact GX1 ordering, contacts on the actual Jurkat cDNA and the option used
 for either replicate remain open. No reads were sampled.
 [Cited PRO-seq Supporting Online Material](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf)
+
+### Paired Q5 product
+
+The [ChRO-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6204104/) name Q5 M0491L for cDNA amplification. The [NEB Q5 PCR guidance](https://www.neb.com/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491?device=pdf) describes blunt products. The representative PCR output therefore draws both paired strands with blunt termini, using placeholder widths for the unassigned sequence. This view does not assign a study primer or adapter order.

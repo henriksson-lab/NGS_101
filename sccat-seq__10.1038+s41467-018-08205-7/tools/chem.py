@@ -129,20 +129,35 @@ def protocol_graph():
     g.discard(cDNA_waste, "Removed during the source bead cleanup.")
     rna_adapter=g.input("rna_transposome","in-house Tn5 transposome for 2 ng amplified cDNA (loaded adapters not stated for this branch)",MaterialKind.ADAPTER,inferred=True,source=SOURCE_METHODS)
     rna_tn5=g.input("rna_tn5","in-house Tn5 transposase, 0.3 µl in 1x TAG buffer",MaterialKind.CATALYST)
-    rna_template=g.product("rna_template","tagmented Smart-seq2 cDNA after SDS release of Tn5",MaterialKind.MOLECULAR,state=RNA,inferred=True,source=SOURCE_METHODS+" (adapter identity on the RNA branch inferred)")
-    rna_waste=g.product("rna_tagment_waste","non-library cDNA tagmentation products",MaterialKind.WASTE)
-    g.react("tagment_rna","Tagment 2 ng cDNA at 55 °C for 10 min, then release Tn5 with 0.1% SDS",StepKind.TAGMENTATION,((cleaned_cdna,InputRole.TEMPLATE),(rna_adapter,InputRole.STRUCTURAL),(rna_tn5,InputRole.CATALYST)),(rna_template,rna_waste));g.discard(rna_waste,"does not retain a library-eligible heterologous adapter pair")
+    rna_tagged_state = Construct((role("Tagged cDNA strands and incomplete products; native ends unassigned"),),
+                                 name="RNA-branch tagmentation mixture")
+    rna_tagged = g.product("rna_tagged", "Tagmented cDNA in the source reaction mixture",
+                           MaterialKind.MOLECULAR, state=rna_tagged_state)
+    g.react("tagment_rna", "Tagment 2 ng cDNA at 55 °C for 10 min", StepKind.TAGMENTATION,
+            ((cleaned_cdna, InputRole.TEMPLATE), (rna_adapter, InputRole.STRUCTURAL),
+             (rna_tn5, InputRole.CATALYST)), (rna_tagged,))
+    sds = g.input("rna_tn5_stop", "SDS treatment to release Tn5", MaterialKind.CONDITION)
+    rna_template = g.product("rna_template", "Tagmented cDNA mixture after SDS release of Tn5",
+                             MaterialKind.MOLECULAR, state=rna_tagged_state)
+    g.react("release_rna_tn5", "Release Tn5 from tagged cDNA with SDS", StepKind.QUENCHING,
+            ((rna_tagged, InputRole.TEMPLATE), (sds, InputRole.CONDITION)), (rna_template,))
 
     atac_adapter=g.input("atac_transposome","in-house Tn5 transposome whose adapters match the published preamp primers",MaterialKind.ADAPTER)
     atac_tn5=g.input("atac_tn5","in-house Tn5 transposase, 0.3 µl in 1x TAG buffer",MaterialKind.CATALYST)
-    atac_tagmented=g.product("atac_tagmented","tagmented accessible chromatin from the matched nucleus",MaterialKind.MOLECULAR)
-    atac_waste=g.product("atac_tagment_waste","non-library chromatin tagmentation products",MaterialKind.WASTE)
-    g.react("tagment_atac","Tagment the matched nucleus 15 min at 37 °C; stop with EDTA at 50 °C",StepKind.TAGMENTATION,((nucleus,InputRole.TEMPLATE),(atac_adapter,InputRole.STRUCTURAL),(atac_tn5,InputRole.CATALYST)),(atac_tagmented,atac_waste));g.discard(atac_waste,"does not retain a library-eligible heterologous adapter pair")
+    atac_tagmented = g.product("atac_tagmented", "Tagmented chromatin and other co-present products",
+                               MaterialKind.MOLECULAR)
+    g.react("tagment_atac", "Tagment the matched nucleus for 15 min at 37 °C", StepKind.TAGMENTATION,
+            ((nucleus, InputRole.TEMPLATE), (atac_adapter, InputRole.STRUCTURAL),
+             (atac_tn5, InputRole.CATALYST)), (atac_tagmented,))
+    edta = g.input("atac_tn5_stop", "EDTA/Tris stop at 50 °C", MaterialKind.CONDITION)
+    stopped_atac = g.product("atac_stopped", "Stopped chromatin tagmentation mixture", MaterialKind.MOLECULAR)
+    g.react("stop_atac_tn5", "Stop chromatin tagmentation with EDTA", StepKind.QUENCHING,
+            ((atac_tagmented, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (stopped_atac,))
     carrier=g.input("carrier_plasmid","30 ng carrier plasmid DNA added with RLT Plus buffer",MaterialKind.MOLECULAR)
     beads18=g.input("xp_beads_18","AMPure XP beads, 1:1.8 on KingFisher Flex",MaterialKind.SELECTION)
     atac_clean=g.product("atac_clean","purified transposed DNA with carrier plasmid",MaterialKind.MOLECULAR)
     atac_clean_waste=g.product("atac_clean_waste","bead supernatant: protein, buffer and unbound material",MaterialKind.WASTE)
-    g.react("purify_atac","Add carrier plasmid and RLT Plus, lyse 15 min at 37 °C, purify with 1.8x XP beads",StepKind.CLEANUP,((atac_tagmented,InputRole.TEMPLATE),(carrier,InputRole.SPIKE_IN),(beads18,InputRole.SELECTION)),(atac_clean,atac_clean_waste));g.discard(atac_clean_waste,"bead supernatant removed")
+    g.react("purify_atac","Add carrier plasmid and RLT Plus, lyse 15 min at 37 °C, purify with 1.8x XP beads",StepKind.CLEANUP,((stopped_atac,InputRole.TEMPLATE),(carrier,InputRole.SPIKE_IN),(beads18,InputRole.SELECTION)),(atac_clean,atac_clean_waste));g.discard(atac_clean_waste,"bead supernatant removed")
     ad1=g.input("atac_adapter1","published transposase adapter 1 primer",MaterialKind.OLIGO,state=Construct((Segment("adapter 1",ATAC_PREAMP_FORWARD),)))
     ad2=g.input("atac_adapter2","published transposase adapter 2 primer",MaterialKind.OLIGO,state=Construct((Segment("adapter 2",ATAC_PREAMP_REVERSE),)))
     neb=g.input("atac_preamp_polymerase","NEBNext High-Fidelity 2x PCR Master Mix",MaterialKind.CATALYST)
@@ -178,7 +193,7 @@ def protocol_graph():
             (atac_pre, waste), changes_molecule=False, source=SOURCE_METHODS)
     g.discard(waste, "Nonretained cleanup material; native molecular partition remains unassigned")
 
-    reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","ispcr","preamp_polymerase","first_ispcr_copy","preamp","rna_xp_beads","clean_cdna","rna_transposome","rna_tn5","tagment_rna","atac_transposome","atac_tn5","tagment_atac","carrier_plasmid","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_initial_hold","atac_preamp","xp_beads_10","cleanup_atac_preamp","atac_preamplified"]
+    reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","ispcr","preamp_polymerase","first_ispcr_copy","preamp","rna_xp_beads","clean_cdna","rna_transposome","rna_tn5","tagment_rna","rna_tn5_stop","release_rna_tn5","atac_transposome","atac_tn5","tagment_atac","atac_tn5_stop","stop_atac_tn5","carrier_plasmid","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_initial_hold","atac_preamp","xp_beads_10","cleanup_atac_preamp","atac_preamplified"]
     def convert_for_bgiseq(prefix, linear, label):
         reference = ('Liu et al. sequencing Methods; Huang et al. 2017, '
                      'Sequencing library preparation and Sequencing, Fig. 1.')

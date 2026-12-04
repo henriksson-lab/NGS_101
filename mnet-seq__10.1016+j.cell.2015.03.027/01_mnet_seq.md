@@ -105,3 +105,9 @@ chromatin and nucleoplasmic RNA preparation. Its CLIP-seq oligos do not
 establish the 2015 TruSeq library orders.
 [Illumina oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
 [Nojima et al. 2013](https://pmc.ncbi.nlm.nih.gov/articles/PMC3644702/)
+
+The original mNET-seq Methods specify a single NET-2 wash of the
+kinase-treated beads before TRIzol extraction. The graph now follows
+the washed beads into extraction and keeps the removed wash separate
+from the extraction residue. The selected RNA continues into the
+35–100-nt gel interval. [Original mNET-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4410947/)

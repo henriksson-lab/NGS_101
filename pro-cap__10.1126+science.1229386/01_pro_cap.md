@@ -77,3 +77,10 @@ a copy that reaches the adapter, with the original RT-priming end
 unassigned. The SOM names the standard Illumina RT primer for
 PRO-cap and says its excess is reused in PCR. Exact PRO-cap primer
 orders and their occupied contacts remain open.
+
+The original SOM removes a portion of the RT product for trial
+amplification. The trial guides the cycle count for the production
+reaction, which uses the retained RT product. The graph splits these
+physical portions before production PCR. Aliquot volume and the trial
+reaction recipe remain unresolved.
+[Original SOM, Materials and Methods](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf#page=3)

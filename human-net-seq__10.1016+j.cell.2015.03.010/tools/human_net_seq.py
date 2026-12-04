@@ -212,20 +212,20 @@ def protocol_graph():
     reverse=graph.input("reverse_primer","published NET-seq reverse PCR primer",
                         MaterialKind.OLIGO, state=Construct([Segment("reverse PCR primer", REVERSE_PCR)], name="oNTI231"))
     polymerase=graph.input("pcr_polymerase","Phusion DNA polymerase (inherited 2012 method)",MaterialKind.CATALYST)
-    amplified=graph.product("amplified", "amplified NET-seq target", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    background=graph.product("primer_background", "possible primer-carryover PCR products; exact 2015 state unassigned", MaterialKind.MOLECULAR,
-                             state=Construct([role("possible primer-derived PCR background")], name="primer background"))
+    amplified=graph.product("amplified",
+                            "PCR mixture with amplified NET-seq target and possible primer-derived products",
+                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY, source=SOURCE+" (outer PCR arm unassigned)")
     graph.react("library_pcr","Amplify and index the depleted circles",StepKind.PCR,
                 ((depleted,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (amplified,background),geometry=PCRGeometry.unavailable(
+                (amplified,),geometry=PCRGeometry.unavailable(
                     depleted.state, reason="The inherited reverse primer has a checked local site. The selected forward strand and its native site remain unassigned."))
     final_gel=graph.input("final_gel", "post-PCR PAGE selection in the inherited 2012 procedure", MaterialKind.SELECTION)
     rejected_pcr=graph.product("rejected_pcr", "gel-excluded PCR products, including primer carryover when present", MaterialKind.WASTE)
     graph.react("select_library", "Excise the informative PCR band; avoid primer-carryover bands", StepKind.SELECTION,
-                ((amplified,InputRole.TEMPLATE),(background,InputRole.TEMPLATE),(final_gel,InputRole.SELECTION)), (library,rejected_pcr))
+                ((amplified,InputRole.TEMPLATE),(final_gel,InputRole.SELECTION)), (library,rejected_pcr))
     graph.discard(rejected_pcr, "The inherited 2012 procedure physically excludes primer-carryover and undesired PCR gel bands; no complete removal is assumed.")
     graph.annotate(DetailView("library_pcr", "INFERRED — inherited reverse-primer site",
         "The 2012 oNTI231 sequence pairs with the 2015 RT primer tract. The selected 2015 forward primer and its footprint remain open.",

@@ -170,15 +170,38 @@ def protocol_graph():
     graph.react("run_on","Run on briefly with biotin-NTPs",StepKind.RUN_ON,
                 ((nascent,InputRole.TEMPLATE),(biotin_ntp,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(labelled,))
-    extraction = graph.input('rna_extraction', 'original Trizol extraction/precipitation then P30 desalting around hydrolysis', MaterialKind.CONDITION)
-    fragments = graph.product('fragmented_rna', 'base-hydrolyzed RNA fragment pool', MaterialKind.MOLECULAR)
-    graph.react('fragment_rna', 'Extract RNA, base-hydrolyze and desalt (PRO-seq only)', StepKind.FRAGMENTATION,
-                ((labelled, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (fragments,))
+    extraction = graph.input('rna_extraction', 'TRIzol and ethanol workup', MaterialKind.CONDITION)
+    extracted = graph.product('extracted_runon_rna', 'RNA recovered from the run-on reaction',
+                              MaterialKind.MOLECULAR)
+    extraction_waste = graph.product('extraction_waste', 'Nonretained extraction material', MaterialKind.WASTE)
+    graph.react('extract_runon', 'Extract and precipitate the nascent RNA', StepKind.EXTRACTION,
+                ((labelled, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
+                (extracted, extraction_waste))
+    graph.discard(extraction_waste, 'Outside the retained RNA fraction.')
+
+    base = graph.input('hydrolysis_reagent', 'Sodium hydroxide for base hydrolysis',
+                       MaterialKind.CONDITION)
+    fragments = graph.product('fragmented_rna', 'Base-hydrolyzed RNA fragment pool', MaterialKind.MOLECULAR)
+    graph.react('fragment_rna', 'Fragment extracted RNA by base hydrolysis', StepKind.FRAGMENTATION,
+                ((extracted, InputRole.TEMPLATE), (base, InputRole.CONDITION)), (fragments,))
+    neutralizer = graph.input('neutralization_reagent', 'Tris-HCl neutralization solution',
+                              MaterialKind.CONDITION)
+    neutralized = graph.product('neutralized_rna', 'Neutralized RNA fragment mixture', MaterialKind.MOLECULAR)
+    graph.react('neutralize_rna', 'Neutralize the hydrolysis reaction', StepKind.QUENCHING,
+                ((fragments, InputRole.TEMPLATE), (neutralizer, InputRole.CONDITION)), (neutralized,))
+    column = graph.input('p30_column', 'Bio-Rad P-30 desalting column', MaterialKind.SELECTION)
+    desalted = graph.product('desalted_rna', 'Desalted RNA fragments for affinity capture', MaterialKind.MOLECULAR)
+    small_molecules = graph.product('desalting_waste', 'Removed salts and residual nucleotides', MaterialKind.WASTE)
+    graph.react('desalt_rna', 'Remove excess salts and residual nucleotides by P-30 desalting',
+                StepKind.CLEANUP,
+                ((neutralized, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (desalted, small_molecules))
+    graph.discard(small_molecules, 'Outside the RNA fraction carried into affinity capture.')
     streptavidin=graph.input('streptavidin', 'streptavidin capture reagent', MaterialKind.SELECTION)
     first = graph.product('first_capture', 'first-capture biotin-labelled fragments', MaterialKind.MOLECULAR, state=_runon_scene())
     first_wash=graph.product('first_wash', 'uncaptured RNA fragments', MaterialKind.WASTE)
     graph.react('capture_first', 'First streptavidin enrichment and extraction before adapter ligation', StepKind.AFFINITY_CAPTURE,
-                ((fragments,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),(first,first_wash))
+                ((desalted,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),(first,first_wash))
     graph.discard(first_wash,'Original first biotin purification removes uncaptured fragments.')
     vra3=graph.input("vra3","5-prime-phosphorylated 3-prime-blocked VRA3 adapter",
                      MaterialKind.ADAPTER,state=_vra3_geometry().scenes[0])
@@ -298,5 +321,6 @@ def protocol_graph():
         "repair_five_prime","recover_kinase","vra5","ligase5","ligate_vra5","rp1",
         "reverse_transcriptase","reverse_transcribe","rpi","pcr_polymerase",
         "split_trial","trial_forward","trial_reverse","trial_mix","trial_pcr",
-        "library_pcr","library", "rna_extraction","fragment_rna","capture_first","first_capture", "capture_third","third_capture","page_selection","page_library","purify_library"),SOURCE)
+        "library_pcr","library", "rna_extraction","extract_runon","hydrolysis_reagent","fragment_rna",
+        "neutralization_reagent","neutralize_rna","p30_column","desalt_rna","capture_first","first_capture", "capture_third","third_capture","page_selection","page_library","purify_library"),SOURCE)
     return graph.require_publishable()

@@ -7,7 +7,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 from illumina import TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import DetailView, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import DetailView, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 TITLE="Start-seq — start-site-associated RNA sequencing"
@@ -100,11 +100,11 @@ def protocol_graph():
         enriched_view = Scene()
         enriched_view.strand("substrate", [role("cap-enriched short RNA")],
                              label="Representative 3′-linker acceptor", mod3="OH")
-        enriched=product('cap_enriched','remaining cap-enriched short RNA',scene=enriched_view)
-        digested=product('digested_uncapped','exonuclease-digested RNA products; subsequent recovery unassigned')
+        enriched_view.note("substrate", "RNA digestion products remain in the preparation.")
+        enriched=product('cap_enriched','Cap-enriched short RNA and co-carried digestion products',
+                         scene=enriched_view)
         react('digest_uncapped','Digest susceptible RNA with Terminator exonuclease',StepKind.DIGESTION,
-              ((treated,InputRole.TEMPLATE),(terminator,InputRole.CATALYST)),(enriched,digested))
-        g.mark_terminal(Terminal(digested.id,Disposition.UNRESOLVED,'These are a logical class of enzymatic degradation products. Their downstream recovery/removal and degradation efficiency are unassigned; no immediate physical discard is asserted.'))
+              ((treated,InputRole.TEMPLATE),(terminator,InputRole.CATALYST)),(enriched,))
         linker3 = role(kind + " 3′ linker")
         adapter3_view = Scene()
         adapter3_view.strand("adapter", [linker3], label=kind + " 3′ linker stock")
@@ -127,7 +127,8 @@ def protocol_graph():
         insert = role("Variable source RNA")
         linked3_view = molecule(kind + " 3′-linked RNA", (insert, linker3),
                                 junctions=((insert.name, linker3.name, "RNA 3′–linker 5′ junction"),))
-        linked3 = product('linked3', '3′-linker-bearing RNA', scene=linked3_view)
+        linked3 = product('linked3', '3′-linker-bearing RNA and co-carried reaction products',
+                          scene=linked3_view)
         react('ligate3', 'Ligate the branch-specific 3′ linker', StepKind.LIGATION,
               ((enriched, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL),
                (ligase3, InputRole.CATALYST)), (linked3,), geometry=geometry3)
