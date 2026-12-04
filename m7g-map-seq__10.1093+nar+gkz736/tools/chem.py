@@ -5,9 +5,10 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, revcomp
-from pcr import PCRGeometry
-from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S
+from chemdraw import Construct, Scene, Segment, revcomp
+from illumina import P5, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import DetailView, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S
 from protocol_handoff import declare_input_origin
 from protocol_model import role
 
@@ -82,25 +83,51 @@ def protocol_graph():
     twice = g.product("ligated5", "RNA bearing both kit adapters", K.MOLECULAR)
     g.react("ligate5", "INFERRED — attach the kit 5′ RNA adaptor after RT-primer annealing",
             S.LIGATION, ((annealed, R.TEMPLATE), (adapter5, R.STRUCTURAL), (ligase5, R.CATALYST)),
-            (twice,), geometry=AdapterLigationGeometry(
-                "unavailable", "unavailable", (),
-                "Conditional 5′ RNA-ligation class; full occupied substrate not assigned."))
+            (twice,), geometry=AdapterLigationGeometry.unavailable(
+                "Conditional 5′ RNA-ligation class; full occupied substrate not assigned.",
+                annealed.state, adapter5.state))
     polymerase = g.input("rt", "Kit reverse transcriptase", K.CATALYST, source=MANUAL)
     cdna_scene = single("representative cDNA", [Segment("RT primer-derived DNA", RT, inferred=True),
                         role("human RNA-derived cDNA; base-call outcome unassigned"),
                         Segment("copied 5′ adaptor", revcomp(FIVE.replace("U", "T")), inferred=True)])
-    cdna = g.product("cdna", "First-strand cDNA", K.MOLECULAR, state=cdna_scene)
+    cdna_reference = Construct(cdna_scene.strands["representative cDNA"].segs,
+                               name="Conditional kit first-strand cDNA")
+    cdna = g.product("cdna", "First-strand cDNA", K.MOLECULAR, state=cdna_scene,
+                     chemical_state=cdna_reference)
     g.react("reverse_transcribe", "INFERRED — extend the pre-annealed RT primer",
             S.REVERSE_TRANSCRIPTION, ((twice, R.TEMPLATE), (twice, R.SELF_PRIMER),
                                       (polymerase, R.CATALYST)), (cdna,))
-    fw = g.input("forward", "Kit forward primer family", K.OLIGO, source=MANUAL)
-    rv = g.input("reverse", "Kit reverse-index primer family", K.OLIGO, source=MANUAL)
+    sr_landing = TRUSEQ_SMALL_RNA_RA5[:21]
+    sr_primer = Construct((Segment("NEB SR primer", P5 + sr_landing, inferred=True,
+                                    note="Vendor prints a terminal phosphorothioate linkage"),),
+                          name="NEBNext SR reference primer")
+    first_copy = PrimerExtension(
+        cdna_reference, sr_primer, len(sr_landing),
+        "The SR primer binds the copied 5′ adapter and copies the first cDNA strand.")
+    later_template = first_copy.product("Conditional first PCR copy")
+    index_contact = PrimerExtension(
+        later_template,
+        Construct((Segment("Shared 3′ end of the NEB index primer family", TRUSEQ_READ2,
+                           inferred=True, note="Vendor prints a terminal phosphorothioate linkage"),),
+                  name="NEB index-family primer region"),
+        len(RT), "The shared index-primer suffix binds the newly copied RT arm.")
+    fw = g.input("forward", "NEBNext SR reference primer", K.OLIGO,
+                 state=sr_primer, inferred=True, source=MANUAL)
+    rv = g.input("reverse", "NEBNext reverse-index primer family; member unassigned",
+                 K.OLIGO, source=MANUAL)
     mix = g.input("pcr_mix", "Kit PCR mix", K.CATALYST, source=MANUAL)
+    first_product = g.product("first_pcr_copy", "Conditional first PCR copy in the same reaction",
+                             K.MOLECULAR, state=later_template, inferred=True, source=MANUAL)
+    g.react("pcr_first_copy", "INFERRED — first copy with the kit SR primer", S.EXTENSION,
+            ((cdna, R.TEMPLATE), (fw, R.STRUCTURAL), (mix, R.CATALYST)),
+            (first_product,), geometry=first_copy, source=MANUAL)
+    g.annotate(DetailView("first_pcr_copy", "INFERRED — contact of the kit index primer family",
+                          index_contact.statement, state=index_contact.rows()))
     lib = g.product("amplified", "Kit-amplified small-RNA library", K.LIBRARY)
     g.react("pcr", "INFERRED — amplify library using the kit index primer family", S.PCR,
-            ((cdna, R.TEMPLATE), (fw, R.STRUCTURAL), (rv, R.STRUCTURAL), (mix, R.CATALYST)),
+            ((first_product, R.TEMPLATE), (fw, R.STRUCTURAL), (rv, R.STRUCTURAL), (mix, R.CATALYST)),
             (lib,), geometry=PCRGeometry.unavailable(
-                cdna.state, reason="Exact historical kit revision, primer assignment and occupied PCR geometry remain open."))
+                first_product.state, reason="Conditional first copy exposes the common index primer contact. Exact historical kit revision, index choice and complete PCR product remain open."))
     other_libraries = g.input("other_libraries", "Other independently prepared sample libraries",
                               K.LIBRARY, source=ARTICLE)
     pooled = g.product("pooled", "Pooled small-RNA libraries", K.LIBRARY)

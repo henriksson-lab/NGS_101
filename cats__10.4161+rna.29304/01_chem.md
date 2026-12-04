@@ -15,3 +15,12 @@ Turchinovich et al. (2014), **Capture and Amplification by Tailing and Switching
 🟡 For the cel-miR-39 control in Figure 2, the graph derives a representative first cDNA with the primer-derived dT tract and the depicted three-base switching junction. The P5-arm primer lands on the copied TSO site and makes a second cDNA. The P7-arm primer lands on the copied RT handle and installs the index. Copying that indexed strand yields the duplex with both full sites for repeated amplification. These copies occur in one PCR and do not imply intervening transfers. The full reaction mixture includes the other source templates and products.
 
 The graph defaults to the selected 1 ng synthetic RNA route with DNA and the source 1 or 10 µl RT transfers also explicit. Native template ends, tail lengths, the full switching-junction distribution, linked extraction and fragmentation protocols, and exact read masks remain open.
+
+The defining Methods report endogenous U2OS poly(A)-enriched RNA and
+bisulfite-treated DNA alongside the synthetic control. The model carries
+the selected control's PCR product sequence through column and gel recovery,
+QC and loading. The full Figure S4 primer pairs on this representative
+library across the copied TSO and three-base switching region. The
+acquisition mask remains unspecified. The native U2OS route still needs
+review of the cited NEBNext isolation and fragmentation modules for RNA
+and the QIAamp and EpiTect preparations for bisulfite-treated DNA.

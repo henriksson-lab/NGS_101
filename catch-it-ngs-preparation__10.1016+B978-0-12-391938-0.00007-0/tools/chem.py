@@ -82,7 +82,7 @@ def primer_extension_sites():
 
 
 
-def final_library():
+def primer_extensions():
     """Track copying through both ordered 3′ PCR contacts."""
     native = Construct(ligated_scene().strands["ligated strand"].segs,
                        name="Representative adapter-ligated strand")
@@ -96,10 +96,16 @@ def final_library():
         Construct([Segment("PE forward PCR primer", TRUSEQ_P5_FULL)],
                   name="PE forward PCR primer"),
         len(copied_site), "Forward primer on the first PCR copy.")
-    return forward.product("Amplified CATCH-IT PE library")
+    return reverse, forward
+
+
+def final_library():
+    return primer_extensions()[1].product("Amplified CATCH-IT PE library")
+
 
 def render_page():
     initial_site, copied_site = primer_extension_sites()
+    reverse, forward = primer_extensions()
     return "".join([
         head("CATCH-IT"),
         '<main class="wrap"><h1>CATCH-IT library preparation</h1>',
@@ -108,8 +114,11 @@ def render_page():
              "sections 3.2–3.7. The chromatin insert is representative."),
         panel(adapter_scene().rows(), caption="Annealed paired-end adapter"),
         panel(ligated_scene().rows(), caption="Adapters ligated to the dA-tailed insert"),
-        info(f"The reverse primer uses a {len(initial_site)}-base site on the ligated strand. "
-             f"The forward primer uses a {len(copied_site)}-base site created by the first copy."),
+        info("The chapter transfers the bead-purified ligation eluate into Phusion HF PCR "
+             "with the two printed primers, dNTPs and HF buffer. It specifies 12–18 "
+             "amplification cycles. Both primer orders carry a terminal phosphorothioate bond."),
+        panel(reverse.rows(), caption=f"PE reverse primer on the ligated strand ({len(initial_site)} bases paired)"),
+        panel(forward.rows(), caption=f"PE forward primer on the first copy ({len(copied_site)} bases paired)"),
         sp.section(
             final_library(), READOUT, heading="Compatible historical paired-end primer sites",
             required_roles=(), show_read_content=False,

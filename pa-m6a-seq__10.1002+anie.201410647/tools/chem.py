@@ -3,9 +3,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from pcr import PCRGeometry, PrimerExtension
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -129,6 +130,27 @@ def build_library(b):
         ),
         state=library, product="Indexed small-RNA library, represented at kit-family scope",
     )
+    first_strand = Construct([
+        Segment("RTP from the Illumina component sheet",
+                "G" + revcomp(TRUSEQ_SMALL_RNA_RA3), inferred=True),
+        Segment("Protected RNA-derived insert", "X" * 24, placeholder=True),
+        Segment("Copied RA5", revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True),
+    ], name="Kit-family first-cDNA reference")
+    rp1 = Construct([Segment("RP1", P5 + TRUSEQ_SMALL_RNA_RA5[:21], inferred=True)])
+    rpi1 = Construct([
+        Segment("P7", P7, inferred=True),
+        Segment("Vendor RPI1 example index", "CGTGAT", inferred=True,
+                feature=feature("pa_m6a_example_index", "sample_index", "fixed")),
+        Segment("RPI1 adapter arm", TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
+    ])
+    first_copy = PrimerExtension(first_strand, rp1, 21,
+        "RP1 binds the RA5 copy in the vendor-family first-strand reference.")
+    indexed_copy = PrimerExtension(first_copy.product(), rpi1, len(TRUSEQ_SMALL_RNA_RA3),
+        "The vendor RPI1 example binds the copy of the RA3-derived region after RP1 extends.")
+    g.annotate(DetailView("library_pcr", "INFERRED — RP1 contact on the kit-family reference",
+                          first_copy.statement, state=first_copy.rows()))
+    g.annotate(DetailView("library_pcr", "INFERRED — RPI1 contact on the copied kit-family reference",
+                          indexed_copy.statement, state=indexed_copy.rows()))
     gel = g.input(
         "kit_page", "TruSeq Small RNA Rev. C 6% TBE PAGE and DNA ladder",
         K.SELECTION, source=KIT_GUIDE, inferred=True,

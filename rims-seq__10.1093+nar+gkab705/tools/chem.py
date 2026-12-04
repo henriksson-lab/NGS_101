@@ -28,24 +28,32 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
 def cleanup(g,key,x,label,*,state=None):
  st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
-def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
-
-def assay(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
+def assay(g, key, template, label):
+    kept = g.product(key + '_0', 'Retained preparation after assay allocation', K.MOLECULAR,
+                     state=template.state)
+    aliquot = g.product(key + '_1', label, K.QC)
+    g.react(key, 'Allocate a separate TapeStation assay aliquot', S.SPLIT,
+            ((template, R.TEMPLATE),), (kept, aliquot))
+    g.mark_terminal(Terminal(aliquot.id, Disposition.QC, 'Assayed material remains separate from the library.'))
+    return kept
 
 def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(
+ ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme','Ultra II Q5 Master Mix in the E7645 version 6.1 PCR reference; exact study lot unassigned',K.CATALYST, inferred=True, source='NEB E7645 version 6.1_5/20, PCR Enrichment of Adaptor-ligated DNA');y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(
      x.state, reason='The selected PCR input retains the opened adapter arms on treated genomic DNA. '
      'Exact historical primer pairing and the sample-specific index remain unresolved.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
 SOURCE='Published RIMS-seq main PMC8565308 Methods114–120/Results188–212 and publishedSI Supplementarytext1/FigS1caption. Selected historical unmethylated-adapter RIMS route; bisulfite/methylated-adapter/Q5U comparison is separate. Exact kit revision and molecular/read geometry unassembled.'
 def protocol_graph():
  g=ProtocolGraph('RIMS-seq — source limited alkaline treatment',authority=SOURCE,representation='published_instance')
- x=g.input('genomic_dna','Source100ng isolated genomic DNA; actual sample/coordinates/methylated sites unassigned',K.MOLECULAR,primary=True)
+ motif = [
+     Segment('CCTGG context', 'CCTGG', note='The endogenous K-12 context includes Dcm methylation at the second C.'),
+ ]
+ x=g.input('genomic_dna','Selected isolated E. coli K-12 MG1655 genomic DNA',K.MOLECULAR,
+           state=Scene.duplex(motif, label='Local Dcm context reported in K-12; genomic coordinate unspecified'),
+           primary=True)
  x=op(g,'sonication',x,'Source CovarisS2 in50ul1xTE,nominal200bp insert setting; actual distribution not predicted',S.FRAGMENTATION,'Source mechanical fragmentation conditions')
  x=op(g,'historical_preligation',x,'Source NEBNextUltraII E7645 historical manufacturer preparative steps; exact state/formulation/version before ligation unassembled')
  adapter=g.input('loop_adapter','Source regular UNMETHYLATED loop-shaped adapter; exact sequence/end geometry and USER substrate positions unassembled',K.ADAPTER)
@@ -57,7 +65,7 @@ def protocol_graph():
  x=op(g,'limited_deamination',x,'Selected source add1MNaOHpH13stock to0.1Mfinal,60C3h; limitedm5C→T/C→U and other original/damaged classes retained, no perfect conversion prediction',S.CHEMICAL_CONVERSION,'Source NaOH and heat; no invented enzyme-mediated conversion')
  x=op(g,'neutralization',x,'Source immediately cool onice and add1Maceticacidstock to0.1Mfinal; other0.5/1MNaOH conditions are separate source tests',S.QUENCHING,'Source acetic acid and cooling; actual final pH not assumed from nominal equal molarity')
  x=cleanup(g,'zymo',x,'Source ZymoOligoCleanandConcentratorD4060;20ul0.1xTE eluate. No skip-cleanup shortcut imported from an untested discussion suggestion',state=selected_pcr_template())
- x=pcr(g,'library_pcr',x,'Source historicalUltraII ER7645 protocol with E7337A multiplexoligos; sample-specificPCRcycles optimized, actual enzyme/primer identities/cycles unassembled here',(('Source multiplex PCR primer 1; exact historical oligo unassembled',None),('Source multiplex PCR primer 2; exact historical oligo and sample index unassembled',None)))
+ x=pcr(g,'library_pcr',x,'Source historicalUltraII ER7645 protocol with E7337A multiplexoligos; sample-specificPCRcycles optimized, actual study primer orders and cycle count unassigned',(('Source multiplex PCR primer 1; exact historical oligo unassembled',None),('Source multiplex PCR primer 2; exact historical oligo and sample index unassembled',None)))
  x=cleanup(g,'post_pcr',x,'Source0.9xNEBNextSamplePurificationBeadsE7137AA,elute25ul0.1xTE; no perfect removal of every original uracil-bearing molecule')
  x=assay(g,'tapestation',x,'Separate source TapeStationHighSensitivityDNA1000 analytical allocation; amount unassigned')
  return finish(g,x,'Source Illumina paired-end sequencing, actual instrument/runlength/indexcycles and complete molecular primer geometry unassembled. SourceSI attributes R1C→T versus R2G→A imbalance to limitedm5C deamination and U-intolerant amplification; this readout explanation does not prove quantitative perfect U-gating, conversion, strand origin or physical destruction of all U-containing originals. Bisulfite control uses methylatedadapter/Q5U and separate lambdaDNAspike; not inherited here. OptionalXP12validation control and8oxoG-LCMS oligo test are separate experiments, not automatic sample components. Variant/motif filtering and assembly are computational.')

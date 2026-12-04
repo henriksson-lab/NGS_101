@@ -31,3 +31,12 @@ Main353 and the actual published PDFp18 both print wash-buffer **500 M NaCl**, b
 ## Deferred work
 
 Read the directly cited Bowman2013 main and chemistry supplement in a later depth-one pass; verify adapter geometry, index identities, spike-addition stage and reaction ordering before completing this library. Actual native nuclei-extraction details and other temporal arms also remain unassembled. S6 is titled primer sequences and its scraper hits resemble expression qPCR targets; its original has not been read, so its full scope is deferred. S1–4 are source-identified result tables, not inspected as chemistry originals. No actual failed needed URL arose in this pass, and no oligo/reagent/read-layout absence is asserted. Source-specific shared wet-lab ancestry was not established beyond the delegated library citation; the parent is not currently a separate registered protocol.
+
+The cited Bowman Methods specify end polishing, dA-tailing, universal
+adapter ligation and amplification with a universal and a barcoded
+primer. The private preparation now shows these inherited phases and
+the SPRI recoveries between them. The placement of spike addition within
+the phases remains unassigned. The publisher's Additional files 1 and 2
+were inaccessible through the routes checked, leaving the exact adapter
+and primer orders open.
+[Bowman et al., library methods](https://doi.org/10.1186/1471-2164-14-466)

@@ -22,10 +22,10 @@ OLIGOS={
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment,feature
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRPrimer
 
 def scene(label):
     item=OLIGOS.get(label)
@@ -45,11 +45,25 @@ def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
+
+def amplified_reference():
+    second_barcode = OLIGOS['Source second strand tagging primer']['segments']()[1]
+    first_barcode = OLIGOS['Source first strand tagging primer']['segments']()[1]
+    return Construct([
+        Segment('Second-tag amplification arm', AMP, inferred=True),
+        second_barcode,
+        Segment('Second-tag linker', ADAPTOR_S5, inferred=True),
+        Segment('Host genomic interval', 'X' * 24, placeholder=True),
+        Segment('Copied first-tag linker', revcomp(ADAPTOR_S5), inferred=True),
+        first_barcode,
+        Segment('Copied first-tag amplification arm', revcomp(AMP), inferred=True),
+    ], name='Figure S1d amplified host-DNA reference')
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL if CELL_INPUT else K.MOLECULAR,primary=True)
     def stock(key,label):return g.input(key,label,K.OLIGO,state=scene(label),chemical_state=chemistry(label))
-    def op(key,label,kind,reagent,product,oligos=(),symmetric=False):
+    def op(key,label,kind,reagent,product,oligos=(),symmetric=False,*,state=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -60,7 +74,7 @@ def protocol_graph():
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
@@ -119,7 +133,20 @@ def protocol_graph():
     op('tag2','Source13.5ulMix2,200nM secondprimer;94C2min62C5min68C10min',S.EXTENSION,'Source separate0.2ulTksGflex/10ul2xbuffer','Source second-strand-tagged derivative classes; first/secondcodesdistinctinmain, valuesunassigned',('Source second strand tagging primer',))
     op('exo2','Source2ulExoI37C30min80C20min',S.DIGESTION,'Source freshExoI addition','Source primer-digested taggedproduct mixture')
     clean('tag2_clean','Source0.8xAMPure/elute11ulwater')
-    op('pcr','Source25ul;94C3min21cycles[98C15s62C30s68C8min],68C10min4Chold',S.PCR,'Source1.5ul20uM amplificationprimer/0.3ul1.25UulTksGflex/12.5ul2xbuffer','Source amplified parental-template derivative library classes; PCRbias/backgroundunassigned',('Source single amplification primer',),symmetric=True)
+    reference = amplified_reference()
+    op('pcr','INFERRED — representative amplicon from the 21-cycle single-primer PCR',S.PCR,
+       'Source 25 µL PCR with Tks Gflex; 94 °C 3 min, 21 cycles at 98 °C 15 s, '
+       '62 °C 30 s, and 68 °C 8 min; 68 °C 10 min, then 4 °C hold',
+       'Source amplified parental-template derivative library classes; PCRbias/backgroundunassigned',
+       ('Source single amplification primer',),symmetric=True,
+       state=Scene.duplex(list(reference), label=reference.name))
+    repeat_sites = PCRGeometry.symmetric(
+        reference, PCRPrimer('Source amplification primer', AMP),
+        statement='Figure S1d shows the amplified molecule. Both tested sites face inward '
+                  'on that reference. The initial register on the twice-tagged substrate remains open.',
+    )
+    g.annotate(DetailView('pcr', 'INFERRED — one primer at both amplicon ends',
+                          repeat_sites.statement, state=repeat_sites.rows()))
     clean('pcr_clean','Source0.8xAMPure')
     qc('quant','Separate source QubitdsDNAHS analytical aliquot')
     others=g.input('other_cell_amplicons','Other separately prepared source cells with distinct first/secondbarcodepairs',K.MOLECULAR,primary=True);pool=g.product('pool_product','Source equalamount pooled cellamplicons',K.MOLECULAR);g.react('pool','Source equalamount physical pooling',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));x=pool

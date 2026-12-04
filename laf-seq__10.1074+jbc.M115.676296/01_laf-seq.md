@@ -24,3 +24,16 @@ end for Ion PGM acquisition. The exact physical sequencing-primer order
 and acquired length remain open, as do the upstream adapter-ligation
 intermediates.
 [Published library and sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)
+
+## Recovery before library PCR
+
+The published library preparation Methods describe alkaline elution
+from the second streptavidin-bead capture and drying before PCR.
+A small fraction of the eluate is used for ligation-efficiency qPCR.
+The private schematic now separates the recovered DNA from the
+residual bead fraction and assigns the analytical aliquot separately.
+The production portion of the recovered single strands feeds the
+verified A-initiated first-copy step. This view uses the human genomic
+DNA route and symbolic insert bases. The complete upstream adapter
+ligation and the historical Ion template and read-primer geometry
+remain open. [Published Methods, library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4645595/)

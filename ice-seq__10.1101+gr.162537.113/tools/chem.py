@@ -5,11 +5,13 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Segment, workflow_from_protocol_graph, workflow_panel
+from illumina import PE_PCR_PRIMER_2, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from page import head, info
-from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
+from protocol_views import render_annotations
 
 PAGE_FILE = "ice-seq.html"
 SOURCE = "Sakurai et al., doi:10.1101/gr.162537.113, Methods: ICE-seq, Fig. 1B and Supplementary Methods"
@@ -23,6 +25,24 @@ def recover_gel(graph, ident, template, label, material_kind=MaterialKind.MOLECU
                 ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (selected, separated))
     graph.discard(separated, "Outside the recovered gel band.")
     return selected
+
+
+def pe_reference_contacts():
+    """Two successive copies of a selected legacy PE adapter library strand."""
+    donor = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
+    template = Construct([
+        Segment("Legacy PE adapter arm", TRUSEQ_READ1, inferred=True),
+        Segment("Transcript-derived insert", "X" * 24, placeholder=True),
+        Segment("Ligation-side dA", "A", inferred=True),
+        Segment("Opposite legacy PE adapter arm", donor, inferred=True),
+    ], name="Conditional ICE-seq ligation product")
+    reverse = Construct([Segment("PE PCR Primer 2.0", PE_PCR_PRIMER_2, inferred=True)])
+    as_first = PrimerExtension(template, reverse, 1 + len(donor),
+                               "Primer 2.0 pairs to the legacy adapter arm and junction dA.")
+    forward = Construct([Segment("PE PCR Primer 1.0", TRUSEQ_P5_FULL, inferred=True)])
+    as_second = PrimerExtension(as_first.product(), forward, len(TRUSEQ_READ1),
+                                "Primer 1.0 pairs to the newly copied adapter arm.")
+    return as_first, as_second
 
 
 def protocol_graph():
@@ -47,6 +67,13 @@ def protocol_graph():
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST)),
                 (amplified,), geometry=geometry)
+    for label, contact in zip(("Primer 2.0 first copy", "Primer 1.0 subsequent copy"),
+                              pe_reference_contacts()):
+        graph.annotate(DetailView(
+            "amplify", "INFERRED — legacy PE " + label,
+            contact.statement + " This view assumes the published legacy PE adapter order.",
+            state=contact,
+        ))
     library = recover_gel(graph, "after_pcr", amplified, "Recover the amplified 300-bp library band",
                           MaterialKind.LIBRARY)
     graph.mark_terminal(Terminal(
@@ -71,6 +98,7 @@ def render_page():
         info("Private preview of the human-brain reference library from adapter-ligated cDNA."),
         info("The study uses 20 amplification cycles. The cited Illumina v3.6 reference describes 15 cycles."),
         workflow_panel(workflow_from_protocol_graph(graph, "after_pcr_eluate")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</main>",
     ])
 

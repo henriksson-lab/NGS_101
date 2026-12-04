@@ -52,3 +52,20 @@ study's historical oligo kit, indexes and occupied junctions remain open.
 ```
 {{scene: chem.kit_ligation_views(chem.kit_precursor_states()[2])[1]}}
 ```
+
+## Conditional PCR contact after USER treatment
+
+The study names E7765 and barcoded primers in Key Resources and its
+HyPro-seq Methods. The available E7765 manual, revision 7.0_4/25,
+§§4.6–4.9, gives the workflow used in the kit reference. The separately
+sold E7335 oligo manual, revision 8.0_6/24, prints the uracil-loop
+adapter and i7 primer family. The conditional PCR substrate now shows
+one strand with the USER-opened arms. The reference checks the 32-base
+i7 contact across the shortened adapter arm and the retained insert
+dA. Two bases of the read-side primer region extend past the opened
+arm. The historical adapter and primer choices remain open.
+No reads were sampled.
+
+```
+{{scene: chem.kit_pcr_copy_reference(chem.kit_precursor_states()[2])}}
+```

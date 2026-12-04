@@ -2,7 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from pcr import PCRGeometry
+from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 
 CONTROLS={'GC30': 'CAATTTGTGTTAGAATCGTTTGATTATACATAGTTTTCTGCTAATGACTCAACATATGCTATCTTTCTATATTCAGAGTCACCTTCATAATTGTCTATCATAGTTCGTATTATACAGTATATTAGTCGTGACTATTAATGTGGAATACCA', 'GC40': 'CCTATTCTCCTACGATACTATATATGATCCGCGTTATGGAACGTCCATATAAGTAGAAGTAAGTAGTTGATTGGTACTACGTAGAGCCAAGTGTCCGTTATACCCGAACGTGCTACACTTGCACATCAGGTAATTATAGAACGTCATTAA', 'GC50': 'CCTCATAGATACTTGTCCTTGCGAGGAAGTTTCGTTCGCTTGGCTTCTGCAAGAAGGCCGAAGCGCGCCTTAGCTAAGTTGTATCGGGGTCTTATACCTTGTAGCGACGGATAATGTGCGCACTAAGCAATAACGTTGCAACGACCCTAG', 'GC60': 'CGGCTACCGCTGCCATGCCGTATTATCGATAGGAACACGGGTCAGGGAGGACCTGCTCCACTGCCACGTTTGCAGCGACATCTCGGTCGTCGTCGCATAGGGTTGCTTCGGTTAGCGCCTACTGTGCGCTATTCCAAGTTCGCCGCCGAG', 'GC70': 'CGGCGGAATTGCCAGCACCGCGTGGGCTCTGGGAGCTTCACCCGCCCAACACGGTCACGCCGCCGGATACTGCGTGGATTGGCTCGGCCAGCGCTCCACCGGCTCCCTGCTGCCCGCGGTTGGGTTTTGTGGCTGCGCGGTGAGGCCAGA'}
@@ -12,7 +16,7 @@ def control_state(name):
  sc=Scene();sc.strand(name+' listed strand; partner and end chemistry unassigned',[Segment(name,CONTROLS[name])]);return sc
 
 def cleanup(g,key,x,label):
- c=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Source retained preparation; yield/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Physical removed fraction; complete molecular inventory unassembled',K.WASTE)
+ c=g.input(key+'_buffer',label,K.CONDITION);y=g.product(key+'_kept','Source retained preparation; yield/carryover unassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Physical removed fraction; complete molecular inventory unassembled',K.WASTE)
  g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical source wash/separation, not computational filtering.');return y
 
 def treatment(g,key,x,label,kind=S.MAGIC,reagent='Source condition',role=R.CONDITION):
@@ -62,8 +66,47 @@ def protocol_graph():
  pool=g.product('control_pool','Source5controls equimolarstock',K.MOLECULAR);g.react('controls_pool','SourceS5equimolarcontrolmixture',S.POOL,tuple((v,R.TEMPLATE)for v in stocks),(pool,))
  spike=g.product('spike_aliquot','SourcecontrolDNAamount=0hrrecoveredDNA/10000, sameabsoluteamountforeachtimepoint',K.MOLECULAR);spikerest=g.product('spike_remainder','Untransferredcontrolstock',K.MOLECULAR)
  g.react('spike_allocation','SourcefixedcontrolDNAallocationperlibrary',S.SPLIT,((pool,R.TEMPLATE),),(spike,spikerest));g.mark_terminal(Terminal(spikerest.id,Disposition.UNRESOLVED,'Unusedstockamount/fateunassigned.'))
- library=g.product('library','Sourcebarcodedtime-ChIPlibrary; exactBowman2013adapter/ends/stepsunassembled',K.LIBRARY)
- g.react('library_preparation','Bowman2013delegatedDNA-librarypreparationwithphysicalDNAspike; stageofspikeadditionunassembled',S.MAGIC,((retained,R.TEMPLATE),(spike,R.SPIKE_IN)),(library,),reason='ActualsourceexplicitlydelegateslibrarypreparationtoBowman2013; directlylinkedpredecessorunreadwithinthispass. Cannotinvent oligos/ends/cyclesfromsharedIlluminaname.')
+ bowman='Bowman et al. 2013, doi:10.1186/1471-2164-14-466, Methods: End preparation and adapter ligation; Library amplification by qPCR'
+ insert=Construct([Segment('Selected ChIP DNA insert', 'X'*16, placeholder=True)])
+ end_mix=g.input('bowman_end_mix','Bowman end-polishing preparation',K.CATALYST,source=bowman)
+ blunt=g.product('bowman_blunt','Representative blunt ChIP DNA',K.MOLECULAR,
+                 state=Scene.duplex(list(insert)),inferred=True)
+ g.react('bowman_polish','INFERRED from cited method — end-polish ChIP DNA',S.END_REPAIR,
+         ((retained,R.TEMPLATE),(end_mix,R.CATALYST)),(blunt,),source=bowman)
+ blunt=cleanup(g,'bowman_polish_cleanup',blunt,'Bowman SPRI recovery after polishing')
+ tail_mix=g.input('bowman_tail_mix','Bowman A-tailing preparation',K.CATALYST,source=bowman)
+ tailed=g.product('bowman_tailed','Representative dA-tailed ChIP DNA',K.MOLECULAR,
+                  state=dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=True,
+                                                          overhang_inferred=True)),inferred=True)
+ g.react('bowman_tail','INFERRED from cited method — dA-tail ChIP DNA',S.TAILING,
+         ((blunt,R.TEMPLATE),(tail_mix,R.CATALYST)),(tailed,),source=bowman)
+ tailed=cleanup(g,'bowman_tail_cleanup',tailed,'Bowman SPRI recovery after dA-tailing')
+ adapter_view=molecule('Bowman universal adapter',(role('Annealed adapter; ordered strands unresolved'),))
+ adapter=g.input('bowman_adapter','Bowman universal adapter',K.ADAPTER,state=adapter_view,source=bowman)
+ ligase=g.input('bowman_ligase','Bowman rapid T4 ligase',K.CATALYST,source=bowman)
+ adapted=g.product('bowman_adapted','Representative adapter-bearing ChIP DNA',K.MOLECULAR,
+                   state=molecule('Adapter-bearing ChIP DNA',(role('Left adapter region'),*insert,
+                                                            role('Right adapter region'))),inferred=True)
+ g.react('bowman_ligation','INFERRED from cited method — attach universal adapters',
+         S.LIGATION,((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
+         geometry=AdapterLigationGeometry.unavailable(
+             'The cited method identifies the universal adapter. The exact ordered strands remain open.',
+             tailed.state,adapter.state),source=bowman)
+ adapted=cleanup(g,'bowman_ligation_cleanup',adapted,'Bowman SPRI recovery after adapter ligation')
+ universal=g.input('bowman_universal_primer','Bowman universal PCR primer',K.OLIGO,source=bowman)
+ indexed=g.input('bowman_index_primer','Bowman barcoded PCR primer',K.OLIGO,source=bowman)
+ polymerase=g.input('bowman_phusion','Phusion HF master mix in the cited method',K.CATALYST,source=bowman)
+ amplified=g.product('bowman_amplified','Library amplicons from selected ChIP DNA',K.MOLECULAR)
+ g.react('bowman_pcr','INFERRED from cited method — amplify with universal and indexed primers',
+         S.PCR,((adapted,R.TEMPLATE),(universal,R.STRUCTURAL),(indexed,R.STRUCTURAL),
+                (polymerase,R.CATALYST)),(amplified,),
+         geometry=PCRGeometry.unavailable(adapted.state,reason='Ordered primers, actual index and occupied sites remain open.'),
+         source=bowman)
+ library=g.product('library','Source time-ChIP library containing spike-in DNA',K.LIBRARY)
+ g.react('library_preparation','Represent the reported spike-in contribution with timing unresolved',
+         S.MAGIC,((amplified,R.TEMPLATE),(spike,R.SPIKE_IN)),(library,),
+         reason='The spike is a dependency of the reported library. Its addition stage and processing '
+                'relative to the inherited molecular steps remain unassigned.')
  g.sequence(library,SequencingPlan(limitation='Publishedpaired-end50HiSeq2500,4barcodedsamples/lane; exactindexcycles/primers/wholelibrarygeometryunassembled. NoTruSeqRNAkitborrowedfromseparateRNA-seqbranch.'))
  g.add_source_item(SourceItem('pending','WholeBowman2013librarychemistry/source5controlsphysicalends/other3timepointlibraryarms','Selectedsourcepreparativefront-end only; notfullsourceorabsenceaudit.'))
  return g

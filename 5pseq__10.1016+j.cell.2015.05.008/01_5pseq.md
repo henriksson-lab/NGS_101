@@ -35,3 +35,11 @@ and index assignment, actual read layout for the selected run and
 the defining publisher supplements remain open. No reads were sampled.
 [Author-deposited preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704) ·
 [Cited 3′T-fill Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
+
+The private model now follows the representative duplex made by one
+cycle of second-strand synthesis into HighPrep recovery and
+streptavidin capture. The unpaired tail and biotin stay on the
+second-strand primer. The later same-author protocol corroborates
+capture of biotinylated duplex cDNA as an intermediate. The original
+sample's complete library finishing and read geometry remain open.
+[Detailed 5PSeq follow-up protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4732566/)

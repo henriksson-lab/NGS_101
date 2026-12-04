@@ -79,3 +79,23 @@ primer roles, but do not print their orders in that paragraph. The private
 view therefore treats the contacts as a comparison and leaves the
 native NGS primer assignments open.
 [Published Methods](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0025583) · [Table S7](https://doi.org/10.1371/journal.pone.0025583.s011)
+
+### NGS preamplification inputs and delegated sources
+
+The published *Library preparation for sequencing* section specifies
+uracil-N-glycosylase, Platinum Taq, a Fermentas dNTP mix and the acetate
+buffer together in the 35-cycle reaction. The graph now includes all
+four inputs. The dNTP composition and any uracil-containing substrate remain open. The 15-cycle
+qPCR validation recipe is separate. [Published Methods](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0025583)
+
+The defining *Solid support preparation* section delegates capture-bead
+preparation to Darmanis et al. 2010. The cited article’s *Antibody
+Immobilization on Microparticles* subsection describes attaching the
+biotinylated capture antibody to washed streptavidin beads. Probe
+conjugation is delegated separately to Söderberg et al. 2006, with the
+ProteinSeq-specific PBS/EDTA reduction buffer and Sephadex workup stated
+locally. The publisher indexes a Supplementary Protocol for that article,
+but its conjugation procedure remains to be verified. Neither delegated
+scope supplies the ProteinSeq NGS primer assignments, independent pooling
+arrays or read geometry. [Darmanis et al. 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC2830843/)
+· [Söderberg et al. 2006](https://doi.org/10.1038/nmeth947)

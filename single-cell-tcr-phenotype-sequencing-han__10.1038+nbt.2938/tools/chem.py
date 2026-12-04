@@ -26,7 +26,8 @@ def pcr(g,key,template,forward,reverse,label,conditions,*,state=None,geometry=No
     out=g.product(key+'_product',label,K.MOLECULAR,state=state)
     g.react(key,label,S.PCR,((template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
         *((primer,R.STRUCTURAL) for primer in extra_primers),(cat,R.CATALYST)),(out,),
-        geometry=geometry or PCRGeometry.unavailable(unknown_template('unassigned target sequence'),
+        geometry=geometry or PCRGeometry.unavailable(
+            template.state or unknown_template('unassigned target sequence'),
             reason='This capped model does not assign the study-specific target substrate and complete primer-pool landing geometry.'))
     return out
 
@@ -41,6 +42,7 @@ TITLE='Single-cell TCR/phenotype sequencing (Han)'
 LIMIT='Cell identity links separate TCR and phenotype molecules. Full primer-pool/target geometry and Illumina endpoint bases remain unassigned; no molecular chimera or UMI is implied.'
 HANDLE5='CCAGGGTTTTCCCAGTCACGAC'
 HANDLE3='AGCGGATAACAATTTCACACAGGA'
+GATA3_FIRST = ('GACGCGGCGCAGTACCCGCT', 'GGAGAAGGGGCTGAGATTCCAG')
 PE_ORDERS = (
     'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT',
     'AAGCAGAAGACGGCATACGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT',
@@ -51,6 +53,15 @@ def barcode_components():
     return [Segment(name,'N'*5,'cbc',placeholder=True,
         feature=feature('han.cell.'+part,'cell_barcode','combinatorial',group='han.cell',part=part))
         for name,part in (('plate barcode','plate'),('row barcode','row'),('column barcode','column'))]
+
+
+def gata3_first_product():
+    forward, reverse = GATA3_FIRST
+    return Scene.duplex([
+        Segment('GATA3 first-PCR primer A', forward),
+        Segment('GATA3 cDNA interior', 'X' * 24, placeholder=True),
+        Segment('GATA3 first-PCR primer B copy', revcomp(reverse), inferred=True),
+    ], label='Selected GATA3 first-PCR duplex')
 
 def barcoding_geometry(phenotype):
     # The sites are the nested reaction's retained handles, before cell tags are added.
@@ -89,13 +100,15 @@ def protocol_graph():
     cdna=g.product('cdna','First-strand TCR and phenotype cDNA in original well',K.MOLECULAR)
     g.react('rt','Reverse transcribe sorted-cell transcripts',S.REVERSE_TRANSCRIPTION,
         ((cell,R.TEMPLATE),(r,R.STRUCTURAL),(phenotype_r,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
-    first=g.product('first','Multiplex first-PCR products in original well',K.MOLECULAR)
-    g.react('first_pcr','First multiplex amplification:25cycles',S.PCR,
+    first=g.product('first','Multiplex first-PCR products in original well',K.MOLECULAR,
+                    state=gata3_first_product(), inferred=True)
+    g.react('first_pcr','INFERRED — selected phenotyping product from the first multiplex PCR (25 cycles)',S.PCR,
         ((cdna,R.TEMPLATE),(v,R.STRUCTURAL),(r,R.STRUCTURAL),
          (phenotype_f,R.STRUCTURAL),(phenotype_r,R.STRUCTURAL),(rt,R.CATALYST)),(first,),
         geometry=PCRGeometry.unavailable(unknown_template('cell transcript targets'),reason='Multiplex target/primer-pool geometry is unassigned.'))
     tcr=g.product('tcr_aliquot','1µl first-PCR aliquot for TCR nestedPCR',K.MOLECULAR)
-    pheno=g.product('phenotype_aliquot','Separate1µl first-PCR aliquot for phenotype nestedPCR',K.MOLECULAR)
+    pheno=g.product('phenotype_aliquot','Separate1µl first-PCR aliquot for phenotype nestedPCR',
+                    K.MOLECULAR,state=first.state,inferred=True)
     remainder=g.product('first_remainder','Untransferred first-PCR material',K.MOLECULAR)
     g.react('branch','Transfer separate aliquots to TCR and phenotype reactions',S.SPLIT,((first,R.TEMPLATE),),(tcr,pheno,remainder))
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'First reaction is20µl; source transfers1µl per branch, without specifying remainder fate.'))

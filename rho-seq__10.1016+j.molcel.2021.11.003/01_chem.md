@@ -48,3 +48,11 @@ products before cleanup. Each representative ligated strand retains the
 printed adapter body and distal ddC. PCR now references the retained
 cDNA adapter preparation. Exact PCR sites, RNA adapter sugar partition
 and the whole ligated populations remain unassigned.
+
+The same-author STAR Protocols Key Resources table prints the RT primer
+and both PCR orders. The indexed primer's 3′ tract pairs to the body of
+the DNA adapter on the representative first strand. The universal primer's
+full terminal contact is not established by the copied RT primer alone.
+The private reference preserves that limit and leaves the study index
+unassigned.
+[STAR Protocols Key Resources](https://pmc.ncbi.nlm.nih.gov/articles/PMC9092995/)

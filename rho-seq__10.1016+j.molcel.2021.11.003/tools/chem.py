@@ -2,11 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
-from illumina import TRUSEQ_READ1,TRUSEQ_READ2
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene,Segment,feature,revcomp
+from illumina import P7, TRUSEQ_READ1,TRUSEQ_READ2
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 TITLE='Rho-seq: selected S.pombe R+/R− endogenous-RNA preparation'
 SOURCE='AssociatedauthorMS PMC8792297.1/NIHMS1756155 main260/268/288/keyadapters884–886. FinalpublishedbodyandgatedSIunverified; STAR2022companionordinarydeferred,notanotherprotocol. Oneoriginal;notfullsource/absenceaudit.'
 RNA_ADAPTER_BODY=revcomp(TRUSEQ_READ1)[:19]
@@ -57,6 +57,25 @@ def ligated_window(name):
 
 def indexed_primer(arm):
     sc=Scene();sc.strand('barcoded_primer',[Segment('source_prefix','[PCR context unassembled]',placeholder=True),Segment('source_index','[sample index unassigned]',placeholder=True,feature=feature('rho_'+arm,'sample_index','unknown')),Segment('source_binding','[binding arm unassembled]',placeholder=True)]);return sc
+
+def companion_pcr(arm):
+    rt_primer = 'ACACGACGCTCTTCCGA'
+    template = Construct([
+        Segment('RT primer region', rt_primer, inferred=True),
+        Segment('Transcript-derived cDNA window', 'X' * 16, placeholder=True),
+        Segment('DNA adapter body', DNA_ADAPTER_BODY),
+        Segment('Terminal ddC', 'C'),
+    ], name='Companion Rho-seq first-strand reference')
+    indexed = Construct([
+        Segment('P7 arm', P7, inferred=True),
+        Segment('Unassigned sample index', 'NNNNNN', placeholder=True,
+                feature=feature('rho_'+arm, 'sample_index', 'unknown')),
+        Segment('Indexed primer binding arm', TRUSEQ_READ2, inferred=True),
+    ], name='STAR Protocols indexed primer reference')
+    return PrimerExtension(template, indexed, len(DNA_ADAPTER_BODY),
+                           'The indexed primer pairs to the ligated DNA adapter body.',
+                           template_mod3='ddC')
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance');stock=g.input('rna','SourcetotalRNAstockfromS.pombestudysample;WT/Δ4genotypeunassignedintheselectedchemistrypair;3ngsyntheticspikeadditiontimingnotreconstructed',K.MOLECULAR,primary=True)
@@ -109,6 +128,11 @@ def protocol_graph():
         mix=g.input(key('pcr_mix'),'Source50ulPCRmixwith25ulNEBNextHiFi2xM0541/1uMbarcodedanduniversalprimers',K.MOLECULAR);e=g.product(key('pcr_e'),'CatalystcomponentofsamePCRbulkaddition',K.CATALYST);f=g.product(key('pcr_f'),'BarcodedPCRprimercomponent;exactordering/indexunassembled',K.OLIGO,state=indexed_primer(arm));r=g.product(key('pcr_r'),'UniversalPCRprimercomponent;wholeorderingunassembled',K.OLIGO);b=g.product(key('pcr_b'),'Buffercomponentofsamebulkaddition',K.CONDITION);nt=g.product(key('pcr_nt'),'Molecular dNTP substrate component of same PCR bulk addition; concentration convention unassigned',K.MOLECULAR);g.react(key('pcr_components'),'RepresentoneactualPCRbulkaddition',S.GENERIC,((mix,R.TEMPLATE),),(e,f,r,b,nt),changes_molecule=False)
         y=g.product(key('pcr_product'),'Sourcebarcodedamplicons/primerandothercompanions;wholeproductunassembled',K.MOLECULAR);g.react(key('pcr'),'Source98C30s/5cycles98C10s67C30s72C30s/13cycles98C10s72C30s/final72C60s',S.PCR,((x,R.TEMPLATE),(e,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nt,R.STRUCTURAL),(b,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='HistoricalPCRpairnamesknown;fullprimerorderings/landingandindexedampliconunassembled.LinkedSIgated,itsoligodisclosurescopeunverified.'));x=y;clean('size1','Source1.2xAMPure');clean('size2','Source1.1xAMPure')
         q=g.product(key('dna_qc'),'SourceQubit/DNAmicrochipanalyticalallocations;volumesunassigned',K.QC);prod=g.product(key('production'),'SourceproductionlibraryafterDNAQC',K.MOLECULAR);g.react(key('dna_qc_split'),'ActualDNAanalyticalallocation',S.SPLIT,((x,R.TEMPLATE),),(prod,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analyticalmaterialnotreturned'));lib=g.product(key('library'),'Source'+arm+'Rholibrary;wholeends/readlandingunassembled',K.LIBRARY);g.react(key('identity'),'Physicallibraryidentity',S.GENERIC,((prod,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='AssociatedMS288HiSeq2500orNovaSeqS1/paired2x50nt;indexmasksunassigned. EndogenousRNApreparationcomponentonly:3ngsyntheticspikesequence/additiontimingunassembled. WT/Δ4controlcomparisonsrequiredforD-specificcalling;RNA/Riboprofilingcompanionlibrariesnotmerged.'))
+    for arm in pair:
+        contact = companion_pcr(arm)
+        g.annotate(DetailView(arm+'_pcr', 'INFERRED — companion Rho-seq PCR contact',
+                              contact.statement + ' STAR Protocols Key Resources provides the oligo order.',
+                              state=contact))
     g.add_source_item(SourceItem('selected',SOURCE,'RNA/DNAadapterendsknown;wholeproducts,studyspikeentrypoint,exactSILANEsubstepgroupingsandfinalversionunassembled.'));return g
 
 def selftest():

@@ -5,12 +5,12 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
-from chemdraw import Construct,Segment,Scene
+from chemdraw import Construct,Segment,Scene,revcomp
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
-    StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition)
-from pcr import PCRGeometry
+    StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
+from pcr import PCRGeometry, PCRPrimer
 
-SOURCE='PublishedPMC6280763 Methods169–201; publishedSupplementalMaterial TablesS1/2/5/6 andFigS20. TableS6 originalp8 rendered. ExactMurata2014precedessor internally unreviewed,not imported.'
+SOURCE='Published PMC6280763 Methods 169–201; Supplemental Material Tables S1/2/5/6 and Fig. S20; Murata 2014 §§2.3 and 3.21, Fig. 1.'
 FWD=il.P5[:20]
 REV=il.P7[:21]
 CARRIER_F='GCGGCAGCGTTCGCTATAAC'
@@ -52,6 +52,22 @@ def primer_template(carrier_only=False):
     return scene
 
 
+def murata_linker_reference():
+    """Selected linker targets on the nAnT-iCAGE reference duplex."""
+    downstream_linker = 'CAAGCAGAAGACGGCATACGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGA'
+    template = Construct([
+        Segment('Murata second-strand oligo', il.TRUSEQ_P5_FULL, inferred=True),
+        Segment('Unmodeled cDNA and linker junctions', 'X' * 24, placeholder=True),
+        Segment('Copied Murata 3′ linker downstream strand',
+                revcomp(downstream_linker), inferred=True),
+    ], name='Murata source duplex reference')
+    return PCRGeometry.exact(
+        template, PCRPrimer('adapter_f1', FWD), PCRPrimer('adapter_r1', REV),
+        statement='Both Table S6 primers face inward on the reference. The linker-to-insert '
+                  'junctions and complete post-depletion precursor remain unassembled.',
+    )
+
+
 def physical_treatment(g, key, material, label):
     program = g.input(key + '_condition', label, K.CONDITION)
     out = g.product(key + '_product', material.label, K.MOLECULAR, state=material.state)
@@ -87,7 +103,7 @@ def graph_for_cleanup(short_fragments=None):
     carrier=g.input('carrier_rna','Source4990ng carrier mix for total5ug RNA; upstream PCR/T7/partialcapping/diagnostic preparation unassembled',K.MOLECULAR,chemical_state=CarrierInventory())
     x=g.product('mixed_rna','Physical target+manufactured carrier RNA, not a covalent assembly',K.MOLECULAR)
     g.react('mix','Source10ng+4990ng illustrative input recipe',S.POOL,((target,R.TEMPLATE),(carrier,R.TEMPLATE)),(x,))
-    x=opaque(g,'cage',x,'Source Murata2014nAnT-iCAGE RT/cap-trapping/library steps; original not yet read, no recipe constructor imported. Child samples stay separate; no complete centrifugal drying')
+    x=opaque(g,'cage',x,'Murata 2014 nAnT-iCAGE RT, cap trapping and library preparation. SLIC-CAGE samples stay separate without complete centrifugal drying.')
     x=opaque(g,'cage_concentrate',x,'Source final nAnTAMPure product concentrated/adjusted15ul')
     x=diagnostic(g,'initial_bioanalyzer',x,'Source1ulHS DNA Bioanalyzer from15ul; nominal14ul remains')
     x=digest(g,'digest1',x)
@@ -109,6 +125,9 @@ def graph_for_cleanup(short_fragments=None):
     enz=g.input('kapa','Source KAPA HiFi HSReadyMix; cycle count selected from diagnosticCt, no fixed universalcycles',K.CATALYST)
     x=g.product('pcr_product','New DNA copies plus original cut/uncut templates and primers/reagents; no perfectly carrier-free population assumed',K.MOLECULAR)
     g.react('pcr','Source100ulPCR with18ulDNA; qPCR-selectedcycles',S.PCR,((prod,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enz,R.CATALYST)),(x,),geometry=PCRGeometry.unavailable(prod.state,reason='Methods assign the 5′ and 3′ linker regions; the inherited library and exact primer pairing remain open.'))
+    reference = murata_linker_reference()
+    g.annotate(DetailView('pcr', 'INFERRED — primer contacts on the Murata linker reference',
+                          reference.statement, state=reference.rows()))
     x=cleanup(g,'pcr_clean',x,'Source1.8xAMPure;42ulelution thenconcentrate14ul')
     x=digest(g,'digest2',x)
     x=cleanup(g,'clean2',x,'Source stringent1xAMPure;42ulelution thenconcentrate12ul')

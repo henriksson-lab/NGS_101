@@ -5,14 +5,15 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
-from illumina import TRUSEQ_READ1
+from chemdraw import Construct, Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
+from illumina import P7, TRUSEQ_READ1
+from pcr import PCRGeometry, PrimerExtension
 from page import head, info
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
 from protocol_model import role
 
 PAGE_FILE = "lace-seq.html"
-SOURCE = "Su et al., directly cited Protocol Exchange v1, doi:10.21203/rs.3.pex-1499/v1, Oligos and low-input steps 24–29"
+SOURCE = "Su et al., directly cited Protocol Exchange v1, doi:10.21203/rs.3.pex-1499/v1, Oligos and low-input steps 24–35"
 T7_RT_PREFIX = "GATCACTAATACGACTCACTATAGGG"
 T7_RT_BODY = T7_RT_PREFIX + TRUSEQ_READ1
 
@@ -59,10 +60,51 @@ def protocol_graph():
     graph.react("wash", "Wash the captured cDNA and retain it on the beads", StepKind.CLEANUP,
                 ((captured, InputRole.TEMPLATE), (wash, InputRole.CONDITION)), (retained, remainder))
     graph.discard(remainder, "Outside the retained bead preparation.")
-    graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
-                                 "Selected input to the cited low-input tailing and pre-PCR steps."))
+    td_t = graph.input("terminal_transferase", "Terminal transferase", MaterialKind.CATALYST)
+    d_atp = graph.input("tailing_datp", "dATP for 3′ tailing", MaterialKind.MOLECULAR)
+    tailed_view = cdna_scene("Selected tailed cDNA still on streptavidin")
+    sc = Scene()
+    sc.strand("tailed cdna", (*tailed_view.strands["cdna"].segs,
+                            role("3′ poly(dA) tail; length varies")),
+              label="Selected tailed cDNA still on streptavidin", mod5="Biotin")
+    tailed = graph.product("tailed_cdna", "Tailed cDNA and co-present bead preparation",
+                           MaterialKind.MOLECULAR, state=sc)
+    graph.react("tail", "Add a 3′ poly(dA) tail to first-strand cDNA", StepKind.TAILING,
+                ((retained, InputRole.TEMPLATE), (td_t, InputRole.CATALYST),
+                 (d_atp, InputRole.STRUCTURAL)), (tailed,))
+    second_primer = Construct((Segment("Second-strand P7 handle", P7),
+                               Segment("Poly(dT)", "T" * 20),
+                               Segment("VN anchor", "VN", placeholder=True)),
+                              name="Source second-strand primer")
+    a_primer = Construct((Segment("Primer A", "GATCACTAATACGACTCACTATAGG"),),
+                         name="Source Primer A")
+    second = graph.input("second_primer", second_primer.name, MaterialKind.OLIGO,
+                         state=second_primer)
+    primer_a = graph.input("primer_a", a_primer.name, MaterialKind.OLIGO, state=a_primer)
+    polymerase = graph.input("pre_pcr_mix", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
+    first_strand = retained.state.strands["cdna"].segs
+    copied = [Segment(part.name, part.top, placeholder=part.placeholder, inferred=True)
+              for part in complement_segments(first_strand)]
+    completion = Construct((*second_primer, *copied), name="Conditional second-strand copy")
+    a_copy = PrimerExtension(
+        completion, a_primer, len(a_primer.top()),
+        "Primer A pairs to the copied T7-RT prefix if the second strand extends through it.")
+    amplified = graph.product("pre_pcr_product", "Pre-PCR products in the bead preparation",
+                              MaterialKind.MOLECULAR)
+    graph.react("pre_pcr", "Amplify with the second-strand primer and Primer A", StepKind.PCR,
+                ((tailed, InputRole.TEMPLATE), (second, InputRole.STRUCTURAL),
+                 (primer_a, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (amplified,), geometry=PCRGeometry.unavailable(
+                    tailed.state, reason="The original strand has a variable 3′ dA tail. "
+                    "The individual VN-anchored landing and the exact pre-PCR products remain open."))
+    graph.annotate(DetailView("pre_pcr", "INFERRED — Primer A on the copied T7 prefix",
+                             a_copy.statement, state=a_copy.rows()))
+    graph.mark_terminal(Terminal(amplified.id, Disposition.UNRESOLVED,
+                                 "Pre-PCR ends here in this preview; IVT and final library preparation follow."))
     graph.declare_reviewed_scope(
-        ("ip_template", "rnase_h", "release_cdna", "transfer", "streptavidin", "capture_cdna", "wash_buffer", "wash"),
+        ("ip_template", "rnase_h", "release_cdna", "transfer", "streptavidin", "capture_cdna", "wash_buffer", "wash",
+         "terminal_transferase", "tailing_datp", "tail", "second_primer", "primer_a",
+         "pre_pcr_mix", "pre_pcr"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("main_methods", "Defining published full Methods and local library geometry",
@@ -76,7 +118,9 @@ def render_page():
         head("LACE-seq"), '<main class="wrap"><h1>LACE-seq</h1>',
         '<p><a href="01_lace_seq.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of the low-input mouse RNA library precursor."),
-        workflow_panel(workflow_from_protocol_graph(graph, "tailing_input")),
+        workflow_panel(workflow_from_protocol_graph(graph, "pre_pcr_product")),
+        *(panel(view.state, caption=view.title) for view in graph.annotations
+          if isinstance(view, DetailView)),
         "</main>",
     ])
 

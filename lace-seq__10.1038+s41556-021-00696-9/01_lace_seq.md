@@ -19,3 +19,16 @@ Sources inspected: published article HTML abstract/reference/availability and ex
 A mirror of the exact cited Protocol Exchange revision was recovered. Its title leaf prints DOI 10.21203/rs.3.pex-1499/v1, and its “Oligos” section gives the biotinylated T7-RT primer as `/Biotin/GATCACTAATACGACTCACTATAGGGACACTCTTTCCCTACACGACGCTCTTCCGATCT`. The primer gives the selected first-strand cDNA its 5′ biotin. [Cited revision 1](https://pdfs.semanticscholar.org/e44f/be78d4cfa6137056a19d7ae6a8865542e1a4.pdf)
 
 Low-input steps 24–29 separate two bead operations. RNase H releases first-strand cDNA from the RNA on the original Protein A/G bead preparation. The transferred liquid then supplies cDNA to fresh streptavidin beads. The second capture’s supernatant is discarded, and the washed retained beads supply the material for tailing and pre-PCR. The private preview draws the exact primer-derived sequence and keeps the insert symbolic. The original article’s full Methods and its complete downstream library geometry remain open.
+
+## Low-input cDNA tailing and pre-PCR
+
+The cited Protocol Exchange v1 Oligos section and low-input steps 30–35
+carry the washed, bead-bound first strand into terminal-transferase
+poly(dA) tailing, then pre-PCR with the anchored P7/poly(dT)20/VN
+second-strand primer, Primer A and KAPA HiFi HotStart ReadyMix. The
+private preview now shows the variable tail and checks the conditional
+Primer A contact after the complementary strand has copied the T7-RT
+prefix. The poly(dA) length and selected VN landing remain open. The
+protocol continues through IVT and final library preparation, which
+remain outside this preview. No reads were sampled.
+[Cited low-input procedure, revision 1](https://doi.org/10.21203/rs.3.pex-1499/v1)

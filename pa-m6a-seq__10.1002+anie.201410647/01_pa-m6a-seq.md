@@ -22,4 +22,11 @@
 
 The guide establishes the kit-family reaction order and molecular regions. The study’s exact kit revision, ordered adapter and primer strands, index member, endogenous 4SU sites, final gel selection and sequencing settings remain unassigned in the model. The RNA-derived cDNA retains a variable insert region and the graph does not assign T-to-C read outcomes to particular chemical positions.
 
+The Illumina component sheet supplies a conditional PCR reference.
+RP1 pairs with the RA5 copy on a first strand. Extending from RP1
+gives the opposite strand, where the RPI1 example pairs with the
+copied RA3-derived region and contributes its index. The study's
+index and primer contacts on the native precursor remain unassigned.
+[Illumina TruSeq Small RNA oligo sheet, v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
 The published [English article](https://onlinelibrary.wiley.com/doi/10.1002/anie.201410647) and [associated supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/4396828/bin/NIHMS676610-supplement-1.pdf) remain retrieval targets for study-specific details. A retrieval gap does not establish that the details are absent from the source.

@@ -43,9 +43,28 @@ def protocol_graph():
                           representation="published_instance")
     original = Construct([Segment("5′ adapter P1", P1), Segment("Lesion-adjoining human DNA (symbolic length)", "N" * 8, placeholder=True), *rc_a1_regions()],
                          name="Recovered P1/RC-A1 single strand")
-    template = graph.input("dual_adapter_ssdna", original.name, MaterialKind.MOLECULAR,
-                           state=strand(original, mod3="inverted dT"), chemical_state=original,
-                           primary=True)
+    bound = graph.input("bead_bound_reporter", "Washed capture beads bearing selected dual-adapter DNA",
+                        MaterialKind.MOLECULAR, state=strand(original, mod3="inverted dT"),
+                        chemical_state=original, primary=True)
+    release = graph.input("release_buffer", "Published alkaline elution of the ligated library",
+                          MaterialKind.CONDITION, source=SOURCE)
+    recovered = graph.product("recovered_ssdna", "Eluted and recovered dual-adapter single-stranded DNA",
+                              MaterialKind.MOLECULAR, state=bound.state, chemical_state=original)
+    residual_beads = graph.product("release_beads", "Separated bead-bound fraction",
+                                  MaterialKind.MOLECULAR)
+    graph.react("recover_ligated_dna", "Elute the dual-adapter fragments from capture beads and dry",
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (release, InputRole.CONDITION)),
+                (recovered, residual_beads), source=SOURCE)
+    graph.mark_terminal(Terminal(residual_beads.id, Disposition.UNRESOLVED,
+                                 "Residual bead-associated material is outside the recovered PCR input."))
+    template = graph.product("dual_adapter_ssdna", original.name, MaterialKind.MOLECULAR,
+                             state=recovered.state, chemical_state=original)
+    ligation_qc = graph.product("ligation_qpcr_aliquot", "Small aliquot for ligation-efficiency qPCR",
+                               MaterialKind.QC)
+    graph.react("sample_ligation_qc", "Take a small fraction of the eluate for ligation-efficiency qPCR",
+                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (template, ligation_qc), source=SOURCE)
+    graph.mark_terminal(Terminal(ligation_qc.id, Disposition.QC,
+                                 "Analytical ligation assay. The remainder feeds library PCR."))
     primer_sequence = Construct([Segment("Adapter A PCR primer", A)], name="Adapter A PCR primer")
     primer = graph.input("primer_a", primer_sequence.name, MaterialKind.OLIGO,
                          state=primer_sequence, source=SOURCE)
@@ -118,7 +137,7 @@ def render_page():
     return "\n".join([
         head("LAF-Seq"), '<main class="wrap"><h1>LAF-Seq</h1>',
         '<p><a href="01_laf-seq.html">Research notes</a></p>', info(SOURCE),
-        info("Private DNA library preview after recovery of the adapter-ligated single strand. The human insert is symbolic."),
+        info("Private DNA library preview from the final capture-bead wash through the library PCR and sequencing handoff. The human insert is symbolic."),
         workflow_panel(workflow_from_protocol_graph(graph, "loaded")),
         "</main>",
     ])

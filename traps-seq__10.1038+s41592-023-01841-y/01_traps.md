@@ -61,3 +61,10 @@ MiSeq v3 to the protein libraries. The defining full Methods,
 study-era kit revision and native oligo and run geometry remain open.
 No sequencing reads were sampled.
 [GSM6042328 sample metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6042328)
+
+Supplementary Table 2, printed p. 27, names the first-round surface
+protein additive primer and marks its two terminal phosphorothioate
+bonds. The private preview checks its 20-base contact on a representative
+copy of the printed reporter handle. This contact requires copying to
+reach the handle. The preparation's full precursor and other primer
+contacts remain open.

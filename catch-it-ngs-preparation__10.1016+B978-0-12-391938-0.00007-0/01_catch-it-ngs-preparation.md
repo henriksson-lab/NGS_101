@@ -40,3 +40,15 @@ Section 3 cites Quail et al. for the established Illumina PE enzymology and Heni
 The [Illumina legacy PE DNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm) prints the same base strings as §3.2 for both adapters and PCR primers. The table is used for base-sequence comparison. The chapter's phosphorothioate specifications remain authoritative for its custom oligos. [Quail et al., Fig. 1 and “A-tailing, ligation and size selection”](https://doi.org/10.1038/nmeth.1270) describes the compatible paired-end chemistry and reports the terminal phosphorothioate in its own adapted design. The chapter uses its own cleanup and gives its own oligo specifications.
 
 🟡 Copying through the successive PCR contacts yields the representative final duplex. The legacy Illumina PE Read 1 and Read 2 primers uniquely match it in opposite orientations, with each 3′ end directly adjacent to the chromatin insert. This is a compatibility check for the documented library shell. The chapter's actual sequencing-primer stock and read cycle count remain to be established. No sequencing files were sampled.
+
+## PCR handoff in the defining chapter
+
+Sections 3.6–3.7 transfer the post-ligation AMPure eluate into Phusion HF
+PCR with the two §3.2 primers, dNTPs and HF buffer. The chapter gives a
+12–18-cycle amplification range. Figure 7.4 identifies the sequencing
+instrument for the example Drosophila S2 libraries as HiSeq 2000.
+The private preview now draws the ordered 33-base contacts within PCR.
+The exact cycle count for the selected library, acquired sequencing
+cycles and complete linked-source review remain open. No reads were
+sampled.
+[Teves et al., §§3.6–3.7 and Figure 7.4](https://research.fredhutch.org/content/dam/research/henikoff/publications/2012%20measuring%20genome%20wide.pdf#page=14)

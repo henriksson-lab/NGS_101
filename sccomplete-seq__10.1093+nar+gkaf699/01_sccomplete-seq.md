@@ -33,3 +33,8 @@ products remain unresolved.
 The historical [Bio-Rad SEQuoia RiboDepletion instructions](https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf), catalog 17006487, document 10000132295 Ver B (May 2024), describe two serial hybridizations with biotinylated probes and two streptavidin-bead captures on already indexed cDNA. Each capture removes the bead fraction and advances the supernatant. PCR consumes the second supernatant before SPRISelect cleanup. The revised graph follows those steps on the small and large cDNA branches. It treats the study's parallel reactions collectively at each step. The reporter libraries bypass depletion.
 
 The published Methods report two reactions for 50 ng of input. The reviewed vendor revision gives 0.1–20 ng per reaction in Table 4. The model preserves the study's combined allocation and uses the vendor guide for the reaction order and fraction fates. The exact reaction loads, guide revision used by the authors, PCR cycle count, primer and probe sequences, and study-specific cleanup ratio remain open. The 10x v3.1 procedural original and the NEB M0280S instructions remain unread. Public reads remain unsampled.
+
+The private model shows one representative small-cDNA PCR duplex with
+ends derived from the two Table S2 primers. The reverse primer contributes
+the inverted index region on the displayed strand. The index value,
+native primer registers and intervening sequence remain open.

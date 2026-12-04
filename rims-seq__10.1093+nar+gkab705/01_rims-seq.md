@@ -28,3 +28,20 @@ This is a private incomplete graph with an explicit unassembled library/readout 
 The RIMS-seq PCR input shows one strand of the cleaned treated DNA with opened adapter arms at both ends. The pre-publication E7645 version 6.1 (May 2020) manual shows USER opening the ligated hairpins before amplification (Figure 1, §2). The paper puts alkaline treatment and cleanup between USER and PCR. The model leaves strand occupancy, exact adapter bases and genomic conversion state unresolved.
 
 The paper calls E7337A its multiplex-oligo product. NEB’s component tables identify E7337A as the adapter and list the universal and index PCR primers separately. The discrepancy leaves the study’s exact multiplex set and index assignment unresolved. The article labels its primary preparation kit E7645 and prints ER7645 in the PCR paragraph, while the NEB manual names E7645. The model uses E7645 for the documented adapter-opening topology.
+
+## K-12 sample and amplification reference
+
+The selected route uses the paper’s nonpathogenic *E. coli* K-12
+MG1655 genomic DNA. Figure 2 and its Results report the endogenous
+CCTGG context. The input drawing shows this local sequence with an
+unassigned genomic coordinate. The article reports paired-end
+acquisition for the corresponding RIMS-seq libraries.
+
+The pre-publication E7645 v6.1 manual’s *PCR Enrichment of
+Adaptor-ligated DNA* section specifies Ultra II Q5 Master Mix.
+The graph identifies that catalyst as a manufacturer reference
+for the delegated PCR. The printed oligo number E7337A corresponds
+to the adapter in NEB’s component tables, so the actual selected
+index set and both primer contacts remain open.
+[Published article, Methods and Figure 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8565308/)
+· [NEB E7645 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf)

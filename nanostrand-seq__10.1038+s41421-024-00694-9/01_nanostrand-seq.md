@@ -40,3 +40,14 @@ The model checks the 19-base terminal duplex, preserves the S5
 extension and uses the reported ME 5′ phosphate and 3′ amine.
 Loading is shown as binding of the prepared duplex. Native occupancy,
 protein–DNA stoichiometry and the subsequent kit geometry remain open.
+
+## Amplification-primer contacts
+
+The published Supplementary Fig. S1d shows the amplified GM12878
+host-genomic library with two inward-facing copies of the same
+amplification primer site. The model checks these contacts on that
+representative duplex and retains the distinct first and second 24-base
+barcode roles without assigning barcode members. The actual register on
+the twice-tagged substrate before the first PCR cycle remains open.
+The historical SQK-LSK109 kit workflow and the barcode-sheet conflict
+also remain open. No reads were sampled.

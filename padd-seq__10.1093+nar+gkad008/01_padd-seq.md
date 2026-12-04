@@ -45,3 +45,18 @@ ExoI/cleanup sequence.
 🟢 Final size selection adds50µlTE then40µlbeads, transfers the supernatant, then adds50µlfresh beads, discards that second supernatant, washes twice70%ethanol and elutes16µlTris8, nominal300–1000bp. The first bead-bound fraction's later fate is unassigned. QubitHS and NovaSeq PE150 follow. The two-nucleotide-upstream damage-site inference and read filters are computational, not physical DNA loss.
 
 Main77/99 explicitly describes a modified Damage-seq component; ancestry is scoped to that component, without importing a predecessor constructor or unreviewed historical recipe. Independent critical review checked the stated main/SI scope and literal original tables; it is not a complete linked-source or absence audit.
+
+## Production PCR precursor
+
+In the human fibroblast Pol II/CPD route, Supplementary Protocol
+steps 51–53 recover the Ad2 ligation eluate, split off the analytical
+aliquot, and amplify the production aliquot. The PCR input now shows
+the selected O3P-derived strand joined to Ad2T, with its terminal C3
+block. The five-base terminal window remains symbolic. Splint
+occupancy after cleanup remains open. Step 53 identifies the i5/i7
+PCR primer functions and Ultra II Q5 mix. The E7645 vendor manual
+describes different primer supply formats, and the study’s actual
+primer orders and annealing registers remain unresolved. The source
+reports NovaSeq paired-end 150-base acquisition.
+[Published article and Supplementary Protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/)
+· [NEB E7645 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf)

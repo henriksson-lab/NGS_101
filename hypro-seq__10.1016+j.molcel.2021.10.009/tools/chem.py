@@ -6,9 +6,9 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene,Segment,revcomp,feature
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
-from illumina import NEBNEXT_HAIRPIN_MODEL, P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
+from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_USER_OPENED, P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -100,6 +100,25 @@ def kit_ligation_views(tailed):
     return contact, joined
 
 
+def kit_pcr_copy_reference(tailed):
+    """Check an i7-side first-copy contact for the conditional E7335 adapter."""
+    insert, dA = tailed.strands["top"].segs
+    left = Segment("Opened adapter arm at the opposite end",
+                   NEBNEXT_USER_OPENED.right_arm, inferred=True)
+    right = Segment("Opened adapter arm that binds i7",
+                    NEBNEXT_USER_OPENED.left_arm, inferred=True)
+    precursor = Construct((left, insert, dA, right),
+                          name="Conditional USER-opened cDNA strand")
+    primer = Construct((Segment("i7 adapter-binding region", TRUSEQ_READ2, inferred=True),),
+                       name="E7335 i7 reference primer region")
+    return PrimerExtension(
+        precursor, primer, len(dA.top + right.top),
+        "The E7335 i7-side primer region pairs across the opened adapter arm "
+        "and the retained insert dA. Two bases of its read-side region extend "
+        "past the shortened adapter arm. The study's historical oligo set is unassigned.",
+        template_mod3="phosphate")
+
+
 def extend_kit_reference(b, tailed):
     """Continue the named current-kit route without assigning the study oligo set."""
     limit = ("Conditional 2025 kit workflow. The 2021 adapter stock, exact adapter "
@@ -117,9 +136,11 @@ def extend_kit_reference(b, tailed):
              statement="The E7335 reference 3′ dT pairs with cDNA 3′ dA. The historical "
                        "HyPro-seq adapter stock and exact occupied junctions remain unresolved."),
          source=f"{KIT_REFERENCE}; {OLIGO_REFERENCE}")
-    opened = molecule("Conditional PCR substrate",
-                      (role("USER-treated adapter-ligated cDNA; junctions unassigned",
-                            inferred=True),))
+    reference = kit_pcr_copy_reference(tailed)
+    opened = molecule("Selected strand from the conditional USER-opened cDNA",
+                      tuple(reference.template))
+    opened.strands["molecule"].mod5 = "phosphate"
+    opened.strands["molecule"].mod3 = reference.template_mod3
     b.op("kit_user", "INFERRED kit reference — treat ligated cDNA with USER",
          S.DIGESTION, (b.cat("kit_user_enzyme", "NEBNext USER Enzyme"),),
          product="Conditional USER-treated ligation product", state=opened,

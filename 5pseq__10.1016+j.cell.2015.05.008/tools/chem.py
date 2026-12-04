@@ -18,7 +18,7 @@ class B:
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
@@ -121,7 +121,7 @@ def protocol_graph():
     copied_umi = complement_segments((adapter_region,))[0]
     first = Scene()
     first.strand('first cDNA', [
-        Segment('Selected transcript-derived cDNA', '[insert]', placeholder=True),
+        Segment('Selected transcript-derived cDNA', 'XXXXXX', placeholder=True),
         copied_umi, copied_adapter,
     ], label='INFERRED — fragment copied through the rP5_RND handle')
     cdna = g.product('random_rt_product', 'First-strand cDNA reaction preparation',
@@ -137,12 +137,21 @@ def protocol_graph():
     g.react('prime_second_strand', 'INFERRED — pair the biotinylated second-strand primer',
             S.HYBRIDIZATION, ((cdna,R.TEMPLATE),(bio_primer,R.STRUCTURAL)), (ready,), source=GEO)
     phusion = g.input('phusion', 'Phusion High-Fidelity PCR Master Mix', K.CATALYST)
-    ds = g.product('second_cdna', 'Biotin-bearing double-stranded cDNA preparation', K.MOLECULAR)
+    template_parts = first.strands['first cDNA'].segs
+    copied_parts = complement_segments(template_parts)
+    tail = Segment('Unpaired biotin-primer tail', SECOND_STRAND_PRIMER[:-len(constant)])
+    second = Scene()
+    second.strand('first cDNA', template_parts)
+    second.anneal('biotin-bearing second cDNA', [tail, *copied_parts], to='first cDNA',
+                  pair=(copied_parts[0].name, copied_adapter.name),
+                  mod5='Biotin', unpaired=(tail.name,))
+    ds = g.product('second_cdna', 'Biotin-bearing double-stranded cDNA preparation',
+                   K.MOLECULAR, state=second, inferred=True)
     g.react('second_strand', 'Copy the second DNA strand in one cycle', S.EXTENSION,
             ((ready,R.TEMPLATE),(bio_primer,R.STRUCTURAL),(phusion,R.CATALYST)), (ds,), source=GEO)
     b.x = ds
     b.clean('second_strand_cleanup', 'HighPrep cleanup before streptavidin capture')
-    bound=g.product('streptavidin_bound','Bead-retained cDNA preparation with biotin from BioNotI-P5-PET',K.MOLECULAR);flow=g.product('streptavidin_other','Actualnonretainedcapturefraction, fateunassigned',K.MOLECULAR)
+    bound=g.product('streptavidin_bound','Bead-retained cDNA preparation with biotin from BioNotI-P5-PET',K.MOLECULAR,state=b.x.state);flow=g.product('streptavidin_other','Actualnonretainedcapturefraction, fateunassigned',K.MOLECULAR)
     g.react('streptavidin_capture','Source streptavidincapture ofcDNAcontainingnative5prime-ligatedoligo',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin_preparation','Actualsource streptavidinselectionpreparation; support/formulation/doseunassembled',K.SELECTION,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Source nonretainedcapturefraction notreturnedtoproduction byassumption.'));b.x=bound
     b.op('library_finish','Source Illumina libraryproduction fromcapturedpreparation',S.MAGIC,(b.stock('finish_preparation','Actualsource libraryfinishingreactionstock; PCR/primer/adapters/index/NT/internalfractionationunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Positive sourceIlluminasequencing endpoint; no kit, readmode, PCRprogramme or wholeadapter recipe invented fromplatformname.')
     b.split('loading','ActualsourceIlluminasequencingloadingallocation, amountunassigned','Selectednative5PSeqloadingaliquot','Untransferredfinishednative5PSeqlibrarystock, amount/fateunassigned')

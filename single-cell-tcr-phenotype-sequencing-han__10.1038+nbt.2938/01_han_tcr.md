@@ -82,3 +82,10 @@ paired-end primers alongside their distinct barcoding primers. The
 native landing sites, barcode members and acquisition remain open.
 No reads were sampled.
 [Corrigendum](https://pmc.ncbi.nlm.nih.gov/articles/PMC5800857/)
+
+The GATA3 row of Supplementary Table 2 gives both first-round
+phenotype primer orders. A selected GATA3 duplex shows their
+derived terminal sequences and a symbolic interior. The phenotype
+aliquot carries this duplex into the nested reaction. The native
+first-round contact geometry, nested binding registers, full
+primer panel and final sequencing primer sites remain open.

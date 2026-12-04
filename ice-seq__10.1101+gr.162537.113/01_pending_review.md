@@ -11,3 +11,10 @@ The study’s Supplementary Methods identifies PCR primers 1.0 and 2.0 and Phu p
 ## Source scope
 
 The published article and its actual supplementary Methods were retrieved through PMC Cloud. The target-specific validation primers in the paper’s supplementary tables belong to a separate targeted assay. No sequence from those validation reactions was assigned to the transcriptome sequencing library.
+
+Illumina's legacy PE ordering table supplies bases for the primers named
+in the study. The private preview now checks Primer 2.0 on a representative
+dA-ligated PE strand and Primer 1.0 on its copy. Those contacts apply to
+the displayed legacy adapter orders. The native stock and final read
+geometry remain unresolved.
+[Illumina legacy PE oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)

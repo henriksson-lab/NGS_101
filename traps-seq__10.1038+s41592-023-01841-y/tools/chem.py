@@ -1,8 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_views import render_annotations
 from page import head,info
 PAGE_FILE='chem.html'
 
@@ -97,7 +98,7 @@ def bead_cleanup(graph, key, template, label):
 
 
 def library_preparation(graph, partitioned, barcode_primers):
-    from pcr import PCRGeometry
+    from pcr import PCRGeometry, PrimerExtension
     from protocol_model import molecule, role
 
     precursor = molecule('Selected DNA precursor', (role('Native end geometry unresolved'),))
@@ -125,6 +126,24 @@ def library_preparation(graph, partitioned, barcode_primers):
                 ((aliquot,R.TEMPLATE),(mix,R.CATALYST),*((p,R.STRUCTURAL) for p in primers)),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     aliquot.state, reason='Native cDNA and reporter primer contacts remain unassigned.'))
+    reporter_copy = Construct(
+        [Segment('copied reporter handle', revcomp(HANDLE), inferred=True)],
+        name='Conditional reporter-copy terminal window',
+    )
+    additive = Construct(
+        [Segment('surface protein first additive primer', 'CCTTGGCACCCGAGAATTCC')],
+        name='Table 2 surface protein first additive primer',
+    )
+    contact = PrimerExtension(
+        reporter_copy, additive, len(additive),
+        'Supplementary Table 2, printed p. 27. The primer has two terminal phosphorothioate bonds.',
+    )
+    graph.annotate(DetailView(
+        'preamp', 'INFERRED — conditional surface-protein primer contact',
+        'The printed primer pairs if reporter copying reached the complete handle. '
+        'The rest of the physical precursor and the opposite PCR contact remain open.',
+        state=contact,
+    ))
     clean = bead_cleanup(graph, 'preamp_cleanup', amplified, 'Clean up the first-round PCR')
     spri = graph.input('fractionation_beads', 'Double SPRIselect size selection', K.SELECTION)
     cdna = graph.product('cdna_fraction', 'Recovered transcript-derived fraction', K.MOLECULAR)
@@ -164,7 +183,12 @@ def library_preparation(graph, partitioned, barcode_primers):
                                                'roles but leaves native structures unassigned.'))
     return mrna, hto, surface, cytokine
 
-def render_page():return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_traps.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),'cytokine_library'))+'</main>'
+def render_page():
+    graph = protocol_graph()
+    return (head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)
+            +'<p><a href="01_traps.html">Research notes</a></p>'
+            +workflow_panel(workflow_from_protocol_graph(graph,'cytokine_library'))
+            +render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)+'</main>')
 def selftest():
     from checks import Check
     from storage import sources_root

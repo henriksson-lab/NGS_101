@@ -5,21 +5,22 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+import seqprimers as sp
 
 def unknown(label):
  s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
+def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
- st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR)
+ st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR,state=state)
  kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+ ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
@@ -79,7 +80,16 @@ def pcr(g, precursor, reference):
 
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ if sp.locate(x.state, CUSTOM_PRIMER, min_anneal=len(CUSTOM_PRIMER.seq)) is None:
+  raise ValueError('Figure S4 custom primer does not pair across the selected control library')
+ lib=g.product('library','Source recovered sequencing preparation with selected control sequence',
+               K.LIBRARY,state=x.state,inferred=True)
+ g.react('library_identity','Source recovered sequencing library',S.GENERIC,
+         ((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+ g.sequence(lib,SequencingPlan(library=x.state, primers=(CUSTOM_PRIMER,),
+                              acquisition='unspecified', limitation=limitation))
+ g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
+ return g
 
 from illumina import P5,P7,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
 SOURCE='Published2014PMC4179956main68–82/154–166 and actualpublishedSI FigS1–S4/oligopatterns;twooriginals. Selected optimized5primeBiotin TSO8, not all TSO blocking controls. RNA/DNA are branches ofone method.'
@@ -88,6 +98,7 @@ TSO_BODY=TRUSEQ_SMALL_RNA_RA5
 PCR_F=P7+'CGTGAT'+TRUSEQ_READ2
 PCR_R=P5+TSO_BODY[:21]
 CUSTOM_SEQ=TSO_BODY+'GGG'
+CUSTOM_PRIMER = sp.SeqPrimer('Read 1', 'Figure S4 CATS custom primer', CUSTOM_SEQ)
 def dt_primer():
  s=Scene();s.strand('one-base anchoredRTprimer',[Segment('source adapter',DT_BODY),Segment('source dT30','T'*30),Segment('sourceVanchor','V',placeholder=True)]);return s
 
@@ -127,7 +138,7 @@ def graph_for_template(template,rt_aliquot=1):
  x=cleanup(g,'column',x,'SourceQIAquickPCRPurification column cleanup; small-empty/concatemer products not declared absent')
  x=cleanup(g,'gel',x,'Source preparative4%agarose/PureLinkGelExtraction fornext-generationsequencing;actualsizewindowunassembled')
  x=assay(g,'bioanalyzer',x,'Separate sourceAgilentHighSensitivityDNAQC aliquot')
- x=op(g,'denature_load',x,'Source5nMlibrary/0.2NNaOH5min then11pM forMiSeqloading;exact aliquot/workup not assembled')
+ x=op(g,'denature_load',x,'Source5nMlibrary/0.2NNaOH5min then11pM forMiSeqloading;exact aliquot/workup not assembled',state=x.state)
  return finish(g,x,'SourceMiSeqReagentKit50cycles run77cycles; customDNAsequencingprimer '+CUSTOM_SEQ+' fromSI FigS4, not an arbitraryrepair ofstandardprimer. Exact index cycles, read mask and distribution of switching junctions remain open. FigS4 dualTSO8ACA methodseparate, not selected. Nativeplasma/Mg-fragmentedRNA PNKenhancement andDNA95C5min denaturation branchesnotautomaticallyappliedtosyntheticcontrol. NoUMI assigned; CGTGATfixedsampleindex distinctfromnontemplatedC/Gswitchingbases.')
 def protocol_graph():return graph_for_template('RNA')
 def selftest():

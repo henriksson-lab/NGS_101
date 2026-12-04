@@ -58,7 +58,7 @@ def render_page():
 from illumina import P5,P7
 TITLE='ProteinSeq — published solid-phase PLA and NGS continuation'
 SOURCE='Published PMC3183061 Methods194–274, Figure S3 and Table S8 (s012 DOCX)'
-LIMIT='Private incomplete graph. Source-known NGS operations represented, but ligating probe bodies/splint, exact binding and complete reporter/copy geometry remain unassembled. No ideal affinity selection or ligation yield is predicted. The qPCR dUTP/15-cycle branch is excluded.'
+LIMIT='Private incomplete graph. A selected probe pair has source-backed sliding-splint contacts and conditional copying views. Native NGS preamplification primer assignment, complete reporter and read geometry, production pools, and delegated reagent preparation remain open.'
 ENDPOINT='pool_product'
 INDEX1=P5+'TCTTTCCCTACACGACGCTCTTCCGATC'+'CGTGAT'+'GCGAAACCTGGTCCGGTATC'
 REVERSE=P7+'CGATTCGAGAACGTGACTGC'
@@ -150,6 +150,12 @@ def protocol_graph():
     uf = g.input('universal_forward', 'Universal forward primer role', K.OLIGO)
     ur = g.input('universal_reverse', 'Universal reverse primer role', K.OLIGO)
     taq = g.input('universal_polymerase', 'Source Platinum Taq', K.CATALYST)
+    ung = g.input('universal_ung', 'Uracil-N-glycosylase in the reported NGS preamplification mix',
+                  K.CATALYST, source=SOURCE)
+    nucleotides = g.input('universal_dntps', 'Source Fermentas dNTP mix; nucleotide composition unassigned',
+                          K.MOLECULAR, source=SOURCE)
+    buffer = g.input('universal_buffer', 'Source potassium acetate, Tris acetate and magnesium acetate buffer',
+                     K.CONDITION, source=SOURCE)
     y = g.product('universal_pcr_product', 'New PCR copies plus original reaction classes',
                   K.MOLECULAR, state=indexing_precursor(), inferred=True, source=SOURCE)
     reporter = Construct(joined.strands['probe pair 1'].segs, name='Selected joined probe 1 reporter')
@@ -171,7 +177,8 @@ def protocol_graph():
     g.annotate(DetailView(x.id, 'INFERRED — later contacts on the selected PCR duplex',
                          opposite.statement, state=opposite.rows()))
     g.react('universal_pcr', 'Preamplify the recovered reporter preparation for 35 cycles',
-            S.PCR, ((x, R.TEMPLATE), (uf, R.STRUCTURAL), (ur, R.STRUCTURAL), (taq, R.CATALYST)),
+            S.PCR, ((x, R.TEMPLATE), (uf, R.STRUCTURAL), (ur, R.STRUCTURAL), (taq, R.CATALYST),
+                    (ung, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)),
             (y,), geometry=PCRGeometry.unavailable(
                 x.state, reason='The checked order comparison covers the Table S7 assay. Native '
                                 'NGS primer assignments and occupancy are still open.'))

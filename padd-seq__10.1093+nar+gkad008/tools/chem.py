@@ -86,15 +86,18 @@ def ad2_ligation_geometry():
                   "occupancy of individual products are unassigned.")
 
 
-def sealed_ad2_scene():
+def sealed_ad2_scene(*, show_splint=True):
     scene = Scene()
     scene.strand("sealed", [*eligible_extension_parts(), Segment("Ad2T", AD2T)],
                  label="selected Ad2T-sealed extension", mod3="C3 spacer")
-    scene.anneal("splint", [
-        Segment("Ad2B fixed pairing arm", TRUSEQ_READ1),
-        Segment("complementary Ad2B random member", "N" * 5, placeholder=True, inferred=True),
-    ], to="sealed", pair=("Ad2B fixed pairing arm", "Ad2T"),
-        label="representative Ad2B splint", mod3="C3 spacer")
+    if show_splint:
+        scene.anneal("splint", [
+            Segment("Ad2B fixed pairing arm", TRUSEQ_READ1),
+            Segment("complementary Ad2B random member", "N" * 5, placeholder=True, inferred=True),
+        ], to="sealed", pair=("Ad2B fixed pairing arm", "Ad2T"),
+            label="representative Ad2B splint", mod3="C3 spacer")
+    else:
+        scene.note("sealed", "Splint occupancy after cleanup is unresolved.")
     scene.junction("sealed", "extension terminal five bases", "Ad2T",
                    "extension 3′ end sealed to Ad2T")
     return scene
@@ -111,9 +114,9 @@ def protocol_graph():
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
-    def clean(key,label):
+    def clean(key,label,*,state=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Physically retained source fraction; recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Source discarded workup fraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physically removes this fraction; no ideal molecular specificity.');x=a
+        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Physically retained source fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Source discarded workup fraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physically removes this fraction; no ideal molecular specificity.');x=a
     def split(key,label,rest,disp=Disposition.UNRESOLVED):
         nonlocal x
         a=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest,K.QC if disp==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,disp,rest));x=a
@@ -167,15 +170,18 @@ def protocol_graph():
     op('ligate2','INFERRED eligible strand — ligate Ad2 to the denatured extension',S.LIGATION,
        ((ad2,R.STRUCTURAL),inp('ligase2','Source 1 µL of 40 µM Ad2 plus 7.5 µL of 2× Instant Sticky-Ends Ligase, 4 °C overnight')),
        geometry=ad2_ligation_geometry(),state=sealed_ad2_scene())
-    clean('ad2_clean','Sourceadd35ulTE,1.1xFragSelect55ul/elute15.5ul')
-    production=g.product('qc_used','Source15ul productionligationproduct',K.MOLECULAR);analytical=g.product('qc_rest','Source0.3ul analytical22cycleQ5PCR/5percentPAGE',K.QC);unused=g.product('qc_unused','Nominal0.2uluntransferredligationeluate;laterfateunassigned',K.MOLECULAR)
+    clean('ad2_clean','Sourceadd35ulTE,1.1xFragSelect55ul/elute15.5ul',state=sealed_ad2_scene(show_splint=False))
+    production=g.product('qc_used','Source15ul productionligationproduct',K.MOLECULAR,state=x.state);analytical=g.product('qc_rest','Source0.3ul analytical22cycleQ5PCR/5percentPAGE',K.QC);unused=g.product('qc_unused','Nominal0.2uluntransferredligationeluate;laterfateunassigned',K.MOLECULAR)
     g.react('qc','Physical15.5ul eluate allocation:15ulproduction,0.3ulQC,nominal0.2ulunused',S.SPLIT,((x,R.TEMPLATE),),(production,analytical,unused));g.mark_terminal(Terminal(analytical.id,Disposition.QC,'Source0.3ulQCworkflow'));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferrednominal0.2ul, not analyticalQC'));x=production
-    op('pcr','Source15ulDNA+5uleachi5/i7atLITERAL10mM+25ulQ5mix;98C30s,15x98C10s65C75s,65C5min',S.PCR,(inp('i5','SourceNEBMultiplexi5primer stock,exactorder/indexunassembled',K.OLIGO,R.STRUCTURAL),inp('i7','SourceNEBMultiplexi7primerstock,exactorder/indexunassembled',K.OLIGO,R.STRUCTURAL),inp('q5_pcr','SourcefreshNEBNextUltraIIQ5')),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Sourcehistoricalmultiplexprimersandwholeproductsunassembled;notconfirmedmissing.'))
+    op('pcr','Source15ulDNA+5uleachi5/i7atLITERAL10mM+25ulQ5mix;98C30s,15x98C10s65C75s,65C5min',S.PCR,(inp('i5','SourceNEBMultiplexi5primer stock,exactorder/indexunassembled',K.OLIGO,R.STRUCTURAL),inp('i7','SourceNEBMultiplexi7primerstock,exactorder/indexunassembled',K.OLIGO,R.STRUCTURAL),inp('q5_pcr','SourcefreshNEBNextUltraIIQ5')),geometry=PCRGeometry.unavailable(
+        x.state, reason='The production aliquot retains the local O3P-to-Ad2T strand, represented for '
+        'one compatible ligation class. Supplementary Protocol step 53 gives the i5/i7 roles and '
+        'Q5 mix. The specific primer orders and contacts on the selected fibroblast preparation remain open.'))
     c=g.input('size1_condition','Sourceadd50ulTEthen40ulbeads,RT>=5min/magnet',K.CONDITION);sup=g.product('size1_supernatant','Source transferredsupernatant afterfirstsizebinding',K.MOLECULAR);big=g.product('size1_beads','Separatedfirstbead-boundfraction;laterfateunassigned',K.MOLECULAR)
     g.react('size1','Source firstsizecut retainsSUPERNATANT',S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(sup,big));g.mark_terminal(Terminal(big.id,Disposition.UNRESOLVED,'Source transferssupernatant; firstboundfractionlaterfateunassigned.'));x=sup
     clean('size2','Sourceadd50ulfreshbeadstotransferredsupernatant,RT>=5min;discardsecondsupernatant,two200ul70percentEtOHwashes,elute16ulTris8;target~300–1000bp')
     lib=g.product('library','Source physicallysizeselectedPADDlibrary',K.LIBRARY);g.react('load','SourceQubitHS/loadingpreparation',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='SourceSI PE150IlluminaNovaSeq,~20Mrawpairedreads. Damageinference2ntupstreamofmappedreads is computational; no read-endlanding/wholelibrary claim. Input/ChIPcomparatorsphotorepairnotimported intoPADD.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='SourceSI PE150IlluminaNovaSeq,~20Mrawpairedreads. Damageinference2ntupstreamofmappedreads is computational; no read-endlanding/wholelibrary claim. Input/ChIPcomparatorsphotorepairnotimported intoPADD.'))
     g.add_source_item(SourceItem('ad2_reference','The inferred Ad2 view tracks one compatible O3P product. The five terminal bases, splint member, product populations and complete PCR geometry remain unassigned.',AUTHORITY))
     g.add_source_item(SourceItem('pending','Full historicalkit/UDI/readgeometry, antibodymass/volume stockbridge and suspiciousliteral10mMprimerunitsunassembled.','Source-positive selectedscope; no confirmedabsence/fullreactionreview.'));return g
 def selftest():

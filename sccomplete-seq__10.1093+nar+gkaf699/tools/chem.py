@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene,Segment,complement_segments,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
@@ -84,6 +84,15 @@ def copied_tso_precursor(*, show_primer=False):
 def indexed_scene(tail):
     s=Scene();s.strand('reverse',[Segment('sourceP7',P7),Segment('source8nti7','N'*8,placeholder=True,feature=feature('sccomplete.i7','sample_index','unknown')),Segment('source right body',tail)]);return s
 
+
+def small_library_product():
+    reverse = indexed_scene(SHORT_R_TAIL).strands['reverse'].segs
+    return Scene.duplex([
+        Segment('Forward primer-derived region', LIB_F, inferred=True),
+        Segment('Small cDNA insert and unresolved inner regions', 'X' * 24, placeholder=True),
+        *complement_segments(reverse),
+    ], label='INFERRED — representative amplicon bounded by the Table S2 primers')
+
 def deplete_ribosomal_cdna(builder, branch):
     """Follow the Bio-Rad kit workflow across the study's parallel reactions."""
     graph = builder.g
@@ -150,7 +159,8 @@ def protocol_graph():
         if name=='small':b.clean('small_select','Source1xSPRIretainedsmallcDNA, notlargefraction fragmentation')
         chem={'f':{'source_ordering':SOURCE_ORDERINGS['libF'],'PS_last_two_bonds':True},'r':{'source_ordering':SOURCE_ORDERINGS['HTOr'if name=='hto'else'shortR']}}
         if name=='hto':chem['r']['PS_last_two_bonds']=True
-        b.pcr(name+'_pcr',f'Source1xKAPAHiFi/1uMeachwholeprimer;95C3min/{cycles}cycles98C20s/'+program,oligo(LIB_F),indexed_scene(tail),primer_chemicals=chem)
+        b.pcr(name+'_pcr',f'Source1xKAPAHiFi/1uMeachwholeprimer;95C3min/{cycles}cycles98C20s/'+program,oligo(LIB_F),indexed_scene(tail),primer_chemicals=chem,
+              state=small_library_product() if name=='small' else None)
         finished.append((name,b.x))
     b.x=large
     large_stock=g.input('large_construct_stock','Actualhistoricalv3.1largeconstructionpreparedstocks; molecularprecursors/formulationsunassembled, knownsourcePCRoligosretained',K.MOLECULAR)

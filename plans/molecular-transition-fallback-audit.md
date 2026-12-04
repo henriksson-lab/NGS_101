@@ -1585,3 +1585,10 @@ are available and the PCR fallback is a concrete publication blocker.
 Verify which contacts belong to the incoming strand and which appear on
 the first copied product. Keep exact sealed products and publication
 decisions tied to their own evidence.
+
+Checkpoint 1720 records twenty notes-only repairs and publication reviews.
+Each entry remains in the catalogue as disabled with its publication
+blocker in the ledger. Continue with the remaining notes-only entries,
+prioritizing those with reviewed primer orders and a concrete remaining
+gap. Assess whether the actual selected workflow can pass publication
+checks after each repair.

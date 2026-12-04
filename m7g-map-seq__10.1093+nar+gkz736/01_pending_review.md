@@ -22,3 +22,15 @@ total-RNA and mRNA library routes were outside this pass. The local source
 cache is read-only and has no bundle for this slug. The published PDF and
 vendor manual were read through browser-accessible originals. The repository
 scraper could not run on the missing cached bundle.
+
+## Conditional first PCR copy
+
+The NEB manual, §5 and the primer table on p. 20, identifies the
+universal SR primer and the indexed primer family. The reference
+checks 21 bases of the SR primer against the copied 5′ adapter on
+the first-strand cDNA. It then checks the 21-base shared suffix of
+the indexed primer against the newly copied RT arm. The vendor
+prints a terminal phosphorothioate bond in both PCR primer families.
+The historical kit revision, actual index member and full product
+remain unassigned. No reads were sampled.
+[NEBNext Multiplex Small RNA manual, primer table](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2#page=20)
