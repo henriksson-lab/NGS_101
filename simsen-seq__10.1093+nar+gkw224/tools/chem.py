@@ -42,7 +42,10 @@ def finish(g,x,readout):
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    from model_completeness import markup
+
+    graph = protocol_graph()
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+markup(graph)+workflow_panel(workflow_from_protocol_graph(graph,ENDPOINT))+'</main>'
 
 
 from chemdraw import revcomp
@@ -126,7 +129,8 @@ def protocol_graph():
     r=g.input('illumina_r','PublishedP7/six-baseindex/universalreversearmprimer;memberunassigned',K.OLIGO,state=sample_primer())
     q5=g.input('q5_supplies','Actual source Q5HotStartHighFidelityMasterMix contribution for final1xPCR; stock volume/packaging unassigned',K.MOLECULAR)
     qp=g.product('q5_enzyme','Polymerase component of same actual Q5 supply',K.CATALYST);qn=g.product('q5_nucleotides','Copresent nucleotide component of same Q5 supply',K.MOLECULAR);qb=g.product('q5_buffer','Buffer component of same Q5 supply',K.CONDITION)
-    g.react('q5_components','Inventory views of same actual Q5MasterMix contribution',S.MAGIC,((q5,R.TEMPLATE),),(qp,qn,qb),changes_molecule=False,reason='Functional inventory, not physical separation, extra fresh doses or a reconstructed vendor formulation.')
+    g.react('q5_components', 'View co-present components of the same Q5 Master Mix; exact formulation unassigned', S.GENERIC,
+            ((q5,R.TEMPLATE),), (qp,qn,qb), changes_molecule=False)
     x=o.join('library_pcr',(x,f,r),'Q5HotStartPCR18–30cyclesaddscompleteIlluminalibraryarms;source80→72→76°Cslowramp,notidenticalbarcodingcycleprogram',kind=S.PCR,extras=((qp,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION)),outkind=K.LIBRARY,geometry=library)
     x,rest=o.split('clean_allocate',x,'Source36µLPCR2productforpurification','OtherPCR2materialnotforcedintocleanup')
     x=o.clean('ampure',x,'Source0.83–1.0xAMPuredependingampliconlength;20µLTEelution')

@@ -662,11 +662,13 @@ class Workflow:
         structured ``PCRGeometry``-like object which has already established two
         inward-facing primer sites, or explicitly records why a site is unavailable.
         """
-        if getattr(geometry, "availability", None) not in ("exact", "regional",
+        if getattr(geometry, "availability", None) not in ("exact", "regional", "single_contact",
                                                             "unavailable"):
             raise TypeError("PCR needs structured primer-binding geometry")
         bound = MolecularState(binding_name, tuple(geometry.rows()))
-        preparation = Reaction("Anneal PCR primers", self.current, bound,
+        binding_action = ("Show one PCR primer contact" if geometry.availability == "single_contact"
+                          else "Anneal PCR primers")
+        preparation = Reaction(binding_action, self.current, bound,
                                geometry.statement)
         self.reactions.append(preparation)
         self.current = bound
@@ -680,6 +682,10 @@ class Workflow:
         elif geometry.availability == "regional":
             structural = (("forward", geometry.forward.name),
                           ("reverse", geometry.reverse_pool))
+        elif geometry.availability == "single_contact":
+            structural = tuple((name, primer.name if primer is not None else f"{name} PCR site unresolved")
+                               for name, primer in (("forward", geometry.forward),
+                                                    ("reverse", geometry.reverse)))
         else:
             structural = (("forward", "forward PCR primer not reported"),
                           ("reverse", "reverse PCR primer not reported"))
@@ -802,9 +808,11 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
                                                    geometry.statement))
                 workflow.current = ready
         if (step.kind is StepKind.PCR
-                and getattr(geometry, "availability", None) in ("exact", "regional")):
+                and getattr(geometry, "availability", None) in ("exact", "regional", "single_contact")):
             bound = MolecularState("PCR primer binding", tuple(geometry.rows()))
-            workflow.reactions.append(Reaction("Anneal PCR primers", workflow.current,
+            binding_action = ("Show one PCR primer contact" if geometry.availability == "single_contact"
+                              else "Anneal PCR primers")
+            workflow.reactions.append(Reaction(binding_action, workflow.current,
                                                bound, geometry.statement))
             workflow.current = bound
         reagents = [graph.materials[p.material].label for p in step.inputs
@@ -813,6 +821,9 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
         if (step.kind is StepKind.PCR
                 and getattr(geometry, "availability", None) == "unavailable"):
             notes.append("PCR geometry limitation: " + geometry.statement)
+        if (step.kind is StepKind.CIRCULARIZATION
+                and getattr(geometry, "availability", None) == "unavailable"):
+            notes.append("Circularization geometry limitation: " + geometry.statement)
         other_templates = [graph.materials[p.material].label for p in step.inputs
                            if p.role is InputRole.TEMPLATE
                            and p.material != spine_template]

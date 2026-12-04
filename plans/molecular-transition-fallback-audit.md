@@ -1,7 +1,7 @@
 # Molecular transition fallback audit
 
 Status: All 839 catalogue protocols have a recorded first pass. The last CI-verified
-checkpoint was 740, and the original first 40 entries all
+checkpoint was 840, and the original first 40 entries all
 have recorded dispositions. Checkpoint numbers are retained as push labels.
 The distinct count is deduplicated across the molecular audit ledgers and
 matched against catalogue directories. The earlier count included the shared
@@ -969,3 +969,27 @@ Checkpoint 820 also records PLAYR, an explicit assay publication rather than a c
 The [next batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-820.tsv) records first-pass scope for the remaining notes-only entries. Keep private model scope, source review, and publication decisions distinct when planning follow-up.
 
 Checkpoint 840 includes the final 21 first-pass entries. Use catalogue-matched ledger dispositions for follow-up, and prioritize private graph reviews with multiple unresolved transitions or geometry warnings.
+
+## Follow-up after the catalogue first pass
+
+The latest ledger entries labelled `partial` cover 110 catalogue entries: 52 notes, 34 documented workflows, 21 constructs, two disabled entries and one assay. This is a starting queue. Other dispositions can also carry open work, including private fixes and bounded source checks. Prioritize a verified rendering gap that affects multiple pages, then source-backed fixes to public workflows with repeated fallbacks. For notes, use the existing source-review records to identify the prerequisites for a publishable model.
+
+Unavailable circularization geometry was counted in the model report but the reaction view could omit its stated reason. The shared renderer now shows that reason at the reaction. The existing model and source disposition still apply.
+
+The [follow-up ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-840.tsv) records verification on EMP cloning. Other direct users found in the initial scan are notes-only or disabled, so their publication readiness remains outside this renderer check.
+
+Abseq exposed a separate reporting gap. Its typed unresolved overlap already carried a reaction warning, but lacked the availability declaration used by the report. The geometry now declares its existing limitation through that interface.
+
+The assembled-site presentation scan flagged QuRIE-seq, CoLa-seq, ExSeq and m6A-SAC-seq for a closer look. Each already has a verified local repair in the ledger. Recompute the ranking on the current site build, compare each flagged page to its previous repair, and inspect remaining reaction gaps before making additional changes. On multi-route pages such as m6A-SAC-seq, check alternate workflows separately from the route that opens by default.
+
+The follow-up distinguishes physical operations from views of co-present components. Use unchanged generic inventory steps for the latter and preserve limitations on source formulation and allocation. Keep unresolved-transition warnings when the source describes an actual physical operation whose implementation remains open.
+
+The local site build completed with 593 of 593 diagram pages built, 503 published schematics included and all relative links resolving. It ran with the shared circularization and overlap-report fixes; subsequent protocol edits have their focused build and gate results in the follow-up ledger.
+
+DAb-seq shows a case where the model needs to express one source-qualified terminal contact without inventing the other. The existing regional PCR constructor requires an exact forward contact and a named reverse region. A future contact declaration should support either primer orientation and require the source-qualified precursor, a strand-specific footprint, and an explicit unresolved opposing contact. It can verify the represented local pairing independently of validating amplification or the final product. DAb-seq already has a conditional P7 reference panel, now identified from each antibody-library PCR warning. Preserve that qualification when testing the general representation.
+
+The shared PCR model now supports one verified contact on either strand of a declared duplex template. The renderer shows the opposite site as unresolved and omits an amplicon boundary for this geometry. The independent chemistry check still reports full PCR geometry as unresolved. Synthetic forward- and reverse-facing fixtures exercise the graph workflow. DAb-seq retains its conditional reference panel, since its source record establishes a footprint on a representative copied tag while the full precursor geometry remains open.
+
+The chemistry report now includes a separate claim for the local primer contact and recomputes its landing on the declared strand. Its assessment applies to paired bases, so ambiguity confined to an unpaired 5′ tail does not make the contact itself conditional. An inferred primer or inferred paired template region still makes the local claim conditional. The full PCR claim remains unresolved.
+
+Checkpoint 860 records 20 follow-up dispositions. The compatibility pass retained regional evidence for STRT-seq-2i and MAESTER and confirmed that MIRACL-seq still needs precursor geometry. NEAT-seq now exposes both reporter branches in its private preview.

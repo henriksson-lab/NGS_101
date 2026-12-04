@@ -131,5 +131,13 @@
     "scope": "Same alreadyselectedacceptedNIHMS1854138/PMC10448999 STARMethods216–230 reread; no finalpublishedbody/preprint/TableS4/S5/vendor/neworiginal opened. Acceptedversionqualification remains explicit.",
     "changes": "Literalcuratorreviewedtargetgroups assignspecificsourcecontexts; QC/wastematerialkinds corrected toactualfates; usefulpublicoverview/knownparts/readsetup/sourcecaveats/fullcollapsedWorkflowSection; no weakergateorwholekitdefaults.",
     "verification": "22focusedPASS; source-qualifiedgraphpublication_problems=[]; literalPAGE_FILE/build/completeHTMLmarker/fullWorkflowSectionpresent; pairinglint0/localhref0. Sourceguard0exact0failed/3unassembledexternaloligos plusproducedunknownkit/PCRclasses; chemistry40steps41unresolved0contradictory; illustrativeconnectivitycheckseparatefromactualreaction."
+  },
+  "workbook_retrieval_recheck": {
+    "date": "2026-12-04",
+    "result": "candidate_workbooks_listed_but_unverified",
+    "accepted_record": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10448999/",
+    "accepted_candidate": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10448999/bin/NIHMS1854138-supplement-7.xlsx",
+    "publisher_record": "https://www.sciencedirect.com/science/article/pii/S1097276522010668",
+    "notes": "The accepted record lists numbered XLSX attachments 6 through 9 without assigning them Table S4/S5 identities. Attachments 6, 7 and 8 returned a browser challenge, and 9 was inaccessible through the retrieval tool. The publisher article metadata was located but its supplement list and workbook were inaccessible through the retrieval tool. Table identity and content remain unverified. The preprint workbook was not used as a substitute."
   }
 }

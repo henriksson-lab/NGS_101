@@ -41,7 +41,7 @@ def _landing(template: Construct, primer: PCRPrimer) -> seqprimers.Landing:
 
 def _landing_on(template: Construct, primer: PCRPrimer,
                 strand: str) -> seqprimers.Landing:
-    """Locate one primer species on one requested strand of a symmetric template."""
+    """Locate one primer species uniquely on the requested template strand."""
     query = seqprimers.SeqPrimer("PCR", primer.name, primer.sequence)
     hits = [hit for hit in seqprimers.locate_all(
         template, query, min_anneal=primer.anneal_nt) if hit.strand == strand]
@@ -96,8 +96,8 @@ class PCRGeometry:
     amplicon_id: str = ""
 
     def __post_init__(self) -> None:
-        if self.availability not in ("exact", "regional", "unavailable"):
-            raise ValueError("PCR geometry must be exact, regional or unavailable")
+        if self.availability not in ("exact", "regional", "single_contact", "unavailable"):
+            raise ValueError("invalid PCR geometry availability")
         if not self.statement.strip():
             raise ValueError("PCR geometry needs a source-scoped statement")
         if isinstance(self.template, Scene) and self.availability != "unavailable":
@@ -122,6 +122,16 @@ class PCRGeometry:
             if self.reverse is not None or self.reverse_hit is not None:
                 raise ValueError("regional geometry uses a named pool, not a false exact site")
             self.template.span(self.reverse_region)
+        elif self.availability == "single_contact":
+            contacts = ((self.forward, self.forward_hit, "bottom"),
+                        (self.reverse, self.reverse_hit, "top"))
+            declared = [(primer, hit, strand) for primer, hit, strand in contacts
+                        if primer is not None or hit is not None]
+            if len(declared) != 1 or self.reverse_region or self.reverse_pool or self.symmetric_species:
+                raise ValueError("single-contact PCR geometry needs exactly one primer contact")
+            primer, hit, strand = declared[0]
+            if primer is None or hit is None or hit != _landing_on(self.template, primer, strand):
+                raise ValueError("single-contact PCR geometry has an invalid primer landing")
         elif (self.reverse is not None or self.reverse_hit is not None
               or self.reverse_region or self.reverse_pool):
             raise ValueError("unavailable PCR geometry cannot claim a reverse site")
@@ -154,6 +164,17 @@ class PCRGeometry:
                    _landing(template, forward), None, reverse_region, reverse_pool)
 
     @classmethod
+    def single_contact(cls, template: Construct, primer: PCRPrimer, *,
+                       strand: str, statement: str) -> "PCRGeometry":
+        """Check one reported template contact, leaving the other site unassigned."""
+        if strand not in {"top", "bottom"}:
+            raise ValueError("single primer contact needs a top or bottom template strand")
+        hit = _landing_on(template, primer, strand)
+        if strand == "bottom":
+            return cls(template, primer, None, "single_contact", statement, hit, None)
+        return cls(template, None, primer, "single_contact", statement, None, hit)
+
+    @classmethod
     def unavailable(cls, template: Construct | Scene | ClosedCircle, *, reason: str,
                     symmetric_species: bool = False) -> "PCRGeometry":
         """Record a PCR without declared usable primer/site information."""
@@ -178,10 +199,11 @@ class PCRGeometry:
             rows.append(_primer_row(self.template, self.forward, self.forward_hit,
                                     gutter=gutter + left_pad))
         rows.extend((top, bottom))
-        if self.availability == "exact":
-            assert self.reverse is not None and self.reverse_hit is not None
+        if self.reverse is not None and self.reverse_hit is not None:
             rows.append(_primer_row(self.template, self.reverse, self.reverse_hit,
                                     gutter=gutter + left_pad))
+        if self.availability == "exact":
+            assert self.reverse is not None and self.reverse_hit is not None
             start = self.forward_hit.start - self.forward_hit.free5
             end = self.reverse_hit.end + self.reverse_hit.free5
             sequence_col = left_pad + gutter + len("5'- ")
@@ -203,6 +225,10 @@ class PCRGeometry:
                                       None, False)],
                             visual=SpanVisual(base, base + (end - start),
                                               "reverse primer pool region")))
+        elif self.availability == "single_contact":
+            missing = "forward" if self.forward is None else "reverse"
+            rows.append(Row(chunks=[(f"{missing} primer site unresolved — " + self.statement,
+                                     None, False)]))
         else:
             rows.append(Row(chunks=[("reverse primer site unavailable — " + self.statement,
                                      None, False)]))

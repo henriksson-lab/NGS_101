@@ -8,6 +8,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 from chemdraw import Construct, Scene, Segment
 from model_completeness import assess, level, markup, page_level, SIGNALS
+from assembly_geometry import UnresolvedOverlapExtension
 from protocol_graph import (ProtocolGraph, Disposition, MaterialKind as K,
                             InputRole as R, StepKind as S, SequencingPlan, Terminal)
 
@@ -49,6 +50,11 @@ def run(check):
     check("unavailable geometry is an explicit model limit", level(assess(g)), "limited")
     g.steps["recover_again"] = replace(g.steps["recover"], id="recover_again")
     check("two reactions sharing one limited geometry count as two limited reactions",
+          assess(g)["signals"]["limited_geometry"], 2)
+    g.steps["recover_again"] = replace(
+        g.steps["recover_again"],
+        geometry=UnresolvedOverlapExtension("left", "right", "Pairing is unresolved."))
+    check("unresolved overlap geometry is included in the report",
           assess(g)["signals"]["limited_geometry"], 2)
     g = fixture()
     # A limitation can explain primer-free acquisition as well as an unresolved end.

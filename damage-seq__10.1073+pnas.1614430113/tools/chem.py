@@ -88,7 +88,8 @@ def protocol_graph():
  polymerase=g.product('pcr_enzyme','Unassigned catalytic portion of that same source PCR supply',K.CATALYST)
  nts=g.product('pcr_nucleotides','Unassigned nucleotide-bearing portion of that same source PCR supply',K.MOLECULAR)
  conditions=g.product('pcr_conditions','Unassigned nonincorporated portion of that same source PCR supply',K.CONDITION)
- g.react('pcr_supply_components','Inventory view of one unresolved PCR supply; no physical separation or extra additions',S.MAGIC,((mix,R.TEMPLATE),),(polymerase,nts,conditions),changes_molecule=False,reason='Conceptual inventory partition required by PCR, not a disclosed formulation. Exact ingredients, identities and conditions await the SI Appendix.')
+ g.react('pcr_supply_components', 'View functional components of the same PCR supply; formulation unresolved', S.GENERIC,
+         ((mix,R.TEMPLATE),), (polymerase,nts,conditions), changes_molecule=False)
  library=g.product('library','Indexed sequencing library with stalled and unblocked classes',K.LIBRARY,state=DamageState('library'))
  g.react('pcr','Source indexed PCR; both molecular classes proceed to sequencing',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(molecule('sourcePCRpool',(role('bothprimer-derivedproductclasses;exactendsunassembled'),)),reason='SIAppendixrelevantbutunavailable;exactsourceprimerpolymers/geometrynotinspected. Noexactendpointinvented.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))

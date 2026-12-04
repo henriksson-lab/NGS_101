@@ -123,13 +123,15 @@ def protocol_graph():
     recovered=clean(g,'pre_rt_washes',recovered,'Recovered source RNA-bearing beads ready for bulkRT','Source6xSSC and5xMaxima-buffer washes; no complete-purity inference')
     template=g.product('rt_template','Same-tube bead-associated capturedRNA template component; whole RNA unassembled',K.MOLECULAR)
     bead_primers=g.product('rt_bead_primers','Same recovered-bead-stock primer components, not fresh free oligos; selectedIgG fullbead component shown',K.OLIGO,state=source_bead(extended=True))
-    g.react('rt_bead_components','Logical inventory of recovered bead/RNA stock; components are not physical fractions',S.MAGIC,((recovered,R.TEMPLATE),),(template,bead_primers),changes_molecule=False,reason='Source RTuses primers already on captured beads, not an additional free beadprimer dose. Other actual sourceprimer classes and occupied RNA remain unassembled.')
+    g.react('rt_bead_components', 'View RNA and bead-bound primers in the same recovered material; occupied RNA unresolved', S.GENERIC,
+            ((recovered,R.TEMPLATE),), (template,bead_primers), changes_molecule=False)
     mix=g.input('rt_mix','Source fresh200µlpreparedRTmix perbeadaliquot:80water/40Maxima5xbuffer/40Ficoll/20dNTP/5RNaseinhibitor/10Maxima/5TSO',K.MOLECULAR)
     tso=g.product('tso','Copresent source5µl100µMTSO, template-switchacceptor; not a new RNApriming stock',K.OLIGO,state=Construct([Segment('TSO DNA prefix',TSO_DNA),Segment('terminal RNA guanosines','GGG',note='Source rGrGrG')]),chemical_state={'sugar':'DNA prefix plus source terminalrGrGrG'})
     rt=g.product('rt_enzyme','Copresent source10µlMaximaH-RT catalyst component',K.CATALYST)
     nt=g.product('rt_nucleotides','Copresent source20µl10mMdNTP component',K.MOLECULAR)
     rtbuf=g.product('rt_buffer','Copresent sourceMaxima/Ficoll/buffer conditions',K.CONDITION)
-    g.react('rt_mix_components','Inventory of one actual source freshly prepared200µlRTmix',S.MAGIC,((mix,R.TEMPLATE),),(tso,rt,nt,rtbuf),changes_molecule=False,reason='Explicit sourcepreparedRTmix; same-stock components, not added fresh separately.')
+    g.react('rt_mix_components', 'View co-present components of the same prepared RT mix', S.GENERIC,
+            ((mix,R.TEMPLATE),), (tso,rt,nt,rtbuf), changes_molecule=False)
     first_strand=poly_a_cdna_reference()
     first_strand_scene=Scene()
     first_strand_scene.strand('poly(A) cDNA',list(first_strand),label=first_strand.name)
@@ -148,7 +150,8 @@ def protocol_graph():
     polymerase=g.product('polymerase','Copresent KAPAHiFi polymerase; source4cycles65C then11cycles67C',K.CATALYST)
     pcr_nt=g.product('pcr_nucleotides','Copresent sourceReadyMix nucleotide class; no separatefreshdose',K.MOLECULAR)
     pcr_buffer=g.product('pcr_buffer','Copresent sourceReadyMix buffer class',K.CONDITION)
-    g.react('pcr_mix_components','Components of one actual source25µlReadyMix addition',S.MAGIC,((pcr_mix,R.TEMPLATE),),(polymerase,pcr_nt,pcr_buffer),changes_molecule=False,reason='Source explicitly names2xKAPAHiFiHotstartReadyMix; one actual stock addition decomposed into functional classes.')
+    g.react('pcr_mix_components', 'View co-present components of the same ReadyMix addition', S.GENERIC,
+            ((pcr_mix,R.TEMPLATE),), (polymerase,pcr_nt,pcr_buffer), changes_molecule=False)
     smart_primer=PCRPrimer('SMART PCR primer',smart.state.top(),len(smart.state))
     first_copy=PrimerExtension(first_strand,smart.state,len(smart.state),
         'INFERRED first copy of the human poly(A)-derived cDNA class in the same SMART PCR.')
@@ -169,7 +172,8 @@ def protocol_graph():
     tagstock=g.input('tagmentation_inventory','Aggregate actual sourceNexteraXTFC-131-1096 tagging reagent inventory; packaging/stockcounts unassigned',K.MOLECULAR)
     tn=g.product('transposase','Source tagmentation catalyst component; exact loadedcomplex/formulation unassembled',K.CATALYST)
     adapters=g.product('loaded_adapters','Same-source loaded adapter components; whole original ends unassembled, not freshly added free adapter stock',K.ADAPTER)
-    g.react('tagmentation_components','Source tagging inventory components, not invented freshfreeadapter addition',S.MAGIC,((tagstock,R.TEMPLATE),),(tn,adapters),changes_molecule=False,reason='Source specifiesNexteraXTfragment/tag; exacthistorical kit stockformulation and original loadedstrands unimplemented.')
+    g.react('tagmentation_components', 'View co-present tagging components of the same stock; formulation and loaded strands unresolved', S.GENERIC,
+            ((tagstock,R.TEMPLATE),), (tn,adapters), changes_molecule=False)
     tagged=g.product('tagged','Tagmented amplified cDNA',K.MOLECULAR)
     g.react('tagment','Nextera cDNA tagmentation',S.TAGMENTATION,((amplicons,R.TEMPLATE),(tn,R.CATALYST),(adapters,R.STRUCTURAL)),(tagged,))
     indexed=pcr(g,'index_pcr',tagged,'Source custom P5-PCRhybrid primer with terminalT*A*C','Source indexPCR primer2','Indexed DART-seq products','Source Nextera libraryPCR')
@@ -211,9 +215,12 @@ def source_checks(c,g):
     c('Ligation termini are adjacent in computed scene',sc.strands['bead'].span('terminal dT window')[1],sc.strands['custom'].span('5prime binding arm')[0])
 
 def render_page():
+    from model_completeness import markup
+
+    graph = protocol_graph()
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_dart_targeted.html">Research notes</a></p>',
-        info('PRIVATE MODEL-SCOPE HOLD — required fullsourcepool/intermediate/finalstrandassembly remains unimplemented. '+SOURCE),info(LIMIT),detail(),''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),endpoint)) for endpoint in ['loading_selected']),'</div>'])
+        info('PRIVATE MODEL-SCOPE HOLD — required fullsourcepool/intermediate/finalstrandassembly remains unimplemented. '+SOURCE),info(LIMIT),detail(),markup(graph),workflow_panel(workflow_from_protocol_graph(graph,'loading_selected')),'</div>'])
 
 def selftest():
     from checks import Check

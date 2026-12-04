@@ -44,7 +44,8 @@ def pcr(g,key,template,forward,reverse,label,conditions):
     cat=g.product(key+'_enzyme','Copresent polymerizing catalyst class from actual source reagent',K.CATALYST)
     nt=g.product(key+'_nucleotides','Copresent nucleotide supply class; source formulation unassembled',K.MOLECULAR)
     buf=g.product(key+'_buffer','Source reagent buffer component',K.CONDITION)
-    g.react(key+'_mix_inventory','Inventory components of one actual source50µl reagent addition',S.MAGIC,((stock,R.TEMPLATE),),(cat,nt,buf),changes_molecule=False,reason='Known source reagent addition decomposed into functional classes, not new free doses; full kit formulation not reconstructed.')
+    g.react(key+'_mix_inventory', 'View co-present components of the same source reagent addition; formulation unresolved', S.GENERIC,
+            ((stock,R.TEMPLATE),), (cat,nt,buf), changes_molecule=False)
     cond=g.input(key+'_conditions',conditions,K.CONDITION)
     ports=[(template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),(cond,R.CONDITION)]
     if key in ('outer','inner'):
@@ -136,10 +137,12 @@ def source_checks(c,g):
     c('Sample index role is structured',primer_state('Selected Illumina N7XX reverse index primer').get('sample index').feature.role,'sample_index')
 
 def render_page():
+    from model_completeness import markup
+
     graph = protocol_graph()
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_tap_seq.html">Research notes</a></p>',
-        info(LIMIT),info(SOURCE_NOTICES),handoff_section(graph),
+        info(LIMIT),info(SOURCE_NOTICES),handoff_section(graph),markup(graph),
         workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),'</div>'])
 
 def selftest():

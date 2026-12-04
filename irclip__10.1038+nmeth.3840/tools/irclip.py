@@ -274,13 +274,15 @@ def protocol_graph():
     stock1=g.input('pcr1_primer_stock','Source0.5µl30µMP3/P6 PCR1 oligonucleotide mix',K.MOLECULAR)
     p3tall=g.product('p3tall','Copresent source P3tall primer',K.OLIGO,state=Construct([Segment('P3tall',P3TALL)]))
     p6=g.product('p6tall','Copresent source P6tall primer',K.OLIGO,state=Construct([Segment('P6tall',P6TALL)]))
-    g.react('pcr1_primer_components','Components of one actual source PCR1 primer mix',S.MAGIC,((stock1,R.TEMPLATE),),(p3tall,p6),changes_molecule=False,reason='Source explicit primer mix; not two fresh free doses.')
+    g.react('pcr1_primer_components', 'View co-present primers from the same source PCR1 mix', S.GENERIC,
+            ((stock1,R.TEMPLATE),), (p3tall,p6), changes_molecule=False)
     def mastermix(i,label):
         stock=g.input(i+'_stock',label,K.MOLECULAR)
         enz=g.product(i+'_enzyme','Copresent PhusionHF polymerase component',K.CATALYST)
         nt=g.product(i+'_nucleotides','Copresent nucleotide component',K.MOLECULAR)
         buf=g.product(i+'_buffer','Copresent prepared-mix buffer',K.CONDITION)
-        g.react(i+'_components','Inventory of one actual source prepared master mix',S.MAGIC,((stock,R.TEMPLATE),),(enz,nt,buf),changes_molecule=False,reason='Source names actual2xPhusionHFmastermix; functional stock components only, not fresh separate doses.')
+        g.react(i+'_components', 'View co-present components of the same prepared master mix', S.GENERIC,
+                ((stock,R.TEMPLATE),), (enz,nt,buf), changes_molecule=False)
         return enz,nt,buf
     enzyme1,nt1,buf1=mastermix('pcr1_mix','Source15µl2xPhusionHF-PCRMasterMix')
     dye=g.input('sybr_green','Source0.5µl15xSYBRGreenI actual molecular qPCR dye',K.MOLECULAR)

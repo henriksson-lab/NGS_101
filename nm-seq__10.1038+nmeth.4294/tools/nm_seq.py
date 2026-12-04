@@ -99,7 +99,8 @@ def protocol_graph():
     adapter=g.product('kit_adapter3','Sourcekit3prime-adapter class; wholepolymer/modifications/geometry unassembled',K.ADAPTER)
     ligase=g.product('kit_ligase3','Source3prime-ligation catalystclass; identity/formulation unassigned',K.CATALYST)
     remainder=g.product('kit_remaining','Remaining actualkit reagentcollection; stockcount/composition/ordering unassembled',K.MOLECULAR)
-    g.react('kit_inventory','Expose source-positive ligation supplies within actualkit collection',S.MAGIC,((kit,R.TEMPLATE),),(adapter,ligase,remainder),changes_molecule=False,reason='Component views of one actual supplied kitcollection, not an invented premix or fresh duplicatekit. No synthetic fluorescent model-adapter is borrowed into sequencing prep.')
+    g.react('kit_inventory', 'View co-present ligation supplies from the same kit collection', S.GENERIC,
+            ((kit,R.TEMPLATE),), (adapter,ligase,remainder), changes_molecule=False)
     ligation_condition=g.input('ligation3_condition','PublishedStep19override:3prime-adapterligation overnight16C',K.CONDITION)
     ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR,state=end_classes(ligated=True),inferred=True,source=SOURCE)
     geometry=AdapterLigationGeometry('unavailable','unavailable',(kit_rna.state,),'Source3OH/3P substrateclasses are declared; fullkitadapter/occupiedjunction geometry unassembled. No unreviewed historicalkit oligo is substituted.')

@@ -136,7 +136,8 @@ def protocol_graph():
  kapa=g.product('kapa_enzyme','Polymerase component of the same actual ReadyMix',K.CATALYST)
  kapa_nt=g.product('kapa_nt','Nucleotide component of the same actual ReadyMix',K.MOLECULAR)
  kapa_buffer=g.product('kapa_buffer','Buffer component of the same actual ReadyMix',K.CONDITION)
- g.react('kapa_components','Expose inventory of the source ReadyMix',S.MAGIC,((kapa_stock,R.TEMPLATE),),(kapa,kapa_nt,kapa_buffer),changes_molecule=False,reason='Same actual named ReadyMix supply, not three fresh stocks. Exact formulation and allocations among source preamplification and final-PCR reactions remain unassigned.')
+ g.react('kapa_components', 'View co-present components of the same ReadyMix; exact formulation and allocations unassigned', S.GENERIC,
+         ((kapa_stock,R.TEMPLATE),), (kapa,kapa_nt,kapa_buffer), changes_molecule=False)
  first = FIRST_COPY.product("indexed first daughter")
  first_copy=g.product("first_pcr_copy",first.name,K.MOLECULAR,
                       state=molecule(first.name,tuple(first)),chemical_state=first,

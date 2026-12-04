@@ -39,13 +39,15 @@ def local_ligation(substrate):
 
 
 def render_page():
+    from model_completeness import markup
+
     graph = protocol_graph()
     return "\n".join((
         head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
         '<p><a href="01_methyl-codec.html">Research notes</a></p>',
         info("Private preview of the source dA/dT ligation boundary. The full "
              "quadruplex fold, USER cleavage and final library geometry remain unresolved."),
-        workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>",
+        markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>",
     ))
 
 

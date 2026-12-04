@@ -132,6 +132,30 @@ def _pairing(target: str, scene: Scene) -> list[Claim]:
     return claims
 
 
+def _single_pcr_contact(target: str, geometry: PCRGeometry) -> Claim:
+    question = "one declared PCR primer contact"
+    if geometry.forward is not None:
+        primer, claimed, strand = geometry.forward, geometry.forward_hit, "bottom"
+    else:
+        primer, claimed, strand = geometry.reverse, geometry.reverse_hit, "top"
+    if primer is None or claimed is None or claimed.strand != strand:
+        return Claim(target, question, Status.CONTRADICTORY,
+                     "the local contact lacks a primer or has the wrong strand orientation")
+    query = seqprimers.SeqPrimer("PCR", primer.name, primer.sequence)
+    hits = [hit for hit in seqprimers.locate_all(geometry.template, query,
+                                               min_anneal=primer.anneal_nt)
+            if hit.strand == strand]
+    if hits != [claimed]:
+        return Claim(target, question, Status.CONTRADICTORY,
+                     "the claimed primer landing is absent or ambiguous on its declared strand")
+    annealed = primer.sequence[claimed.free5:]
+    uncertain = (primer.inferred or bool(set(annealed.upper()) - set("ACGT"))
+                 or _uncertain_construct_window(geometry.template, claimed.start, claimed.end))
+    return Claim(target, question, Status.CONDITIONAL if uncertain else Status.ESTABLISHED,
+                 "local landing recomputed with inferred or unknown bases or primer identity"
+                 if uncertain else "local landing recomputed on the declared template strand")
+
+
 def _pcr(target: str, geometry: PCRGeometry) -> Claim:
     question = "primer binding within declared PCR geometry"
     if geometry.availability != "exact":
@@ -639,6 +663,8 @@ def check_graph(graph: ProtocolGraph) -> tuple[Claim, ...]:
             claims.append(_circular_overlap_reference(graph,step))
         if isinstance(step.geometry, PCRGeometry):
             claims.append(_pcr(step.id, step.geometry))
+            if step.geometry.availability == "single_contact":
+                claims.append(_single_pcr_contact(step.id, step.geometry))
         scenes = getattr(step.geometry, "scenes", ())
         for i, scene in enumerate(scenes, 1):
             claims.extend(_pairing(f"{step.id}:geometry:{i}", scene))

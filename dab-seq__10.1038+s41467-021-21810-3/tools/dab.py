@@ -182,9 +182,13 @@ def protocol_graph():
             g.react(key+'_select_template','Select actualsource libraryPCRtemplate contribution',S.SPLIT,((stock,R.TEMPLATE),),(template,remainder),changes_molecule=False)
             g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'DNA4ng in15uL does not mean15uLof30uLeluate. Antibody explicitly uses15uLof30uLbeadsuspension; retainedstockfateunassigned.'))
             product=g.product(key+'_pcr_product','Indexed '+assay+'PCRproduct for source recoverypair '+pair,K.MOLECULAR)
+            geometry_limit = 'Whole intermediate, opposing primer positions and selected index assignments remain unassembled.'
+            if assay == 'antibody':
+                geometry_limit = ('The conditional antibody P7 footprint is shown in the primer reference panel. '
+                                  'Its opposing P5 contact, complete copied tag and selected index members remain unresolved.')
             g.react(key+'_library_pcr','Source'+str(cycles)+'cycle '+assay+'libraryPCR',S.PCR,
                 ((template,R.TEMPLATE),(p5,R.STRUCTURAL),(primer,R.STRUCTURAL),(libenz,R.CATALYST),(libnts,R.STRUCTURAL),(libbuf,R.CONDITION),(library_program,R.CONDITION)),(product,),
-                geometry=PCRGeometry.unavailable(template.state,reason='Whole intermediate, opposing primer positions and selected index assignments remain unassembled.'))
+                geometry=PCRGeometry.unavailable(template.state,reason=geometry_limit))
             lib=_cleanup(g,key+'_final_cleanup',product,'Actual0.7xAMPureXP; elute12uLwater','Source12uL '+assay+'library eluate',K.LIBRARY)
             qc=g.product(key+'_qc','SourceBioAnalyzer/Qubit analyticalmaterial; quantitiesunassigned',K.QC)
             retained=g.product(key+'_retained','Library stockretained after analyticalselection',K.LIBRARY)

@@ -610,7 +610,7 @@ class ProtocolGraph:
                     "PCRGeometry.symmetric(...), or PCRGeometry.unavailable(..., "
                     "symmetric_species=True) when the sites are not reported)")
             if getattr(step.geometry, "availability", None) not in {
-                    "exact", "regional", "unavailable"}:
+                    "exact", "regional", "single_contact", "unavailable"}:
                 raise ValueError(f"PCR step {step.id!r} has invalid geometry")
         elif step.kind is StepKind.LIGATION:
             need(InputRole.TEMPLATE, "needs a substrate")

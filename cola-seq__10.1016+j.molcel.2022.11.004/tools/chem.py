@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Scene, Segment, feature, revcomp
 from protocol_graph import SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
+from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
                             Disposition as D, Terminal, SourceItem, SequencingPlan)
@@ -130,7 +131,8 @@ def protocol_graph():
     p.workup('trizol','SourceTrizol extraction followed by phenol/chloroform/isopropanol recovery',
              (p.supply('extraction_reagents','Actual source extraction/precipitation reagent allocations; volumes unassigned',K.MOLECULAR,R.STRUCTURAL),))
     p.op('genomic_dnase','SourceTurboDNase removal of residual genomicDNA',
-         (p.supply('dnase_genome','Actual firstTurboDNase allocation; historical formulation unassembled'),))
+         (p.supply('dnase_genome','Actual firstTurboDNase allocation; historical formulation unassembled'),),
+         kind=S.DIGESTION)
     p.workup('dnase_workup','Source phenol/chloroform extraction after genomicDNase')
     p.workup('size1','SourceSPRI1:1.2 beads:sample removes short RNA roughly200nt; some valid short lariats lost',
              (p.supply('spri1','Actual firstSPRI bead allocation',K.SELECTION,R.SELECTION),))
@@ -142,17 +144,21 @@ def protocol_graph():
          ((rz_probes,R.STRUCTURAL),(rz_other,R.STRUCTURAL)))
     p.op('aso_anneal','Source abundant-ncRNA probe annealing75C5min→22C0.1C-sec',
          (p.supply('asos','ActualTableS4 biotinylated depletion oligo mixture;82.5pmol total perugRNA, whole orders unassembled',K.OLIGO,R.STRUCTURAL),
-          p.condition('aso_solution','Actual2xSSC/5mMEDTA; total reaction volume unassigned')))
+          p.condition('aso_solution','Actual2xSSC/5mMEDTA; total reaction volume unassigned')),
+         kind=S.HYBRIDIZATION)
     p.workup('c1','SourceC1 capture: retain RNA SUPERNATANT, remove probe-bound ncRNA',
              (p.supply('c1_beads','ActualMyOneStreptavidinC1 bead allocation; amount unassigned',K.SELECTION,R.SELECTION),))
     p.workup('rna_clean','SourceRNA Clean and Concentrator cleanup')
     p.op('probe_dnase','SeparateTurboDNase addition removes excess antisenseDNA',
-         (p.supply('dnase_probes','Actual secondTurboDNase allocation after probe depletion'),))
+         (p.supply('dnase_probes','Actual secondTurboDNase allocation after probe depletion'),),
+         kind=S.DIGESTION)
     p.workup('probe_cleanup','Source purification before enzyme enrichment; exact recovery unassigned')
-    p.op('rpph','SourceRppH treatment described as linearRNA decapping',
-         (p.supply('rpph_stock','ActualRppH NEB allocation; doses/conditions delegated and unassembled'),))
+    p.op('rpph','RppH treatment described as linear RNA decapping; occupied RNA ends unresolved',
+         (p.supply('rpph_stock','ActualRppH NEB allocation; doses/conditions delegated and unassembled'),),
+         kind=S.CHEMICAL_CONVERSION)
     p.op('terminator','SourceTerminator5prime→3prime exonuclease treatment',
-         (p.supply('terminator_stock','ActualTerminator Lucigen allocation; not RNaseR'),))
+         (p.supply('terminator_stock','ActualTerminator Lucigen allocation; not RNaseR'),),
+         kind=S.DIGESTION)
     p.workup('size2','SecondSPRI1:1.2 selection removes≤200nt; retained mixture includes lariat classes, not pure/exclusive lariats',
              (p.supply('spri2','Actual secondSPRI bead allocation',K.SELECTION,R.SELECTION),))
     p.x=replace(p.x,chemical_state={'known_target_topology':'RNA lariat with2prime5prime branch and3prime tail; actual RNA sequences and branch coordinates unassigned', 'specificity':'Enrichment mixture is not exclusively lariats; background classes remain unassembled.'})
@@ -173,14 +179,22 @@ def protocol_graph():
     g.react('rt_inventory','Copresent RT supply classes, not physical separation or fresh duplicate additions',S.GENERIC,((rt_inventory,R.TEMPLATE),),(rt_enzyme,rt_nt,rt_buffer),changes_molecule=False)
     p.op('rt','SourceSSIII reverse transcription50C1h; branchpoint stop is a local source readout claim',
          (p.supply('rt_primer','ActualTableS5 RT primer0.25uM; whole order unassembled',K.OLIGO,R.STRUCTURAL),
-          (rt_enzyme,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)))
+          (rt_enzyme,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),
+         kind=S.REVERSE_TRANSCRIPTION)
     p.op('exosap','Actual3.5ulExoSAP-IT addition,37C30min',
          (p.supply('exosap_stock','Actual3.5ulExoSAP-IT preparation; copresent components unassembled'),))
-    p.op('stop','Actual10ul0.5MEDTA then10ul1NNaOH additions stop/degradeRNA',
-         (p.supply('edta','Actual10ul0.5MEDTA',K.MOLECULAR,R.STRUCTURAL),p.supply('naoh','Actual10ul1NNaOH',K.MOLECULAR,R.STRUCTURAL)))
+    p.op('stop','Stop reaction and degrade RNA; residual RNA species unresolved',
+         (p.supply('edta','Actual10ul0.5MEDTA',K.MOLECULAR,R.STRUCTURAL),
+          p.supply('naoh','Actual10ul1NNaOH after the EDTA addition',K.MOLECULAR,R.STRUCTURAL),
+          p.condition('rt_stop_condition','EDTA addition followed by alkaline quenching')),
+         kind=S.QUENCHING)
     p.workup('cdna_clean','SourceOligo Clean and Concentrator cleanup')
     p.op('circle','SourceCircLigase cDNA circularization',
-         (p.supply('circligase','ActualCircLigase allocation; historical conditions/whole cDNA ends unassembled'),))
+         (p.supply('circligase','ActualCircLigase allocation; historical conditions/whole cDNA ends unassembled'),),
+         kind=S.CIRCULARIZATION,
+         geometry=CircularizationGeometry.unavailable(
+             'Accepted STAR Methods identifies the cDNA circularization. The exact terminal '
+             'sequences and closure junction remain unassigned.'))
     primers=g.input('pcr_supplies','Actual PCR primer inventory; two functional classes, stock count/packaging unassigned',K.MOLECULAR)
     fw=g.product('pcr_forward','ActualTableS5 forward primer class, whole order unassembled',K.OLIGO)
     rv=g.product('pcr_reverse','ActualTableS5 reverse-index primer class, whole order/assignedindex unassembled',K.OLIGO,
@@ -252,7 +266,7 @@ SOURCE_TARGETS=(
  ('SameacceptedSTARMethods224–226: twoSPRIselections/RiboZero/ncRNAASO/C1retainedsupernatant/TurboDNase/RppH/Terminator. Kitinventoryviewsbookkeep documentedclasses, not unknownwholeoligoorders or independentfreshdoses.',
   ('spri1','size1_conditions','size1','ribozero_kit','ribozero_inventory','ribozero','asos','aso_solution','aso_anneal','c1_beads','c1_conditions','c1','rna_clean_conditions','rna_clean','dnase_probes','probe_dnase','probe_cleanup_conditions','probe_cleanup','rpph_stock','rpph','terminator_stock','terminator','spri2','size2_conditions','size2','library_rna')),
  ('SameacceptedSTARMethods230:~500ngRNA/preAppN6UMIadapter/Rnl2K227Q/SPRI/SSIII/ExoSAP/EDTA-NaOH/cDNAcleanup/circle/Phusion15–18/175–750bpgel/HiSeq4000PE100. TableS5wholebodies andactualoccupiedjunctionsunassembled.',
-  ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap','edta','naoh','stop','cdna_clean_conditions','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_reagents','pcr_inventory','pcr','gel_load','gel_conditions','gel','load','sequence','library')),
+  ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap','edta','naoh','rt_stop_condition','stop','cdna_clean_conditions','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_reagents','pcr_inventory','pcr','gel_load','gel_conditions','gel','load','sequence','library')),
 )
 def _publication_coverage(g):
  g.cover_source_item(SourceCoverage('accepted_main','modelled','sequence'))

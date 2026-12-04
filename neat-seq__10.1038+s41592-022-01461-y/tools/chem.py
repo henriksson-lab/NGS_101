@@ -175,7 +175,21 @@ def protocol_graph():
         end(g,y,'PublishedSI'+which.upper()+'reporterlibrary;8bpindexprimerclasses distinctfromreporterUMI12/identity36andkitcellbarcodeunknown. NoMS-only28/48/8/8runassignedtothisgenericrecipe.')
     return incomplete(g)
 def render_page():
-    g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_neat.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(g,'adt_production'))+'</main>'
+    from model_completeness import markup
+
+    graph = protocol_graph()
+    return "\n".join((
+        head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
+        info(LIMIT), '<p><a href="01_neat.html">Research notes</a></p>',
+        markup(graph),
+        "<h2>Antibody-derived tags</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "adt_production")),
+        "<h2>Hashtag oligos</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "hto_production")),
+        "</main>",
+    ))
+
+
 def selftest():
     from checks import Check
     from storage import sources_root

@@ -91,9 +91,11 @@ def protocol_graph():
     return g
 
 def render_page():
+    from model_completeness import markup
+
     g=protocol_graph()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),info('ILLUSTRATIVE EXAMPLE — two symbolic sample classes a/b demonstrate the up-to24well source workflow; no actual sample identities or occupied well count are asserted.'),'<p><a href="01_loopseq.html">Research notes</a></p>',
-        workflow_panel(workflow_from_protocol_graph(g,'postindex_cleanup_kept')),panel(identity_components().rows(),caption='Source-defined identifier meanings only; no inferred sequence joins'),'</main>'])
+        markup(g), workflow_panel(workflow_from_protocol_graph(g,'postindex_cleanup_kept')),panel(identity_components().rows(),caption='Source-defined identifier meanings only; no inferred sequence joins'),'</main>'])
 
 def selftest():
     from checks import Check

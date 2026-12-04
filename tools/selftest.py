@@ -645,6 +645,7 @@ check("page shows and escapes every warning",
 
 check.section("independent molecular claims")
 from chemdraw import Construct, Scene  # noqa: E402
+from chemdraw import workflow_from_protocol_graph  # noqa: E402
 from circular import CircularizationGeometry, circularize_ssdna, rolling_circle  # noqa: E402
 
 linear = Construct([Segment("body", "ACGTTGCA")], "test strand")
@@ -669,6 +670,13 @@ chem.materials["closed"] = replace(closed, chemical_state=wrong_circle)
 check("a circular product with a changed base is contradictory",
       check_chemistry(chem)[0].status, Status.CONTRADICTORY)
 chem.materials["closed"] = closed
+known_closure = chem.steps["close"]
+chem.steps["close"] = replace(
+    known_closure, geometry=CircularizationGeometry.unavailable("Closure path unassigned."))
+check("the reaction view explains unavailable circularization geometry",
+      "Circularization geometry limitation: Closure path unassigned."
+      in workflow_from_protocol_graph(chem, "closed").reactions[0].note, True)
+chem.steps["close"] = known_closure
 
 polymerase = chem.input("polymerase", "polymerase", MaterialKind.CATALYST)
 rca = rolling_circle(circle, "TGC", copies=2)
@@ -838,6 +846,24 @@ check("regional PCR span keeps its width with a forward overhang",
       regional_geometry.rows()[-1].visual.end - regional_geometry.rows()[-1].visual.start,
       len(nx.S7_RC))
 pcr_step = end_graph.steps["index_pcr"]
+for strand, primer, missing in (("bottom", end_primers[0], "reverse"),
+                                ("top", end_primers[1], "forward")):
+    single_contact = PCRGeometry.single_contact(
+        end_pcr_template, primer, strand=strand, statement="Synthetic local contact only.")
+    end_graph.steps["index_pcr"] = replace(pcr_step, geometry=single_contact)
+    contact_workflow = workflow_from_protocol_graph(end_graph, end_library.id)
+    contact_rows = contact_workflow.reactions[-2].after.rows
+    check(f"single {strand} strand contact displays its unresolved opposite site",
+          contact_workflow.reactions[-2].action == "Show one PCR primer contact"
+          and any(f"{missing} primer site unresolved" in chunk[0]
+              for row in contact_rows for chunk in row.chunks), True)
+    check(f"single {strand} strand PCR remains unresolved",
+          next(c.status for c in check_chemistry(end_graph)
+               if c.target == "index_pcr"), Status.UNRESOLVED)
+    check(f"single {strand} strand contact also receives an independent local claim",
+          next(c.status for c in check_chemistry(end_graph)
+               if c.target == "index_pcr" and c.question == "one declared PCR primer contact"),
+          Status.CONDITIONAL if primer.inferred else Status.ESTABLISHED)
 end_graph.steps["index_pcr"] = replace(
     pcr_step, geometry=PCRGeometry.unavailable(
         end_pcr_template, reason="synthetic unassigned primer site"))

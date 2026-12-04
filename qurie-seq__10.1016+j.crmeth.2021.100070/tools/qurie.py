@@ -62,8 +62,8 @@ def _inventory(g,key,label,items):
     """Co-present component views of a source-declared supply, never fresh stocks."""
     stock=g.input(key,label,K.MOLECULAR)
     parts=tuple(g.product(key+'_'+suffix,part_label,kind) for suffix,part_label,kind in items)
-    g.react(key+'_components','Expose inventory: '+label,S.MAGIC,((stock,R.TEMPLATE),),parts,
-        changes_molecule=False,reason='Component inventory views of the same actual source supply. This is not a physical separation or extra additions. Exact formulation, occupancy and reaction allocations are unassigned unless explicitly labelled.')
+    g.react(key+'_components','View components of the same supply: '+label,
+            S.GENERIC,((stock,R.TEMPLATE),),parts,changes_molecule=False)
     return parts
 
 def _branch_finish(g,prefix,template,p1,p2):
@@ -247,6 +247,7 @@ def render_page():
             note_html='Printed TableS3 orders, not proof of full product or run-primer landing. The PE1 six-base sample index is unassigned; printed PE2-N6 has fiveNs despite its name/length.'),
         '<h2>Sequencing and validation limits</h2>',
         '<p>The source jointly sequences RNA/protein libraries on NextSeq500. Exact run lengths, acquired index masks and cell/UMI feature positions remain unassembled; known custom primer bodies alone do not establish them. Full source-stock and material-fate declarations follow, with unresolved molecular claims visible. No efficiency, purity, specificity or gene/protein measurement is established by the diagrams.</p>',
+        '<p>Inventory views show co-present components of a single supply. Formulation, occupancy and reaction allocations are limited to the details stated in the workflow.</p>',
         WorkflowSection('Full BJAB preparation and molecular limits'),'</div>'))
 
 def selftest():

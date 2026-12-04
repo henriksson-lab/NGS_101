@@ -993,14 +993,17 @@ the end was blunt.
 
 ### PCR primer-binding geometry
 
-Every PCR transition shows the template before amplification, both primer-binding sites,
-primer-extension direction and the resulting amplicon boundaries.  Protocol builders use
-`Workflow.pcr` with structured `PCRGeometry`; they do not jump directly from an unrelated
-input to an amplified product.  Exact sites are located from the primer and template
-sequences.  If a source gives a primer pool and only names its target region, the drawing
-may show that region but must explicitly say that exact coordinates are not reported.  If
-a primer sequence or target is unavailable, that absence is a structured state rather
-than a silent omission.
+PCR transitions use structured `PCRGeometry` and show the template before amplification.
+Exact geometry uses primer and template sequences to show both binding sites, extension
+directions and amplicon boundaries. Regional geometry can show a source-named target
+region for a primer pool with unspecified coordinates.
+
+Single-contact geometry checks one primer on a specified strand of a source-qualified
+duplex. The reaction view marks the opposing site unresolved and omits the amplicon
+boundary. The verifier reports the local pairing and full PCR geometry as separate
+claims. A footprint on a representative sequence belongs in a conditional reference
+view when the actual precursor is unresolved. Use unavailable geometry when the
+evidence supports no usable contact.
 
 **Why.** PCR defines which part of a molecule survives and which adapter tails are added.
 A finished amplicon by itself cannot distinguish those choices or reveal an incorrectly

@@ -179,6 +179,8 @@ class OverlapExtension:
 @dataclass(frozen=True)
 class UnresolvedOverlapExtension:
     """Source-supported linkage of two contributors with unassigned pairing geometry."""
+    availability = "unavailable"
+
     left_id: str
     right_id: str
     statement: str
