@@ -4,7 +4,7 @@ from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_model import molecule, role
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from accuracy_protocols import _workflow
 
@@ -64,7 +64,10 @@ TITLE = 'Duplex-Repair — damage-aware end repair for duplex sequencing'
 NOTES = '01_duplex_repair.html'
 SOURCE = '<a href="https://doi.org/10.1093/nar/gkab855">Xiong et al., <i>Nucleic Acids Research</i> (2022)</a>.'
 SUMMARY = 'Lesion excision, controlled blunting, nick sealing and dATP-only tailing are separated to minimize copying of one-strand damage into an apparent duplex mutation.'
-CAVEAT = 'The repaired duplex has paired unknown insert bases and one 3′ dA tail at each end. The clinical adapter orders, UMI positions and library-PCR binding sites remain open.'
+CAVEAT = ('The repaired duplex has paired unknown insert bases and one 3′ dA tail at each end. '
+          'INFERRED — the ligation detail shows how 5′-deadenylase can recover a 5′ phosphate '
+          'from an abortive ligation intermediate. The clinical adapter orders, UMI positions '
+          'and library-PCR binding sites remain open.')
 FINAL_CAPTION = 'Published roles of the custom duplex-UMI library; exact adapter bases are unavailable.'
 READ_LENGTHS = None
 SEQUENCING_INTRO = ''
@@ -78,6 +81,19 @@ REPAIRED_INSERT = Construct([Segment("unassigned repaired duplex interior", "X" 
 
 # Published Supplementary Text, Quantification of library conversion efficiency by ddPCR.
 DDPCR_ASSAY_PRIMERS = ("CACTCTTTCCCTACACGACG", "AGTTCAGACGTGTGCTCTTC")
+DEADENYLASE_SOURCE = "https://www.neb.com/en-us/products/m0331-5-deadenylase"
+
+
+def _deadenylation_reference():
+    """Illustrate M0331 chemistry at a possible adenylated DNA end."""
+    local_duplex = Segment("local DNA end; strand sequence unassigned", "XXXXXXXX",
+                           placeholder=True, inferred=True)
+    before = Scene.duplex((local_duplex,), label="Possible DNA end bearing 5′ App")
+    before.strands["top"].mod5 = "App"
+    after = Scene.duplex((local_duplex,), label="Local DNA after AMP release")
+    after.strands["top"].mod5 = "P"
+    after.note("top", "The terminal phosphate remains on the DNA.")
+    return before, after
 
 
 def ddpcr_contact_scene(index):
@@ -167,8 +183,10 @@ def protocol_graph():
     stock = molecule("Custom IDT duplex-UMI adapter stock", (role("native strands and ends unassigned"),))
     adapters = graph.input("duplex_umi_adapters", "custom dual-index duplex-UMI adapters (IDT)",
                            MaterialKind.ADAPTER, state=stock)
-    adapter_ligase = graph.input("adapter_ligase", "T4 DNA ligase (1000 U) and 5′-deadenylase",
+    adapter_ligase = graph.input("adapter_ligase", "T4 DNA ligase (NEB M0202L, 1000 U)",
                                  MaterialKind.CATALYST)
+    deadenylase = graph.input("deadenylase", "5′-deadenylase (NEB M0331S)",
+                              MaterialKind.CATALYST, source=DEADENYLASE_SOURCE)
     peg = graph.input("ligation_peg", "10% (w/v) PEG 8000 in the step 4 mix (55 µL), RT 1 h",
                       MaterialKind.CONDITION)
     adapted = graph.product("adapted_dna", "duplex-UMI adapter-ligated DNA",
@@ -176,10 +194,22 @@ def protocol_graph():
     graph.react("adapter_ligation", "Ligate custom duplex-UMI adapters in the step 4 mix",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
-                 (adapter_ligase, InputRole.CATALYST), (peg, InputRole.CONDITION)), (adapted,),
+                 (adapter_ligase, InputRole.CATALYST), (deadenylase, InputRole.CATALYST),
+                 (peg, InputRole.CONDITION)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The source identifies the dA-tailed duplex and custom IDT stock. "
-                    "Stock strands and sealed junctions remain open.", tailed.state, adapters.state))
+                    "T4 ligase and 5′-deadenylase are added together to the dA-tailed duplex and "
+                    "custom IDT stock. The deadenylase can regenerate a ligatable 5′ phosphate "
+                    "if an adenylated DNA intermediate accumulates. Stock strands, intermediate "
+                    "occupancy and sealed junctions remain open.", tailed.state, adapters.state))
+    before, after = _deadenylation_reference()
+    graph.annotate(DetailView("adapter_ligation", "INFERRED — DNA end before 5′-deadenylation",
+        "NEB M0331 can remove AMP from 5′-adenylated DNA. This is a possible end within the "
+        "ligation mixture; the study does not identify which strand carries the adduct.",
+        state=before))
+    graph.annotate(DetailView("adapter_ligation", "INFERRED — DNA end after 5′-deadenylation",
+        "AMP release leaves a 5′ monophosphate available for ligation. The 3′ dA tail is a "
+        "separate end modification carried by the repaired fragment.",
+        state=after))
     adapted_clean = _cleanup(graph, "ligation_cleanup", "1.2X Ampure cleanup after ligation",
                              adapted, "purified adapter-ligated DNA", reviewed)
     forward = graph.input("pcr_forward", "custom duplex-library PCR forward primer (sequence unassigned)",
@@ -254,7 +284,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "damaged_dna", "lesion_enzymes", "lesion_excision", "blunting_enzymes", "atp_dntps",
         "blunt_ends", "nick_ligase", "seal_nicks", "restricted_tailing_enzyme",
-        "datp_only", "restricted_a_tail", "duplex_umi_adapters", "adapter_ligase", "ligation_peg",
+        "datp_only", "restricted_a_tail", "duplex_umi_adapters", "adapter_ligase", "deadenylase", "ligation_peg",
         "adapter_ligation", "pcr_forward", "pcr_reverse", "pcr_polymerase", "amplified_library",
         "library_pcr", "post_capture_forward", "post_capture_reverse", "post_capture_pcr",
         "post_capture_pcr_step", "quantify", "pool_allocation", "other_libraries", "pool",

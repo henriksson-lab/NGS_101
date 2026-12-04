@@ -165,3 +165,19 @@ frames nor unavailable video access establish an absence of sequence information
 ## DPM-ligation QC PCR handoff
 
 The 2018 author guide prints the paired DPM adaptor, its 3′ spacer and the two QC primer orders. A representative DNA strand carries the bottom-adaptor region on one end and the top-adaptor region on the other. The graph checks the first forward-primer copy on the spacer-bearing strand and computes both primer sites on the resulting paired intermediate. The genomic insert remains symbolic. This product is a QC aliquot and has no path into production library amplification.
+
+## Local contacts between successive tags
+
+Original Cell Table S5 and the July 2018 DNA SPRITE guide §§3.1–3.3
+support the seven-base 5′ contacts for DPM→Odd, Odd→Even, Even→Odd
+and Odd→Terminal. The schematic now pairs each representative stock and
+checks the matching tips across successive rounds. The stock views retain
+the 5′ phosphate status, including the unphosphorylated Terminal bottom
+strand. The product views still summarize the full chain.
+
+Section 3.1 describes the bottom Odd strand as the DPM partner, whereas
+§3.2 identifies the top Odd strand. The Table S5 DPM bottom tip pairs
+with the Odd top tip, which determines the modeled contact. The DPM top
+strand’s spacer blocks the reciprocal seal.
+[Published article and Supplementary Table S5](https://pmc.ncbi.nlm.nih.gov/articles/PMC6548320/)
+[July 2018 DNA SPRITE guide](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/SPRITE_Protocol_July_2018.pdf#page=8)

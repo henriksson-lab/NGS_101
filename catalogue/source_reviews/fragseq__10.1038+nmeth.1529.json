@@ -31,7 +31,7 @@
         "reviewer": "audit_s_z",
         "date": "2026-10-15",
         "locations": "Online Methods lines 35-85, especially 69-85",
-        "finding": "20\u2013100 nt RNA is ligated to defined SOLiD sequencing adapters with the ABI SOLiD Small RNA Expression Kit; RT, sample-specific 3-prime PCR barcoding and SOLiD3 50-base sequencing follow. Original methods link a specific ABI PDF."
+        "finding": "20–100 nt RNA is ligated to defined SOLiD sequencing adapters with the ABI SOLiD Small RNA Expression Kit; RT, sample-specific 3-prime PCR barcoding and SOLiD3 50-base sequencing follow. Original methods link a specific ABI PDF."
       },
       "pass_2": {
         "reviewer": "audit_a_h",
@@ -126,7 +126,9 @@
       "scope": "Bounded repair of the visible SOLiD library workflow.",
       "locations": "Defining Online Methods and ABI SOLiD Small RNA Expression Kit guide PN 4399434 Rev C, pp. 11–12 and Appendix A p. 21.",
       "findings": "Shows the manual's physical P1/P2 primer family as an inferred kit assignment and reports its differences from the study's computational filters.",
-      "deferred": ["Exact ordered ligation oligos, study primer lot and barcode assignments, and SOLiD run cycles."],
+      "deferred": [
+        "Exact ordered ligation oligos, study primer lot and barcode assignments, and SOLiD run cycles."
+      ],
       "verification": "Three local checks, normal page build, visible-sequence gate, and pairing lint passed."
     },
     {
@@ -134,9 +136,9 @@
       "reviewer": "root",
       "date": "2026-10-16",
       "documents": 1,
-      "locations": "Published PMC3247016 JATS67\u201375, FragSeq methodology and three parallel treatments",
+      "locations": "Published PMC3247016 JATS67–75, FragSeq methodology and three parallel treatments",
       "oligo_scraper": "Focused original-text scraper run and hits reviewed; source-line pointers verified for facts used. No-hit results do not establish absence. Linked supplements remain deferred unless expressly named.",
-      "findings": "Added the published PNK/ATP endogenous-break control as a third branch beside P1-treated and undigested samples; recorded20\u2013100nt RNA selection and preserved SOLiD platform.",
+      "findings": "Added the published PNK/ATP endogenous-break control as a third branch beside P1-treated and undigested samples; recorded20–100nt RNA selection and preserved SOLiD platform.",
       "deferred": [
         "Original supplementary detailed methods, explicit gel-selection steps, P1/PNK end-chemistry geometry, vendor oligos and run acquisition"
       ],
@@ -149,9 +151,9 @@
       "date": "2026-10-18",
       "documents": 3,
       "scope": "Capped original-source migration; no source-absence acceptance or complete molecular proof.",
-      "locations": "Published PMC3247016 JATS Results FragSeq methodology69\u201373 and Fig1caption317; published supplementaryPDF Fig9 and Note1 mapping/trim-read definition215\u2013231,377\u2013485; published supplementary software filterFile.fasta records1\u201338 (analysis mask patterns, not oligo orders).",
+      "locations": "Published PMC3247016 JATS Results FragSeq methodology69–73 and Fig1caption317; published supplementaryPDF Fig9 and Note1 mapping/trim-read definition215–231,377–485; published supplementary software filterFile.fasta records1–38 (analysis mask patterns, not oligo orders).",
       "oligo_scraper": "Mandatory cached-bundle scrape_primers run; relevant source pointers verified in originals. Analysis filter patterns for FragSeq and unrelated DART Sanger/binding assays excluded from actual library reagents.",
-      "findings": "Removed rna_end_readout step/PCR recipes and unused generic workflows. Locally owns P1,undigested andPNK branches,20\u2013100nt gel fractions, P1-generated5\u2032P/3\u2032OH and PNK end-processing semantics, end-compatible RNAadapter ligation, actual single-strandRTproducts and unavailablePCRgeometry on those realprecursors. Physicaloffsizegel fractions distinguished fromunligatedmaterial, whose recovery is unresolved. HistoricalSOLiD endpoint/individualPCRbarcoding remains source-limited with no fabricatedreagent sequences/cycles. FilterFASTA Ns are computationalpadding and were excluded from actual reagent states.",
+      "findings": "Removed rna_end_readout step/PCR recipes and unused generic workflows. Locally owns P1,undigested andPNK branches,20–100nt gel fractions, P1-generated5′P/3′OH and PNK end-processing semantics, end-compatible RNAadapter ligation, actual single-strandRTproducts and unavailablePCRgeometry on those realprecursors. Physicaloffsizegel fractions distinguished fromunligatedmaterial, whose recovery is unresolved. HistoricalSOLiD endpoint/individualPCRbarcoding remains source-limited with no fabricatedreagent sequences/cycles. FilterFASTA Ns are computationalpadding and were excluded from actual reagent states.",
       "deferred": [
         "HistoricalSOLiD adapter/RT/PCR species, precise multi-end ligationorder and nativegeometry, selected barcode/run cycles and linked detailed methods not followed beyond capped originals."
       ],
@@ -163,9 +165,9 @@
       "date": "2026-10-18",
       "documents": 2,
       "scope": "Capped independent critical review; no broad vendor/linked-method audit or absence acceptance.",
-      "locations": "Published PMC3247016 Results69\u201373; published nmeth.1529_supp_NIHMS245940-supplement-supplement_1.pdf.txt Methods35\u201387",
+      "locations": "Published PMC3247016 Results69–73; published nmeth.1529_supp_NIHMS245940-supplement-supplement_1.pdf.txt Methods35–87",
       "oligo_scraper": "Reviewer ran mandatory cached-bundle scraper and checked the named published passages.",
-      "findings": "Published SupplementaryMethods places PNK before FlashPAGE20\u2013100nt; specifies post-PCR6%nativeTBEgel selecting25\u2013100nt inserts, equimolarpool, emulsionPCR and ABI SOLiD3 50bp reads. Actual first-strand PCR precursor/unligated fates are sound, but RT template RNA fate needs explicit unresolved output.",
+      "findings": "Published SupplementaryMethods places PNK before FlashPAGE20–100nt; specifies post-PCR6%nativeTBEgel selecting25–100nt inserts, equimolarpool, emulsionPCR and ABI SOLiD3 50bp reads. Actual first-strand PCR precursor/unligated fates are sound, but RT template RNA fate needs explicit unresolved output.",
       "deferred": [
         "Existing native manufacturer/primer/molecular-proof boundaries remain; no new absence conclusion."
       ],
@@ -183,6 +185,20 @@
         "Native reagent/first-copy chemistry and molecular partitions not reconstructed remain explicit; unresolved RNA recovery does not establish physical removal."
       ],
       "verification": "suite3;20steps0established/0conditional/23unresolved/0contradictory;all pagesbuild;combinedsourceguard4exact/0failed/13unassigned;pairing0;targetedMarkdown/reviewschema checked."
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1600",
+      "reviewer": "post_1600_reader",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Three source-selected RNA classes at SOLiD adapter hybridization and ligation. No public sequencing reads sampled.",
+      "locations": "Published Supplementary Methods pp. 21–22 and ABI 4399434 Rev. C pp. 4, 6, 9 and 11. Inspected Fig. on p. 6 of the manifest-verified original.",
+      "findings": "The model shows annealing before ligase addition in the same tube, with two selected splinted nicks and their sealed products. The retained 3′ priming splint continues in the product.",
+      "deferred": [
+        "Complete ordered adapter strands, stem extent, occupancy and bases"
+      ],
+      "oligo_scraper": "Ran mandatory original-bundle and kit guide scrapers.",
+      "verification": "Three checks, page build and pairing lint passed. Six source matches passed with the declared vendor original supplied from the verified external cache."
     }
   ]
 }

@@ -3,15 +3,20 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 import illumina as il
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from restriction import MSPI
 import seqprimers as sp
 TITLE="scTrio-seq — genome copy number, methylome and transcriptome"
 NOTES="01_sctrio-seq.html"
 SOURCE='<a href="https://doi.org/10.1038/cr.2016.23">Hou etal., CellResearch2016</a>, Methods152–166; explicitly cited Guo2013 scRRBS Methods105 and Tang component scope named locally.'
 SUMMARY="Soft lysis and centrifugation separate4µl cytoplasm/ERCC RNA from3µl nuclear fraction. Tang-lineage cDNA is size-selected, Covaris-sheared and processed with NEBNextUltraE7370; nuclear/lambda DNA enters native scRRBS and supplies both CNV and methylation reads."
-CAVEAT="No canonical TruSeq shell, fixed index width or borrowed cell barcode is supplied. Native NEBNextE7370 oligo/strand assembly and premethylated scRRBS adapters remain unassigned. Tang2009 UP1/UP2 and5′amine variants are exact component references; the defining2016 paper cites the2010 Tang method, whose detailed order is retained from existing inherited scope, not newly reread in this three-original pass. Historical SOLiD adapters are not substituted for E7370."
+CAVEAT="No canonical TruSeq shell, fixed index width or borrowed cell barcode is supplied. Native NEBNextE7370 oligo/strand assembly and premethylated scRRBS adapters remain unassigned. INFERRED — the nuclear DNA branch shows an Illumina methylated dT adapter contact as a reference. Tang2009 UP1/UP2 and5′amine variants are exact component references; the defining2016 paper cites the2010 Tang method, whose detailed order is retained from existing inherited scope, not newly reread in this three-original pass. Historical SOLiD adapters are not substituted for E7370."
+METHYLATED_ADAPTER_REFERENCE = (
+    "https://support.illumina.com/content/dam/illumina-support/documents/documentation/"
+    "chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf#page=2"
+)
 UP1_HANDLE="ATATGGATCCGGCGCGCCGTCGAC"
 UP2_HANDLE="ATATCTCGAGGGCGCGCCGGATCC"
 UP1=UP1_HANDLE+"T"*24
@@ -111,14 +116,45 @@ def restriction_state():
   rows.extend(sc.rows())
  return rows
 
+def _filled_mspi_fragment(name):
+    return (
+        Segment("left filled MspI site", MSPI.site[MSPI.top_cut:]),
+        Segment(name + " fragment interior", "XXXX", placeholder=True),
+        Segment("right filled MspI site", MSPI.site[:MSPI.bottom_cut]),
+    )
+
+
 def prepared_scenes():
     scenes = []
-    for name in ("nuclear DNA", "lambda DNA"):
-        body = Segment(name + " filled fragment body", "XXXX", placeholder=True)
-        prepared = EndPreparedDuplex(Construct([body], name=name),
+    fragments = (("nuclear DNA", _filled_mspi_fragment("nuclear DNA")),
+                 ("lambda DNA", (Segment("lambda DNA fragment body", "XXXX", placeholder=True),)))
+    for name, body in fragments:
+        prepared = EndPreparedDuplex(Construct(body, name=name),
                                      five_prime_phosphate=True, three_prime_overhang="A")
         scenes.append(dA_tailed_scene(prepared, label=name + " with opposed 3′ dA ends"))
     return tuple(scenes)
+
+
+def _methylated_ligation_reference():
+    body = _filled_mspi_fragment("representative nuclear DNA")
+    adapter_stem = Segment("methylated adapter paired region", "XXXX", placeholder=True)
+    dt = Segment("candidate adapter 3′ dT", "T", inferred=True)
+    ready = Scene()
+    ready.strand("nuclear DNA", (*body, Segment("genomic 3′ dA", "A")))
+    ready.anneal("reference methylated adapter", (adapter_stem, dt), to="nuclear DNA",
+                 pair=(dt.name, "genomic 3′ dA"))
+    ready.ligation_end("nuclear DNA", "genomic 3′ dA", kind="cohesive", polarity="3-prime", owner="substrate")
+    ready.ligation_end("reference methylated adapter", dt.name, kind="cohesive", polarity="3-prime")
+
+    product = Construct((
+        Segment("left reference adapter stem", "XXXX", placeholder=True),
+        dt, *body,
+        Segment("genomic 3′ dA", "A"),
+        Segment("right reference adapter stem", "XXXX", placeholder=True),
+    ))
+    joined = ligation_product_scene(product, body[0].name, "genomic 3′ dA",
+                                    label="Conditional sealed dA/dT junctions")
+    return ready, joined
 
 
 def cleanup(g,key,template,label):
@@ -217,8 +253,19 @@ def protocol_graph():
  ligase=g.input("ligase","30U concentratedT4DNA ligase",MaterialKind.CATALYST)
  ligated=g.product("ligated","adapter-ligated nuclear/lambda DNA",MaterialKind.MOLECULAR,state=dna_population("native premethylated adapter-ligated DNA"))
  g.react("ligate","Ligate source premethylated indexed adapters",StepKind.LIGATION,((prep,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable(
-     "Guo et al. report dA-tailed DNA and premethylated indexed Illumina adapters. "
-     "Native adapter strands, ends and sealed junctions remain open.", *prepared, adapter.state))
+     "Guo et al. report dA-tailed MspI fragments and premethylated indexed Illumina adapters. "
+     "The vendor's methylated dT adapter demonstrates a compatible contact. The study's exact "
+     "stock, terminal strand orders and occupied junctions remain unassigned.", *prepared, adapter.state),
+     source=SOURCE + f' <a href="{METHYLATED_ADAPTER_REFERENCE}">Illumina WGBS Rev. B contact reference</a>.')
+ ready_ref, joined_ref = _methylated_ligation_reference()
+ g.annotate(DetailView("ligate", "INFERRED — Illumina methylated adapter contact",
+     "Illumina WGBS guide 15021861 Rev. B, p. 2, describes single-base T compatibility with "
+     "dA-tailed DNA. The retained MspI sites are derived from the scRRBS digest and fill-in.",
+     state=ready_ref))
+ g.annotate(DetailView("ligate", "INFERRED — local sealed dA/dT junctions",
+     "Conditional reference for this contact. The complete historical scRRBS adapter "
+     "and selected index remain unassigned.",
+     state=joined_ref))
  bs=g.input("bisulfite","MethyCode:98°C10min then64°C2.5h",MaterialKind.CONDITION)
  converted=g.product("converted","physical converted single strands",MaterialKind.MOLECULAR,state=dna_population("unprotectedC→U; protected methyl-C retained",converted=True))
  g.react("convert","Bisulfite-convert adapter-ligated DNA",StepKind.CHEMICAL_CONVERSION,((ligated,InputRole.TEMPLATE),(bs,InputRole.CONDITION)),(converted,))

@@ -94,3 +94,11 @@ sealed junction remain open.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7901872/)
 [Enzymatics product specification](https://www.qiagen.com/en-us/resources/download/protocols/end-repair-mix-high-concentration-manual)
 [NEB E7600 Product Information](https://www.neb.com/en/products/e7600-nebnext-multiplex-oligos-for-illumina-dual-index-primers-set-1)
+
+Page 3 of the current E7600 manual prints the adapter order, including a
+5′ phosphate, internal dU, and a phosphorothioate bond immediately before
+the terminal 3′ dT. The private preview now displays that order as a
+vendor reference. The study's historical stock and sealed geometry
+remain open. The study reports UDG in the PCR mixture, while the
+vendor workflow describes a separate USER treatment.
+[NEB E7600 manual, pp. 2–3](https://www.neb.com/en/en/-/media/nebus/files/manuals/manuale7600#page=3)

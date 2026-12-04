@@ -210,8 +210,9 @@ def motor_ligation_geometry():
                  label='Preloaded motor-adapter reagent')
     return AdapterLigationGeometry(
         'unavailable', 'unavailable', (scene,),
-        'The source reports ligation to the cleaned RT preparation. The kit adapter ends, '
-        'accepting strand and occupied junction remain unresolved.')
+        'The source reports ligation to the cleaned RT preparation. Garalde et al. show '
+        'attachment at the first adapter overhang in their reference design. The selected '
+        'poly(I) preparation still has unassigned motor-adapter ends and covalent register.')
 
 
 

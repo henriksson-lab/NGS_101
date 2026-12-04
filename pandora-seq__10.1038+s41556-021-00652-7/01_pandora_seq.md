@@ -53,3 +53,14 @@ Deferred: Historical2021 E7330S revision-specific oligos/end modifications and n
 ## Regional 3′ adapter ligation
 
 The defining Library Preparation (PMC8236090 JATS line 331) names E7330S and places 3′ adapter ligation before RT-primer annealing. The matching E7330 catalogue in the July 2025 manual (p. 20) supplies the indicated adapter bases and end chemistry. The defining paper's separate Takara assay (line 319) corroborates the bases, while the NEB manual supports the inferred NEB donor. The current workflow shows the local ligation and preserves the 3′ block in the product. The exact study lot, 5′ adapter, and downstream primer geometry remain open.
+
+## Regional 5′ adapter ligation
+
+The matching E7330S catalogue section in the July 2025 NEB manual
+prints the full 5′ SR adapter as RNA. The selected ligation view
+shows the inferred kit donor’s 3′ hydroxyl joining the repaired
+small-RNA 5′ phosphate after RT-primer addition. The attached RNA
+product carries that adapter and retains its earlier blocked 3′
+adapter. The exact study lot and native RT-primer pairing remain
+open.
+[NEB E7330 manual, p. 20](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=b5bb668e4a334d62afc95086500dfe5e#page=20)

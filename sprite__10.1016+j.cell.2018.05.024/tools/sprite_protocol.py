@@ -127,11 +127,39 @@ def _tag_stock(index):
                   unpaired=("bottom PCR arm", "3′ T"), mod5="P")
         sc.overhang(bottom_name, "3′ T", polarity="3-prime", owner="adapter", text="DPM 3′ T")
     else:
-        for name, order in ((top_name, top_order), (bottom_name, bottom_order)):
-            sc.strand(name, [Segment(name, order.removeprefix("/5Phos/"))],
-                      label=f"Representative {name} ordering strand",
-                      mod5="P" if order.startswith("/5Phos/") else "")
+        top = top_order.removeprefix("/5Phos/")
+        bottom = bottom_order.removeprefix("/5Phos/")
+        incoming = Segment("incoming 5′ tip", top[:7])
+        top_core = Segment("paired top domain", top[7:])
+        bottom_core = Segment("paired bottom domain", bottom[-len(top_core.top):])
+        outer = Segment("bottom 5′ arm", bottom[:-len(top_core.top)])
+        sc.strand(top_name, [incoming, top_core], mod5="P")
+        sc.anneal(bottom_name, [outer, bottom_core], to=top_name,
+                  pair=(bottom_core.name, top_core.name), unpaired=(outer.name,),
+                  mod5="P" if bottom_order.startswith("/5Phos/") else "")
+        sc.ligation_end(top_name, incoming.name, kind="cohesive", polarity="5-prime",
+                        owner="adapter")
+        if bottom_order.startswith("/5Phos/"):
+            sc.overhang(bottom_name, outer.name, polarity="5-prime", owner="substrate",
+                        text="Outgoing 5′ tip for next round")
     return sc
+
+
+def _tag_contact(previous_index, stock_index):
+    """Check the conserved 5′ tips on the selected successive stock members."""
+    previous = ORDERING_OLIGOS[2 * previous_index + 1][1].removeprefix("/5Phos/")[:7]
+    incoming = ORDERING_OLIGOS[2 * stock_index][1].removeprefix("/5Phos/")[:7]
+    if revcomp(previous) != incoming:
+        raise ValueError("Successive SPRITE tag tips must pair antiparallel")
+    joined = Scene()
+    joined.strand("incoming", [Segment("incoming 5′ tip", incoming),
+                               Segment("next tag", "[next tag]", placeholder=True)],
+                  label="Incoming 5′-phosphorylated tag end", mod5="P")
+    joined.anneal("recipient", [Segment("outgoing 5′ tip", previous),
+                                Segment("preceding tag", "[preceding tag]", placeholder=True)],
+                   to="incoming", pair=("outgoing 5′ tip", "incoming 5′ tip"),
+                   label="Outgoing 5′-phosphorylated preceding tag end", mod5="P")
+    return joined
 
 
 def _tagged_scene(parts):
@@ -268,6 +296,7 @@ def protocol_graph():
     current=repaired
     round_ids=("dpm","odd_1","even","odd_2","terminal")
     round_labels=("DPM","Odd 1","Even","Odd 2","Terminal")
+    previous_index = 0
     for number,(identifier,label,stock_index) in enumerate(zip(round_ids,round_labels,(0,1,2,1,3)),1):
         stock = _tag_stock(stock_index)
         adapter=graph.input(identifier+"_adapter",label+" split-pool tag adapter",
@@ -279,9 +308,13 @@ def protocol_graph():
                 "cohesive", current.state, stock,
                 statement="The source gives the DPM and dA-tail contact; Table S5 verifies the representative DPM 3′ T.")
         else:
-            geometry = AdapterLigationGeometry.unavailable(
-                "The source establishes the ordered ligations and prints both stock strands. "
-                "The occupied register in the earlier-tagged complex remains open.", current.state, stock)
+            geometry = AdapterLigationGeometry.known(
+                "cohesive", current.state, stock, _tag_contact(previous_index, stock_index),
+                statement="Cell Table S5 and the July 2018 DNA SPRITE guide §3.1–3.3 support "
+                          "this local seven-base 5′ contact. The preceding whole tag chain remains "
+                          "schematic. The first DPM spacer blocks the opposing seal, and the final "
+                          "Terminal bottom strand lacks a 5′ phosphate.")
+        previous_index = stock_index
         product=graph.product(identifier+"_tagged",label+"-tagged bead complex",
                               MaterialKind.MOLECULAR,
                               state=_tagged_scene(TAGS[:number]))
@@ -348,6 +381,18 @@ def protocol_graph():
         target="terminal_pcr_primer", title="The displayed index is the article's primer example",
         explanation="The article's PCR reverse primer contains GCCTAGCC. Table S5 primer 2P_657 contains GGCTAGGC, with GCCTAGCC in its Barcode column. The article does not name its example as 2P_657. These reverse-complement strings are retained as distinct source examples; they do not establish an error or the index used by every library.",
         slot=AnnotationSlot.INTRO))
+    graph.annotate(SourceDiscrepancy(
+        target="ligate_odd_1", title="Historical guide assigns conflicting Odd strands",
+        claims=(
+            SourceClaim("July 2018 DNA SPRITE guide §3.1",
+                        "Describes the bottom Odd 5′ end as the DPM partner."),
+            SourceClaim("July 2018 DNA SPRITE guide §3.2 and Cell Table S5",
+                        "§3.2 assigns this contact to the top Odd strand. The Table S5 top "
+                        "Odd tip pairs with the DPM bottom tip.")),
+        model_choice="Pair the top Odd tip to the bottom DPM tip.",
+        evidence="The representative Table S5 ordering strands establish the seven-base "
+                 "antiparallel match.",
+        uncertainty="The complete tagged complex and opposing-strand product remain unassembled."))
     graph.annotate(SourceDiscrepancy(
         target="library_pcr",title="Historical author-guide primer lengths and PCR cycles",
         claims=(

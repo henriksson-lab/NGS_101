@@ -22,3 +22,11 @@ Exonuclease I and III treat the resulting mixture before column recovery
 and universal PCR. The actual locus-specific sequences, paired intervals
 and native ligated products still require Supplemental Material 1. No
 reads were sampled.
+
+Figure 1C (p. 1845) shows two patch oligos spanning separate nicks on
+one selected target strand. The inferred local view marks the target–
+Universal 1 and target–Universal 2 ligations, with the latter’s reported
+5′ phosphate and 3′ C3 spacer. The paired windows capture the strand
+arrangement without assigning the sequence, footprint length or locus
+register. The exact oligo table remains a source blocker.
+[Varley and Mitra, Figures 1–2 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2577855/)

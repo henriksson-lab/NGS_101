@@ -10,6 +10,7 @@ from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, Ste
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from illumina import NEBNEXT_HAIRPIN
 from page import head, info
 
 def mixture(*species):
@@ -40,6 +41,14 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+    parts.extend([
+        '<h2>Current NEB E7600 adapter reference</h2>',
+        info('The current E7600 manual, p. 3, prints this hairpin order. '
+             'The terminal dT is compatible with the study’s dA-tailed substrate. '
+             'The historical adapter order and sealed junction remain unverified.'),
+        oligo('E7600 hairpin, current reference', [Segment('ordered hairpin', NEBNEXT_HAIRPIN)],
+              five="5′-P-", three="-3′"),
+    ])
     parts.extend([info(READOUT), '</main>'])
     return '\n'.join(parts)
 

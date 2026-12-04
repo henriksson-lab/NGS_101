@@ -312,3 +312,11 @@ amplicon and the indexed Illumina adaptor stock separately. The Results
 establish ligation, while the study-specific repair and tailing steps and
 the native adaptor strands, ends and sealed junction remain open pending the
 Extended Experimental Procedures and oligo supplement.
+
+The Results specify pooling after preparation of the indexed libraries.
+The graph now shows the other indexed library inputs and the final
+multiplexed pool. The library-adapter ligation has its own catalyst port,
+with enzyme identity open, separate from the earlier DamID-adaptor
+ligation. The Supplementary Table S2 download remains inaccessible.
+The indexed library adapter’s exact termini and sealed junction remain open.
+[Published article, Single-Cell DamID Mapping](https://pmc.ncbi.nlm.nih.gov/articles/PMC4583798/)

@@ -172,8 +172,9 @@ def protocol_graph():
             linker5_label = "Custom 5′ linker, ordered strand unassigned"
             adapter5_view = molecule("Custom 5′ linker stock", (role("ordered strand and ends unassigned"),))
             geometry5 = AdapterLigationGeometry.unavailable(
-                "The original deposit establishes the TAP-treated substrate and custom 5′ linker. "
-                "The exact stock strand and ends remain open pending the supplement.",
+                "GSM463301 specifies phosphatase followed by TAP before the custom 5′ linker. "
+                "The substrate 5′ phosphate is shown. The custom linker's ordered strand, end chemistry "
+                "and presentation remain open pending the defining supplement.",
                 decapped.state, adapter5_view)
             linked = state("Custom two-linker RNA", "custom 5′ linker", "source RNA", "custom 3′ linker")
             ligation_label = "Ligate the custom 5′ linker"

@@ -9,7 +9,7 @@ TITLE='PANDORA-seq — pan-small-RNA sequencing'
 NOTES='01_pandora_seq.html'
 SOURCE='Shi et al., Nature Cell Biology(2021), <a href="https://doi.org/10.1038/s41556-021-00652-7">doi:10.1038/s41556-021-00652-7</a>; published PMC8236090 Methods RNA isolation/treatments/library preparation.'
 SUMMARY='Pre-size-selected small RNA undergoes terminal repair and internal demethylation, then the source NEBNext E7330S adapter/RT/PCR route.'
-CAVEAT='Selected PNK-first/AlkB-second route; the source also compares reversed treatment order. Initial15–50nt selection precedes treatment; library preparation reselects15–45nt. The inferred 3′ adapter comes from the same catalogue number in the 2025 manual. The separate Takara assay in the paper corroborates the bases. The historical NEB lot, remaining oligos and complete library geometry remain unassigned.'
+CAVEAT='Selected PNK-first/AlkB-second route; the source also compares reversed treatment order. Initial15–50nt selection precedes treatment; library preparation reselects15–45nt. The inferred 3′ and 5′ adapters come from the same catalogue number in the 2025 manual. The separate Takara assay in the paper corroborates the bases. The historical NEB lot, remaining oligos and complete library geometry remain unassigned.'
 SEQ_PRIMERS=()
 READ_LENGTHS=None
 SEQUENCING_INTRO='Source SE50 generally; sperm-head libraries useSE75. Sample-specific index acquisition/width and exact historical sequencing-primer sites remain unassigned.'
@@ -19,10 +19,11 @@ READ_SPECS=(sp.read_spec('Read 1','50;75 for sperm heads','small-RNA sequence af
 FINAL_LIBRARY=Construct([role('E7330S flow-cell/read end; historical bases unassigned'),role('15–45nt small-RNA-derived DNA'),role('opposite E7330S end; sample index placement unassigned',molecular_feature=feature('pandora_sample','sample_index','unknown'))],name='PANDORA source-limited historical E7330S endpoint')
 FINAL_CAPTION='Expected kit endpoint only; actual first-strand cDNA is the PCR input. No2025 index sequence or width is assigned.'
 SR3_BASES = 'AGATCGGAAGAGCACACGTCT'
+SR5_BASES = 'GUUCAGAGUUCUACAGUCCGACGAUC'
 
 oligos = lambda: ('2025 comparator only — NEBNext E7330 3′ SR adapter — 5′-rApp'+SR3_BASES+'-NH2-3′',
  '2025 comparator only — NEBNext E7330 5′ SR adapter — '
- '5′-rGrUrUrCrArGrArGrUrUrCrUrArCrArGrUrCrCrGrArCrGrArUrC-3′',
+ '5′-' + ''.join('r' + base for base in SR5_BASES) + '-3′',
  '2025 comparator only — NEBNext E7330 SR RT primer — 5′-AGACGTGTGCTCTTCCGATCT-3′',
  '2025 comparator only — NEBNext E7330 SR PCR primer — '
  '5′-AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG*A-3′',
@@ -40,9 +41,21 @@ def sr3_donor():
                  text='Preadenylated adapter donor')
  return sc
 
+def sr5_segment():
+ return Segment('E7330S 5′ SR adapter', SR5_BASES, inferred=True, note='RNA oligonucleotide')
+
+
+def sr5_donor():
+ sc = Scene()
+ sc.strand('donor', [sr5_segment()], mod3='OH')
+ sc.ligation_end('donor', 'E7330S 5′ SR adapter', kind='single-strand',
+                 polarity='3-prime', owner='adapter', text='Adapter 3′ OH')
+ return sc
+
+
 def rna_scene(label,*,repaired=False,demethylated=False,adapters=0):
  sc=Scene();parts=[]
- if adapters==2:parts.append(role('2021 E7330S5′SR adapter; bases unassigned'))
+ if adapters==2:parts.append(sr5_segment())
  parts.append(role('small RNA; AlkB-treated, residual modification distribution unassigned' if demethylated else 'small RNA; internal modifications heterogeneous'))
  if adapters:parts.append(sr3_segment())
  sc.strand('RNA',parts,label=label,mod5='P' if repaired and adapters<2 else '',mod3='NH₂' if adapters else 'OH' if repaired else '')
@@ -84,15 +97,16 @@ def protocol_graph():
  annealed=rna_scene('RNA/RT-primer mixture',repaired=True,demethylated=True,adapters=1);annealed.strand('RTprimer',[role('separate source RT primer; binding geometry unassigned')],label='RNA-bound/free primer population unresolved')
  primed=g.product('primer_annealed','3′adapted RNA plus RT primer before5′ligation',MaterialKind.MOLECULAR,state=annealed)
  g.react('anneal_rt_primer','Add and anneal RT primer before5′adapter mix',StepKind.HYBRIDIZATION,((lig3,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(anneal,InputRole.CONDITION)),(primed,))
- five_stock=Scene()
- five_stock.strand('5′ SR adapter stock',[role('E7330S 5′ SR adapter; physical sequence and terminal modifications unassigned')])
- a5=g.input('five_adapter','Historical E7330S 5′ SR adapter stock',MaterialKind.ADAPTER,state=five_stock)
+ a5=g.input('five_adapter','E7330S 5′ SR adapter inferred from vendor catalogue number',
+            MaterialKind.ADAPTER,state=sr5_donor(),inferred=True)
  l5=g.input('five_ligation_system','Source5′adapter mix;70°C2min,25°C1h',MaterialKind.CATALYST)
  adapted=rna_scene('two-adapter RNA plus RT primer',repaired=True,demethylated=True,adapters=2);adapted.strand('RTprimer',[role('separate source RT primer; sequence unassigned')],label='independent RT primer')
  dual=g.product('adapted_rna','two-adapter RNA/RT-primer population',MaterialKind.MOLECULAR,state=adapted)
- g.react('five_ligation','INFERRED 3′ adapter interval — ligate the 5′ adapter after RT-primer addition',StepKind.LIGATION,((primed,InputRole.TEMPLATE),(a5,InputRole.STRUCTURAL),(l5,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.unavailable(
-     'The published method establishes the order of addition. Historical 5′ adapter ends and RT-primer pairing remain open.',
-     primed.state,a5.state))
+ g.react('five_ligation','INFERRED adapter strands — ligate the 5′ adapter after RT-primer addition',StepKind.LIGATION,((primed,InputRole.TEMPLATE),(a5,InputRole.STRUCTURAL),(l5,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.known(
+     'single-strand', primed.state, a5.state,
+     statement='The matching 2025 E7330 manual supplies the RNA donor. Its 3′ OH joins '
+               'the repaired small-RNA 5′ phosphate. The historical lot and RT-primer pairing '
+               'remain unassigned.'))
  rt=g.input('reverse_transcriptase','Source first-strand system;70°C2min,50°C1h',MaterialKind.CATALYST)
  ss=molecule('actual ss first-strand target',(role('source RT primer retained in cDNA'),role('copied3′adapter span beyond primer, extent unassigned'),role('small-RNA-derived cDNA'),role('copied5′adapter')))
  cdna=g.product('first_strand','actual source first-strand cDNA target',MaterialKind.MOLECULAR,state=ss)

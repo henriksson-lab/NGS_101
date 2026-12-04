@@ -93,3 +93,14 @@ statement supports explicit Read 1 and Read 2 acquisition. Per-read cycles,
 index acquisition and the exact Swift primer and adapter contacts remain
 unresolved. No public reads were sampled in this review.
 [Published Supporting Information, pp. S2–S3](https://ndownloader.figshare.com/files/7563712)
+
+## Extension-assisted 5′ ligation
+
+The Swift guide’s overview and ligation section specify a synthesized
+strand that assists addition of the second, truncated adapter to the 5′ end
+of the genomic strand. The model pairs an internal window of that copy
+to the released mouse DNA before ligation and marks the second adapter’s
+sealed attachment on the recovered genomic strand. The copy is drawn
+locally because its terminal extent, the second adapter’s strand order and
+the exact chemical end register remain unassigned. The guide names Enzyme
+B3 in the same ligation mixture. [Swift 1S Plus manual, pp. 5 and 8](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf#page=7)

@@ -5,6 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from chemdraw import Construct, Scene, Segment, revcomp
 from illumina import P5, P7
 from pcr import PCRGeometry
@@ -19,11 +20,13 @@ AUTHORITY = "https://doi.org/10.1073/pnas.2024176118; PMC8214697 JATS Results 83
 SUMMARY = ("Random-primed phi29 synthesis incorporates exonuclease-resistant alpha-thio-ddNTPs. "
            "The entire purified PTA reaction enters KAPA HyperPlus without fragmentation, "
            "followed by IDT unique-dual-index adapter ligation, 15 PCR cycles and gel recovery.")
-CAVEAT = ("Native random-primer chemistry, KAPA intermediate ends and IDT UDI strands remain "
+CAVEAT = ("Native random-primer chemistry, PTA product end allocation and IDT UDI strands remain "
           "unassigned in this bounded source scope. Terminated PTA daughters retain their no-3′-OH chemistry; "
           "ordinary PCR copies do not inherit a template phosphorothioate modification. "
           "P5 and P7 terminal intervals are inferred for the amplified library. Component recovery, "
-          "kit processing of blocked ends, index widths and the read mask remain open.")
+          "kit processing of blocked ends, index widths and the read mask remain open. The ligation-ready "
+          "dA-tailed duplex is an inferred kit reference for the compatible substrate class.")
+END_PREP_SOURCE = "PTA Methods, Library Preparation; KAPA HyperPlus KR1145 v5.19, Workflow and Fig. 1"
 LIBRARY_SOURCE = ("KAPA HyperPlus KR1145 v5.19, Library Amplification; Illumina Adapter "
                   "Sequences 1000000002694 v11, IDT UDI sections")
 P5_INTERVAL = Segment("P5 outer interval", P5[:20], inferred=True)
@@ -58,7 +61,13 @@ def populations(stage):
         sc.strand("terminated", list(amplification_product()), label="terminated daughter class", mod3="no 3′-OH")
         sc.strand("other", [role("other PTA DNA and residual primer classes; identities and recovery unassigned")], label="independent possible carried populations")
     elif stage == "prepared":
-        sc.strand("prepared", [role("KAPA-prepared PTA DNA; strand/end chemistry and blocked-end processing unassigned")], label="native kit substrate population")
+        body = Construct([Segment("Selected compatible PTA-derived duplex", "XXXX", placeholder=True)])
+        sc = dA_tailed_scene(
+            EndPreparedDuplex(body, five_prime_phosphate=True, overhang_inferred=True),
+            label="INFERRED kit reference for compatible DNA",
+        )
+        sc.note("top", "KAPA's standard duplex product geometry. Which PTA input ends "
+                       "can yield this product remains unassigned.")
         sc.strand("carried", [role("possible carried genomic DNA, terminated products and primers; class allocation unassigned")], label="independent possible carried originals")
     elif stage == "ligated":
         sc.strand("ligated", [role("native UDI-ligated PTA DNA; adapter strands, sealed junctions and index widths unassigned")], label="native ligation-product population")
@@ -89,18 +98,20 @@ def protocol_graph():
     bead_waste = g.product("bead_waste", "physically removed bead-cleanup fraction; composition unassigned", M.WASTE)
     g.react("cleanup", "Purify PTA reaction with AMPure XP", K.CLEANUP, ((amplified,I.TEMPLATE),(beads,I.SELECTION)),(purified,bead_waste),changes_molecule=False)
     g.discard(bead_waste,"Source bead-cleanup removal; no specific terminated-product depletion is inferred.")
-    kit = g.input("kapa", "KAPA HyperPlus preparation without fragmentation; historical internal steps unassigned", M.CONDITION)
-    prepared = g.product("prepared", "native KAPA-prepared population", M.MOLECULAR,state=populations("prepared"))
-    g.react("native_preparation", "Native KAPA preparation without fragmentation; end chemistry unresolved", K.MAGIC,
-            ((purified,I.TEMPLATE),(kit,I.CONDITION)),(prepared,),
-            reason="Methods177 names KAPA HyperPlus without fragmentation. Native kit intermediates and conversion/recovery of alpha-thio-ddN-blocked ends are not established in the inspected article/SI; an extendable dA-tailed duplex is not assumed.")
+    kit = g.input("kapa", "KAPA HyperPlus end-repair/A-tailing reagents without fragmentation",
+                  M.CATALYST, source=END_PREP_SOURCE, inferred=True)
+    prepared = g.product("prepared", "Native KAPA-prepared population with a compatible duplex reference",
+                         M.MOLECULAR, state=populations("prepared"), inferred=True)
+    g.react("native_preparation", "INFERRED compatible duplex — prepare PTA DNA ends without fragmentation",
+            K.END_REPAIR, ((purified,I.TEMPLATE),(kit,I.CATALYST)),(prepared,),
+            source=END_PREP_SOURCE)
     stock = Scene()
     stock.strand("IDT UDI adapter stock", [role("ordered strands, termini and selected index pair unassigned")])
     adapters = g.input("udi_adapters", "IDT UDI adapters, 2.5 µM; native strands/member unassigned",
                        M.ADAPTER, state=stock)
     ligase = g.input("ligase", "ligation reagents assumed from the KAPA HyperPlus kit; not itemized in Methods177", M.CATALYST)
     ligated = g.product("ligated", "native UDI-ligated reaction", M.MOLECULAR,state=populations("ligated"))
-    g.react("adapter_ligation", "Ligate source IDT unique-dual-index adapters", K.LIGATION,
+    g.react("adapter_ligation", "INFERRED duplex end — ligate source IDT unique-dual-index adapters", K.LIGATION,
             ((prepared,I.TEMPLATE),(adapters,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The defining Methods identify the KAPA-prepared PTA population and IDT UDI stock. "

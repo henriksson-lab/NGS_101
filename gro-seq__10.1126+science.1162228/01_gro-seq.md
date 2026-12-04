@@ -129,3 +129,11 @@ block printed in the independent 2008-era implementation. The diagram
 shows the recaptured RNA's repaired 3′ hydroxyl, the candidate adapter's
 5′ phosphate, and the sealed local product with its distal inverted dT.
 The exact GRO-seq kit revision and occupied 3′ adapter remain unresolved.
+
+The second ligation now marks the recaptured RNA’s repaired 3′ hydroxyl
+and the Illumina adapter’s 5′ ligating terminus. The defining Supporting
+Online Material (p. 18, “End Repair” and “Adapter ligations”) uses T4 RNA
+ligase 1 for both attachments and an anti-BrU recapture after each.
+The period guide identifies the 3′ adapter class. The exact study
+stock and terminal modifications remain open, with the Small RNA v1
+sequence shown only as a conditional reference.

@@ -4,6 +4,7 @@ from __future__ import annotations
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       complement_segments, duplex_rows, feature)
+from illumina import TRUSEQ_SMALL_RNA_RA3
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SourceClaim, SourceDiscrepancy, StepKind, SequencingPlan, Disposition, Terminal)
@@ -20,8 +21,8 @@ SUMMARY = ("A cell-barcoded oligo(dT) first makes cDNA in the same lysate as gen
            "Ad-2 random primers then quasilinearly copy both analytes before the pool is "
            "split into genome and transcriptome finishing reactions.")
 CAVEAT = ("The checked DR-seq paper prints P1, P2 and P3, but not the complete Ad-1x "
-          "or Ad-2 oligos. Its cited CEL-Seq source has not been reviewed, so their full "
-          "working sequences are inferred. RNA library finishing follows CEL-Seq and DNA "
+          "or Ad-2 oligos, so their full working sequences are inferred. "
+          "The cited CEL-Seq protocol supports the inferred RA3 junction. DNA "
           "library finishing names historical NEBNext Ultra; their native outer adapter/index geometry remains unassigned, with no canonical shell substituted. "
           "The article gives Ad-2 eight random 3′ nucleotides, while the supplement says "
           "its 3′ end is GGG or TTT; see the source discrepancy below.")
@@ -361,6 +362,8 @@ def protocol_graph():
                             MaterialKind.CATALYST)
     arna_state = molecule("single-stranded aRNA", tuple(ARNA))
     arna_state.strands["molecule"].mod3 = "OH"
+    arna_state.ligation_end("molecule", ARNA.segments[-1].name, kind="single-strand",
+                            polarity="3-prime", owner="substrate", text="aRNA 3′ hydroxyl")
     arna = g.product("arna", "cell-barcoded antisense RNA copies",
                      MaterialKind.MOLECULAR, state=arna_state)
     ivt_residual=g.product("ivt_residual","DNA templates and nontranscribed carryover outside the recovered aRNA endpoint",MaterialKind.MOLECULAR)
@@ -370,8 +373,12 @@ def protocol_graph():
              (t7_polymerase, InputRole.CATALYST)), (arna,ivt_residual))
     g.mark_terminal(Terminal(ivt_residual.id,Disposition.UNRESOLVED,"Lack of genomic-DNA transcription does not establish physical destruction or complete column exclusion. Component recovery through source aRNA purification remains unassigned."))
     cel_ligation_source = ("Dey et al. Methods cite Hashimshony et al. 2012, "
-                           "Detailed Protocol, ‘Ligate 3’ adapter’")
-    ra3_stock = molecule("Historical Illumina RA3 stock", (role("RA3 ordered bases and modifications unassigned"),))
+                           "Detailed Protocol, ‘Ligate 3’ adapter’; Illumina TruSeq Small RNA oligo reference")
+    ra3 = Segment("TruSeq RA3", TRUSEQ_SMALL_RNA_RA3, inferred=True)
+    ra3_stock = Scene()
+    ra3_stock.strand("RA3", (ra3,), label="INFERRED — cited TruSeq RA3 body")
+    ra3_stock.ligation_end("RA3", ra3.name, kind="single-strand", polarity="5-prime",
+                           text="RA3 5′ ligating terminus; modification unassigned")
     cel_adapter = g.input(
         "cel_adapter", "Illumina RA3 from the cited CEL-Seq method",
         MaterialKind.ADAPTER, state=ra3_stock, source=cel_ligation_source)
@@ -380,18 +387,18 @@ def protocol_graph():
     rna_ligated = g.product(
         "rna_ligated", "3-prime-adapter-ligated antisense RNA",
         MaterialKind.MOLECULAR, state=molecule("adapter-ligated aRNA",
-            (*ARNA, role("attached RA3; junction bases unassigned")),
-            junctions=((ARNA.segments[-1].name, "attached RA3; junction bases unassigned",
-                        "3′ aRNA to RA3"),)), inferred=True, source=cel_ligation_source)
+            (*ARNA, ra3),
+            junctions=((ARNA.segments[-1].name, ra3.name, "INFERRED — 3′ aRNA to RA3"),)), inferred=True, source=cel_ligation_source)
     g.react(
         "adapt_rna", "INFERRED aRNA sequence — ligate the cited RA3 adapter at the RNA 3′ end",
         StepKind.LIGATION,
         ((arna, InputRole.TEMPLATE), (cel_adapter, InputRole.STRUCTURAL),
          (cel_ligase, InputRole.CATALYST)),
-        (rna_ligated,), geometry=AdapterLigationGeometry.unavailable(
-            "The cited CEL-Seq protocol identifies RA3 and truncated T4 RNA ligase 2. "
-            "The historical adapter bases and joining-end modifications remain open.",
-            arna.state, cel_adapter.state))
+        (rna_ligated,), geometry=AdapterLigationGeometry.known(
+            "single-strand", arna.state, cel_adapter.state,
+            statement="The inferred TruSeq RA3 arm follows the named historical reagent. "
+                      "RA3 joins at its 5′ end to the aRNA 3′ hydroxyl. "
+                      "The ligating modifications and genomic junction base remain unassigned."))
     rna_rt_primer = g.input(
         "rna_rt_primer", "CEL-Seq library RT primer", MaterialKind.OLIGO, inferred=True,
         source=SOURCE + " (main text line 89-90 names reverse transcription; primer not printed)")

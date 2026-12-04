@@ -50,3 +50,11 @@ phosphate assignment or exact adapter bond. The LSK110 genomic-DNA
 guide’s other repair operations are outside the assigned cDNA geometry.
 [ONT LSK109 amplicon guide](https://nanoporetech.com/document/amplicon-sqk-lsk109)
 [ONT LSK110 guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
+
+Both named ONT kit-family guides place an AMPure XP cleanup after
+adapter ligation. The workflow now separates the ligation mixture from
+the recovered library and preserves the amplicon duplex through that
+handoff. LSK109 uses AMX for the hiPSC and 2-cell blastomere libraries;
+LSK110 uses AMX-F for the mESC libraries. The guides show alternative
+wash buffers, and the study leaves the selected wash and resulting
+size preference unassigned along with the adapter strands and junction.

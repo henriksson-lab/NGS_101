@@ -13,7 +13,7 @@ from protocol_graph import (
 )
 
 PAGE_FILE = "nested-patch-pcr.html"
-SOURCE = "Varley and Mitra, Genome Research 18:1844–1850, Figure 2 and Methods"
+SOURCE = "Varley and Mitra, Genome Research 18:1844–1850, Figures 1–2 and Methods"
 
 
 def tailed_primer(sample, side):
@@ -38,6 +38,39 @@ def cleanup(graph, template, key):
     return elution
 
 
+
+def patch_ligation_geometry():
+    """Figure 1C polarity and pairing, with symbolic local windows."""
+    left = Segment("Target 5′ end window", "XXXXXX", placeholder=True)
+    right = Segment("Target 3′ end window", "XXXXXX", placeholder=True)
+    universal_1 = Segment("Universal 1 local arm", "XXXXXX", placeholder=True)
+    universal_2 = Segment("Universal 2 local arm", "XXXXXX", placeholder=True)
+    scene = Scene()
+    scene.strand("selected target", (left, Segment("Internal target", "[target DNA]", placeholder=True), right),
+                 label="INFERRED — target with splint-aligned universal ends", mod5="P", mod3="OH")
+    for name, end, universal, upstream in (
+            ("left patch", left, universal_1, True),
+            ("right patch", right, universal_2, False)):
+        target_contact = Segment(name + " target contact", "xxxxxx", placeholder=True)
+        universal_contact = Segment(name + " universal contact", "xxxxxx", placeholder=True)
+        contacts = (target_contact, universal_contact) if upstream else (universal_contact, target_contact)
+        scene.anneal(name, contacts, to="selected target",
+                     pair=(target_contact.name, end.name), unpaired=(universal_contact.name,))
+        scene.anneal(universal.name, (universal,), to=name,
+                     pair=(universal.name, universal_contact.name),
+                     mod5="" if upstream else "P", mod3="OH" if upstream else "C3 spacer")
+        scene.ligation_end(universal.name, universal.name, kind="splinted",
+                           polarity="3-prime" if upstream else "5-prime",
+                           text="Universal 1 3′ OH" if upstream else "Universal 2 5′ phosphate")
+    scene.ligation_end("selected target", left.name, kind="splinted",
+                       polarity="5-prime", owner="substrate", text="Target 5′ phosphate")
+    scene.ligation_end("selected target", right.name, kind="splinted",
+                       polarity="3-prime", owner="substrate", text="Target 3′ hydroxyl")
+    return AdapterLigationGeometry.known(
+        "splinted", scene, statement="Figure 1C places one patch across each junction. "
+                                    "The two universal handles link to opposite ends of one selected "
+                                    "strand. The local bases, annealed lengths and target register "
+                                    "remain unassigned.")
 
 def select_nested_targets(graph, sample):
     amplicons = graph.input(sample + '_initial_amplicons',
@@ -74,9 +107,7 @@ def select_nested_targets(graph, sample):
                 S.LIGATION, ((conditioned, R.TEMPLATE), (patches, R.STRUCTURAL),
                              (universal_1, R.STRUCTURAL), (universal_2, R.STRUCTURAL),
                              (ligase, R.CATALYST)), (patched,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    'The source supplies the splinted reaction class and Universal 2 end chemistry. '
-                    'Exact paired and ligating intervals require Supplemental Material 1.'))
+                geometry=patch_ligation_geometry())
     exo_mix = graph.input(sample + '_selection_exos', 'Exonuclease I and III', K.CATALYST)
     selected = graph.product(sample + '_selected', 'Exonuclease-treated patch-selection mixture',
                              K.MOLECULAR, state=patched_view)
@@ -123,7 +154,7 @@ def protocol_graph():
                    "Exact loading and run parameters remain open."))
     graph.add_source_item(SourceItem(
         "supplement", "Original Supplemental Material 1 oligo list remains open",
-        "Exact selected ends, universal primer contacts, barcode values and 454 loading "
+        "Exact base-level end registers, universal primer contacts, barcode values and 454 loading "
         "cannot be checked from the inspected main article."))
     return graph
 

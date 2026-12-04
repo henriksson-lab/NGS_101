@@ -58,3 +58,11 @@ copied RT handle, then PCR2 on the newly copied bead handle. It checks
 opposing sites on the resulting duplex and preserves the three barcode
 regions and UMI. The bead release boundary, other molecular classes and
 native kit indexing geometry remain open.
+
+Figure 2 and Step 1 of the ND607 v8.1 manual specify 5′ phosphates
+and opposed 3′ dA tails after end preparation. Figure 2 also shows the
+matching 3′ dT on the adapter. The graph now shows those end features
+and identifies the kit-family ligase role. It retains Xu et al.’s
+published incubation and AMPure workup. The study’s exact adapter
+stock and complete sealed product remain open.
+[Vazyme ND607 v8.1, Figure 2](https://cellagentech.com/content/product_files/Vazyme/ND607_VAHTS_Universal_Library_Prep-Kit_V3.pdf#page=6)

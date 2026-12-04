@@ -71,3 +71,11 @@ representative P5-bearing product shown in the indexing PCR step.
 The exact revision used by the study, its chosen index, the occupied
 intermediate ends and its instrument acquisition mask remain open.
 [Swift v2.0 guide](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf)
+
+The Swift v2.0 workflow (p. 2) places truncated Adapter 2 on the newly
+copied strand. The model now retains separate original and copied
+strands through this reaction and carries the resulting duplex through
+the guide’s post-ligation bead cleanup (step 17) into indexing PCR. The
+source establishes the receiving strand and the physical cleanup. The
+adapter order, occupied end and sealed junction remain unassigned.
+[Swift Accel-NGS Methyl-Seq v2.0 guide](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf)

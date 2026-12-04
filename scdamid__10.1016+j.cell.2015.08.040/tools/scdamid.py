@@ -249,6 +249,8 @@ def protocol_graph() -> ProtocolGraph:
     stock = molecule("Indexed Illumina adaptor stock", (role("exact adaptor strands and ends unresolved"),))
     indexed_adapter = graph.input("indexed_adapter", "indexed Illumina adaptor",
                                   MaterialKind.ADAPTER, state=stock, source=source)
+    library_ligase = graph.input("library_ligase", "Indexed library adaptor ligase; identity unassigned",
+                                 MaterialKind.CATALYST, source=source)
     outer_precursor = molecule("Regional indexed-adaptor-ligated precursor", (
         role("ligated adapter end"), *preamp_product(), role("ligated adapter end opposite")))
     adapter_ligated = graph.product("adapter_ligated", "indexed-adaptor-ligated library precursor",
@@ -256,7 +258,7 @@ def protocol_graph() -> ProtocolGraph:
                                     source=secondary_source)
     graph.react("illumina_ligation", "INFERRED — end-preparation view for the reported indexed-adaptor ligation", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (indexed_adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (adapter_ligated,),
+                 (library_ligase, InputRole.CATALYST)), (adapter_ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The Results establish ligation of an indexed adaptor. The amplicon end "
                     "preparation is conditional; adaptor strands and the sealed junction remain open.",
@@ -275,7 +277,17 @@ def protocol_graph() -> ProtocolGraph:
                  (p7, InputRole.STRUCTURAL), (library_polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
                     adapter_ligated.state, reason="The paper names no library-prep kit or PCR primer, and Table S2 is unavailable."))
-    graph.sequence(library, SequencingPlan(
+    other_libraries = graph.input(
+        "other_indexed_libraries", "Other independently indexed scDamID libraries",
+        MaterialKind.LIBRARY, source=source,
+    )
+    pooled = graph.product("sequencing_pool", "Pool of indexed scDamID libraries",
+                           MaterialKind.LIBRARY, state=final)
+    graph.react("pool_libraries", "Pool separately indexed libraries for multiplex sequencing",
+                StepKind.POOL, ((library, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
+                (pooled,), source=source + "; Single-Cell DamID Mapping Results",
+                changes_molecule=False)
+    graph.sequence(pooled, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_lengths={"Read 1": 51},
         read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex"},
@@ -284,6 +296,7 @@ def protocol_graph() -> ProtocolGraph:
         "dam_marked_genome", "dpni", "dpni_digest", "damid_adaptor", "ligase",
         "adaptor_ligation", "preamp_primer", "polymerase", "preamp_pcr",
         "end_repair_enzymes", "end_repair", "tailing_polymerase", "da_tailing",
-        "indexed_adapter", "illumina_ligation", "p5_primer", "p7_primer",
-        "library_polymerase", "library_pcr", "library"), source)
+        "indexed_adapter", "library_ligase", "illumina_ligation", "p5_primer", "p7_primer",
+        "library_polymerase", "library_pcr", "library", "other_indexed_libraries",
+        "pool_libraries", "sequencing_pool"), source)
     return graph.require_publishable()

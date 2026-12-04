@@ -97,3 +97,12 @@ upstream terminus, site-derived chemical species and recovery remain
 unassigned. The cited Zueva et al. original and applicable AlkB and
 library dependencies remain open. No reads were sampled.
 [Wintermeyer and Zachau, 1975](https://doi.org/10.1016/0014-5793(75)80285-7)
+
+The selected library reference now marks both ligating end pairs. At the
+first ligation an available RNA 3′ hydroxyl meets the SR adapter 5′ rApp.
+At the second ligation the SR RNA adapter 3′ hydroxyl meets the
+cleavage-derived RNA 5′ phosphate described in the original Results and
+Discussion. The RT primer is already annealed on the opposite adapter
+arm at that point. These geometries follow the dataset-linked authors’
+protocol and the period E7300 guide. The study lot and the distribution
+of ligation-compatible RNA termini remain unresolved.

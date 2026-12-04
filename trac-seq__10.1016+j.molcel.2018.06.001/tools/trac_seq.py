@@ -101,10 +101,27 @@ def inferred_library(g, rna):
         adapted = ligated_rna_scene(five_prime=five_prime, primed=five_prime)
         product = g.product(key + '_rna', f'RNA preparation after {end} adaptor attachment',
                             K.MOLECULAR, state=adapted)
-        geometry = AdapterLigationGeometry.unavailable(
-            'The vendor reference gives the adapter body and modifications. Exact study lot '
-            'and ligation-compatible RNA population remain unverified.',
-            template.state, adapter.state)
+        stock.ligation_end(f'{end} SR adapter',
+                           ADAPTER_5.name if five_prime else ADAPTER_3.name,
+                           kind='single-strand', polarity='3-prime' if five_prime else '5-prime',
+                           text='SR adapter 3′ hydroxyl' if five_prime else 'SR adapter 5′ rApp')
+        if five_prime:
+            receiving = ligated_rna_scene(primed=True)
+            receiving.ligation_end('selected RNA', RNA_FRAGMENT.name, kind='single-strand',
+                                   polarity='5-prime', owner='substrate',
+                                   text='Cleavage-derived RNA 5′ phosphate')
+            statement = 'The inferred E7300 ligation joins the 5′ SR adapter 3′ hydroxyl to the cleavage-derived RNA 5′ phosphate.'
+        else:
+            receiving = Scene()
+            receiving.strand('selected downstream RNA', (RNA_FRAGMENT,), mod5='p', mod3='OH',
+                             label='INFERRED — ligation-compatible RNA class')
+            receiving.ligation_end('selected downstream RNA', RNA_FRAGMENT.name,
+                                   kind='single-strand', polarity='3-prime', owner='substrate',
+                                   text='Selected RNA 3′ hydroxyl')
+            statement = 'The inferred E7300 ligation joins an available RNA 3′ hydroxyl to the 3′ SR adapter 5′ rApp.'
+        geometry = AdapterLigationGeometry.known(
+            'single-strand', template.state, receiving, stock,
+            statement=statement + ' Study lot and population-wide end availability remain unassigned.')
         g.react(key, f'INFERRED — {end} SR adaptor ligation', S.LIGATION,
                 ((template, R.TEMPLATE), (adapter, R.STRUCTURAL), (enzyme, R.CATALYST)),
                 (product,), geometry=geometry)

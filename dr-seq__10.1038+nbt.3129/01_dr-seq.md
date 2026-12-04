@@ -69,6 +69,11 @@ aRNA and delegates library preparation to Hashimshony et al. (PMC4374170
 PDF text lines 89–91 and 387–390). The CEL-Seq detailed protocol identifies
 RA3 and truncated T4 RNA ligase 2 (publisher document mmc4, text lines
 303–318). The DR-seq diagram carries its own unfragmented aRNA into this
-ligation and marks the reported 3′ attachment on the product. Historical
-RA3 order, end modifications and junction bases remain open. The
+ligation and marks the reported 3′ attachment on the product. Illumina’s
+TruSeq Small RNA oligo reference prints the RA3 base sequence for the
+named kit family. The inferred DR-seq view uses that body and marks the
+single-strand contact between the aRNA 3′ hydroxyl and RA3 5′ end. Exact
+historical terminal modifications and the genomic junction base remain
+unassigned.
+[Illumina TruSeq Small RNA oligo reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm) The
 CEL-Seq fragmentation step belongs to the predecessor's preparation.

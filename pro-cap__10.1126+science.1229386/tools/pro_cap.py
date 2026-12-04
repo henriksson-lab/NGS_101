@@ -127,12 +127,19 @@ def protocol_graph():
     enriched_view.strand('selected run-on RNA',
                          (role('capped or uncapped nascent 5′ end'), role('nascent RNA body')),
                          mod3='OH', label='Representative ligatable RNA')
+    enriched_view.ligation_end('selected run-on RNA', 'nascent RNA body',
+                               kind='single-strand', polarity='3-prime',
+                               owner='substrate', text='Eligible RNA 3′ hydroxyl')
     enriched = graph.product('enriched_runon', 'affinity-enriched run-on RNA',
                              MaterialKind.MOLECULAR, state=enriched_view)
     unlabelled = graph.product('unlabelled_rna', 'RNA not extended in the run-on', MaterialKind.WASTE)
     graph.react('enrich_runon', 'Affinity-enrich labelled run-on RNA', StepKind.AFFINITY_CAPTURE, ((extracted, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched, unlabelled))
     graph.discard(unlabelled, 'did not acquire the run-on affinity label')
-    stock3 = molecule('historical Illumina 3′ adapter stock', (role('sequence and ends unassigned'),))
+    stock3 = Scene()
+    donor = role('historical single-stranded Illumina adapter; sequence unassigned')
+    stock3.strand('adapter donor', (donor,))
+    stock3.ligation_end('adapter donor', donor.name, kind='single-strand',
+                        polarity='5-prime', owner='adapter', text='Adapter donor 5′ end')
     ligated3 = _ligate_adapter(graph, 'three_prime', enriched,
                               molecule('3-prime-adapter-ligated capped-or-uncapped RNA',
                                        (role('capped or uncapped nascent 5-prime end'), role('nascent RNA body'),
@@ -140,12 +147,12 @@ def protocol_graph():
                                        junctions=(('nascent RNA body', '3-prime RNA adapter', '3′ adapter attachment'),)),
                               'standard Illumina 3-prime RNA adapter (SOM; sequence/modifications unassigned)',
                               'T4 RNA ligase I (NEB), 6 h 20C in the SOM first-ligation passage; PRO-cap changes only the adapter',
-                              AdapterLigationGeometry.unavailable(
-                                  'The eligible run-on RNA contributes a 3′ hydroxyl to this ligation. '
-                                  'The original supplement names a standard Illumina 3′ adapter, and '
-                                  'GSM1032759 supports Small RNA v1.5 as a candidate. The historical '
-                                  'donor stock and occupied junction remain unresolved.',
-                                  enriched.state, stock3), adapter_state=stock3)
+                              AdapterLigationGeometry.known(
+                                  'single-strand', enriched.state, stock3,
+                                  statement='The named T4 RNA ligase I joins the adapter 5′ donor end '
+                                            'to the run-on RNA 3′ hydroxyl. Exact donor bases, '
+                                            'activation state and distal modification remain open.'),
+                              adapter_state=stock3)
     ready3, joined3 = _three_prime_reference()
     graph.annotate(DetailView('three_prime_ligation',
         'INFERRED — Small RNA v1.5 candidate ligation-ready ends',

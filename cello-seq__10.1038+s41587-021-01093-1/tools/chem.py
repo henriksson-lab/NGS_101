@@ -193,6 +193,11 @@ def _ont_ligation_geometry(amplicon: Scene, stock: Scene) -> AdapterLigationGeom
     )
 
 
+def _ont_library_view() -> Scene:
+    return Scene.duplex(list(FINAL_LIBRARY), label="INFERRED — representative ONT library duplex",
+                        unpaired=("proprietary motor-loaded ONT adapter'",))
+
+
 def workflow() -> Workflow:
     wf = Workflow(MolecularState("Poly(A)-primed RNA", tuple(_rt_scene().rows())))
     wf.react("Reverse-transcribe at high temperature and template-switch",
@@ -215,10 +220,12 @@ def workflow() -> Workflow:
              note="The matching ONT kit-family guidance lists the Ultra II End Repair/dA-Tailing module.")
     wf.ligate_adapter("INFERRED amplicon view — attach the ONT motor adapter",
                       _ont_ligation_geometry(_end_prepared_amplicon_view(), _ont_stock_view()),
-                      duplex_rows(FINAL_LIBRARY, label="ONT library",
-                                  unpaired=("proprietary motor-loaded ONT adapter'",)),
+                      _ont_library_view().rows(),
                       name="ONT-adapted CELLO-seq library",
                       note="Table S5 supplies the oligos. Primer assignment, the splint junction and ONT adapter geometry remain inferred or open.")
+    wf.react("INFERRED — recover the ligated library by bead cleanup", _ont_library_view().rows(),
+             name="Purified ONT-adapted duplex",
+             note="Both kit guides specify post-ligation AMPure cleanup. The study’s wash buffer and size preference remain unassigned.")
     return wf
 
 
@@ -326,14 +333,25 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.CATALYST, source=ont_source, inferred=True)
     ont = graph.input("ont_adapter", "LSK109 AMX or LSK110 AMX-F motor adapter stock",
                       MaterialKind.ADAPTER, state=_ont_stock_view(), source=ont_source, inferred=True)
-    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
-                            inferred=True,
-                            source=source + " (historical stock and motor junction unassigned)")
+    adapted_families = graph.product("ont_adapted_families", "Motor-adapted cDNA preparation",
+                                     MaterialKind.MOLECULAR, state=_ont_library_view(),
+                                     inferred=True, source=ont_source)
     graph.react("ont_ligation", "INFERRED amplicon view — attach the ONT motor adapter",
                 StepKind.LIGATION,
                 ((prepared_families, InputRole.TEMPLATE), (ont, InputRole.STRUCTURAL),
-                 (motor_ligase, InputRole.CATALYST)), (library,),
+                 (motor_ligase, InputRole.CATALYST)), (adapted_families,),
                 geometry=_ont_ligation_geometry(prepared_families.state, ont.state))
+    cleanup = graph.input("ont_cleanup_beads", "Post-ligation AMPure XP and kit wash/elution buffers",
+                          MaterialKind.SELECTION, inferred=True, source=ont_source)
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                            state=adapted_families.state, inferred=True, source=ont_source)
+    waste = graph.product("ont_cleanup_waste", "Removed post-ligation cleanup fractions",
+                          MaterialKind.WASTE)
+    graph.react("ont_cleanup", "INFERRED — recover motor-adapted cDNA from beads",
+                StepKind.CLEANUP,
+                ((adapted_families, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (library, waste), changes_molecule=False, source=ont_source)
+    graph.discard(waste, "Separated post-ligation fractions. Wash-buffer choice and insert-size effects remain unassigned.")
     graph.sequence(library, SequencingPlan(
         limitation="Nanopore sequencing uses a proprietary motor adapter rather than a synthesis sequencing primer; its exact bases are unavailable.",
         acquired_roles=("Nanopore strand",),
@@ -345,5 +363,6 @@ def protocol_graph() -> ProtocolGraph:
         "proteinase_k", "post_ligation_proteinase", "other_cell_products", "pool_cdna",
         "pool_cleanup_beads", "pool_cleanup", "allocate_pcr", "evagreen",
         "proxy_qpcr_assay", "family_pcr", "pcr_cleanup_beads", "pcr_cleanup",
-        "ont_end_mix", "ont_end_prepare", "motor_ligase", "ont_adapter", "ont_ligation", "library"), source)
+        "ont_end_mix", "ont_end_prepare", "motor_ligase", "ont_adapter", "ont_ligation",
+        "ont_cleanup_beads", "ont_cleanup", "library"), source)
     return graph.require_publishable()

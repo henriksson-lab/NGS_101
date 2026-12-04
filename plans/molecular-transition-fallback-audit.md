@@ -1536,3 +1536,26 @@ cleanup into ligation and the next library step. If a guide gives a
 different revision or describes a different branch, keep the resulting
 geometry in a qualified reference view. Record which part of the actual
 ligation remains open and why.
+
+At checkpoint 1620, the same code search found 77
+`AdapterLigationGeometry.unavailable` references across 65 catalogue
+directories (40 documented, 21 disabled, and four notes-only). Once a
+local contact has been checked, identify the still-open stock, register
+or backbone seal in the ledger. A retained fallback with a narrowed
+reason remains a follow-up when further source evidence becomes available.
+
+Checkpoint 1620 records twenty post-1600 reviews. In the
+[post-1620 round](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1620.tsv),
+check whether each unresolved adapter step can preserve a known substrate
+end, a known adapter end or a checked local sealed product. Show that
+evidence at the corresponding workflow step. Where preparation and
+ligation occur in one physical reaction, keep the same stock and mixture
+through both molecular states. When the evidence supports a reference
+only, record the remaining native reagent or junction as an open item.
+
+Checkpoint 1640 records twenty post-1620 reviews. In the next batch,
+prioritize ligation gaps where the named kit has multiple revisions
+or the stock is split into views of the same reagent. Check the actual
+reaction order and library cleanup against the cited originals. Use a
+separate reference view for a later kit revision and keep unresolved
+historical ends or registers in the ledger.

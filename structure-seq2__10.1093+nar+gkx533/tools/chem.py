@@ -81,7 +81,10 @@ TITLE = 'Structure-seq2 — low-bias in-vivo RNA structure probing'
 NOTES = '01_structure_seq2.html'
 SOURCE = 'Ritchey et al., Nucleic Acids Research (2017); <a href="https://doi.org/10.1093/nar/gkx533">doi:10.1093/nar/gkx533</a>.'
 SUMMARY = 'Random-primed DMS-stop cDNA receives a degenerate hairpin adapter by T4 DNA ligase; PAGE or biotin–streptavidin purification removes the primer–adapter by-product.'
-CAVEAT = 'This graph follows the PAGE purification branch. The biotin/streptavidin variation and the original Structure-seq comparison libraries are separate experimental variants.'
+CAVEAT = ('This graph follows the PAGE purification branch. The biotin/streptavidin variation '
+          'and the original Structure-seq comparison libraries are separate experimental variants. '
+          'INFERRED — the ligation drawing represents one compatible cDNA and donor pairing; '
+          'the terminal cDNA bases and matching donor species vary.')
 FINAL_LIBRARY = SS2_FINAL_LIBRARY
 FINAL_CAPTION = 'Representative six-base-index PCR product. The custom primer abuts the unique insert, bypassing the 22-nt low-diversity prefix.'
 SEQ_PRIMERS = SS2_SEQ_PRIMERS
@@ -108,6 +111,31 @@ CDNA=molecule('single-strand cDNA',CDNA_PARTS)
 CDNA.strands['molecule'].mod3='OH'
 LIGATED=molecule('ligated single-strand cDNA',(*CDNA_PARTS,*SS2_HAIRPIN_DONOR.segments),junctions=(('stop-defined cDNA extension',"hairpin 5' arm and loop",'T4 DNA ligation'),))
 LIGATED.strands['molecule'].mod3='C3 spacer'
+
+
+def _splinted_donor():
+    """Local projection of the two arms of the same covalent hairpin donor."""
+    donor_head, degenerate, blocked_tail = SS2_HAIRPIN_DONOR.segments
+    stem_length = DONOR_FOLD.stem_length
+    ligating_stem = Segment("donor 5′ stem", donor_head.top[:stem_length], "r1")
+    loop = Segment("donor loop", donor_head.top[stem_length:DONOR_FOLD.second_stem_start], "r1")
+    return_stem = Segment("donor return stem", donor_head.top[-stem_length:], "r1")
+    target = Segment("cDNA terminal window", "N" * len(degenerate.top),
+                     placeholder=True, inferred=True)
+    scene = Scene()
+    scene.strand("cDNA", (*CDNA_PARTS, target), mod3="OH",
+                 label="Representative compatible cDNA")
+    scene.anneal("donor return arm", (return_stem, degenerate, blocked_tail), to="cDNA",
+                 pair=(degenerate.name, target.name), unpaired=(blocked_tail.name,),
+                 mod3="C3 spacer")
+    scene.anneal("donor ligating arm", (ligating_stem, loop), to="donor return arm",
+                 pair=(ligating_stem.name, return_stem.name), above=True, mod5="P",
+                 label="5′ arm and loop of the same donor")
+    scene.ligation_end("cDNA", target.name, kind="splinted", polarity="3-prime", owner="substrate")
+    scene.ligation_end("donor ligating arm", ligating_stem.name, kind="splinted", polarity="5-prime")
+    return scene
+
+
 _FIRST_COPY = PrimerExtension(
     Construct(LIGATED.strands['molecule'].segs, name='Hairpin-ligated single-stranded cDNA'),
     Construct([SS2_FORWARD], name='Structure-seq2 forward primer'),
@@ -127,7 +155,7 @@ TOPOLOGY_PANELS += (
      panel(_SECOND_COPY.rows(), caption='The indexed primer binds the copied RT handle.')),
 )
 # The six-base index is a selected representative, not the study-specific value.
-PCR_GEOMETRY=PCRGeometry.unavailable(LIGATED,reason='Actual hairpin-ligated ssDNA enters PCR. The four-base donor stem is separately checked; the companion views check the successive PCR binding sites for one ligated strand. The degenerate substrate pairing and other product classes remain unresolved.')
+PCR_GEOMETRY=PCRGeometry.unavailable(LIGATED,reason='Actual hairpin-ligated ssDNA enters PCR. The companion views check the successive PCR binding sites for one ligated strand. Matching cDNA and donor bases vary, and other PCR product classes remain unresolved.')
 
 def _purify(g,current,identifier,label,kind=MaterialKind.MOLECULAR):
     sel=g.input(identifier+'_selection',label,MaterialKind.SELECTION)
@@ -160,10 +188,11 @@ def protocol_graph():
     ligase=g.input('ligase','T4 DNA ligase, betaine and PEG 8000',MaterialKind.CATALYST)
     ligated=g.product('ligated','hairpin-ligated ssDNA',MaterialKind.MOLECULAR,state=LIGATED)
     other=g.product('ligate_other','unreacted donor and residual primer-donor by-product',MaterialKind.MOLECULAR,state=molecule('residual reaction classes',(role('unassigned residual donor/primer-donor population'),)))
-    g.react('ligate','Ligate the cDNA 3-prime end to the donor 5-prime phosphate',StepKind.LIGATION,((recovered,InputRole.TEMPLATE),(donor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.unavailable(
-        'The reaction joins the cDNA 3′ hydroxyl to the printed donor 5′ phosphate. '
-        'The occupied register of the degenerate splint remains open.',
-        recovered.state,donor.state))
+    g.react('ligate','INFERRED compatible pairing — ligate the cDNA 3-prime end to the donor 5-prime phosphate',StepKind.LIGATION,((recovered,InputRole.TEMPLATE),(donor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.known(
+        'splinted', _splinted_donor(), statement=
+        'Supplementary Figure S1 step 3A shows the hairpin fold. The six degenerate bases '
+        'pair to the eligible cDNA 3′ end next to the donor 5′ phosphate. The two donor '
+        'arms belong to one covalent strand. The matching donor and cDNA sequences vary.'))
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'The following above-90-nt PAGE targets donor/by-product exclusion; exact residual carryover is unassigned.'))
     selected=_purify(g,ligated,'ligate_page','Denaturing PAGE above 90 nt; recover ligated cDNA')
     fwd=g.input('forward','Illumina TruSeq forward primer',MaterialKind.OLIGO,state=SS2_FORWARD)

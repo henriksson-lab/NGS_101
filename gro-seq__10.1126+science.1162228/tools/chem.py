@@ -191,6 +191,8 @@ def protocol_graph():
     adapted5 = molecule("5′-adapted RNA", (ADAPTER_5_RNA, RNA_INSERT),
                         junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),))
     adapted5.strands["molecule"].mod3 = "OH"
+    adapted5.ligation_end("molecule", RNA_INSERT.name, kind="single-strand",
+                           polarity="3-prime", owner="substrate", text="Repaired RNA 3′ hydroxyl")
     ligated5 = graph.product("ligated5", "5′-adapter-ligated RNA", MaterialKind.MOLECULAR,
                             state=adapted5)
     graph.react("ligate5", "INFERRED — historical 5′ adapter body at the first ligation", StepKind.LIGATION,
@@ -200,19 +202,25 @@ def protocol_graph():
                     statement="T4 RNA ligase joins the adapter 3′ hydroxyl to the prepared RNA 5′ phosphate. "
                               "The donor body is assigned by historical kit inference; its distal end is unassigned."))
     second = _capture_elute(graph, "second", ligated5)
+    adapter3_view = Scene()
+    adapter3_view.strand("historical 3′ adapter", (ADAPTER_3_RNA,),
+                         label="Kit 3′ adapter body and distal end unassigned")
+    adapter3_view.ligation_end("historical 3′ adapter", ADAPTER_3_RNA.name, kind="single-strand",
+                               polarity="5-prime", text="Adapter 5′ ligating end")
     adapter3 = graph.input("adapter3", "3′ adapter, historical Illumina Small RNA Isolation Kit",
-                           MaterialKind.ADAPTER, state=molecule("Historical 3′ adapter stock", (ADAPTER_3_RNA,)))
+                           MaterialKind.ADAPTER, state=adapter3_view)
     ligase3 = graph.input("ligase3", "T4 RNA ligase-1 with source PEG mix", MaterialKind.CATALYST)
     ligated3 = graph.product("ligated3", "RNA bearing both adapters", MaterialKind.MOLECULAR,
                             state=molecule("Doubly adapted RNA", (ADAPTER_5_RNA, RNA_INSERT, ADAPTER_3_RNA),
                                            junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),
-                                                      (RNA_INSERT.name, ADAPTER_3_RNA.name, "ligation"))))
+                                                      (RNA_INSERT.name, ADAPTER_3_RNA.name, "RNA 3′–adapter 5′ seal"))))
     graph.react("ligate3", "INFERRED 5′ adapter body — ligate the 3′ RNA adapter second", StepKind.LIGATION,
                 ((second, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
-                (ligated3,), geometry=AdapterLigationGeometry.unavailable(
-                    "The recaptured RNA retains its repaired 3′ hydroxyl. The 2007 Illumina "
-                    "5′-first guide and period usage support a Small RNA v1 reference, while "
-                    "the exact GRO-seq donor stock remains open.", second.state, adapter3.state))
+                (ligated3,), geometry=AdapterLigationGeometry.known(
+                    "single-strand", second.state, adapter3.state,
+                    statement="T4 RNA ligase 1 joins the recaptured RNA’s repaired 3′ hydroxyl "
+                              "to the kit adapter’s 5′ terminus. The exact stock and terminal "
+                              "modifications remain unassigned."))
     ready3, sealed3 = _three_prime_reference()
     graph.annotate(DetailView("ligate3", "INFERRED — Small RNA v1 reference ends",
         "Illumina's component table specifies a phosphorylated 5′ end and an inverted dT block "

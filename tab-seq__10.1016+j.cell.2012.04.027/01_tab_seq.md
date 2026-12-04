@@ -69,7 +69,11 @@ were sampled.
 Illumina WGBS guide 15021861 Rev B (pp. 10–12) specifies phosphorylated,
 blunt repair products, opposed fragment 3′ dA tails and the methylated
 adapter’s complementary 3′ dT. The private ligation view shows that
-contact as a reference. Rev A remains the cited revision and its URL
-did not return the document. The actual study adapter order, methylated
+contact and the locally sealed product as a reference. Companion Step
+25B(i) still points to the Rev A PDF on the Oregon State host. The
+cited URL and the corresponding filename on Illumina's legacy host did
+not return the PDF in this pass. The archive index was inaccessible
+through the web reader. The download listing leads to Rev B, whose
+printed revision was checked. The actual study adapter order, methylated
 positions and sealed junctions remain unassigned.
 [Illumina WGBS guide, Rev B](https://sapac.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf)

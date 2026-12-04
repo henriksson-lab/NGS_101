@@ -108,6 +108,21 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local import/construction suite passes (0 explicit checks); page builds; pairing0 problems; chemistry0 established/1 conditional/9 unresolved/0 contradictory; source guard0 exact checked/all candidate oligos inferred and excluded,0 unrepresented; Markdown built/checked; review schema pass"
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1620",
+      "reviewer": "post_1620_reader",
+      "date": "2026-12-04",
+      "documents": 1,
+      "scope": "Indexed DamID library and physical pooling. No reads sampled.",
+      "locations": "Published PMC4583798 Results around 90, Methods 204 and Table S2 legend 270.",
+      "findings": "Shows pooling of indexed libraries before sequencing. The second ligation has a separate enzyme input, with identity unassigned.",
+      "deferred": [
+        "Unread Table S2 and original Fig. S1E",
+        "Actual enzyme identity, adapter termini and sealed junction"
+      ],
+      "oligo_scraper": "Ran mandatory original-bundle scraper.",
+      "verification": "Two checks, page build and pairing lint passed."
     }
   ]
 }

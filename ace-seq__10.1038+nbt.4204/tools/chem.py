@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from chemdraw import Construct, Scene
+from chemdraw import Construct, Scene, complement_segments
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
 from chemdraw import Segment, feature, oligo
 from base_conversion import BasePath
@@ -124,7 +124,15 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                                   MaterialKind.CATALYST, source=SWIFT_MANUAL)
     insert = Segment('ACE-treated insert', 'XXXX', placeholder=True,
                      note='Representative internal duplex region; sequence, length and ends unassigned')
-    copied_view = Scene.duplex((insert,), label='Paired region of original DNA and Adapter 1 extension copy')
+    copied_insert = complement_segments([insert])[0]
+    def extension_duplex():
+        view = Scene()
+        view.strand('original ACE-treated strand', (insert,))
+        view.anneal('new Adapter 1 extension strand', (copied_insert,),
+                    to='original ACE-treated strand', pair=(copied_insert.name, insert.name))
+        return view
+
+    copied_view = extension_duplex()
     extended = graph.product('extended_dna', 'Adapter 1 primer extension product',
                              MaterialKind.MOLECULAR, state=copied_view)
     graph.react('adapter_extension', 'Extend from the truncated adapter 1 primer',
@@ -137,11 +145,9 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                            state=adapter_view, source=SWIFT_MANUAL)
     ligase = graph.input('ligation_enzyme', 'Swift adapter ligation enzyme',
                          MaterialKind.CATALYST, source=SWIFT_MANUAL)
-    precursor = Construct([
-        role('truncated adapter 1'),
-        role('ACE-treated DNA'),
-        role('truncated adapter 2 on the newly copied strand'),
-    ], name='Pre-index Accel library')
+    precursor = extension_duplex()
+    precursor.note('new Adapter 1 extension strand',
+                   'Truncated Adapter 2 is attached to the copied strand. The occupied end is unassigned.')
     ligated = graph.product('ligated_dna', 'Copied strand with truncated adapter 2',
                             MaterialKind.MOLECULAR, state=precursor)
     graph.react('bottom_strand_ligation', 'Ligate truncated adapter 2 to the copied strand',
@@ -152,6 +158,16 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                     'The Swift guide gives the strand and stage but does not establish a native '
                     'ligating register for these study molecules.', extended.state, adapter2.state),
                 source=SWIFT_MANUAL)
+    ligation_beads = graph.input('post_ligation_beads', 'Swift post-ligation bead cleanup',
+                                 MaterialKind.SELECTION, source=SWIFT_MANUAL)
+    cleaned_ligation = graph.product('cleaned_ligation', 'Recovered ligated precursor for indexing PCR',
+                                     MaterialKind.MOLECULAR, state=ligated.state)
+    post_ligation_waste = graph.product('post_ligation_waste', 'Removed bead-workup fractions',
+                                        MaterialKind.WASTE)
+    graph.react('clean_ligation', 'Clean up the ligation before indexing PCR', StepKind.CLEANUP,
+                ((ligated, InputRole.TEMPLATE), (ligation_beads, InputRole.SELECTION)),
+                (cleaned_ligation, post_ligation_waste), changes_molecule=False, source=SWIFT_MANUAL)
+    graph.discard(post_ligation_waste, 'Separated bead-cleanup fractions; carryover unassigned.')
     p5 = graph.input('p5_primer', 'Unindexed Set A P5 primer', MaterialKind.OLIGO, source=SWIFT_MANUAL)
     p7 = graph.input('p7_primer', 'Indexed Set A P7 primer', MaterialKind.OLIGO, source=SWIFT_MANUAL)
     pcr_enzyme = graph.input('pcr_enzyme', 'Swift indexing PCR enzyme',
@@ -160,10 +176,10 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                               MaterialKind.MOLECULAR, state=final, inferred=True)
     graph.react('index_pcr', 'INFERRED — representative Set A indexed PCR product',
                 StepKind.PCR,
-                ((ligated, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                ((cleaned_ligation, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    precursor, reason='The guide prints the completed P5 arm. The first-cycle '
+                    cleaned_ligation.state, reason='The guide prints the completed P5 arm. The first-cycle '
                     'primer footprints on these study molecules remain unresolved.'),
                 source=SWIFT_MANUAL)
     beads = graph.input('library_cleanup', 'Post-PCR bead purification', MaterialKind.SELECTION,
@@ -185,7 +201,7 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
     graph.declare_reviewed_scope((
         'adaptase', 'adaptase_attach', 'extension_primer', 'extension_enzyme',
         'adapter_extension', 'adapter2', 'ligation_enzyme', 'bottom_strand_ligation',
-        'p5_primer', 'p7_primer', 'pcr_enzyme', 'index_pcr', 'library_cleanup',
+        'post_ligation_beads', 'clean_ligation', 'p5_primer', 'p7_primer', 'pcr_enzyme', 'index_pcr', 'library_cleanup',
         'purify_library', 'sequencing_library',
     ), SWIFT_MANUAL)
     return graph.require_publishable()

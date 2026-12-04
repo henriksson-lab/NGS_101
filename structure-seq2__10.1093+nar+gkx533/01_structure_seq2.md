@@ -68,3 +68,15 @@ annealing site for the indexed reverse primer. The views show successive
 copying on a representative native cDNA, keeping the terminal C3 block
 on the original donor and the sample index in the reverse primer's 5′
 extension. Other degenerate pairing configurations remain open.
+
+## Hairpin-splinted cDNA ligation
+
+The published Methods, Results on ligation bias, and Supplementary Figure
+S1 step 3A show the four-base hairpin stem and the adjacent six-base
+degenerate region. The model pairs that region to a compatible cDNA 3′
+end and places its hydroxyl beside the donor’s 5′ phosphate. The donor
+arms belong to one strand, with the C3 block retained at its 3′ terminus.
+The [cited Kwok et al. ligation method](https://pubmed.ncbi.nlm.nih.gov/23399535/)
+establishes the same hairpin-assisted joining principle. The model uses
+the donor printed by Structure-seq2, and the bases of each occupied
+cDNA–donor pair remain variable.

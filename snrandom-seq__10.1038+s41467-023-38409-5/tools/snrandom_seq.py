@@ -4,7 +4,7 @@ import sys
 ROOT=Path(__file__).resolve().parents[2]; sys.path[:0]=[str(ROOT/'lib')]
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from protocol_model import role
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
@@ -13,7 +13,7 @@ TITLE='snRandom-seq — FFPE single-nucleus total RNA'
 NOTES='01_snrandom-seq.html'
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41467-023-38409-5">Xu et al., Nature Communications (2023)</a>; published Methods and SI Table1.'
 SUMMARY='Nuclear DNA blocking, random/oligo(dT) RT and variable dA tailing precede droplet bead extension, PFO recovery, cDNA PCR and ND607-01 library preparation.'
-CAVEAT='Native Vazyme adapter strands, PCR ends and index allocation remain unassigned in this bounded pass. No TruSeq shell or fixed index lengths are supplied. The molecular release site at the bead deoxyuridine is not assigned from the inspected Methods; no cleavage reaction is invented.'
+CAVEAT='The 3′ dT adapter end is inferred from the matching ND607 kit-family guide. The study stock strands, PCR ends and index allocation remain unassigned. No TruSeq shell or fixed index lengths are supplied. The molecular release site at the bead deoxyuridine is not assigned from the inspected Methods; no cleavage reaction is invented.'
 BLOCK_PRIMER="GAGAATGTGAGTGAAGATGTATGGTGANNNNNNN"
 RT_HANDLE="GGAGTTGGAGTGAGTGGATGAGTGATGGAAGGAAT"
 BEAD_LINKER_12="TGGT"
@@ -138,20 +138,27 @@ def protocol_graph():
  insert = Construct([Segment('barcoded cDNA fragment','XXXX',placeholder=True,
                              note='Representative duplex region; bases, length and cut boundaries unassigned')])
  prepared = dA_tailed_scene(EndPreparedDuplex(
-     insert, five_prime_phosphate=False, three_prime_overhang='A'),
+     insert, five_prime_phosphate=True, three_prime_overhang='A'),
      label='End-repaired and dA-tailed cDNA')
  repaired=g.product('endprepped','end-repaired and adenylated barcoded DNA fragments',
                     MaterialKind.MOLECULAR,state=prepared)
  g.react('endprep','End repair+adenylation:30°C30min,65°C30min',StepKind.END_REPAIR,((fragmented,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),(repaired,))
- adapter_view=Scene()
- adapter_view.strand('working adapter stock',[role('native strands and ends unassigned')])
+ adapter_source = 'snRandom-seq Methods, Library preparation; Vazyme ND607 v8.1 manual, Fig. 2 and Steps 1–2.'
+ geometry = reported_adapter_end(
+     'ND607-family working adapter', kind='cohesive', polarity='3-prime',
+     terminal_sequence='T', substrate_scenes=(repaired.state,), inferred=True,
+     statement='The ND607 guide pairs its adapter 3′ dT with the dA-tailed, '
+               '5′-phosphorylated substrate. The study’s exact adapter stock, complete '
+               'oligos and sealed junction remain open.',
+ )
  adapter=g.input('adapter','working Vazyme adapter; native strands unassigned',
-                 MaterialKind.ADAPTER,state=adapter_view)
- ligase=g.input('ligase','kit ligation enzymes',MaterialKind.CATALYST)
+                 MaterialKind.ADAPTER,state=geometry.scenes[0],source=adapter_source,inferred=True)
+ ligase=g.input('ligase','Vazyme Rapid DNA Ligase kit role',MaterialKind.CATALYST,
+                source=adapter_source,inferred=True)
  adapted=g.product('adapted','adapter-ligated DNA',MaterialKind.MOLECULAR,state=native_duplex([role('native adapter end A'),*barcode_parts(),role('barcoded cDNA fragment'),role('native adapter end B')],label='ligation product; exact junction unassigned'))
- g.react('ligate_adapter','20°C15min adapter ligation',StepKind.LIGATION,((repaired,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable(
-     'The published Methods establish an adenylated DNA preparation and name a working adapter. '
-     'The study stock strands and sealed junction remain open.',repaired.state,adapter.state))
+ g.react('ligate_adapter','INFERRED adapter tip — 20°C15min adapter ligation',StepKind.LIGATION,
+         ((repaired,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+         (adapted,),geometry=geometry,source=adapter_source)
  selected=g.product('selected','AMPure size-selected adapted DNA',MaterialKind.MOLECULAR,state=adapted.state)
  waste=g.product('select_library_waste','AMPure size-selection rejected fraction; size boundaries unassigned',MaterialKind.WASTE)
  g.react('select_library','Purify and size-select ligated DNA with AMPure XP',StepKind.SELECTION,((adapted,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(selected,waste))

@@ -82,3 +82,12 @@ The poly(I) reaction workflow now shows the source-described C10 recognition tra
 The [combined published study PDF, page 44](https://dhmg.amu.edu.pl/uploads/molcell2022.pdf#page=44) includes the study’s actual Table S4. It prints `ONT_oligoA` as `/5PHOS/GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC` and the C10 oligo as `GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCCCCCCCCCC`, both written 5′→3′. Table S4 names the latter `ONT_oligoC_C10`. STAR Methods p. e4 instead names `ONT_oligoB_C10` and points to that table. The model uses the printed C10 sequence and records the name difference.
 
 The two DNA oligos pair over a 20-base stem. The C10 tract extends beside oligo A’s phosphorylated 5′ end. The [historical RNA002 sequence-specific RTA design](https://nanoporetech.com/resources/research-area/human-genomics/document/ss-direct-rna-sequencing-sqk-rna002) corroborates the adapter architecture. The inferred local model joins the RNA 3′ end to oligo A’s 5′ phosphate. The terminal ten-inosine window represents the selected register, with the actual occupied register and total tail length unassigned. The model checks the DNA–DNA stem separately from the reported inosine recognition. Supportive cDNA, its priming connectivity, and the motor-adapter reactive ends remain separate source questions. The dedicated Table S1 workbook was not inspected and no raw reads were sampled.
+
+The cited Garalde predecessor shows the preloaded sequencing adapter attaching
+to an overhang of the first adapter in its yeast library (Fig. 1A and Online
+Methods, “Library preparation and sequencing”). This locates the attachment
+in the predecessor design. The selected nano-COP poly(I) library uses a
+custom first adapter and the defining STAR Methods name two kit generations.
+The study-specific kit assignment, the accepting strand and the motor
+adapter's end chemistry still require the historical kit originals and
+Table S1. [Garalde et al., published article](https://cmb.i-learn.unito.it/pluginfile.php/13256/mod_folder/content/0/Biblio_Nanopore_NatMethods2018.pdf)

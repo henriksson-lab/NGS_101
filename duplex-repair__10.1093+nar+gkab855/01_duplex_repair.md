@@ -35,3 +35,13 @@ The published Supplementary Text and Figure S11 identify both primer sequences f
 ```
 
 The bounded recheck covered the published Duplex-Repair and Clinical specimens Methods and Data Availability statement, the supplement's ddPCR text and Figure S11, and accession-level access metadata. The mandatory scraper was rerun on the cached originals. The study names DUOS-00134 and dbGaP phs001977.v1.p1. The dbGaP record directs investigators to Authorized Access, and its SRA link returned a browser verification page. The DUOS record could not be opened by the web reader. No reads were sampled, and the clinical adapter and primer assignments remain open. [dbGaP study](https://www.ncbi.nlm.nih.gov/projects/gap/cgi-bin/study.cgi?study_id=phs001977.v1.p1)
+
+### DNA end recovery within the ligation reaction
+
+The published Duplex-Repair Methods add T4 DNA ligase and NEB M0331S
+5′-deadenylase to the same tube. The vendor describes release of AMP
+from a 5′-adenylated DNA end, leaving a 5′ monophosphate. Supplementary
+Figure S7 examines ligation with the two enzymes. The detail views show
+the possible end conversion in that mixture. Its occurrence on a
+particular clinical adapter or insert strand, and the exact clinical
+ligation junctions, remain unassigned. [NEB M0331](https://www.neb.com/en-us/products/m0331-5-deadenylase)

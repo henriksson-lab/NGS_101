@@ -65,3 +65,12 @@ diagram's native incoming PCR template retains the unresolved ligation
 and blocked-end geometry. No public sequencing reads were examined.
 [KAPA HyperPlus technical data sheet, July 2019](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-HyperPlus-Kit_KR1145-%E2%80%93-v5.19.pdf)
 [Illumina Adapter Sequences, April 2019](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf)
+
+KAPA HyperPlus KR1145 v5.19 describes the standard ligation substrate as a
+5′-phosphorylated duplex with opposed 3′ dA tails. The schematic now shows
+that inferred end state for a compatible portion of the human PTA
+preparation. It retains separate possible carried populations with
+unassigned recovery. The source does not identify which blocked PTA ends
+the kit can process or which IDT adapter strands formed the sealed junction.
+[Defining PTA study, Library Preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8214697/)
+[KAPA HyperPlus KR1145 v5.19, Workflow](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-HyperPlus-Kit_KR1145-%E2%80%93-v5.19.pdf#page=2)

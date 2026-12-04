@@ -61,3 +61,12 @@ candidate adapter 5′ rApp, and the sealed local junction with its distal
 3′ ddC retained. GSM1032759's shared extraction field permits both Small
 RNA v1.5 and TruSeq, so the exact historical donor remains unresolved.
 [Illumina document 1000000002694 v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+The original Drosophila S2 branch now shows the shared reaction polarity
+directly. The eligible RNA 3′ hydroxyl joins the 5′ end of the
+single-stranded Illumina donor in the T4 RNA ligase I reaction. The
+historical donor sequence and supplied phosphorylation or preadenylation
+state remain open. The specific v1.5 donor and distal block appear in the
+conditional reference.
+[Original SOM, Materials and Methods](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf#page=3)
+[NEB T4 RNA Ligase 1](https://www.neb.com/products/m0204-t4-rna-ligase-1-ssrna-ligase)

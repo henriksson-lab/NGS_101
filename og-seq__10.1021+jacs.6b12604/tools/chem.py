@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import (ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S,
                             Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan)
@@ -63,11 +63,31 @@ FIRST_STUB = role('3′ truncated adapter')
 SECOND_STUB = role('5′ truncated adapter')
 KIT_SCOPE = (
     'denaturation', 'denature', 'adaptase_mix', 'adaptase', 'extension_mix', 'extension',
-    'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligate_second',
+    'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligation_enzyme', 'ligate_second',
     'ligation_cleanup_condition', 'ligation_cleanup_step', 'index_forward', 'index_reverse',
     'pcr_mix', 'index_pcr',
     'polish_condition', 'polish_step', 'polish',
 )
+
+
+def _extension_duplex(*, ligated=False):
+    """Local genomic pairing within the extension product of the selected mouse strand."""
+    window = Segment("representative paired mouse genomic interval", "X" * 18, placeholder=True)
+    genomic_end = role("genomic 5′ boundary; exact end unassigned")
+    prefix = (SECOND_STUB, genomic_end) if ligated else (genomic_end,)
+    scene = Scene()
+    scene.strand("recovered genomic strand", (*prefix, window, TAIL, FIRST_STUB),
+                 label="Adaptase-tagged strand representing released mouse DNA")
+    copy, = complement_segments((window,))
+    scene.anneal("extension copy", (copy,), to="recovered genomic strand",
+                 pair=(copy.name, window.name), label="Internal window of the ligation-assisting copy")
+    scene.note("extension copy", "Only the internal pairing interval is shown. "
+               "The copy's terminal extent and ligation register remain unassigned.")
+    if ligated:
+        scene.junction("recovered genomic strand", SECOND_STUB.name, genomic_end.name,
+                       "sealed 5′ attachment; junction bases unassigned")
+    return scene
+
 
 def swift_library(g, template):
     def stage(key, title, kind, prior, reagent_key, reagent_label, reagent_kind, reagent_role,
@@ -85,9 +105,7 @@ def swift_library(g, template):
     ready = stage('adaptase', 'Repair, tail and install the first truncated adapter at the 3′ end',
                   S.TAILING, ready, 'adaptase_mix', 'Proprietary Adaptase enzymes and reagents', K.CATALYST,
                   R.CATALYST, (INSERT, TAIL, FIRST_STUB))
-    extended_state = mixture(
-        ('Adaptase-tagged original strand', (INSERT, TAIL, FIRST_STUB)),
-        ('New copy used to assist ligation; not the sequenced strand', (role('complementary extension product'),)))
+    extended_state = _extension_duplex()
     extension = g.input('extension_mix', 'Swift Extension enzyme and reagents; component sequences unassigned',
                         K.CATALYST)
     extended = g.product('extension_product', 'source extension mixture', K.MOLECULAR,
@@ -97,16 +115,17 @@ def swift_library(g, template):
     ready = cleanup(g, 'extension_cleanup', 'Post-extension SPRI cleanup', extended, extended.state)
 
     adapter_view = mixture(('Swift second adapter stock', (role('adapter strands and ends unassigned'),)))
-    adapter = g.input('ligation_mix', 'Swift second adapter and Ligation mixture',
+    adapter = g.input('ligation_mix', 'Swift second adapter contribution in the Ligation mixture',
                       K.ADAPTER, state=adapter_view, source=KIT_SOURCE)
+    ligase = g.input('ligation_enzyme', 'Swift Ligation Enzyme B3', K.CATALYST, source=KIT_SOURCE)
     ligated = g.product('ligate_second_product', 'DNA bearing both truncated adapter regions',
-                        K.MOLECULAR, state=mixture(
-                            ('Representative ligated strand', (SECOND_STUB, INSERT, TAIL, FIRST_STUB))))
+                        K.MOLECULAR, state=_extension_duplex(ligated=True))
     g.react('ligate_second', 'Attach the second truncated adapter at the 5′ end',
-            S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL)), (ligated,),
+            S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
             geometry=AdapterLigationGeometry.unavailable(
-                'The Swift guide identifies 5′ attachment after extension. Adapter termini, '
-                'strand register and the exact sealed junction remain open.',
+                'The Swift guide places 5′ attachment after extension. The copied strand is '
+                'shown paired over an internal genomic window. The adapter termini, terminal '
+                'register of the copy and exact junction bases remain open.',
                 ready.state, adapter.state), source=KIT_SOURCE)
     ready = cleanup(g, 'ligation_cleanup', 'Post-ligation SPRI cleanup', ligated, ligated.state)
 

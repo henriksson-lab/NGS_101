@@ -1,6 +1,7 @@
 """Yu2012 TAB-seq: source-owned protection/oxidation and native WGBS boundary."""
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, complement_segments
+from endprep import ligation_product_scene
 from protocol_model import role
 from base_conversion import BasePath
 from pcr import PCRGeometry
@@ -48,7 +49,7 @@ def sites(stage, context=False, include_controls=True):
             scene.strand(name, parts, label=f"{name} → {state}")
     return scene
 
-def wgbs_rev_b_contact():
+def wgbs_rev_b_contact(*, sealed=False):
     """Regional guide view with no study adapter or methylation-site assignment."""
     insert = Segment("genomic duplex window", "X" * 12, placeholder=True)
     genomic_opp = complement_segments([insert])[0]
@@ -56,6 +57,11 @@ def wgbs_rev_b_contact():
     opposite_da = Segment("Rev B opposite genomic 3′ dA", "A", inferred=True)
     dt = Segment("Rev B methylated adapter 3′ dT", "T", inferred=True)
     adapter = Segment("methylated adapter duplex window", "X" * 8, placeholder=True)
+    if sealed:
+        left = Segment("left methylated adapter duplex window", adapter.top, placeholder=True)
+        construct = Construct((left, dt, insert, da, adapter))
+        return ligation_product_scene(construct, insert.name, da.name,
+                                      label="Rev B reference sealed junctions")
     adapter_opp = complement_segments([adapter])[0]
     scene = Scene()
     scene.strand("genomic strand", (insert, da), mod5="P",
@@ -135,6 +141,11 @@ def protocol_graph():
      'Rev B describes the paired 3′ dA and 3′ dT for a methylated adapter. '
      'The companion study protocol cites Rev A, and the original H1 stock is unassigned.',
      wgbs_rev_b_contact()))
+ g.annotate(DetailView(
+     'wgbs_ligate', 'INFERRED — Illumina WGBS Rev B reference sealed junctions',
+     'The ligation product retains both paired dA/dT contacts. The adapter bodies and the '
+     'placement of methylated bases remain symbolic in this reference.',
+     wgbs_rev_b_contact(sealed=True)))
  prepared=clean(g,'wgbs_gel',ligated,
                 'INFERRED — gel-purify adapter-ligated molecules before bisulfite')
  g.declare_reviewed_scope(('wgbs_repair_mix','wgbs_repair','wgbs_tail_mix','wgbs_tail',
