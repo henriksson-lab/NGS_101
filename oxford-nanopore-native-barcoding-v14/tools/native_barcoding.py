@@ -241,7 +241,33 @@ def protocol_graph():
             ((library, InputRole.TEMPLATE), (beads_3, InputRole.SELECTION)),
             (library_clean, library_waste))
     g.discard(library_waste, "unbound material removed with the bead supernatant and washes")
-    g.sequence(library_clean, SequencingPlan(
+    qc = g.product("quantification_aliquot", "1 µL of eluate for Qubit quantification",
+                   MaterialKind.QC, state=library_clean.state)
+    quantified = g.product("quantified_library_stock", "Remaining library stock after Qubit sampling",
+                           MaterialKind.LIBRARY, state=library_clean.state)
+    g.react("allocate_qc", "Take a Qubit aliquot from the purified library", StepKind.SPLIT,
+            ((library_clean, InputRole.TEMPLATE),), (qc, quantified))
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, "Library quantification aliquot."))
+    loading_rule = g.input("loading_rule", "Select the fragment-length-appropriate DNA input",
+                           MaterialKind.CONDITION)
+    aliquot = g.product("loading_aliquot", "Selected DNA library contribution for one flow cell",
+                        MaterialKind.LIBRARY, state=library_clean.state)
+    remainder = g.product("loading_remainder", "Remaining quantified library stock",
+                           MaterialKind.LIBRARY, state=library_clean.state)
+    g.react("allocate_loading", "Allocate the DNA contribution for one flow cell", StepKind.SPLIT,
+            ((quantified, InputRole.TEMPLATE), (loading_rule, InputRole.CONDITION)),
+            (aliquot, remainder))
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Later use is unassigned."))
+    buffer = g.input("sequencing_buffer", "37.5 µL Sequencing Buffer (SB)",
+                     MaterialKind.CONDITION)
+    loading_medium = g.input("loading_medium", "25.5 µL Library Beads (LIB), or Library Solution (LIS) for viscous libraries",
+                             MaterialKind.CONDITION)
+    loaded = g.product("prepared_loading_mix", "75 µL library mix for the SpotON sample port",
+                       MaterialKind.LIBRARY, state=library_clean.state)
+    g.react("prepare_loading", "Mix the 12 µL library contribution with the loading reagents",
+            StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (buffer, InputRole.CONDITION),
+                               (loading_medium, InputRole.CONDITION)), (loaded,), changes_molecule=False)
+    g.sequence(loaded, SequencingPlan(
         acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand":"include"},
         limitation=MOTOR_LIMITATION))
     g.declare_reviewed_scope(("dna", "dna_control", "repair_mix", "end_prep", "end_prep_beads",
@@ -249,5 +275,7 @@ def protocol_graph():
                               "barcode_adapter", "barcode_ligase", "barcode", "edta", "stop",
                               "other_barcoded", "pool", "pool_beads", "pool_cleanup",
                               "native_adapter", "native_ligase", "native_adapter_ligation",
-                              "library_beads", "library_cleanup", "library_clean"), SOURCE)
+                              "library_beads", "library_cleanup", "library_clean", "allocate_qc",
+                              "loading_rule", "allocate_loading", "sequencing_buffer",
+                              "loading_medium", "prepare_loading", "prepared_loading_mix"), SOURCE)
     return g.require_publishable()

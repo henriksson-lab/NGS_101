@@ -67,3 +67,7 @@ from the printed DTM seqTether, pairs the two ends and marks the two
 local sealed junctions. This comparison leaves the study’s full AMII
 stock, R10 NA mating end and capture-to-chromosome bond unresolved.
 [Telo-seq Fig. 1a and Supplementary Table 7](https://pmc.ncbi.nlm.nih.gov/articles/PMC11189484/)
+
+### Nanopore loading
+
+The [2024 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11189511/) refer the post-ligation sequencing handoff for telomere capture to the preceding whole-genome workflow. The representative R9.4.1 graph now shows a selected 20–50 fmol loading contribution from the recovered host library and follows that contribution into the PromethION flow cell. Unloaded material remains unquantified. The later laboratory protocol gives updated loading instructions and does not establish the study's original loading mix.

@@ -5,8 +5,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Row, Scene, Segment, annotation_rows
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, StepKind, Terminal)
+from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind)
 from protocol_model import molecule, role as molecular_role
 
 
@@ -116,11 +116,6 @@ def protocol_graph():
     g.react("tag", "Fragment and tag genomic DNA", StepKind.TAGMENTATION,
             ((dna, InputRole.TEMPLATE), (tags, InputRole.STRUCTURAL),
              (transposase, InputRole.CATALYST)), (tagged, off_products))
-    g.mark_terminal(Terminal(off_products.id, Disposition.UNRESOLVED,
-        "Candidate class, not an observed population. RSE_9177_v114 Rev Q has no "
-        "clean-up before loading (the Chemistry Technical Document notes the lack of "
-        "purification and residual transposase), so these molecules are carried into "
-        "the loaded library rather than physically removed."))
     rapid = g.input("rapid_adapter", "motor-loaded Rapid Adapter",
                     MaterialKind.ADAPTER, state=rapid_adapter_strand(),
                     source=CHEMISTRY_SOURCE + "; source-printed strand only; complete reagent assembly not modeled")
@@ -134,11 +129,35 @@ def protocol_graph():
             ((tagged, InputRole.TEMPLATE), (rapid, InputRole.STRUCTURAL),
              (adb, InputRole.CONDITION)),
             (library,))
-    g.sequence(library, SequencingPlan(
+    load_buffer = g.input("loading_buffer", "Sequencing Buffer and Library Beads or Library Solution",
+                          MaterialKind.CONDITION)
+    loading_mix = g.product("loading_mix", "75 µL library mixture including possible carried products",
+                            MaterialKind.MOLECULAR, state=library.state)
+    g.react("assemble_loading_mix", "Mix the entire rapid preparation with loading reagents",
+            StepKind.GENERIC,
+            ((library, InputRole.TEMPLATE),(off_products, InputRole.TEMPLATE),
+             (load_buffer, InputRole.CONDITION)),
+            (loading_mix,), changes_molecule=False)
+    flow_cell = g.input("flow_cell", "R10.4.1 FLO-MIN114 flow cell", MaterialKind.CONDITION)
+    priming_mix = g.input("priming_mix", "Flow Cell Flush, Flow Cell Tether and recommended BSA",
+                          MaterialKind.CONDITION)
+    primed = g.product("primed_flow_cell", "Flow cell primed with the separate tether-containing mixture",
+                       MaterialKind.CONDITION)
+    g.react("prime_flow_cell", "Prime the flow cell through its priming port",
+            StepKind.GENERIC, ((flow_cell, InputRole.CONDITION),(priming_mix, InputRole.CONDITION)),
+            (primed,), changes_molecule=False)
+    loaded = g.product("loaded_library", "Rapid library mixture loaded onto the flow cell",
+                       MaterialKind.LIBRARY, state=loading_mix.state)
+    g.react("load_spoton", "Load the library mixture through the SpotON sample port",
+            StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE),(primed, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False)
+    g.sequence(loaded, SequencingPlan(
         library=FINAL_LIBRARY, primers=(), acquired_roles=("Nanopore strand",),
         read_uses={"Nanopore strand": "include"}, limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(("dna", "tag_complex", "transposase", "tag",
-                              "rapid_adapter", "adapter_buffer", "attach", "library"),
+                              "rapid_adapter", "adapter_buffer", "attach", "library",
+                              "loading_buffer", "assemble_loading_mix", "flow_cell", "priming_mix",
+                              "prime_flow_cell", "load_spoton", "loaded_library"),
                              SOURCE)
     return g.require_publishable()
 

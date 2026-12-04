@@ -95,3 +95,7 @@ The matching ONT workflow identifies AMX-F as the stock, while the
 historic adapter mating end and sealed junction remain open.
 [Published DiMeLo-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9189060/)
 [Author protocol](https://doi.org/10.17504/protocols.io.b2u8qezw)
+
+### MinION loading handoff
+
+For the selected LSK110 route, the [published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9189060/) report loading 500 ng on MinION v9.4 and washing and reloading every 24 hours. The schematic shows the initial loading aliquot separately from the remaining stock. The exact loading mix and portions used for subsequent reloads remain unassigned.

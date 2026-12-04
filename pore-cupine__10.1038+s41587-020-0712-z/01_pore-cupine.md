@@ -81,3 +81,9 @@ Albacore configuration names. Those settings describe the analysis
 workflow. The exact kit revision and physical flow cell for the selected
 five-minute sample still need experiment-specific evidence.
 [Author analysis repository](https://github.com/awjga/PORE-cupine#to-basecall-raw-fast5-output-for-both-fast5-and-fastq-is-required)
+
+Extended Data Fig. 4f–i identifies NAI-N3 modification in the selected
+five-minute Tetrahymena preparation. The graph now types the probing
+step as chemical conversion and traces NAI-N3 as a molecular input.
+Which RNA positions were modified and how the selected sample was
+finished for sequencing remain open. [Published Extended Data Fig. 4](https://www.nature.com/articles/s41587-020-0712-z)

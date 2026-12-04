@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Row, Scene, Segment, complement_segments, feature, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from telomere import TelomereEnd
 
 SEQ_TETHER="AACCTTGGAGATGCACGGAGCAAGCAAT"
@@ -272,10 +272,10 @@ def protocol_graph() -> ProtocolGraph:
     post_capture = _cleanup(g, filled, "capture_cleanup", "1.6×", "post-capture library, 60 µL ONT EB")
     motor_stock = Scene()
     motor_stock.strand("sequencing adapter stock", [
-        Segment("historical ONT adapter", "[AMII (R9) or NA (R10) stock]",
+        Segment("historical ONT adapter", "[AMII (R9) stock]",
                 placeholder=True),
     ], label="Named adapter stock; native strands and ends unassigned")
-    motor = g.input("motor_adapter", "5 µL ONT AMII (R9) or NA (R10) sequencing adapter mix",
+    motor = g.input("motor_adapter", "5 µL ONT AMII (R9) sequencing adapter mix",
         MaterialKind.ADAPTER, state=motor_stock, source=METHODS)
     motor_ligase = g.input("motor_ligase", "10 µL Quick T4 DNA ligase + 20 µL 5× Quick ligase buffer + 5 µL water",
         MaterialKind.CATALYST, source=METHODS)
@@ -288,9 +288,26 @@ def protocol_graph() -> ProtocolGraph:
             "shows a compatible AMII contact inferred from the seqTether extension. The exact "
             "historical AMII stock and the R10 NA end remain unresolved.",
             post_capture.state.assembly, motor.state))
-    library = _cleanup(g, ligated, "motor_cleanup", "1.1×", "DTM nanopore sequencing library")
-    g.sequence(library, SequencingPlan(acquired_roles=("Sequencing output",), limitation=
-        "R9.4.1 or R10.4 PromethION/P2Solo; 20–50 fmol, 24–72 h, per defining Methods. Platform motor entry; no sequencing primer or Illumina index cycles. This graph models one representative sample; the up-to-eight-sample 1000-ng pool is deferred."))
+    library = _cleanup(g, ligated, "motor_cleanup", "1.1×", "DTM nanopore sequencing library stock")
+    load_condition = g.input("flowcell_load_condition", "R9.4.1 PromethION on P2Solo in the inherited route",
+                             MaterialKind.CONDITION, source=METHODS)
+    aliquot = g.product("flowcell_loading_aliquot", "Selected nanopore library aliquot",
+                        MaterialKind.MOLECULAR, state=library.state, inferred=library.inferred)
+    remainder = g.product("unloaded_library", "Library stock outside the loading allocation",
+                          MaterialKind.MOLECULAR, state=library.state, inferred=library.inferred)
+    g.react("allocate_flowcell_load", "Select the adapter-ligated contribution for flow-cell loading",
+            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (aliquot, remainder),
+            changes_molecule=False, source=METHODS)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             "Stock outside the selected loading contribution. Any remainder is unquantified."))
+    loaded = g.product("loaded_library", "Representative host telomere library loaded on the flow cell",
+                       MaterialKind.LIBRARY,state=aliquot.state,inferred=aliquot.inferred)
+    g.react("load_flowcell", "Load 20–50 fmol in the inherited R9.4.1 workflow", StepKind.GENERIC,
+            ((aliquot,InputRole.TEMPLATE),(load_condition,InputRole.CONDITION)), (loaded,),
+            changes_molecule=False,source=METHODS)
+    g.sequence(loaded, SequencingPlan(acquired_roles=("Sequencing output",), limitation=
+        "R9.4.1 PromethION/P2Solo for 24–72 h, per methods inherited by host telomere capture. "
+        "Platform motor entry. The later R10.4 adapter and the multiplex pool are outside this loading view."))
     # Explicit curator-written scope; newly generated nodes do not enrol themselves.
     g.declare_reviewed_scope(("capture", "tether"), TABLE)
     g.declare_reviewed_scope((
@@ -298,5 +315,6 @@ def protocol_graph() -> ProtocolGraph:
         "motor_adapter", "motor_ligase", "motor_cleanup_beads",
         "duplex_capture", "anneal_capture", "ligate_capture", "gap_fill",
         "capture_cleanup", "capture_cleanup_buffer", "capture_cleanup_elute",
-        "ligate_motor", "motor_cleanup", "motor_cleanup_buffer", "motor_cleanup_elute", "motor_cleanup_eluate"), METHODS)
+        "ligate_motor", "motor_cleanup", "motor_cleanup_buffer", "motor_cleanup_elute", "motor_cleanup_eluate",
+        "flowcell_load_condition", "allocate_flowcell_load", "load_flowcell", "loaded_library"), METHODS)
     return g.require_publishable()

@@ -55,6 +55,9 @@ or unassigned second strands. [ONT Chemistry Technical Document](https://oxfordn
 ## 4. Sequencing entry
 
 🟢 No sequencing primer binds. A motor in the Rapid Adapter meters the attached strand
-through an R10.4.1 nanopore. The endpoint is a component-level relationship; the
-loading mix (100 µl Sequencing Buffer UL, 10 µl Loading Solution UL, 90 µl library,
-30 min at room temperature) is not modelled as a graph step.
+through an R10.4.1 nanopore. The PromethION loading step uses 90 µL of
+the recovered library with 100 µL Sequencing Buffer UL and 10 µL Loading
+Solution UL, followed by 30 minutes at room temperature. The graph shows
+one load and keeps the remaining library available for further loads or
+storage. Flow-cell priming uses its own mixture.
+[Oxford Nanopore, protocol §9](https://nanoporetech.com/document/ultra-long-dna-sequencing-kit-sqk-ulk114)

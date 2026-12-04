@@ -293,7 +293,28 @@ def protocol_graph():
     limitation = ("Nanopore sequencing is motor-driven rather than primer-extended; "
                   "the RA top strand is published, but the complete motor-bearing assembly "
                   "and its attachment chemistry to the cPRM tags remain unassigned in this bounded source/model scope.")
-    g.sequence(library, SequencingPlan(acquired_roles=("Nanopore strand",),
+    loading_source = "ONT SQK-PCS114 Rev F, Priming and loading the MinION/GridION Flow Cell"
+    sequencing_buffer = g.input("sequencing_buffer", "Sequencing Buffer",
+                                MaterialKind.CONDITION, source=loading_source)
+    loading_beads = g.input("loading_beads", "Resuspended Library Beads",
+                            MaterialKind.CONDITION, source=loading_source)
+    loading_mix = g.product("cdna_loading_mix", "Motor-adapted cDNA in the bead-based loading mixture",
+                            MaterialKind.MOLECULAR, state=library.state, inferred=True)
+    g.react("mix_for_loading", "Prepare the cDNA library with Sequencing Buffer and Library Beads",
+            StepKind.GENERIC, ((library, InputRole.TEMPLATE),
+                               (sequencing_buffer, InputRole.CONDITION),
+                               (loading_beads, InputRole.CONDITION)),
+            (loading_mix,), source=loading_source, changes_molecule=False)
+    flowcell = g.input("primed_flowcell", "Primed MinION or GridION flow cell",
+                       MaterialKind.CONDITION, source=loading_source)
+    loaded = g.product("loaded_cdna_library", "Motor-adapted cDNA applied to the flow cell",
+                       MaterialKind.LIBRARY, state=loading_mix.state, inferred=True)
+    g.react("load_flowcell", "Load the prepared library through the SpotON sample port",
+            StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE), (flowcell, InputRole.CONDITION)),
+            (loaded,), source=loading_source, changes_molecule=False)
+    g.declare_reviewed_scope(("sequencing_buffer", "loading_beads", "mix_for_loading",
+                              "primed_flowcell", "load_flowcell", "loaded_cdna_library"), loading_source)
+    g.sequence(loaded, SequencingPlan(acquired_roles=("Nanopore strand",),
                read_uses={"Nanopore strand":"include"}, limitation=limitation))
     g.annotate(Highlight(
         "template_switch", "Where the non-templated C's sit",

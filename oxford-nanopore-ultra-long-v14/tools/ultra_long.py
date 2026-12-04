@@ -151,12 +151,34 @@ def protocol_graph():
              (elution, InputRole.CONDITION)),
             (library, rejected), changes_molecule=False)
     g.discard(rejected, "supernatant aspirated after DNA precipitates around the Precipitation Star")
-    g.sequence(library, SequencingPlan(
+    aliquot = g.product("load_aliquot", "90 µL of freshly eluted library for one PromethION load",
+                        MaterialKind.LIBRARY, state=library.state)
+    reserve = g.product("library_reserve", "Remaining eluted library",
+                         MaterialKind.LIBRARY, state=library.state)
+    g.react("allocate_loading", "Allocate one PromethION loading portion",
+            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (aliquot, reserve))
+    g.mark_terminal(Terminal(
+        reserve.id, Disposition.UNRESOLVED, "Available for later loads or storage as applicable.",
+    ))
+    sequencing_buffer = g.input("sequencing_buffer_ul", "100 µL Sequencing Buffer UL",
+                                MaterialKind.CONDITION)
+    loading_solution = g.input("loading_solution_ul", "10 µL Loading Solution UL",
+                               MaterialKind.CONDITION)
+    load = g.product("loading_mix", "200 µL PromethION loading mixture",
+                      MaterialKind.LIBRARY, state=library.state)
+    g.react("prepare_loading", "Mix the library with loading reagents and equilibrate for 30 min",
+            StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE),
+                               (sequencing_buffer, InputRole.CONDITION),
+                               (loading_solution, InputRole.CONDITION)),
+            (load,), changes_molecule=False)
+    g.sequence(load, SequencingPlan(
         library=FINAL_LIBRARY, primers=(), acquired_roles=("Nanopore strand",),
         read_uses={"Nanopore strand": "include"}, limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(("dna", "tag_complex", "transposase", "fra_dilution_buffer",
                               "tag", "rapid_adapter", "attach", "precipitant",
-                              "elution_buffer", "recover", "library"), SOURCE)
+                              "elution_buffer", "recover", "library", "allocate_loading",
+                              "sequencing_buffer_ul", "loading_solution_ul", "prepare_loading",
+                              "loading_mix"), SOURCE)
     return g.require_publishable()
 
 

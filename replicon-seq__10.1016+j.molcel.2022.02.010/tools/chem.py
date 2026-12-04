@@ -48,7 +48,17 @@ def protocol_graph():
     clean('spheroplast_wash','TwoZymolyasebufferwashes/oneRNasebufferwash')
     op('rna','500ulbuffer+10ulRNasecocktail37C2h',S.DIGESTION,'RNAsecocktail','SourceDNA/RNAcleavageproductsandmatrix')
     op('protein','SDS2percent/50mgChelex/10ul20mgmlPK55C1h',S.DEPROTEINIZATION,'ProteinaseK/SDS/Chelex','SourceDNA/proteinfragments/RNAremnants/resin/reagents')
-    clean('extract','Twophenolchloroformphaselockextractions/gentleinversion/13000rpm5min/aqueouspourtransfer;ethanolprecipitate/resuspendovernight40ulwater')
+    for round_number, key in enumerate(('extract', 'extract_again'), 1):
+        solvent = g.input(key+'_condition', 'Phenol–chloroform in a phase-lock tube',
+                          K.CONDITION)
+        aqueous = g.product(key+'_kept', f'Recovered aqueous DNA phase after extraction {round_number}',
+                            K.MOLECULAR)
+        excluded = g.product(key+'_waste', 'Excluded organic and interphase material', K.WASTE)
+        g.react(key, f'Extract and transfer the aqueous phase, round {round_number}', S.EXTRACTION,
+                ((x,R.TEMPLATE),(solvent,R.CONDITION)), (aqueous,excluded))
+        g.discard(excluded, 'Excluded at aqueous phase transfer; exact carryover open.')
+        x = aqueous
+    clean('precipitate_dna', 'Recover DNA by ethanol precipitation and resuspend overnight in 40 µL water')
     kit_input = g.product('kit_input','Source 1.2–1.8 µg recovered genomic DNA',K.MOLECULAR)
     input_remainder = g.product('kit_input_remainder','Any remaining extracted DNA',K.MOLECULAR)
     g.react('allocate_kit_dna','Allocate extracted DNA to library preparation',S.SPLIT,

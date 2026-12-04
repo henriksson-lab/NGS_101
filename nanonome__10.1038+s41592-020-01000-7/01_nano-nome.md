@@ -66,3 +66,11 @@ The model types the cleaned eluate as library material and allocates
 the selected native sequencing input separately from the remaining
 stock. Exact SQK-LSK108 leader termini, the sealed junction and final
 published-method applicability remain open. No reads were sampled.
+
+The associated manuscript's “Nanopore sequencing” Methods name
+FLO-MIN106 and PRO-002 flow cells, MinKNOW 1.14 for data collection,
+and runs up to 72 hours. The Results and Table 1 report that the
+combined GM12878 dataset used 12 MinION and three PromethION flow
+cells and had a 14 kb read N50. The model keeps that dataset
+statistic separate from the approximately 10 kb shearing target and
+leaves the selected flow cell unassigned. [Associated manuscript, Methods and Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)

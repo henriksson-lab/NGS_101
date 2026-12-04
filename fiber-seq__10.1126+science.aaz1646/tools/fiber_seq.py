@@ -71,7 +71,14 @@ def protocol_graph():
  x=recover(g,'chloroform',x,'Separatechloroform/isoamyl extraction;upperaqueous transfer removesresidualphenol')
  x=recover(g,'precip2',x,'SecondNaOAc/2.5volEtOH−20C1h;pellet/70%EtOHwash;resuspend100µlwater')
  x=recover(g,'ampure',x,'SourceAMPure repurification; exact ratio/species partition unassigned')
- shear=g.input('shear_conditions','Megaruptor10–15kb target;FragmentAnalyzer is analyticalQC',M.CONDITION)
+ qc=g.product('fragment_analyzer_sample','Analytical DNA sample for the Fragment Analyzer',M.QC)
+ production=g.product('dna_for_shearing','Recovered DNA retained for shearing',M.MOLECULAR,state=x.state)
+ g.react('allocate_fragment_analyzer','Sample the purified DNA for Fragment Analyzer quantification',
+         K.SPLIT,((x,I.TEMPLATE),),(qc,production),changes_molecule=False)
+ g.mark_terminal(Terminal(qc.id,Disposition.QC,'Fragment Analyzer quantification before mechanical shearing'))
+ x=production
+ g.declare_reviewed_scope(('allocate_fragment_analyzer',),SOURCE)
+ shear=g.input('shear_conditions','Megaruptor, 10–15 kb target',M.CONDITION)
  x=op(g,'shear',x,'Mechanically shear original markedDNA to source10–15kb target',K.FRAGMENTATION,fiber(True),shear,I.CONDITION)
  kit=g.input('native_kit','original2020 PacBio preparation referenced withoutkitname',M.CONDITION)
  lib=g.product('library','native original markedDNA PacBiolibrary; exact topology/ends unassigned',M.LIBRARY,state=library_region(),inferred=True)

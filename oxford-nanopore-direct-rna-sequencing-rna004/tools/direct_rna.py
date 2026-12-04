@@ -109,7 +109,28 @@ def protocol_graph():
             ((ligated, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
             (library, waste), changes_molecule=False)
     g.discard(waste, "free RLA and ligation components removed in the WSB washes")
-    g.sequence(library, motor_sequencing_plan(
+    loading_source = "ONT DRS_9195_v4_revL, §4 Priming and loading the MinION/GridION Flow Cell"
+    sequencing_buffer = g.input("sequencing_buffer", "Sequencing Buffer",
+                                MaterialKind.CONDITION, source=loading_source)
+    library_solution = g.input("library_solution", "Library Solution",
+                               MaterialKind.CONDITION, source=loading_source)
+    loading_mix = g.product("loading_mix", "Native RNA library in loading solution",
+                            MaterialKind.MOLECULAR, state=library.state)
+    g.react("mix_for_loading", "Prepare the RNA library with Sequencing Buffer and Library Solution",
+            StepKind.GENERIC, ((library, InputRole.TEMPLATE),
+                               (sequencing_buffer, InputRole.CONDITION),
+                               (library_solution, InputRole.CONDITION)),
+            (loading_mix,), source=loading_source, changes_molecule=False)
+    flowcell = g.input("primed_flowcell", "Primed MinION or GridION flow cell",
+                       MaterialKind.CONDITION, source=loading_source)
+    loaded = g.product("loaded_library", "Native RNA library applied to the flow cell",
+                       MaterialKind.LIBRARY, state=loading_mix.state)
+    g.react("load_flowcell", "Load the prepared library through the SpotON sample port",
+            StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE), (flowcell, InputRole.CONDITION)),
+            (loaded,), source=loading_source, changes_molecule=False)
+    g.declare_reviewed_scope(("sequencing_buffer", "library_solution", "mix_for_loading",
+                              "primed_flowcell", "load_flowcell", "loaded_library"), loading_source)
+    g.sequence(loaded, motor_sequencing_plan(
         FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
         read_uses={"Nanopore strand": "include native RNA; stabilizing cDNA is not base-called"}))
     g.declare_reviewed_scope(("rna", "rta", "rcs", "ligase", "ligate_rta", "rt_substrate", "rt", "rt_dntps",

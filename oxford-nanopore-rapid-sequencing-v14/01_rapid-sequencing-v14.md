@@ -14,8 +14,7 @@ SQK-RAD114 is Oxford Nanopore's PCR-free rapid genomic-DNA workflow: a fragmenta
 
 Bounded re-read 2026-10-17 (round breadth-first-14): protocol text lines 164–515
 (identity, workflow, input DNA, library preparation) and CHTD lines 248–251, 379–417,
-2068–2087 and 2120–2126. Flow-cell priming/loading (FCF, FCT, BSA, SB, LIB/LIS) is
-not modelled as a graph step.
+2068–2087 and 2120–2126. The same guide’s section 4 (lines 520–690) supplies the priming and library loading steps. The priming mixture enters through the priming port, and the separately prepared 75 µL library mixture enters through SpotON after priming is complete.
 
 ## 3. Molecular steps
 
@@ -34,7 +33,7 @@ not modelled as a graph step.
    Chemistry Technical Document attributes reduced output to the lack of purification
    and the presence of transposases. 🟡 The model therefore keeps candidate
    tagmentation products without a productive attachment end as an unresolved carried
-   fate rather than a physical discard.
+   class in the loading mixture, with its abundance and sequencing competence unresolved.
 5. 🟢 A motor protein on the sequencing adapter controls passage of the attached strand
    through the pore. No synthesis sequencing primer is used.
 

@@ -7,7 +7,7 @@ from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, oligo
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from nanopore_library import motor_library, motor_sequencing_plan, role
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
 from protocol_model import molecule, role as molecular_role
 
 TITLE = "Oxford Nanopore Direct cDNA Sequencing — SQK-DCS109"
@@ -163,7 +163,32 @@ def protocol_graph():
             source=VENDOR_PROTOCOL)
     clean_library = _cleanup(g, "clean_library", library, "40 µL", "two Wash Buffer washes",
                              "25 µL Elution Buffer", source=VENDOR_PROTOCOL)
-    g.sequence(clean_library, motor_sequencing_plan(
+    load_source = VENDOR_PROTOCOL + " PromethION priming and loading, p. 6."
+    aliquot = g.product("promethion_aliquot", "24 µL of cleaned cDNA for loading",
+                        MaterialKind.MOLECULAR,state=clean_library.state)
+    rest = g.product("remaining_cdna", "Residual eluate outside the loading allocation",
+                     MaterialKind.MOLECULAR,state=clean_library.state)
+    g.react("select_cdna_for_load", "Select 24 µL from the 25 µL nominal eluate", StepKind.SPLIT,
+            ((clean_library,InputRole.TEMPLATE),), (aliquot,rest),
+            changes_molecule=False,source=load_source)
+    g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,
+                             "Untransferred eluate. Later use is unassigned."))
+    sqb = g.input("sequencing_buffer", "75 µL Sequencing Buffer", MaterialKind.CONDITION,
+                  source=load_source)
+    lb = g.input("loading_beads", "51 µL Loading Beads", MaterialKind.CONDITION, source=load_source)
+    load_mix = g.product("promethion_load_mix", "150 µL prepared library loading mixture",
+                         MaterialKind.MOLECULAR,state=aliquot.state)
+    g.react("prepare_load", "Mix selected cDNA with Sequencing Buffer and Loading Beads",
+            StepKind.GENERIC, ((aliquot,InputRole.TEMPLATE),(sqb,InputRole.CONDITION),(lb,InputRole.CONDITION)),
+            (load_mix,),changes_molecule=False,source=load_source)
+    flow_cell = g.input("promethion_flow_cell", "Primed PromethION flow cell", MaterialKind.CONDITION,
+                        source=load_source)
+    loaded = g.product("loaded_cdna_library", "PCR-free cDNA loaded on PromethION", MaterialKind.LIBRARY,
+                       state=load_mix.state)
+    g.react("load_promethion", "Apply the prepared library through the inlet port", StepKind.GENERIC,
+            ((load_mix,InputRole.TEMPLATE),(flow_cell,InputRole.CONDITION)), (loaded,),
+            changes_molecule=False,source=load_source)
+    g.sequence(loaded, motor_sequencing_plan(
         FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(tuple(g.materials) + tuple(g.steps), SOURCE)
     return g.require_publishable()

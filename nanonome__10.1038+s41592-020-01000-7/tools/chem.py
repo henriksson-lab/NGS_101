@@ -81,7 +81,18 @@ CAVEAT = (
     'chemical identity, and the source excludes GCG from provenance assignment. '
     'Exact historical kit revision, adapter geometry and final-version applicability remain open.'
 )
-READOUT='Source unamplified long nanopore molecules retain methylated cytosines. Nanopolish dual-context calls and accessibility/footprint/phasing analyses are computational; an unmethylated call is not proof of protein occupancy. Source MinION Mk1b/GridION/PromethION, FLO-MIN106 orPRO-002, up to72h.'
+ACQUISITION = (
+    "The Methods report native reads on FLO-MIN106 or PRO-002 flow cells, "
+    "with runs up to 72 hours and data collected by MinKNOW 1.14. "
+    "The combined GM12878 dataset spans 12 MinION and 3 PromethION flow cells. "
+    "Its 14 kb read N50 describes that dataset. The selected approximately 10 kb "
+    "shearing target is a preparation setting and native read lengths vary."
+)
+READOUT = (
+    "Unamplified nanopore molecules retain methylated cytosines. Nanopolish "
+    "dual-context calls and accessibility, footprint and phasing analyses are computational. "
+    + ACQUISITION
+)
 PREVIEWS=(('Selected approximately 10 kb native methylation route','loaded_library'),)
 @dataclass(frozen=True)
 class MethylatedDNA:
@@ -181,9 +192,8 @@ def protocol_graph():
                              'Untransferred library amount and subsequent fate are unassigned.'))
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
-        limitation='Selected native long-read sequencing with the source leader/motor preparation. '
-                   'The source used greater than 400 ng per flow cell. Read lengths are variable '
-                   'and the exact leader adapter junction and kit revision remain unresolved.'))
+        limitation=ACQUISITION + ' The source loaded greater than 400 ng per flow cell. '
+                   'The leader adapter junction and kit revision remain unresolved.'))
     # Literal associated-main operational scope; no graph-enumerated coverage.
     g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_stock','shear','end_prep_stock','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_condition','library_step','library','allocate_loading'),g.authority)
     g.add_source_item(SourceItem('historical_kit','Original LSK-SQK108 and NEBNextUltraII documents; finalVOR applicability','Associated mainMethods145 names exact historical kits; exact versions/assembly unreviewed.'))

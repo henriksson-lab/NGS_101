@@ -66,3 +66,9 @@ lists an Ad153 splint and primers for that design. That listing does
 not identify the Dual Barcode Splint Buffer's contents. The adapter
 guide's specifically linked DNBSEQ Platform Sequencing Primer Reference
 Guide remains open. No public sequencing reads were sampled.
+
+MGIEasy Dual Barcode Circularization Kit manual 7.0 §3.2.2 distinguishes
+the prepared digestion mix from the Stop Buffer added once digestion has
+finished. The graph now follows the whole quenched mixture into the bead
+cleanup and leaves the chemical identity of the kit enzyme open.
+[MGI user manual 7.0](https://global-mgitech.com/wp-content/uploads/Documents/SOP-013-B02-185-7.0-MGIEasy-Dual-Barcode-Circularization-Kit-User-Manual-2.pdf)

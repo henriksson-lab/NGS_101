@@ -114,19 +114,16 @@ def protocol_graph():
                     MaterialKind.BIOLOGICAL,state=END.scene(),primary=True)
     restriction_enzymes=graph.input("restriction_enzymes","FastDigest RsaI and HinfI (2 µl each, 1× FastDigest buffer)",
                                     MaterialKind.CATALYST)
-    trimmed=graph.product("trimmed_telomeres","restriction-trimmed telomere-bearing DNA",
+    trimmed=graph.product("trimmed_telomeres","Restriction digest containing telomere-bearing and distal DNA fragments",
                           MaterialKind.MOLECULAR,state=END.scene())
-    restriction_waste=graph.product("restriction_waste","distal restriction fragments",
-                                    MaterialKind.WASTE)
     graph.react("trim_genome","Digest with RsaI/HinfI during terminal telobait ligation",
                 StepKind.DIGESTION,
                 ((dna,InputRole.TEMPLATE),(restriction_enzymes,InputRole.CATALYST)),
-                (trimmed,restriction_waste))
-    graph.discard(restriction_waste,"distal genomic fragments do not carry the native telomere end")
+                (trimmed,))
     bait=graph.input("telobait","F01 annealed 1:6 with R01-1..R01-6 (95 °C 10 min, slow cool); 5 µl of 10 µM",
                      MaterialKind.ADAPTER,state=TELOBAIT_REAGENT)
     ligase=graph.input("terminal_ligase","T4 DNA ligase (2 µl, 30 U/µl) + 0.5 mM ATP, 37 °C overnight",MaterialKind.CATALYST)
-    tagged=graph.product("tagged_telomeres","covalently telobait-tagged telomere DNA",
+    tagged=graph.product("tagged_telomeres","Ligation mixture containing telobait-tagged and untagged DNA",
                          MaterialKind.MOLECULAR,state=TELOBAIT_LIGATED)
     terminal_geometry=AdapterLigationGeometry.known(
         "cohesive",TELOBAIT_REAGENT,
@@ -141,11 +138,11 @@ def protocol_graph():
                             MaterialKind.SELECTION)
     captured=graph.product("captured","streptavidin-captured telobait molecules",
                            MaterialKind.MOLECULAR,state=tagged.state)
-    uncaptured=graph.product("uncaptured","untagged genomic fragments",MaterialKind.WASTE)
+    uncaptured=graph.product("uncaptured","Unbound material from streptavidin capture",MaterialKind.WASTE)
     graph.react("capture","Capture 3-prime-biotin telobait molecules",StepKind.AFFINITY_CAPTURE,
                 ((tagged,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
                 (captured,uncaptured))
-    graph.discard(uncaptured,"does not carry the biotinylated telobait")
+    graph.discard(uncaptured,"Removed during bead capture and washing. Recovery of each DNA class is unassigned.")
     polymerase=graph.input("fill_polymerase","T4 DNA polymerase (5 U) + 1 mM dNTP on beads, 37 °C 30 min",MaterialKind.CATALYST)
     filled=graph.product("gap_filled","gap-filled captured telobait molecules",
                          MaterialKind.MOLECULAR,state=TELOBAIT_FILLED)

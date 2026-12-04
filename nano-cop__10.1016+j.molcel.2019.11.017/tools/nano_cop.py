@@ -244,7 +244,7 @@ def selected_graph():
     def inp(k,label,kind=K.MOLECULAR,**kw):return g.input(k,label,kind,**kw)
     def clean(k,x,supply,label):
         keep=g.product(k+'_kept',label+' retained RNA-containing material; recovery/carryover unassigned',K.MOLECULAR,
-                       state=x.state)
+                       state=x.state, chemical_state=x.chemical_state)
         waste=g.product(k+'_waste','Actual '+label+' physical rejects',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),(supply,R.SELECTION)),(keep,waste));g.discard(waste,'Actual source physical workup; no perfect molecular depletion asserted');return keep
     rna=inp('labelled_chr_rna','Source prepared4sU-labelled chromatin-associated RNA;8min pulse/fractionation upstream of this boundary',primary=True)
@@ -325,28 +325,36 @@ def selected_graph():
     ms=inp('motor_ligation_supplies','Actual source motor-adapter ligation supplies; freshenzymeidentity/dose/packaging not assigned')
     prepared = g.product('motor_rna', 'Motor-adapter-ligated native RNA with supportive cDNA',
                          K.MOLECULAR, state=prepared_rna_scene(supportive_cdna=True, motor_attached=True),
-                         chemical_state={'sequenced_polymer': 'RNA', 'supporting_cDNA': 'copresent, not sequenced',
+                         chemical_state={'polymer': 'RNA', 'sequenced_polymer': 'RNA',
+                                         'supporting_cDNA': 'copresent, not sequenced',
                                          'motor': 'preloaded protein; exact occupied junction unassigned'})
     g.react('motor_ligate', 'Ligate the sequencing adapter carrying its preloaded motor', S.LIGATION,
             ((x, R.TEMPLATE), (ad, R.STRUCTURAL), (motor, R.STRUCTURAL), (ms, R.STRUCTURAL)),
             (prepared,), source=NATIVE_PREP, geometry=motor_ligation_geometry())
     x=clean('motor_clean',prepared,inp('second_xp','Actual second AgencourtRNACleanXP purification',K.SELECTION),'Source secondRNAcleanup')
     eb=inp('elution_buffer','Actual source ElutionBuffer contribution; exactvolume/composition unassigned')
-    eluted=g.product('eluted','ElutionBuffer-resuspended sourceRNAsequencing preparation',K.MOLECULAR)
+    eluted=g.product('eluted','RNA sequencing preparation resuspended in Elution Buffer',
+                     K.MOLECULAR,state=x.state,chemical_state=x.chemical_state)
     g.react('elute','Source resuspension inElutionBuffer',S.GENERIC,((x,R.TEMPLATE),(eb,R.STRUCTURAL)),(eluted,),changes_molecule=False)
     rb=inp('running_buffer','Actual source RNA RunningBuffer; exactvolume/composition unassigned')
-    library=g.product('rna_library','Source prepared motor-adapter nativeRNA library withsupportivecDNA; occupiedpolymers unassembled',K.LIBRARY,chemical_state={'polymer':'RNA','supporting_cDNA':'copresent,notsequenced','source':'AM176motoradapter/cleanup/EB+runningbuffer'})
+    library=g.product('rna_library','Prepared native RNA library with motor adapter and supportive cDNA',
+                      K.LIBRARY,state=eluted.state,chemical_state=eluted.chemical_state)
     g.react('mix_running','Source RNA RunningBuffer mixing',S.GENERIC,((eluted,R.TEMPLATE),(rb,R.STRUCTURAL)),(library,),changes_molecule=False)
-    load=g.product('loaded_rna','Actual source loading contribution ofmotor-preparedRNA library',K.LIBRARY,chemical_state=library.chemical_state)
-    rem=g.product('library_stock','Untransferred sequencing-preparationstock; amount/presence/finalfate unassigned',K.LIBRARY,chemical_state=library.chemical_state)
+    load=g.product('loaded_rna','Selected contribution of motor-prepared RNA library',
+                   K.LIBRARY,state=library.state,chemical_state=library.chemical_state)
+    rem=g.product('library_stock','Any untransferred library stock',
+                  K.LIBRARY,state=library.state,chemical_state=library.chemical_state)
     g.react('loading_allocate','Select actual flowcellloadingcontribution',S.SPLIT,((library,R.TEMPLATE),),(load,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Stock outside selectedload'))
     flow=inp('flowcell','Actual primedFLO-MIN106 flowcell; primingvolume/kitrecipe unassigned',K.CONDITION)
     # Flowcell is an acquisition condition, not an additional biochemical molecule or new copy.
-    g.react('load_flowcell','Apply sourceRNAloadingcontribution toprimedFLO-MIN106',S.GENERIC,((load,R.TEMPLATE),(flow,R.CONDITION)),(g.product('sequencing_rna','Source nativeRNA contribution onflowcell',K.LIBRARY,chemical_state=load.chemical_state),),changes_molecule=False)
-    g.sequence(g.materials['sequencing_rna'], SequencingPlan(
+    on_flowcell=g.product('sequencing_rna','Native RNA library applied to the flow cell',
+                          K.LIBRARY,state=load.state,chemical_state=load.chemical_state)
+    g.react('load_flowcell','Apply the RNA library to the primed FLO-MIN106 flow cell',
+            S.GENERIC,((load,R.TEMPLATE),(flow,R.CONDITION)),(on_flowcell,),changes_molecule=False)
+    g.sequence(on_flowcell, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Variable-length native RNA read'},
-        limitation='The published route uses direct RNA acquisition with FLO-MIN106. '
+        limitation='The study reports 48 hours of MinKNOW direct RNA acquisition on FLO-MIN106. '
                    'Historical kit assignment and exact native read-start chemistry remain open.',
     ))
     g.declare_reviewed_scope(SELECTED_SCOPE+('load_flowcell','sequencing_rna'),SOURCE)

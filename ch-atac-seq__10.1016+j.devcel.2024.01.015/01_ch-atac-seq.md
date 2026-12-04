@@ -433,3 +433,14 @@ purify that pool with VAHTS DNA Clean Beads before MGI preparation.
 The graph now follows the final wells into the pooled, purified
 linear DNA. Circularization and DNA nanoball preparation still await
 a source-qualified molecular model. [Published STAR Methods](https://doi.org/10.1016/j.devcel.2024.01.015)
+
+
+The MGI handoff now tracks single-stranded circular DNA and DNA nanoballs
+as successive products after the purified linear library. STAR Methods
+p. e5 names both products. The same-named VAHTS NM201 v22.1 guide
+(§§8.1–8.4) supports the splint-and-ligase mechanism, and MGI H-T-012,
+“Making DNBs,” Table 17, describes rolling-circle amplification.
+The study’s exact reagent revisions, selected circular strand, ligation
+junction and occupied DNB template remain open. The sequence panel
+continues to show the linear PCR product as the reference for reads.
+[VAHTS NM201 manual](https://www.biorbyt.com/images/pub/media/additional_documents/New_site/Manual/vazyme/NM201-01.pdf#page=6) · [MGI guide](https://en.mgi-tech.com/Uploads/Temp/file/20221031/635f709bb78f6.pdf#page=23)

@@ -6,6 +6,7 @@ import rt
 import seqprimers as sp
 from chemdraw import Construct, Segment, Scene, feature, revcomp, MolecularState, Workflow
 from protocol_model import role
+from circular import CircularizationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -352,7 +353,31 @@ def protocol_graph() -> ProtocolGraph:
                 ((pooled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (cleaned, waste),
                 source=METHODS)
     graph.discard(waste, "Material outside the retained library fraction.")
-    graph.sequence(cleaned,SequencingPlan(
+    conversion_source = (METHODS + "; VAHTS Circularization Kit NM201 v22.1, §§8.1–8.4 "
+                         "as a same-named comparator")
+    circularization_mix = graph.input(
+        "mgi_circularization_mix", "Named VAHTS MGI circularization kit; reaction uses a splint and ligase",
+        MaterialKind.CATALYST, source=conversion_source)
+    circle = graph.product("mgi_circle", "Single-stranded circular DNA library",
+                           MaterialKind.MOLECULAR, source=conversion_source)
+    graph.react("circularize_mgi", "Convert the purified linear library to single-stranded circles",
+                StepKind.CIRCULARIZATION,
+                ((cleaned, InputRole.TEMPLATE),(circularization_mix, InputRole.CATALYST)),
+                (circle,), source=conversion_source,
+                geometry=CircularizationGeometry.known(
+                    "splinted single-strand ligation",
+                    statement="The paper names the VAHTS kit and ssDNA circularization. The "
+                              "same-named NM201 guide supports the splinted mechanism; "
+                              "the selected CH-ATAC strand and joined sequence remain open."))
+    dnb_source = METHODS + "; MGI DNB-making guide H-T-012, Making DNBs, Table 17"
+    dnb_mix = graph.input("dnb_mix", "DNB synthesis enzyme mix; study reagent revision unassigned",
+                          MaterialKind.CATALYST, source=dnb_source)
+    dnb = graph.product("dnb_library", "CH-ATAC DNA nanoballs for DNBSEQ-T7",
+                        MaterialKind.LIBRARY, source=dnb_source)
+    graph.react("make_dnb", "Generate DNA nanoballs from the circular library",
+                StepKind.EXTENSION, ((circle, InputRole.TEMPLATE),(dnb_mix, InputRole.CATALYST)),
+                (dnb,), source=dnb_source)
+    graph.sequence(dnb,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,
         acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
         read_lengths={"Read 1":100,"Index 1 (i7)":10,"Read 2":100},
@@ -366,4 +391,6 @@ def protocol_graph() -> ProtocolGraph:
         "hy_fill_a","hy_fill_b","nuclei_lysis","lyse_a","lyse_b","kapa_hifi","mgi_p5_primer",
         "indexed_mgi_p7_primer","library_pcr_a","library_pcr_b","library_a","library_b",
         "pool_pcr","library_cleanup_beads","clean_pcr_pool","cleaned_linear_library"),source)
+    graph.declare_reviewed_scope(("mgi_circularization_mix", "circularize_mgi"), conversion_source)
+    graph.declare_reviewed_scope(("dnb_mix", "make_dnb", "dnb_library"), dnb_source)
     return graph.require_publishable()

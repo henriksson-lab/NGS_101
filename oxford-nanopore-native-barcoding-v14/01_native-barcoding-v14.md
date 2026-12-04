@@ -101,3 +101,11 @@ The product guide identifies a cohesive hook on the barcode adapter.
 The barcode adapter's partner strand, occupied register and exact sealed
 junction remain open.
 [Oxford Nanopore Chemistry Technical Document, §15](https://nanoporetech.com/document/chemistry-technical-document)
+
+The SQK-NBD114.24 vendor protocol allocates a 1 µL Qubit sample
+from the cleaned eluate and selects a fragment-length-appropriate DNA
+contribution for loading. The schematic now shows the 12 µL library
+contribution, Sequencing Buffer, and either Library Beads or Library
+Solution making up the SpotON sample mixture. The separate flow-cell
+priming mix enters through the priming port.
+[Oxford Nanopore, Priming and loading the flow cell](https://nanoporetech.com/document/ligation-sequencing-gdna-native-barcoding-v14-sqk-nbd114-24)

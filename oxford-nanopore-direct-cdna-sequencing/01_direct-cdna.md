@@ -17,6 +17,7 @@ The historical Oxford Nanopore kit converts poly(A) RNA into strand-switched, PC
 4. 🟢 Add PR2 and LongAmp Taq 2× Master Mix for one second-strand reaction. Incubate for 1 min at 94 °C, 1 min at 50 °C and 15 min at 65 °C. Purify with 40 µL AMPure XP and two 70% ethanol washes, and elute in 21 µL water.
 5. 🟢 End-repair and dA-tail with NEBNext Ultra II End Prep for 5 min at 20 °C then 5 min at 65 °C. Purify with 60 µL AMPure XP and two 70% ethanol washes, and elute in 30 µL water. The manual also allows a separate start with 70–200 ng of prepared cDNA at this step.
 6. 🟢 Add SQK-DCS109 Adapter Mix and NEB Blunt/TA Ligase Master Mix. Incubate for 10 min at room temperature. Purify with 40 µL AMPure XP, wash twice with Wash Buffer and elute in 25 µL Elution Buffer. The motor-loaded adapter end enters the nanopore first.
+7. 🟢 For the [Rev L PromethION loading route](https://content.protocols.io/files/c2egbafcf.pdf#page=6), take 24 µL of eluate into 75 µL Sequencing Buffer and 51 µL Loading Beads. Load the 150 µL mixture through the inlet port of a primed flow cell.
 
 ## Sequence evidence
 

@@ -131,18 +131,31 @@ def protocol_graph():
     graph.annotate(DetailView(strand.id, "Regional closure inputs",
                               "Kit-specific base pairing remains unassigned.",
                               state=closure_components()))
-    digestion = graph.input("digestion_enzyme",
-                              "kit Digestion Enzyme (2.6 µL) in Digestion Buffer (1.4 µL); 37 °C for 30 min, stopped with Digestion Stop Buffer",
-                              MaterialKind.CATALYST, inferred=True,
-                              source=SOURCE + " (enzyme identity and activity not disclosed)")
+    digestion_stock = graph.input("digestion_stock", "Prepared 4 µL digestion mix (Table 13)",
+                                  MaterialKind.MOLECULAR)
+    digestion = graph.product("digestion_enzyme", "Kit Digestion Enzyme contribution (2.6 µL)",
+                              MaterialKind.CATALYST, inferred=True)
+    digestion_buffer = graph.product("digestion_buffer", "Kit Digestion Buffer contribution (1.4 µL)",
+                                     MaterialKind.CONDITION)
+    graph.react("digestion_components", "Identify the two contributions of the prepared digestion mix",
+                StepKind.GENERIC, ((digestion_stock, InputRole.TEMPLATE),),
+                (digestion, digestion_buffer), changes_molecule=False)
     selected = graph.product("digested_mixture_circle", "ssDNA circle in the digestion mixture",
                              MaterialKind.MOLECULAR, state=CIRCLE, inferred=True,
                              source=SOURCE + " (input-kit-specific circle bases unresolved)")
     residual = graph.product("digestion_products", "Digestion products and any residual linear material",
                              MaterialKind.MOLECULAR)
-    graph.react("digest_linear", "Digest the circularization mixture before bead cleanup",
+    graph.react("digest_linear", "Digest the circularization mixture at 37 °C for 30 min",
                 StepKind.DIGESTION, ((circle, InputRole.TEMPLATE), (unclosed, InputRole.TEMPLATE),
-                                     (digestion, InputRole.CATALYST)), (selected, residual))
+                                     (digestion, InputRole.CATALYST), (digestion_buffer, InputRole.CONDITION)),
+                (selected, residual))
+    stop = graph.input("digestion_stop_buffer", "7.5 µL kit Digestion Stop Buffer",
+                       MaterialKind.CONDITION)
+    quenched = graph.product("quenched_digestion", "Stopped mixture containing circle and digestion products",
+                             MaterialKind.MOLECULAR, state=CIRCLE, inferred=True)
+    graph.react("stop_digestion", "Stop digestion and transfer the whole stopped mixture",
+                StepKind.QUENCHING, ((selected, InputRole.TEMPLATE), (residual, InputRole.TEMPLATE),
+                                    (stop, InputRole.CONDITION)), (quenched,))
     beads = graph.input("clean_beads",
                         "MGIEasy DNA Clean Beads, 170 µL, two 80% ethanol washes, eluted in 22 µL TE (20 µL recovered)",
                         MaterialKind.SELECTION)
@@ -152,8 +165,7 @@ def protocol_graph():
     bead_waste = graph.product("cleanup_waste", "digestion reagents and short products in the discarded supernatant and washes",
                                MaterialKind.WASTE)
     graph.react("clean_up", "Bead-clean the digestion product", StepKind.CLEANUP,
-                ((selected, InputRole.TEMPLATE), (residual, InputRole.TEMPLATE),
-                 (beads, InputRole.SELECTION)),
+                ((quenched, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (pure_circle, bead_waste))
     graph.discard(bead_waste, "is removed with the supernatant and ethanol washes")
     phi29 = graph.input("phi29", "rolling-circle replication polymerase (DNB-preparation reagent; not part of the circularization kit)",
@@ -175,7 +187,9 @@ def protocol_graph():
         "Sections 1.1–1.2 restrict the input to PCR products carrying MGI Duplex UMI or UDB adapters, or an &ldquo;MGI Dual-barcode standard product&rdquo;, and state that the kit is not suitable for circularizing single-barcode libraries. The recommended input is 1 pmol, with 0.5 pmol as the stated minimum."))
     graph.declare_reviewed_scope((
         "indexed_library", "denaturant", "denature", "opposite_strand", "circle_splint",
-        "circle_ligase", "circularize", "digestion_enzyme", "digest_linear",
+        "circle_ligase", "circularize", "digestion_stock", "digestion_components",
+        "digestion_enzyme", "digestion_buffer", "digest_linear", "digestion_stop_buffer",
+        "stop_digestion",
         "clean_beads", "clean_up", "clean_circle", "phi29",
         "rolling_circle", "dna_nanoball"), SOURCE)
     return graph.require_publishable()

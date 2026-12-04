@@ -8,7 +8,7 @@ from chemdraw import Construct, Scene, Segment, feature, strand_row
 from dumbbell import (Dumbbell, smrtbell_circuit, smrtbell_hairpin_geometry,
                       smrtbell_sequencing_plan)
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
@@ -131,8 +131,50 @@ def protocol_graph():
             reason="Procedure 102-166-600 Rev09 section 7 and step 6.8; libraries <10 kb "
                    "use a 1X SMRTbell bead cleanup instead (not drawn).")
     g.discard(short, "not retained by the 3.1X 35% AMPure PB beads")
-    g.sequence(library, smrtbell_sequencing_plan(
-        SMRTBELL, FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
+    abc_source = "PacBio 102-166-600 Rev09, section 8, Revio SPRQ branch"
+    seq_primer = g.input("abc_primer", "Standard sequencing primer", MaterialKind.OLIGO,
+                         source=abc_source)
+    annealing = g.input("abc_annealing_buffer", "Annealing buffer", MaterialKind.CONDITION,
+                        source=abc_source)
+    primed = g.product("primed_smrtbells", "Prepared SMRTbells with annealed primer",
+                       MaterialKind.MOLECULAR,state=library.state)
+    g.react("anneal_for_sequencing", "Anneal the standard sequencing primer", StepKind.HYBRIDIZATION,
+            ((library,InputRole.TEMPLATE),(seq_primer,InputRole.STRUCTURAL),
+             (annealing,InputRole.CONDITION)), (primed,),source=abc_source)
+    enzyme = g.input("sequencing_polymerase", "Sequencing polymerase dilution in polymerase buffer",
+                     MaterialKind.MOLECULAR,source=abc_source)
+    bound = g.product("polymerase_bound", "Polymerase-bound SMRTbells and free enzyme",
+                      MaterialKind.MOLECULAR,state=primed.state)
+    g.react("bind_sequencing_polymerase", "Bind sequencing polymerase to the primed library",
+            StepKind.BINDING, ((primed,InputRole.TEMPLATE),(enzyme,InputRole.STRUCTURAL)),
+            (bound,),source=abc_source)
+    beads = g.input("binding_cleanup_beads", "1× SMRTbell cleanup beads", MaterialKind.SELECTION,
+                    source=abc_source)
+    buffer = g.input("abc_loading_buffer", "Revio SPRQ Loading buffer", MaterialKind.CONDITION,
+                     source=abc_source)
+    cleaned = g.product("binding_eluate", "Recovered polymerase-bound library in Loading buffer",
+                        MaterialKind.MOLECULAR,state=bound.state)
+    excluded = g.product("binding_cleanup_waste", "Excluded free polymerase and post-elution beads",
+                         MaterialKind.WASTE)
+    g.react("binding_cleanup", "Remove excess polymerase and elute in Loading buffer",
+            StepKind.CLEANUP, ((bound,InputRole.TEMPLATE),(beads,InputRole.SELECTION),
+                               (buffer,InputRole.CONDITION)), (cleaned,excluded),
+            changes_molecule=False,source=abc_source)
+    g.discard(excluded,"Source workup fractions; individual occupancy and recovery unassigned.")
+    conditioned = g.product("revio_library", "Revio library retained for loading calculation",
+                            MaterialKind.LIBRARY,state=cleaned.state)
+    qc = g.product("binding_qc", "1 µL polymerase-bound library for Qubit dsDNA HS",
+                   MaterialKind.QC)
+    g.react("allocate_binding_qc", "Separate the post-binding Qubit sample", StepKind.SPLIT,
+            ((cleaned,InputRole.TEMPLATE),), (conditioned,qc),changes_molecule=False,source=abc_source)
+    g.mark_terminal(Terminal(qc.id,Disposition.QC,"Source concentration check."))
+    g.sequence(conditioned, smrtbell_sequencing_plan(
+        SMRTBELL, FINAL_LIBRARY,
+        limitation=SEQUENCING_UNAVAILABLE + " Revio samples proceed to SMRT Link for the final loading dilution."))
+    g.declare_reviewed_scope(("abc_primer", "abc_annealing_buffer", "anneal_for_sequencing",
+                              "sequencing_polymerase", "bind_sequencing_polymerase",
+                              "binding_cleanup_beads", "abc_loading_buffer", "binding_cleanup",
+                              "allocate_binding_qc", "binding_qc", "revio_library"),abc_source)
     g.declare_reviewed_scope(("dna", "repair", "end_prep", "hairpins", "ligase",
                               "ligate", "cleanup_beads", "ligation_cleanup", "nuclease",
                               "remove_linear", "ampure", "size_select", "library"),

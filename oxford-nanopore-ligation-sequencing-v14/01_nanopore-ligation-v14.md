@@ -60,7 +60,7 @@ duplex and controls translocation of one intact strand. This is direct sequencin
 is no conventional sequencing primer.
 
 🟢 Flow Cell Tether is mixed into the flow-cell priming solution and concentrates library
-at the membrane. The inspected SQK-LSK114 protocol, chemistry document and sensing
+at the membrane. The workflow distinguishes the priming port from the SpotON sample port. The separately prepared library mixture enters through SpotON only after priming is complete. The inspected SQK-LSK114 protocol, chemistry document and sensing
 explanation do not specify a covalent tether-to-library bond, so none is drawn.
 
 🔴 The complete Y-shaped leader sequence, current motor identity, attachment chemistry,

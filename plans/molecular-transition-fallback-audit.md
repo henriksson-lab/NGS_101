@@ -1708,3 +1708,10 @@ acquisition transitions, including a named platform conversion or an
 inherited cleanup. Check the original guide revision and keep unresolved
 historical stock identities explicit. Verify the retained sequencing
 material through each modeled handoff.
+
+Checkpoint 2040 extended the modeled library handoff into platform-specific
+loading, including separate priming and analytical fractions. In the next
+batch, prioritize sites where the known read orientation or surviving
+library features can be verified before and after the platform transition.
+Use the cited historical revision for study-specific assignments and keep
+later guides conditional where the study does not identify a revision.

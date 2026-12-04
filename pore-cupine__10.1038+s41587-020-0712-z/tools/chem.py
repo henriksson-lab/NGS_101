@@ -53,7 +53,13 @@ def protocol_graph():
     g.add_source_item(SourceItem('author_correction','Published AuthorCorrection10.1038/s41587-020-00755-w actual body707: missing Lambert affiliation and acknowledgment.','Retain stated correction scope only; does not establish complete article/recipe equivalence.'))
     g.add_source_item(SourceItem('publisher_correction','Published PublisherCorrection10.1038/s41587-021-00889-5 actual body713: initially attached ReportingSummary belonged to another paper.','Use current main caption only for selected preparation; corrected summary not read or inherited.'))
     g.add_source_item(SourceItem('selected_scope','Published main ExtendedData4f–i caption: NAI-N3 100mM5min and25min comparison with Bioanalyzer/mapping/readlength results.','Model selects source5min condition; no inference of complete adduct occupancy, RNA ends, library recipe or modification-to-signal specificity. Unmodified and25min comparisons are not pooled into this branch.'))
-    b.op('probe','Source NAI-N3 100mM5min chemical RNA probing',inputs=(b.stock('nai_n3','Actual source NAI-N3 chemical contributor; molecular adduct populations unassembled'),b.cond('probe_conditions','Source100mM5min; other detailed reaction conditions unassembled')),product='Source chemically modified Tetrahymena RNA preparation; whole adduct locations/stereochemistry and unreacted/off-product populations unassembled')
+    b.op(
+        'probe', 'Chemically modify the selected RNA with NAI-N3',
+        S.CHEMICAL_CONVERSION,
+        inputs=(b.stock('nai_n3', 'NAI-N3 molecular contributor'),
+                b.cond('probe_conditions', 'Source 100 mM NAI-N3 for five minutes')),
+        product='Chemically probed Tetrahymena RNA with an unresolved distribution of adducts',
+    )
     b.aliquot('bioanalyzer','Actual source Bioanalyzer analytical allocation; amount unassigned',qc=True)
     b.op('native_finish','Source direct native-RNA nanopore library preparation; detailed finishing order unassembled',inputs=(b.stock('library_reagents','Historical source direct-RNA library reagent inventory; complete oligos, protein, nucleotide supplies and packaging unassembled'),),product='Source native modified-RNA sequencing preparation; whole RNA/adapter/motor architecture unassembled, no cDNA sequencing product substituted')
     b.aliquot('loading','Source selected native-RNA sequencing allocation; amount unassigned')

@@ -8,7 +8,7 @@ from chemdraw import Construct, Scene, Segment
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_model import role
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
-                            ProtocolGraph, SequencingPlan, StepKind)
+                            Disposition, ProtocolGraph, SequencingPlan, StepKind, Terminal)
 
 TITLE = "DiMeLo-seq — antibody-directed methylation on long DNA"
 NOTES = "01_dimelo-seq.html"
@@ -138,8 +138,25 @@ def protocol_graph():
     graph.react("library_cleanup","INFERRED adapter interval — pellet and wash the adapted library with LFB",StepKind.CLEANUP,
                 ((library,InputRole.TEMPLATE),(lfb,InputRole.SELECTION)),(library_clean,lfb_waste),source=METHODS)
     graph.discard(lfb_waste,"supernatant after centrifugation at 10,000 g")
-    graph.sequence(library_clean,SequencingPlan(
-        limitation="MinION v9.4 flow cell (FLO-MIN106.1), 500 ng loaded with EXP-WSH004 wash and reload every 24 h (LSK110 branch); nanopore translocation uses a motor-loaded adapter and no sequencing primer; exact adapter junctions and strand structure remain open."))
+    selected = graph.product("selected_load", "500 ng of adapted host DNA selected for the initial load",
+                             MaterialKind.MOLECULAR,state=library_clean.state)
+    rest = graph.product("unloaded_library", "Library stock outside the initial loading allocation",
+                         MaterialKind.MOLECULAR,state=library_clean.state)
+    graph.react("allocate_load", "Select the initial LSK110 loading aliquot", StepKind.SPLIT,
+                ((library_clean,InputRole.TEMPLATE),), (selected,rest),
+                changes_molecule=False,source=METHODS)
+    graph.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,
+                                 "Stock outside this loading allocation. Subsequent reload allocations are unassigned."))
+    flowcell = graph.input("minion_flowcell", "MinION v9.4 flow cell FLO-MIN106.1", MaterialKind.CONDITION,
+                          source=METHODS)
+    loaded = graph.product("loaded_library", "Initial flow-cell load of motor-adapted host DNA",
+                            MaterialKind.LIBRARY,state=selected.state)
+    graph.react("load_minion", "Load the selected host DNA on the MinION flow cell", StepKind.GENERIC,
+                ((selected,InputRole.TEMPLATE),(flowcell,InputRole.CONDITION)), (loaded,),
+                changes_molecule=False,source=METHODS)
+    graph.sequence(loaded,SequencingPlan(
+        limitation="SQK-LSK110 route. The Methods report EXP-WSH004 wash and reload every 24 h. "
+                   "Nanopore translocation uses a motor-loaded adapter; exact loading mix and adapter junction remain open."))
     graph.annotate(Highlight("end_prep","Library branches named in the Methods",
         "The drawn path is the stated LSK110 method (2) with DNA pelleting cleanups, used for CTCF, H3K9me3 and their controls. "
         "Method (1), used for optimization and CENP-A/AlphaHOR-RES samples, follows SQK-LSK109 with EXP-NBD104/114 native barcode ligation "
@@ -150,5 +167,6 @@ def protocol_graph():
         "cells","dig_wash","permeabilize","primary_antibody","bind_antibody","pa_hia5",
         "target_hia5","sam","directed_methylation","extraction_condition","extract_dna",
         "end_prep_module","end_prep","sre_buffer","end_prep_cleanup",
-        "end_prep_equilibration","condition_end_prep","ont_adapter","adapter_ligase","attach_motor_adapter","lfb_wash","library_cleanup","library_clean"),SOURCE)
+        "end_prep_equilibration","condition_end_prep","ont_adapter","adapter_ligase","attach_motor_adapter","lfb_wash","library_cleanup","library_clean",
+        "allocate_load","minion_flowcell","load_minion","loaded_library"),SOURCE)
     return graph.require_publishable()

@@ -282,18 +282,29 @@ def protocol_graph():
                 ((linear, InputRole.TEMPLATE), (post_gem_beads, InputRole.SELECTION)),
                 (recovered, gem_waste))
     graph.discard(gem_waste, "is removed by the post-GEM bead cleanups")
+    meb_template = graph.product("meb_template", "38 µL linear DNA retained for MeB tagmentation",
+                                 MaterialKind.MOLECULAR, state=recovered.state)
+    post_gem_qc = graph.product("post_gem_qc", "2 µL of the post-GEM eluate for Qubit dsDNA HS",
+                                MaterialKind.QC)
+    graph.react("allocate_meb_template", "Allocate separate Qubit and MeB-tagmentation aliquots",
+                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (meb_template, post_gem_qc),
+                changes_molecule=False,source=SOURCE)
+    graph.mark_terminal(Terminal(post_gem_qc.id, Disposition.QC,
+                                 "Only the retained 38 µL is used for P7 tagmentation."))
     meb_adapter = graph.input("loaded_meb", "MeB-loaded standard Tn5 adapter",
                               MaterialKind.ADAPTER,
                               state=loaded(meb_parts(), "MeB mosaic end", "MeB-only Tn5"))
     standard_tn5 = graph.input("standard_tn5", "standard Tn5 transposase",
                                MaterialKind.CATALYST)
+    meb_buffer = graph.input("meb_tagmentation_buffer", "Magnesium-containing TD buffer for second tagmentation",
+                             MaterialKind.CONDITION, source=SOURCE)
     mixture = second_tagmentation_mixture()
     twice_tagged = graph.product("twice_tagged", "Second-tagmentation DNA with unassigned companion classes",
                                  MaterialKind.MOLECULAR, state=mixture)
     graph.react("meb_tagment", "Install the opposite MeB end on linear products",
                 StepKind.TAGMENTATION,
-                ((recovered, InputRole.TEMPLATE), (meb_adapter, InputRole.STRUCTURAL),
-                 (standard_tn5, InputRole.CATALYST)), (twice_tagged,))
+                ((meb_template, InputRole.TEMPLATE), (meb_adapter, InputRole.STRUCTURAL),
+                 (standard_tn5, InputRole.CATALYST), (meb_buffer, InputRole.CONDITION)), (twice_tagged,))
     zymo = graph.input("zymo_dcc5", "Zymo DNA Clean & Concentrator-5", MaterialKind.SELECTION,
                        source=SOURCE)
     pcr_template = graph.product("purified_twice_tagged", "column-purified twice-tagmented DNA",
@@ -353,7 +364,8 @@ def protocol_graph():
         "nuclei", "primary_antibodies", "loaded_mea", "nanobody_tn5",
         "target_chromatin", "mea_tagment", "barcoding_enzyme", "gap_fill",
         "gel_bead_oligo", "linear_amplification", "post_gem_beads",
-        "post_gem_cleanup", "loaded_meb", "standard_tn5", "meb_tagment", "zymo_dcc5",
+        "post_gem_cleanup", "allocate_meb_template", "post_gem_qc", "loaded_meb",
+        "standard_tn5", "meb_tagmentation_buffer", "meb_tagment", "zymo_dcc5",
         "zymo_cleanup", "si_pcr_forward", "si_pcr_reverse", "pcr_polymerase",
         "library_pcr", "first_size_selection_beads", "first_size_selection",
         "first_size_selection_supernatant", "first_size_selection_rejects",

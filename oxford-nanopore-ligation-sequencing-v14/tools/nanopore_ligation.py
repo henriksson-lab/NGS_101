@@ -167,10 +167,23 @@ def protocol_graph():
                              "Unused library amount depends on the selected loading allocation."))
     buffer = g.input("load_buffer", "Elution Buffer, Sequencing Buffer and Library Beads or Library Solution",
                      MaterialKind.CONDITION)
-    loaded = g.product("loaded_library", "Library in MinION or GridION loading mixture",
-                       MaterialKind.LIBRARY, state=load_input.state)
-    g.react("prepare_load", "Prepare the selected library in 12 µl and make up the loading mixture",
+    loading_mix = g.product("library_loading_mix", "75 µL library loading mixture",
+                            MaterialKind.MOLECULAR, state=load_input.state)
+    g.react("prepare_load", "Prepare the selected library in 12 µL and make up the loading mixture",
             StepKind.GENERIC, ((load_input, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+            (loading_mix,), changes_molecule=False)
+    flow_cell = g.input("flow_cell", "R10.4.1 FLO-MIN114 flow cell", MaterialKind.CONDITION)
+    priming_mix = g.input("priming_mix", "Flow Cell Flush, Flow Cell Tether and recommended BSA",
+                          MaterialKind.CONDITION)
+    primed = g.product("primed_flow_cell", "Flow cell primed with the separate tether-containing mixture",
+                       MaterialKind.CONDITION)
+    g.react("prime_flow_cell", "Prime the flow cell through its priming port",
+            StepKind.GENERIC, ((flow_cell, InputRole.CONDITION), (priming_mix, InputRole.CONDITION)),
+            (primed,), changes_molecule=False)
+    loaded = g.product("loaded_library", "Library loaded onto the primed MinION or GridION flow cell",
+                       MaterialKind.LIBRARY, state=loading_mix.state)
+    g.react("load_spoton", "Load the library mixture through the SpotON sample port",
+            StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE), (primed, InputRole.CONDITION)),
             (loaded,), changes_molecule=False)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand": "include"},
@@ -178,7 +191,8 @@ def protocol_graph():
     g.declare_reviewed_scope(("dna", "repair", "end_prep", "end_prep_beads",
                               "end_prep_cleanup", "qc_rule", "sample_qc", "adapter", "ligase", "ligate",
                               "library_beads", "library_cleanup", "library_clean", "final_qc",
-                              "allocate_load", "load_buffer", "prepare_load", "loaded_library"), SOURCE)
+                              "allocate_load", "load_buffer", "prepare_load", "flow_cell", "priming_mix", "prime_flow_cell",
+                              "load_spoton", "loaded_library"), SOURCE)
     return g.require_publishable()
 
 

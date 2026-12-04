@@ -146,17 +146,33 @@ def protocol_graph():
                 ((fragments,InputRole.TEMPLATE),(ligase,InputRole.CATALYST)),(concatemer,))
     proteinase=graph.input("proteinase_k","proteinase K and reverse-crosslink conditions",
                            MaterialKind.CATALYST)
-    released=graph.product("released_concatemer","purified intact multiway DNA concatemer",
+    released=graph.product("released_concatemer","Intact concatemer in the reverse-crosslink mixture",
                            MaterialKind.MOLECULAR,state=CONCATEMER)
-    graph.react("deproteinize","Reverse crosslinks with proteinase K/SDS (56 °C, 18 h); phenol:chloroform extraction and ethanol precipitation",StepKind.DEPROTEINIZATION,
+    graph.react("deproteinize","Reverse crosslinks with proteinase K/SDS (56 °C, 18 h)",
+                StepKind.DEPROTEINIZATION,
                 ((concatemer,InputRole.TEMPLATE),(proteinase,InputRole.CATALYST)),(released,))
+    solvent=graph.input("extraction_solvent","Phenol–chloroform",MaterialKind.CONDITION)
+    aqueous=graph.product("aqueous_concatemer","Transferred DNA-bearing aqueous phase",
+                          MaterialKind.MOLECULAR,state=CONCATEMER)
+    organic=graph.product("organic_waste","Excluded organic and interphase material",MaterialKind.WASTE)
+    graph.react("extract_concatemer","Recover the aqueous phase after phenol–chloroform extraction",
+                StepKind.EXTRACTION,
+                ((released,InputRole.TEMPLATE),(solvent,InputRole.CONDITION)),(aqueous,organic))
+    graph.discard(organic,"Excluded at aqueous phase transfer; exact carryover open.")
+    ethanol=graph.input("precipitation_ethanol","Ethanol precipitation supplies",MaterialKind.SELECTION)
+    recovered=graph.product("precipitated_concatemer","DNA recovered for long-fragment SPRI selection",
+                            MaterialKind.MOLECULAR,state=CONCATEMER)
+    liquid=graph.product("precipitation_waste","Excluded precipitation liquid",MaterialKind.WASTE)
+    graph.react("precipitate_concatemer","Precipitate and recover the extracted DNA",StepKind.CLEANUP,
+                ((aqueous,InputRole.TEMPLATE),(ethanol,InputRole.SELECTION)),(recovered,liquid))
+    graph.discard(liquid,"Excluded during recovery of precipitated DNA; recovery remains open.")
     selector=graph.input("long_fragment_selection","SPRI beads selecting fragments >1.5 kb (published Methods; GEO GSE149117)",
                          MaterialKind.SELECTION)
     selected=graph.product("selected_concatemer","long selected multiway concatemer",
                            MaterialKind.MOLECULAR,state=CONCATEMER)
     rejected=graph.product("short_fragments","rejected short DNA fragments",MaterialKind.WASTE)
     graph.react("size_selection","SPRI-select purified concatemers >1.5 kb (published Methods; GEO GSE149117)",StepKind.SELECTION,
-                ((released,InputRole.TEMPLATE),(selector,InputRole.SELECTION)),(selected,rejected))
+                ((recovered,InputRole.TEMPLATE),(selector,InputRole.SELECTION)),(selected,rejected))
     graph.discard(rejected,"short fragments are removed to preserve multi-contact molecules")
     endprep=graph.input("end_repair_mix","end-repair and dA-tailing enzymes",MaterialKind.CATALYST)
     tailed=graph.product("a_tailed_concatemer","end-repaired dA-tailed concatemer",
@@ -178,6 +194,7 @@ def protocol_graph():
         acquired_roles=("Sequencing output",),read_uses={"Sequencing output":"include"}))
     graph.declare_reviewed_scope((
         "chromatin","nlaiii","digest","t4_ligase","proximity_ligation","proteinase_k",
-        "deproteinize","long_fragment_selection","size_selection","end_repair_mix",
+        "deproteinize","extraction_solvent","extract_concatemer","precipitation_ethanol",
+        "precipitate_concatemer","long_fragment_selection","size_selection","end_repair_mix",
         "end_prepare","ont_adapter","ont_quick_t4_ligase","adapter_ligation","library"),vendor)
     return graph.require_publishable()
