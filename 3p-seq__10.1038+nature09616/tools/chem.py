@@ -119,10 +119,52 @@ def protocol_graph():
     x=op(g,'rnase_h',rt,'SourceRNaseH37C25minreleasetail-shortenedRNA',S.DIGESTION,reagent='SourceRNaseH',catalyst=True,product='ReleasedRNAclassespluscleavedRNAresidues,DNAprimer,mixedadapter/biotin/beadsandremnantsbeforephysicalcollection')
     released=g.product('released','SourcecollectedreleasedRNA;remainingterminalAsselectednotfixedcount',K.MOLECULAR);remain=g.product('bead_residue','Bead-associatedmixedadapter/primer/RNAremnantcompanions;laterfateunassigned',K.MOLECULAR);g.react('collect_release','Sourcephysicalreleasefractioncollection',S.CLEANUP,((x,R.TEMPLATE),),(released,remain));g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'No laterbead/remnantfateinvented.'))
     x=clean(g,'rna_precip',released,'SourceprecipitationofreleasedRNA')
-    a=g.input('second_adapter','Source5AppDNA3C3spaceradapter',K.ADAPTER,state=Scene());a.state.strand('second_adapter',[Segment('sourceSecondAdapter',SECOND)],mod5='rApp',mod3='C3spacer');cat=g.input('t4rnl1','SourceT4RNL110U22C2h',K.CATALYST);y=g.product('second_ligated','RNA/secondadapterclassesplusfreeadapter/unligatedRNA/remnants',K.MOLECULAR)
-    g.react('second_ligation','SourcepreadenylatedDNAadapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(a.state,),'Sourceadaptermodsretained;fullRNAend/junctiongeometryunassembled.'))
+    adapter_body = Segment("second adapter body", SECOND)
+    adapter_view = Scene()
+    adapter_view.strand("second_adapter", [adapter_body], mod5="App", mod3="C3 spacer")
+    adapter_view.ligation_end("second_adapter", adapter_body.name, kind="single-strand", polarity="5-prime")
+    a = g.input("second_adapter", "Source 5′ App DNA adapter with 3′ C3 spacer",
+                K.ADAPTER, state=adapter_view)
+    cat = g.input("t4rnl1", "Source T4 RNA ligase 1", K.CATALYST)
+    rna_tail = Segment("released RNA with residual terminal adenylates",
+                       "[RNA and residual A tail]", placeholder=True)
+    ready = Scene()
+    ready.strand("released RNA", [rna_tail], mod3="OH")
+    ready.ligation_end("released RNA", rna_tail.name, kind="single-strand", polarity="3-prime")
+    product_view = Scene()
+    product_view.strand("regional ligated RNA", [rna_tail, adapter_body], mod3="C3 spacer")
+    product_view.junction("regional ligated RNA", rna_tail.name, adapter_body.name)
+    y = g.product("second_ligated", "RNA with second adapter plus free adapter and other remnants",
+                  K.MOLECULAR, state=product_view)
+    g.react("second_ligation", "Ligate the preadenylated DNA adapter", S.LIGATION,
+            ((x, R.TEMPLATE), (a, R.STRUCTURAL), (cat, R.CATALYST)), (y,),
+            geometry=AdapterLigationGeometry.known(
+                "single-strand", ready, adapter_view,
+                statement="The source ligates the 5′ preadenylated adapter to the released RNA. "
+                          "The active RNA 3′ hydroxyl is drawn without assigning the residual A count."))
     x=clean(g,'rna_gel',y,'Sourcegelpurify75–300ntRNAs')
-    x=op(g,'library_finish',x,'Sourcecitedstrand-specificmRNAseqprotocol31finish',reagent='Actualcitedpredecessor/detailedhistoricalprotocolunreviewed;nomodernkitrecipe',product='SourcephysicalDNAsequencinglibrarypreparation;exactRT/PCR/adapterstepsunassembled')
+    finishing_source = ("3P-seq Methods ref. 31; Guo et al. Small-RNA library preparation; "
+                        "Grimson et al. Small RNA sequencing, limited to finishing order.")
+    x = op(g, "finishing_phosphate", x, "INFERRED — prepare RNA 5′ phosphates for adapter ligation",
+           S.END_REPAIR, reagent="PNK in the cited Guo library preparation", catalyst=True,
+           product="RNA with ligation-competent 5′ ends in the representative route")
+    x = op(g, "finishing_five_prime", x, "INFERRED — add the 5′ adapter for library finishing",
+           S.LIGATION, reagent="Cited small-RNA library ligation system",
+           product="RNA bearing both adapters and possible accompanying remnants")
+    x = op(g, "finishing_rt", x, "INFERRED — reverse-transcribe the adapter-flanked RNA",
+           S.REVERSE_TRANSCRIPTION, reagent="Cited library reverse-transcription system",
+           product="DNA copy along with original RNA and RT reaction material")
+    x = op(g, "finishing_hydrolysis", x, "INFERRED — hydrolyze the RNA template",
+           S.CHEMICAL_CONVERSION, reagent="Cited alkaline hydrolysis",
+           product="cDNA and hydrolyzed RNA remnants")
+    x = clean(g, "finishing_workup", x, "INFERRED — neutralize and desalt the RT material")
+    x = op(g, "pcr", x, "INFERRED — amplify the cDNA sequencing library",
+           S.PCR, reagent="Cited library-PCR system; study polymerase and primer orders unresolved",
+           catalyst=True, product="Amplified DNA library with unassigned full boundaries")
+    x = clean(g, "finishing_gel", x, "INFERRED — purify the amplified library by gel")
+    g.add_source_item(SourceItem("finishing_sources", finishing_source,
+                                 "3P-seq uses a different 3′ adapter. The cited RT primer and "
+                                 "the predecessor's size window and cycle count are not assigned to this study."))
     lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='AssociatedoriginalexplicitIllumina;source-sequencingbeginsatRNA3endadenylatecomplements,reverse-complementreadsusedastags. Exactrunlength/primergeometryunreviewed;latermiddle-imagebasecallingimprovementseparatefromoriginalruns.'))
     g.add_source_item(SourceItem('pending','Finalpublishedmainapplicability,citedprotocol31,historicaldetailed3Pprotocolrevision','AuthorfinalPDFretrievalcurl60;sourceAMexplicit. NoV2webprotocolsilentlysubstituted.'));return g
@@ -138,7 +180,7 @@ def selftest():
     r=SelectedRNaseHRelease('ACGU',12,2);c('Selectedreleaseconservestailresidueinventory',(r.released_rna+r.tail_residues),'ACGU'+'A'*12)
     g=protocol_graph();c('RNaseHmixtureretaineduntilphysicalcollection',g.steps['collect_release'].inputs[0].material,'rnase_h_product')
     c('Unassignedbeadresidueunresolved',g.terminals['bead_residue'].disposition,Disposition.UNRESOLVED)
-    c('Unreviewedreference31notinventedPCR','pcr' not in g.steps,True)
+    c('Cited library PCR consumes post-RT workup material', g.steps['pcr'].inputs[0].material, 'finishing_workup_kept')
     c('Incompleteversion/geometrypreventsfullpublication',bool(g.publication_problems()),True)
     src=Source(sources_root()/'3p-seq__10.1038+nature09616'/'nature09616_PMC3057491.xml.txt','get_sources --slugs3p-seq__10.1038+nature09616')
     if have(c,src,label='associatedAMMethods'):

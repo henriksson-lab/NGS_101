@@ -57,8 +57,28 @@ def protocol_graph():
     x=separate(g,'streptavidin',x,'SourceMyONEC1 secondcapture/highstringencySDS/NaCl/LiDS/LiCl washes;proteinbiotin is not DNAUMI')
     x=op(g,'rna_trim',x,'SourceNDB/TURBODNase/RNaseI37C3min→ice',reagent='Source2ulTURBODNase plus10uldilutedRNaseI1:2000–1:8000from100Uul in1mlNDB',kind=S.DIGESTION)
     x=op(g,'pnk',x,'LowpHPNK cyclicphosphate-enddephosphorylation37C20min; no known perfect conversion assumed')
-    a=g.input('adapter3','Sourcepreadenylated3prime RNA linker perSI FigS1; fullbody/endsunassembled',K.ADAPTER);e=g.input('rna_ligase','MainT4RNAligase1; sourceconditions/unreviewedfullgeometry',K.CATALYST);y=g.product('rna_adapter_mixture','Adapterligated/unligated RNA-protein/reagentmixture',K.MOLECULAR)
-    g.react('rna_adapter','SourceRNA3primeadapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown('Full3primeRNA/linker endgeometry unassembled'),),'Pre-adenylated linker source-known,complete end/junction geometry not assembled.'))
+    linker_part = role("source 3′ linker; sequence unresolved")
+    linker_view = Scene()
+    linker_view.strand("preadenylated linker", [linker_part], mod5="App")
+    linker_view.ligation_end("preadenylated linker", linker_part.name,
+                             kind="single-strand", polarity="5-prime")
+    a = g.input("adapter3", "Source preadenylated 3′ linker", K.ADAPTER, state=linker_view)
+    e = g.input("rna_ligase", "T4 RNA ligase 1", K.CATALYST)
+    rna_part = role("selected RNA after end dephosphorylation")
+    rna_view = Scene()
+    rna_view.strand("selected RNA end", [rna_part], mod3="OH")
+    rna_view.ligation_end("selected RNA end", rna_part.name, kind="single-strand", polarity="3-prime")
+    ligated_view = Scene()
+    ligated_view.strand("regional ligated RNA", [rna_part, linker_part])
+    ligated_view.junction("regional ligated RNA", rna_part.name, linker_part.name)
+    y = g.product("rna_adapter_mixture", "Adapter-ligated RNA plus other RNA and reaction material",
+                  K.MOLECULAR, state=ligated_view)
+    g.react("rna_adapter", "Ligate the preadenylated 3′ linker", S.LIGATION,
+            ((x, R.TEMPLATE), (a, R.STRUCTURAL), (e, R.CATALYST)), (y,),
+            geometry=AdapterLigationGeometry.known(
+                "single-strand", rna_view, linker_view,
+                statement="Figure S1 and Methods establish preadenylation and the order of PNK "
+                          "treatment and ligation. The selected RNA 3′ hydroxyl is shown."))
     x=separate(g,'adapter_wash',y,'Source wash removes excess adapters')
     x=op(g,'pk',x,'SourceProteinaseK release of3taggedRNA',reagent='SourceProteinaseK/proteolysisconditionsunassembled',kind=S.DEPROTEINIZATION)
     x=separate(g,'column',x,'SourceZymoDNA CleanandConcentratorcolumn recovery')

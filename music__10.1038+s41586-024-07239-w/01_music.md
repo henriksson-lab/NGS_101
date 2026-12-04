@@ -8,7 +8,8 @@ Defining paper: Zhao et al., *Nature* (2024), [doi:10.1038/s41586-024-07239-w](h
   procedure lines 221–258 (RNA-linker ligation → sequencing); Supplementary Note 2
   (MOESM1 text lines 100–200); Supplementary Table 2 sheet (`export.xlsx.txt`,
   Linkers and Adaptors rows 1–15 and member 1 of each barcode sheet). The 10x
-  CG000315 Rev E guide remains a manual download (curl DNS error) and was not read.
+  CG000315 Rev E guide is now archived. Its Oligonucleotide Sequences appendix,
+  Step 1.5, gives the 22-base partial Read 1 interval and the N16/N12/dT30VN bead architecture.
 - 🟢 RNA linker: `5′-OH-CGAGGAGCGCTTNNNNNrArUrArGrCrArUrUrGrC-OH-3′`; the five random DNA bases are a UMI.
 - 🟢 The Y-shaped DNA linker has printed top and bottom strands and a 5-nt UMI. A single-base sticky end ligates to dA-tailed genomic DNA.
 
@@ -46,8 +47,8 @@ Defining paper: Zhao et al., *Nature* (2024), [doi:10.1038/s41586-024-07239-w](h
   (Methods line 177 and Supplementary Table 2 row DNA_Linker_Top_PolA; consistent with the
   stated 36-nt top ssDNA). The model previously had 31.
 - Open: the purpose of the Bst 3.0 incubation is not stated in the inspected Methods;
-  the 10x partial Read 1 bases (CG000315) are unread, so PCR primer sites are not drawn
-  on a pre-PCR template. 🟡 The junction panels pair the published 7-nt
+  the model shows the source-supported bead-derived partial Read 1 interval. The
+  paired precursor geometry and complete primer footprints remain open. 🟡 The junction panels pair the published 7-nt
   barcode input overhangs with the RNA/DNA linker or preceding barcode.
   Each panel marks the inferred nick seal between the recipient's 5′
   phosphate and the entering barcode's 3′ OH. It shows member 1 from

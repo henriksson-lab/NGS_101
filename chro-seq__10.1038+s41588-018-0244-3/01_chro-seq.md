@@ -124,3 +124,12 @@ adapter as an inferred regional product. Exact stock, the selected 5′ adapter
 and primer options, and application to clinical or UMI-bearing libraries remain
 open. The defining ChRO RNA end-repair steps take precedence over the cited
 predecessor’s reagent choices.
+
+
+The individual GEO sample records connect Jurkat ChRO-seq replicates to
+raw SRA experiments SRX4480700 and SRX4480701. The accompanying bigWigs are
+processed alignments. The defining Methods also refers to an Illumina
+manufacturer protocol without a title, kit number or revision. That source
+identity remains open before sampling the deposited reads.
+[GSM3309956](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309956) ·
+[GSM3309957](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309957).

@@ -1016,3 +1016,9 @@ on the final library only, as in microSPLiT. Use the supported native precursor 
 the reaction and keep the final-library readout separate. Continue replacing
 remaining misleading substrate drawings, then revisit the open source and
 native-contact decisions on the affected public pages.
+
+The [checkpoint 940 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-920.tsv)
+records twenty reviews across source recovery, PCR and ligation. Preserve known
+end preparation and model each supported incoming class when a stock or sealed
+junction remains open. Check guide revision and stock applicability before
+transferring an adapter assignment across kits.

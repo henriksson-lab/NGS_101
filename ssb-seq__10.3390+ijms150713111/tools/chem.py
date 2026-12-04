@@ -68,8 +68,12 @@ def protocol_graph():
     op('a_tail','Source15UKlenowexoMinus37C30min/.2mMdATP',S.TAILING,(inp('klenow','SourceKlenowexoMinus',K.CATALYST,R.CATALYST),inp('tail_nt','Source.2mMdATP',K.MOLECULAR,R.STRUCTURAL),inp('tail_conditions','Source37C30min')),
        product='Source dA-tailed DNA mixture; partial and unreacted substrates remain possible',
        state=a_tail_scene())
-    op('ligate','Source.1ulIlluminaadaptoroligomix/1000UT4ligaseRT30min',S.LIGATION,(inp('adapter','SourceactualIlluminaAdaptoroligomix; historicalwholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL),inp('ligase','SourceT4DNAligase1000U',K.CATALYST,R.CATALYST),inp('ligation_conditions','SourceRT30min; fullbufferunassembled')),
-       geometry=AdapterLigationGeometry('unavailable','unavailable',(a_tail_scene(),),'Sourceknown substrate3A retained; adapteroligobody/endpolarityandfulltargetgeometry unassembled, notconfirmedabsent.'))
+    adapter_view = Scene()
+    adapter_view.strand("historical Illumina adapter", [
+        Segment("adapter reagent", "[stock strands and ends unresolved]", placeholder=True),
+    ])
+    op('ligate','Source.1ulIlluminaadaptoroligomix/1000UT4ligaseRT30min',S.LIGATION,(inp('adapter','SourceactualIlluminaAdaptoroligomix; historicalwholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL,state=adapter_view),inp('ligase','SourceT4DNAligase1000U',K.CATALYST,R.CATALYST),inp('ligation_conditions','SourceRT30min; fullbufferunassembled')),
+       geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_view),'The prepared duplex has representative reciprocal 3′ dA ends. The native adapter ends and sealed junction remain unresolved.'))
     clean('ligation_clean','SourceQIAquickPCRpurification')
     clean('pre_pcr_gel','Source2percentEgel/200–400bpbandexcise/MinEluteelute12ul; retainedbandandactualrejectedgel separate')
     pcrstock=g.input('pcr_stock','Sourceprepared18cyclePCRreactionstock; exactstockquantitiesunassembled',K.MOLECULAR)

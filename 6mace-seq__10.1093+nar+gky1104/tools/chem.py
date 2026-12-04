@@ -98,11 +98,8 @@ def protocol_graph():
     g.react('pnk','T4PNK37C30min',S.PHOSPHORYLATION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     current=cleanup(g,'pnk_wash','Actual source sequential bead washes after pnk',current,current.state)
-    adapter=Scene()
-    for name in ('PG160','PG161'):
-        seq,mod5,mod3=SOURCE_OLIGOS[name]
-        adapter.strand(name.lower(),[Segment(name,seq)],label=name+' reverse-adapter strand',mod5=mod5,mod3=mod3)
-    current=source_ligation(g,'reverse','PG160/PG161 T4DNA ligation25C2h',current,adapter)
+    current=source_ligation(g,'reverse','PG160/PG161 T4DNA ligation25C2h',
+                            current, adapter_duplex("PG160", "PG161"))
     current=cleanup(g,'reverse_wash','Actual source sequential bead washes after reverse',current,current.state)
     reagent=g.input('fill_reagent','Phi29 fill and source bead washes',K.CATALYST)
     product=g.product('fill_product','Phi29 fill and source bead washes',K.MOLECULAR,state=molecule('source product classes',(role('Phi29 fill products on captured DNA; no exact end product inferred'),)))
@@ -145,10 +142,8 @@ def protocol_graph():
     phi=g.input('phi29','Phi29 DNApolymerase30C30min',K.CATALYST)
     extended=g.product('extended','PG162/Phi29 extension product',K.MOLECULAR,state=downstream_state('protected DNA-derived duplex extension product; exact terminus geometry unassembled'))
     g.react('extend','PG162 annealing and Phi29 extension30C30min',S.EXTENSION,((current,R.TEMPLATE),(primer,R.STRUCTURAL),(phi,R.CATALYST)),(extended,))
-    adapter=Scene()
-    for name in ('PG163','PG164'):
-        adapter.strand(name.lower(),[Segment(name,SOURCE_OLIGOS[name][0])],label=name+' source forward-adapter strand')
-    ligated=source_ligation(g,'forward_ligation','Forward adapter T4DNA ligase25C2h',extended,adapter)
+    ligated=source_ligation(g,'forward_ligation','Forward adapter T4DNA ligase25C2h',
+                            extended, adapter_duplex("PG163", "PG164"))
     purified=cleanup(g,'forward_cleanup','Source1.7xAMPure purification',ligated,ligated.state)
     amplified=source_pcr(g,'pcr','Phusion/TruSeqPCR human18cycles; bacterial13cycle branch',purified)
     current=cleanup(g,'library','Source0.8xAMPure primer/adapter-dimer removal',amplified,amplified.state)
@@ -173,11 +168,32 @@ def oligos():
 def downstream_state(label):
     return mixture(('source-derived DNA',(role(label),)),('possible carryover',(role('background DNA, residual templates and reaction components; exact recovery unquantified'),)))
 
+def adapter_duplex(short_name, long_name):
+    short, short_5, short_3 = SOURCE_OLIGOS[short_name]
+    long, long_5, long_3 = SOURCE_OLIGOS[long_name]
+    stem = revcomp(short)
+    start = long.index(stem)
+    end = start + len(stem)
+    parts = []
+    if start:
+        parts.append(Segment("5′ overhang", long[:start]))
+    parts.append(Segment("paired interval", stem))
+    if end < len(long):
+        parts.append(Segment("3′ overhang", long[end:]))
+
+    adapter = Scene()
+    adapter.strand(long_name, parts, label=long_name, mod5=long_5, mod3=long_3)
+    adapter.anneal(short_name, [Segment(short_name, short)], to=long_name,
+                   pair=(short_name, "paired interval"), label=short_name,
+                   mod5=short_5, mod3=short_3)
+    return adapter
+
+
 def source_ligation(g,ident,label,template,adapter):
-    donor=g.input(ident+'_adapter','source adapter strands, assembly not yet reconstructed',K.ADAPTER,state=adapter)
+    donor=g.input(ident+'_adapter','source adapter duplex and source-written end modifications',K.ADAPTER,state=adapter)
     ligase=g.input(ident+'_ligase',label,K.CATALYST)
     out=g.product(ident+'_product',label,K.MOLECULAR,state=downstream_state('source adapter-ligated DNA roles; exact junction assembly unreviewed'))
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter,), 'Source-known adapter identity; substrate end and sealed junction assembly unreviewed, no source-absence claim.')
+    geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter,), 'Table S1 establishes the paired adapter strands. The occupied substrate register and sealed junction remain unresolved.')
     g.react(ident,label,S.LIGATION,((template,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(out,),geometry=geometry)
     return out
 

@@ -24,7 +24,6 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
 
 
 
@@ -112,9 +111,11 @@ def graph_for_branch(branch='optimized_gbm'):
     x=op(g,'shear',x,'SourceCovarisshearing; detailedSI~550bp example',S.FRAGMENTATION)
     x=cleanup(g,'shear_clean',x,'Source1.2xSPRI')
     x=qc(g,'input_qubit',x,'SourceanalyticalQubitquantification')
-    x=op(g,'endprep',x,'SourceUltraIIendprep20°C30min65°C30min',S.END_REPAIR,reagent='SourcehistoricalUltraIIEndPrepenzymes',catalyst=True)
-    adapter=g.input('adapter','SourcecustomIDTxGENYadapterswithallC=5propynylC; fullbodies/endgeometryunreviewed',K.ADAPTER);cat=g.input('ligase','SourceUltraIILigationMasterMix/enhancer',K.CATALYST);y=g.product('ligated','Source5pyCadapterligatedDNAplusunligatedDNA/adapter/reagents; sourcePCRscaffoldnotmCTruSeqdefault',K.MOLECULAR)
-    g.react('ligate','Sourceannealed5pyCadapterligation20°C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    x=op(g,'endprep',x,'SourceUltraIIendprep20°C30min65°C30min',S.END_REPAIR,reagent='SourcehistoricalUltraIIEndPrepenzymes',catalyst=True,
+         state=scene('End-prepared genomic and spike-in duplexes; native ends unresolved'))
+    adapter=g.input('adapter','SourcecustomIDTxGENYadapterswithallC=5propynylC; fullbodies/endgeometryunreviewed',K.ADAPTER,state=scene('Annealed Y adapter with 5-propynyl C; native strands unresolved'));cat=g.input('ligase','SourceUltraIILigationMasterMix/enhancer',K.CATALYST);y=g.product('ligated','Source5pyCadapterligatedDNAplusunligatedDNA/adapter/reagents; sourcePCRscaffoldnotmCTruSeqdefault',K.MOLECULAR)
+    g.react('ligate','Sourceannealed5pyCadapterligation20°C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state,adapter.state),
+            'Graphic shows the actual DNA and modified adapter classes. Native cohesive ends and the ligation junction remain unresolved.'))
     x=cleanup(g,'adapter_clean',y,'Source1.2xSPRI')
     x=qc(g,'ligated_qubit',x,'SourceanalyticalQubitofligatedDNA')
     used=g.product('copy_input','Source'+('10ng' if branch=='optimized_gbm' else '~1–10ng')+'ligatedDNAallocatedtocopyreaction',K.MOLECULAR);rest=g.product('copy_remainder','UnallocatedligatedDNA; laterfateunassigned',K.MOLECULAR);g.react('copy_allocate','Sourcecopyinputallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Sourceallocatedmassknown; noassumptionofperfectligationyieldorzero remainder.'))

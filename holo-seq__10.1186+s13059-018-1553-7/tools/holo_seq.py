@@ -147,11 +147,15 @@ def full_mrna_graph():
     end=inp('end_mix','1.5ul NEBNext End Prep Enzyme Mix',K.CATALYST)
     eb=inp('end_buffer','3.25ul10x End Repair Reaction Buffer',K.CONDITION)
     ds=op('end_prep','Source32.5ul end preparation20°C30min then65°C30min; exact end distribution unassembled',ds,((end,R.CATALYST),(eb,R.CONDITION)),S.END_REPAIR,state=regions('end-prepared cDNA','cDNA duplex with kit-prepared ends'))
-    ad=inp('adapter','Actual1ul20-fold diluted NEBNext adaptor; whole polymer/endmods unassembled',K.ADAPTER)
+    adaptor_view = regions("source adaptor stock", "NEBNext adaptor; exact historical polymer unresolved")
+    ad = g.input("adapter", "Actual 1 µL of 20-fold diluted NEBNext adaptor",
+                 K.ADAPTER, state=adaptor_view)
     lig=inp('ligase_mix','Actual7.5ul Blunt/TA Ligase Master Mix; same source ligase supply, composition unresolved',K.CATALYST)
     lw=inp('ligation_water','0.75ulwater in source ligation reaction',K.CONDITION)
-    unknown_adapter=Scene();unknown_adapter.strand('unknown',[Segment('unassembled historical source interface','[unassembled]',placeholder=True)],label='Molecular model limit')
-    geom=AdapterLigationGeometry('unavailable','unavailable',(unknown_adapter,),'Historical source adaptor and occupied junction remain unassembled; no claim that all cited kit material omits them.')
+    geom = AdapterLigationGeometry(
+        "unavailable", "unavailable", (ds.state, ad.state),
+        "The kit-conditioned cDNA and separate NEBNext adaptor are shown. "
+        "The study-era adaptor termini and sealed junction remain unresolved.")
     ds=op('adapter_ligation','Source adaptor ligation20°C15min',ds,((ad,R.STRUCTURAL),(lig,R.CATALYST),(lw,R.CONDITION)),S.LIGATION,geometry=geom,state=regions('ligated reaction','adapter-ligated cDNA; junctions unassigned'))
     user=inp('user','Actual1.5ul USER enzyme; historical substrate topology unassembled',K.CATALYST)
     ds=op('user_before_noti','USER37°C15min; products remain together until cleanup',ds,((user,R.CATALYST),),S.DIGESTION,

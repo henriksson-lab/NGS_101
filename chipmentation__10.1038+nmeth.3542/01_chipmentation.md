@@ -59,3 +59,8 @@ supports the common forward and reverse terminal regions used in the
 representative amplification view. This assigns neither study-specific
 index member nor a native first-copy register.
 [ATAC-seq original and supplement](https://doi.org/10.1038/nmeth.2688)
+
+The Illumina Nextera DNA Library Prep Reference Guide 15027987 v01
+(January 2016) identifies TDE1 as Tagment DNA Enzyme. The revision history
+identifies a July 2012 Rev B. The study-era revision and the native
+loaded adapter strands remain open. [Illumina reference guide](https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf).

@@ -32,9 +32,24 @@ def ordering_oligo(name):
     return {'first_u':OrderedDNA(u,tuple(range(6))+(len(u)-2,)), 'first_b':OrderedDNA(b,tuple(range(len(b)-7,len(b)-1)),'P','NH2 C7'), 'extension':OrderedDNA(TRUSEQ_READ2[2:]), 'second_u':OrderedDNA(TRUSEQ_READ1+'N'*6,three_prime='NH2 C7'), 'second_b':OrderedDNA(INDEX2_PRIMER_RC,five_prime='P',three_prime='NH2 C7'), 'universal':OrderedDNA(P5+TRUSEQ_READ1[4:20]), 'index':OrderedDNA(P7+'N'*6+TRUSEQ_READ2,index_start=len(P7))}[name]
 
 def first_adapter_scene():
-    """Matched inventory core only; unpaired arms stay in full oligo inventories."""
-    sc=Scene();sc.strand('u',[Segment('u_stem',STEM_COMPLEMENT)],label='Source first-adapter matched core ONLY; unpaired arms and ends are in separate ordered inventories')
-    sc.anneal('b',[Segment('b_stem',STEM)],to='u',pair=('b_stem','u_stem'));return sc
+    """Pair the printed first-adapter stem and retain both terminal arms."""
+    u = ordering_oligo("first_u")
+    b = ordering_oligo("first_b")
+    start = u.sequence.index(STEM_COMPLEMENT)
+    end = start + len(STEM_COMPLEMENT)
+    sc = Scene()
+    sc.strand("u", [
+        Segment("restriction-bearing arm", u.sequence[:start]),
+        Segment("u_stem", STEM_COMPLEMENT),
+        Segment("terminal dT", u.sequence[end:]),
+    ], label="first adapter, unblocked strand")
+    sc.anneal("b", [
+        Segment("b_stem", b.sequence[:len(STEM)]),
+        Segment("blocked distal arm", b.sequence[len(STEM):]),
+    ], to="u", pair=("b_stem", "u_stem"), unpaired=("blocked distal arm",),
+       label="first adapter, blocked strand", mod5=b.five_prime, mod3=b.three_prime)
+    return sc
+
 
 def unknown_scene():
     sc=Scene();sc.strand('unknown',[Segment('geometry','[source full substrate/adapter/end geometry unassembled]',placeholder=True)]);return sc
@@ -69,7 +84,7 @@ def protocol_graph():
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION);inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]+[(a,R.STRUCTURAL) for a in structural]
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual source operation/component; complete molecular products and geometry unassembled.'
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source exact oligo/end chemistry inventory known; full ligation-ready substrate and sealed junction unassembled.')
+        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',tuple(port.state for port in structural) or (unknown_scene(),),'The source adapter configuration is shown where supported. Full ligation-ready substrate and sealed junction remain unresolved.')
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='Regional matches use the published oligo bodies. Exact second-adapter junctions and the heterogeneous amplification products remain open.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
@@ -78,7 +93,18 @@ def protocol_graph():
     def reagent(name):
         a=ordering_oligo(name);return g.input('oligo_'+name,'PublishedTableS1 '+name+' DNA ordering inventory',K.OLIGO,state=a.scene(name),chemical_state=a)
     def assemble(name,a,b):
-        c=g.input(name+'_conditions','Source gradual-cooling annealing; temperature programme unassigned',K.CONDITION);p=g.product(name+'_adapter','Source two-oligo adapter inventory; fullendgeometry unassembled',K.ADAPTER,state=first_adapter_scene() if name=='first' else None);g.react(name+'_anneal','Source adapter preparation',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL),(c,R.CONDITION)),(p,));return p
+        c = g.input(name + '_conditions', 'Source gradual-cooling annealing; temperature programme unassigned',
+                    K.CONDITION)
+        view = first_adapter_scene()
+        if name == 'second':
+            view = Scene()
+            for material in (a, b):
+                strand = next(iter(material.state.strands.values()))
+                view.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3)
+        p = g.product(name + '_adapter', 'Source two-oligo adapter inventory', K.ADAPTER, state=view)
+        g.react(name + '_anneal', 'Source adapter preparation', S.HYBRIDIZATION,
+                ((a, R.TEMPLATE), (b, R.STRUCTURAL), (c, R.CONDITION)), (p,))
+        return p
     def qc(key,label):
         nonlocal x
         y=g.product(key+'_retained','Source production material',K.MOLECULAR);q=g.product(key+'_aliquot',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Independent analytical aliquot; no return to library.'));x=y

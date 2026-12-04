@@ -143,13 +143,22 @@
     {
       "id": "nextera_kit",
       "role": "linked_material",
-      "locator": "Historical Illumina Nextera DNA Sample Prep Kit Tagment DNA Enzyme",
-      "availability": "unavailable",
+      "locator": "Illumina Nextera DNA Sample Prep Guide 15027987 Rev B, July 2012",
+      "availability": "unread",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Vendor transposome adapter composition not independently checked.",
+      "reason": "Revision is listed in the 2016 Illumina guide revision history. The 2012 original has not been recovered.",
       "discovered_from": "paper"
+    },
+    {
+      "id": "nextera_2016_comparator",
+      "role": "linked_material",
+      "locator": "https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "inspection_scope": "January 2016 Guide 15027987 v01 revision history, workflow and Tagment Genomic DNA, and Nextera transposome diagram. The guide identifies TDE1 as Tagment DNA Enzyme. The stock strand sequence and exact pre-2016 revision remain unresolved."
     }
   ],
   "linked_information": {
@@ -174,7 +183,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Two independent reads now cover all accessible article, supplement and ATAC predecessor rows. Original Nextera DNA Sample Prep Kit transposome documentation remains unavailable, so the historical loaded mosaic-end strand identity is blocked rather than confirmed absent.",
+  "conclusion": "The defining papers and ATAC predecessor have two recorded reads. The January 2016 Illumina guide identifies TDE1 as Tagment DNA Enzyme. It lists July 2012 Rev B in its revision history. The study-era guide and native loaded strands remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-02",

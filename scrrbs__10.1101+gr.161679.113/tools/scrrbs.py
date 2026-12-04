@@ -107,10 +107,17 @@ def protocol_graph():
     nucleotides=g.input("nucleotides","1mM dATP +0.1mM dGTP +0.1mM unmodified dCTP",M.MOLECULAR)
     prepared=g.product("prepared","filled fragments with extra3′A;ordinary fill-inC",M.MOLECULAR,state=population("prepared"))
     g.react("end_prepare","Fill recessed MspI ends and add source extra3′A",K.END_REPAIR,((digested,I.TEMPLATE),(klenow,I.CATALYST),(nucleotides,I.STRUCTURAL)),(prepared,))
-    adapter=g.input("methylated_adapters","Illumina standard premethylated indexed adaptors;native physical strands/index member unassigned",M.ADAPTER)
+    adapter_view = Scene()
+    adapter_view.strand("premethylated adapter", [
+        role("source methylated indexed adapter; native strands unresolved", indexed=True),
+    ])
+    adapter=g.input("methylated_adapters","Illumina standard premethylated indexed adaptors;native physical strands/index member unassigned",M.ADAPTER,state=adapter_view)
     ligase=g.input("ligase","30U high-concentration T4 DNA ligase;25µl reaction",M.CATALYST)
     ligated=g.product("ligated","native premethylated-indexed-adaptor ligation population",M.MOLECULAR,state=population("ligated"))
-    g.react("adapter_ligation","Ligate native source premethylated indexed adaptors",K.LIGATION,((prepared,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable("Methods105 identifies standard premethylated indexed Illumina adaptors, but native physical strands, exact junctions and ligation-facing end geometry remain unassigned in this scope. Canonical TruSeq is not substituted."))
+    g.react("adapter_ligation","Ligate native source premethylated indexed adaptors",K.LIGATION,((prepared,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,),geometry=AdapterLigationGeometry(
+        "unavailable", "unavailable", (prepared.state, adapter.state),
+        "The mouse and lambda preparations retain their representative 3′ dA ends. "
+        "Native premethylated adapter strands and sealed junctions remain unresolved."))
     bis=g.input("bisulfite","MethyCode/Invitrogen kit,150µl;98°C10min denaturation then64°C2.5h conversion",M.CONDITION)
     converted=g.product("converted","separate bisulfite-treated original strands;sulfonated deaminated sites before desulfonation;protected adaptorC retained",M.MOLECULAR,state=population("sulfonated"))
     g.react("bisulfite_conversion","Denature and bisulfite-convert native ligated populations",K.CHEMICAL_CONVERSION,((ligated,I.TEMPLATE),(bis,I.CONDITION)),(converted,))

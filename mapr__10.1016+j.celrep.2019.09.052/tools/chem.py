@@ -75,7 +75,7 @@ def ligate(g,ident,label,x,adapter_label):
     adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
     enzyme=g.input(ident+'_enzyme','source T4DNA ligase',K.CATALYST)
     out=g.product(ident+'_product',label,K.MOLECULAR,state=unassembled('source adapter-ligated product roles; no exact sealed junction claimed'))
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter_scene,), 'Historical exact end/junction assembly remains unreviewed; no source-absence claim.')
+    geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_scene), 'The end-repaired and dA-tailed DNA is shown. Exact custom adapter ends and sealed junctions remain unresolved.')
     g.react(ident,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=geometry)
     return out
 
@@ -140,10 +140,12 @@ def protocol_graph():
     current=operation(g,'end_repair','End-repair the recovered MapR DNA with End-It',S.END_REPAIR,
                       current,unassembled('end-repaired DNA; native strand ends unassigned'),
                       'End-It repair reagents',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
-    tail=Scene()
-    tail.strand('prepared DNA',[role('repaired MapR DNA fragment'),
-                Segment('representative added dA','A',inferred=True)],
-                label='INFERRED local 3′ dA tail; complete native ends unassigned')
+    tail = Scene()
+    insert = Segment("repaired MapR DNA fragment", "N" * 24, placeholder=True)
+    adenylate = Segment("representative 3′ dA", "A", inferred=True)
+    tail.strand("prepared DNA", [insert, adenylate], label="INFERRED dA-tailed duplex")
+    tail.anneal("reciprocal strand", [insert, adenylate], to="prepared DNA",
+                 pair=(insert.name, insert.name), unpaired=(adenylate.name,))
     current=operation(g,'a_tail','Add dA with Klenow exo-minus',S.TAILING,current,tail,
                       'Klenow exo-minus and nucleotide supply',
                       reagent_kind=K.CATALYST,reagent_role=R.CATALYST)

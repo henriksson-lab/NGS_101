@@ -39,3 +39,5 @@ treatment and NotI cleavage (lines 51–77), the indexed PCR points to the
 recovered carrier-removal aliquot, with both uncut and cut DNA classes
 still possible. Exact adapter geometry, USER substrate structure and
 primer landings remain unassigned.
+
+NEB E7530 manual v10.1 (May 2020), §§1.6–1.7, corroborates the end-preparation temperatures and the ligation-before-USER order. The 2018 Holo-seq supplemental protocol supplies its own adaptor dilution and reaction volumes. The exact study adaptor stock remains unresolved. [NEB E7530 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=ADE32B2F124ADC2587869B2DAAF1094F&rev=071d46347b5c4d1aa116f27abd8f1d22).

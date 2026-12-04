@@ -208,6 +208,15 @@
       "relevance": "relevant",
       "reason": "ActualoriginalPDFanchor retrieved by registeredvendor/Folder paths53873 and67040; both terminal0 record PMCPreparingToDownload gate, no PDFbody read. Earlier HTMLabstract scope is separate, not fullMethods.",
       "discovered_from": "wuarin1994"
+    },
+    {
+      "id": "kwak_2013_library",
+      "role": "linked_material",
+      "locator": "https://www.hoewonkwak.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "study_geo",
+      "inspection_scope": "Original Supporting Online Material, pp. 2–3, archived in the PRO-seq source directory. The two 5′ adapter/primer paths share VRA3. GX and TruSeq are protocol choices; the Jurkat deposit does not select one. The regional complementary sequence is conditional on the inferred VRA3 assignment."
     }
   ],
   "linked_information": {
@@ -291,7 +300,7 @@
     {
       "original": "GSE117832 linked SRX4480699–4480702/BioSamples and SRP155663; citedKwak2013/Danko2015",
       "from": "Original study family metadata extraction/relations405106–405281",
-      "status": "Actual linked metadata and named predecessor scopes remain unfinished; no rawread downloads needed."
+      "status": "Individual GEO records GSM3309956 and GSM3309957 checked for sample identity, extraction, sequencing and processing. SRX4480700 and SRX4480701 are matching raw SRA experiments. GEO describes aligned bigWig supplements and does not establish trimming in the raw submission. The unidentified Illumina manufacturer-protocol citation in the defining library Methods still blocks read sampling."
     },
     {
       "original": "MOESM1 original30figures/remaining linked studies; MOESM2 remaining reporting body; MOESM3 remaining6result sheets",

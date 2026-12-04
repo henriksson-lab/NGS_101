@@ -11,3 +11,14 @@ The released RNA receives a5′App DNA adapter with3′C3 spacer; its body match
 🟡 The printed splint supports a checked local register between a representative terminal poly(A) tract and the RNA arm of the mixed adapter. The modeled enrichment hands its retained fraction directly to this ligation. The full native tail and occupied fraction remain variable.
 
 🟡 The local ordered mixed-adapter type cannot flatten to ordinary DNA. Selected tail-copying and RNaseH-release examples conserve actual residue inventory while keeping physical RNA separate from reported DNA bases. Nine local checks pass. The full source-review checklist remains incomplete; no accepted source absence or finished schematic is asserted.
+
+
+The original library preparation Methods in Guo et al. describes 5′
+phosphorylation after 3′ ligation and then 5′ adapter ligation. Its cited
+Grimson protocol continues through reverse transcription, RNA hydrolysis,
+neutralization and desalting, PCR, and gel purification. The diagram shows
+this inferred finishing order. Grimson uses a different 3′ adapter, so its
+RT primer sequence, PCR cycle count and final size window remain outside
+the 3P-seq assignment.
+[Guo et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC2990499/) ·
+[Grimson et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3837422/).

@@ -155,7 +155,7 @@ def source_ligation(g,ident,label,template,adapter):
                       "overhang compatible with the source dA-tailed DNA. The product "
                       "population and downstream P7 junction remain unresolved.")
     else:
-        geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter,), 'Source-known adapter identity; substrate end and sealed junction assembly unreviewed, no source-absence claim.')
+        geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter,), 'The fixed P7 adapter interval is paired from the printed strands. The occupied degenerate register, substrate end and sealed junction remain unresolved.')
     g.react(ident,label,S.LIGATION,((template,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(out,),geometry=geometry)
     return out
 
@@ -171,10 +171,25 @@ def source_pcr(g,ident,label,template):
     return out
 
 def p7_scene():
-    sc=Scene()
-    sc.strand('top',[Segment('P7 top','AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCG')],label='P7 adapter top',mod5='phosphate',mod3='C3 spacer')
-    sc.strand('bottom',[Segment('P7 bottom fixed','CTACACGACGCTCTTCCGATCT'),Segment('six-base degenerate ligation window','NNNNNN',placeholder=True)],label='P7 adapter bottom; random window not assigned UMI',mod5='C3 spacer',mod3='C6 amino; source phosphorothioate between final two Ns')
+    bottom_fixed = "CTACACGACGCTCTTCCGATCT"
+    top = "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCG"
+    stem_length = len(bottom_fixed)
+    sc = Scene()
+    sc.strand("top", [
+        Segment("P7 fixed paired interval", top[:stem_length], inferred=True),
+        Segment("P7 top continuation", top[stem_length:]),
+    ], label="P7 adapter top", mod5="phosphate", mod3="C3 spacer")
+    sc.anneal("bottom", [
+        Segment("P7 bottom fixed", bottom_fixed, inferred=True),
+        Segment("six-base degenerate ligation window", "NNNNNN", placeholder=True),
+    ], to="top", pair=("P7 bottom fixed", "P7 fixed paired interval"),
+       unpaired=("six-base degenerate ligation window",),
+       label="P7 adapter bottom", mod5="C3 spacer",
+       mod3="C6 amino; source phosphorothioate between final two Ns")
+    sc.note("bottom", "Only the fixed complementary interval is paired here. The occupied "
+            "degenerate register and substrate junction remain unresolved.")
     return sc
+
 
 def rhp5_scene():
     sc=Scene()

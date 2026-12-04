@@ -30,6 +30,9 @@ BC3_BOTTOM="CAGACGTGTGCTCTTCCGATCTTATTGCAGTGAAGG"
 UNIVERSAL="AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"
 INDEX_A1="CAAGCAGAAGACGGCATACGAGATGTCGGTAAGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
 
+# CG000315 Rev E, Oligonucleotide Sequences, Step 1.5.
+GEM_READ1 = il.TRUSEQ_READ1[-22:]
+
 
 def _gem():
  return [Segment("10x GEM complex barcode","G"*16,"cbc",placeholder=True,feature=feature("music_gem_complex","molecular_complex_barcode","whitelist",group="music_complex",part="GEM",whitelist="10x 3-prime whitelist")),
@@ -237,9 +240,11 @@ def protocol_graph():
  gem_loss,gem_reason=wash("gem_unrecovered","complexes not encapsulated with a gel bead","not barcoded in a GEM")
  step("partition","Partition complexes into 10x GEMs",StepKind.PARTITION,((released,InputRole.TEMPLATE),(chromium,InputRole.CONDITION)),(partitioned,gem_loss),changes_molecule=False)
  g.discard(gem_loss,gem_reason)
- gem_oligo=inp("gem_oligo","10x barcode oligo: partial Read 1, 16-nt GEM barcode, 12-nt UMI, dT30VN",MaterialKind.OLIGO)
+ gem_parts = (Segment("10x partial Read 1", GEM_READ1, "r1"), *_gem())
+ gem_oligo=inp("gem_oligo","10x barcode oligo: partial Read 1, 16-nt GEM barcode, 12-nt UMI, dT30VN",
+               MaterialKind.OLIGO, state=Construct(gem_parts))
  rt=inp("rt_enzyme","10x RT enzyme C",MaterialKind.CATALYST)
- first=nuc("first_strand","10x-barcoded copies: cDNA of poly(A) RNA and linker-poly(A)-primed DNA copies",state=molecule("10x-barcoded first strand",tuple(_gem())+(role("RNA or DNA copy with linker and cell barcodes"),)))
+ first=nuc("first_strand","10x-barcoded copies: cDNA of poly(A) RNA and linker-poly(A)-primed DNA copies",state=molecule("10x-barcoded first strand",gem_parts+(role("RNA or DNA copy with linker and cell barcodes"),)))
  step("gem_rt","Prime poly(A) RNA and the DNA-linker top-strand poly(A) with 10x poly(dT) oligos; copy in GEMs",StepKind.REVERSE_TRANSCRIPTION,((partitioned,InputRole.TEMPLATE),(gem_oligo,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,))
  revx=inp("reverse_crosslink_buffer","break emulsion; eight aliquots; NaCl/SDS/EDTA/EGTA + proteinase K, 50 °C 2 h then 55 °C overnight",MaterialKind.CONDITION)
  decross=nuc("decrosslinked","reverse-crosslinked nucleic acids",state=first.state)
@@ -263,7 +268,7 @@ def protocol_graph():
  q5=inp("q5","NEBNext Ultra II Q5 Master Mix, 13–14 cycles",MaterialKind.CATALYST)
  rna_amp=g.product("rna_amplicons","RNA-derived amplicons",MaterialKind.MOLECULAR,state=FINAL_RNA)
  dna_amp=g.product("dna_amplicons","DNA-derived amplicons",MaterialKind.MOLECULAR,state=FINAL_DNA)
- step("pcr","Amplify each aliquot with the Universal Adaptor and its index adaptor",StepKind.PCR,((cleaned,InputRole.TEMPLATE),(universal,InputRole.STRUCTURAL),(index,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(rna_amp,dna_amp),geometry=PCRGeometry.unavailable(FINAL_RNA,reason="Universal Adaptor hybridizes the 10x partial Read 1 and the index adaptor the Read 2 part of barcode set 3 (Methods l.187, 197–203); the pre-PCR 10x Read 1 bases are in the unread CG000315 guide, so the primer sites are not drawn on a pre-PCR template."))
+ step("pcr","Amplify each aliquot with the Universal Adaptor and its index adaptor",StepKind.PCR,((cleaned,InputRole.TEMPLATE),(universal,InputRole.STRUCTURAL),(index,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(rna_amp,dna_amp),geometry=PCRGeometry.unavailable(cleaned.state, reason="Both barcoded copy classes enter PCR. The Methods identify the Read 1 and Read 2 targets, but CG000315 Rev E establishes the bead-derived Read 1 interval. The paired precursor strands and complete footprints remain open."))
  ampure=inp("ampure","1.2× AMPure beads per aliquot; eight aliquots combined",MaterialKind.SELECTION)
  rna_c=g.product("rna_clean","purified RNA-derived amplicons",MaterialKind.MOLECULAR,state=FINAL_RNA)
  dna_c=g.product("dna_clean","purified DNA-derived amplicons",MaterialKind.MOLECULAR,state=FINAL_DNA)

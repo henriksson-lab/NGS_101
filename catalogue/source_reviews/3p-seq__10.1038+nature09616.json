@@ -221,7 +221,7 @@
       "pass_1": {
         "reviewer": "round19_source_reader",
         "date": "2026-10-29",
-        "locations": "AssociatedAMoverview38\u201342/Methods3P-SeqLibraries84\u201386;explicitrecipe,notfinalversionequivalence.",
+        "locations": "AssociatedAMoverview38–42/Methods3P-SeqLibraries84–86;explicitrecipe,notfinalversionequivalence.",
         "finding": "Selectedsourcepositivereadingonly;nofullpublicationorabsenceaudit."
       },
       "pass_2": null,
@@ -256,6 +256,24 @@
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
       "reason": "supplementary file (PMC Cloud)"
+    },
+    {
+      "id": "guo2010",
+      "role": "linked_material",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC2990499.1/PMC2990499.1.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_6",
+      "inspection_scope": "Methods, Small-RNA library preparation: 5′ phosphorylation follows 3′ ligation; 5′ ligation follows phosphorylation. Delegates base method to Grimson et al. ref. 33. Extra cycles and rRNA gel selection are specific to ribosome profiling."
+    },
+    {
+      "id": "grimson2008",
+      "role": "linked_material",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3837422.1/PMC3837422.1.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "guo2010",
+      "inspection_scope": "Methods, Small RNA sequencing: 5′ adapter ligation, RT, RNA hydrolysis, neutralization/desalting, PCR and gel purification. The printed 3′ adapter differs from 3P-seq and the RT primer is not inherited."
     }
   ],
   "linked_information": {
@@ -263,7 +281,7 @@
     "pass_1": {
       "reviewer": "round19_source_reader",
       "date": "2026-10-29",
-      "locations": "AssociatedAMoverview38\u201342/Methods3P-SeqLibraries84\u201386;explicitrecipe,notfinalversionequivalence.; AssociatedAMsupplementcontentsinventoryonly,noadoptedchemicalclaims.; Publishedsupplementkeywordinspectionforlibrarychemistryandselectedcaptioncontextonly;fullfigures/datauninspected.",
+      "locations": "AssociatedAMoverview38–42/Methods3P-SeqLibraries84–86;explicitrecipe,notfinalversionequivalence.; AssociatedAMsupplementcontentsinventoryonly,noadoptedchemicalclaims.; Publishedsupplementkeywordinspectionforlibrarychemistryandselectedcaptioncontextonly;fullfigures/datauninspected.",
       "finding": "Actualdirecttargets/readinglimitsenumerated,noacceptedabsence."
     },
     "pass_2": null
@@ -275,8 +293,8 @@
       "scope": "Identifiedfinalpublishedfirst-partyPDFstandardretrievalcurl60;notretried/bypassed."
     },
     {
-      "locator": "Citedstrand-specificmRNAseqprotocol31 and historicaldetailed3Pprotocol",
-      "scope": "Directlinkedchemistryfollow-updeferred;currentV2versionnotassumedorimported."
+      "locator": "Historical detailed 3P-seq protocol revision",
+      "scope": "Guo ref. 31 and its Grimson method have now been read. Study-specific finishing oligo sets and any detailed 3P-seq revision remain open."
     }
   ],
   "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
@@ -287,7 +305,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Capped10min/3originalssourcereading,publishedfirst,versionsnotmerged.",
-      "locations": "AssociatedAMoverview38\u201342/Methods3P-SeqLibraries84\u201386;explicitrecipe,notfinalversionequivalence.; AssociatedAMsupplementcontentsinventoryonly,noadoptedchemicalclaims.; Publishedsupplementkeywordinspectionforlibrarychemistryandselectedcaptioncontextonly;fullfigures/datauninspected.",
+      "locations": "AssociatedAMoverview38–42/Methods3P-SeqLibraries84–86;explicitrecipe,notfinalversionequivalence.; AssociatedAMsupplementcontentsinventoryonly,noadoptedchemicalclaims.; Publishedsupplementkeywordinspectionforlibrarychemistryandselectedcaptioncontextonly;fullfigures/datauninspected.",
       "findings": "Actualsourceknownoperationscontinuedthroughsequencinginterface;unknownhistoricalkitinternalsandfullprimerlandingunassembled.",
       "deferred": [
         "https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf",
@@ -300,7 +318,7 @@
   "implementation_review": {
     "reviewer": "independent DNA implementation reader",
     "date": "2026-10-29",
-    "scope": "Selected cached originals only: TermpublishedMethods1531\u20131668,3PAM84\u201386,3READSAM129\u2013141andpublishedTable1originalp10. No new acquisition or absence audit.",
+    "scope": "Selected cached originals only: TermpublishedMethods1531–1668,3PAM84–86,3READSAM129–141andpublishedTable1originalp10. No new acquisition or absence audit.",
     "finding": "29localchecks8/9/12pass. No consequential defect found in selected physical/copying/fraction/sugar/modification scopes;completehistoricalRT/PCRlanding remains unassembled."
   }
 }

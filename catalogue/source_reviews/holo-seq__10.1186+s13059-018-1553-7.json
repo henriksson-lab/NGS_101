@@ -93,6 +93,15 @@
       "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e7530_2020",
+      "role": "linked_material",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=ADE32B2F124ADC2587869B2DAAF1094F&rev=071d46347b5c4d1aa116f27abd8f1d22",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "read_3",
+      "inspection_scope": "Manufacturer E7530 Version 10.1 (May 2020), §§1.6–1.7. End preparation temperatures and ligation/USER order agree. Holo-seq Additional file 4 gives a different adaptor dilution and reaction volumes. The later manual names compatible commercial index-kit families but does not identify the study stock."
     }
   ],
   "linked_information": {

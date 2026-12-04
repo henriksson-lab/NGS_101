@@ -1,7 +1,7 @@
 """Source-owned ChRO-seq route; leChRO and adapter variants are explicit boundaries."""
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment
+from chemdraw import revcomp, Construct, Scene, Segment
 from pcr import PCRGeometry
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
@@ -174,8 +174,14 @@ def protocol_graph():
     third = _capture_release(graph, "third", ligated5)
     rt_primer = graph.input("rt_primer", "study adapter-complementary RT primer", MaterialKind.OLIGO)
     rtase = graph.input("rtase", "reverse transcription reagent, source 18080-044", MaterialKind.CATALYST)
+    cdna_view = molecule("INFERRED — Jurkat cDNA region", (
+        role("RT primer 5′ region; exact primer unresolved"),
+        Segment("VRA3-complementary interval", revcomp(VRA3), inferred=True),
+        role("nascent-RNA-derived cDNA"),
+        role("study 5′ adapter-derived region"),
+    ))
     cdna = graph.product("cdna", "nascent-RNA-derived cDNA", MaterialKind.MOLECULAR,
-                         state=_state("cDNA", "RNA-adapter-derived handles", "nascent-RNA-derived cDNA"))
+                         state=cdna_view, inferred=True)
     graph.react("reverse_transcribe", "Reverse-transcribe adapter-ligated RNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((third, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (cdna,))
     forward = graph.input("pcr_forward", "study PCR forward primer", MaterialKind.OLIGO)
@@ -185,7 +191,7 @@ def protocol_graph():
     graph.react("library_pcr", "Amplify to an Illumina-compatible library", StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)), (final,),
-                geometry=PCRGeometry.unavailable(cdna.state, reason="The incoming cDNA carries both adapter-derived handles; exact study primers and their pairing remain open."))
+                geometry=PCRGeometry.unavailable(cdna.state, reason="The VRA3-complementary interval follows the inferred Jurkat adapter. The RT primer choice, other cDNA end and both PCR footprints remain open."))
     graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))

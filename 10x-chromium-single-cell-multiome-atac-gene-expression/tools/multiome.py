@@ -10,6 +10,7 @@ import seqprimers as sp
 from multimodal_spatial import modality_split
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -209,13 +210,25 @@ def protocol_graph():
     cdna=g.product("cdna","amplified cell-barcoded cDNA",MaterialKind.MOLECULAR,state=molecule("Multiome cDNA",(role("cell barcode"),role("UMI"),role("cDNA"))))
     g.react("cdna_amplification","Amplify barcoded cDNA",StepKind.PCR,((rna,InputRole.TEMPLATE),(cf,InputRole.STRUCTURAL),(cr,InputRole.STRUCTURAL),(camp,InputRole.CATALYST)),(cdna,),geometry=PCRGeometry.unavailable(rna.state,reason="cDNA Primers PN-2000089 are named but not printed in CG000338 Rev G."))
     frag=g.input("fragmentase","Fragmentation Enzyme/Buffer PN-2000090/2000091",MaterialKind.CATALYST)
-    tailed=g.product("tailed","fragmented, end-repaired, A-tailed cDNA",MaterialKind.MOLECULAR)
+    fragment = Construct([Segment("cDNA insert", "XXXX", placeholder=True,
+                                  note="Representative region of unknown sequence and length")])
+    prepared = dA_tailed_scene(repair_and_dA_tail(fragment), "End-prepared cDNA duplex")
+    tailed = g.product("tailed", "fragmented, end-repaired, A-tailed cDNA",
+                       MaterialKind.MOLECULAR, state=prepared)
     g.react("frag_er_at","Fragmentation, end repair and A-tailing (one reaction)",StepKind.FRAGMENTATION,((cdna,InputRole.TEMPLATE),(frag,InputRole.CATALYST)),(tailed,))
-    adaptor=g.input("adaptor","Adaptor Oligos PN-2000094",MaterialKind.ADAPTER)
+    adapter_view = Scene()
+    adapter_view.strand("Adaptor Oligos PN-2000094", [
+        Segment("adapter reagent", "[stock strands and ends unassigned]", placeholder=True),
+    ])
+    adaptor = g.input("adaptor", "Adaptor Oligos PN-2000094", MaterialKind.ADAPTER,
+                      state=adapter_view)
     ligase=g.input("ligase","DNA Ligase PN-220110",MaterialKind.CATALYST)
     adapted=g.product("adapted","adaptor-ligated cDNA fragments",MaterialKind.MOLECULAR,
         state=molecule("Multiome GEX pre-index input",(role("adaptor-ligated cDNA; exact physical ends unassigned"),)))
-    g.react("ligate","Adaptor ligation",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable("CG000338 Rev G names Adaptor Oligos PN-2000094 but prints neither its strands nor its ligating ends; the final library alone does not establish reagent geometry."))
+    g.react("ligate","Adaptor ligation",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry(
+        "unavailable", "unavailable", (tailed.state, adaptor.state),
+        "CG000338 Rev G §7.1 and §7.3 establish the prepared cDNA and named adapter stock. "
+        "Adapter ends and sealed junctions remain unassigned."))
     reviewed=["nucleus","transposome","tn5","tagment","droplets","partition","rt_primer","rt","reverse_transcribe","tso","template_switch","atac_bead","barcode_atac","quench","recover","gem_waste","preamp_primers","preamp_primers_2","preamp_mix","preamp_fill","preamp_pcr","split","cdna_forward","cdna_reverse","cdna_amp","cdna_amplification","fragmentase","frag_er_at","adaptor","ligase","ligate"]
     # Guide-specific index PCR declarations use the actual precursor states.
     # A complete final-library arm cannot supply an unassigned pre-PCR primer site.

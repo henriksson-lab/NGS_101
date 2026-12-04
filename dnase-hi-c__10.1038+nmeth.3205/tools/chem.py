@@ -127,6 +127,9 @@ class ChromatinState:
         if self.stage not in {'input','fixed','digested','a_tail','bridged','joined','deproteinized','recovered','dangling','sheared','library'}:
             raise ValueError('unsupported DNase Hi-C stage')
     def rows(self):
+        return self.scene().rows()
+
+    def scene(self):
         sc=Scene()
         if self.stage in {'input','fixed','digested','a_tail'}:
             if self.stage=='a_tail':
@@ -147,7 +150,7 @@ class ChromatinState:
         if self.stage=='library':
             sc.strand('index',[role('source8-base sample index; PCR member and strand position unassembled',length_bp=8,molecular_feature=INDEX)],label='identifier role, not an assigned covalent library position')
         sc.note('dna' if self.stage in {'input','fixed','digested','a_tail'} else 'end_tagged' if self.stage=='bridged' else 'contact','Source population roles only. No complete fragmentation, ligation, background depletion or quantitative recovery asserted.')
-        return sc.rows()
+        return sc
 
 def treatment(g,ident,label,kind,template,reagent_label,reagent_kind,reagent_role,state):
     reagent=g.input(ident+'_reagent',reagent_label,reagent_kind)
@@ -175,7 +178,7 @@ def protocol_graph():
     block=g.input('blunt_blocker','20µM source nonbiotin blunt blocker; not an index',K.ADAPTER,state=bridge(True))
     lig=g.input('bridge_ligase','25U T4DNA ligase in Rapid ligation buffer;1h room temperature',K.CATALYST)
     bridged=g.product('bridged','bridge-bearing and blocker/other genomic populations',K.MOLECULAR,state=ChromatinState('bridged'))
-    g.react('bridge_ligation','Ligate T-bridge; source blunt blocker handles residual non-A-tailed fragments',S.LIGATION,((ready,R.TEMPLATE),(bio,R.STRUCTURAL),(block,R.STRUCTURAL),(lig,R.CATALYST)),(bridged,),geometry=AdapterLigationGeometry('unavailable','unavailable',(bridge(),bridge(True)),'Exact source input oligos paired; genomic ligation-ready duplexes, sealing pattern and full strand-resolved product not assembled.'))
+    g.react('bridge_ligation','Ligate T-bridge; source blunt blocker handles residual non-A-tailed fragments',S.LIGATION,((ready,R.TEMPLATE),(bio,R.STRUCTURAL),(block,R.STRUCTURAL),(lig,R.CATALYST)),(bridged,),geometry=AdapterLigationGeometry('unavailable','unavailable',(ready.state.scene(),bio.state,block.state),'Source dA-tailed and residual blunt classes enter the reaction with the two paired adapter types. Exact genomic strand registers and sealing remain unresolved.'))
     ready=cleanup(g,'bridge_clean','SDS stop and source PEG/NaCl bead recovery',bridged,bridged.state)
     phosphorylated=treatment(g,'phosphorylate','T4PNK37C1h',S.PHOSPHORYLATION,ready,'source T4PNK in ligation buffer',K.CATALYST,R.CATALYST,ready.state)
     gel=g.input('gel','0.4%low-melting agarose in source T4ligation buffer; solidify on ice',K.CONDITION)

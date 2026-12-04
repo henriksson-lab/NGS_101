@@ -65,8 +65,13 @@ def protocol_graph():
     b.clean('end_clean','Source purification afterend-repair; exactinternalworkupunassembled')
     b.op('a_tail','Source15UKlenowexo-minus/.2mMdATP37C30min',S.TAILING,(b.stock('klenow','Source15UKlenowexo-minus',K.CATALYST,R.CATALYST),b.stock('datp','Source.2mMdATP covalentsubstrate',K.MOLECULAR,R.STRUCTURAL),b.cond('atail_conditions','Source37C30min')),product='Source dA-tailed DNA mixture; incomplete and unreacted molecules may remain',
          state=source_a_end())
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(source_a_end(),unknown_scene()),'Known source local substrate3A preserved; wholehistoricalIlluminaadapter/strandends/sealedproducts unassembled, not source-sequenceabsence.')
-    b.op('adapter_ligate','Source.1ulIlluminaadaptormix/1000UT4ligaseRT30min',S.LIGATION,(b.stock('adapters','Sourceactualhistorical.1ulIlluminaadaptormix, wholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL),b.stock('ligase','Source1000UT4DNAligase',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','SourceRT30min')),geometry=geometry)
+    adapter_view = Scene()
+    adapter_view.strand("historical Illumina adapter", [
+        Segment("adapter reagent", "[stock strands and ends unresolved]", placeholder=True),
+    ])
+    geometry=AdapterLigationGeometry('unavailable','unavailable',(b.x.state,adapter_view),
+        'The prepared genomic duplex is shown. Historical adapter strands and sealed junctions remain unresolved.')
+    b.op('adapter_ligate','Source.1ulIlluminaadaptormix/1000UT4ligaseRT30min',S.LIGATION,(b.stock('adapters','Sourceactualhistorical.1ulIlluminaadaptormix, wholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL,state=adapter_view),b.stock('ligase','Source1000UT4DNAligase',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','SourceRT30min')),geometry=geometry)
     b.clean('postligation','SourceQIAquickPCRpurification')
     b.clean('pre_pcr_gel','Source2percentEGel200–400bpband/MinElutegelcleanup/elute12ul; rejectedgel physicallyseparate')
     stock=g.input('pcr_stock','Sourceprepared18cyclePCRstock, exactquantitiesunassembled',K.MOLECULAR);f=g.product('fw','SourcewholeFw',K.OLIGO,state=oligo(FW));r=g.product('rv','SourcewholeRv23nt',K.OLIGO,state=oligo(RV));nts=g.product('pcr_nts','SamepreparedPCR nucleotidecomponent',K.MOLECULAR);enzyme=g.product('pcr_enzyme','SamePCR enzymecomponent, identityunassembled',K.CATALYST);buf=g.product('pcr_buffer','SamepreparedPCRconditions',K.CONDITION)

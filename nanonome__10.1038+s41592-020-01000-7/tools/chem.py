@@ -100,18 +100,32 @@ class MethylatedDNA:
 class NOMePopulation:
     stage:str
     def rows(self):
+        return self.scene().rows()
+
+    def scene(self):
         if self.stage not in {'nuclei','methylated','proteolyzed','sheared','end_repaired','end_prepared','library'}:raise ValueError('unsupported nanoNOMe state')
         sc=Scene()
         mark_scope = ('native endogenous methylation' if self.stage=='nuclei' else
                       'native CpG and introduced GpC methylation')
         identity = ('leader DNA-linked genomic library' if self.stage=='library' else 'genomic DNA')
         genomic = [role(identity+' with '+mark_scope+'; positions unassigned')]
-        if self.stage=='end_prepared':
-            genomic.append(Segment('representative 3′ dA tail','A',inferred=True))
-        sc.strand('genomic',genomic,label='genomic DNA, no C-to-T base conversion')
+        if self.stage in {'end_repaired', 'end_prepared'}:
+            insert = Segment('genomic duplex', 'N' * 24, placeholder=True,
+                             note=mark_scope + '; individual marks remain unassigned')
+            parts = [insert]
+            free_end = ()
+            if self.stage == 'end_prepared':
+                tail = Segment('representative 3′ dA tail', 'A', inferred=True)
+                parts.append(tail)
+                free_end = (tail.name,)
+            sc.strand('genomic', parts, label='representative genomic strand')
+            sc.anneal('reciprocal', parts, to='genomic', pair=(insert.name, insert.name),
+                      unpaired=free_end, label='reciprocal genomic strand')
+        else:
+            sc.strand('genomic', genomic, label='genomic DNA, no C-to-T base conversion')
         sc.strand('other',[role('proteinase peptides and possible other DNA/RNA/carryover' if self.stage in {'proteolyzed','sheared','end_repaired','end_prepared','library'} else 'source nuclear proteins/RNA and other material')],label='other physical material')
         if self.stage=='library':sc.strand('motor',[role('source motor protein associated with the adaptor-linkedDNA; no covalent protein-DNA topology assigned')],label='motor-associated component, not a separate unligatedDNA adaptor')
-        return sc.rows()
+        return sc
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
@@ -145,7 +159,7 @@ def protocol_graph():
     g.react('adapter_components','Expose DNA and protein components of one actual supplied adaptor stock',S.GENERIC,((stock,R.TEMPLATE),),(donor,motor),changes_molecule=False,reason='Source explicitly describes leader DNA and motor proteins in supplied sequencing adaptors. Inventory views of the same stock, not a separation or independently prepared protein dose.')
     ligase=g.input('ligase','source NEBBlunt/TALigaseMasterMix',K.CATALYST)
     library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',K.LIBRARY,state=NOMePopulation('library'))
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(donor_scene,),'Source end-repaired/dA-tailed substrate and leader/motor adaptor stated; exact cohesive/blunt strand assembly unreviewed, no source-absence claim.')
+    geometry=AdapterLigationGeometry('unavailable','unavailable',(current.state.scene(), donor_scene), 'The genomic duplex has representative reciprocal 3′ dA ends. Native leader adapter termini and the sealed junction remain unresolved.')
     g.react('ligate','Source leaderDNA/motor adaptor ligation',S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.CATALYST),(ligase,R.CATALYST)),(library,),geometry=geometry)
     final=cleanup(g,'library','Source0.4xAMPureXP/sequencingkit-reagent cleanup; greater400ngloaded per flowcell',library,library.state)
     g.sequence(final,SequencingPlan(limitation='Source native MinION Mk1b/GridION/PromethION acquisition; motor-assisted translocation has no sequencing primer. No arbitrary nucleotide read length is assigned; historical leader/adaptor/end geometry and kit version remain unreviewed.'))

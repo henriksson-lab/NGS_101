@@ -86,7 +86,7 @@ def protocol_graph():
  sybr=inp('qpcr_sybr','SYBR Green for the analytical qPCR only',M.CONDITION)
  qex=op('q_nick','qPCR initial72°C5min nick translation',K.EXTENSION,q,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),chromatin_scene(True,True))
  qamp=g.product('qamp','24cycle qPCR for cycle estimation',M.QC,state=daughter_scene())
- g.react('qpcr',f'qPCR{QPCR_CYCLES}cycles98/63/72 after98°C30s',K.PCR,((qex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),(qamp,),geometry=PCRGeometry.unavailable(qex.state,reason='Actual native nick-translated aliquot; source custom primer sequence/end layout unassigned.'))
+ g.react('qpcr',f'qPCR{QPCR_CYCLES}cycles98/63/72 after98°C30s',K.PCR,((qex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),(qamp,),geometry=PCRGeometry.unavailable(qex.state,reason='Actual native nick-translated aliquot; the cited ATAC primer family is known. The study index member and initial footprints remain unresolved.'))
  g.mark_terminal(Terminal(qamp.id,Disposition.QC,'Analytical qPCR cycle choice; not selected sequencing library.'))
  ex=op('main_nick','Enrichment native first-step nick translation; exact fill geometry unassigned',K.EXTENSION,main,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),chromatin_scene(True,True))
  choice=inp('cycles','N=rounded-up qPCR Cq; source50µl enrichment reaction')
