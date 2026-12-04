@@ -128,3 +128,9 @@ barcode on both adapters. The ligation view shows both barcode cores in
 each alternative stock. Their exact positions within the adapter
 strands and the occupied overhang bases remain unresolved.
 [PacBio 103-344-700, pp. 26–28](https://www.pacb.com/wp-content/uploads/Technical-overview-Kinnex-library-preparation-using-Kinnex-full-length-RNA-kit-training.pdf#page=26)
+
+Rev09 §7 specifies primer annealing, polymerase binding, and a bead
+cleanup to remove excess polymerase before the Revio or Vega run.
+The model follows those operations and shows elution in Loading Buffer.
+Primer bases, the occupied landing site, and sequencer-specific final
+loading remain open. [PacBio procedure checklist, §7](https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-Kinnex-libraries-using-the-Kinnex-full-length-RNA-kit.pdf)

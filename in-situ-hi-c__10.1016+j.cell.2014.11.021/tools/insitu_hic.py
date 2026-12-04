@@ -282,14 +282,36 @@ def protocol_graph() -> ProtocolGraph:
              (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 washed.state, reason="The representative ligated ends are shown. The study adapter stock and exact PCR primer footprints remain unresolved."))
+    recovery = g.input("pcr_supernatant_conditions", "Adjust library volume and separate on a magnet",
+                       MaterialKind.CONDITION)
+    supernatant = g.product("pcr_supernatant", "Transferred PCR supernatant",
+                            MaterialKind.MOLECULAR,state=final,inferred=True)
+    t1_beads = g.product("spent_t1", "T1 beads left after PCR supernatant transfer",
+                         MaterialKind.WASTE)
+    g.react("recover_pcr_supernatant", "Transfer the amplified library off the T1 beads",
+            StepKind.CLEANUP, ((amplified,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),
+            (supernatant,t1_beads),changes_molecule=False)
+    g.discard(t1_beads,"Discarded after PCR supernatant transfer, steps 61–62.")
+    first_beads = g.input("first_ampure", "175 µL AMPure XP for the 250 µL PCR solution",
+                          MaterialKind.SELECTION)
+    first_fraction = g.product("first_pcr_bead_fraction","First retained pellet resuspended in Tris",
+                               MaterialKind.MOLECULAR,state=final,inferred=True)
+    first_waste = g.product("first_pcr_cleanup_waste","First AMPure supernatant and ethanol wash",
+                            MaterialKind.WASTE)
+    g.react("first_ampure_cleanup", "Recover the 0.7× AMPure bead fraction, wash and resuspend",
+            StepKind.CLEANUP, ((supernatant,InputRole.TEMPLATE),(first_beads,InputRole.SELECTION)),
+            (first_fraction,first_waste),changes_molecule=False)
+    g.discard(first_waste,"Removed in the first AMPure workup.")
+    second_beads = g.input("second_ampure", "70 µL fresh AMPure XP after Tris resuspension",
+                           MaterialKind.SELECTION)
     library = g.product("library", "indexed in situ Hi-C library",
-                        MaterialKind.LIBRARY, state=final, inferred=True,
-                        source=LIBRARY_CAVEAT)
-    short = g.product("short_products", "streptavidin beads, primers and short products",
+                        MaterialKind.LIBRARY,state=final,inferred=True,source=LIBRARY_CAVEAT)
+    short = g.product("short_products", "Second AMPure supernatant and ethanol washes",
                       MaterialKind.WASTE)
-    g.react("final_cleanup", "Remove T1 beads; AMPure XP 0.7× then 70 µl re-cleanup",
-            StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),), (library, short))
-    g.discard(short, "magnet-removed T1 beads and AMPure supernatants")
+    g.react("final_cleanup", "Repeat AMPure selection and elute the retained library in Tris",
+            StepKind.CLEANUP, ((first_fraction,InputRole.TEMPLATE),(second_beads,InputRole.SELECTION)),
+            (library,short),changes_molecule=False)
+    g.discard(short,"Removed in the second AMPure workup; exact species recovery remains open.")
     g.sequence(library, SequencingPlan(acquired_roles=REQUIRED_ROLES,
                                        limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), CITATION)

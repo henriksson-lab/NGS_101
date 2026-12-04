@@ -1715,3 +1715,9 @@ batch, prioritize sites where the known read orientation or surviving
 library features can be verified before and after the platform transition.
 Use the cited historical revision for study-specific assignments and keep
 later guides conditional where the study does not identify a revision.
+
+Checkpoint 2060 combined long-read library handling with original
+chromatin-contact workflows and their analytical branches. Next, prioritize
+cited predecessor gaps and logical product classes that disappear without
+a reported physical separation. Keep analytical results distinct from
+the material carried into production or sequencing.

@@ -127,12 +127,18 @@ def protocol_graph():
     t4pol=graph.input("t4_polymerase","T4 DNA polymerase",MaterialKind.CATALYST)
     resected=graph.product("resected_ends","resected heterogeneous MNase ends",
                            MaterialKind.MOLECULAR,state=tuple(resected_end_scene().rows()))
+    atp = graph.input("resection_atp", "ATP present during T4 DNA polymerase end processing",
+                      MaterialKind.CONDITION)
     graph.react("resect_ends","Create repairable 5′ single-stranded ends",StepKind.END_REPAIR,
-                ((dephosphorylated,InputRole.TEMPLATE),(t4pol,InputRole.CATALYST)),(resected,))
+                ((dephosphorylated,InputRole.TEMPLATE),(t4pol,InputRole.CATALYST),
+                 (atp,InputRole.CONDITION)),(resected,))
+    nucleotides = graph.input("biotin_fill_nucleotides", "biotin-dATP, biotin-dCTP, dTTP and dGTP",
+                              MaterialKind.MOLECULAR)
     labelled=graph.product("labelled_blunt_ends","biotin-filled blunt nucleosomal ends",
                            MaterialKind.MOLECULAR,state=tuple(repaired_end_scene().rows()))
     graph.react("fill_label","Fill ends with biotin-dATP and biotin-dCTP",StepKind.EXTENSION,
-                ((resected,InputRole.TEMPLATE),(t4pol,InputRole.CATALYST)),(labelled,))
+                ((resected,InputRole.TEMPLATE),(t4pol,InputRole.CATALYST),
+                 (nucleotides,InputRole.STRUCTURAL)),(labelled,))
     ligase=graph.input("dna_ligase","T4 DNA ligase",MaterialKind.CATALYST)
     contacts=graph.product("contact_products","blunt proximity-ligation products",
                            MaterialKind.MOLECULAR,state=contact_junction())
@@ -218,7 +224,7 @@ def protocol_graph():
         read_lengths=READ_LENGTHS,
         limitation="Original Sequence analysis and mapping specifies paired50-base reads. Exact ordered primers and their physical sites remain unassembled; original supplements are not checked in this bounded pass."))
     graph.declare_reviewed_scope(("crosslinked_chromatin","mnase","mnase_digest",
-      "phosphatase","dephosphorylate","t4_polymerase","resect_ends","fill_label","dna_ligase","proximity_ligate",
+      "phosphatase","dephosphorylate","t4_polymerase","resection_atp","resect_ends","biotin_fill_nucleotides","fill_label","dna_ligase","proximity_ligate",
       "exonuclease_iii","remove_free_ends","crosslink_reversal","reverse_crosslinks",
       "gel_selection","size_select","library_endprep","library_endprep_step",
       "library_tail_enzyme","library_a_tail","library_adapter_ligase",

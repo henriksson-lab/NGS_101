@@ -151,18 +151,29 @@ def protocol_graph():
     graph.react("pool_pcr", "Pool six 50 µL PCR reactions", StepKind.POOL,
                 ((amplicon, InputRole.TEMPLATE), (pool_reactions, InputRole.TEMPLATE)),
                 (pooled,), changes_molecule=False)
-    filters = graph.input(
-        "primer_removal", "Amicon Ultra 0.5 mL centrifugal filter, then Qiagen PCR purification kit",
-        MaterialKind.SELECTION)
-    purified = graph.product("purified", "purified telomere PCR products",
-                             MaterialKind.MOLECULAR, state=AMPLICON, inferred=True)
-    free_primers = graph.product("free_primers", "free primers, filtrate and column washes",
-                                 MaterialKind.WASTE)
-    graph.react("remove_primers", "Concentrate, buffer-exchange and column-purify to remove free primers",
+    filters = graph.input("primer_removal", "Amicon Ultra 0.5 mL centrifugal filter",
+                          MaterialKind.SELECTION)
+    retentate = graph.product("concentrated_pcr", "Concentrated, buffer-exchanged PCR retentate",
+                              MaterialKind.MOLECULAR, state=AMPLICON, inferred=True)
+    filtrate = graph.product("filter_filtrate", "Excluded centrifugal filtrate", MaterialKind.WASTE)
+    graph.react("remove_primers", "Concentrate and buffer-exchange the PCR pool by centrifugal filtration",
                 StepKind.CLEANUP,
-                ((pooled, InputRole.TEMPLATE), (filters, InputRole.SELECTION)),
-                (purified, free_primers), changes_molecule=False)
-    graph.discard(free_primers, "free primers removed by centrifugal filtration and column purification")
+                ((pooled, InputRole.TEMPLATE),(filters, InputRole.SELECTION)),
+                (retentate, filtrate), changes_molecule=False)
+    graph.discard(filtrate, "Excluded centrifugal filtrate; exact DNA and primer recovery remain open.")
+    column = graph.input("purification_column", "Qiagen PCR purification supplies",
+                         MaterialKind.SELECTION)
+    water = graph.input("column_dilution_water", "100 µL water added before column purification",
+                        MaterialKind.CONDITION)
+    purified = graph.product("purified", "Recovered telomere PCR DNA",
+                             MaterialKind.MOLECULAR, state=AMPLICON, inferred=True)
+    column_waste = graph.product("free_primers", "Excluded column flow-through and washes",
+                                 MaterialKind.WASTE)
+    graph.react("purify_pcr", "Dilute the retentate and recover DNA by column purification",
+                StepKind.CLEANUP,
+                ((retentate, InputRole.TEMPLATE),(water, InputRole.CONDITION),
+                 (column, InputRole.SELECTION)), (purified,column_waste), changes_molecule=False)
+    graph.discard(column_waste, "Excluded during column purification; exact carryover remains open.")
     kit = graph.input(
         "pacbio_250bp_protocol", "Pacific Biosciences ~250 bp library protocol (Yale Center for Genome Analysis)",
         MaterialKind.CONDITION)
@@ -222,6 +233,7 @@ def protocol_graph():
         "chromosome_end", "anchor", "circligase", "attach_anchor",
         "subtelomere_primer", "anchor_primer", "pcr_polymerase", "telomere_pcr",
         "pcr_replicates", "pool_pcr", "primer_removal", "remove_primers",
+        "purification_column", "column_dilution_water", "purify_pcr",
         "pacbio_250bp_protocol", "end_prep", "hairpins", "smrt_ligase", "ligate_hairpins",
         "library"), SOURCE)
     return graph.require_publishable()

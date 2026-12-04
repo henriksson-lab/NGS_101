@@ -108,3 +108,7 @@ override the on-bead procedure.
 [Illumina 2007 original guide](https://studyres.com/doc/22186796/preparing-samples-for-sequencing-genomic-dna)
 
 No public reads were sampled.
+
+### Recovery after indexing PCR
+
+The [Rao et al. Extended Experimental Procedures](https://web.stanford.edu/class/gene211/pdfs/Rao-3D-map-human-genome-cell-2014-extended.pdf), steps 61–70, specify T1 bead removal and supernatant transfer, followed by two successive AMPure XP workups. The graph now tracks the three distinct removed fractions and the library retained for sequencing. Exact recovery by fragment class remains unassigned.

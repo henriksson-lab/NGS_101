@@ -149,7 +149,21 @@ def graph_for_branch(branch='bulk_kapa'):
             acquire(g,x,'AssociatedAMMethods144:bulkRNAseq single-end100nt; platform not borrowed from separate eCLIP experiment.')
         elif branch=='nanopore_cdna':
             x=handoff(g,'polya',x,'Source20µgRNA NEBE7490L polyA magnetic-resin selection')
-            x=handoff(g,'cdna',x,'Source100ngpolyA RNA SQK-DCS109 DIRECT cDNA library, not nativeRNA sequencing')
+            qc=g.product('polya_tapestation_sample','Poly(A)-selected RNA for high-sensitivity TapeStation',K.QC)
+            retained=g.product('polya_production','Poly(A)-selected RNA retained for library preparation',
+                               K.MOLECULAR,state=x.state)
+            g.react('allocate_polya_qc','Sample poly(A)-selected RNA for TapeStation',S.SPLIT,
+                    ((x,R.TEMPLATE),),(qc,retained),changes_molecule=False)
+            g.mark_terminal(Terminal(qc.id,Disposition.QC,'Assess poly(A) selection and RNA quality'))
+            selected=g.product('polya_cdna_input','100 ng poly(A)-selected RNA for SQK-DCS109',
+                               K.MOLECULAR,state=x.state)
+            stock=g.product('polya_remaining','Any remaining poly(A)-selected RNA stock',
+                            K.MOLECULAR,state=x.state)
+            g.react('allocate_direct_cdna','Select the reported RNA contribution for direct cDNA',
+                    S.SPLIT,((retained,R.TEMPLATE),),(selected,stock),changes_molecule=False)
+            g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,
+                                     'The amount and fate of any remaining stock are unreported.'))
+            x=handoff(g,'cdna',selected,'Source SQK-DCS109 direct cDNA library preparation')
             acquire(g,x,'AssociatedAMMethods176–178:PromethION FLO-PRO002 flowcells approximately48h, real-time high-accuracy Guppy.')
         else:
             first_copy = isoseq_first_copy()

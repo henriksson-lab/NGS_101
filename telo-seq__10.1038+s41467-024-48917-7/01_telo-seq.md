@@ -48,3 +48,8 @@ terminal 3′ dA, the opposite 5′ end is recessed by one base. That local oppo
 carried through S1 annealing to the AMII ligation input. This represents one
 retained distal end, with variable genomic sequence beyond the EcoRV
 half-site. [Schmidt et al., Fig. 1a and Telo-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11189484/)
+
+The published Telo-seq Methods heat-inactivate EcoRV-HF before
+the Klenow dA-tailing reaction. The schematic now shows the
+inactivation as a separate step, carrying the blunt distal
+fragment ends into tailing. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11189484/)

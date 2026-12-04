@@ -71,3 +71,7 @@ PCR reactions. The other two aliquots remain visible outside the
 one-reaction view. The compositions of the separated fractions remain
 unassigned.
 [Published protocol, steps 64–67](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)
+
+### Final library checks
+
+Procedure step 71 of the [cited original long-read ChIA-PET protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/) places high-sensitivity Bioanalyzer and Qubit checks after BluePippin selection. Step 72 then uses paired-end MiSeq sequencing for a library check and gives alternatives for deeper sequencing. The schematic separates the analytical allocations from the retained production material. [ChIA-Drop Supplementary Methods, p. 6](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-019-0949-1/MediaObjects/41586_2019_949_MOESM1_ESM.pdf) cites this protocol for the RNAPII ChIA-PET comparator and separately reports its MiSeq read layout.

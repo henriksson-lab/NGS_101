@@ -81,13 +81,17 @@ def protocol_graph():
  g.react('take_nuclei','Take physical markednuclei aliquot',K.SAMPLING,((x,I.TEMPLATE),(rule,I.CONDITION)),(aliquot,remainder),changes_molecule=False);unresolved(g,remainder,'Unallocatednuclei not destroyed by sampling.')
  adapter=g.input('hairpin','source5Pbarcodedhairpin annealed95C5min/25C30min',M.ADAPTER,state=adapter_scene())
  tn5=g.input('tn5','sourceTn5R27S,E54K,L372P;loaded23C55min;9.4–18.8pmol selectedtagmentation',M.CATALYST)
- tagged=g.product('tagged','native hairpin-transferredDNA withsource9ntgaps',M.MOLECULAR,state=native('EcoGII marked',True))
- off=g.product('transfer_offproducts','other/unproductive tagmentation classes',M.MOLECULAR,state=native('EcoGII marked'))
- g.react('tagment','Hairpin transfer/tagmentation55C45–60min inOmniATAC',K.TAGMENTATION,((aliquot,I.TEMPLATE),(adapter,I.STRUCTURAL),(tn5,I.CATALYST)),(tagged,off));unresolved(g,off,'Nonproductive end identity is not physical discard; sourcebead recovery unassigned.')
+ tagged_view=native('EcoGII marked',True)
+ tagged_view.strand('other_transfer',(role('Other transferred or unproductive DNA classes'),),
+                    label='Co-present DNA before the source workup')
+ tagged=g.product('tagged','Native hairpin-transferred DNA and co-present fragment classes',
+                  M.MOLECULAR,state=tagged_view)
+ g.react('tagment','Hairpin transfer/tagmentation55C45–60min inOmniATAC',K.TAGMENTATION,
+         ((aliquot,I.TEMPLATE),(adapter,I.STRUCTURAL),(tn5,I.CATALYST)),(tagged,))
  rnase=g.input('rnase','10µgRNaseA37C15min',M.CATALYST)
  x=op(g,'rna_digest',tagged,'SourceRNaseA digestion beforeproteinase stop',K.DIGESTION,tagged.state,rnase)
  stop=g.input('stop','50µgProteinaseK/SDS/EDTA;60C1–2h',M.CATALYST)
- x=op(g,'deproteinize',x,'Stop transposition and deproteinize',K.DEPROTEINIZATION,native('EcoGII marked',True),stop)
+ x=op(g,'deproteinize',x,'Stop transposition and deproteinize',K.DEPROTEINIZATION,tagged.state,stop)
  x=recover(g,'first_spri',x,'Source2XSPRI;two80%EtOHwashes;20µlEB37C15min')
  x=recover(g,'size_spri',x,'Separate0.6XSPRI enriches>500bp; no complete species purity inferred')
  repair_mix=g.input('repair_mix','Single prepared source Repair Mix',M.MOLECULAR)
@@ -104,9 +108,16 @@ def protocol_graph():
          K.EXTENSION,((x,I.TEMPLATE),(phusion,I.CATALYST),(nucleotides,I.STRUCTURAL),
                       (buffer,I.CONDITION)),(filled,))
  closed=g.product('closed','candidate closedtemplates and possible co-carried incomplete/open originalDNA',M.MOLECULAR,state=native('EcoGII marked',True,True))
- unclosed=g.product('unclosed','incomplete gapfill/sealing classes',M.MOLECULAR,state=x.state)
- g.react('seal_nicks','Seal repairednicks in same source37C1h coupledreaction',K.NICK_SEALING,((filled,I.TEMPLATE),(ligase,I.CATALYST),(buffer,I.CONDITION)),(closed,unclosed));unresolved(g,unclosed,'SourceExoIII attacks susceptible unclosedDNA; hydrolysates and remaining intactspecies are not physically removed until recovery, exact partition unassigned.')
+ g.react('seal_nicks','Seal repaired nicks in the same coupled reaction',K.NICK_SEALING,
+         ((filled,I.TEMPLATE),(ligase,I.CATALYST),(buffer,I.CONDITION)),(closed,))
  x=recover(g,'repair_spri',closed,'Separate source2XSPRI aftergaprepair;12µlEB')
+ retained=g.product('exoiii_input','Retained repaired library for ExoIII treatment',
+                    M.MOLECULAR,state=x.state)
+ assay=g.product('before_exoiii_qc','1 µL pre-ExoIII Qubit repair assessment',M.QC)
+ g.react('allocate_repair_qc','Separate the pre-ExoIII Qubit aliquot',K.SPLIT,
+         ((x,I.TEMPLATE),),(retained,assay),changes_molecule=False)
+ g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source repair-efficiency assay aliquot.'))
+ x=retained
  exo=g.input('exo','ExoIII100Uper160ng/NEBuffer2;37C1h',M.CATALYST)
  x=op(g,'exo_digest',x,'Digest susceptible openDNA; hydrolysates remain molecular',K.DIGESTION,native('EcoGII marked',True,True,True),exo)
  x=recover(g,'final_spri',x,'Separate final2XSPRI afterExoIII;12µlEB')
@@ -115,4 +126,4 @@ def protocol_graph():
  g.sequence(lib,SequencingPlan(limitation=LIMIT))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('nuclei','sam','reserve_control','ecogii','mark','pellet_selection','pellet','aliquot_rule','take_nuclei','hairpin','tn5','tagment','rnase','rna_digest','stop','deproteinize','first_spri_selection','first_spri','size_spri_selection','size_spri','repair_mix','repair_components','phusion','taq_ligase','repair_nucleotides','repair_buffer','fill_gaps','seal_nicks','repair_spri_selection','repair_spri','exo','exo_digest','final_spri_selection','final_spri','retain_library','library')
+REVIEWED=('nuclei','sam','reserve_control','ecogii','mark','pellet_selection','pellet','aliquot_rule','take_nuclei','hairpin','tn5','tagment','rnase','rna_digest','stop','deproteinize','first_spri_selection','first_spri','size_spri_selection','size_spri','repair_mix','repair_components','phusion','taq_ligase','repair_nucleotides','repair_buffer','fill_gaps','seal_nicks','repair_spri_selection','repair_spri','allocate_repair_qc','before_exoiii_qc','exo','exo_digest','final_spri_selection','final_spri','retain_library','library')

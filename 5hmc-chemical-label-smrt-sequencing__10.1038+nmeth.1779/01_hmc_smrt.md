@@ -55,3 +55,10 @@ The genomic preview carries the selected closed path through both library
 hairpins and both insert strands into purification and acquisition. This
 retains the thiol-label remnant on the genomic class and leaves complete
 hairpin sequence and polymerase docking unresolved.
+
+The original genomic SMRTbell Methods delegate end preparation to
+Travers et al. Figure 2A. The selected mouse genomic library now
+shows the blunt duplex after polishing and then the two opposed
+3′ dA overhangs before both hairpin joins. Genomic sequence, adduct
+positions and the complete hairpin termini remain unresolved.
+[Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3646335/) · [Travers et al., Figure 2A](https://pmc.ncbi.nlm.nih.gov/articles/PMC2926623/)

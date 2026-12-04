@@ -171,15 +171,23 @@ def protocol_graph() -> ProtocolGraph:
             source=KIT_SOURCE)
     barcode_cleanup = g.input("barcode_cleanup", "AMPure XP cleanup, ethanol washes and water elution",
                               MaterialKind.SELECTION)
-    barcode_pool = g.product("barcode_pool", "Recovered pooled native-barcoded tagged DNA",
+    barcode_cleaned = g.product("barcode_cleaned", "Recovered native-barcoded DNA from one sample",
                              MaterialKind.MOLECULAR, state=barcoded.state)
     barcode_waste = g.product("barcode_cleanup_waste", "Separated pre-AMII cleanup liquids",
                               MaterialKind.WASTE)
-    g.react("clean_barcode_pool", "Recover and pool native-barcoded DNA before AMII",
+    g.react("clean_barcode_pool", "Recover native-barcoded DNA from the individual reaction",
             StepKind.CLEANUP,
             ((barcoded, InputRole.TEMPLATE), (barcode_cleanup, InputRole.SELECTION)),
-            (barcode_pool, barcode_waste), source="ONT NBE_9065_v109 revV, Native barcode ligation.")
-    g.discard(barcode_waste, "Removed from the pooled DNA by the kit cleanup.")
+            (barcode_cleaned, barcode_waste), source="ONT NBE_9065_v109 revV, Native barcode ligation.")
+    g.discard(barcode_waste, "Removed during individual barcode reaction cleanup.")
+    peer = g.input("peer_barcoded_sample", "Separately prepared tagged yeast DNA with a different native barcode",
+                   MaterialKind.MOLECULAR, primary=True)
+    barcode_pool = g.product("barcode_pool", "Pool of separately recovered native-barcoded samples",
+                             MaterialKind.MOLECULAR, state=barcoded.state)
+    g.react("pool_barcoded_samples", "Pool the separately cleaned barcode reactions before AMII ligation",
+            StepKind.POOL, ((barcode_cleaned, InputRole.TEMPLATE),(peer, InputRole.TEMPLATE)),
+            (barcode_pool,), changes_molecule=False,
+            source="Sholes et al. Results, two samples per flow cell; ONT NBE_9065_v109 revV p. 12.")
     motor_view = Scene()
     motor_view.strand("Adapter Mix II stock", [
         Segment("AMII reagent", "[stock strands and termini unassigned]", placeholder=True),
@@ -215,6 +223,6 @@ def protocol_graph() -> ProtocolGraph:
                               "anneal_fill","nick_ligase","seal_nick","ampure","cleanup_tagged",
                               "short_read_eliminator","size_select","kit_repair","kit_endprep","endprep_beads","clean_endprep",
                               "native_barcodes","barcode_ligase","native_barcode","motor_adapter","motor_ligase","motor_buffer",
-                              "barcode_cleanup","clean_barcode_pool","ligate_motor","library",
+                              "barcode_cleanup","clean_barcode_pool","peer_barcoded_sample","pool_barcoded_samples","ligate_motor","library",
                               "motor_cleanup","clean_motor_library","sequencing_library"),SOURCE)
     return g.require_publishable()

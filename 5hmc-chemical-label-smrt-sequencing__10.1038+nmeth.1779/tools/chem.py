@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from circular import ClosedCircle
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from page import head, info
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -71,17 +72,25 @@ def protocol_graph():
     g.react('magnet_collect','Sourcecollect releasedDNA supernatant',S.CLEANUP,((y,R.TEMPLATE),(stock,R.CONDITION)),(x,beadrest));g.discard(beadrest,'Actual magnetic bead separation; recovery incomplete/unspecified.')
     x=cleanup(g,'desalt',x,'SourceBioRadMicroBioSpin6 removesDTT')
     x=cleanup(g,'minelute',x,'SourceQiagenMinElutePCRpurification/EBelution')
+    genomic_insert = Segment('Labeled genomic duplex', 'X' * 24, placeholder=True,
+                             note='Variable genomic sequence and length; label position unassigned')
+    blunt = Scene()
+    blunt.strand('top', [genomic_insert], mod5='P')
+    blunt.anneal('bottom', [replace(genomic_insert, name='Complementary genomic strand')],
+                  to='top', pair=('Complementary genomic strand', genomic_insert.name), mod5='P')
     polish = g.input('end_polishing_enzyme', 'Travers genomic end-polishing preparation',
                      K.CATALYST)
     x = op(g, 'polish', x, 'Polish fragment ends and phosphorylate the 5′ ends',
            S.END_REPAIR, reagent='Historical end-polishing conditions',
            product='Representative blunt fragment class with 5′ phosphates and retained label',
+           state=blunt,
            extra_inputs=((polish, R.CATALYST),))
     catalyst = g.input('tailing_enzyme', 'Historical A-tailing polymerase', K.CATALYST)
     dATP = g.input('tailing_datp', 'A-tailing nucleotide', K.MOLECULAR)
     x = op(g, 'tail', x, 'Add a single 3′ dA at each fragment end', S.TAILING,
            reagent='Historical A-tailing conditions',
            product='Representative dA-tailed genomic fragments with retained label',
+           state=dA_tailed_scene(repair_and_dA_tail(Construct([genomic_insert]))),
            extra_inputs=((catalyst, R.CATALYST), (dATP, R.STRUCTURAL)))
     end = Scene()
     end.strand('fragment', [Segment('fragment body', '[genomic DNA]', placeholder=True),

@@ -45,3 +45,8 @@ The kit 2.0 [vendor training guide](https://www.pacb.com/wp-content/uploads/SMRT
 shows its terminal dT for ligation to the source dA-tailed end. Only that
 local Watson–Crick pair is assigned. The full hairpin and run-primer
 geometry remain unresolved.
+
+The published exon-enrichment Methods take 5 µL of diluted LAP cDNA
+at 100 ng/µL for blocking and capture. The graph allocates that
+portion in each independent platform preparation and keeps any
+unallocated cDNA separate. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11156538/)

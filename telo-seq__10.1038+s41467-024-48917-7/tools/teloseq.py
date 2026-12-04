@@ -169,14 +169,21 @@ def protocol_graph() -> ProtocolGraph:
     cut_state = _ligated_telorette_end(telorette_geometry)
     _draw_distal_end(cut_state, tailed=False)
     cut=g.product("ecorv_cut","telorette-tagged DNA with distal blunt EcoRV ends",MaterialKind.MOLECULAR,state=cut_state)
-    g.react("digest_ecorv","Cut genomic DNA with EcoRV-HF (37 °C 30 min; 65 °C 20 min)",StepKind.DIGESTION,
+    g.react("digest_ecorv","Cut genomic DNA with EcoRV-HF (37 °C for 30 min)",StepKind.DIGESTION,
             ((tagged,InputRole.TEMPLATE),(ecorv,InputRole.CATALYST)),(cut,))
+    heat = g.input("ecorv_heat", "65 °C for 20 min to inactivate EcoRV-HF",
+                   MaterialKind.CONDITION)
+    inactivated = g.product("inactivated_ecorv_digest", "EcoRV-cut fragments after enzyme inactivation",
+                            MaterialKind.MOLECULAR, state=cut.state)
+    g.react("inactivate_ecorv", "Heat-inactivate EcoRV-HF before dA-tailing",
+            StepKind.THERMAL_TREATMENT, ((cut, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+            (inactivated,), changes_molecule=False)
     klenow=g.input("klenow","45 U Klenow Fragment (3′→5′ exo−) (NEB E6053) in 1x NEBNext dA-tailing buffer, 250 µL as 5 × 50 µL",MaterialKind.CATALYST)
     tailed_state = _ligated_telorette_end(telorette_geometry)
     _draw_distal_end(tailed_state, tailed=True)
     tailed=g.product("distal_tailed","EcoRV-cut ends with a 3′ dA overhang (reduces concatemer ligation)",MaterialKind.MOLECULAR,state=tailed_state)
     g.react("tail_distal","dA-tail the blunt EcoRV ends (37 °C 30 min)",StepKind.TAILING,
-            ((cut,InputRole.TEMPLATE),(klenow,InputRole.CATALYST)),(tailed,))
+            ((inactivated,InputRole.TEMPLATE),(klenow,InputRole.CATALYST)),(tailed,))
     clean1=_cleanup(g,tailed,"ampure_1x","Purify with 1x AMPure XP; elute in 190 µL water (37 °C 15 min)",
                     "1x v/v AMPure XP (Beckman Coulter A63881)","purified dA-tailed telorette-tagged DNA")
     s1=g.input("s1_splint","S1 splint oligo (Supplementary Table 7), 100 nM, with 50 mM NaCl",MaterialKind.OLIGO,state=S1,source=TABLE7)

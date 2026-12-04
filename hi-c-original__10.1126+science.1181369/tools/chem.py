@@ -180,14 +180,21 @@ def finish_library(g, captured, substrate):
         washed.state,
         reason='The named primer orders are known. Actual occupied precursor contacts '
                'and first-cycle geometry remain open.')
+    trial_products = []
     for cycles, aliquot in zip((9, 12, 15, 18), trials, strict=True):
         trial = g.product(f'trial_pcr_{cycles}_product', f'{cycles}-cycle diagnostic PCR product', K.QC)
         g.react(f'trial_pcr_{cycles}', f'Amplify the independent {cycles}-cycle test aliquot',
                 S.PCR, ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (pol, R.CATALYST)), (trial,), geometry=unresolved)
-        g.mark_terminal(Terminal(trial.id, Disposition.QC, 'Diagnostic PAGE to inform cycle selection.'))
-    programme = g.input('production_cycles', 'Production cycle count determined by trial PAGE',
-                        K.CONDITION)
+        trial_products.append(trial)
+    trial_gel = g.input('trial_page', 'Diagnostic polyacrylamide gel', K.SELECTION)
+    analysed = g.product('trial_gel_material', 'Analysed DNA from separate diagnostic lanes', K.QC)
+    programme = g.product('production_cycles', 'Production cycle count selected by trial PAGE',
+                          K.CONDITION)
+    g.react('compare_trial_gel', 'Compare the four independent trial PCRs by PAGE',
+            S.SELECTION, (*((trial, R.TEMPLATE) for trial in trial_products),
+                          (trial_gel, R.SELECTION)), (analysed, programme))
+    g.mark_terminal(Terminal(analysed.id, Disposition.QC, 'Analytical material stays on the trial gel.'))
     amplified = g.product('production_pcr_product', 'Production Hi-C PCR preparation', K.MOLECULAR)
     g.react('production_pcr', 'Amplify the retained on-bead DNA at the selected cycle count',
             S.PCR, ((bulk, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),

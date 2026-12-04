@@ -61,10 +61,18 @@ def enriched(g,prefix,source,f,v,pol):
  x=recover(g,prefix+'_linear_spri',linear,'Source0.8XSPRIselect;two80%EtOHwashes')
  x=pcr(g,prefix+'_exponential',x,'Six two-primer exponentialcycles after actualasymmetric ssDNA mixture',cdna('amplified'),f,v,pol)
  x=recover(g,prefix+'_exponential_spri',x,'Source0.6XSPRIselect;two80%EtOHwashes;30µlEB')
+ cap_input=g.product(prefix+'_cap_input','5 µL purified cDNA at 100 ng/µL for capture',
+                     M.MOLECULAR,state=x.state)
+ reserve=g.product(prefix+'_cap_reserve','Other purified cDNA, if present',
+                   M.MOLECULAR,state=x.state)
+ allocation=g.input(prefix+'_cap_allocation','Source CAP input amount after dilution',M.CONDITION)
+ g.react(prefix+'_allocate_capture','Allocate 500 ng of purified cDNA to CAP',K.SAMPLING,
+         ((x,I.TEMPLATE),(allocation,I.CONDITION)),(cap_input,reserve),changes_molecule=False)
+ unresolved(g,reserve,'Volume and later use of cDNA outside the capture input remain unassigned.')
  blockers=g.input(prefix+'_blockers','sourcePartialRead1/PartialTSOblockmix100ng/µl',M.OLIGO,state=(PARTIAL_READ1,PARTIAL_TSO))
  block=g.input(prefix+'_block_conditions','500ngcDNA;95C5min65C5min/hold',M.CONDITION)
  blocked=g.product(prefix+'_blocked','native blocked/denaturedDNA mixture',M.MOLECULAR,state=cdna('amplified',True,False))
- g.react(prefix+'_block','Bind independent blockers toactual enrichedcDNA',K.HYBRIDIZATION,((x,I.TEMPLATE),(blockers,I.STRUCTURAL),(block,I.CONDITION)),(blocked,))
+ g.react(prefix+'_block','Bind independent blockers toactual enrichedcDNA',K.HYBRIDIZATION,((cap_input,I.TEMPLATE),(blockers,I.STRUCTURAL),(block,I.CONDITION)),(blocked,))
  probes=g.input(prefix+'_probes','sourceMouseAllExon5190-4641/HSQG9611A; native probe assembly unassigned',M.OLIGO)
  hyb=g.input(prefix+'_hyb_conditions','sourceprobe/HybridizationMix/RNaseBlock65C24h',M.CONDITION)
  hybrid=g.product(prefix+'_hybrid','native cDNA/probe/blocker hybrid mixture',M.MOLECULAR,state=cdna('amplified',True))
@@ -132,5 +140,5 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 # Reviewed operations are explicitly listed for both independent preparations.
-_REVIEW_ENRICH=('linear_amp','linear_spri_selection','linear_spri','exponential','exponential_spri_selection','exponential_spri','blockers','block_conditions','block','probes','hyb_conditions','hybridize','beads','capture','wb1_selection','wb1','wb2_1_selection','wb2_1','wb2_2_selection','wb2_2','wb2_3_selection','wb2_3','resuspend_conditions','resuspend','capture_pcr','supernatant_rule','release_supernatant','capture_spri_selection','capture_spri')
+_REVIEW_ENRICH=('linear_amp','linear_spri_selection','linear_spri','exponential','exponential_spri_selection','exponential_spri','cap_allocation','allocate_capture','blockers','block_conditions','block','probes','hyb_conditions','hybridize','beads','capture','wb1_selection','wb1','wb2_1_selection','wb2_1','wb2_2_selection','wb2_2','wb2_3_selection','wb2_3','resuspend_conditions','resuspend','capture_pcr','supernatant_rule','release_supernatant','capture_spri_selection','capture_spri')
 REVIEWED=('partial_r1','partial_tso','polymerase','pac_source','ont_source',*(p+'_'+k for p in('pb','ont') for k in _REVIEW_ENRICH),'pac_allocation','sample_pac','damage_mix','damage_repair','end_mix','end_prep','hairpins','pb_ligase','pb_ligate','pb_final_spri_selection','pb_final_spri','retain_pacbio','pacbio_library','ont_allocation','sample_ont','ont_kit','ont_boundary','ont_library')

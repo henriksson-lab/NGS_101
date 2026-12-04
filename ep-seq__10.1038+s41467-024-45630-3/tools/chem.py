@@ -104,7 +104,19 @@ def protocol_graph():
         g.react(k+'_pcr_components','Copresentcomponentsofonepreparedreagentstock, notfreshduplicateadditions',S.GENERIC,((bulk,R.TEMPLATE),),(cat,nt,f,r,buf),changes_molecule=False)
         amplified=g.product(k+'_amplicon','Sourceclone-tagampliconmixture; representative F3/R3 product with other stagger classes and unresolved residuals',K.MOLECULAR,state=representative_amplicon(),chemical_state={'identifier_meaning':'Source15NclonevariantID preserved; fixedstaggerbasesnotUMI'})
         g.react(k+'_pcr','SourceENTIRE15ulDNAelute+35ulPCRreagents,18cycles98C10s/72C30s/72C2minthenfinal72C2min, literalprogramme',S.PCR,((part,R.TEMPLATE),(cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(amplified,),geometry=representative_pcr(part.state));part=amplified
-        part=cleanup(g,k+'_gel','Source1percentagaroseelectrophoresis/gelDNApurification',part);part=qc(g,k+'_quant','SourceDNAconcentrationanalyticalaliquot; method/volumeunassigned',part);part=cleanup(g,k+'_dna_clean','SourceDNACleanandConcentrator5secondpurification',part)
+        agarose = g.input(k+'_agarose', '1% agarose gel for visualizing sequencing amplicons',
+                          K.SELECTION)
+        selected_band = g.product(k+'_gel_band', 'Source-selected amplicon gel material',
+                                  K.MOLECULAR,state=part.state)
+        gel_remainder = g.product(k+'_gel_remainder', 'Gel material outside the collected amplicon fraction',
+                                   K.WASTE)
+        g.react(k+'_gel_select', 'Separate the amplicon fraction by agarose electrophoresis',
+                S.SELECTION, ((part,R.TEMPLATE),(agarose,R.SELECTION)), (selected_band,gel_remainder),
+                changes_molecule=False)
+        g.discard(gel_remainder, 'Gel material outside the collected fraction; exact fragment recovery unassigned.')
+        part=cleanup(g,k+'_gel','Recover amplicons using the source gel DNA purification kit',selected_band)
+        part=qc(g,k+'_quant','Source DNA concentration measurement; method and volume unassigned',part)
+        part=cleanup(g,k+'_dna_clean','Second purification with DNA Clean and Concentrator-5',part)
         part=opaque(g,k+'_index','SourceuniqueNexteraindexaddition; notinventedTn5tagmentation',part,(add(g,k+'_index_preparation','ActualsourceNexteraindexingpreparedmolecularstock; enzyme/wholeprimers/indexvaluesunassembled'),),
                     state=indexed_reference(part.state))
         outputs.append(aliquot(g,k+'_pool_input','Selectedindexedbinlibraryaliquot foractualmultiplexpool; amountsunassigned',part))

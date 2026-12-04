@@ -289,7 +289,14 @@ def protocol_graph():
                 PCRPrimer("reverse LA-PCR primer", LA_REVERSE, anneal_nt=len(LA_REVERSE)),
                 statement="Methods print TCGTCGGCAGCGTC (the UMI8-primer 5′ end) and GTCTCGTGGGCTCGG "
                           "(the 5′ end of the derived 3′-linker lower strand)."))
-    before_ont = Scene.duplex(list(enriched.state), label="LA-PCR duplex entering the ONT workflow")
+    ont_input = g.product("ont_cdna_aliquot", "500–1000 ng cDNA aliquot for ONT",
+                          MaterialKind.MOLECULAR, state=enriched.state)
+    pacbio_input = g.product("pacbio_cdna_aliquot", "500 ng cDNA aliquot for PacBio",
+                             MaterialKind.MOLECULAR, state=enriched.state)
+    g.react("allocate_platforms", "Split the prepared cDNA between ONT and PacBio",
+            StepKind.SPLIT, ((enriched, InputRole.TEMPLATE),), (ont_input,pacbio_input),
+            changes_molecule=False)
+    before_ont = Scene.duplex(list(ont_input.state), label="LA-PCR duplex entering the ONT workflow")
     adapter_view = Scene()
     adapter_view.strand("ONT adapter stock", [
         Segment("motor adapter", "[strands and ends unresolved]", placeholder=True, inferred=True),
@@ -301,7 +308,7 @@ def protocol_graph():
     library = g.product("library", "ONT-adapted CapTrap-seq cDNA", MaterialKind.LIBRARY,
                         inferred=True, source=ont_source)
     g.react("ont_ligation", "INFERRED — Prepare the ONT adapter-ligation library", StepKind.LIGATION,
-            ((enriched, InputRole.TEMPLATE), (ont_adapter, InputRole.STRUCTURAL),
+            ((ont_input, InputRole.TEMPLATE), (ont_adapter, InputRole.STRUCTURAL),
              (ont_ligase, InputRole.CATALYST)), (library,),
             geometry=AdapterLigationGeometry(
                 "unavailable", "unavailable", (before_ont, adapter_view),
@@ -309,6 +316,35 @@ def protocol_graph():
                 "Historical kit end preparation, physical adapter ends and sealed positions remain open."),
             source=ont_source)
     g.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING))
+    pacbio_source = (source + "; PacBio Express Template Prep 2.0 amplicon checklist "
+                     "101-791-800 v02, Fig. 2, same-kit comparator")
+    pacbio_repair = g.input("pacbio_end_prep", "Express Template Prep 2.0 cDNA end preparation supplies",
+                            MaterialKind.CATALYST, source=pacbio_source)
+    prepared = g.product("pacbio_prepared", "Representative end-prepared cDNA for SMRTbell ligation",
+                         MaterialKind.MOLECULAR, inferred=True, source=pacbio_source)
+    g.react("prepare_pacbio_ends", "INFERRED — prepare cDNA ends in the named PacBio kit",
+            StepKind.END_REPAIR,
+            ((pacbio_input, InputRole.TEMPLATE),(pacbio_repair, InputRole.CATALYST)),
+            (prepared,), source=pacbio_source)
+    hairpins = g.input("pacbio_hairpins", "SMRTbell hairpin adapters; ordered stocks unassigned",
+                       MaterialKind.ADAPTER, source=pacbio_source)
+    pacbio_ligase = g.input("pacbio_ligase", "Express Template Prep 2.0 ligation reagents",
+                            MaterialKind.CATALYST, source=pacbio_source)
+    smrtbell = g.product("pacbio_library", "CapTrap cDNA in the closed SMRTbell library class",
+                         MaterialKind.LIBRARY, inferred=True, source=pacbio_source)
+    g.react("ligate_pacbio", "INFERRED — ligate SMRTbell hairpins to form the closed library",
+            StepKind.LIGATION,
+            ((prepared, InputRole.TEMPLATE),(hairpins, InputRole.STRUCTURAL),
+             (pacbio_ligase, InputRole.CATALYST)),
+            (smrtbell,), source=pacbio_source,
+            geometry=AdapterLigationGeometry.unavailable(
+                "The comparator supports hairpin ligation in the named kit family. "
+                "The actual CAPTRAP adapter strands, end state and sealed nicks remain open."))
+    g.sequence(smrtbell, SequencingPlan(acquired_roles=("Polymerase read",),
+        limitation="Sequel I or II. The study's exact primer, polymerase and loading geometry remain open."))
+    g.declare_reviewed_scope(("allocate_platforms",), source)
+    g.declare_reviewed_scope(("pacbio_end_prep", "prepare_pacbio_ends", "pacbio_hairpins",
+                              "pacbio_ligase", "ligate_pacbio", "pacbio_library"), pacbio_source)
     g.declare_reviewed_scope((
         "rna", "anchored_oligo_dt", "reverse_transcriptase", "reverse_transcription",
         "periodate", "oxidation", "biotin_hydrazide", "biotinylation", "rnase_one",

@@ -71,3 +71,7 @@ SMRT-Tag), the PDX FACS front end and the optional AMPure PB size selection.
 ## Handoff within the coupled repair reaction
 
 The source uses one prepared Repair Mix for polymerase extension and nick sealing. The graph exposes its nucleotide substrates and the two enzymes as components of the same stock. The state between the two transformations shows a selected molecule with incorporated repair patches and residual nicks. Its exact patch sequence and the fraction of molecules that reach closure remain unresolved. [Published Methods and supplement](https://doi.org/10.1038/s41588-024-01748-0)
+
+### Repair mixture entering exonuclease treatment
+
+The [published SAMOSA-Tag Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11176058/) place gap repair and nick sealing in one reaction, then recover the library by SPRI before ExoIII treatment. The graph keeps incompletely closed classes in that mixture and separates the 1 µL pre-ExoIII Qubit aliquot from the DNA carried into digestion. Exact species recovery remains unassigned.

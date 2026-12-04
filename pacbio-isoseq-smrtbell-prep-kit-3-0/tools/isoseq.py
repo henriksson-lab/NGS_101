@@ -246,7 +246,31 @@ def protocol_graph():
                   digested, nuc_beads, library,
                   "102-359-000 Rev08 section 4: 65 µL beads to 50 µL, 26 µL elution; "
                   "bulk supernatant is discarded; no species-specific recovery is assigned to individual nuclease products.")
-    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Polymerase read",),
+    abc_source = "PacBio 102-359-000 Rev08 section 5, Revio/Vega annealing, binding and cleanup"
+    sequencing_primer = g.input("standard_sequencing_primer", "Standard sequencing primer",
+                                MaterialKind.OLIGO, source=abc_source)
+    annealed = g.product("primer_annealed_library", "SMRTbell library with annealed sequencing primer",
+                         MaterialKind.MOLECULAR, state=library.state, inferred=True, source=abc_source)
+    g.react("anneal_sequencing_primer", "Anneal the Standard sequencing primer",
+            StepKind.HYBRIDIZATION,
+            ((library, InputRole.TEMPLATE),(sequencing_primer, InputRole.STRUCTURAL)),
+            (annealed,), source=abc_source)
+    sequencing_polymerase = g.input("sequencing_polymerase", "Revio/Vega sequencing polymerase in Polymerase Buffer",
+                                    MaterialKind.MOLECULAR, source=abc_source)
+    bound = g.product("polymerase_bound_library", "Polymerase-bound SMRTbells and free polymerase",
+                      MaterialKind.MOLECULAR, state=annealed.state, inferred=True, source=abc_source)
+    g.react("bind_sequencing_polymerase", "Bind sequencing polymerase to the primer-annealed library",
+            StepKind.BINDING,
+            ((annealed, InputRole.TEMPLATE),(sequencing_polymerase, InputRole.STRUCTURAL)),
+            (bound,), changes_molecule=False, source=abc_source)
+    abc_beads = g.input("post_binding_beads", "1.3X SMRTbell cleanup beads and Loading Buffer 96",
+                        MaterialKind.CONDITION, source=abc_source)
+    ready = g.product("sequencing_ready_library", "Recovered polymerase-bound library in Loading Buffer 96",
+                      MaterialKind.LIBRARY, state=bound.state, inferred=True, source=abc_source)
+    _bead_cleanup(g, "post_binding_cleanup", "Clean up polymerase-bound library and recover in Loading Buffer 96",
+                  bound, abc_beads, ready,
+                  "Rev08 section 5 places bead cleanup after polymerase binding and before final loading dilution.")
+    g.sequence(ready, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Polymerase read",),
         read_uses={"Polymerase read": "include HiFi consensus from repeated circuits"},
         limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(("rna", "rt_primer", "rt", "reverse_transcribe", "tso",
@@ -256,4 +280,8 @@ def protocol_graph():
                               "hairpins", "ligase", "ligate", "lig_beads", "lig_cleanup",
                               "closed_clean", "nuclease", "remove_open", "nuc_beads",
                               "nuc_cleanup", "library"), SOURCE)
+    g.declare_reviewed_scope(("standard_sequencing_primer", "anneal_sequencing_primer",
+                              "sequencing_polymerase", "bind_sequencing_polymerase",
+                              "post_binding_beads", "post_binding_cleanup", "sequencing_ready_library"),
+                             abc_source)
     return g.require_publishable()

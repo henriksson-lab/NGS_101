@@ -151,7 +151,14 @@ def protocol_graph():
  graph.react('bind_polymerase','Bind source sequencingpolymerase',K.BINDING,((ann,I.TEMPLATE),(polymerase,I.STRUCTURAL)),(loaded,))
  mag=inp('magbeads','sourceMagbeads',M.SELECTION);final=prod('sequencing_library','Magbead-boundPacBioSequeltemplate','smrtbell',M.LIBRARY)
  graph.react('load_magbeads','Bind polymerase–template toMagbeads',K.BINDING,((loaded,I.TEMPLATE),(mag,I.SELECTION)),(final,))
- graph.sequence(final,SequencingPlan(acquired_roles=('Sequencing output',),limitation=SEQUENCING_ENDING))
+ instrument=graph.input('sequel','PacBio Sequel at Annoroad or Novogene',M.CONDITION,source=SOURCE)
+ on_instrument=graph.product('loaded_smrtbell','Magbead-bound template presented for Sequel acquisition',
+                            M.LIBRARY,state=final.state)
+ graph.react('load_sequel','Present the bead-bound polymerase–template complex for Sequel acquisition',
+             K.GENERIC,((final,I.TEMPLATE),(instrument,I.CONDITION)),(on_instrument,),
+             changes_molecule=False,source=SOURCE)
+ graph.declare_reviewed_scope(('sequel','load_sequel','loaded_smrtbell'),SOURCE)
+ graph.sequence(on_instrument,SequencingPlan(acquired_roles=('Sequencing output',),limitation=SEQUENCING_ENDING))
  graph.declare_reviewed_scope(('equimolar_rule','rna','extension_oligo','extension_polymerase','extend_tail','user','open_du','clean_rna_selection','clean_rna','rt_primer','reverse_transcriptase','rt','tso','switch','pcr_primer','pcr_polymerase','primer_allocation','first_pcr_copy','pcr','allocate','select_200_selection','select_200','select_2000_selection','select_2000','shortcutoff_sample','longcutoff_sample','pool','native_kit','native_smrtbell','sequencing_primer','anneal_sequencing','sequencing_polymerase','bind_polymerase','magbeads','load_magbeads','sequencing_library'),SOURCE)
  graph.annotate(SourceDiscrepancy("extension_oligo","Guide-oligo dU/T spacing differs between Results and Supplementary Table 1",
      (SourceClaim("Results, first PAIso-seq paragraph (PMC6876564 JATS text line 54; article PDF text line 158)","3′ end 5′-dUTTTTTTTdUTTTTTTT-3′ (seven T after each dU)"),

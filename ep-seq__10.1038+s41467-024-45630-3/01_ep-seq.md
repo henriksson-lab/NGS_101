@@ -33,3 +33,7 @@ shows the computed site before indexing. This position would read the
 F3 example. The exact study sequencing primer, final indexed termini
 and index acquisition remain open.
 [Published Results, Methods and Supplementary Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC10902396/)
+
+### Amplicon gel selection and cleanup
+
+The [published Methods, DNA prep for Illumina sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC10902396/), place agarose separation before gel DNA recovery, concentration measurement and a second cleanup using DNA Clean and Concentrator-5. The private library schematic now shows separation and recovery as successive physical steps. The first purification kit, recovered gel interval and sample-index assignments remain open.

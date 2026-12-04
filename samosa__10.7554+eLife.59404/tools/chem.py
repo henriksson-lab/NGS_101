@@ -200,6 +200,14 @@ def protocol_graph():
     x=op(g,'proteolyze','Source20µlPK20mg/ml+20µl10%SDS65C at least2h/overnight; peptide remnants remain',S.DEPROTEINIZATION,x,pop('markedDNA, RNA fragments/peptides and reagents'),'source proteinaseK',K.CATALYST,R.CATALYST)
     x=cleanup(g,'organic','Source phenol:chloroform extraction/aqueous recovery',x,x.state)
     x=cleanup(g,'ethanol','Source NaOAc/GlycoBlue/3volEtOHovernight−20C;spin/70%EtOHwash/EB',x,x.state)
+    dna_qc=g.product('recovered_dna_qubit','Analytical sample of purified genomic DNA for Qubit',K.QC)
+    retained=g.product('recovered_dna_for_shear','Purified genomic DNA retained for shearing',
+                       K.MOLECULAR,state=x.state)
+    g.react('allocate_recovered_dna_qc','Sample purified genomic DNA for Qubit quantification',
+            S.SPLIT,((x,R.TEMPLATE),),(dna_qc,retained),changes_molecule=False,
+            source='Published eLife.59404 v2, SAMOSA on K562-derived oligonucleosomes')
+    g.mark_terminal(Terminal(dna_qc.id,Disposition.QC,'Pre-shear Qubit High Sensitivity DNA assay'))
+    x=retained
     x=op(g,'shear','Selected original G-tube3380g1min approximately10kb; variantMNase experiments omit',S.FRAGMENTATION,x,x.state,'source G-tube; no in-vitroarray0.8x substitution')
     x=cleanup(g,'concentrate','Source0.45xAMPurePB concentration',x,x.state)
     x=op(g,'damage_repair','Repair DNA damage before end preparation',S.CHEMICAL_CONVERSION,

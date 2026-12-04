@@ -324,13 +324,39 @@ def protocol_graph():
                   digested, final_beads, library,
                   "103-238-700 Rev09 section 6.2: 50 µL beads to 50 µL; expect 10–25% "
                   "recovery of the Kinnex PCR product; digestion fragments leave with the supernatant.")
-    graph.sequence(library, smrtbell_sequencing_plan(
+    primer = graph.input("sequencing_primer", "Vendor Kinnex sequencing primer",
+                         MaterialKind.OLIGO)
+    annealing_buffer = graph.input("annealing_buffer", "PacBio annealing buffer",
+                                   MaterialKind.CONDITION)
+    primer_bound = graph.product("primer_bound_library", "SMRTbell library after primer annealing",
+                                 MaterialKind.LIBRARY, state=library.state, inferred=True)
+    graph.react("anneal_sequencing_primer", "Anneal the Kinnex sequencing primer",
+                StepKind.HYBRIDIZATION,
+                ((library, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                 (annealing_buffer, InputRole.CONDITION)),
+                (primer_bound,), source=SOURCE + " (section 7.1–7.5)")
+    polymerase = graph.input("sequencing_polymerase", "Sequencer-compatible polymerase dilution",
+                             MaterialKind.MOLECULAR)
+    bound = graph.product("polymerase_bound_library", "Polymerase-bound SMRTbell library",
+                          MaterialKind.LIBRARY, state=library.state, inferred=True)
+    graph.react("bind_sequencing_polymerase", "Bind sequencing polymerase to the primed library",
+                StepKind.BINDING, ((primer_bound, InputRole.TEMPLATE), (polymerase, InputRole.STRUCTURAL)),
+                (bound,), source=SOURCE + " (section 7.6–7.12)")
+    binding_beads = graph.input("post_binding_beads", "1× SMRTbell cleanup beads after binding",
+                                MaterialKind.CONDITION)
+    cleaned = graph.product("sequencing_library", "Purified polymerase-bound library in Loading Buffer",
+                            MaterialKind.LIBRARY, state=library.state, inferred=True)
+    _bead_cleanup(graph, "post_binding_cleanup", "Remove excess polymerase and elute in Loading Buffer",
+                  bound, binding_beads, cleaned, "103-238-700 Rev09 section 7.13–7.22.")
+    graph.sequence(cleaned, smrtbell_sequencing_plan(
         SMRTBELL, smrtbell_circuit(SMRTBELL),
         limitation="Section 7 anneals the Kinnex sequencing primer, but no inspected source prints its bases or its terminal-adapter binding site."))
     reviewed.extend((
         "assembly_components", "assembly_enzyme", "array_ligase", "assemble_array",
         "repair", "repair_array", "array_beads", "array_cleanup", "repaired_clean",
         "nuclease", "remove_incomplete", "digested", "final_beads", "final_cleanup",
-        "library"))
+        "library", "sequencing_primer", "annealing_buffer", "anneal_sequencing_primer",
+        "sequencing_polymerase", "bind_sequencing_polymerase", "post_binding_beads",
+        "post_binding_cleanup", "sequencing_library"))
     graph.declare_reviewed_scope(reviewed, SOURCE)
     return graph.require_publishable()

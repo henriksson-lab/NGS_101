@@ -66,3 +66,13 @@ adapts the same checklist number and describes its own end repair and
 ligation procedure. It uses a different pooling and run setup. The original
 PacBio checklist, the study-specific library ends, and the run-primer
 geometry remain open. [Later detailed protocol](https://escholarship.org/content/qt34k0m8vr/qt34k0m8vr.pdf)
+
+
+The main Methods name PacBio 001-143-835-08, omit prior damage repair,
+and specify 0.8× AMPure for kit washes and one hour of ligation at 25 °C.
+Malig and Chedin's later protocol, §3.5 and Note 9, explicitly adapts
+that same historical version. It supports the order of end polishing,
+blunt hairpin ligation, nuclease treatment and bead recovery as an
+inferred reference for the study. The exact vendor original, complete
+study adapter and primer identities, and chemistry of the actual
+junctions remain open. [Malig and Chedin protocol](https://escholarship.org/content/qt34k0m8vr/qt34k0m8vr.pdf#page=10)

@@ -86,3 +86,10 @@ The workflow now draws the opposed dA tails and representative sealed
 A/T junctions before bead capture. The dT donor end is inferred from the
 source dA-tail route. The historical adapter kit, its complete arms and the
 amplification primer sites remain unresolved.
+
+The original yeast “Chromatin digestion and end repair” Methods
+describe T4 DNA polymerase treatment with ATP before supplementation
+with biotin-dATP, biotin-dCTP, dTTP and dGTP. The graph now shows
+those nucleotides as the molecular inputs for fill-in and keeps the
+earlier ATP input attached to end processing.
+[Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509605/)

@@ -112,3 +112,12 @@ reaches the opposite linker. The graph uses that same product, after
 Exonuclease I and cleanup, as the LA-PCR template. Both inward primer
 sites are checked on the representative duplex. Historical ONT adapter
 geometry remains open.
+
+The published platform Methods (PMC11211341, lines 254–260) split the
+prepared cDNA into separate ONT and PacBio aliquots and specify 500 ng
+for the PacBio Sequel I/II branch. The matching kit-family amplicon
+checklist supports the order of end preparation and hairpin ligation.
+It is a comparator for the delegated SMRTbell Express Template Prep 2.0
+procedure. The exact study revision, adapter strands, joined ends and
+sequencing-primer site remain open. The study reports no size selection
+before loading. [PacBio 101-791-800 v02, Figure 2](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Universal-Primers-for-Multiplexing-Amplicons.pdf#page=2)

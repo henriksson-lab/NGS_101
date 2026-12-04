@@ -159,9 +159,43 @@ def graph_for_branch(direct=False,enriched=False):
     pooled=g.product('pooled','source pooled nonoverlapping amplicons; no synthetic sample index assumed',K.MOLECULAR,state=SMRFPopulation('amplified',control=not direct and not enriched))
     g.react('pool','Source equal-amount amplicon pool',S.POOL,((current,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,))
     current=cleanup(g,'concentrate','Source1–2µg pooled PCRproducts concentrated with1xAMPure',pooled,pooled.state)
-    kit=g.input('pacbio_kit','source PacBio2kbTemplatePreparation PN001-143-835-08; NO prior damage repair, all kit washes0.8xAMPure, ligation25C1h',K.CONDITION)
-    library=g.product('library','source SMRTbell library; exact ends/adapters/ligation junctions and remaining kit operations unassembled',K.LIBRARY,state=SMRFPopulation('library',control=not direct and not enriched))
-    g.react('smrtbell_boundary','Source historical SMRTbell construction with explicit reported modifications; no modern kit substitute',S.MAGIC,((current,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Main reports historical protocol/version, omission and modified ligation/washes; exact ordered internal kit geometry unavailable without its original.')
+    comparator = 'Malig and Chedin, §3.5 and Note 9 (version 1, adapted from PacBio 001-143-835-08)'
+    end_prep = g.input('pacbio_end_prep', 'Historical SMRTbell end-polishing supplies',
+                       K.CATALYST, source=comparator)
+    polished = g.product('pacbio_polished', 'Representative blunt-end amplicon preparation',
+                         K.MOLECULAR, state=current.state, inferred=True, source=comparator)
+    g.react('polish_pacbio_ends', 'INFERRED — polish PCR product ends before blunt ligation',
+            S.END_REPAIR, ((current,R.TEMPLATE),(end_prep,R.CATALYST)),
+            (polished,), source=comparator)
+    recovered = cleanup(g,'pacbio_end_cleanup','Recover end-repaired amplicons with 0.8× AMPure',
+                        polished, polished.state)
+    hairpins = g.input('pacbio_hairpins', 'Historical blunt SMRTbell hairpin adapter',
+                       K.ADAPTER, inferred=True, source=comparator)
+    ligase = g.input('pacbio_ligase', 'Historical SMRTbell ligation supplies',
+                     K.CATALYST, source=comparator)
+    ligation = g.product('pacbio_ligation_mixture', 'Ligation mixture with a closed SMRTbell class',
+                         K.MOLECULAR, state=SMRFPopulation('library',control=not direct and not enriched),
+                         inferred=True, source=comparator)
+    g.react('smrtbell_boundary', 'INFERRED ends — ligate SMRTbell hairpins at the reported 25 °C for 1 h',
+            S.LIGATION, ((recovered,R.TEMPLATE),(hairpins,R.STRUCTURAL),(ligase,R.CATALYST)),
+            (ligation,), geometry=reported_adapter_end(
+                'SMRTbell hairpin', kind='blunt', inferred=True,
+                statement='The same-authors comparator adapts the explicitly named historical '
+                          'PacBio revision and describes blunt ligation. Study-specific adapter '
+                          'bases, junction occupancy and amounts remain open.'), source=comparator)
+    nuclease = g.input('pacbio_postligation_nuclease', 'Post-ligation nuclease treatment represented by the comparator',
+                       K.CATALYST, inferred=True, source=comparator)
+    treated = g.product('pacbio_nuclease_treated', 'Nuclease-treated ligation mixture',
+                        K.MOLECULAR, state=ligation.state, inferred=True, source=comparator)
+    g.react('pacbio_digest_open', 'INFERRED — treat remaining unclosed molecules before bead recovery',
+            S.DIGESTION, ((ligation,R.TEMPLATE),(nuclease,R.CATALYST)), (treated,), source=comparator)
+    library_beads = g.input('pacbio_final_beads', 'Study 0.8× AMPure for library cleanup', K.SELECTION)
+    library = g.product('library', 'Recovered SMRTbell preparation', K.LIBRARY,
+                        state=ligation.state, inferred=True, source=comparator)
+    excluded = g.product('pacbio_cleanup_waste', 'Excluded final bead-cleanup fractions', K.WASTE)
+    g.react('pacbio_cleanup', 'Recover ligated material by the study bead cleanup', S.CLEANUP,
+            ((treated,R.TEMPLATE),(library_beads,R.SELECTION)), (library,excluded))
+    g.discard(excluded, 'Physical cleanup fractions; class-specific recovery remains open.')
     assessed = g.product('assessed_library', 'Production SMRTbell library after analytical sampling',
                          K.LIBRARY, state=library.state)
     qc_sample = g.product('library_qc_sample', 'SMRTbell quantification and size-check sample',

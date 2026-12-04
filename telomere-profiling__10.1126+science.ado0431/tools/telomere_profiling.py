@@ -15,7 +15,7 @@ from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
                       feature_rows, oligo, revcomp, strand_row)
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            Disposition, StepKind, Terminal)
 from protocol_model import molecule, role
 from telomere import AffinityCapture, HUMAN_C_REPEAT, TelomereEnd
 
@@ -323,7 +323,23 @@ def protocol_graph() -> ProtocolGraph:
     g.annotate(DetailView("ligate_motor", "INFERRED — local sealed ONT junctions",
         "The reference shows both joined strands at the same dA/dT contact. "
         "The full motor-bearing oligos remain unresolved.", state=joined_ref))
-    g.sequence(library, SequencingPlan(acquired_roles=("Sequencing output",),
+    initial = g.product("initial_library_load", "First of three diluted library portions",
+                        MaterialKind.MOLECULAR, state=library.state)
+    remaining = g.product("remaining_library_loads", "Two further portions for reload after washing",
+                          MaterialKind.MOLECULAR, state=library.state)
+    g.react("allocate_loads", "Allocate the initial library load and the two reload portions",
+            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (initial, remaining),
+            changes_molecule=False, source=PUBLISHED)
+    g.mark_terminal(Terminal(remaining.id, Disposition.STORED,
+                             "Reserved for subsequent loads after the reported flow-cell washes."))
+    flowcell = g.input("flowcell", "MinION R9.4.1 FLO-MIN106D flow cell",
+                       MaterialKind.CONDITION, source=PUBLISHED)
+    loaded = g.product("loaded_library", "TeloTag library applied to the flow cell",
+                       MaterialKind.LIBRARY, state=initial.state)
+    g.react("load_initial", "Load the first diluted library portion on the flow cell",
+            StepKind.GENERIC, ((initial, InputRole.TEMPLATE), (flowcell, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False, source=PUBLISHED)
+    g.sequence(loaded, SequencingPlan(acquired_roles=("Sequencing output",),
         limitation="MinION, R9.4.1 FLO-MIN106D flow cells, each library split into three loads of ~16 h with EXP-WSH004 washes; MinKNOW 5.7.5 without live basecalling; Guppy v6 super-high-accuracy basecalling (published Supplementary Materials pp. 4 and 6). Motor entry is platform-driven; no sequencing primer binds the library."))
     g.declare_reviewed_scope(tuple(list(g.materials) + list(g.steps)), SOURCE)
     return g.require_publishable()

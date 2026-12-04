@@ -289,7 +289,17 @@ def protocol_graph():
     offsize=graph.product("off_size","non-selected gel fractions",MaterialKind.WASTE)
     graph.react("size_select","Select300–600bp production library",StepKind.SELECTION,((cleaned,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(selected,offsize))
     graph.discard(offsize,"Not included in the selected BluePippin fraction.")
-    graph.sequence(selected, SequencingPlan(
+    retained = graph.product("library_after_qc","Size-selected library retained for paired-end sequencing",
+                             MaterialKind.LIBRARY,state=selected.state)
+    analyzer = graph.product("final_bioanalyzer_qc","High Sensitivity Bioanalyzer size check",
+                             MaterialKind.QC)
+    qubit = graph.product("final_qubit_qc","Qubit library DNA quantification",MaterialKind.QC)
+    graph.react("allocate_final_qc","Reserve separate final size and concentration checks",
+                StepKind.SPLIT,((selected,InputRole.TEMPLATE),),(retained,analyzer,qubit),
+                changes_molecule=False,source=SOURCE+" Procedure step 71, QC5")
+    graph.mark_terminal(Terminal(analyzer.id,Disposition.QC,"Final library size assessment."))
+    graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Final library concentration assessment."))
+    graph.sequence(retained, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1","Read 2"),limitation="Source biological reads2×150 or2×250 are alternatives. Exact acquired index cycles/member/width remain unassigned; canonical priming sites are a conditional reference."))
     graph.declare_reviewed_scope((
@@ -299,5 +309,6 @@ def protocol_graph():
         "decrosslinking", "release_dna", "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",
         "post_tn5_cleanup", "purify_tagmented", "capture_bridge", "capture_wash_buffer", "wash_ssc",
         "capture_final_wash_buffer", "wash_bw", "allocate_pcr_beads", "ppc_primers", "pcr_forward", "pcr_reverse", "pcr_polymerase",
-        "fill_contact", "library_pcr", "sequencing_library", "post_pcr_cleanup", "cleanup_pcr", "blue_pippin", "size_select", "selected_library"), SOURCE)
+        "fill_contact", "library_pcr", "sequencing_library", "post_pcr_cleanup", "cleanup_pcr", "blue_pippin", "size_select", "selected_library", "allocate_final_qc",
+        "final_bioanalyzer_qc", "final_qubit_qc", "library_after_qc"), SOURCE)
     return graph.require_publishable()

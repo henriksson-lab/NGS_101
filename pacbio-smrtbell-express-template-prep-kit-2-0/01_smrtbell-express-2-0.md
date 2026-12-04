@@ -71,3 +71,7 @@ The polymerase traverses the forward insert, opposite hairpin, reverse-complemen
 - Library-specific primer/polymerase concentrations from the Sample Setup calculation.
 - The optional BluePippin size selection and 1X AMPure PB branch is described here but not
   drawn as a graph branch.
+
+### Preserve the saved AMPure supernatant
+
+PacBio procedure 101-693-800 v01, p. 15, instructs the reader to save the cleared 0.45× AMPure supernatant in a separate tube. The selected bead fraction is washed and then eluted. The graph records the saved supernatant separately from discarded washes and spent beads. It uses the 11 µL elution documented for the route without further size selection.

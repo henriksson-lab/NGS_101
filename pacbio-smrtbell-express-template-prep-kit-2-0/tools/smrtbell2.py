@@ -8,7 +8,7 @@ from chemdraw import Construct, Row, Scene, Segment, annotation_rows, oligo, rev
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_hairpin_geometry,
                       smrtbell_sequencing_plan)
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
 
 TITLE = "PacBio SMRTbell Express Template Prep Kit 2.0"
 NOTES = "01_smrtbell-express-2-0.html"
@@ -138,22 +138,28 @@ def protocol_graph():
             StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (closed,), geometry=HAIRPIN_END)
-    beads = g.input("ampure", "0.45X AMPure PB beads", MaterialKind.CONDITION)
-    library = g.product("library", "purified SMRTbell library",
-                        MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
+    beads = g.input("ampure", "0.45× AMPure PB beads", MaterialKind.SELECTION)
+    pellet = g.product("bound_beads", "Bead fraction retained after magnetic separation",
+                       MaterialKind.MOLECULAR,state=closed.state,inferred=True)
+    backup = g.product("unbound", "Cleared 0.45× supernatant saved in another tube",
+                       MaterialKind.MOLECULAR)
+    g.react("purify", "Bind library to 0.45× AMPure PB and save the cleared supernatant",
+            StepKind.CLEANUP, ((closed,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+            (pellet,backup),changes_molecule=False,
+            source="Procedure 101-693-800 v01 p. 15 steps 4–7.")
+    g.mark_terminal(Terminal(backup.id,Disposition.STORED,
+                             "Source-saved supernatant outside the selected library route."))
+    wash_elute = g.input("wash_elute_condition", "Ethanol washes and 11 µL Elution Buffer",
+                          MaterialKind.CONDITION)
+    library = g.product("library", "Purified SMRTbell library for the route without further size selection",
+                        MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True,
                         source=SOURCE + " (hairpin bases proprietary)")
-    unbound = g.product("unbound", "supernatant not retained by 0.45X beads",
-                        MaterialKind.WASTE)
-    g.react("purify", "Purify SMRTbell templates with 0.45X AMPure PB",
-            StepKind.CLEANUP,
-            ((closed, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
-            (library, unbound), changes_molecule=False,
-            reason="Procedure 101-693-800 v01 p. 15; the supernatant is saved as a "
-                   "backup but not carried forward. Optional BluePippin size "
-                   "selection and 1X AMPure PB (pp. 17-18) are not drawn. Unlike "
-                   "TPK 1.0, no ExoIII/ExoVII step removes molecules with free ends "
-                   "(training PN 101-742-500 v01 workflow comparison).")
-    g.discard(unbound, "not retained by the 0.45X AMPure PB bead cleanup")
+    waste = g.product("beads_and_washes", "Removed ethanol and spent beads", MaterialKind.WASTE)
+    g.react("wash_elute", "Wash beads and transfer the SMRTbell eluate", StepKind.CLEANUP,
+            ((pellet,InputRole.TEMPLATE),(wash_elute,InputRole.CONDITION)),
+            (library,waste),changes_molecule=False,
+            source="Procedure 101-693-800 v01 p. 15 steps 8–12.")
+    g.discard(waste,"Discarded wash fractions and spent beads. Molecular recovery is unassigned.")
     primer = g.input("primer_v4", "Sequencing Primer v4", MaterialKind.OLIGO,
                      state=PRIMER_V4, inferred=True, source=PRIMER_EVIDENCE)
     annealed = g.product("annealed", "primer-annealed SMRTbell template", MaterialKind.LIBRARY,
@@ -173,7 +179,8 @@ def protocol_graph():
     g.sequence(bound, smrtbell_sequencing_plan(
         SMRTBELL, FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(("dna", "repair", "end_prep", "hairpins", "ligase",
-                              "ligate", "ampure", "purify", "library", "primer_v4",
+                              "ligate", "ampure", "purify", "unbound", "wash_elute_condition", "wash_elute",
+                              "library", "primer_v4",
                               "anneal_primer", "sequencing_polymerase", "bind_polymerase", "bound"),
                              SOURCE + " " + SAMPLE_SETUP + " " + PRIMER_EVIDENCE)
     return g.require_publishable()

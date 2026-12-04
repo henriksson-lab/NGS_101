@@ -25,7 +25,7 @@ From 102-359-000 Rev08, sections 1–4:
 2. Repair & A-tailing (Repair buffer, End repair mix, DNA repair mix): 37 °C 30 min, then 65 °C 5 min.
 3. Adapter ligation (SMRTbell adapter, Ligation mix, Ligation enhancer): 20 °C 30 min, then a 1.3X cleanup.
 4. Nuclease treatment: 37 °C 15 min, then a 1.3X cleanup.
-5. Section 5 anneals the Standard sequencing primer before polymerase binding.
+5. For Revio or Vega, section 5 anneals the Standard sequencing primer, binds the sequencing polymerase, then bead-cleans the mixture and recovers the complex in Loading Buffer 96. This is the selected sequencing handoff. The separate Sequel II/e sample-setup route is outside this workflow.
 
 The official FASTA establishes complete PCR oligo identities, including the
 selected barcode; it does not by itself establish their initial footprints on
