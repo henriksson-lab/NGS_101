@@ -359,28 +359,39 @@ def protocol_graph():
         p1_copy.statement, state=p1_copy.rows()))
     t7_polymerase = g.input("t7_polymerase", "T7 RNA polymerase",
                             MaterialKind.CATALYST)
+    arna_state = molecule("single-stranded aRNA", tuple(ARNA))
+    arna_state.strands["molecule"].mod3 = "OH"
     arna = g.product("arna", "cell-barcoded antisense RNA copies",
-                     MaterialKind.MOLECULAR, state=molecule("single-stranded aRNA",tuple(ARNA)))
+                     MaterialKind.MOLECULAR, state=arna_state)
     ivt_residual=g.product("ivt_residual","DNA templates and nontranscribed carryover outside the recovered aRNA endpoint",MaterialKind.MOLECULAR)
     g.react("ivt", "T7 IVT 37 °C 13 h (MessageAmp II), aRNA column clean-up without fragmentation",
             StepKind.TRANSCRIPTION,
             ((t7_template, InputRole.TEMPLATE),
              (t7_polymerase, InputRole.CATALYST)), (arna,ivt_residual))
     g.mark_terminal(Terminal(ivt_residual.id,Disposition.UNRESOLVED,"Lack of genomic-DNA transcription does not establish physical destruction or complete column exclusion. Component recovery through source aRNA purification remains unassigned."))
+    cel_ligation_source = ("Dey et al. Methods cite Hashimshony et al. 2012, "
+                           "Detailed Protocol, ‘Ligate 3’ adapter’")
+    ra3_stock = molecule("Historical Illumina RA3 stock", (role("RA3 ordered bases and modifications unassigned"),))
     cel_adapter = g.input(
-        "cel_adapter", "CEL-Seq small-RNA finishing adapter",
-        MaterialKind.ADAPTER, inferred=True,
-        source=SOURCE + " (workflow referenced; outer oligos not printed)")
+        "cel_adapter", "Illumina RA3 from the cited CEL-Seq method",
+        MaterialKind.ADAPTER, state=ra3_stock, source=cel_ligation_source)
+    cel_ligase = g.input("cel_ligase", "Truncated T4 RNA ligase 2",
+                         MaterialKind.CATALYST, source=cel_ligation_source)
     rna_ligated = g.product(
         "rna_ligated", "3-prime-adapter-ligated antisense RNA",
-        MaterialKind.MOLECULAR, state=molecule("adapter-ligated aRNA",(role("aRNA with Ad-1x cell identity"),role("3′adapter; species/geometry unassigned"))), inferred=True,
-        source=SOURCE + " (CEL-Seq finishing delegated)")
+        MaterialKind.MOLECULAR, state=molecule("adapter-ligated aRNA",
+            (*ARNA, role("attached RA3; junction bases unassigned")),
+            junctions=((ARNA.segments[-1].name, "attached RA3; junction bases unassigned",
+                        "3′ aRNA to RA3"),)), inferred=True, source=cel_ligation_source)
     g.react(
-        "adapt_rna", "Attach the referenced CEL-Seq small-RNA finishing adapter",
+        "adapt_rna", "INFERRED aRNA sequence — ligate the cited RA3 adapter at the RNA 3′ end",
         StepKind.LIGATION,
-        ((arna, InputRole.TEMPLATE), (cel_adapter, InputRole.STRUCTURAL)),
+        ((arna, InputRole.TEMPLATE), (cel_adapter, InputRole.STRUCTURAL),
+         (cel_ligase, InputRole.CATALYST)),
         (rna_ligated,), geometry=AdapterLigationGeometry.unavailable(
-            "The defining paper refers to the CEL-Seq finishing workflow without printing its outer adapter oligos."))
+            "The cited CEL-Seq protocol identifies RA3 and truncated T4 RNA ligase 2. "
+            "The historical adapter bases and joining-end modifications remain open.",
+            arna.state, cel_adapter.state))
     rna_rt_primer = g.input(
         "rna_rt_primer", "CEL-Seq library RT primer", MaterialKind.OLIGO, inferred=True,
         source=SOURCE + " (main text line 89-90 names reverse transcription; primer not printed)")
@@ -402,7 +413,7 @@ def protocol_graph():
         "p2_forward", "p2_polymerase", "p2_pcr", "p3_biotin",
         "p3_pcr", "shearing", "sonicate", "streptavidin",
         "deplete_ad2", "neb_kit", "dna_library_prep", "dna_library", "p1", "second_polymerase",
-        "second_strand", "t7_polymerase", "ivt", "cel_adapter", "adapt_rna",
+        "second_strand", "t7_polymerase", "ivt", "cel_adapter", "cel_ligase", "adapt_rna",
         "rna_ligated", "rna_rt_primer", "rna_library_rt_enzyme", "rna_library_rt",
     ]
     rna_forward=g.input("rna_forward","CEL-Seq finishing PCR primer; physical species unassigned",MaterialKind.OLIGO)

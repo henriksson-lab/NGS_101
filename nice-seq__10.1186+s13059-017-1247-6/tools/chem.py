@@ -165,8 +165,12 @@ def protocol_graph() -> ProtocolGraph:
                 (fragments,))
     repair = graph.input("end_repair_mix", "NEBNext Ultra end-repair enzyme mix",
                          MaterialKind.CATALYST)
-    repaired = graph.product("repaired_fragments", "end-repaired labelled fragments",
-                             MaterialKind.MOLECULAR, state=Scene.duplex([role("blunt repaired genomic DNA; internal biotin marks")],unpaired=("blunt repaired genomic DNA; internal biotin marks'",)))
+    genomic_insert = Segment(
+        "genomic DNA insert", "XXXX", placeholder=True,
+        note="Representative paired region; sequence, length and internal biotin positions unassigned")
+    repaired = graph.product(
+        "repaired_fragments", "end-repaired labelled fragments", MaterialKind.MOLECULAR,
+        state=Scene.duplex([genomic_insert], label="Representative blunt repaired genomic duplex"))
     graph.react("end_repair", "End-repair labelled fragments", StepKind.END_REPAIR,
                 ((fragments, InputRole.TEMPLATE), (repair, InputRole.CATALYST)),
                 (repaired,))
@@ -175,7 +179,10 @@ def protocol_graph() -> ProtocolGraph:
     tailed = graph.product(
         "tailed_fragments", "dA-tailed labelled genomic fragments",
         MaterialKind.MOLECULAR,
-        state=dA_tailed_scene(EndPreparedDuplex(Construct([role("labelled or unlabelled genomic DNA insert; internal biotin marks")]),five_prime_phosphate=False,three_prime_overhang="A"),label="native dA-tailed fragments; native5′ chemistry unassigned"))
+        state=dA_tailed_scene(
+            EndPreparedDuplex(Construct([genomic_insert]), five_prime_phosphate=False,
+                              three_prime_overhang="A"),
+            label="Representative genomic duplex with opposed 3′ dA overhangs"))
     graph.react("a_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
     adapter = graph.input("nebnext_adapter", "NEBNext Ultra E7370 adapter",
@@ -190,7 +197,9 @@ def protocol_graph() -> ProtocolGraph:
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The study-specific oligo identity and adapter end geometry remain under source review; E7370S alone does not select a complete oligo set."))
+                    "The Methods establish dA-tailed genomic fragments and name E7370S. "
+                    "The historical adapter strands, native ends and sealed junction remain open.",
+                    tailed.state, adapter.state))
     streptavidin = graph.input("streptavidin", "streptavidin affinity beads",
                               MaterialKind.SELECTION)
     bound = graph.product("bound_library", "bead-bound internally biotinylated molecules",

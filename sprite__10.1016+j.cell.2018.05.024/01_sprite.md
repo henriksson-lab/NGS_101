@@ -33,6 +33,14 @@ PCR primers are the original2018 table, rather than substituted successor
 plates. The schematic displays representative first-well oligos with their
 phosphates and DPM3′ C3 spacer intact.
 
+🟢 The published *Tag design and sequences* section describes DPM ligation
+to dA-tailed genomic DNA and the later round order. The representative
+Table S5 DPM duplex places one unpaired 3′ T opposite the genomic dA
+overhang and retains the 3′ C3 spacer on the other strand. The later
+ligation diagrams show the selected prior-round product and both ordered tag
+strands from Table S5. Their occupied pairing registers remain open.
+[Published article](https://doi.org/10.1016/j.cell.2018.05.024)
+
 🟢 The DPM barcode column contains eight variable bases. The original DPM
 schematic (`nihms972930u2.jpg`) highlights nine bases including a fixed A:
 first-well `AAACACCCA`. Odd/Even barcode columns have sixteen variable bases;

@@ -11,9 +11,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import scdamid as D
 import seqprimers as sp
-from chemdraw import Scene, annotation_rows, oligo, panel, protocol_graph_panels
-from adapter_ligation import AdapterLigationGeometry
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from chemdraw import oligo, panel, protocol_graph_panels
 from page import head, info
 
 OUT = HERE.parent / "scdamid.html"
@@ -36,34 +34,6 @@ def oligos() -> str:
             + panel(D.damid_adaptor_scene().rows(), cls="small",
                     caption="INFERRED — AdRb pairs only the "
                             f"{pairs}-nt ligating end of AdRt, leaving a long 5' tail."))
-
-
-def construction() -> str:
-    final = D.final_library()
-    dpni = Scene.duplex(D.dpni_fragment().segments)
-    final_sc = Scene.duplex(final.segments)
-    final_sc.strands["top"].label = final_sc.strands["bottom"].label = ""
-    return f"""<h2>Library construction</h2>
-<h3>(1) DpnI cuts Dam-methylated GATC sites</h3>
-{panel(dpni.rows(), cls="small",
-       caption="The selected blunt fragment lies between two Dam-methylated GATC sites.")}
-<h3>(2) Ligate the DamID adaptor to both blunt ends</h3>
-{panel(D.damid_adaptor_scene().rows(), cls="small",
-       caption="INFERRED — the defining paper establishes adaptor ligation after DpnI but "
-               "prints no adaptor; the bases shown are the reused conventional-DamID pair.")}
-<h3>(3) Amplify with one N4-tailed primer</h3>
-{panel(D.preamp_duplex().rows(), cls="small",
-       caption="INFERRED — the same restored adaptor/GATC junction at both ends lets one primer "
-               "amplify the selected fragment.")}
-<h3>(4) End repair, dA-tail, ligate the indexed Illumina adaptor and PCR</h3>
-{panel(dA_tailed_scene(repair_and_dA_tail(D.preamp_product(), inferred=True)).rows(), cls="small",
-       caption="INFERRED — reconstructed end preparation produces the dA-tailed substrate before adapter ligation.")}
-{panel(AdapterLigationGeometry.unavailable("The accessible defining paper establishes indexed Illumina adapter ligation but does not print that adapter's terminal bases, and names no kit.").rows(), cls="small",
-       caption="The authoritative source does not disclose the indexed adapter overhang.")}
-{panel([*final_sc.rows(), *annotation_rows(final)], cls="long",
-       caption="INFERRED — every dotted region is unpublished for this paper: the outer "
-               "Illumina arms are canonical constants and the index width a placeholder, "
-               "because Table S2 is unavailable and no kit is named.")}"""
 
 
 def sequencing() -> str:

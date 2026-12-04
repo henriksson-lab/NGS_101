@@ -4,9 +4,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment,complement_segments
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
 @dataclass(frozen=True)
 class SelectedCleavage:
     dna:str
@@ -16,17 +15,41 @@ class SelectedCleavage:
         if not self.dna or set(self.dna)-set('ACGT') or tuple(sorted(set(self.cuts)))!=self.cuts or any(type(i)is not int or not 0<i<len(self.dna) for i in self.cuts):raise ValueError('Explicit distinct sorted internal cuts required; not histone-position predictor')
     def fragments(self):
         ends=(0,)+self.cuts+(len(self.dna),);return tuple(self.dna[a:b] for a,b in zip(ends,ends[1:]))
-def scene():
-    s=Scene();s.strand('unassembled source product',[Segment('geometry','[full genomic and historical adapter geometry unassembled]',placeholder=True)]);return s
+def _prepared_duplex():
+    body = (Segment("mapped genomic insert", "XXXXXX", placeholder=True),)
+    scene = Scene()
+    scene.strand("top", body, mod5="P", label="Representative repaired blunt DNA")
+    scene.anneal("bottom", complement_segments(body), to="top",
+                 pair=("mapped genomic insert'", "mapped genomic insert"), mod5="P")
+    return scene
+
+
+def _adapter_stock(label):
+    scene = Scene()
+    scene.strand(label, [Segment("unresolved stock", "[oligo strands unresolved]", placeholder=True)])
+    return scene
+
+
+def _shortened_end():
+    core = Segment("mapped genomic core", "X" * 18, placeholder=True)
+    overhang = Segment("MmeI overhang", "XX", placeholder=True)
+    scene = Scene()
+    scene.strand("top", (core, overhang), label="Representative MmeI-generated end")
+    scene.anneal("bottom", complement_segments((core,)), to="top",
+                 pair=("mapped genomic core'", "mapped genomic core"))
+    scene.overhang("top", overhang.name, polarity="3-prime", owner="substrate",
+                   text="Two-base 3′ overhang; bases unresolved")
+    return scene
+
 
 def protocol_graph_for(high_mw=False):
     if type(high_mw)is not bool:raise ValueError('Explicit observed gel-band route required')
     g=ProtocolGraph('H4S47C chemical mapping '+('higherMW followup' if high_mw else 'shortest band'),authority='AssociatedmainPMC3786739 Results30–40/Methods75–77; publishedSI MOESM262 sections1–4 lines24–112 controls preparation. Final main and linked protocol scope remain open.',representation='published_instance')
     x=g.input('yeast','Source BY4741 H4S47C strain;HHF1S47C andHHF2deletion established input, no cloning recipe inferred',K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,reagent,product):
+    def op(key,label,kind,reagent,product,*,state=None):
         nonlocal x
         incorporated=key=='label';binding=kind==S.BINDING;enzyme=key in {'rnase','klenow','terminator'}
-        c=g.input(key+'_stock',reagent,K.MOLECULAR if incorporated else K.CATALYST if enzyme else K.SELECTION if binding else K.CONDITION);y=g.product(key+'_product',product,K.MOLECULAR)
+        c=g.input(key+'_stock',reagent,K.MOLECULAR if incorporated else K.CATALYST if enzyme else K.SELECTION if binding else K.CONDITION);y=g.product(key+'_product',product,K.MOLECULAR,state=state)
         kw={'reason':'Actual source component; internal geometry unassembled.'} if kind==S.MAGIC else {}
         inputs=[(x,R.TEMPLATE),(c,R.STRUCTURAL if incorporated else R.CATALYST if enzyme else R.SELECTION if binding else R.CONDITION)]
         if incorporated:inputs.append((g.input(key+'_buffer','Source labelingbuffer/DMSO and light-sensitive incubation',K.CONDITION),R.CONDITION))
@@ -51,15 +74,17 @@ def protocol_graph_for(high_mw=False):
     op('rnase','Source RNase1mgml42Covernight',S.DIGESTION,'Source RNase identity beyond RNase unassigned','DNA plus RNA digest products/reagents; no invented intervening cleanup')
     c=g.input('gel_condition','Source2percentagarose gel and extraction',K.SELECTION);keep=g.product('gel_kept','Source200–500bp higherMW fraction' if high_mw else 'Source shortest DNA band; source nominal~150–200bp mainMethods versus~125–200bp Results',K.MOLECULAR);w=g.product('gel_rest','Other physical gel fractions',K.WASTE);g.react('gel','Source gel-band selection',S.SELECTION,((x,R.TEMPLATE),(c,R.SELECTION)),(keep,w));g.discard(w,'Source physical band choice, not computational nucleosome call.');x=keep
     op('klenow','Source FIRST Klenow large fragment blunting',S.END_REPAIR,'NEB Klenow largefragmentM0210L','Source blunted-end preparation plus residualoverhangs/uncut DNA/reagents; actual end bases unassembled')
-    op('terminator','Source THEN DNATerminator end repair/phosphorylation',S.END_REPAIR,'Lucigen DNATerminator40035-2','Further sourceblunted/phosphorylated DNA with reactionremnants; no silent cleanup')
+    op('terminator','Source THEN DNATerminator end repair/phosphorylation',S.END_REPAIR,'Lucigen DNATerminator40035-2','Further sourceblunted/phosphorylated DNA with reactionremnants; no silent cleanup',state=_prepared_duplex())
     if high_mw:
-        first_adapter = g.input('shortening_adapter', 'Biotinylated adapter with an MmeI site', K.ADAPTER)
+        first_adapter = g.input('shortening_adapter', 'Biotinylated adapter with an MmeI site', K.ADAPTER,
+                                state=_adapter_stock('biotinylated MmeI adapter stock'))
         first_ligase = g.input('shortening_ligase', 'Source blunt-end ligation catalyst', K.CATALYST)
         tagged = g.product('tagged_mapped_end', 'Mapped-end DNA joined to the biotinylated adapter', K.MOLECULAR)
         g.react('tag_shortening', 'Ligate the biotinylated adapter at the blunted mapped end',
                 S.LIGATION, ((x, R.TEMPLATE), (first_adapter, R.STRUCTURAL), (first_ligase, R.CATALYST)),
                 (tagged,), geometry=AdapterLigationGeometry.unavailable(
-                    'SOLiD-route adapter sequence and end details remain unresolved.'))
+                    'The supplement reports blunt ligation. The ordered biotinylated MmeI adapter strands remain open.',
+                    x.state, first_adapter.state))
         affinity = g.input('biotin_selection', 'Source biotin-dependent pull-down', K.SELECTION)
         bound = g.product('captured_mapped_end', 'Biotin-enriched mapped-end DNA', K.MOLECULAR)
         rejected = g.product('capture_remainder', 'Source nonretained pull-down fraction', K.WASTE)
@@ -69,13 +94,14 @@ def protocol_graph_for(high_mw=False):
         mmei = g.input('mmei', 'Source MmeI restriction enzyme', K.CATALYST)
         shortened = g.product('shortened_mapped_end',
                               'Mapped-end fragment with 18–20 genomic bases and a two-base overhang',
-                              K.MOLECULAR)
+                              K.MOLECULAR, state=_shortened_end())
         distal = g.product('distal_mmei_products', 'DNA distal to the MmeI cut', K.MOLECULAR)
         g.react('capture_shortening', 'Cut downstream of the mapped end with MmeI',
                 S.DIGESTION, ((bound, R.TEMPLATE), (mmei, R.CATALYST)), (shortened, distal))
         g.mark_terminal(Terminal(distal.id, Disposition.UNRESOLVED,
                                  'The supplement does not specify the distal products’ workup.'))
-        second_adapter = g.input('shortened_adapter', 'Second source sequencing adapter', K.ADAPTER)
+        second_adapter = g.input('shortened_adapter', 'Second source sequencing adapter', K.ADAPTER,
+                                 state=_adapter_stock('second sequencing adapter stock'))
         second_ligase = g.input('shortened_ligase', 'Source second adapter ligation catalyst', K.CATALYST)
         x = g.product('shortened_library_precursor', 'Shortened DNA carrying both sequencing adapters',
                       K.MOLECULAR)
@@ -83,9 +109,20 @@ def protocol_graph_for(high_mw=False):
                 S.LIGATION, ((shortened, R.TEMPLATE), (second_adapter, R.STRUCTURAL),
                              (second_ligase, R.CATALYST)),
                 (x,), geometry=AdapterLigationGeometry.unavailable(
-                    'The source reports a two-base overhang. Its bases and the second adapter remain unresolved.'))
+                    'The MmeI-generated DNA end has a two-base 3′ overhang. Its bases and the second adapter remain open.',
+                    shortened.state, second_adapter.state))
     else:
-        a=g.input('solid_adapter','Source ABI SOLiD adapter stock; exact oligos/end geometry unreviewed',K.ADAPTER);cat=g.input('ligase','Historical ABI ligation catalytic component unreviewed',K.CATALYST);y=g.product('adapter_product','Source adapter-ligated DNA plus unligated DNA/free adapters/reagents',K.MOLECULAR);g.react('adapter','Source ABI SOLiD adapter ligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(scene(),),'Source blunt/phosphorylated insert; historical full adapter geometry unassembled.'));x=y
+        adapter = g.input('solid_adapter', 'Source ABI SOLiD adapter stock', K.ADAPTER,
+                          state=_adapter_stock('ABI SOLiD adapter stock'))
+        ligase = g.input('ligase', 'Historical ABI ligation catalytic component', K.CATALYST)
+        tagged = g.product('adapter_product', 'Adapter-ligated DNA and residual reaction components',
+                           K.MOLECULAR)
+        g.react('adapter', 'Source ABI SOLiD adapter ligation', S.LIGATION,
+                ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                (tagged,), geometry=AdapterLigationGeometry.unavailable(
+                    'The repair steps establish blunt phosphorylated DNA. The historical adapter geometry remains open.',
+                    x.state, adapter.state))
+        x = tagged
     op('nick_translation','Source ABI Fragment Preparation nick translation component',S.MAGIC,'Historical ABI Fragment Preparation protocol; internal primer/enzyme geometry unreviewed','Source nick-translated library mixture; exact fates and residual substrates unassembled')
     op('pcr','Source ABI Fragment Preparation PCR component',S.MAGIC,'Historical ABI Fragment Preparation PCR primers/conditions unreviewed','Amplified source preparation plus originals/freeprimers/reactionremnants; no invented cleanup or PCR cyclecount')
     lib=g.product('library','Source SOLiD library preparation; exact whole geometry unassembled',K.LIBRARY);g.react('identity','Source library identity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

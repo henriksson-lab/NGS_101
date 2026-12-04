@@ -301,3 +301,9 @@ Reciprocal sealing and the initial primer-copying path remain
 unassigned. Both PCR entries now point to their own ligation precursors.
 The study-specific oligo figure and Table S2 remain unresolved in this
 pass.
+
+The indexed-adaptor ligation view shows the conditional end-prepared DamID
+amplicon and the indexed Illumina adaptor stock separately. The Results
+establish ligation, while the study-specific repair and tailing steps and
+the native adaptor strands, ends and sealed junction remain open pending the
+Extended Experimental Procedures and oligo supplement.

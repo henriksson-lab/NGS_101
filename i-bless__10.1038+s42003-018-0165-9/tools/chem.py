@@ -199,17 +199,27 @@ def protocol_graph():
     graph.react("trim_tags", "XhoI-digest purified PCR products", StepKind.DIGESTION,
                 ((clean, InputRole.TEMPLATE), (xhoi, InputRole.CATALYST)), (trimmed,))
     kit_repair = graph.input("kit_repair_reagent", "ThruPLEX Template Preparation reagent reference", MaterialKind.CATALYST, inferred=True)
-    kit_ready = graph.product("kit_ready", "conditional repaired blunt DNA", MaterialKind.MOLECULAR, state=Construct(list(FINAL_LIBRARY)[1:-1]), inferred=True)
+    repair_view = Scene.duplex(
+        trimmed.state.strands["top"].segs[1:],
+        label="Representative blunt duplex in the dated kit guide")
+    kit_ready = graph.product("kit_ready", "conditional repaired blunt DNA",
+                              MaterialKind.MOLECULAR, state=repair_view, inferred=True)
     graph.react("kit_repair", "INFERRED — dated guide reference: template repair", StepKind.END_REPAIR,
                 ((trimmed, InputRole.TEMPLATE), (kit_repair, InputRole.CATALYST)), (kit_ready,))
-    kit_adapter = graph.input("kit_adapter", "dated guide 5′-blocked stem-loop adapter; exact study mapping unassigned", MaterialKind.ADAPTER,
-                              state=Construct([role("unassembled kit stem-loop adapter", inferred=True)]), inferred=True)
+    stock_view = Scene()
+    stock_view.strand("dated guide stem-loop stock", [role("stem-loop body unassigned", inferred=True)],
+                      mod5="blocked")
+    kit_adapter = graph.input("kit_adapter", "dated guide 5′-blocked stem-loop adapter; exact study mapping unassigned",
+                              MaterialKind.ADAPTER, state=stock_view, inferred=True)
     kit_ligase = graph.input("kit_ligase", "ThruPLEX Library Synthesis enzyme reference", MaterialKind.CATALYST, inferred=True)
     kit_ligated = graph.product("kit_ligated", "conditional nicked adapter-ligated DNA", MaterialKind.MOLECULAR,
                                state=Construct([role("unassembled nicked ThruPLEX intermediate", inferred=True)]), inferred=True)
     graph.react("kit_ligate", "INFERRED — dated guide reference: stem-loop ligation", StepKind.LIGATION,
                 ((kit_ready, InputRole.TEMPLATE), (kit_adapter, InputRole.STRUCTURAL), (kit_ligase, InputRole.CATALYST)), (kit_ligated,),
-                geometry=AdapterLigationGeometry.unavailable("Guide describes blunt stem-loop adapter ligation with blocked 5′ ends and a nick at genomic 3′ ends. Study-specific reagent geometry is unassembled; no generic dA/Y-adapter is substituted."))
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The dated guide describes blunt stem-loop ligation with a blocked 5′ end "
+                    "and a remaining nick at the genomic 3′ end. Study-specific adapter "
+                    "strands and contact register remain open.", kit_ready.state, kit_adapter.state))
     kit_mix = graph.input("kit_amplification", "ThruPLEX extension/cleavage/index-amplification reagents reference", MaterialKind.CATALYST, inferred=True)
     kit_fwd = graph.input("kit_forward", "conditional kit forward primer reference", MaterialKind.OLIGO, state=Construct([role("unassigned kit forward primer", inferred=True)]), inferred=True)
     kit_rev = graph.input("kit_reverse", "conditional kit reverse/index primer reference", MaterialKind.OLIGO, state=Construct([role("unassigned kit reverse primer", inferred=True)]), inferred=True)

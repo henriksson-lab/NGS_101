@@ -82,11 +82,6 @@ BARCODE_END = reported_adapter_end(
     "Native Barcode adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
     substrate_scenes=(dA_tailed_scene(END_PREP),),
     statement="The kit24 product guide specifies a dT-tailed barcode adapter for dA-tailed DNA; full barcode-adapter strands are not assigned here.")
-NATIVE_HOOK = AdapterLigationGeometry.unavailable(
-    "The product guide specifies the barcode-adapter cohesive hook and the protocol "
-    "names Native Adapter plus QuickT4 ligase. The complete barcode-adapter strands "
-    "are not established by analysis-context flanks; their native hook alignment remains unassigned.")
-
 
 def native_adapter_scene():
     core = revcomp(NATIVE_ADAPTER_BOTTOM)
@@ -224,7 +219,11 @@ def protocol_graph():
     g.react("native_adapter_ligation", "Attach Native Adapter to the pooled library "
             "(20 min, room temperature)", StepKind.LIGATION,
             ((pooled_clean, InputRole.TEMPLATE), (native, InputRole.STRUCTURAL),
-             (ligase_2, InputRole.CATALYST)), (library,hook_residual), geometry=NATIVE_HOOK)
+             (ligase_2, InputRole.CATALYST)), (library,hook_residual),
+            geometry=AdapterLigationGeometry.unavailable(
+                "The product guide describes the cohesive hook and the chemistry document "
+                "prints the Native Adapter DNA strands. The complete barcode-adapter strands "
+                "and occupied hook register remain open.", pooled_clean.state, native.state))
     g.mark_terminal(Terminal(hook_residual.id, Disposition.UNRESOLVED,
         "Cohesive-hook ligation is not physical purification; later bead partition of unadapted classes is unassigned."))
     beads_3 = g.input("library_beads", "20 µl AMPure XP Beads, 125 µl LFB or SFB washes "

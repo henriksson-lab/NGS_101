@@ -94,12 +94,18 @@ def protocol_graph():
     g.react("native_preparation", "Native KAPA preparation without fragmentation; end chemistry unresolved", K.MAGIC,
             ((purified,I.TEMPLATE),(kit,I.CONDITION)),(prepared,),
             reason="Methods177 names KAPA HyperPlus without fragmentation. Native kit intermediates and conversion/recovery of alpha-thio-ddN-blocked ends are not established in the inspected article/SI; an extendable dA-tailed duplex is not assumed.")
-    adapters = g.input("udi_adapters", "IDT UDI adapters, 2.5 µM; native strands/member unassigned", M.ADAPTER)
+    stock = Scene()
+    stock.strand("IDT UDI adapter stock", [role("ordered strands, termini and selected index pair unassigned")])
+    adapters = g.input("udi_adapters", "IDT UDI adapters, 2.5 µM; native strands/member unassigned",
+                       M.ADAPTER, state=stock)
     ligase = g.input("ligase", "ligation reagents assumed from the KAPA HyperPlus kit; not itemized in Methods177", M.CATALYST)
     ligated = g.product("ligated", "native UDI-ligated reaction", M.MOLECULAR,state=populations("ligated"))
     g.react("adapter_ligation", "Ligate source IDT unique-dual-index adapters", K.LIGATION,
             ((prepared,I.TEMPLATE),(adapters,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,),
-            geometry=AdapterLigationGeometry.unavailable("Methods177 identifies IDT UDI ligation but native physical strands, ends, junctions and blocked-end substrate allocation remain unassigned in this bounded reading."))
+            geometry=AdapterLigationGeometry.unavailable(
+                "The defining Methods identify the KAPA-prepared PTA population and IDT UDI stock. "
+                "Blocked-end allocation, stock strands and sealed junctions remain open.",
+                prepared.state, adapters.state))
     forward = g.input("pcr_forward", "native library PCR forward primer; ordered strand unassigned", M.OLIGO)
     reverse = g.input("pcr_reverse", "native library PCR reverse primer; ordered strand unassigned", M.OLIGO)
     polymerase = g.input("pcr_polymerase", "native library PCR mix", M.CATALYST)

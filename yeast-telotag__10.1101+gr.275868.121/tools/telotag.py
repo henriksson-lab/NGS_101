@@ -125,22 +125,31 @@ def protocol_graph() -> ProtocolGraph:
     g.discard(short,"removed by the size-selection kit")
     barcodes=g.input("native_barcodes","Oxford Nanopore EXP-NBD104 native barcodes",MaterialKind.ADAPTER,
                      inferred=True,source=SOURCE+" (barcode sequences and kit end-preparation reagents are not printed)")
+    barcoded_view = Scene()
+    barcoded_view.strand("native-barcoded gDNA", [
+        Segment("left ONT native barcode", "[ONT barcode]", "cbc", placeholder=True, feature=SAMPLE_INDEX),
+        Segment("TeloTag-labelled chromosome", "[tagged chromosome]", placeholder=True),
+        Segment("right ONT native barcode", "[ONT barcode]", "cbc", placeholder=True, feature=SAMPLE_INDEX),
+    ], label="Representative barcoded strand; ligation-facing ends unassigned")
     barcoded=g.product("barcoded","native-barcoded tagged gDNA (1 µg input)",MaterialKind.MOLECULAR,
-                       state=Construct([Segment("left ONT native barcode","[ONT barcode]","cbc",placeholder=True,feature=SAMPLE_INDEX),
-                                        Segment("TeloTag-labelled chromosome","[tagged chromosome]",placeholder=True),
-                                        Segment("right ONT native barcode","[ONT barcode]","cbc",placeholder=True,feature=SAMPLE_INDEX)],
-                                       name="native-barcoded tagged gDNA"))
+                       state=barcoded_view)
     g.react("native_barcode","Native barcoding per EXP-NBD104 kit workflow",StepKind.MAGIC,
             ((large,InputRole.TEMPLATE),(barcodes,InputRole.STRUCTURAL)),(barcoded,),
             reason="The matching ONT NBE_9065_v109 2019 workflow describes DNA repair/end-prep, purification and native barcode ligation. Study-specific barcode assignment and exact recorded kit revision remain open.")
-    motor=g.input("motor_adapter","SQK-LSK109 motor-loaded Oxford Nanopore sequencing adapter",MaterialKind.ADAPTER,
-                  inferred=True,source=SOURCE+" (the kit- and revision-specific motor-bearing assembly is unavailable)")
+    motor_view = Scene()
+    motor_view.strand("Adapter Mix II stock", [
+        Segment("AMII reagent", "[stock strands and termini unassigned]", placeholder=True),
+    ])
+    motor=g.input("motor_adapter","SQK-LSK109 Adapter Mix II",MaterialKind.ADAPTER,
+                  state=motor_view, source=SOURCE+" (matching ONT workflow NBE_9065_v109)")
     motor_ligase=g.input("motor_ligase","SQK-LSK109 adapter ligation reagents",MaterialKind.CATALYST)
     library=g.product("library","barcoded TeloTag nanopore library",MaterialKind.LIBRARY,state=nanopore_library())
     g.react("ligate_motor","Attach the motor-loaded nanopore sequencing adapter",StepKind.LIGATION,
             ((barcoded,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(motor_ligase,InputRole.CATALYST)),(library,),
             geometry=AdapterLigationGeometry.unavailable(
-                "The matching ONT workflow identifies the AMII reagent and ligation steps; the motor-bearing junction structure remains unassigned."))
+                "The matching ONT workflow identifies AMII for the prepared barcoded DNA. "
+                "Historical stock termini, accepting strand and sealed junction remain open.",
+                barcoded.state, motor.state))
     g.sequence(library,SequencingPlan(acquired_roles=("Sequencing output",),
         limitation="MinION/Flongle R9.4.1 nanopore reads; motor entry is platform-driven and no sequencing primer binds. Only reads with barcodes on both ends pass, and telomere/TeloTag reads are then selected computationally (TideHunter, SeqKit), not by a physical separation."))
     g.declare_reviewed_scope(("genomic_dna","tdt","datp","tail_buffer","polya_tail","terminal_tag","gap_fill_polymerase",

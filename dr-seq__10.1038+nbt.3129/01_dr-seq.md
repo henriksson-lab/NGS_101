@@ -3,7 +3,7 @@
 ## Sources read
 
 - 🟢 Dey et al. 2015, DOI `10.1038/nbt.3129`, PMC author manuscript PMC4374170 (PDF text lines 68–92 main-text workflow; 330–435 Online Methods "DR-Seq" and sequencing; 439–470 bioinformatics) and the publisher Supplementary Information (MOESM36; Supplementary Fig. 3 legend lines 262–280; Supplementary Note lines 1358–1412).
-- 🔴 The original CEL-Seq article and its supplement are not in the checked DR-seq source bundle. Teichlab's DR-seq reconstruction is useful for orientation, but it is not source evidence for Ad-1x bases or construct order.
+- 🟢 The cited CEL-Seq publication and detailed protocol were checked in the separate CEL-Seq source bundle for the RNA adapter ligation. Teichlab's DR-seq reconstruction is useful for orientation, but it is not source evidence for Ad-1x bases or construct order.
 - 🟢 Zong et al. MALBAC paper, DOI `10.1126/science.1229164`, for the looping/quasilinear mechanism.
 
 ## Shared amplification before the split
@@ -28,7 +28,7 @@
 
 🟢 Methods lines 432–434: HiSeq 2500; DR-seq cDNA libraries 100 bp paired-end; gDNA and other cDNA libraries 50 bp or 100 bp paired-end (which length applies to which DR-seq gDNA library is not assigned). Lines 441–455: the left mate identifies the cell barcode; Ad-2 is trimmed from the right mate, which is mapped; the first right-mate coordinate after trimming is the length-based identifier.
 
-🟡 The paper refers RNA library finishing to CEL-Seq and names NEBNext Ultra for DNA preparation. The cited CEL-Seq original, its supplement, and a version-matched NEBNext guide remain unreviewed. The full Ad-1x and Ad-2 oligos and final Illumina shells therefore remain provisional; only P1, P2 and P3 are exact source-printed primers in the checked DR-seq article.
+🟡 The paper refers RNA library finishing to CEL-Seq and names NEBNext Ultra for DNA preparation. The cited CEL-Seq material establishes the RA3 ligation step. The historical Illumina stock revision and a version-matched NEBNext guide remain open. The full Ad-1x and Ad-2 oligos and final Illumina shells therefore remain provisional; only P1, P2 and P3 are exact source-printed primers in the checked DR-seq article.
 
 ## Open questions
 
@@ -60,3 +60,15 @@ promoter on the Ad-1x-bearing strand. Both aliquots still contain
 genome- and transcript-derived material. The full Ad-1x and Ad-2
 working sequences remain inferred, and the mismatched P3 first cycles,
 historical kit geometry and CEL-Seq finishing primers remain unassigned.
+
+
+## Delegated RNA adapter ligation
+
+DR-seq explicitly ligates a 3′ Illumina adapter to recovered, unfragmented
+aRNA and delegates library preparation to Hashimshony et al. (PMC4374170
+PDF text lines 89–91 and 387–390). The CEL-Seq detailed protocol identifies
+RA3 and truncated T4 RNA ligase 2 (publisher document mmc4, text lines
+303–318). The DR-seq diagram carries its own unfragmented aRNA into this
+ligation and marks the reported 3′ attachment on the product. Historical
+RA3 order, end modifications and junction bases remain open. The
+CEL-Seq fragmentation step belongs to the predecessor's preparation.

@@ -27,7 +27,7 @@ Reaction order and conditions (🟢 Methods line 169):
 4. 🟢 1x v/v AMPure XP; elution in 190 µL water, 37 °C 15 min.
 5. 🟢 Anneal S1 (100 nM) in 50 mM NaCl, 50 °C 1 h. The reaction view shows the telorette-core region with S1 annealed and its 3′ extension unpaired before adding AMII.
 6. 🟢 0.5x v/v AMPure XP; elution in 30 µL water, 37 °C 15 min.
-7. 🟢 From the sequencing-adapter ligation step onward, follow the ONT Native Barcoding Kit (SQK-NBD111) instructions with the AMII adapter. 🔴 The kit's ligation reagents and the AMII terminal bases are not given in the article; the kit document was not inspected.
+7. 🟢 From the sequencing-adapter ligation step onward, follow the ONT Native Barcoding Kit (SQK-NBD111) instructions with the AMII adapter. The historical kit guide remains unread. Its revision, ligation reagents and AMII register remain open.
 
 ## 4. Final library and sequencing
 
@@ -39,3 +39,5 @@ There is no sequencing primer. The telomere-side motor controls entry of the C-r
 - SQK-NBD111 kit document (AMII adapter assembly, ligation reagents and conditions): not inspected in round 2026-10-17-breadth-first-20.
 - Which bases of S1 pair with AMII.
 - The ONT TELO-seq requirements page is a later commercial implementation, not the defining protocol.
+
+The ligation drawings show one compatible representative G-overhang phase and its sealed telorette-to-chromosome nick. The later ligation view shows the S1–telorette duplex and the named AMII stock separately. The occupied AMII register and exact sealed junction remain open.

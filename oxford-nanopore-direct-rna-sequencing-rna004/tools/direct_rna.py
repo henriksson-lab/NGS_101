@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Segment
+from chemdraw import Scene, Segment
 from nanopore_library import motor_library, motor_sequencing_plan, role
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, StepKind
 from protocol_model import molecule, role as molecular_role
@@ -20,7 +20,7 @@ CAVEAT = (f'The supplied RNA004 RTA targets the 3′ poly(A) tail, as documented
           'The drawing shows ten RNA adenines as a representative interval of an unknown-length tail. '
           'Commercial RTA/RLA bases and their ligating-end details remain unresolved.')
 FINAL_LIBRARY = motor_library([
-    role("RLA/RTA boundary", "[RLA to RTA, junction undisclosed]", "me"),
+    role("RLA/RTA boundary", "[RLA attachment register unassigned]", "me"),
     role("RT Adapter (RTA)", "[RTA]", "r2"),
     role("native RNA:cDNA hybrid", "[native RNA with stabilizing cDNA]"),
 ], adapter="sequencing adapter", name="SQK-RNA004 pore-entry complex")
@@ -31,19 +31,15 @@ SEQUENCING_ENDING = "No sequencing primer extends this library. The motor-loaded
 SEQUENCING_UNAVAILABLE = ("Direct RNA sequencing is motor-driven; current RTA and "
                           "sequencing-adapter sequences are proprietary.")
 FINAL_CAPTION = "The motor presents native RNA from its poly(A)/3-prime end; cDNA is stabilizing material."
-RTA_END = AdapterLigationGeometry.unavailable(
-    "The vendor specifies capture of the RNA 3′ poly(A) tail. Physical donor-end sequence and splint geometry remain unresolved.")
-RLA_END = AdapterLigationGeometry.unavailable(
-    "The vendor ligates RLA to the RNA-cDNA hybrid with T4 DNA ligase but does not disclose the adapter ends or junction.")
-
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     rna = g.input("rna", "native poly(A) RNA", MaterialKind.MOLECULAR,
                   state=molecule("native RNA", (molecular_role("RNA body"),
                                                  POLY_A_WINDOW)),
                   primary=True)
+    rta_view = molecule("RNA004 RTA stock", (molecular_role("ordered strands and ends unassigned"),))
     rta = g.input("rta", "reverse-transcription adapter", MaterialKind.ADAPTER,
-                  inferred=True, source=SOURCE + " (current RTA bases proprietary)")
+                  state=rta_view, source=SOURCE)
     rcs = g.input("rcs", "RNA CS (RCS) control strand, optional (yeast enolase II)",
                   MaterialKind.MOLECULAR)
     ligase = g.input("ligase", "T4 DNA ligase (2M U/ml) in NEBNext Quick Ligation buffer, with murine RNase inhibitor",
@@ -57,10 +53,16 @@ def protocol_graph():
             StepKind.LIGATION,
             ((rna, InputRole.TEMPLATE), (rta, InputRole.STRUCTURAL),
              (rcs, InputRole.SPIKE_IN), (ligase, InputRole.CATALYST)), (adapted,),
-            geometry=RTA_END)
+            geometry=AdapterLigationGeometry.unavailable(
+                "The vendor identifies the 3′ poly(A) target and supplied RTA. "
+                "The stock strands and occupied splint register remain open.", rna.state, rta.state))
     rt = g.input("rt", "Induro reverse transcriptase with dNTPs", MaterialKind.CATALYST)
+    hybrid_view = Scene()
+    hybrid_view.strand("adapted native RNA", [molecular_role("RNA body"), POLY_A_WINDOW,
+                                            molecular_role("RTA; attachment details unassigned")])
+    hybrid_view.strand("stabilizing cDNA", [molecular_role("cDNA; copied span unassigned")], rev=True)
     hybrid = g.product("hybrid", "native RNA with stabilizing cDNA",
-                       MaterialKind.MOLECULAR)
+                       MaterialKind.MOLECULAR, state=hybrid_view)
     g.react("reverse_transcribe", "Synthesize the stabilizing cDNA, 60 °C 30 min then 70 °C 10 min",
             StepKind.REVERSE_TRANSCRIPTION,
             ((adapted, InputRole.TEMPLATE), (rta, InputRole.STRUCTURAL),
@@ -68,16 +70,16 @@ def protocol_graph():
     rt_beads = g.input("rt_beads", "RNAClean XP beads (72 µl), 70% ethanol washes",
                        MaterialKind.SELECTION)
     rt_clean = g.product("rt_clean", "bead-purified RNA–cDNA hybrid in 23 µl water",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=hybrid.state)
     rt_waste = g.product("rt_waste", "RT supernatant and ethanol washes",
                          MaterialKind.WASTE)
     g.react("rt_cleanup", "Purify the RT reaction on RNAClean XP beads", StepKind.CLEANUP,
             ((hybrid, InputRole.TEMPLATE), (rt_beads, InputRole.SELECTION)),
             (rt_clean, rt_waste), changes_molecule=False)
     g.discard(rt_waste, "unbound RT reaction components removed with the bead supernatant")
+    rla_view = molecule("RNA004 RLA stock", (molecular_role("ordered strands and ends unassigned"),))
     adapter = g.input("sequencing_adapter", "RNA Ligation Adapter (RLA) sequencing adapter",
-                      MaterialKind.ADAPTER, inferred=True,
-                      source=SOURCE + " (adapter bases, motor and ligating ends undisclosed)")
+                      MaterialKind.ADAPTER, state=rla_view, source=SOURCE)
     ligase2 = g.input("rla_ligase", "T4 DNA ligase (2M U/ml) in NEBNext Quick Ligation buffer",
                       MaterialKind.CATALYST)
     ligated = g.product("ligated", "RLA-ligated RNA–cDNA hybrid", MaterialKind.MOLECULAR,
@@ -85,7 +87,9 @@ def protocol_graph():
     g.react("ligate_rla", "Ligate RLA to the RNA–cDNA hybrid, 10 min room temperature",
             StepKind.LIGATION,
             ((rt_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-             (ligase2, InputRole.CATALYST)), (ligated,), geometry=RLA_END)
+             (ligase2, InputRole.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.unavailable(
+                 "The vendor adds RLA to the bead-purified RNA–cDNA preparation. "
+                 "The receiving strand and sealed junction remain open.", rt_clean.state, adapter.state))
     beads = g.input("rla_beads", "RNAClean XP beads (16 µl), two 150 µl WSB washes, 13 µl REB elution",
                     MaterialKind.SELECTION)
     library = g.product("library", "motor-adapted native RNA library",

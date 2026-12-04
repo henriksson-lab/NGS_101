@@ -81,11 +81,18 @@ def protocol_graph():
         g.react(prefix+'_size_select','Gel isolate20–100nt '+label+' RNA',StepKind.SELECTION,((template,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,offsize),changes_molecule=False)
         g.discard(offsize,'not included in the physically excised20–100nt gel fraction')
         reviewed.extend((prefix+'_gel',prefix+'_size_select'))
-        adapter=g.input(prefix+'_adapters','historical SOLiD small-RNA adapters; physical species unassigned',MaterialKind.ADAPTER)
+        adapter_stock = Scene()
+        for end in ("5′", "3′"):
+            adapter_stock.strand(end + " adapter component", [role(end + " adapter; stock strands unresolved")],
+                                 label="ABI hybridizing adapter mix")
+        adapter = g.input(prefix + "_adapters", "Historical SOLiD small-RNA hybridizing adapter mix",
+                          MaterialKind.ADAPTER, state=adapter_stock)
         ligase=g.input(prefix+'_ligase','small-RNA library ligation reagents; identities unassigned',MaterialKind.CATALYST)
         assembly = Scene()
         rna_parts = (role("ABI 5′ adapter"), role("Compatible 5′P/3′OH RNA fragment"), role("ABI 3′ adapter"))
         assembly.strand("ligated RNA", rna_parts, label="Adapter-ligated RNA")
+        assembly.junction("ligated RNA", rna_parts[0].name, rna_parts[1].name, "5′ ligation")
+        assembly.junction("ligated RNA", rna_parts[1].name, rna_parts[2].name, "3′ ligation")
         assembly.strand("retained primer", [role("Adapter-mix priming strand")],
                         label="Priming component carried from ligation")
         ligated = g.product(prefix + "_ligated", label + " adapter-ligated RNA assembly",
@@ -97,7 +104,8 @@ def protocol_graph():
                                     (ligase, InputRole.CATALYST)), (ligated, not_ligated),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The manual specifies hybridizing adapter pairs with degenerate ends "
-                    "for 5′P/3′OH RNA. Individual ligation oligo sequences remain open."))
+                    "for 5′P/3′OH RNA. Ordered strands and occupied registers remain open.",
+                    selected.state, adapter.state))
         g.mark_terminal(Terminal(not_ligated.id, Disposition.UNRESOLVED,
                                  "End incompatibility or failed ligation precludes library entry. "
                                  "Physical recovery is open."))

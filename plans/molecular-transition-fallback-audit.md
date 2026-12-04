@@ -1045,3 +1045,15 @@ Checkpoint 980 records twenty more reviews. Keep upstream preparation warnings
 out of reactions that consume the already prepared material, as in DNBSEQ
 denaturation. Continue checking local contacts and historical adapter stocks
 where their resolution changes the molecular diagram or publication status.
+
+The [next ligation batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-980.tsv)
+checks platform handoffs and unresolved contact registers. Carry states through
+cleanup, splitting and QC allocation when they represent the same molecular class.
+Record whether a limitation affects an exact stock assignment, a local contact
+view or the publication gate.
+
+Checkpoint 1000 records twenty reviews. Prefer a verified local nick or cohesive
+contact when the ordered strands support it, as in Telo-seq and the first SPRITE
+ligation. For unresolved later contacts, carry the actual prior-round product
+and each established stock strand into the view. Continue with the remaining
+fallback call sites and catalogue entries whose repairs still depend on sources.

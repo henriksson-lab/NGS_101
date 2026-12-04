@@ -7,6 +7,7 @@ from chemdraw import MolecularState, Scene, Segment
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
+from protocol_model import molecule, role
 
 SUPPLEMENT = 'https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf'
 AUTHORITY = ('Published Science 371, eaax2656 (29 January 2021), Figure 1 and '
@@ -136,18 +137,26 @@ def protocol_graph():
     b.op('quench_crosslinks', 'Quench the amplicon cross-linking reaction',
          kind=S.QUENCHING, ins=(b.cond('tris_quench', 'Source Tris quench'),),
          product='Quenched gel-bound amplicon preparation')
+    primed = Scene()
+    primed.strand('gel-bound RCA product', [role('cDNA repeat; occupied site unassigned')])
+    primed.strand('annealed SOLiD primer', [role('primer family; sequence and register unassigned')])
+    primed.note('annealed SOLiD primer', 'The selected read begins at the primer 5′ end.')
     b.op('anneal_sequencing_primer', 'Anneal one source SOLiD sequencing primer',
          kind=S.HYBRIDIZATION,
          ins=(b.stock('in_situ_oligos', 'Source sequencing-primer family; occupied sites unresolved', K.OLIGO),),
-         product='Gel-bound amplicons after sequencing-primer annealing')
+         product='Gel-bound amplicons after sequencing-primer annealing', state=primed)
+    probes = molecule('Fluorescent SOLiD probe stock', (role('probe strands and joining ends unassigned'),))
     ligation_supplies = (
-        b.stock('solid_probes', 'Source fluorescent SOLiD probe supply; exact polymers and round allocations unresolved', K.OLIGO),
+        b.stock('solid_probes', 'Source fluorescent SOLiD probe supply; exact polymers and round allocations unresolved',
+                K.OLIGO, state=probes),
         b.stock('in_situ_other', 'Source T4 DNA ligase supply for SOLiD probe ligation; round allocations unresolved', K.CATALYST, R.CATALYST),
     )
     b.op('ligate_fluorescent_probe', 'Ligate fluorescent sequencing probes',
          kind=S.LIGATION, ins=ligation_supplies,
          geometry=AdapterLigationGeometry.unavailable(
-             'The SOLiD oligo mixture is identified. Probe sequences and occupied ligation junctions remain unresolved.'),
+             'The first ligation consumes the primer-bound amplicons and fluorescent probe stock. '
+             'The occupied primer and probe register and the sealed junction remain open.',
+             b.x.state, probes),
          product='Fluorescent probe-ligation products retained in the specimen')
     b.op('image_first_ligation', 'Acquire fluorescence images after the first ligation',
          kind=S.GENERIC, product='Same gel specimen after imaging')

@@ -1,7 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Row, Scene, Segment, bases_pair, feature, revcomp
+from batch_ngs import joined_scene
+from endprep import dA_tailed_scene, repair_and_dA_tail
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
@@ -100,6 +102,45 @@ def sections(): return [
 ]
 
 
+def _dpm_domains():
+    top = ORDERING_OLIGOS[0][1].removeprefix("/5Phos/").removesuffix("/3SpC3/")
+    bottom = ORDERING_OLIGOS[1][1].removeprefix("/5Phos/")
+    tag_top = top[:-len(DPM_QC_FORWARD)]
+    bottom_tag = bottom[len(DPM_QC_REVERSE):-1]
+    if revcomp(tag_top) != bottom_tag or not bottom.endswith("T"):
+        raise ValueError("The chosen source DPM pair must have one 3′ T overhang.")
+    return top, bottom, tag_top, bottom_tag
+
+
+def _tag_stock(index):
+    top_name, top_order = ORDERING_OLIGOS[2 * index]
+    bottom_name, bottom_order = ORDERING_OLIGOS[2 * index + 1]
+    sc = Scene()
+    if index == 0:
+        top, bottom, core, complement = _dpm_domains()
+        sc.strand(top_name, [Segment("top DPM core", core, feature=TAGS[0].feature),
+                             Segment("top PCR arm", top[len(core):])], mod5="P", mod3="SpC3")
+        sc.anneal(bottom_name, [Segment("bottom PCR arm", bottom[:len(DPM_QC_REVERSE)]),
+                                Segment("bottom DPM core", complement, feature=TAGS[0].feature),
+                                Segment("3′ T", bottom[-1:])],
+                  to=top_name, pair=("bottom DPM core", "top DPM core"),
+                  unpaired=("bottom PCR arm", "3′ T"), mod5="P")
+        sc.overhang(bottom_name, "3′ T", polarity="3-prime", owner="adapter", text="DPM 3′ T")
+    else:
+        for name, order in ((top_name, top_order), (bottom_name, bottom_order)):
+            sc.strand(name, [Segment(name, order.removeprefix("/5Phos/"))],
+                      label=f"Representative {name} ordering strand",
+                      mod5="P" if order.startswith("/5Phos/") else "")
+    return sc
+
+
+def _tagged_scene(parts):
+    chain = [Segment("genomic fragment", "X" * 30, placeholder=True), *parts]
+    joins = tuple((left.name, right.name, f"ligation round {i}")
+                  for i, (left, right) in enumerate(zip(chain, chain[1:]), 1))
+    return joined_scene(chain, joins, label="split-pool tag chain", duplex=False)
+
+
 def _dpm_qc_branch(graph, tagged):
     """The author guide tests a separate aliquot before the four remaining tags."""
     remaining=graph.product("dpm_remaining", "DPM-tagged complexes continuing to split-pool tagging",
@@ -111,12 +152,7 @@ def _dpm_qc_branch(graph, tagged):
                 source=AUTHOR_GUIDE, changes_molecule=False)
     release=graph.input("dpm_qc_release", "crosslink reversal and Proteinase K for QC aliquot",
                         MaterialKind.CONDITION, source=AUTHOR_GUIDE)
-    top = ORDERING_OLIGOS[0][1].removeprefix("/5Phos/").removesuffix("/3SpC3/")
-    bottom = ORDERING_OLIGOS[1][1].removeprefix("/5Phos/")
-    tag_top = top[:-len(DPM_QC_FORWARD)]
-    bottom_tag = bottom[len(DPM_QC_REVERSE):-1]
-    if revcomp(tag_top) != bottom_tag or not bottom.endswith("T"):
-        raise ValueError("The chosen source DPM pair must have one 3′ T overhang.")
+    top, bottom, tag_top, bottom_tag = _dpm_domains()
     template = Construct([
         Segment("DPM bottom primer region", bottom[:len(DPM_QC_REVERSE)]),
         Segment("Left DPM barcode complement", bottom_tag, "cbc", feature=TAGS[0].feature),
@@ -221,8 +257,9 @@ def protocol_graph():
                 ((phosphorylated,InputRole.TEMPLATE),(end_enzyme,InputRole.CATALYST)),(blunted,))
     klenow=graph.input("klenow_exo_minus","Klenow fragment 3′→5′ exo− (NEBNext dA-tailing Module), 37 °C 1 h",
                        MaterialKind.CATALYST)
+    duplex = repair_and_dA_tail(Construct([Segment("Genomic insert", "XXXX", placeholder=True)]))
     repaired=graph.product("repaired_complex","immobilized complex with dA-tailed DNA ends",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=dA_tailed_scene(duplex))
     graph.react("da_tail","dA-tail DNA ends",StepKind.TAILING,
                 ((blunted,InputRole.TEMPLATE),(klenow,InputRole.CATALYST)),(repaired,))
     ligase=graph.input("dna_ligase","2X Instant Sticky End Ligation Master Mix (NEB), 20 °C 1 h per round",MaterialKind.CATALYST)
@@ -231,18 +268,28 @@ def protocol_graph():
     current=repaired
     round_ids=("dpm","odd_1","even","odd_2","terminal")
     round_labels=("DPM","Odd 1","Even","Odd 2","Terminal")
-    for number,(identifier,label,tag) in enumerate(zip(round_ids,round_labels,TAGS),1):
+    for number,(identifier,label,stock_index) in enumerate(zip(round_ids,round_labels,(0,1,2,1,3)),1):
+        stock = _tag_stock(stock_index)
         adapter=graph.input(identifier+"_adapter",label+" split-pool tag adapter",
-                            MaterialKind.ADAPTER,state=tag)
+                            MaterialKind.ADAPTER,state=stock)
+        if stock_index == 0:
+            if not bases_pair(_dpm_domains()[1][-1], duplex.three_prime_overhang):
+                raise ValueError("The DPM adapter and genomic overhang must pair.")
+            geometry = AdapterLigationGeometry.known(
+                "cohesive", current.state, stock,
+                statement="The source gives the DPM and dA-tail contact; Table S5 verifies the representative DPM 3′ T.")
+        else:
+            geometry = AdapterLigationGeometry.unavailable(
+                "The source establishes the ordered ligations and prints both stock strands. "
+                "The occupied register in the earlier-tagged complex remains open.", current.state, stock)
         product=graph.product(identifier+"_tagged",label+"-tagged bead complex",
                               MaterialKind.MOLECULAR,
-                              state=tuple(ligation_round_rows(TAGS[:number])))
+                              state=_tagged_scene(TAGS[:number]))
         graph.react("ligate_"+identifier,"Ligate the "+label+" split-pool tag",
                     StepKind.LIGATION,
                     ((current,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                      (ligase,InputRole.CATALYST)),(product,),
-                    geometry=AdapterLigationGeometry.unavailable(
-                        "The source establishes the ordered covalent tag ligation but the compact module does not encode the junction-end geometry."))
+                    geometry=geometry)
         washed=graph.product(identifier+"_washed",label+"-tagged complexes after pooling and washes",
                              MaterialKind.MOLECULAR,state=product.state)
         free=graph.product(identifier+"_free_tags","unligated "+label+" tags",MaterialKind.WASTE)

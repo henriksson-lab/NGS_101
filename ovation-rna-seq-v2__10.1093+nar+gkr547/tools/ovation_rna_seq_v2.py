@@ -13,8 +13,7 @@ import seqprimers as sp
 
 
 def _duplex(name):
-    parts = [role(name)]
-    return Scene.duplex(parts, unpaired=(name + "'",), label=name)
+    return Scene.duplex([Segment(name, "X" * 24, placeholder=True)], label=name)
 
 
 def _population(*names):
@@ -40,12 +39,12 @@ def _first_strand_poly_a_view():
 
 
 def _tailed():
-    body = role("cDNA fragment")
+    body = Segment("cDNA fragment", "X" * 24, placeholder=True)
     bottom = complement_segments([body])[0]
     sc = Scene()
     sc.strand("top", [body, Segment("top 3-prime dA", "A")])
     sc.anneal("bottom", [bottom, Segment("bottom 3-prime dA", "A")],
-              to="top", pair=(bottom.name, body.name), unpaired=(bottom.name,))
+              to="top", pair=(bottom.name, body.name))
     sc.overhang("top", "top 3-prime dA", polarity="3-prime", owner="substrate")
     sc.overhang("bottom", "bottom 3-prime dA", polarity="3-prime", owner="substrate")
     return sc
@@ -156,7 +155,8 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     g.react("da_tail", "dA-tail the fragments (Illumina libraries)", StepKind.TAILING,
             ((blunt, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
     adapters = g.input("library_adapters", "platform-specific double-stranded bar-coded adapters (NEB kit)",
-                       MaterialKind.ADAPTER, inferred=True,
+                       MaterialKind.ADAPTER,
+                       state=_duplex("NEB adapter stock duplex region; ends unassigned"),
                        source=source + " (exact kit and adapter oligos unresolved)")
     ligase = g.input("adapter_ligase", "NEB library-kit ligase", MaterialKind.CATALYST,
                      source=source + " (kit and ligase not named)")
@@ -167,8 +167,9 @@ def _ovation_graph(source: str) -> ProtocolGraph:
             ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (ligated,),
             geometry=AdapterLigationGeometry.unavailable(
-                "The defining paper names platform-specific bar-coded NEB adapters after dA-tailing "
-                "but does not identify the kit or print the adapter strands and ends."))
+                "The study describes dA-tailed Illumina fragments and double-stranded bar-coded "
+                "NEB adapters. Kit identity, stock strands, joining ends and junctions remain open.",
+                tailed.state, adapters.state))
     purification = g.input("ligation_purification", "automated post-reaction purification (method not named)",
                            MaterialKind.SELECTION)
     cleaned = g.product("purified_ligation", "purified adapter-ligated fragments", MaterialKind.MOLECULAR,

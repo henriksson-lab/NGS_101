@@ -85,14 +85,14 @@ DNA_REPAIR = (45, 30)
 NUCLEASE = (37, 15)
 
 
-def array_formation_rows():
+def terminal_adapter_index_view():
     indexes = Scene()
     for name, bases in KINNEX_TERMINAL_BARCODES.items():
         barcode = Segment('terminal-adapter index core', bases, 'cbc',
                           feature=feature('kinnex_terminal_index', 'sample_index', 'whitelist',
                                           whitelist='PacBio Kinnex adapter indexes bcM0001–bcM0004'))
         indexes.strand(name, [barcode], label=f'Alternative terminal index {name}')
-    return (*dumbbell_rows(SMRTBELL), *indexes.rows())
+    return indexes
 
 
 def oriented_pool_state():
@@ -251,15 +251,15 @@ def protocol_graph():
     reviewed.extend(("pool_eight", "pool_beads", "pool_cleanup", "pooled_clean"))
 
     assembly_components = graph.input(
-        "assembly_components", "Kinnex adapter bc01–04 mix (one per library); junction ends from the primer mixes",
-        MaterialKind.ADAPTER, inferred=True,
+        "assembly_components", "Kinnex terminal adapter bc01–04 stock (one per library)",
+        MaterialKind.ADAPTER, state=terminal_adapter_index_view(), inferred=True,
         source=SOURCE + " (step 5.1; PacBio index FASTA lists the core of each alternative adapter pair)")
     assembly_enzyme = graph.input("assembly_enzyme", "Kinnex enzyme in Kinnex array and repair buffer",
                                   MaterialKind.CATALYST)
     ligase = graph.input("array_ligase", "Kinnex ligase", MaterialKind.CATALYST)
     closed = graph.product(
         "closed_array", "Kinnex arrays with terminal adapters (full and partial arrays)",
-        MaterialKind.MOLECULAR, state=array_formation_rows(), inferred=True,
+        MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)), inferred=True,
         source=SOURCE + " (kit-defined index alternatives; whole adapter arms and junctions unresolved)")
     graph.react(
         "assemble_array", "INFERRED — 'Kinnex primer digestion/ligation' (45 °C 60 min) assembles the ordered array and ligates terminal adapters",
@@ -267,7 +267,9 @@ def protocol_graph():
         ((pooled_clean, InputRole.TEMPLATE), (assembly_components, InputRole.STRUCTURAL),
          (assembly_enzyme, InputRole.CATALYST), (ligase, InputRole.CATALYST)), (closed,),
         geometry=AdapterLigationGeometry.unavailable(
-            "Step 5.1 names a 'Kinnex primer digestion/ligation' program that assembles cDNA segments into a linear array with a barcoded terminal adapter; the enzyme's activity, junction and terminal-adapter geometry are not printed. No blunt or cohesive end is assigned and no research-paper USER mechanism is imported."))
+            "Rev09 step 5.1 assembles the purified cDNA pool with one barcoded terminal-adapter stock. "
+            "The index cores represent stock alternatives. The enzyme activity, ligating ends and "
+            "occupied junctions remain open.", pooled_clean.state, assembly_components.state))
     repair = graph.input("repair", "DNA repair mix", MaterialKind.CATALYST)
     repaired = graph.product("repaired", "repaired Kinnex arrays",
                              MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)),

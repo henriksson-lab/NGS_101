@@ -23,6 +23,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
@@ -203,26 +204,33 @@ def protocol_graph() -> ProtocolGraph:
     end_repair = graph.input("end_repair_enzymes", "end-repair enzymes",
                              MaterialKind.CATALYST)
     repaired = graph.product("repaired_product", "end-repaired DamID amplicon",
-                             MaterialKind.MOLECULAR, inferred=True, source=secondary_source)
+                             MaterialKind.MOLECULAR, state=Scene.duplex(preamp.state.segments),
+                             inferred=True, source=secondary_source)
     graph.react("end_repair", "INFERRED — end-repair the DamID amplicon", StepKind.END_REPAIR,
                 ((preamp, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)), (repaired,))
     tailing = graph.input("tailing_polymerase", "dA-tailing polymerase", MaterialKind.CATALYST)
     tailed = graph.product("da_tailed_product", "dA-tailed DamID amplicon",
-                           MaterialKind.MOLECULAR, inferred=True, source=secondary_source)
+                           MaterialKind.MOLECULAR, state=dA_tailed_scene(
+                               EndPreparedDuplex(preamp.state, five_prime_phosphate=False, overhang_inferred=True),
+                               label="Inferred dA-tailed DamID amplicon; 5′ chemistry unresolved"),
+                           inferred=True, source=secondary_source)
     graph.react("da_tailing", "INFERRED — add 3′ dA overhangs", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
+    stock = molecule("Indexed Illumina adaptor stock", (role("exact adaptor strands and ends unresolved"),))
     indexed_adapter = graph.input("indexed_adapter", "indexed Illumina adaptor",
-                                  MaterialKind.ADAPTER, inferred=True, source=secondary_source)
+                                  MaterialKind.ADAPTER, state=stock, source=source)
     outer_precursor = molecule("Regional indexed-adaptor-ligated precursor", (
         role("ligated adapter end"), *preamp_product(), role("ligated adapter end opposite")))
     adapter_ligated = graph.product("adapter_ligated", "indexed-adaptor-ligated library precursor",
                                     MaterialKind.MOLECULAR, state=outer_precursor, inferred=True,
                                     source=secondary_source)
-    graph.react("illumina_ligation", "Ligate the indexed Illumina adaptor", StepKind.LIGATION,
+    graph.react("illumina_ligation", "INFERRED — end-preparation view for the reported indexed-adaptor ligation", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (indexed_adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapter_ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The accessible defining paper does not print the indexed adapter terminal bases."))
+                    "The Results establish ligation of an indexed adaptor. The amplicon end "
+                    "preparation is conditional; adaptor strands and the sealed junction remain open.",
+                    tailed.state, indexed_adapter.state))
     library_polymerase = graph.input("library_polymerase", "Illumina library PCR polymerase, identity unresolved",
                                      MaterialKind.CATALYST)
     p5 = graph.input("p5_primer", "P5 library PCR primer", MaterialKind.OLIGO,

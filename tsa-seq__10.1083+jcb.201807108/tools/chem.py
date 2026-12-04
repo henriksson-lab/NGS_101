@@ -1,6 +1,6 @@
 """Chen2018 TSA-seq: native pulldown and matched-input chemistry."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, feature
+from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
@@ -103,16 +103,23 @@ def protocol_graph():
   erat=g.input(key+'_erat','KAPA HyperPrep end-repair/A-tailing reagents; individual enzymes unassigned',MaterialKind.CATALYST)
   repaired=g.product(key+'_repaired','blunt-ended '+key+' DNA',MaterialKind.MOLECULAR,state=dna_state(key+' blunt',is_carrier))
   g.react(key+'_end_repair','Blunt-end source DNA',StepKind.END_REPAIR,((template,InputRole.TEMPLATE),(erat,InputRole.CATALYST)),(repaired,))
-  core=Construct([role(key+' end-repaired genomic body; original biotin possible')],name=key+' body')
+  core=Construct([Segment(key+' end-repaired genomic body', 'XXXX', placeholder=True,
+                          note='Representative paired region; original biotin may remain')],name=key+' body')
   da=EndPreparedDuplex(core,five_prime_phosphate=False,three_prime_overhang='A',overhang_inferred=False)
   tail_state=dA_tailed_scene(da,label='source3′A;5′status unassigned')
   if is_carrier:tail_state.strand('glycogen',[role('independent glycogen carrier; retention through endprep/ligation unassigned')],label='carbohydrate polymer; never a DNA segment')
   tailed=g.product(key+'_tailed','3′A-tailed '+key+' DNA;5′chemistry unassigned',MaterialKind.MOLECULAR,state=tail_state)
   g.react(key+'_a_tail','Add source3′A tails',StepKind.TAILING,((repaired,InputRole.TEMPLATE),(erat,InputRole.CATALYST)),(tailed,))
-  adapters=g.input(key+'_adapters','source6nt-indexed adapters; native strands/member/count/position unassigned',MaterialKind.ADAPTER)
+  stock=Scene()
+  stock.strand('indexed adapter stock',[role('6-nt index and unresolved adapter ends',
+                                            molecular_feature=SAMPLE_INDEX)])
+  adapters=g.input(key+'_adapters','source6nt-indexed adapters; native strands/member/count/position unassigned',
+                   MaterialKind.ADAPTER,state=stock)
   ligase=g.input(key+'_ligase','KAPA HyperPrep ligation enzymes',MaterialKind.CATALYST)
   adapted=g.product(key+'_adapted','native adapted '+key+' precursor',MaterialKind.MOLECULAR,state=dna_state(key+' adapted',is_carrier,True))
-  g.react(key+'_ligate','Ligate source indexed adapters',StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable('Actual3′A substrate known; native chosen adapter strands/junctions not assigned in this source cap.'))
+  g.react(key+'_ligate','Ligate source indexed adapters',StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable(
+      'The study reports dA-tailed DNA and indexed adapter stock. '
+      'Native stock strands and sealed junctions remain open.', tailed.state,adapters.state))
   f=g.input(key+'_forward','native KAPA-compatible PCR primerA',MaterialKind.OLIGO)
   r=g.input(key+'_reverse','native KAPA-compatible PCR primerB',MaterialKind.OLIGO)
   pol=g.input(key+'_polymerase','KAPA HiFi;8–16cycles',MaterialKind.CATALYST)

@@ -15,7 +15,7 @@ from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import molecule, role
-from telomere import PhasedTelomereAdapter
+from telomere import PhasedTelomereAdapter, TelomereEnd
 from restriction import ECORV
 
 TITLE="Telo-seq"
@@ -35,6 +35,7 @@ TELORETTES=(
 PRINTED_LABELS=("T1","T2","T3","T3","T5","T6")
 S1="ACTTCGTTCAGTTACGTATTGCTAGCAAT"
 ADAPTER=PhasedTelomereAdapter(CORE)
+REPRESENTATIVE_END=TelomereEnd(overhang_copies=ADAPTER.arm_copies)
 # Derived: the first 23 nt of S1 are the reverse complement of the telorette core;
 # the remaining 3' extension is what S1 offers the AMII adapter (not verifiable,
 # because the AMII sequence is not disclosed in the source).
@@ -68,8 +69,36 @@ def _s1_annealed_end():
     return scene
 
 
-def _ont_geometry():
-    return AdapterLigationGeometry.unavailable("The Telo-seq source identifies the ONT AMII motor adapter and the disclosed S1 recruitment splint, but ONT does not publish the motor adapter's terminal ligating bases in the cited protocol.")
+def _telorette_geometry():
+    scene = ADAPTER.annealed_scene(REPRESENTATIVE_END)
+    return AdapterLigationGeometry.known(
+        "splinted", scene,
+        statement="A compatible printed telorette is shown on one representative native G-overhang phase. "
+                  "Its 3′ end abuts the native C-rich strand at the nick. The sample phase and overhang length vary.")
+
+
+def _ligated_telorette_end(geometry):
+    precursor = geometry.scenes[0]
+    adapter = precursor.strands["terminal adapter"].segs
+    chromosome = precursor.strands["C-rich strand"].segs
+    scene = Scene()
+    scene.strand("G-rich strand", precursor.strands["G-rich strand"].segs)
+    scene.anneal("tagged C-rich strand", (*adapter, *chromosome), to="G-rich strand",
+                 pair=("duplex telomere'", "duplex telomere"), unpaired=(adapter[0].name,), mod5="p")
+    scene.junction("tagged C-rich strand", adapter[-1].name, chromosome[0].name,
+                   "sealed telorette-to-chromosome nick")
+    return scene
+
+
+def _amii_stock():
+    return molecule("AMII motor-adapter stock", (role("kit strands and reactive ends unassigned"),))
+
+
+def _ont_geometry(prepared, motor):
+    return AdapterLigationGeometry.unavailable(
+        "The prepared S1–telorette duplex and the named AMII stock enter the delegated ligation. "
+        "The occupied AMII register, reactive ends and exact sealed junction remain open.",
+        prepared, motor)
 
 
 def _cleanup(g, substrate, ident, label, beads_label, kept_label):
@@ -85,14 +114,16 @@ def _cleanup(g, substrate, ident, label, beads_label, kept_label):
 def protocol_graph() -> ProtocolGraph:
     g=ProtocolGraph(TITLE, authority=METHODS)
     gdna=g.input("genomic_dna","15 µg extracted genomic DNA with native telomeres",MaterialKind.BIOLOGICAL,
-                 state=molecule("chromosome ends",(role("subtelomere"),role("native telomere terminus"))),primary=True)
+                 state=REPRESENTATIVE_END.scene(),primary=True)
     telorettes=g.input("telorettes","six /5Phos/ phased telorettes (Supplementary Table 7), pre-mixed equally to 1 µM; 20 µL",
                        MaterialKind.OLIGO, state=TELORETTES, source=TABLE7)
     ligase=g.input("t4_ligase","10,000 U T4 DNA ligase (NEB M0202) in 1x rCutSmart + 0.4 mM ATP, 200 µL",MaterialKind.CATALYST)
-    tagged=g.product("telorette_ligated","telorette ligated to the native C-rich strand at the G-overhang",MaterialKind.MOLECULAR,state=gdna.state)
+    telorette_geometry = _telorette_geometry()
+    tagged=g.product("telorette_ligated","telorette ligated to the native C-rich strand at the G-overhang",
+                     MaterialKind.MOLECULAR,state=_ligated_telorette_end(telorette_geometry))
     g.react("ligate_telorettes","Anneal telorettes to the G-overhang and ligate to the C-strand (35 °C 16 h; 65 °C 10 min)",StepKind.LIGATION,
             ((gdna,InputRole.TEMPLATE),(telorettes,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(tagged,),
-            geometry=AdapterLigationGeometry.unavailable("Telorette-to-C-strand junction: the native overhang phase is sample-dependent, so the source supplies six phased arms rather than one end geometry."))
+            geometry=telorette_geometry)
     ecorv=g.input("ecorv","80 U EcoRV-HF (NEB R3195)",MaterialKind.CATALYST)
     cut=g.product("ecorv_cut","telorette-tagged DNA with distal blunt EcoRV ends",MaterialKind.MOLECULAR,state=tagged.state)
     g.react("digest_ecorv","Cut genomic DNA with EcoRV-HF (37 °C 30 min; 65 °C 20 min)",StepKind.DIGESTION,
@@ -109,8 +140,8 @@ def protocol_graph() -> ProtocolGraph:
             ((clean1,InputRole.TEMPLATE),(s1,InputRole.STRUCTURAL)),(annealed,))
     clean2=_cleanup(g,annealed,"ampure_05x","Purify with 0.5x AMPure XP; elute in 30 µL water (37 °C 15 min)",
                     "0.5x v/v AMPure XP","S1-annealed telorette-tagged DNA")
-    motor=g.input("motor_adapter","AMII motor-loaded sequencing adapter (SQK-NBD111 kit instructions)",MaterialKind.ADAPTER,inferred=True,
-                  source=METHODS+" The kit- and revision-specific AMII assembly is not disclosed.")
+    motor=g.input("motor_adapter","AMII motor-loaded sequencing adapter (SQK-NBD111 kit instructions)",MaterialKind.ADAPTER,state=_amii_stock(),inferred=True,
+                  source=METHODS+" The kit- and revision-specific AMII assembly remains open.")
     kit_ligase=g.input("motor_ligase","SQK-NBD111 sequencing-adapter ligation reagents",MaterialKind.CATALYST,inferred=True,
                        source=METHODS+" Reagent identity follows the kit instructions, which were not inspected.")
     library=g.product("library","Telo-seq nanopore library",MaterialKind.LIBRARY,state=Construct([
@@ -120,11 +151,20 @@ def protocol_graph() -> ProtocolGraph:
         name="Telo-seq nanopore library"))
     g.react("ligate_motor","Ligate the AMII sequencing adapter via the S1 splint (SQK-NBD111 instructions)",StepKind.LIGATION,
             ((clean2,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(kit_ligase,InputRole.CATALYST)),(library,),
-            geometry=_ont_geometry())
+            geometry=_ont_geometry(clean2.state, motor.state))
     g.sequence(library,SequencingPlan(acquired_roles=("Sequencing output",),
         limitation="GridION, R9.4.1 flow cells, one flow cell per library; bases called with a customized Bonito telomere model. Motor entry is platform-driven; no sequencing primer binds the library."))
     g.declare_reviewed_scope(tuple(list(g.materials)+list(g.steps)),METHODS)
     return g.require_publishable()
 
 
-def panels(): return [("Anneal six phased telorettes and ligate the native telomere terminus",ADAPTER.annealed_scene(),"All oligos are 5′ phosphorylated. ** marks ligation to the native C-rich strand."),("EcoRV cuts distal genomic DNA; Klenow exo− dA-tails only those new blunt ends",[Row(chunks=[(f"telorette ** telomere -- subtelomere -- {ECORV.name}|A     (internal cut end only)",None,False)])],"The terminal telorette end is preserved while internal EcoRV ends receive dA, suppressing wrong-end adapter ligation."),("ONT adapter terminal geometry",_ont_geometry().rows(),_ont_geometry().statement),("S1 splint recruits the Oxford Nanopore sequencing adapter",[Row(chunks=[("[motor-loaded ONT adapter] ** [S1:telorette core] ** telomere -- subtelomere -- EcoRV|A",None,False)])],"S1 bridges the disclosed telorette core to the AMII adapter. ** marks the ligated boundaries.")]
+def panels():
+    telorette = _telorette_geometry()
+    motor = _ont_geometry(_s1_annealed_end(), _amii_stock())
+    return [
+        ("Representative annealed telorette", telorette.rows(), telorette.statement),
+        ("EcoRV cuts distal genomic DNA; Klenow exo− dA-tails those ends",
+         [Row(chunks=[(f"telorette — telomere — subtelomere — {ECORV.name}|A", None, False)])],
+         "The telorette end is retained while internal EcoRV ends receive dA."),
+        ("S1-annealed telorette and AMII stock", motor.rows(), motor.statement),
+    ]

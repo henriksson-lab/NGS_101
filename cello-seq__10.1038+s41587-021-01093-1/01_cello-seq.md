@@ -35,5 +35,7 @@ amplicon. The Methods identify the primer roles, while Supplementary
 Table 5 supplies the candidate sequences. The graph routes the purified
 ligation pool into separate proxy qPCR and production aliquots, then
 follows the production amplicon through cleanup to ONT preparation.
-The native primer assignment, splint nick template, and ONT motor-adapter
-geometry remain unresolved.
+The ONT ligation view shows the purified amplicon at entry to the delegated workflow
+and the stock named for the selected sample. The study guide revisions, end
+preparation, stock strands and sealed junction remain open, along with the native
+primer assignment and splint nick template.

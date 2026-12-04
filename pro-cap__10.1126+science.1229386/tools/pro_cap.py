@@ -103,18 +103,27 @@ def protocol_graph():
     graph.discard(preparation_wash,'Source RNA extraction/desalting retains RNA while removing other fractions; exact molecular composition unassigned.')
     capture_label = 'streptavidin affinity reagent'
     capture = graph.input('runon_capture', capture_label, MaterialKind.SELECTION)
-    enriched = graph.product('enriched_runon', 'affinity-enriched run-on RNA', MaterialKind.MOLECULAR, state=runon.state)
+    enriched_view = Scene()
+    enriched_view.strand('selected run-on RNA',
+                         (role('capped or uncapped nascent 5′ end'), role('nascent RNA body')),
+                         mod3='OH', label='Representative ligatable RNA')
+    enriched = graph.product('enriched_runon', 'affinity-enriched run-on RNA',
+                             MaterialKind.MOLECULAR, state=enriched_view)
     unlabelled = graph.product('unlabelled_rna', 'RNA not extended in the run-on', MaterialKind.WASTE)
     graph.react('enrich_runon', 'Affinity-enrich labelled run-on RNA', StepKind.AFFINITY_CAPTURE, ((extracted, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched, unlabelled))
     graph.discard(unlabelled, 'did not acquire the run-on affinity label')
+    stock3 = molecule('historical Illumina 3′ adapter stock', (role('sequence and ends unassigned'),))
     ligated3 = _ligate_adapter(graph, 'three_prime', enriched,
                               molecule('3-prime-adapter-ligated capped-or-uncapped RNA',
                                        (role('capped or uncapped nascent 5-prime end'), role('nascent RNA body'),
-                                        role('3-prime RNA adapter'))),
+                                        role('3-prime RNA adapter')),
+                                       junctions=(('nascent RNA body', '3-prime RNA adapter', '3′ adapter attachment'),)),
                               'standard Illumina 3-prime RNA adapter (SOM; sequence/modifications unassigned)',
                               'T4 RNA ligase I (NEB), 6 h 20C in the SOM first-ligation passage; PRO-cap changes only the adapter',
                               AdapterLigationGeometry.unavailable(
-                                  'The selected 3′ adapter and its terminal chemistry in the modified PRO-cap ligation remain unassigned.'))
+                                  'The supplement names the standard Illumina 3′ adapter. '
+                                  'The historical stock and sealed junction bases remain open.',
+                                  enriched.state, stock3), adapter_state=stock3)
     enriched3 = graph.product('enriched_three_prime_ligated_rna', 'biotin-enriched 3-prime-adapter-ligated RNA', MaterialKind.MOLECULAR, state=ligated3.state)
     rejected3 = graph.product('rejected_three_prime_ligated_rna', 'unlabelled RNA removed after 3-prime ligation', MaterialKind.WASTE)
     graph.react('enrich_three_prime_ligated_rna', 'Re-enrich biotin-labelled RNA after 3-prime ligation', StepKind.AFFINITY_CAPTURE, ((ligated3, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched3, rejected3))

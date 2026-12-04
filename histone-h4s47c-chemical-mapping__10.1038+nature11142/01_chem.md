@@ -31,3 +31,10 @@ enrichment after digestion. The local graph follows the order presented
 in the mapping supplement. The Boyle sequence and acquisition details
 apply to the Solexa method. Their applicability to the yeast SOLiD
 adaptation remains open.
+
+The ligation inputs distinguish the repaired blunt phosphorylated duplex from
+the shortened MmeI duplex and show each separately from its adapter stock.
+Supplementary Information §4, lines 104–110, specifies a two-base overhang
+after shortening. [The NEB MmeI entry](https://enzymefinder.neb.com/?category=cutsLong&exact=yes&exactlen=no&type=any)
+establishes its 3′ polarity. The genomic overhang bases, ordered SOLiD adapter
+strands, and sealed junctions remain open.

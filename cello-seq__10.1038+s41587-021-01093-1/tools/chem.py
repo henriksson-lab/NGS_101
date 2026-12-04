@@ -19,7 +19,7 @@ SUMMARY = ("A phosphorylated oligo(dT) and amino-blocked TSO make full-length fi
            "and Oxford Nanopore sequencing.")
 CAVEAT = ("This page represents the defining 2022 CELLO-seq protocol and its 22-nt UMI. "
           "The 2025 protocol publishes a revised 50-nt-UMI bottom splint and should not be "
-          "silently mixed into the original chemistry. ONT motor-adapter bases remain proprietary. "
+          "silently mixed into the original chemistry. The historical ONT adapter ends remain open. "
           "INFERRED: the Methods state only that the annealed splint is ligated to first-strand "
           "cDNA (Fig. 1A draws it at the 5′-phosphorylated oligo(dT) end); which bases template "
           "the nick between the bottom-splint 3′ T15 and the cDNA 5′ phosphate is not described, "
@@ -164,6 +164,27 @@ def _ligated_scene() -> Scene:
     return sc
 
 
+def _cleaned_amplicon_view() -> Scene:
+    return Scene.duplex(list(AMP), label="INFERRED representative purified PCR amplicon")
+
+
+def _ont_stock_view() -> Scene:
+    scene = Scene()
+    scene.strand("motor adapter stock", [
+        Segment("stock strand ends open", "[adapter strands and ends unassigned]", placeholder=True),
+    ], label="Stock for the selected sample: SQK-LSK109 or SQK-LSK110")
+    return scene
+
+
+def _ont_ligation_geometry(amplicon: Scene, stock: Scene) -> AdapterLigationGeometry:
+    return AdapterLigationGeometry.unavailable(
+        "The Long reads Methods identify SQK-LSK109 for hiPSC and 2-cell blastomere libraries "
+        "and SQK-LSK110 for mESC libraries. The amplicon is shown at entry to the delegated workflow. "
+        "The study-specific preparation, receiving strand and sealed junction remain open.",
+        amplicon, stock,
+    )
+
+
 def workflow() -> Workflow:
     wf = Workflow(MolecularState("Poly(A)-primed RNA", tuple(_rt_scene().rows())))
     wf.react("Reverse-transcribe at high temperature and template-switch",
@@ -181,9 +202,8 @@ def workflow() -> Workflow:
     wf.pcr("PCR-amplify deliberately to create UMI families", FAMILY_PCR,
            duplex_rows(AMP, label="Duplicate family for consensus correction"),
            note="A separate proxy qPCR guides production cycling. Amplicons are bead-purified.")
-    proprietary = AdapterLigationGeometry.unavailable(
-        "200 fmol prepared with ONT Ligation Sequencing Kit SQK-LSK109 (hiPSC, 2-cell blastomeres) or SQK-LSK110 (mESC) and run on MinION R9.4.1; the kit's motor-adapter end sequence and overhang geometry are proprietary and the kit guide was not read.")
-    wf.ligate_adapter("Attach the ONT motor adapter", proprietary,
+    wf.ligate_adapter("INFERRED amplicon view — attach the ONT motor adapter",
+                      _ont_ligation_geometry(_cleaned_amplicon_view(), _ont_stock_view()),
                       duplex_rows(FINAL_LIBRARY, label="ONT library",
                                   unpaired=("proprietary motor-loaded ONT adapter'",)),
                       name="ONT-adapted CELLO-seq library",
@@ -276,24 +296,22 @@ def protocol_graph() -> ProtocolGraph:
                 (families,), geometry=FAMILY_PCR)
     pcr_beads = graph.input("pcr_cleanup_beads", "Post-PCR AMPure XP", MaterialKind.SELECTION)
     cleaned_families = graph.product("cleaned_umi_families", "Purified UMI duplicate families",
-                                     MaterialKind.MOLECULAR, state=AMP)
+                                     MaterialKind.MOLECULAR, state=_cleaned_amplicon_view())
     pcr_waste = graph.product("pcr_cleanup_waste", "Removed PCR cleanup fraction", MaterialKind.WASTE)
     graph.react("pcr_cleanup", "Purify PCR amplicons before ONT preparation", StepKind.CLEANUP,
                 ((families, InputRole.TEMPLATE), (pcr_beads, InputRole.SELECTION)),
                 (cleaned_families, pcr_waste))
     graph.discard(pcr_waste, "Removed during bead purification.")
-    ont = graph.input("ont_adapter", "motor-loaded Oxford Nanopore ligation adapter",
-                      MaterialKind.ADAPTER, inferred=True,
-                      source=source + " (motor-adapter bases and end geometry are proprietary)")
+    ont = graph.input("ont_adapter", "SQK-LSK109 or SQK-LSK110 adapter stock",
+                      MaterialKind.ADAPTER, state=_ont_stock_view(), source=source)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             inferred=True,
-                            source=source + " (terminal ONT motor adapter is proprietary)")
-    graph.react("ont_ligation", "Attach the Oxford Nanopore motor adapter",
+                            source=source + " (historical stock and motor junction unassigned)")
+    graph.react("ont_ligation", "INFERRED amplicon view — attach the ONT motor adapter",
                 StepKind.LIGATION,
                 ((cleaned_families, InputRole.TEMPLATE), (ont, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (library,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The defining paper identifies the ONT ligation kit, but its motor-adapter bases and overhang geometry are proprietary."))
+                geometry=_ont_ligation_geometry(cleaned_families.state, ont.state))
     graph.sequence(library, SequencingPlan(
         limitation="Nanopore sequencing uses a proprietary motor adapter rather than a synthesis sequencing primer; its exact bases are unavailable.",
         acquired_roles=("Nanopore strand",),

@@ -3,10 +3,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
-                      smrtbell_hairpin_geometry, smrtbell_sequencing_plan)
+                      smrtbell_sequencing_plan)
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SourceClaim,
                             SourceDiscrepancy, StepKind)
@@ -137,16 +137,20 @@ def protocol_graph():
     kit = graph.input(
         "pacbio_250bp_protocol", "Pacific Biosciences ~250 bp library protocol (Yale Center for Genome Analysis)",
         MaterialKind.CONDITION)
+    prepared_view = Scene.duplex(
+        list(AMPLICON), label="Representative amplicon duplex; kit-processed ends unassigned")
     prepared = graph.product(
         "end_prepared", "amplicon with kit-processed ends (end chemistry not stated)",
-        MaterialKind.MOLECULAR, state=AMPLICON, inferred=True)
+        MaterialKind.MOLECULAR, state=prepared_view, inferred=True)
     graph.react("end_prep", "Process amplicon ends per the manufacturer's ~250 bp protocol",
                 StepKind.MAGIC, ((purified, InputRole.TEMPLATE), (kit, InputRole.CONDITION)),
                 (prepared,),
                 reason="The article says only that libraries were generated per the manufacturer's ~250 bp protocol; the historical kit revision, end repair and any tailing are not stated.")
+    stock = Scene()
+    stock.strand("PacBio kit hairpin stock", [Segment("unassigned stock", "[hairpin strands and ends unassigned]", placeholder=True)])
     hairpins = graph.input(
         "hairpins", "PacBio SMRTbell hairpin adapters (kit-supplied)", MaterialKind.ADAPTER,
-        inferred=True, source=SOURCE + " (hairpin-body bases proprietary)")
+        state=stock, inferred=True, source=SOURCE + " (historical stock strands unassigned)")
     smrt_ligase = graph.input("smrt_ligase", "SMRTbell ligase", MaterialKind.CATALYST)
     circuit = smrtbell_circuit(SMRTBELL)
     library = graph.product(
@@ -156,9 +160,10 @@ def protocol_graph():
         "ligate_hairpins", "Ligate hairpins to both amplicon ends", StepKind.LIGATION,
         ((prepared, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
          (smrt_ligase, InputRole.CATALYST)), (library,),
-        geometry=smrtbell_hairpin_geometry(
-            SMRTBELL,
-            statement="The article names PacBio circular libraries from the manufacturer's ~250 bp protocol but not the hairpin ligating ends or end processing."))
+        geometry=AdapterLigationGeometry.unavailable(
+            "The article delegates preparation to the historical ~250 bp PacBio protocol. "
+            "Kit end processing, stock strands and sealed junction bases remain open.",
+            prepared.state, hairpins.state))
     graph.sequence(library, smrtbell_sequencing_plan(
         SMRTBELL, circuit,
         limitation="The paper specifies PacBio RS circular consensus sequencing but does not print the proprietary hairpin primer-site bases; reads lacking both amplifying primers (≤2 mismatches) or any GGTTAC were excluded computationally."))
