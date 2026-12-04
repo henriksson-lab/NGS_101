@@ -37,3 +37,21 @@ The bounded recheck used the published main small-RNA sequencing Methods, Supple
 ```
 
 These conditional contacts leave the source's 3′ adapter terminal-polarity discrepancy, actual ligation products, and run-primer geometry unresolved. The study lists GSE116029. No reads were sampled. [Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE116029)
+
+### PCR2 contacts in the selected human-brain library
+
+The defining Methods state that PCR2 uses the same primer species
+as PCR1. The private reference checks both terminal contacts on
+one intact duplex derived from the PCR1 example. It carries a
+separate indexed PCR2 daughter through the two recovery steps.
+The diagram leaves the composition of the treated reaction
+mixture and its actual occupied products open. The sequencing
+plan records the reported 50-base single-end brain-library read.
+The historical adapter-end discrepancy, index-member assignment
+and complete occupied library geometry remain open. No reads were
+sampled.
+[Defining MAD-DASH Methods and Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6698666/)
+
+```
+{{scene: chem.pcr2_contact_reference()}}
+```

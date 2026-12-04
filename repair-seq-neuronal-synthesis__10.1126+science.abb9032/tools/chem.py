@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.BIOLOGICAL,primary=True)
@@ -46,10 +47,21 @@ def protocol_graph():
     g.discard(unbound,'The linked author protocol removes the pull-down supernatant.')
     b.x=bound
     b.clean('bound_wash','Wash and retain the adapter-bearing DNA on streptavidin beads')
-    b.op('amplify','Amplify the washed bead-associated DNA with the dual-index PCR reagents',S.MAGIC,
-       (b.stock('amplification_preparation','Source dual-index amplification stock',K.MOLECULAR,R.STRUCTURAL),),
-       product='Amplified library mixture',
-       reason='Steps 53–57 identify beads as the PCR template. The same subsection calls it an eluate and gives inconsistent bead volumes, leaving exact allocation unresolved.')
+    precursor = Scene()
+    precursor.strand('Bead-associated DNA', [
+        Segment('first adapter region', '[adapter]', placeholder=True),
+        Segment('biotinylated sample DNA', '[sample DNA]', placeholder=True),
+        Segment('second adapter region', '[adapter]', placeholder=True),
+    ], label='Selected bead-bound PCR precursor')
+    b.op('amplify', 'Amplify the washed bead-associated DNA', S.PCR, (
+        b.stock('index_d50x', 'Selected Index D50X primer', K.OLIGO, R.STRUCTURAL),
+        b.stock('index_d7xx', 'Selected Index D7XX primer', K.OLIGO, R.STRUCTURAL),
+        b.stock('pcr_enzyme', 'Author-protocol Enzyme R4'),
+        b.stock('pcr_reagent', 'Author-protocol Reagent R2', K.MOLECULAR, R.STRUCTURAL),
+        b.cond('pcr_buffer', 'Author-protocol Buffer R3 and low-EDTA TE'),
+    ), geometry=PCRGeometry.unavailable(
+        precursor, reason='The study primer members, contacts and exact bead allocation remain open.'),
+        product='Amplified library mixture')
     b.clean('pcr_cleanup','Recover the amplified library eluate after post-PCR AMPure cleanup',kind=K.LIBRARY)
     g.sequence(b.x,SequencingPlan(limitation='Exact platform, adapters, primers, sample indices and run mask remain open.'))
     g.add_source_item(SourceItem('matmeth','Actual named associated MatMeth/Figs supplement is gated/TDM.','NIHMS1747554-supplement-Figs__S1-S20___Mat___Meth__Refs_.pdf; source partial only.'));return g

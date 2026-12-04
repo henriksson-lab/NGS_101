@@ -2,9 +2,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,feature,revcomp
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry,PCRPrimer
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(label):
@@ -42,7 +43,9 @@ def pcr(g,key,x,label,pair_labels,*,state=None,primers=None,primer_states=(None,
  return product
 
 def library(g,x,label,limitation):
- y=g.product('library',label,K.LIBRARY);g.react('library_identity','Source recovered sequencing preparation',S.GENERIC,((x,R.TEMPLATE),),(y,),changes_molecule=False);g.sequence(y,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry','Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'));return g
+ y=g.product('library',label,K.LIBRARY);g.react('library_identity','Source recovered sequencing preparation',S.GENERIC,((x,R.TEMPLATE),),(y,),changes_molecule=False);g.sequence(y,SequencingPlan(acquired_roles=("Read 1", "Index 1 (i7)"),
+                                          read_lengths={"Read 1": 100, "Index 1 (i7)": 10},
+                                          limitation=limitation));g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry','Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'));return g
 
 from illumina import P5,P7
 CS1='ACACTGACGACATGGTTCTACA'
@@ -86,6 +89,26 @@ def barcode_geometry_primer(primer_state):
  name='PE2 index primer' if parts[0].name=='PE2' else 'PE1 primer'
  return PCRPrimer(name,''.join(seg.top for seg in parts),anneal_nt=len(parts[-1].top))
 
+def indexed_reference(orientation):
+    forward, reverse = barcode_pair(orientation)
+    forward_parts = forward.strands["source TableS2 primer"].segs
+    reverse_parts = reverse.strands["source TableS2 primer"].segs
+    return Construct((
+        *forward_parts,
+        tagged_amplicon().segments[1],
+        *complement_segments(reverse_parts),
+    ), name=f"Selected Table S2 {orientation} indexed library")
+
+
+def indexed_reference_primers(orientation):
+    read_handle, indexed_handle = (CS1, CS2) if orientation == "forward" else (CS2, CS1)
+    return (
+        sp.custom("Read 1", "CS primer on the unindexed side", read_handle, SOURCE),
+        sp.custom("Index 1 (i7)", "Reverse CS primer at the index",
+                  revcomp(indexed_handle), SOURCE),
+    )
+
+
 def protocol_graph():
  g=ProtocolGraph('TAm-Seq — source SI bidirectional sample-indexed libraries',authority=SOURCE,representation='published_instance')
  x=g.input('input_dna','Source extracted fragmented plasmaDNA; amount/sample identity unassigned',K.MOLECULAR,primary=True)
@@ -105,7 +128,8 @@ def protocol_graph():
   primer_states=barcode_pair(name)
   primers=tuple(barcode_geometry_primer(primer) for primer in primer_states)
   ys.append(pcr(g,'barcode_'+name,t,'SourceSI15barcodePCRcycles95C15s/60C30s/72C4min;main10cycles remains disputed',
-                tuple('Source Table S2 '+primer.name for primer in primers),primers=primers,primer_states=primer_states))
+                tuple('Source Table S2 '+primer.name for primer in primers),
+                state=indexed_reference(name), primers=primers, primer_states=primer_states))
   ys[-1]=qc(g,'bioanalyzer_'+name,ys[-1],'Source prepool Agilent2100 Bioanalyzer assay aliquot; expectedinsert~180bp')
  pooled=g.product('orientation_pool','Both source read orientations physically pooled',K.MOLECULAR);g.react('pool_orientations','Source all barcoded products pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,))
  x=cleanup(g,'ampure',pooled,'SourceAMPureXP bead:amplicon1.8:1cleanup');x=qc(g,'pool_quantification',x,'Source pooled library Bioanalyzer quantification assay')
@@ -117,6 +141,11 @@ def selftest():
  c=Check();g=protocol_graph();c('Actualtwo1ultransfersretainstock','two_plate_inputs_2' in g.terminals,True);c('ExoSAPbeforefivefolddilution',g.steps['dilute5'].inputs[0].material,'exo_sap_product');c('OrientationPCRsremainindependent',g.steps['barcode_forward'].inputs[0].material!=g.steps['barcode_reverse'].inputs[0].material,True);c('Analyticalprepoolassaysseparate',all('bioanalyzer_'+n+'_1' in g.terminals for n in ('forward','reverse')),True);c('Noacceptedfullgeometry',bool(g.publication_problems()),True)
  for n in ('forward','reverse'):
   c('Actualsourceprimerbuilds '+n,bool(barcode_primer(n,True)),True)
+  reference = indexed_reference(n)
+  read, index = (sp.locate(reference, primer) for primer in indexed_reference_primers(n))
+  c('Selected indexed library reads for '+n,
+    (read.strand, index.strand, index.reads[:len(INDEX)]),
+    (('bottom' if n == 'forward' else 'top'),) * 2 + (revcomp(INDEX),))
  src=Source(sources_root()/'tam-seq__10.1126+scitranslmed.3003726'/'source_pdf_1ef17b49d5c4fba54e01.pdf.txt','ExactPTABoriginal2012paper+SI;TableS1/S2originalp26rendered')
  if have(c,src,label='PublishedSI'):
   t=src.path.read_text();c('WholeliteralCSandPEbodiesverified',all(v in t for v in (CS1,CS2,PE1,PE2,INDEX)),True);c('PublishedSIidentityverified','10.1126/scitranslmed.3003726' in t and 'Published 30 May 2012' in t,True)

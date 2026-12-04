@@ -1600,3 +1600,10 @@ and visible-sequence publication checks. Treat an isolated primer contact
 or a reconstructed vendor example as a scoped repair. Record the exact
 remaining source or model task for each disabled entry so the next round
 can target that task directly.
+
+Checkpoint 1760 records twenty further repairs and publication reviews.
+For the next batch, give priority to protocols where reviewing a directly
+cited original could resolve the last missing reaction or read assignment.
+For kit-dependent handoffs, record the study version and stock assignment
+separately from later vendor references. A kit-family reference can support
+the order of operations while historical oligo contacts remain open.

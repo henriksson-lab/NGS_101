@@ -12,7 +12,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 
 TITLE='Five- and six-letter epigenetic sequencing'
-AUTHORITY='Published PMC10567558 main121/123/185–195/203; published SI Figure7 original p8/control and Tables1–3 identities; two originals. Selected80ng genomicDNA route; cfDNA/comparator preparations separate.'
+AUTHORITY='Published PMC10567558 main121/123/177–195/203; published SI Figure7 original p8/control and Tables1–3 identities; two originals. Selected80ng genomicDNA route; cfDNA/comparator preparations separate.'
 ADAPTER1='ATGACGATGCGTTCGAGCATCGUCAUT'
 Y_TOP=TRUSEQ_READ1
 Y_BOTTOM=NEBNEXT_ARM_READ2+'A'
@@ -80,7 +80,7 @@ def local_geometry(adapter):
 def graph_for_letters(letters=5):
     if letters not in(5,6):raise ValueError('Select source five- or six-letter branch')
     g=ProtocolGraph(f'{TITLE}: {letters}-letter80nggDNA branch',authority=AUTHORITY,representation='published_instance')
-    x=g.input('input','Source80ng genomicDNA; no imposed M.SssI methylation of study sample',K.MOLECULAR,primary=True)
+    x=g.input('input','Selected 80 ng of endogenous human NA12878 genomic DNA',K.MOLECULAR,primary=True)
     def stock(key,label,kind=K.CATALYST,role=R.CATALYST,chem=None,state=None):return(g.input(key,label,kind,chemical_state=chem,state=state),role)
     def op(key,label,kind,inputs=(),product='Source reaction mixture, residual substrates/free reagents/off-products retained until workup',geometry=None):
         nonlocal x
@@ -128,9 +128,12 @@ def graph_for_letters(letters=5):
     clean('pcr_clean','Source SPRI after PCR; elute15ul10mMTris8')
     split('tapestation','Production library retained','Source TapeStationD5000 QC aliquot, allocation unassigned',Disposition.QC)
     op('dilute','Source dilute library1.2–1.8nM forNovaSeqS4; pool allocation unassigned',S.GENERIC,(cond('loading_condition','Source NovaSeqS4 loading preparation'),))
-    op('phix','Source add8percentPhiX to all converted sequencing libraries',S.GENERIC,(stock('phix_stock','Source PhiX stock',K.MOLECULAR,R.SPIKE_IN),))
-    lib=g.product('library','Source converted NovaSeqS4 sequencing preparation',K.LIBRARY);g.react('load','Source sequencing loading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Source111/8/8/111 or151/8/8/151 run alternatives; selected run unassigned. R1 P7-primed original; R2 P5-primed newly synthesized copy. Whole primer/cycle geometry unassembled. ComputationalNmask/filtering is not physical DNA loss; chemicalU vs reportedT distinct.'))
+    phix = g.input('phix_stock', 'Illumina FC-110-3001 PhiX loading control', K.LIBRARY, primary=True)
+    lib = g.product('library', 'Diluted converted NovaSeq S4 library with PhiX control', K.LIBRARY)
+    g.react('phix', 'Combine the diluted converted library with 8% PhiX', S.POOL,
+            ((x,R.TEMPLATE),(phix,R.TEMPLATE)),(lib,))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
+        read_lengths={'Index 1': 8, 'Index 2': 8}, limitation='Source111/8/8/111 or151/8/8/151 run alternatives; selected run unassigned. R1 P7-primed original; R2 P5-primed newly synthesized copy. Whole primer/cycle geometry unassembled. ComputationalNmask/filtering is not physical DNA loss; chemicalU vs reportedT distinct.'))
     g.add_source_item(SourceItem('pending','Full postUSER/copy/junction/read geometry, selected study UDI members, complete i7 landing and six-letter postDNMT5 transfer bookkeeping unassembled.','Source-positive selected80ng route only; no accepted missing-information or full linked-source audit.'))
     return g
 def protocol_graph():return graph_for_letters(5)

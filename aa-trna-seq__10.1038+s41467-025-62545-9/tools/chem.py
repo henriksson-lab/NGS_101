@@ -1,5 +1,6 @@
 """Private aa-tRNA-seq preparation; qualitative link chemistry, not an atom map."""
 from dataclasses import dataclass
+from copy import deepcopy
 from pathlib import Path
 import re,sys
 HERE=Path(__file__).resolve().parent
@@ -223,14 +224,20 @@ def protocol_graph():
     aliquot('rla_input','Actual50–400fmol in23ul fromRTAproduct stock')
     rla_view = molecule('RNA004 RLA stock', (role('RLA strands and ends unassigned'),))
     rla=g.input('rla','Actual6ulONT RNA004 RLA; wholeadapter/geometryunassembled',K.ADAPTER,state=rla_view)
+    motor_product = deepcopy(x.state)
+    motor_product.note('selected ligated strand',
+                       'RLA attached in the library reaction; receiving strand and contact unresolved.')
     op('rla_ligate','Attach the source RNA004 RLA',S.LIGATION,
        geometry=AdapterLigationGeometry.unavailable(
            'The Methods use the cleaned RTA ligation product with RNA004 RLA stock. '
            'Their native ends and sealed junction remain open.', x.state, rla.state),
+       state=motor_product,
+       product='Selected motor-adapted native RNA library region with unresolved RLA contact',
        inputs=((rla,R.STRUCTURAL),reagent('rla_ligase','Actual3ulT4DNAligase catalyst',K.CATALYST,R.CATALYST),reagent('rla_conditions','Actual8ulT4buffer')))
     clean('final_cleanup','Source1.8xAMPure/ONTWSB washes; completeRNA004vendoroperationsunassembled')
     aliquot('loading','Actualsequencerloadingallocation fromfinishedstock')
-    lib=g.product('library','Source aa-tRNA directRNA library; wholeoccupiedRNA/adapter/readgeometryunassembled',K.LIBRARY)
+    lib=g.product('library','Source aa-tRNA direct RNA library; exact motor junction unassigned',
+                  K.LIBRARY,state=x.state)
     g.react('load','SourcePromethIONP2Solo/P2RNAflowcell',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='DirectRNAcurrentreadout; aminoacidbridge notencodedasabase. WholeRTA/RLA/motor/readlanding/biologicaltRNA sequences and2prime/3primeesterregisterunassembled. Basecaller/chargingclassification computational, no physicaltranscriptconversion asserted.'))
     g.add_source_item(SourceItem('temperature','Publishedmainoriginalp11 literallystates18,000xg10min40C duringacidPCIextraction.','Preserve printed40C; intendedtemperatureunresolved, not silently normalizedto4C or a provenauthorerror.'))

@@ -54,3 +54,12 @@ any additional fragmentation, the final adapter and PCR assembly, and
 physical index and primer sites remain open. The publisher Methods could
 not be opened in this pass. No reads were sampled.
 [NEB Ultra II Directional RNA kit](https://www.neb.com/en-us/products/e7760-nebnext-ultra-ii-directional-rna-library-prep-kit-for-illumina)
+
+### Directional kit finishing
+
+The NEB purified-mRNA protocol for E7760/E7765 specifies end
+preparation, adapter ligation, cleanup, index PCR and recovery.
+Both human preparations now show these stages at kit-family scope.
+The actual oligo kit revision, any adapter-specific USER treatment,
+native junctions, and primer and index assignments remain open.
+[NEB purified-mRNA protocol, §§4.5–4.9](https://www.neb.com/protocols/protocol-for-use-with-purified-mrna-or-rrna-depleted-rna-and-nebnext-ultra-ii-directional-rna-library-prep-kit-for-illumina-neb-e7760-e7765)

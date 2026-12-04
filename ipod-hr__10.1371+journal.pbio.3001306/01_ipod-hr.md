@@ -26,7 +26,7 @@
 
 ## Bounded WT MG1655 E7370 library review
 
-The update covers the wild-type K‑12 MG1655 exponential M9/RDM/glucose preparations using NEBNext Ultra DNA. S5 Table gives 76×76 WT entries for IPOD, Input and ChIP with that kit; it also gives other read lengths and kit combinations elsewhere. The graph retains the E7370 scope without assigning a single run to all preparations.
+The update covers the wild-type K‑12 MG1655 exponential M9/RDM/glucose preparations using NEBNext Ultra DNA. S5 Table gives 76×76 WT entries for IPOD, Input and ChIP with that kit; it also gives other read lengths and kit combinations elsewhere. The graph assigns 76 bases to each mate for one representative E7370 entry per fraction. S5 Table lines 3, 7 and 11 give the corresponding IPOD, input and ChIP examples. It leaves the actual cross-fraction pairing of individual replicates and the index acquisition unresolved.
 
 The original Methods explicitly delegates to NEB E7370 and specifies the local cleanup exceptions. The graph now shows the Zymo spin-column cleanup before index PCR and the AMPure or Axygen bead cleanup afterward. The final cleanup can repeat when adapter dimers are evident. These are physical separation steps with their own discarded fractions.
 

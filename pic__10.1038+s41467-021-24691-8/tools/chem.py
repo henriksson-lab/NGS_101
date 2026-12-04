@@ -14,22 +14,22 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state,inferred=x.inferred);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+ ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state,inferred=x.inferred) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
 def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(final_rt_reference(show_primers=True), reason='The regional contacts use the printed uncaged and randomhexRT sequences; whole aRNA fragment and amplicon remain open.');g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+ ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=amplicon_reference(),inferred=True);geom=PCRGeometry.unavailable(final_rt_reference(show_primers=True), reason='The regional contacts use the printed uncaged and randomhexRT sequences; whole aRNA fragment and amplicon remain open.');g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY,state=x.state,inferred=x.inferred);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
 from dataclasses import dataclass
 from illumina import P5,P7,TRUSEQ_SMALL_RNA_RA5,TRUSEQ_SMALL_RNA_RA3
@@ -80,6 +80,28 @@ def final_rt_reference(*, show_primers=False):
         ], to="daughter", pair=("PCR2 3′ contact", "complementary RT handle"),
            label="RNA PCR2 terminal contact")
     return scene
+
+def amplicon_reference():
+    # Selected product retains the inline identifiers and both observed contact regions.
+    before_umi, after_umi = CAGED_WRITTEN.upper().split('NNNNNN', 1)
+    contact = next(PCR1[i:] for i in range(len(PCR1)) if PCR1[i:] in before_umi)
+    spacer = before_umi.partition(contact)[2]
+    barcode = after_umi[:6]
+    return Scene.duplex([
+        Segment('RNA PCR1 arm', PCR1, inferred=True),
+        Segment('RT handle after PCR1 contact', spacer, inferred=True),
+        Segment('first RT UMI', 'N' * 6, placeholder=True,
+                feature=feature('pic_umi', 'umi', 'random'), inferred=True),
+        Segment('first RT sample barcode', barcode,
+                feature=feature('pic_rt_sample', 'sample_index', 'fixed'), inferred=True),
+        Segment('copied aRNA interval', 'XXX...XXX', placeholder=True),
+        Segment('random-hexamer window', 'N' * 6, placeholder=True, inferred=True),
+        Segment('RNA PCR2 contact and sequencing arm', revcomp(PCR2[len(P7) + 6:]), inferred=True),
+        Segment('PCR sample index complement', revcomp(PCR2[len(P7):len(P7) + 6]),
+                feature=feature('pic_pcr_sample', 'sample_index', 'fixed'), inferred=True),
+        Segment('P7 complement', revcomp(P7), inferred=True),
+    ], label='INFERRED selected PIC amplicon; insert and fragment boundary unresolved')
+
 
 def rt(g,key,x,label,primer,*,state=None):
  pr=g.input(key+'_primer',label+' source RT primer',K.OLIGO,state=primer);e=g.input(key+'_enzyme',label+' SuperscriptII/dNTP/DTT/RNaseOut/buffer stock',K.CATALYST);y=g.product(key+'_product','Source RNA/cDNA hybrids plus original RNA, unextended primers, enzyme/reagents and biological companions',K.MOLECULAR,state=state);g.react(key,label,S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(pr,R.STRUCTURAL),(e,R.CATALYST)),(y,));return y

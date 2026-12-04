@@ -38,3 +38,20 @@ identify the adapter roles. Native barcode junctions, the sample index
 choice, and exact binding positions remain open.
 
 🟡 Private partial graph preserves sourcephysicalorder/stocks/wholeROI/T1selection/PCRaliquot/readclass distinction. LocalTn5duplex pairing is computed from source wholeoligos; it is not a complete transposition, contactligation or final-library proof. Wholelinker/vendorloading/occupiedDNA/enddistributions/PCRproducts remain unassembled. Actualcontrols(in-situHiC and no-spatialbarcodeHiC), microfabrication and other specimen branches remain outside selected scope; no absence conclusion.
+
+## Conditional PCR contacts in the recovered mouse library
+
+The original PCR Methods describe a 72 °C hold before amplification
+of the selected bead-bound fraction. Supplementary Table 1 prints
+N501 and N701. N501’s 3′ end matches Tn5ME-A, while N701’s terminal
+21 bases match the barcode B constant prefix in Table 2. The
+private reference checks the opposing contacts on a duplex with
+these two terminal intervals. The complete transposed and
+spatially ligated precursor is still open, as are the historical
+primer-member assignment and exact read geometry. Both analyses
+continue to draw from the same joint sequencing library.
+No reads were sampled.
+
+```
+{{scene: chem.pcr_contact_reference()}}
+```

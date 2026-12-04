@@ -41,3 +41,20 @@ Explicit conceptual/component predecessor: existing MSCC (Ball2009), cited in ma
 ## First-strand PCR template
 
 Table S9 places the PE sequence downstream of the T7 promoter in AE_1. A representative cDNA copied from the AE–insert–AS transcript therefore contains a complementary PE interval. The diagram shows that local contact in the first-strand preparation while leaving RT initiation, the opposite PCR contact, and complete amplicon open.
+
+## Conditional PS contact and read primer
+
+The defining Methods state that first-strand cDNA enters PCR
+after SuperScript III. In a reference where RT retains the
+complete AS-side interval, the PE primer copies across that
+interval. The printed PS primer then pairs through its terminal
+33 bases, including the base opposite the added dA. The printed
+PSeq primer pairs to the resulting representative amplicon
+beside the tag. The study reports a 36-base single-end genomic
+read. The actual RT primer, its endpoint and the population of
+complete products remain unresolved. No reads were sampled.
+[Defining HELP-tagging Methods and Table S9](https://pmc.ncbi.nlm.nih.gov/articles/PMC2884539/)
+
+```
+{{scene: chem.opposite_pcr_contact_reference()}}
+```

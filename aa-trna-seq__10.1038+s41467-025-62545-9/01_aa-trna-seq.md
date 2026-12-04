@@ -32,3 +32,9 @@ them. Their historical adapter end structures remain open.
 ## Selected RTA attachment
 
 Figure 1E shows RTA attachment after the tRNA capture adapters. Both biological 3′ adapter orders in Supplementary Table 2 end in ten deoxyadenosines. The [ONT RNA004 design guide](https://nanoporetech.com/document/direct-rna-sequencing-sequence-specific-sqk-rna004/) shows a 5′-phosphorylated donor, a 20-base paired stem, and a ten-base thymidine tract for the poly(A)-targeting design. The selected view pairs that dT tract with the dA end of the published uncharged capture adapter and marks the resulting 3′-to-5′ bond. This reference leaves the original commercial RTA lot and native junction occupancy open. The RLA structure still requires review of the study-era kit and delegated Benchling methods. No reverse transcription or public-read analysis was added.
+
+The post-RLA view carries the same selected tRNA–capture-adapter–RTA
+region through AMPure/WSB recovery into sequencing. The RLA attachment
+is a source-reported reaction. Its receiving strand and contact are
+unassigned. The historical adapter geometry and the Benchling-linked
+preparation remain open.

@@ -23,3 +23,25 @@ Private incomplete graph. Mainpublished applicability and actual full adapter/pr
 ## HpaII PCR substrate
 
 The library Methods specify primers matching adapters A and B on the gel-purified DNA. The private model carries both representative 18- and 19-base genomic tag duplexes, with symbolic adapter arms, through gel purification and allocation to HpaII PCR. Complete oligo orders and binding registers remain open.
+
+## Published Methods and patent primer comparison
+
+The version of record (p. 367, MSCC Methods) assigns HpaII PCR
+primers to adapters A and B. The Ball and Church patent's MSCC
+Library Creation example matches that reaction's PGP1 material,
+adapter order and iProof amplification. It prints the two SLXPCR
+primers alongside the adapter-order examples. The panel checks their
+local complementary contacts. The patent calls the Adapter B end
+5′ in its prose, while its listed order and the journal describe
+a 3′ end. These PCR contacts do not resolve that discrepancy or
+assign a full ligated substrate or raw sequencing recipe.
+[Version of record](https://arep.med.harvard.edu/pdf/Ball_09r.pdf#page=7)
+[Patent, MSCC Library Creation](https://patents.google.com/patent/US20100273164A1/en)
+
+```
+{{scene: chem.patent_pcr_contact("AdA")}}
+```
+
+```
+{{scene: chem.patent_pcr_contact("AdB")}}
+```

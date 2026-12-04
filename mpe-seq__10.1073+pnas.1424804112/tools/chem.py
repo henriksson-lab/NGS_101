@@ -5,11 +5,13 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import reported_adapter_end
 from page import head, info
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from pcr import PCRGeometry
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 
 PAGE_FILE = "mpe-seq.html"
-TITLE = "MPE-seq — recovered chromatin DNA to adapter-ready fragments"
+TITLE = "MPE-seq — library preparation from recovered chromatin DNA"
 SOURCE = "Ishii et al., PNAS 2015, Preparation of Sequencing Libraries; correction 10.1073/pnas.1916397116"
 
 
@@ -23,15 +25,18 @@ def fragment(*, tailed=False):
     scene.anneal("bottom", [opposite, tail] if tailed else [opposite], to="top",
                  pair=(opposite.name, insert.name), unpaired=(tail.name,) if tailed else (),
                  label="Opposite strand")
+    if tailed:
+        for strand in ("top", "bottom"):
+            scene.ligation_end(strand, tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
     return scene
 
 
-def cleanup(graph, key, material):
-    column = graph.input(key + "_column", "MinElute column", MaterialKind.SELECTION)
+def cleanup(graph, key, material, *, selection="MinElute column"):
+    column = graph.input(key + "_column", selection, MaterialKind.SELECTION)
     kept = graph.product(key + "_eluate", "Recovered DNA eluate", MaterialKind.MOLECULAR,
                          state=material.state)
     waste = graph.product(key + "_waste", "Removed column fraction", MaterialKind.WASTE)
-    graph.react(key, "Recover DNA through MinElute cleanup", StepKind.CLEANUP,
+    graph.react(key, "Recover DNA with " + selection, StepKind.CLEANUP,
                 ((material, InputRole.TEMPLATE), (column, InputRole.SELECTION)), (kept, waste))
     graph.discard(waste, "Removed by column purification. Exact composition unresolved.")
     return kept
@@ -62,8 +67,62 @@ def protocol_graph():
                 ((recovered, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
                  (datp, InputRole.STRUCTURAL)), (tailed,))
     adapter_input = cleanup(graph, "post_tail", tailed)
-    graph.mark_terminal(Terminal(adapter_input.id, Disposition.UNRESOLVED,
-                                 "Recovered DNA is the source-described TruSeq ligation input."))
+    geometry = reported_adapter_end(
+        "TruSeq adapter compatibility reference", kind="cohesive", polarity="3-prime",
+        terminal_sequence="T", substrate_scenes=(adapter_input.state,), inferred=True,
+        statement="The source ligates TruSeq adapters to dA-tailed DNA. The inferred 3′ dT "
+                  "shows the compatible end class. Native adapter stock and junction remain open.",
+    )
+    adapter = graph.input("adapter", "TruSeq adapter, exact version unassigned", MaterialKind.ADAPTER,
+                          state=geometry.scenes[0])
+    ligase = graph.input("ligase", "Quick T4 DNA Ligase in Quick ligase buffer", MaterialKind.CATALYST)
+    adapted_dna = Scene.duplex([
+        Segment("Adapter-derived arm A", "N" * 8, placeholder=True),
+        Segment("Genomic insert", "N" * 20, placeholder=True),
+        Segment("Adapter-derived arm B", "N" * 8, placeholder=True),
+    ], label="Representative adapter-bearing fragment region")
+    ligated = graph.product("ligated", "Selected adapter-ligated DNA", MaterialKind.MOLECULAR,
+                            state=adapted_dna, inferred=True)
+    graph.react("ligate", "INFERRED — attach TruSeq adapters to the dA-tailed fragment",
+                StepKind.LIGATION,
+                ((adapter_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (ligated,), geometry=geometry)
+    purified = cleanup(graph, "post_ligation", ligated)
+    selected = cleanup(graph, "initial_gel", purified,
+                       selection="SpeedVac concentration and 200–600 bp agarose gel recovery")
+    assay = graph.product("qpcr_aliquot", "Analytical material for qPCR concentration estimate",
+                          MaterialKind.QC)
+    pcr_input = graph.product("pcr_input", "qPCR-adjusted production PCR input",
+                              MaterialKind.MOLECULAR, state=selected.state)
+    graph.react("qpcr_split", "Allocate the analytical qPCR and preparative PCR material",
+                StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (assay, pcr_input))
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Source qPCR estimates library input concentration."))
+    mix = graph.input("pcr_mix", "TruSeq primer mix", MaterialKind.MOLECULAR)
+    forward = graph.product("pcr_forward", "Forward primer component, exact order unassigned",
+                            MaterialKind.OLIGO)
+    reverse = graph.product("pcr_reverse", "Reverse primer component, exact order unassigned",
+                            MaterialKind.OLIGO)
+    graph.react("pcr_components", "Identify primer components from the same TruSeq mix",
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (forward, reverse), changes_molecule=False)
+    polymerase = graph.input("pcr_enzyme", "KAPA master mix", MaterialKind.CATALYST)
+    salt = graph.input("pcr_salt", "60 mM tetramethylammonium chloride", MaterialKind.CONDITION)
+    amplified = graph.product("amplified", "Amplified sequencing library family", MaterialKind.MOLECULAR,
+                              state=adapted_dna, inferred=True)
+    graph.react("pcr", "Amplify the selected sequencing library for nine cycles", StepKind.PCR,
+                ((pcr_input, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (salt, InputRole.CONDITION)), (amplified,),
+                geometry=PCRGeometry.unavailable(pcr_input.state,
+                    reason="The source specifies the TruSeq primer mix. Exact primer orders and native contacts remain open."))
+    amplified_clean = cleanup(graph, "post_pcr", amplified)
+    gel_product = cleanup(graph, "final_gel", amplified_clean,
+                          selection="200–600 bp agarose gel recovery with MinElute columns")
+    library = graph.product("library", "Standard MPE-seq sequencing library", MaterialKind.LIBRARY,
+                            state=gel_product.state)
+    graph.react("load", "Submit the recovered library for sequencing", StepKind.GENERIC,
+                ((gel_product, InputRole.TEMPLATE),), (library,), changes_molecule=False)
+    graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+        limitation="Paired-end sequencing on Illumina HiSeq, at least 50 bases. Actual loaded primer geometry remains open."))
     graph.add_source_item(SourceItem(
         "remaining_library", "Versioned End-It and TruSeq specifics and downstream library geometry",
         "Exact adapters, qPCR and PCR oligos and acquired read structure remain open.",
@@ -76,7 +135,7 @@ def render_page():
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     info(SOURCE), '<p><a href="01_mpe_seq.html">Research notes</a></p>',
                     info("Private preview of the standard MPE-seq DNA library handoff."),
-                    workflow_panel(workflow_from_protocol_graph(graph, "post_tail_eluate")), "</main>"))
+                    workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>"))
 
 
 def selftest():
@@ -88,6 +147,6 @@ def selftest():
           "library_input")
     check("Tailing receives purified end-repaired DNA", graph.steps["tail"].inputs[0].material,
           "post_repair_eluate")
-    check("Purified tailed DNA remains the open adapter input", graph.terminals["post_tail_eluate"].disposition,
-          Disposition.UNRESOLVED)
+    check("Ligation receives the purified tailed DNA", graph.steps["ligate"].inputs[0].material,
+          "post_tail_eluate")
     check.report()

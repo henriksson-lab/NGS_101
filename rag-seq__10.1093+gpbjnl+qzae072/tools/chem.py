@@ -94,6 +94,26 @@ FINAL_P5=P5+TRUSEQ_READ1[4:]+'CT'
 P7_FOOTPRINT='GTCTCGTGGGCTCGGAGATGT'
 FINAL_P7=P7+'N'*8+P7_FOOTPRINT
 
+
+def ivt_reference(*, primed=False):
+    p5_contact = Segment('RNA contact for the P5 primer',
+                         revcomp(CUSTOM_P5).replace('T', 'U'), inferred=True)
+    transcript = Scene()
+    transcript.strand('RNA', [
+        Segment('T7-proximal RNA interval', P7_FOOTPRINT.replace('T', 'U'), inferred=True),
+        role('RNA-derived insert and unassigned flanking sequences'),
+        p5_contact,
+    ], label='INFERRED — selected IVT RNA regions')
+    if primed:
+        arm = Segment('P5 terminal priming arm', CUSTOM_P5, inferred=True)
+        tail = Segment('P5 unpaired 5′ tail', FINAL_P5[:-len(CUSTOM_P5)], inferred=True)
+        if not FINAL_P5.endswith(CUSTOM_P5):
+            raise ValueError('The Table S2 RT primer must end with the custom P5 arm')
+        transcript.anneal('P5', [tail, arm], to='RNA',
+                          pair=(arm.name, p5_contact.name), unpaired=(tail.name,))
+    return transcript
+
+
 def rt2_reference():
     if P7_FOOTPRINT not in T7_ME:
         raise ValueError('The P7 site must lie downstream of the T7 start in the transferred arm')
@@ -147,10 +167,10 @@ def protocol_graph():
     b.op('dash','Source5ulRNP+50ulPCR37C2h',inputs=((rnp,R.STRUCTURAL),),product='Source DASH-cleaved and surviving DNA classes, not guaranteed zero rRNA')
     b.op('dash_pk','Source1ulthermolabilePK37C15min/55C10min',S.DEPROTEINIZATION,(b.cat('dash_pk_stock','Source1ulthermolabileProteinaseK'),))
     b.clean('dash_cleanup','Source1xAMPure/elute5ul; RETAINbeads in tube forIVT')
-    b.op('ivt','Source5ulIVTmix onto5ulDNA+retainedbeads37C10–16h',S.TRANSCRIPTION,(b.cat('t7','Source1ul50UulT7RNApolymerase'),b.cat('yipp','Source.5ul.1UulYIPP'),b.cat('ivt_inhib','Source.5ulRNaseinhibitor'),b.stock('ivt_nt','Source2ul10mMNTPpool'),b.cond('ivt_buf','Source1ul10xIVTbuffer')),product='SourceIVTRNA plus retainedDNA/beads/freeNTPs/enzymes, products/yieldunassembled')
+    b.op('ivt','INFERRED — selected IVT RNA from the source T7 reaction',S.TRANSCRIPTION,(b.cat('t7','Source1ul50UulT7RNApolymerase'),b.cat('yipp','Source.5ul.1UulYIPP'),b.cat('ivt_inhib','Source.5ulRNaseinhibitor'),b.stock('ivt_nt','Source2ul10mMNTPpool'),b.cond('ivt_buf','Source1ul10xIVTbuffer; 37 °C 10–16 h')),product='SourceIVTRNA plus retainedDNA/beads/freeNTPs/enzymes, products/yieldunassembled',state=ivt_reference())
     b.clean('rna_cleanup','Sourceadd45ul10mMTris to55ultotal then55ulHXP20%PEG/2.5MNaCl; eluteRNA11ul')
-    b.op('rt2_prepare','Source11ulRNA+1ul10mMdNTP+1ul10uMP5primer65C5min/ice2min',S.THERMAL_TREATMENT,(b.stock('rt2_nt','Source1ul10mMdNTP'),b.stock('rt2_primer','Source1ul10uMwholeP5primer',K.OLIGO,state=oligo(FINAL_P5)),b.cond('rt2_anneal','Source65C5min/ice2min')))
-    tmp=g.product('rt2_template','Same-tube preparedRNAtemplate',K.MOLECULAR);pr=g.product('rt2_retained_primer','Same-tube retainedP5primer',K.OLIGO,state=oligo(FINAL_P5));g.react('rt2_components','CopresentRNA and retained externalprimer, not fractions',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
+    b.op('rt2_prepare','INFERRED — anneal P5 before second RT',S.THERMAL_TREATMENT,(b.stock('rt2_nt','Source1ul10mMdNTP'),b.stock('rt2_primer','Source1ul10uMwholeP5primer',K.OLIGO,state=oligo(FINAL_P5)),b.cond('rt2_anneal','Source11 µL RNA at 65 °C for 5 min, then ice for at least 2 min')),state=ivt_reference(primed=True))
+    tmp=g.product('rt2_template','Same-tube preparedRNAtemplate',K.MOLECULAR,state=b.x.state);pr=g.product('rt2_retained_primer','Same-tube retainedP5primer',K.OLIGO,state=oligo(FINAL_P5));g.react('rt2_components','CopresentRNA and retained externalprimer, not fractions',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
     native=rt2_reference()
     native_scene=Scene()
     native_scene.strand('cDNA',list(native))

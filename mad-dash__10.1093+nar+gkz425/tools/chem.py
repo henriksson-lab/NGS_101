@@ -9,7 +9,7 @@ from chemdraw import Construct,Segment,Scene,feature,revcomp
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
     StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
 SOURCE='Published2019 DOI10.1093/nar/gkz425 VORPMC6698666 Methods52–62; publishedSupplementalMaterials_v3 Methods1085–1468 and originalTables_v2 workbookTableS1. Supersededpreprintexcluded.'
 A3='ACGGGCTAATATTTATCGGTGG'
@@ -97,7 +97,20 @@ def separate(g,key,x,label):
                 state=x.state,inferred=x.inferred)
     waste=g.product(key+'_removed','Actual source-separated fraction; imperfect partition/carryover not predicted',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(cond,R.SELECTION)),(y,waste));g.discard(waste,'Source physical separation only, not quantitative selectivity.');return y
-def pcr(g,key,x,cycles,*,reference=()):
+def pcr2_contact_reference():
+    """Check the printed primer pair on a selected intact indexed library duplex."""
+    template = pcr1_copying_reference()[-1].product("Conditional intact human small-RNA library")
+    reverse = il.NEBNEXT_UNIVERSAL_PRIMER
+    indexed = indexed_primer()
+    return PCRGeometry.exact(
+        template,
+        PCRPrimer("Table S1 indexed Forward PCR primer", indexed.top(), len(RT_PRIMER), inferred=True),
+        PCRPrimer("Table S1 Reverse PCR primer", reverse, len(il.TRUSEQ_READ1), inferred=True),
+        statement="PCR2 reuses the same primer species. This view selects one intact indexed "
+                  "duplex and leaves the rest of the treated mixture unassigned.")
+
+
+def pcr(g,key,x,cycles,*,reference=(), duplex_reference=None):
     f=g.input(key+'_f','Published ReversePCRprimer; fresh aliquot of same source species in PCR1/PCR2',K.OLIGO,state=body('source PCR primer',il.NEBNEXT_UNIVERSAL_PRIMER))
     r=g.input(key+'_r','Published ForwardPCRIndex01; same sample index retained in PCR1/PCR2',K.OLIGO,state=indexed_primer())
     enzyme=g.input(key+'_phusion','Source Phusion2xHighFidelity mix',K.CATALYST)
@@ -108,12 +121,20 @@ def pcr(g,key,x,cycles,*,reference=()):
         state = Scene.duplex(
             [replace(part, inferred=True) for part in reference[-1].product()],
             label="INFERRED — selected indexed small-RNA library duplex")
+    if duplex_reference is not None:
+        g.annotate(DetailView(x.id, "INFERRED — PCR2 contacts on an intact library duplex",
+                             duplex_reference.statement, state=duplex_reference.rows()))
+        state = Scene.duplex(
+            [replace(part, inferred=True) for part in duplex_reference.template],
+            label="INFERRED — selected indexed small-RNA PCR2 descendant")
     y=g.product(key+'_product','New PCR descendants plus original templates, cleavage remnants, primers and reagents; no physical deletion of non-amplifying fragments',K.MOLECULAR,
-                state=state,inferred=bool(reference))
+                state=state,inferred=state is not None)
     g.react(key,'Source '+str(cycles)+'cycle '+key,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(
         x.state if x.state is not None else missing_scene('Incoming DNA mixture; full duplex geometry unresolved'),
         reason=('Companion views verify a copying path on a conditional RNA-derived reference. '
                 'Actual occupied templates and full reaction products remain unresolved.' if reference else
+                'A companion view checks both primer contacts on the selected intact duplex. '
+                'Native occupied contacts and reaction populations remain unresolved.' if duplex_reference else
                 'Source primer bodies and cycle counts are known; complete binding footprints and duplex products remain unresolved.')))
     return y
 
@@ -157,7 +178,7 @@ def protocol_graph():
     x=operation(g,'rnase',cut,'Source RNaseA37C15min digests susceptible RNA/guide molecules; fragments remain',S.DIGESTION,'Source RNaseA')
     x=operation(g,'protease',x,'Source ProteinaseK37C15min; protein/peptide remnants remain',S.DEPROTEINIZATION,'Source ProteinaseK')
     x=operation(g,'pk_inactivate',x,'Source95C15min inactivatesProteinaseK before immediatePCR2; no prePCR2 cleanup',S.THERMAL_TREATMENT,'Source heating')
-    x=pcr(g,'pcr2',x,11)
+    x=pcr(g,'pcr2',x,11,duplex_reference=pcr2_contact_reference())
     x=separate(g,'first_size',x,'Source0.9x45ulbeads; retain transferred supernatant after magnet, high-MW bead fraction removed')
     x=separate(g,'second_size',x,'Source printed90ulbead addition/1.8xoriginalPCRvolume, wash/elute20ul; no reinterpreted effective ratio')
     keep=g.product('production','Source library production retained independently from analytical qPCR aliquot',K.MOLECULAR);qc=g.product('qc','Source KAPA library-quantification analytical aliquot',K.QC)
@@ -166,7 +187,7 @@ def protocol_graph():
     peers=g.input('other_libraries','Other source independently prepared matching-cohort libraries; exact batch identities unassembled',K.MOLECULAR)
     pooled=g.product('sequencing_pool','Source production library pool; exact full strand/read geometry unresolved',K.LIBRARY)
     g.react('pool','Source5nMpool:2ul adapter-dimer-depleted versus1ul undepleted library inputs where included; exact batch membership unassigned',S.POOL,((x,R.TEMPLATE),(peers,R.TEMPLATE)),(pooled,))
-    g.sequence(pooled,SequencingPlan(limitation='Actualbrain/bead-cleanup studyHiSeq2500SE50; plasma/bead-cleanup studyNextSeqSE75 separate branch. Seven-base Index01 PCRsampleindex is distinct from six-base RNAadapterdiversity. Exactindex/readprimer/fullend geometry unassembled. Cleaved fragments persist physically; computational filtering is not a molecular discard.'))
+    g.sequence(pooled,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50},limitation='Actualbrain/bead-cleanup studyHiSeq2500SE50; plasma/bead-cleanup studyNextSeqSE75 separate branch. Seven-base Index01 PCRsampleindex is distinct from six-base RNAadapterdiversity. Exactindex/readprimer/fullend geometry unassembled. Cleaved fragments persist physically; computational filtering is not a molecular discard.'))
     g.add_source_item(SourceItem('pending','Alon2011 and predecessor supplements; historical adapter-order/ligation-end originals','PublishedSI andmain differ in end-polarity wording, reaction formulations/input/normalization and nominal PCR2cleanupvolume; both retained innotes. No full-ready adapter invention, target-efficiency prediction or sourceabsence claim.'))
     return g
 

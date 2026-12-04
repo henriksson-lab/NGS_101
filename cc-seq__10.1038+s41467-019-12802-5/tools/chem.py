@@ -11,8 +11,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned'):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned', *, state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']='Positive source operation; historical component formulation/whole molecular products unassembled, not source absence.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -23,7 +23,7 @@ class B:
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
+        y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
     def capture(self,key,label,inputs):
         y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
     def finish(self,limitation):
@@ -55,7 +55,7 @@ def end(n):
     else:
         s.anneal('substrate',[Segment('insert','[sourcefragment]',placeholder=True),Segment('dA','A')],to='top',pair=('dA','cohesive_T'),unpaired=('insert',),mod3='OH')
         s.ligation_end('top','cohesive_T',kind='cohesive',polarity='3-prime',owner='adapter',text='Table5P5source3Tcohesiveend/adjacentbottom5P')
-        s.ligation_end('substrate','dA',kind='cohesive',polarity='3-prime',owner='substrate',text='SourceinitialdA-tailretainedthroughTDP2; completeproduct/unconvertedclassesunassembled')
+        s.ligation_end('substrate','dA',kind='cohesive',polarity='3-prime',owner='substrate',text='Conditional dA-compatible end; native Top2-side geometry remains unresolved')
     return s
 def protocol_graph():
     b=B('CC-seq selected human component','Publishedmain205–225/261 plusSI Table5originalp17;2originals. Initial nonproteolysed extraction described in notes, outside this selected component.','Source pooled1ml nonproteolysed/RNase-treated humanDNA; individual aliquot allocations/leftovers unassembled');g=b.g
@@ -76,10 +76,14 @@ def protocol_graph():
     p7=g.input('p7','SourceTable5preparedcustomP7 selectedreactiondose; stockpreparationoutsideboundary',K.ADAPTER,state=adapter(7),chemical_state={'source_ordering':SOURCE_ORDERINGS['p7top']+' ; '+SOURCE_ORDERINGS['p7bottom'],'nonstandard_ends':'invdT3prime–3prime andGterminalnucleoside3OH'})
     b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),AdapterLigationGeometry.known('cohesive',end(7),statement='Table5wholemodifiedadapter/source dA-tail knownlocalA:T pair; whole sealedproductsunassembled.'))
     b.clean('p7_clean','SourceAMPure78:90/elute50ulTris')
-    b.op('tdp2','Source3ul10uMhumanTDP2+50ulreactionbuffer/50ulDNA1h37C',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Source recombinant humanTDP2'),b.stock('bsa','SourcephysicalBSAinTDP2buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','Source100mMTrisOAc/100mMNaOAc/2mMMgOAc/2mMDTT/200ug/mlBSA addedbuffer; final dilution sourcequalified')))
+    unmasked_end = Scene()
+    unmasked_end.strand('Previously protein-linked strand', [
+        Segment('unknown Top2-bound DNA interval', 'XXX...XXX', placeholder=True),
+    ], mod5='P', label='Selected 5′ end after TDP2 hydrolysis')
+    b.op('tdp2','Source3ul10uMhumanTDP2+50ulreactionbuffer/50ulDNA1h37C',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Source recombinant humanTDP2'),b.stock('bsa','SourcephysicalBSAinTDP2buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','Source100mMTrisOAc/100mMNaOAc/2mMMgOAc/2mMDTT/200ug/mlBSA addedbuffer; final dilution sourcequalified')), state=unmasked_end)
     b.clean('tdp2_clean','SourceAMPure103:103/elute52ulTris')
     p5=g.input('p5','SourceTable5customP5 selecteddose; wholekitdoseunassembled',K.ADAPTER,state=adapter(5),chemical_state={'source_ordering':SOURCE_ORDERINGS['p5top']+' ; '+SOURCE_ORDERINGS['p5bottom'],'nonstandard_ends':'invdT3prime–3prime andAterminalnucleoside3OH'})
-    b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known('cohesive',end(5),statement='Table5P5source3Tcohesiveend; initialdA-tail, completeTDP2substratepopulation/wholejunctionunassembled.'))
+    b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known('cohesive',end(5),statement='Table 5 identifies the P5 3′ dT end. This is a conditional contact; the native Top2-side end and sealed junction remain open.'))
     b.clean('p5_clean','SourceAMPure78:90/elute17ul')
     b.split('qubit2','Source17ul=15ulPCR+2ulQubit',[('production','Source15ulPCRtemplate',None),('qc','Source2ulQubit',Disposition.QC)])
     precursor = Scene()

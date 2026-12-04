@@ -6,6 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
 from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
                             SequencingPlan, SourceItem, StepKind as S)
 from protocol_model import role
@@ -116,18 +118,62 @@ def add_library(graph, prefix, preparation):
     graph.react(prefix + '_make_duplex', 'INFERRED — synthesize the marked second strand',
                 S.EXTENSION, ((first, R.TEMPLATE), (polymerase, R.CATALYST),
                               (nucleotide, R.STRUCTURAL)), (duplex,), source=KIT_SOURCE)
-    library = graph.product(prefix + '_library', 'Reported directional human library', K.LIBRARY)
-    graph.react(prefix + '_finish', 'Complete the directional library preparation', S.MAGIC,
-                ((duplex, R.TEMPLATE),), (library,),
-                reason='The study kit revision, actual adapter and PCR primer installations, '
-                       'and molecular finishing through loading remain unresolved.')
+    finish_source = 'NEB E7760/E7765 purified-mRNA protocol, §§4.5–4.9, kit-family reference'
+    end_mix = graph.input(prefix + '_end_mix', 'Kit end-prep enzyme mix', K.CATALYST, inferred=True)
+    repaired = graph.product(prefix + '_end_prepared', 'End-prepared cDNA duplex',
+                             K.MOLECULAR, inferred=True)
+    graph.react(prefix + '_end_prep', 'INFERRED — prepare duplex ends', S.END_REPAIR,
+                ((duplex, R.TEMPLATE), (end_mix, R.CATALYST)), (repaired,), source=finish_source)
+
+    adapter = graph.input(prefix + '_adapter', 'Kit-compatible adapter, study order open',
+                          K.ADAPTER, inferred=True)
+    ligase = graph.input(prefix + '_ligase', 'Kit ligation master mix', K.CATALYST, inferred=True)
+    adapted = graph.product(prefix + '_adapted', 'Adapter-bearing cDNA and ligation companions',
+                            K.MOLECULAR, inferred=True)
+    precursor = Scene()
+    precursor.strand('Representative adapted DNA', [
+        Segment('first adapter region', '[adapter]', placeholder=True),
+        Segment('cDNA interval', '[cDNA]', placeholder=True),
+        Segment('second adapter region', '[adapter]', placeholder=True),
+    ])
+    graph.react(prefix + '_ligate', 'INFERRED — attach library adapters', S.LIGATION,
+                ((repaired, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                (adapted,), geometry=AdapterLigationGeometry(
+                    'unavailable', 'unavailable', (view,), 'Study adapter ends and junctions are open.'),
+                source=finish_source)
+
+    def recover_input(key, material, label, kind, state=None):
+        beads = graph.input(prefix + key + '_beads', 'Kit-compatible purification beads',
+                            K.SELECTION, inferred=True)
+        recovered = graph.product(prefix + key, label, kind, state=state, inferred=True)
+        removed = graph.product(prefix + key + '_removed', 'Separated workup fraction', K.WASTE,
+                                inferred=True)
+        graph.react(prefix + key + '_cleanup', 'INFERRED — recover the library preparation',
+                    S.CLEANUP, ((material, R.TEMPLATE), (beads, R.SELECTION)),
+                    (recovered, removed), source=finish_source)
+        graph.discard(removed, 'Physical separation in the kit reference.')
+        return recovered
+
+    template = recover_input('_pcr_template', adapted, 'Recovered PCR precursor',
+                             K.MOLECULAR, state=precursor)
+    forward = graph.input(prefix + '_pcr_forward', 'Universal or i5 primer', K.OLIGO, inferred=True)
+    reverse = graph.input(prefix + '_pcr_reverse', 'Indexed i7 primer', K.OLIGO, inferred=True)
+    pcr_mix = graph.input(prefix + '_pcr_mix', 'Kit PCR master mix', K.CATALYST, inferred=True)
+    amplified = graph.product(prefix + '_amplified', 'Amplified directional library mixture',
+                              K.MOLECULAR, inferred=True)
+    graph.react(prefix + '_pcr', 'INFERRED — amplify and index the library', S.PCR,
+                ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                 (pcr_mix, R.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(
+                     precursor, reason='Study primer orders and binding sites are open.'),
+                source=finish_source)
+    library = recover_input('_library', amplified, 'Reported directional human library', K.LIBRARY)
     graph.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
         limitation='Published Table 1, human HiSeq X Ten runs. Physical read-primer sites '
                    'and sample index geometry remain open.'))
     graph.declare_reviewed_scope((prefix + '_rt', prefix + '_rt_primer', prefix + '_make_first',
                                  prefix + '_ds_mix', prefix + '_dutp',
-                                 prefix + '_make_duplex', prefix + '_finish'), SOURCE + '; ' + KIT_SOURCE)
+                                 prefix + '_make_duplex'), SOURCE + '; ' + KIT_SOURCE)
 
 
 def render_page():

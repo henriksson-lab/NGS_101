@@ -40,3 +40,22 @@ inferred bond from the hairpin 3′ end to the transposon 5′ phosphate.
 The selected local product keeps both barcode regions. The complete
 two-ended population, exact first barcode width and WGS adapter primer
 geometry remain unresolved.
+
+## Whole-genome library finishing
+
+The published proof of concept mixes cultured mouse and human cells.
+The private view represents an endogenous mouse-derived molecule
+within that preparation. The associated manuscript's Figure 1B
+shows A-tailing and ligation for whole-genome library finishing
+and permits either P5/P7 orientation. Its STAR Methods place the
+finishing steps after second-strand purification and report minimal
+PCR amplification. The graph now draws a representative dA-tailed
+duplex, then a separate adapter-bearing PCR precursor. The exact
+adapter stock strands, sealed ends, annealing sites and worked
+library read layout remain open.
+
+The STAR Methods gives NEBNext Ultra II as an example of a suitable
+library kit. The available E7645 version 6.1 guide postdates the
+publication and does not establish historical stock identity. The
+publisher's final Methods and the Table S5 workbook remain to be
+verified. [Associated article, STAR Methods and Figure 1B](https://pmc.ncbi.nlm.nih.gov/articles/PMC6874760/)

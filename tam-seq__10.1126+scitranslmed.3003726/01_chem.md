@@ -21,3 +21,24 @@ The graph tracks independent orientation reactions, unused stocks/IFC material, 
 ## Barcoding PCR precursor
 
 Both barcoding reactions take aliquots of the same harvested singleplex product. The graph now tracks its CS1/CS2-tagged duplex through harvest, dilution and allocation, with its genomic interval left variable. Using the Table S2 primer orderings and the FLD0001 example, it computes both exact tag footprints in each reaction. Reversing the primer pair moves the PE2-indexed tail to the other end. This describes the two selected primer configurations. Complete sample-specific target sequences and PCR products remain open. [Published article and supplement](https://doi.org/10.1126/scitranslmed.3003726)
+
+## Indexed products and separate read orientations
+
+Supplementary Methods p. 3 reports a 100-base single-end read
+followed by a 10-base index read with custom primers targeting
+the CS tags. The two selected Table S2 arrangements now show
+their indexed products separately. On each representative
+product the unindexed-side CS primer reads into the target.
+The reverse CS primer at the indexed end reads the complement
+of the FLD0001 barcode. Both strands are represented across
+the two selected arrangements. Their genomic interiors and
+the experiment-level assignment remain open, as does the
+published PE1/PE2 placement discrepancy. No reads were sampled.
+
+```
+{{duplex: chem.indexed_reference("forward")}}
+```
+
+```
+{{duplex: chem.indexed_reference("reverse")}}
+```

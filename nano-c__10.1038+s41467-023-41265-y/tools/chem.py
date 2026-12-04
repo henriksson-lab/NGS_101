@@ -4,6 +4,8 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import Scene,Segment,revcomp
+from adapter_ligation import AdapterLigationGeometry
+from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 AUTHORITY='PublishedPMC10497529 main231–245/113–121/Fig3PDFp5; SI1actualFigS4p7; Data4MOESM7 originalXLSX A72/B75–B104. Closed3originals.'
 LINKER='TTAGA'
@@ -27,15 +29,15 @@ def protocol_graph():
     g=ProtocolGraph('Nano-C Cas9/T7 capture and nativeRNA contact readout',authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','Actualsource15millioncells; DNAcontactsprimary, exactgenome/allelesunassigned',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return g.input(k,label,kind,**kw),role
-    def op(k,label,ports=(),kind=S.MAGIC,product='Sourceheterogeneousmixture; wholeproducts/occupancy/offproductsunassembled',**kw):
+    def op(k,label,ports=(),kind=S.MAGIC,product='Sourceheterogeneousmixture; wholeproducts/occupancy/offproductsunassembled',*,state=None,**kw):
         nonlocal x
-        y=g.product(k+'_product',product,K.MOLECULAR)
+        y=g.product(k+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive sourceoperation; fulloccupiedmolecularstates andproductendclassesunassembled, noabsenceclaim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
     def clean(k,label):
         nonlocal x
-        y=g.product(k+'_kept','Actualretainedfraction; molecularpurity/recoveryunassigned',K.MOLECULAR);w=g.product(k+'_waste','Actualremovedworkupfractions',K.WASTE)
+        y=g.product(k+'_kept','Actualretainedfraction; molecularpurity/recoveryunassigned',K.MOLECULAR,state=x.state);w=g.product(k+'_waste','Actualremovedworkupfractions',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Actualphysicalworkup, notperfectspecificity');x=y
     def components(k,label,spec,prepared=False):
         stock=g.input(k,label,K.MOLECULAR);out=[];ports=[]
@@ -44,7 +46,7 @@ def protocol_graph():
         g.react(k+'_components','Represent co-present components of actual prepared stock' if prepared else 'Inventory decomposition only; packaging/numberofstocks/additionschedule unassigned',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False);return tuple(ports)
     def allocate(k,label,remainder):
         nonlocal x
-        y=g.product(k+'_used',label,K.MOLECULAR);r=g.product(k+'_rest',remainder,K.MOLECULAR)
+        y=g.product(k+'_used',label,K.MOLECULAR,state=x.state);r=g.product(k+'_rest',remainder,K.MOLECULAR,state=x.state)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));x=y
     op('fix','Source2percentformaldehyde10minRT/.125Mglycine',(inp('fix_reagent','Actualformaldehydefixative/glycinequench',K.MOLECULAR,R.STRUCTURAL),))
     clean('lyse','Source2xlysis20minice:10mMTris8/10mMNaCl/.2percentNP40/proteaseinhibitors; actualfractionsunassigned')
@@ -84,26 +86,53 @@ def protocol_graph():
         ('polymerase',K.CATALYST,R.CATALYST,'PositiveT7polymerasecatalystclasscopresentinactual3ulmix; doseunassigned'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'OthercopresentT7EnzymeMixcomponentsunassembled, notfreshadditions')],prepared=True)
     op('ivt','Source10DNA+15twoXT7RiboMAXbuffer+3enzymeMix+2betaine+1inhibitor=31ul/37C60min',ivt_components+(inp('ivt_buffer','Actual15ul2xT7RiboMAXbuffer; stockNTcompositionunassembled',K.MOLECULAR,R.STRUCTURAL),inp('ivt_conditions','Actual2ul5Mbetaine/1ulSUPERaseIn')),product='ActualIVTRNAreportsofDNAcontacts pluscopresentDNA/reagents/offproducts; completeRNAstarts/lengths/yieldunassembled')
-    op('poly_a','SourceAM1350PolyATailingKit37C10min',(inp('tailing_supplies','ActualsourcePolyATailingKitreagentinventory; doses/componentsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='SourcepolyAtail-bearingIVTRNApopulation pluscopresenttemplates/reagents/failedproducts; exacttailunassigned')
+    rna_parts = [role('RNA transcribed from the endogenous chromatin library'),
+                 Segment('Selected 3′ poly(A) interval', 'A' * 10, inferred=True)]
+    op('poly_a','INFERRED — representative tail from the source poly(A) reaction',
+       (inp('tailing_supplies','Source AM1350 kit; 37 °C for 10 min',K.MOLECULAR,R.STRUCTURAL),),
+       product='SourcepolyAtail-bearingIVTRNApopulation pluscopresenttemplates/reagents/failedproducts; exacttailunassigned',
+       state=molecule('Selected poly(A)-tailed IVT RNA', rna_parts))
     clean('rna_clean','Source100ulRNACleanXP/elute12ulwater')
-    qc=g.product('rna_qc','ActualQubitRNAHSQCaliquot; volumeunassigned',K.MOLECULAR);prod=g.product('rna_production','RemainingactualRNAproductionstock; volumeunassigned',K.MOLECULAR)
+    qc=g.product('rna_qc','ActualQubitRNAHSQCaliquot; volumeunassigned',K.MOLECULAR);prod=g.product('rna_production','RemainingactualRNAproductionstock; volumeunassigned',K.MOLECULAR,state=x.state)
     g.react('rna_qc_split','SeparateactualQubitQCfromproduction',S.SPLIT,((x,R.TEMPLATE),),(qc,prod));g.mark_terminal(Terminal(qc.id,Disposition.QC,'ActualQubitRNAHS'));x=prod
     first_supplies=components('rna002_first','ActualhistoricalRNA002firstligation reagentinventory; packagingunassigned',[
         ('adaptor',K.OLIGO,R.STRUCTURAL,'Sourceknownfirstadaptoroligoclass; wholebody/modifications/strandsunassembled'),
-        ('other',K.MOLECULAR,R.STRUCTURAL,'Remainingactualfirstligationreagents; catalyst/NT/bufferidentities/dosesunassembled')])
-    op('kit_first_ligation','SourcehistoricalSQK-RNA002firstadaptorligation15min',first_supplies)
+        ('ligase',K.CATALYST,R.CATALYST,'T4 DNA ligase in the RNA002 guide; study lot and dose unassigned'),
+        ('other',K.MOLECULAR,R.STRUCTURAL,'Remaining actual first-ligation reagents')])
+    rta_parts = [*rna_parts, role('RTA with unresolved receiving contact')]
+    op('kit_first_ligation','Ligate the RNA002 RT adapter for 15 minutes',first_supplies,
+       kind=S.LIGATION, geometry=AdapterLigationGeometry.unavailable(
+           'RNA002 names RTA and the poly(A) substrate. The native contact and '
+           'supplied adapter strands remain unassigned.', x.state),
+       state=molecule('Selected RTA-bearing RNA', rta_parts))
     rt_supplies=components('rna002_rt','ActualhistoricalRNA002RTreagentinventory; packagingunassigned',[
         ('enzyme',K.CATALYST,R.CATALYST,'PositiveRTenzymeclass; actualidentity/doseunassembled'),
         ('nts',K.MOLECULAR,R.STRUCTURAL,'PositivecopresentRTnucleotideclass; dose/stockoriginunassembled, notextraaddition'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'RemainingactualRTsupplies; identities/dosesunassembled')])
-    op('kit_rt','SourceRNA002RT50C30minplus1ulSUPERaseIn',rt_supplies+(inp('rt_inhibitor','Actualadditional1ulSUPERaseIn'),),product='NativeRNAwithstabilizingcDNA/reagents/uncopiedclasses; RNAremainsporesubstrate, wholeduplexunassembled')
+    hybrid = Scene()
+    hybrid.strand('RNA', rta_parts, label='Native RNA with the RTA-associated region')
+    hybrid.strand('cDNA', [role('Stabilizing cDNA; copied span unassigned')], rev=True)
+    op('kit_rt','SourceRNA002RT50C30minplus1ulSUPERaseIn',rt_supplies+(inp('rt_inhibitor','Actualadditional1ulSUPERaseIn'),),
+       kind=S.REVERSE_TRANSCRIPTION,
+       product='NativeRNAwithstabilizingcDNA/reagents/uncopiedclasses; RNAremainsporesubstrate, wholeduplexunassembled',
+       state=hybrid)
+    clean('kit_rt_cleanup','Recover the hybrid after reverse transcription in the RNA002 guide')
     second_supplies=components('rna002_second','ActualhistoricalRNA002secondligation reagentinventory; packagingunassigned',[
         ('adaptor',K.OLIGO,R.STRUCTURAL,'Sourceknownsecondadaptoroligoclass; wholemotorbearingbody/modifications/strandsunassembled'),
-        ('other',K.MOLECULAR,R.STRUCTURAL,'Remainingactualsecondligationreagents; catalyst/NT/bufferidentities/dosesunassembled')])
-    op('kit_second_ligation','SourceRNA002secondadaptorligation15min',second_supplies)
+        ('ligase',K.CATALYST,R.CATALYST,'T4 DNA ligase in the RNA002 guide; study lot and dose unassigned'),
+        ('other',K.MOLECULAR,R.STRUCTURAL,'Remaining actual second-ligation reagents')])
+    motor = Scene()
+    motor.strand('RNA', rta_parts, label='RLA-associated native RNA region')
+    motor.strand('cDNA', [role('Stabilizing cDNA; copied span unassigned')], rev=True)
+    motor.note('RNA','RNA002 RMX attaches during this step. Receiving strand and exact junction remain open.')
+    op('kit_second_ligation','Ligate the RNA002 sequencing adapter for 15 minutes',second_supplies,
+       kind=S.LIGATION, geometry=AdapterLigationGeometry.unavailable(
+           'The RNA002 guide applies RMX to the recovered RNA–cDNA preparation. '
+           'Native adapter strands and the sealed junction remain unassigned.', x.state),
+       state=motor)
     clean('kit_cleanup','Sourcefinal24ulRNACleanXP instead40ul; otherkitcleanup/elutionunassembled')
     allocate('loading','ActualMinIONloadingallocation; volumeunassigned','Untransferredfinallibrarystock; volume/fateunassigned')
-    lib=g.product('native_rna_library','ActualNano-CnativeRNAsequencinglibraryreportingDNAcontacts; wholegeometryunassembled',K.LIBRARY)
+    lib=g.product('native_rna_library','ActualNano-CnativeRNAsequencinglibraryreportingDNAcontacts; wholegeometryunassembled',K.LIBRARY,state=x.state)
     g.react('load','SourceFLO-MIN106/R9/MinIONMK2.0/48–72h',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='NativeRNAreadoutofDNAcontacts. HistoricalRNA002wholeadapters/readlanding/tail/featurecyclesunassembled; nocDNAreadoutorRNA004inheritance. Viewpoint/mapping/contactfilterscomputational, notDNAUMIsorphysicalselections.'))
     g.add_source_item(SourceItem('probe_modification','Data4A72 firstbasebiotinylated; B75/B76wholeprobes/T7/SbfI/targetarmsknown.','No5primebiotinlinkerchemistryinvented. binding_scene inferredtargetdefault; occupiedwholeDNAproductsandSbfIendsunassembled.'))
@@ -131,7 +160,7 @@ def selftest():
     c('IVTuses10of11',g.steps['ivt'].inputs[0].material,'ivt_aliquot_used')
     c('RNAQCseparate',g.terminals['rna_qc'].disposition,Disposition.QC)
     c('RTbetweenligations',g.steps['kit_rt'].inputs[0].material,'kit_first_ligation_product')
-    c('SecondligationafterRT',g.steps['kit_second_ligation'].inputs[0].material,'kit_rt_product')
+    c('Second ligation uses the recovered RT preparation',g.steps['kit_second_ligation'].inputs[0].material,'kit_rt_cleanup_kept')
     c('OnlynativeRNAproductionsequence',set(g.sequencing),{'native_rna_library'})
     c('NoPCRinvented',all(s.kind!=S.PCR for s in g.steps.values()),True)
     c('T7enzymefromsame3ulmix',g.steps['ivt_mix_components'].inputs[0].material,'ivt_mix')

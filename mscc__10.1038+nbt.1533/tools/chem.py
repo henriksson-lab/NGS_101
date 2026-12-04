@@ -47,9 +47,30 @@ def tag_library_precursor():
                   label='Genomic duplex portion')
     return sc
 
+PATENT_PCR_A = 'CAAGCAGAAGACGGCATACGA'
+PATENT_PCR_B = 'AATGATACGGCGACCACCGAG'
+PATENT_ADA = 'CAAGCAGAAGACGGCATACGAAGAGTCTCTATATGCATCGATGCAGATCACGATCCGA'
+PATENT_ADB = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCTNN'
+
+
+def patent_pcr_contact(adapter):
+    arm, primer = {
+        'AdA': (PATENT_ADA, PATENT_PCR_A),
+        'AdB': (PATENT_ADB, PATENT_PCR_B),
+    }[adapter]
+    if not arm.startswith(primer):
+        raise ValueError(f'{adapter} order does not start with the printed primer')
+    site = Segment(adapter + ' template contact', revcomp(arm[:len(primer)]))
+    oligo = Segment(adapter + ' patent PCR primer', primer)
+    scene = Scene()
+    scene.strand(adapter, [site], label=adapter + ' complementary copy interval')
+    scene.anneal(adapter + ' primer', [oligo], to=adapter, pair=(oligo.name, site.name))
+    return scene
+
+
 def unknown_pcr(g,key,x,label,reagent):
     f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The source primers match adapters A and B. The complete oligo orders and binding registers remain open.'));return y
+    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The article assigns the primers to adapters A and B. Patent example contacts are shown separately; the native register and terminal chemistry remain open.'));return y
 
 from chemdraw import revcomp
 from adapter_ligation import reported_adapter_end

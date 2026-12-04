@@ -62,11 +62,11 @@ def protocol_graph():
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def qc(key,label):
         nonlocal x
-        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
+        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     clean('extract','Source plasma2000g10min4C/QIAampCirculatingNucleicAcidKit;2x100ul0.1xTE10min/20000g3min;Monarchcleanup/elute15ul0.1xTDTE')
     qc('copy_quant','SourceCOG5/ALB qPCR input-copy assay with serial dilutions and reference standard')
     dropletizer = g.input('partition_stock', 'RainDrop Source with ThunderBolts consumables',
@@ -90,17 +90,20 @@ def protocol_graph():
             S.GENERIC, ((targeted,R.TEMPLATE),(other,R.TEMPLATE)), (x,),
             changes_molecule=False)
     op('pcr','Q5dropletPCR98C30s;38x98C10s/60C30s/72C30s;1C/s;4Chold',S.PCR,'Q5HotStart0.02Uul/dNTP0.2mM/Q5buffer/RDTstabilizer','PEG-linked two-primer complexes plus unlinked strands, unamplified background and reaction components; no guarantee each complex contains both original senses',('Gene-specific index1forward25nM and index2forward25nM; sequences unassigned','Gene-specificreverse50nM, exact sequence unassigned','Source universalreverse400nM, literal in note','Source200nM two-arm5primePEGSp9-linked universal primer; literal orientation in note'), state=linked_product_view())
-    op('break','Break the droplets with source destabilizer',S.EXTRACTION,'RainDance destabilizationreagents','Released linked complexes/unlinked DNA and emulsion remnants')
+    op('break','Break the droplets with source destabilizer',S.EXTRACTION,'RainDance destabilizationreagents','Released linked complexes/unlinked DNA and emulsion remnants',state=x.state)
     clean('post_break','AMPure0.8:1/elute20ul0.1xTE')
-    op('unlinked_digest','50ul37C1h/70C20min',S.DIGESTION,'T7exonuclease6.7U/RecJf41.7U/NEBuffer4','Source linked-complex-enriched mixture and digestion fragments; no perfect specificity or duplex certainty imposed')
+    op('unlinked_digest','50ul37C1h/70C20min',S.DIGESTION,'T7exonuclease6.7U/RecJf41.7U/NEBuffer4','Source linked-complex-enriched mixture and digestion fragments; no perfect specificity or duplex certainty imposed',state=x.state)
     clean('digest_clean','AMPure1.6:1/elute25ul0.1xTE')
     qc('kapa','SourceKAPALibraryQuantKitQC')
-    op('denature','18ullibrary+2ul1NNaOH5minRT thenice',S.THERMAL_TREATMENT,'SourceNaOH','Denatured sequencing preparation retaining PEG-linked structure and reaction components')
-    phix=g.input('phix','Source separately denatured PhiX,5percent libraryconcentration',K.MOLECULAR,primary=True);pool=g.product('phix_pool','Physical loading pool with PhiX',K.MOLECULAR);g.react('phix_add','SourcePhiX addition',S.POOL,((x,R.TEMPLATE),(phix,R.TEMPLATE)),(pool,));x=pool
-    op('neutralize','Source2ul1NHCl/HT1to600ul,5.5pMfinal',S.QUENCHING,'SourceHCl/HT1buffer','Neutralized loading preparation')
-    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
+    op('denature','18ullibrary+2ul1NNaOH5minRT thenice',S.THERMAL_TREATMENT,'SourceNaOH','Denatured sequencing preparation retaining PEG-linked structure and reaction components',state=x.state)
+    phix=g.input('phix','Source separately denatured PhiX,5percent libraryconcentration',K.MOLECULAR,primary=True);pool=g.product('phix_pool','Physical loading pool with PhiX',K.MOLECULAR,state=x.state);g.react('phix_add','SourcePhiX addition',S.POOL,((x,R.TEMPLATE),(phix,R.TEMPLATE)),(pool,));x=pool
+    op('neutralize','Source2ul1NHCl/HT1to600ul,5.5pMfinal',S.QUENCHING,'SourceHCl/HT1buffer','Neutralized loading preparation',state=x.state)
+    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    g.sequence(library,SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2', 'Index 1', 'Index 2'),
+        limitation=READOUT,
+    ))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

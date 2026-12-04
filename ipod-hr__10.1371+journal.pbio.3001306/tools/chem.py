@@ -93,8 +93,17 @@ def protocol_graph():
         b.clean(name+'_post_pcr_cleanup',
                 'Study final AMPure or Axygen bead cleanup; optional repeat for visible adapter dimers')
         b.split(name+'_load_aliquot','Sourcesequencingloadingallocation, amountunassigned','Actualloadingaliquot','UntransferredsourceindexedDNAstock, fateunassigned')
-        lib=g.product(name+'_library','Source'+name+'matchedDNAlibraryreadout',K.LIBRARY);g.react(name+'_load','SourceHiSeqorNextSeqpairedreadsequencing; exactsamplemaskunassigned',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-        g.sequence(lib,SequencingPlan(limitation='S5lists76x76/39x38/44x44/102x102andkitvariants; exactper-samplemask/index/wholeprimerlandingunassembled. No physicalpoolorRNAPsubtractioninvented. Separateinput/IPOD/RNAPDNAmeasurements; RNAP-adjustedIPOD-HRtrackscomputedaftersequencing.'))
+        lib = g.product(name + '_library', 'Source ' + name + ' matched DNA library', K.LIBRARY)
+        g.react(name + '_load', 'Load the representative wild-type library',
+                S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False)
+        g.sequence(lib, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 76, 'Read 2': 76},
+            limitation='S5 Table lists 76 × 76 for the selected wild-type exponential '
+                       'M9/RDM/glucose NEBNext Ultra DNA examples. Sample-index cycles '
+                       'and native primer contacts remain open. IPOD, input and RNA '
+                       'polymerase ChIP are separate measurements.',
+        ))
     g.add_source_item(SourceItem('published_correction','Originalmain274pre-interface169000xg replacedbypublished2022correction15900xg10min4C; modelusescorrectedforce. Phaseextraction21130xg2mindistinct.','SourceMethods326–328 RNAPsignalsubtraction/inputnormalizationcomputationalonly, notphysicalRNApolymeraseorDNAdepletion.'));return g
 
 def selftest():

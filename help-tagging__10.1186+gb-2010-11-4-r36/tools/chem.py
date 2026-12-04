@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -27,7 +27,7 @@ def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailab
 
 
 
-from chemdraw import revcomp
+from chemdraw import Construct, revcomp
 from illumina import P5,TRUSEQ_READ1
 SOURCE='Published2010GenomeBiologyPMC2884539 Methods103–111/Results37–51/Fig1;publishedAdditionalfile1TableS9 originalp218rendered/source107474–107501. Historicalkit/fullgenomicjunction/RTgeometryunassembled.'
 T7='cagtaatacgactcactatagggagaaggct'
@@ -84,6 +84,23 @@ def first_cdna_reference(*, show_pe=False):
                   pair=('PE', 'PE template interval'), label='Table S9 PE primer')
     return sc
 
+def opposite_pcr_contact_reference():
+    """Check the PS contact on a deliberately selected full AS-side copy."""
+    selected_cDNA = Construct((
+        Segment("AS-side interval if retained through RT", revcomp("A" + AS2), inferred=True),
+        Segment("Copied genomic tag", "N" * 27, placeholder=True),
+        Segment("PE template interval", revcomp(PE), inferred=True),
+    ), name="Conditional full AS-side first strand")
+    pe = Construct((Segment("PE primer", PE),), name="Table S9 PE primer")
+    ps = Construct((Segment("PS primer", PS),), name="Table S9 PS primer")
+    first = PrimerExtension(selected_cDNA, pe, len(PE),
+                            "PE binds the copied AE interval of the selected first strand.")
+    return PrimerExtension(
+        first.product("Conditional first PCR copy from PE"), ps, len(AS1),
+        "PS pairs across the copied AS-side interval, including the base opposite "
+        "the added dA. The actual RT primer and its retained AS-side endpoint remain open.")
+
+
 def graph_for_channel(channel='hpaii'):
     if channel not in {'hpaii','mspi'}:raise ValueError('SourceindependentHpaIIorMspIchannelrequired')
     g=ProtocolGraph('HELP-tagging — '+channel+'sourcechannel',authority=SOURCE,representation='published_instance')
@@ -104,7 +121,8 @@ def graph_for_channel(channel='hpaii'):
     ps=g.input('primer_ps','SourceTableS9PSPCRprimer',K.OLIGO,state=source_oligo('ps').scene('ps'));pe=g.input('primer_pe','SourceTableS9PEPCRprimer',K.OLIGO,state=source_oligo('pe').scene('pe'));cat=g.input('pcr_enzyme','SourcePCRcatalyticcomponentidentityunreviewed',K.CATALYST);z=g.product('pcr_product','NewDNAcopiesplusoriginalcDNA/RNA/DNAcarryover/freeprimers and reactionremnants',K.MOLECULAR);g.react('pcr','Source96C2min,18cycles96C15s/72C15s,72C5min',S.PCR,((y,R.TEMPLATE),(ps,R.STRUCTURAL),(pe,R.STRUCTURAL),(cat,R.CATALYST)),(z,),geometry=PCRGeometry.unavailable(first_cdna_reference(show_pe=True), reason='The printed PE primer matches the copied AE interval of the representative cDNA. AS-side RT initiation, the opposite PCR contact, and complete amplicon remain open.'))
     x=cleanup(g,'qiaquick',z,'SourceQIAquickPCRcleanup')
     lib=g.product('library','SourceHELP-taggingDNAsequencinglibrary;wholegeometryunassembled',K.LIBRARY);g.react('identity','Sourcephysicalfinallibrary',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='PublishedResultsGenomeAnalyzer36bpSE. TableS9PSeqexactinventoryknown,butbinding/readgeometryunassembled. EcoP15Iflankingtags27ntsourceexpectation,notinferredfixedgenomiccoordinates;HpaII/MspIcountnormalizationandtagfilteringcomputational. NoUMI/indexassignmentorperfectIVTselectionassumed.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 36},
+                                  limitation='Published Results Genome Analyzer 36 bp single end. TableS9PSeqexactinventoryknown,butbinding/readgeometryunassembled. EcoP15Iflankingtags27ntsourceexpectation,notinferredfixedgenomiccoordinates;HpaII/MspIcountnormalizationandtagfilteringcomputational. NoUMI/indexassignmentorperfectIVTselectionassumed.'))
     g.add_source_item(SourceItem('pending','Historicalkit/end-repair/T7start/RT/fullPCR/readgeometry andotherSIsections','Definingpublishedmain+SIoligotable read;massivetabledata/otherprimer-validationinventoriesnotcompleteabsenceaudit. NoMSCCrecipeimport/default.'))
     return g
 

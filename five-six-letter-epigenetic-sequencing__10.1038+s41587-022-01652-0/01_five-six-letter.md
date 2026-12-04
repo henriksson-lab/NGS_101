@@ -51,3 +51,15 @@ Remaining work is source-qualified assembly of USER/copy/junctions, historical A
 🟡 On the modeled Y-armed precursor, the 33-base i5 foot matches the entire printed Y top strand. The reverse complement of the printed Y bottom matches bases 2–33 of the 34-base i7 foot. This supports an i7-side region assignment. The completed junction and full i7 landing remain open, including the terminal base at the extension end. The deaminated original, linked copy and residual species remain explicit unresolved classes.
 
 [Published article](https://doi.org/10.1038/s41587-022-01652-0) · [ABclonal guide N16F09v6.0, section 6](https://abclonal-us.oss-us-east-1.aliyuncs.com/abclonal/Datasheet/NGS/RK21624.pdf)
+
+### Genomic sample and sequencing loading
+
+The selected 80 ng input comes from Coriell NA12878 genomic DNA,
+identified under *Methods, Samples*. The *Sequencing* section specifies
+physical addition of the PhiX control after dilution of converted
+libraries. The graph now shows the two separate inputs to that pool
+and records acquisition of both insert reads and both eight-cycle
+index reads. The published 111- and 151-base insert-read alternatives
+remain unassigned to the selected library. Exact read-primer landing
+and sample-index members remain open.
+[Published article, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10567558/)

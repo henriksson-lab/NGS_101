@@ -30,3 +30,10 @@ The private graph explicitly represents the printed BSA as a molecular additive.
 The [Oxford Nanopore SQK-RNA002 protocol](https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna002) identifies the first reagent as the reverse-transcription adapter (RTA). Reverse transcription uses the RTA-ligated RNA. The recovered RNA–cDNA material from the first bead cleanup is then the input to the RNA Adapter Mix (RMX) ligation. The final cleanup recovers adapted RNA for sequencing. This describes the sequencing handoff from already prepared, polyadenylated chromatin-derived RNA.
 
 The available vendor protocol lists 16 µl beads for the final cleanup. The Nano-C article reports 24 µl and calls 40 µl its baseline. The Nano-C account retains the study's 24 µl and leaves the exact historical vendor reference for the 40 µl baseline unresolved. The current guide does not establish a publication error.
+
+The graph now carries a representative poly(A) RNA interval through RTA
+ligation and reverse transcription. The RNAClean recovery between RT
+and RMX is a separate step, and the recovered RNA–cDNA region remains
+visible through final cleanup and loading. The shown poly(A) interval
+has a schematic width. The native tail length, adapter strands, and
+ligation registers remain open.

@@ -1,10 +1,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene,Segment,revcomp,feature
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -60,6 +60,23 @@ def pcr_primer(which):
     else:parts=[Segment('P7',P7),Segment('source N701 sample index','TCGCCTTA',feature=feature('spatial_atac_hic.i7','sample_index','fixed',note='Source listed N701 candidate; actual sample assignment unassembled')),Segment('source extension',S7+ME+B_PREFIX)]
     s.strand('primer',parts);return s
 
+def pcr_contact_reference():
+    """Check source PCR oligos on the terminal intervals after the 72 °C hold."""
+    reference = Construct((
+        Segment("Tn5ME-A derived interval", ADAPTOR_S5, inferred=True),
+        Segment("Recovered DNA and unresolved barcode junctions",
+                "[contact DNA and spatial barcode junctions]", placeholder=True),
+        Segment("Copy of the barcode B constant end", revcomp(B_PREFIX), inferred=True),
+    ), name="Conditional spatial ATAC–Hi-C PCR terminal intervals")
+    return PCRGeometry.exact(
+        reference,
+        PCRPrimer("Table 1 N501", N501, len(ADAPTOR_S5), inferred=True),
+        PCRPrimer("Table 1 N701", N701, len(B_PREFIX), inferred=True),
+        statement="N501 pairs through its Tn5ME-A-derived end. N701 pairs through "
+                  "its barcode B constant suffix. The reference leaves the internal "
+                  "barcode junctions and selected sample index open.")
+
+
 def protocol_graph():
     b=B('Spatial-ATAC-Hi-C selected wholeROI contact/accessibility preparation',AUTHORITY,'Actual fresh-frozen7–10um tissue section onPLLslide, upstreamcollection/histology outsidegraph');g=b.g;tissue=b.x
     a=g.input('tn5_a','ActualsourceTn5ME-A oligo',K.OLIGO,state=single(ADAPTOR_S5,'source Tn5ME-A'))
@@ -110,9 +127,12 @@ def protocol_graph():
         ),
         product='On-bead PCR preparation with amplified DNA and remaining reaction components',
     )
+    reference = pcr_contact_reference()
+    g.annotate(DetailView("pcr", "INFERRED — terminal primer contacts after the 72 °C hold",
+                          reference.statement, state=reference.rows()))
     b.clean('pcr_clean','Source1xAMPure/elute50ulwater')
     b.op('double_size','Sourceprinted0.55xthen0.15xAMPure double-size-selection',S.MAGIC,(b.stock('size_beads','ActualsourceAMPurestockallocations',K.SELECTION,R.SELECTION),),reason='Positive source double-size-selection; exactintermediatefraction/transfer schedule unassembled, notsilently interpreted as0.70xfinal.')
-    lib=g.product('joint_library','Actualsinglecontact/accessibilityspatialDNA library; no physicalATACversusHiClibrarysplit',K.LIBRARY);g.react('load','SourceIlluminaXplus2x150paired-end',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':150,'R2':150},limitation='SourceR2containsDNA+spatialbarcodes; pipelinecomputationallysplitstoR1DNA/R2barcodes andoriginalR1→R3DNA. Exactwholelinkers/readlanding/indexmaskunassembled;2500pixels notphysicalaliquots.'))
+    lib=g.product('joint_library','Actualsinglecontact/accessibilityspatialDNA library; no physicalATACversusHiClibrarysplit',K.LIBRARY);g.react('load','SourceIlluminaXplus2x150paired-end',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},limitation='SourceR2containsDNA+spatialbarcodes; pipelinecomputationallysplitstoR1DNA/R2barcodes andoriginalR1→R3DNA. Exactwholelinkers/readlanding/indexmaskunassembled;2500pixels notphysicalaliquots.'))
     g.add_source_item(SourceItem('printed_reagent_descriptors','ActualmainPDFp15confirms36ul10percentSDS; prewashlists1MTris/5MNaCl/1MMgCl2/10percentTween/5percentBSAwithoutvolumes. Modelretainsprinteddescriptors, finalwashformulationunassembled.','No silentunitfix or provenpublicationerrorclaim; sourceonlyprimer/template/componentgeometrypartial.'));return g
 
 def selftest():

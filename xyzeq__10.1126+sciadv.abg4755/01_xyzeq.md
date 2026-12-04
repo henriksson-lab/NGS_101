@@ -38,3 +38,23 @@ occupied Nextera primer contacts remain unresolved.
 Main136 credits sci-RNA-seq and SPLiT-seq for combinatorial indexing. This is a strategy-level development relationship; it does not establish matching RT cocktails, template-switch oligos, ligation steps or all library chemistry. Main238 delegates computational read processing to Cao2017; DecontX, UMI deduplication, barcode assignment and expression filtering are computational operations, not physical removal of DNA from this preparation.
 
 This is an incomplete private molecular graph with known oligo inventory and unresolved endpoints. Needed next: the actual published supplementary methods and relevant chemistry/oligo tables from the printed index, then directly cited original components where needed. No full source review, public schematic or accepted absence claim is asserted.
+
+## Physical PCR pooling and final library order
+
+The selected representative molecule comes from resident-cell RNA in
+the published murine liver tissue preparation. The *XYZeq methodology*
+section pools physically distinct PCR wells before SPRI purification.
+The graph now represents one traced well and the independent indexed
+contributions from the other wells as inputs to that pool. Analytical
+library aliquots also remain distinct from the material retained for
+sequencing.
+
+The final PCR output carries the barcode-bearing end into the
+role-level arrangement shown in Figure 1B, including the Read 2,
+i7 and P7 positions relative to the insert. It keeps the Nextera
+sample index separate from the cell-associated PCR-well barcode.
+Neither the article nor the corresponding tissue example in the
+authors’ patent establishes the full PCR primer pairs or their
+landing positions. The publisher’s linked supplementary-material
+index remained inaccessible. [Published Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8059935/)
+· [Source-author tissue example](https://patents.google.com/patent/EP4107262A1/en)

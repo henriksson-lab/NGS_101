@@ -6,6 +6,7 @@ from chemdraw import Scene,Segment,feature,panel,revcomp,workflow_from_protocol_
 from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
+from protocol_model import role
 
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled', *, state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.DEPROTEINIZATION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
@@ -20,7 +21,11 @@ def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
+ y=g.product(key+'_0','Production preparation retained after assay allocation',K.MOLECULAR,state=x.state)
+ a=g.product(key+'_1',label,K.QC)
+ g.react(key,'Allocate separate library quality-control material',S.SPLIT,((x,R.TEMPLATE),),(y,a))
+ g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no return to production.'))
+ return y
 
 def pcr(g,key,x,label,primers,*,state=None,reason):
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=primer_state) for i,(lab,primer_state) in enumerate(primers)]
@@ -31,7 +36,7 @@ def pcr(g,key,x,label,primers,*,state=None,reason):
  return y
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2', 'Index 1', 'Index 2'), read_lengths={'Read 1': 26, 'Read 2': 98, 'Index 1': 8, 'Index 2': 8}, limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY,state=x.state);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2', 'Index 1', 'Index 2'), read_lengths={'Read 1': 26, 'Read 2': 98, 'Index 1': 8, 'Index 2': 8}, limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
 from illumina import P5,TRUSEQ_READ1
 SOURCE='Published XYZeq main PMC8059935, Results136/Fig1A-B and Methods210–222/238; rendered original Fig1B p3. Selected tissue route; complete supplementary cocktail/template-switch/tagmentation geometry remains unassembled.'
@@ -88,7 +93,7 @@ def pcr_index_primer():
  s=Scene();s.strand('indexing_primer',[Segment('P5',P5),Segment('PCR well barcode i5; exact value and molecular length unassembled','[i5]',placeholder=True,feature=feature('xyz_pcr_well','cell_barcode','unknown')),Segment('R1',TRUSEQ_READ1)]);return s
 
 
-def barcode_end(*, tagmented=False):
+def barcode_end(*, tagmented=False, final=False):
     p5, well, r1 = pcr_index_primer().strands['indexing_primer'].segs
     _, *spatial_parts = rt_primer().strands['well_rt'].segs
     parts = [
@@ -100,6 +105,15 @@ def barcode_end(*, tagmented=False):
         Segment('transcript-derived DNA', 'N' * 24, placeholder=True,
                 note='Schematic width; insert and distal end remain unresolved'),
     ]
+    if final:
+        parts.extend((
+            role('Read 2 side; bases unresolved'),
+            role('Nextera p7 sample index', molecular_feature=feature('xyz_sample', 'sample_index', 'unknown')),
+            role('P7 flow-cell end; bases unresolved'),
+        ))
+        view = Scene()
+        view.strand('library strand', parts, label='INFERRED — source Figure 1B library order')
+        return view
     if not tagmented:
         return Scene.duplex(parts, label='INFERRED — representative well-indexed cDNA duplex')
     view = Scene()
@@ -111,7 +125,7 @@ def barcode_end(*, tagmented=False):
 
 def protocol_graph():
  g=ProtocolGraph('XYZeq — source-qualified tissue route',authority=SOURCE,representation='published_instance')
- x=g.input('organ','Source harvested tissue organ with resident RNA; selected tissue experiment, not 10x comparator',K.BIOLOGICAL,primary=True)
+ x=g.input('organ','Selected murine liver tissue preparation with representative resident-cell RNA',K.BIOLOGICAL,primary=True)
  x=op(g,'prefreeze',x,'Source30min ice-cold DMSO-free freezing medium; then30min ice-cold DSP plus10%FCS',S.CROSS_LINKING,'Source DSP crosslinking reagent and FCS; complete molecular adduct states unassembled')
  x=op(g,'neutralize',x,'Source neutralize in ice-cold20mMTrisHClpH7.5; airtightcryomold,slowfreeze overnight−80C',S.QUENCHING,'Source Tris quench/freezing conditions; actual fixative disposition unassembled')
  x=op(g,'section',x,'Source25um tissue section placed on preloaded microwell array at−80C; orientation recorded and chamber gasket sealed',S.GENERIC,'Source preprintedspatial oligo array; distinct RT wells are physical partitions')
@@ -128,13 +142,19 @@ def protocol_graph():
  x=pcr(g,'well_index_pcr',x,'Source2xKapaHotStartReadyMix PCR with P5-i5-R1 indexing primer; companion primer/program unassembled',(('Main222 indexing primer; i5 identifies PCR well',pcr_index_primer()),('Source companion PCR primer not assembled',None)),
        state=barcode_end(),
        reason='The second RT products and their occupied PCR sites remain unresolved.')
- pooled=g.product('pooled_pcr','Physical pool of source PCR well contents, free primers/reagents retained',K.MOLECULAR,state=x.state);g.react('pool','Source PCR plate contents physically pooled into2mlEppendorf tubes',S.GENERIC,((x,R.TEMPLATE),),(pooled,),reason='Known physical multiwell pool; input node currently aggregates well classes, so exact separate-input pooling relation is unassembled.',changes_molecule=False);x=pooled
+ other_wells = g.input('other_indexed_wells', 'Independently indexed PCR products from other wells',
+                       K.MOLECULAR, primary=True)
+ pooled = g.product('pooled_pcr','Physical pool of indexed well contents',K.MOLECULAR,state=x.state)
+ g.react('pool','Pool indexed PCR well contents into collection tubes',S.POOL,
+         ((x,R.TEMPLATE),(other_wells,R.TEMPLATE)),(pooled,))
+ x=pooled
  x=cleanup(g,'cdna_spri',x,'Source AMPureXP SPRI cDNA purification; exact ratio/elution not specified in selected main scope')
  enzyme=g.input('nextera_catalyst','Source tagmentation transposase, exact formulation/version unassembled',K.CATALYST);adapter=g.input('nextera_adapter','Source tagmentation adapter stock, exact loaded oligo/strand ends unassembled',K.ADAPTER)
  y=g.product('tag_product','Source tagmented cDNA/reagents; exact strand ends and retained molecules unassembled',K.MOLECULAR,
              state=barcode_end(tagmented=True))
  g.react('tagmentation','Source cDNA tagmented before final Nextera-p7 index PCR',S.TAGMENTATION,((x,R.TEMPLATE),(enzyme,R.CATALYST),(adapter,R.STRUCTURAL)),(y,))
  x=pcr(g,'final_pcr',y,'Source amplified with Illumina Nextera library p7 index; full partner primer/cycles unknown in selected main scope',(('Source Nextera p7 index primer',None),('Source paired finalPCR primer',None)),
+       state=barcode_end(final=True),
        reason='The transferred strand, gap geometry, full primer orders and occupied contacts remain unresolved.')
  x=assay(g,'final_qc',x,'Source BioAnalyzer and Qubit analytical aliquots; amounts unassigned')
  return finish(g,x,'Source NovaSeq/HiSeq4000 R1=26,R2=98,I1=8,I2=8. Fig1B cellular identifier combines spatial16 and PCRwelli5; UMI10 separate. No complete primer landing/run-cycle span validation or invented template-switch route. DecontX/UMI deduplication is computational, not physical removal from this preparation.')
@@ -143,7 +163,9 @@ def selftest():
  from checks import Check,Source,have
  from storage import sources_root
  c=Check();g=protocol_graph()
- c('IndexPCR precedes physical pool',list(g.steps).index('well_index_pcr')<list(g.steps).index('pool'),True)
+ c('Distinct indexed well preparations enter the physical pool',
+   (g.steps['pool'].kind, [item.material for item in g.steps['pool'].inputs]),
+   (S.POOL, ['well_index_pcr_product', 'other_indexed_wells']))
  c('SecondRT remains separate from arrayRT',all(k in g.steps for k in ('spatial_rt','rt2')),True)
  c('SourcePCRwelli5 has cell meaning',pcr_index_primer().strands['indexing_primer'].segs[1].feature.role,'cell_barcode')
  c('Complete unknown chemistry prevents public promotion',bool(g.publication_problems()),True)

@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from chemdraw import Scene,Segment,bases_pair,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -10,7 +10,7 @@ from protocol_model import closed_circle, role
 
 TITLE='SMM-seq selected pulse-RCA route'
 AUTHORITY='PublishedPMC8993124 main76/82/134–140;originalPDFp4verified; the local adapter end is inferred from the filled hairpin and the NEB HpyCH4III cut rule; publishedSI tablesS1–S3/FigS1–S4captions.2originals;historicalkits/predecessorsdeferred.'
-INITIAL='Source QuickgDNA-extracted human genomicDNA; sourcecell/treatmentidentityunassigned, not a synthetic calibration molecule'
+INITIAL='Quick-gDNA-extracted genomic DNA from the published healthy-donor human hepatocyte route'
 READOUT='SourceNovaSeqPE150. SourceUID/strand-family consensus and>=7-readfiltersarecomputational, not physical DNA removal or guaranteed independent error-free copies. SeparateundilutedUSER-conventionalcontrolis not thisselectedpulseRCAroute.'
 DEFERRED='HistoricalNEB/Bioroncomponentoriginals;full hairpin cleavage population, dumbbell junctions and RCA/PCR geometry; sourcepulsegoto3vsnarrativedenaturationdifference preserved, notsilentlyfixed.'
 
@@ -54,6 +54,20 @@ def cut_hairpin_end(genomic_tail):
     result.ligation_end("copied arm", tip.name, kind="cohesive", polarity="3-prime", owner="adapter")
     return result
 
+
+
+def rca_contact():
+    """Local primer footprint on an eligible intact source hairpin."""
+    ordered = hairpin_sequence()
+    primer_site = revcomp(RCA_PRIMER)
+    start = ordered.replace('U', 'T').index(primer_site)
+    contact = ordered[start:start + len(primer_site)]
+    scene = Scene()
+    scene.strand('hairpin interval', [Segment('Source hairpin primer site', contact,
+                                             note='The U is the source internal deoxyuridine.')])
+    scene.anneal('RCA primer', [Segment('P5-RCA', RCA_PRIMER)], to='hairpin interval',
+                 pair=('P5-RCA', 'Source hairpin primer site'))
+    return scene
 
 def concatemer_scene():
     """Representative interval of one single-stranded RCA product (Fig. 1A)."""
@@ -130,6 +144,11 @@ def protocol_graph():
     qc('bioanalyzer','SourceBioanalyzerHSQC')
     op('dilute','SourceD=M*N_A*2/10**25; intended~8amolDNAperul',S.GENERIC,'Diluentidentityandabsolutevolumenotassigned','Source dilutedligation preparation; no exactmoleculeyield guarantee')
     aliquot('rca_input','Source1ul dilutedtemplate into20ul pulseRCA; restretainedoutsidechosenreaction')
+    g.annotate(DetailView(x.id, 'INFERRED — P5-RCA contact on one intact hairpin',
+        'The printed P5-RCA sequence pairs to a fixed interval of the P5_HP6N hairpin. '
+        'The contact retains the source deoxyuridine. Figure 1A places equivalent sites '
+        'on both ends of a successful dumbbell; the view leaves actual occupancy and '
+        'the complete sealed junctions open.', state=rca_contact()))
     op('pulse_rca','Source92C2min(step1),92C30s(step2),60C30s(step3),65C150s(step4),goto3ninetimes;4Chold',S.EXTENSION,'BIORONstranddisplacementpolymeraseHS25U/2ulbuffer/1ul10mMdNTP/0.6ul100mMMgCl2','Source pulse-RCAproduct mixture containing concatemerizedrepresentations ofbothoriginalstrands;fullcopycounts/ends/fidelityunassembled',('P5-RCA1ul concentrationunassigned',), state=concatemer_scene())
     clean('rca_clean','Source1.5xAMPure/elute23ulTE')
     op('pcr','Whole23ulRCAproduct;98C30s,[98C10s65C75s]goto2eighttimes;65C5min',S.PCR,'NEBNextUltraIIQ5MasterMix25ul;listed50ultotal','SourcePCR libraryofindividualRCAcopies plusoriginaltemplates/primers/remnants; no USER imposed',('SourceP5dualindexoligo listed1ul; exacthistoricalinventoryunassembled','SourceP7dualindexoligo listed1ul; allocationwordingretained'))
@@ -138,7 +157,7 @@ def protocol_graph():
     others=g.input('other_libraries','Sourceotherindependentlypreparedsamplelibraries; poolmembers/massesunassigned',K.LIBRARY,primary=True);pool=g.product('pool','Physicalsourcesequencingpool',K.MOLECULAR);g.react('pool_samples','Sourcepooling',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));x=pool
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    g.sequence(library,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

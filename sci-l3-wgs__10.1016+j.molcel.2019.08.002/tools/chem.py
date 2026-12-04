@@ -3,13 +3,15 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
 TITLE='sci-L3-WGS selected cultured-cell DNA route'
 AUTHORITY='AssociatedAMPMC6874760 main276–298/Fig1Bcaption764/Fig2caption770;1original. Finalpublished/SI/TableS5oligowhitelistsunreviewed/gated. RNA-DNAcoassayandtargetedbranchseparate.'
-INITIAL='Sourceculturedcell suspension, selectedDNA-onlyWGSroute; notgerm-cell-specificextractionorRNA/DNAcoassay'
+INITIAL='Cultured mouse and human cell preparation for the published species-mixing WGS proof of concept'
 READOUT='SourceIlluminaWGS library with threecellbarcode rounds; third-roundUMI tags individualIVTtranscripts ratherthanoriginalgenomicmolecules. SourcepairedendadapterorientationcanreverseP5/P7duetosymmetricligation; exactrunlengths/primerlandingunassembled. Transcript/germlineanalysisneverphysicalDNAremoval.'
 DEFERRED='Publishedfinal/associatedSI/TableS5original andhistoricalkitfinish;bc1widthgarbledasxrefXXinJATS, notinvented. RNAprimer/foldbackRT andone-versus-two-sidedligation remain explicit unassembledsubstrateclasses.'
 
@@ -83,7 +85,7 @@ def protocol_graph():
         kw={'changes_molecule':False} if kind==S.GENERIC else {}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.LIGATION:kw['geometry']=geometry
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state or unknown_scene(),reason='Exact WGS sequencing-adapter primer orders and binding sites on this ligated preparation remain open.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=state is not None);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -132,7 +134,29 @@ def protocol_graph():
     op('rna_digest','Source0.5ulRNaseH/0.3ulRNaseA37C30min',S.DIGESTION,'RNaseH/RNaseA','SourcecDNAandRNAtranscript/primerfragments; noinstantaneousphysicalRNAremoval')
     op('sss','SourceQ5secondstrandsynthesis; programmeunassignedinselectedmain',S.EXTENSION,'27ulwater/20ul5xQ5buffer/20ulGCenhancer/1ulQ5/1ulSSSprimer','Sourcebc3/UMI-taggeddsDNAclassesandRNA/reagentremnants',('SourceSSSprimer N4UMI N6bc3 sp2',))
     clean('sss_clean','SourceDCC5')
-    op('library_kit','SourceNEBNextUltraIIWGS A-tailing/adaptorligationcomponent',S.MAGIC,'Historicalkitinternals/loadedadaptersunreviewed','Sourceadapter-bearingWGSprecursors; notthetargetedP5P7PCRorRNA-DNAcoassay')
+    representative = Construct([Segment('Mouse-derived tagged cDNA window', 'X' * 24, placeholder=True)])
+    tailed = dA_tailed_scene(EndPreparedDuplex(representative),
+                            label='Selected WGS duplex with opposed 3′ dA ends')
+    op('library_tail', 'INFERRED — dA-tail the WGS duplexes in library preparation', S.TAILING,
+       'Source library-preparation A-tailing chemistry; exact formulation unassigned',
+       'Selected dA-tailed WGS precursor among other reaction species', state=tailed)
+    adapter_stock = Scene()
+    adapter_stock.strand('WGS adapters', [role('Historical sequencing-adapter stock; order and ends unresolved')])
+    ligated = Scene()
+    ligated.strand('selected library strand', [role('WGS adapter-derived end'), *representative,
+                   role('Opposite WGS adapter-derived end')],
+                   label='INFERRED — adapter-bearing WGS library precursor')
+    ligated.note('selected library strand', 'The source permits either P5/P7 orientation after finishing.')
+    adapter = g.input('wgs_adapter', 'Historical WGS sequencing adapters', K.ADAPTER, state=adapter_stock)
+    ligase = g.input('wgs_ligase', 'Source WGS ligation mix; actual kit formulation unresolved', K.CATALYST)
+    precursor = g.product('library_kit_product', 'Selected adapter-bearing WGS precursor',
+                          K.MOLECULAR, state=ligated, inferred=True)
+    g.react('library_kit', 'INFERRED — ligate adapters for WGS sequencing', S.LIGATION,
+            ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (precursor,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'Figure 1B supports A-tailing followed by symmetric adapter ligation. '
+                'The actual stock strand order and sealed junctions remain open.', tailed, adapter_stock))
+    x = precursor
     op('pcr','Sourceminimal3PCRcycles forWGSsequencingadaptors',S.PCR,'HistoricalNEBNextUltraII amplificationcomponent','SourceNGSlibrarycopies; cellbarcode/IVTtranscriptUMImeaningretained',('Historicalkitforwardprimeridentityunassembled','Historicalkitreverseprimeridentityunassembled'))
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)

@@ -41,3 +41,16 @@ some random-sequence members. Complete occupancy and the exact sealed
 dumbbell junctions remain open.
 [Published Methods, SMM library preparation and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC8993124/)
 [NEB HpyCH4III cut site and Product Notes](https://www.neb.com/en-gb/products/r0618-hpych4iii)
+
+## Pulse-RCA primer contact
+
+The selected route uses genomic DNA from the published healthy-donor
+human hepatocyte preparation. The printed P5-RCA primer pairs across
+a fixed interval of the P5_HP6N hairpin, including the source
+deoxyuridine paired with primer A. Figure 1A identifies one such
+site on each adapter of the successful dumbbell class. The private
+view shows one local contact in the selected RCA aliquot. Actual
+priming occupancy, sealed junctions and later PCR primer registers
+remain open. The sequencing endpoint records the reported
+NovaSeq paired-end 150-base acquisition.
+[Published Figure 1A and SMM library preparation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8993124/)

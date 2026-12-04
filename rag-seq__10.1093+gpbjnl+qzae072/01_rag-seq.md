@@ -27,6 +27,13 @@ extension by the indexed P7 primer. In the resulting local pair, the
 P5 primer has a 60-base footprint. Both actions occur within one
 published 3–5-cycle indexing PCR.
 
+The selected IVT RNA now shows the T7-proximal adapter interval and
+the opposite region complementary to the published P5 primer. The
+P5 terminal arm pairs in the same annealing preparation that feeds
+the second reverse-transcription reaction. This is a local reference for
+endogenous RNA under the published RAG-seq3.0 Methods. It leaves the
+exact transcription start, native RNA ends and full insert unassigned.
+
 The amplicon retains the P7-derived eight-position sample index as
 a symbolic window. The full RNA-derived insert, intermediate adapter
 tracts, actual member and acquired read cycles remain open. This local

@@ -38,3 +38,13 @@ physical PCR program, then shows recovery by emulsion breaking before
 bead cleanup. The unresolved PCR geometry now points to that incoming
 compartment preparation. Gene-specific primer sites and complete
 PEG-linked products remain open.
+
+## PEG-linked product through recovery and loading
+
+The selected extended arms remain attached by their shared 5′ PEG
+spacer through droplet breaking, linked-complex enrichment and loading.
+The diagram follows that class alongside the source's physical cleanup
+and QC allocations. Read 1, Read 2 and both custom index acquisitions
+are declared. The exact target-dependent cycles, read-primer contacts
+and two-arm duplex geometry remain open.
+[Published article, Pro-Seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6168144/)

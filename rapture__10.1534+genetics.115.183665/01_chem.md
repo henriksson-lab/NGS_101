@@ -15,3 +15,19 @@ Ali et al. (2016), **RAD Capture (Rapture): Flexible and Efficient Sequence-Base
 Standard acquisition failed ePMC500/PMC gate; declared officialCloud returned no usable original. Mandatory scraper0sequences/0files records an empty local bundle only. The primary article was nevertheless directly read; local source-dependent checks correctly skip. Its actual FileS1 adapter workbook link failed. Complete adapter/end states, FileS2 bait pool, FileS3 specimen barcodes and historical NEB/MYbaits instructions remain unreviewed. No missing disclosure is confirmed. Original read count1 (published main); linked FileS1 attempt yielded no original. A later lamprey application search hit was excluded, not used to supply preparation facts.
 
 The main explicitly develops the traditional RAD approach (Baird2008/Miller2012); that is a scoped method-development relationship, not permission to inherit its molecular constructors. This private graph leaves historical kit, actual oligo/target assignments and read geometry unassembled.
+
+## Conditional NEBNext finishing contact
+
+The published new-RAD Methods delegate library construction to the
+NEBNext Ultra DNA Library Prep kit without modifications. The
+E7370L reference manual, revision 9.1_1/23, Figure 1 and §§1–4,
+shows end preparation followed by ligation to the optional
+uracil-loop NEBNext adapter. The private preview draws the paired
+RAD fragment with opposed 3′ dA tails and the reference adapter’s
+3′ dT. The guide postdates the study. Its exact adapter stock,
+USER-treated product, plate-index PCR and sealed native junction
+remain open. The sequencing plan records the reported paired
+100-base reads and leaves the index cycles open. No reads were
+sampled.
+[Defining Rapture Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4788223/)
+[NEBNext Ultra E7370L reference, Figure 1](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf#page=2)

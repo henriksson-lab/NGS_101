@@ -2,7 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct, Scene,Segment,revcomp,feature
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 from adapter_ligation import reported_adapter_end
@@ -32,7 +34,7 @@ def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":100, "Read 2":100}, limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
 from illumina import P5,P7,TRUSEQ_READ1
 SOURCE='Published Genetics2016 main PMC4788223, NewRADMethods270–278/readlayout280–281/Fig1 caption151–152 (primary browser original; standard local acquisition blocked). TraditionalRAD comparator not imported.'
@@ -110,7 +112,34 @@ def protocol_graph():
  x=cleanup(g,'rad_streptavidin',x,'Source30ul M280streptavidin beads washed2x100ul2xBW thenmixed equal2xBW/samplevol;RT20min;2x150ul1xBW,2x56CBW,2xNEBuffer4 washes; retain bound RAD-tag fraction')
  enz=g.input('release_sbfi','Source2ulSbfI-HF in40ul1xNEBuffer4,37C1h',K.CATALYST);released=g.product('released_rad','Source liberated barcoded DNA in recovered supernatant; exact remaining ends/adapter fractions unassembled',K.MOLECULAR);beads=g.product('release_beads','Physically retained beads, biotinylated adapter pieces and unreleased/carryover fractions',K.WASTE);g.react('release','Source SbfI processing and physical supernatant recovery',S.MAGIC,((x,R.TEMPLATE),(enz,R.CATALYST)),(released,beads),reason='Main explicitly source restriction release from beads; exact FileS1 base/end inventory and physical recovery imperfect/unassembled.');g.discard(beads,'Physical separation after restriction release, not presumed DNA hydrolysis of all unwanted fragments.')
  x=cleanup(g,'ampure_release',released,'Source1xAMPureXP purification;elute55.5ul lowTE')
- x=op(g,'historical_neb_library',x,'Source NEBNextUltra DNA LibraryPrep forIllumina with NOmodifications; plate index installation and PCR source historical kit recipe unassembled')
+ kit_reference = "NEBNext Ultra DNA E7370L manual v9.1_1/23, Figure 1 and §§1–4"
+ native_rad = Construct((role("RAD-derived insert and retained well barcode"),),
+                        name="Conditional released RAD DNA duplex")
+ end_prepared = dA_tailed_scene(
+     EndPreparedDuplex(native_rad, five_prime_phosphate=False, overhang_inferred=True),
+     label="INFERRED — NEBNext kit-reference end-prepared RAD fragment")
+ repair = g.input("neb_end_prep_mix", "Conditional E7370 End Prep Enzyme Mix",
+                  K.CATALYST, source=kit_reference, inferred=True)
+ prepared = g.product("neb_end_prepared", "Conditional opposed dA tails after kit end preparation",
+                      K.MOLECULAR, state=end_prepared, inferred=True)
+ g.react("neb_end_prep", "INFERRED — end-prepare recovered RAD DNA", S.END_REPAIR,
+         ((x, R.TEMPLATE), (repair, R.CATALYST)), (prepared,), source=kit_reference)
+ donor = g.input("neb_adapter", "Conditional loop adapter from E7370 Figure 1",
+                 K.ADAPTER, inferred=True, source=kit_reference)
+ ligase = g.input("neb_ligase", "Conditional Blunt/TA Ligation Master Mix",
+                  K.CATALYST, inferred=True, source=kit_reference)
+ adapted = g.product("neb_adapted", "Conditional adapter-bearing RAD fragments",
+                     K.MOLECULAR, inferred=True)
+ vendor_end = reported_adapter_end(
+     "E7370 kit-reference adapter end", kind="cohesive", terminal_sequence="T",
+     polarity="3-prime", substrate_scenes=(end_prepared,), inferred=True,
+     statement="The vendor figure shows the optional NEBNext adapter pairing its 3′ dT "
+               "with a 3′ dA tail. The historical Rapture stock and sealed junction remain open.")
+ g.react("neb_ligation", "INFERRED — ligate the kit-reference adapter", S.LIGATION,
+         ((prepared, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST)),
+         (adapted,), geometry=vendor_end, source=kit_reference)
+ x=op(g,'historical_neb_library',adapted,
+      'Source NEBNext Ultra DNA library finishing and plate indexing; historical USER, primer and product assignments unresolved')
  other=g.input('other_plates','Independent source plate-indexed libraries; actual selected pool and pre-capture aliquots unassigned',K.MOLECULAR,primary=True);pool=g.product('plate_library_pool','Source physically combined plate libraries for capture',K.MOLECULAR);g.react('pool_libraries','Source pooled indexed plate libraries before one capture',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
  pre,capture=split(g,'pre_post_capture',pool,('Independent source pre-capture comparison aliquot','Source library aliquot entering MYbaits capture'));g.mark_terminal(Terminal(pre.id,Disposition.UNRESOLVED,'Actual separate pre-capture sequencing arm; not returned to captured library.'))
  x=op(g,'mybaits_hybridization',capture,'Source MYcroarray500RAD-locus bait pool, supplied MYbaits protocol; selected recommended bait concentration case,one-fifth comparator separate',S.HYBRIDIZATION,'Source biotinylated oligonucleotide bait collection; actual500 FileS2 sequences unreviewed')

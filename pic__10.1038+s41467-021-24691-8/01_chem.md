@@ -13,3 +13,13 @@ Honda et al. (2021), **High-depth spatial transcriptome analysis by photo-isolat
 🟡 A PCR-eligible randomhexRT copy can retain a complementary interval from the uncaged first RT oligo. The model pairs the 16-base terminal interval of RNA PCR1 to that copy and pairs the 21-base terminal interval of RNA PCR2 to a complementary daughter interval of the randomhexRT handle. The contacts are conditional on retention and copying of the corresponding regions. The aRNA fragment boundaries and full amplicon remain open.
 
 The main explicitly adapts CEL-seq2 amplification (overview56/64), but the graph declares its own source reagents/order and imports no whole CEL-seq2 constructor. Exact RNA, actual pooled specimen assignments, final source states and linked historical kit originals remain open. No complete chemical validation, public promotion or source absence is claimed.
+
+## Conditional indexed amplicon
+
+The selected amplicon carries both published PCR primer arms,
+the five bases between the forward contact and the first RT UMI,
+and the two distinct sample identifiers. The same representative
+duplex carries through sizing and analytical splits to the paired
+read handoff. The transcript interval, exact fragment boundaries,
+sequencing-primer contacts, and run and index cycle counts remain open.
+[Published article and oligo table](https://pmc.ncbi.nlm.nih.gov/articles/PMC8292322/)

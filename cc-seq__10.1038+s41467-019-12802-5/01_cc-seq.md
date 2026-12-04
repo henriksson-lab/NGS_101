@@ -34,3 +34,13 @@ Computed modified-ordering inventory (actual5′→3′; nonstandardterminalnucl
 - P7bottom: {{= chem.SOURCE_ORDERINGS["p7bottom"] }}
 
 Bothsourceadapters have a3′Tcohesiveligationend andoppositeblockedend. The invertedterminalTisretained asanucleotidewithnonstandard3′–3′linkage, not discardedtofit apair. SourceTable5pairs32bpP5/33bpP7; wholeproductsunassembled.
+
+## TDP2 end after hydrolysis
+
+The selected human TOP2-linked end is drawn with the 5′ phosphate
+left by TDP2 hydrolysis. The graph carries that end through AMPure
+recovery into P5 ligation. The Table 5 adapter provides a known 3′ T
+end. The corresponding dA contact is conditional because the full
+native partner-strand geometry at the newly unmasked end is open.
+[Published CC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/)
+[Original characterization of TDP2](https://pubmed.ncbi.nlm.nih.gov/19794497/)
