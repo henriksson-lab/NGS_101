@@ -8,7 +8,8 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, oligo, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, feature, oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import P5, P7_RC, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
@@ -179,6 +180,7 @@ def add_library_boundary(graph, arm, recovered):
                 S.SPLIT, ((retained, R.TEMPLATE),), (loading, stock))
     graph.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))
     graph.sequence(loading, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
         limitation='HiSeq X10; published analysis uses paired reads. Cycle counts and binding sites remain unresolved.',
     ))
     graph.declare_reviewed_scope(
@@ -187,6 +189,21 @@ def add_library_boundary(graph, arm, recovered):
             'purify_library', 'load_allocation',
         )], SOURCE,
     )
+
+
+def nr801_library_reference():
+    """Library architecture printed in the NR801 v7.1 FAQ, outside the study graph."""
+    parts = [
+        Segment('P5', P5),
+        Segment('5′ small RNA adapter-derived region', TRUSEQ_SMALL_RNA_RA5),
+        Segment('variable insert', 'N' * 24, placeholder=True,
+                note='Schematic insert width'),
+        Segment('3′ adapter-derived region', revcomp(TRUSEQ_READ2)),
+        Segment('guide index', 'N' * 6, placeholder=True,
+                feature=feature('nr801_v71_reference_index', 'sample_index', 'unknown')),
+        Segment('P7 complement', P7_RC),
+    ]
+    return Scene.duplex(parts, label='NR801 Version 7.1 library reference')
 
 
 def render_page():
@@ -205,6 +222,10 @@ def render_page():
             f'<a href="{NR801_CANDIDATE}">NR801 candidate manual</a></p>' +
             '<h2>Minus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'minus_library')) +
             '<h2>Plus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'plus_library')) +
+            '<h2>NR801 Version 7.1 reference library</h2>' +
+            panel(nr801_library_reference().rows(),
+                  caption='Manufacturer FAQ 1, rendered as a duplex. The study index member and '
+                          'the applicability of this sequence to the recovered study library remain open.') +
             '<p>Read-through/terminal ACA counting, RNAfold filters and FTO-associated candidate selection '
             'are computational interpretation, not physical RNA removal. The separate ChpBK assays are not modeled as a sequencing branch.</p></main></html>')
 

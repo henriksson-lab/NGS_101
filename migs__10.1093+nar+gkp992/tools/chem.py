@@ -7,10 +7,10 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
 from protocol_model import role, molecule
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import TRUSEQ_P5_FULL
+from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ1
 import seqprimers as sp
 
 def mixture(*species):
@@ -52,7 +52,8 @@ def render_page():
     return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
         info('PRIVATE SOURCE-SCOPE HOLD — this page is not a published complete protocol.'),info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
         '<h2>Source-supported preparation</h2><p>'+'A His-MBD2/anti-His/protein-G bead stock is physically washed before a selected capture aliquot contacts fragmented DNA. Possible independent blocking-vector DNA is retained as an unresolved carryover species, not a genomic insert or an index. Fragment enrichment is not a site-specific methylation base call.'+'</p>',
-        '<h2>Readout and limits</h2><p>'+'Published source GAII 36-base reads and BioAnalyzer insert-distribution observation near 120 bp. The kit guide identifies adapter and PCR primer products by part number. Their ordered sequences and the study’s sequencing-primer site remain unassigned.'+'</p>',info('Illumina ChIP-Seq guide 11257047 Rev. A supplies the modeled kit operations. The study names the kit without giving a revision or reagent lot. Full adapter and PCR oligo sequences remain open.'),
+        '<h2>Readout and limits</h2><p>Published source GAII 36-base reads and BioAnalyzer insert-distribution observation near 120 bp. The study’s sequencing-primer site remains unassigned.</p>',
+        info('Illumina ChIP-Seq guide 11257047 Rev. A supplies the modeled kit operations. The part-number match supports the historical adapter and primer orders. The ligated junction shows one inferred local product. The study revision, lot, and occupied primer sites remain open.'),
         '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>',
         '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
 
@@ -96,7 +97,7 @@ TITLE = 'MiGS — MBD2 affinity isolation of methylated genomic fragments'
 NOTES = '01_migs.html'
 SOURCE = '<a href="https://doi.org/10.1093/nar/gkp992">Serre et al. (online 2009; issue 2010)</a>; published PMC2811030 Materials and Methods and gkp992_1.pdf.'
 SUMMARY = 'Sonicated genomic DNA is captured by His-MBD2 domain on anti-His/protein-G beads, washed and released by SDS/Proteinase K, then prepared with the original Illumina ChIP-Seq kit for GAII 36 bp reads.'
-CAVEAT = 'The historical Illumina guide supplies end repair, A-tailing, ligation, size selection and PCR. Exact kit oligo sequences and sequencing-primer geometry remain unassigned. Supplemental bisulfite-validation primers are not MiGS library primers. Possible blocking-vector DNA carryover is retained separately through release and DNA recovery; neither proteolysis nor extraction/precipitation establishes its complete removal. Its recovery and eventual kit/read contribution are unassigned. The published elution buffer prints “20 ml Tris (pH 8)”; this wording is flagged rather than silently replaced with a concentration. Captured-fragment enrichment is not a base-resolution methylation call.'
+CAVEAT = 'The historical Illumina guide supplies end repair, A-tailing, ligation, size selection and PCR. Sequencing-primer geometry remains unassigned. Supplemental bisulfite-validation primers serve a separate assay. Possible blocking-vector DNA carryover is retained separately through release and DNA recovery; its recovery and eventual kit/read contribution are unassigned. The published elution buffer prints “20 ml Tris (pH 8)”. Captured-fragment enrichment is measured over genomic fragments.'
 BLOCKER = role('possible pCR4-TOPO blocking DNA; recovery and eventual kit fate unassigned')
 FINAL_LIBRARY = Construct((role('unassembled original ChIP-Seq kit end'), role('MBD-enriched genomic sequence; ordinary DNA letters'), role('opposite source kit end')), name='MiGS GAII library roles')
 FINAL_CAPTION = 'Representative source-positive genomic library roles; this panel does not establish removal of blocking DNA or exclude blocker-derived material. No other Illumina library recipe or validation primer is imported.'
@@ -109,6 +110,7 @@ LEGACY_OLIGOS = (
     '1000521/1000537/1000538 matching part numbers in Genomic DNA Sample Prep Oligo Only kit inventory'
 )
 GENOMIC_PRIMER_2 = 'CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT'
+GENOMIC_ADAPTER_P = 'GATCGGAAGAGC' + P7_RC[3:]
 
 KIT_SOURCE = ('Illumina Preparing Samples for ChIP Sequencing of DNA, '
               'document 11257047 Rev. A (2007), pp. 5–13.')
@@ -121,6 +123,32 @@ KIT_SCOPE = (
     'kit_pcr_primer_1', 'kit_pcr_primer_2', 'kit_pcr_enzyme', 'kit_pcr_nucleotides',
     'kit_pcr', 'pcr_cleanup_condition', 'pcr_cleanup',
 )
+
+
+def genomic_adapter_view(*, joined=False):
+    """Matched legacy Y adapter and one possible dA-to-adapter junction."""
+    donor_core = Segment('phosphorylated adapter stem', GENOMIC_ADAPTER_P[:12])
+    donor_arm = Segment('adapter unpaired arm', GENOMIC_ADAPTER_P[12:])
+    partner_arm = Segment('opposite adapter unpaired arm', TRUSEQ_READ1[:-13])
+    partner_core = Segment('opposite adapter stem', TRUSEQ_READ1[-13:-1])
+    dt = Segment('adapter 3′ dT', TRUSEQ_READ1[-1:])
+    ends = []
+    if joined:
+        ends = [Segment('genomic fragment end', '[genomic DNA]', placeholder=True),
+                Segment('ligated fragment dA', 'A', inferred=True)]
+    scene = Scene()
+    scene.strand('adapter donor', [*ends, donor_core, donor_arm],
+                 mod5='' if joined else 'phosphate',
+                 label='INFERRED — one sealed fragment end' if joined else 'Phosphorylated adapter strand')
+    scene.anneal('adapter partner', [partner_arm, partner_core, dt], to='adapter donor',
+                 pair=(partner_core.name, donor_core.name), unpaired=(partner_arm.name,))
+    if joined:
+        scene.junction('adapter donor', ends[-1].name, donor_core.name)
+        scene.note('adapter donor', 'Local junction; opposite genomic strand and full PCR precursor remain unresolved.')
+        scene.strand('possible independent carryover', [BLOCKER])
+    else:
+        scene.ligation_end('adapter partner', dt.name, kind='cohesive', polarity='3-prime')
+    return scene
 
 
 def historical_kit(g, recovered):
@@ -149,15 +177,16 @@ def historical_kit(g, recovered):
             (tailed,), source=KIT_SOURCE)
     ready = cleanup(g, 'tail_cleanup', 'MinElute after A-tailing', tailed, tailed.state)
 
-    geometry = reported_adapter_end(
-        'Adapter Oligo Mix 1000521', kind='cohesive', polarity='3-prime',
-        terminal_sequence='T', substrate_scenes=(ready.state,), statement='The guide reports a single 3′ dT overhang for '
-        'ligation to A-tailed DNA. The adapter body and opposing strand remain unassigned.')
+    adapter_state = genomic_adapter_view()
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', adapter_state, ready.state,
+        statement='The ChIP guide names part 1000521. The legacy Genomic DNA kit lists '
+                  'the same part and its published pair forms a 3′ dT overhang.')
     adapters = g.input('kit_adapter_mix', 'Illumina Adapter Oligo Mix 1000521', K.ADAPTER,
-                       state=geometry.scenes[0])
+                       state=adapter_state, source=LEGACY_OLIGOS)
     ligase = g.input('kit_ligase', 'Illumina DNA Ligase with the kit ligation buffer', K.CATALYST)
     ligated = g.product('adapter_ligated', 'representative adapter-modified fragment', K.MOLECULAR,
-                        state=stage_state('ligation product', *FINAL_LIBRARY.segments))
+                        state=genomic_adapter_view(joined=True), inferred=True)
     g.react('kit_ligation', 'Ligate the 3′ dT-overhang adapters to 3′ dA-tailed DNA', S.LIGATION,
             ((ready, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=geometry, source=KIT_SOURCE)
@@ -223,8 +252,9 @@ def protocol_graph():
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)
     g.add_source_item(SourceItem('kit_guide', 'Historical Illumina ChIP-Seq kit operations', KIT_SOURCE))
     g.cover_source_item(SourceCoverage('kit_guide', 'modelled', 'kit_end_repair'))
-    g.add_source_item(SourceItem('kit_sequences', 'Ordered historical adapter and PCR primer sequences',
-                                 KIT_SOURCE + '; the exact MiGS library and occupied primer mapping remain open.'))
+    g.add_source_item(SourceItem('kit_sequences', 'Study-specific library geometry and occupied primer sites',
+                                 KIT_SOURCE + '; the matched legacy orders support local chemistry, '
+                                 'while the complete MiGS library and occupied primer mapping remain open.'))
     return g
 
 ADDITIONAL_SOURCE_INVENTORY=('fragment_gel_qc','capture_dna_aliquot','capture_bead_aliquot','kit_dna_aliquot','bioanalyzer_qc','loading','loading_selected')

@@ -42,3 +42,9 @@ establish the exact oligos for the CLASH sequencing workflow. The CRAC
 sequencing supplement and the CLASH Supplemental Methods are still needed to
 check which library steps and linker variants the latter used. No public reads
 were sampled.
+
+## Outer linker and cDNA handoff
+
+The defining Results lines 1129–1142 describe direct RNA–RNA joining, attachment of the two outer library linkers, and amplification of hybrid-derived cDNA for 50-nt Illumina–Solexa sequencing. The graph now draws the outer linker contributions on the selected RNA product and carries this class into an explicit cDNA-library handoff. The source leaves the timing of individual outer and inner joining events and the full physical workup unresolved.
+
+The CLASH supplementary PDF still returned a browser challenge on PMC, and the publisher supplement route could not be opened in this pass. The cited 2009 CRAC main article identifies different linkers for Solexa sequencing versus cloning. Its sequencing supplement remains necessary for exact precursor and linker assignments. The observed hybrid class does not assign source adapter polymers. No public sequencing reads were examined before that review could be closed.

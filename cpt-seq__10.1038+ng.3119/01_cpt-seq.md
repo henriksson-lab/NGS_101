@@ -154,3 +154,9 @@ remains blocked on that physical map. The gel, cluster loading and other
 inventory follow-ups listed in the October adjudication remain open.
 
 The catalogue entry is disabled pending resolution of the physical acquisition recipe and remaining required source review. The validated PCR geometry remains available in the private model.
+
+## Library QC and supported read lengths
+
+The final Online Methods describes High Sensitivity Bioanalyzer assessment after column purification. The graph allocates analytical material separately from the retained library stock. The sequencing plan records each 51-base genomic read and keeps the Figure 4 index windows visible as reported metadata. The Index 1 primer site is known, while the physical reads across both index windows still need the custom HiSeq recipe.
+
+The article points to [BioProject PRJNA241346](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA241346) for per-partition FASTQ files for NA12878, NA12891 and NA12892. The paper describes these files after demultiplexing. Their partition assignments do not reconstruct how the instrument treated connector bases or switched primers. No public read subset was examined in this pass.

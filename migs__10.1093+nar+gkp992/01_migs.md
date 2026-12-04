@@ -53,3 +53,11 @@ a representative paired dA-tailed substrate. The exact occupied MiGS primer
 footprints and complete library remain open.
 [Illumina oligo reference, p. 29](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=29) ·
 [Matching part numbers](https://support.illumina.com/sequencing/sequencing_kits/genomic_dna_sample_prep_kit_oligo/contents_storage.html)
+
+The same legacy oligo table prints both genomic adapter strands.
+The model uses the matched Adapter Oligo Mix 1000521 pair, checks
+its 12-base stem and 3′ dT, and shows one inferred covalent junction
+from fragment dA to the phosphorylated donor. The local view carries
+into PCR through ligation cleanup and gel selection. The complete
+study product, occupied primer sites and sequencing geometry remain
+open. [Illumina legacy genomic DNA oligos](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=29)

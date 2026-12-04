@@ -34,6 +34,16 @@ KNOWN_PRIMERS=(sp.custom('Read 1','Extended ME A',EXTENDED_A,SOURCE),
                sp.custom('Index 1 (i7)','Extended ME B reverse complement',revcomp(EXTENDED_B),SOURCE))
 
 
+GENOMIC_READ_LENGTHS = {'Read 1': 51, 'Read 2': 51}
+REPORTED_INDEX_WINDOWS = (
+    sp.read_spec('Index 1 (i7)', 16, 'Reported T7 then PCR i7; physical traversal unresolved', 'extract'),
+    sp.read_spec('Index 2 (i5)', 16, 'Reported PCR i5 then T5; primer and physical traversal unresolved', 'extract'),
+)
+RUN_LIMIT = ('Final published Methods specify HiSeq 2000 paired-end 51-base genomic reads. '
+             'Corrected Figure 4 reports two bipartite index segments. Their physical '
+             'cycle mapping and the custom recipe remain unresolved.')
+
+
 def identity(part):
     return feature('cpt_partition_'+part.lower(),'linked_read_barcode','combinatorial',group='cpt_partition',part=part,
                    note='Four-part virtual/physical compartment identity; not a UMI or a guarantee of one molecule per partition')
@@ -187,10 +197,24 @@ def protocol_graph():
     column=g.input('column','Zymo Clean&Concentrator500;two washes;2mL elution',K.SELECTION)
     library=g.product('library','Purified pooled CPT library; conditional assembly only',K.LIBRARY,state=final_reference(),inferred=True)
     waste=g.product('column_waste','Actual column flowthrough and washes',K.WASTE)
-    g.react('cleanup','Column-purify pooled libraries and assess insert sizes',S.CLEANUP,((all_libs,R.TEMPLATE),(column,R.SELECTION)),(library,waste))
+    g.react('cleanup','Column-purify pooled libraries',S.CLEANUP,((all_libs,R.TEMPLATE),(column,R.SELECTION)),(library,waste))
     g.discard(waste,'Physically removed purification fractions; no quantitative enrichment or genotype purity claim')
-    g.sequence(library,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,acquisition='unspecified',limitation='Final published Methods specify HiSeq 2000 PE51; corrected publisher Figure4 reports51/16/16/51 with bipartite index parts. Full physical-cycle mapping across intervening connectors/custom recipe is unassembled; no ordinary contiguous16-cycle read is fabricated.'))
-    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','tagment_condition','complexes','transpose','edta','stopped','quench','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','other_products','pcr','other_libraries','all_libraries','pool_pcr','column','library','column_waste','cleanup'),SOURCE)
+    assay_sample=g.product('library_qc_sample','Analytical aliquot of purified CPT library',K.MOLECULAR)
+    for_sequence=g.product('library_for_sequencing','Retained purified CPT library for sequencing',
+                           K.LIBRARY,state=library.state)
+    g.react('library_qc_allocation','Allocate purified library for Bioanalyzer and sequencing',S.SPLIT,
+            ((library,R.TEMPLATE),),(assay_sample,for_sequence))
+    assay=g.input('bioanalyzer','Agilent High Sensitivity Bioanalyzer assay',K.CONDITION)
+    qc=g.product('library_qc','Library quality and insert-size readout',K.QC)
+    g.react('library_size_assay','Measure library quality and insert sizes',S.MAGIC,
+            ((assay_sample,R.TEMPLATE),(assay,R.CONDITION)),(qc,),
+            reason='The defining Methods identify the assay. The analytical aliquot '
+                   'volume and quantitative recovery remain open.')
+    g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analytical contribution outside the sequencing stock.'))
+    g.sequence(for_sequence,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
+        acquired_roles=tuple(GENOMIC_READ_LENGTHS),read_lengths=GENOMIC_READ_LENGTHS,limitation=RUN_LIMIT,
+        unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
+    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','tagment_condition','complexes','transpose','edta','stopped','quench','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','other_products','pcr','other_libraries','all_libraries','pool_pcr','column','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)
     g.add_source_item(SourceItem('historical_pcr_and_cycle_map','Historical custom physical-cycle recipe',SOURCE+'; explicit unresolved model/source-version boundary'))
     return g
 
@@ -215,10 +239,13 @@ def render_page():
         info(f'<a href="{PUBLISHED_PDF}">Final published Online Methods</a> and '
              f'<a href="{INDEX_SOURCE}">Illumina September 2012 letter, p. 3</a>. {INDEX_NOTICE}'),
         info('Publisher correction: the first five Table4 rows were originally missing; the corrected20May2015 workbook is used. Figure3 appears to print connectorA ending TCCACCC, whereas that workbook prints TCCACGC. The model uses the workbook; the graphic-letter difference remains unadjudicated. No source value is silently repaired.'),
-        *oligos(),workflow_panel(workflow_from_protocol_graph(g,'library')),
+        *oligos(),workflow_panel(workflow_from_protocol_graph(g,'library_for_sequencing')),
         panel(sc.rows(),caption='INFERRED — four component codes separated by the source adapters/connectors; no contiguous index-cycle map assumed.'),
-        sp.section(final_reference(),KNOWN_PRIMERS,acquisition_unspecified=True,
-                   intro='Known source run-primer sites on the conditional reference; complete physical cycle acquisition remains unassembled.'),
+        sp.section(final_reference(),KNOWN_PRIMERS,required_roles=tuple(GENOMIC_READ_LENGTHS),
+                   read_lengths=GENOMIC_READ_LENGTHS, show_read_content=False,
+                   intro='Known source run-primer sites on the conditional reference. '
+                         'The two 51-base genomic reads are explicit.'),
+        sp.read_spec_table(REPORTED_INDEX_WINDOWS, RUN_LIMIT),
         '<p>Corrected Figure4:Read1 cycles1–51;Index1 T7 then PCRi7,cycles52–67;Index2 PCRi5 then T5,cycles68–83;Read2 cycles84–134. How the custom recipe handles physical intervening connectors is unresolved.</p></main>'))
 
 
@@ -243,6 +270,9 @@ def selftest():
       (g.materials['stopped'].chemical_state.associated,g.materials['released'].chemical_state.associated),(True,False))
     c('Four partition components retain one group and distinct roles',
       sorted(s.feature.part for s in final_reference() if s.feature),['P5','P7','T5','T7'])
+    c('Bioanalyzer readout is analytical and outside the sequencing stock',
+      (g.terminals['library_qc'].disposition, tuple(g.sequencing)),
+      (Disposition.QC, ('library_for_sequencing',)))
     c('No unvalidated historical primer/cycle recipe becomes a finished graph',bool(g.publication_problems()),True)
     c('Known source run primers land on the conditional source reference',
       sp.verify(final_reference(),KNOWN_PRIMERS,required_roles=()),[])

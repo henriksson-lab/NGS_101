@@ -67,3 +67,12 @@ Table S5 link redirected to the main article. The historical candidate leaves
 the original linker and primer orders, original detailed workup, PCR and
 sequencing layout open. The protocol is still disabled. Public sequencing
 reads were not sampled.
+
+Wlotzka's Edinburgh thesis oligo table (printed p. 40) gives a 5′
+Solexa PCR primer attributed to Granneman et al. 2009 and a
+miRCat-to-Solexa PCR primer attributed to personal communication.
+Their terminal regions match the candidate copied linkers over 21
+and 20 bases, respectively. The preview shows those conditional
+contacts. The actual 2009 orders and complete product remain
+unresolved pending the named SI.
+[Wlotzka thesis, CRAC oligonucleotides](https://era.ed.ac.uk/bitstream/handle/1842/5047/Wlotzka2011.pdf?isAllowed=y&sequence=1#page=53)

@@ -13,7 +13,7 @@ from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, wo
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, SequencingPlan, SourceItem)
+                            StepKind as S, Disposition, SequencingPlan, SourceItem, Terminal)
 
 PAGE_FILE = 'nome-seq.html'
 SOURCE = ('Kelly et al.2012 DOI10.1101/gr.143008.112; published PMC3514679 '
@@ -91,7 +91,16 @@ def unknown_ligation():
 def protocol_graph():
     g = ProtocolGraph('Bulk NOMe-seq — IMR90 source route', authority=SOURCE,
                       representation='published_instance')
-    nuclei = g.input('nuclei', 'Isolated IMR90 nuclei; directly cited Miranda2010 isolation protocol unreviewed', K.BIOLOGICAL, primary=True)
+    cells = g.input('cells', 'IMR90 cells', K.BIOLOGICAL, primary=True)
+    isolation = g.input('isolation_conditions', 'Miranda et al. nuclear isolation conditions',
+                        K.CONDITION)
+    nuclei = g.product('nuclei', 'Recovered IMR90 nuclei', K.BIOLOGICAL)
+    residual = g.product('isolation_remainder', 'Other material from nuclear isolation', K.MOLECULAR)
+    g.react('isolate_nuclei', 'Isolate nuclei for the M.CviPI reaction', S.EXTRACTION,
+            ((cells, R.TEMPLATE), (isolation, R.CONDITION)), (nuclei, residual),
+            source='Kelly et al. 2012 Methods, NOMe-seq, citing Miranda et al. 2010.')
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Exact isolation workup and fate of the remainder remain unverified.'))
     enzyme1 = g.input('enzyme_first', '200U M.CviPI,37°C7.5min; first source dose', K.CATALYST)
     sam1 = g.input('sam_first', 'SAM methyl donor, first source dose; concentration unreviewed', K.MOLECULAR)
     first = g.product('first', 'First-dose chromatin mixture; accessibility/methylation fractions unassigned', K.MOLECULAR)
@@ -148,11 +157,14 @@ def protocol_graph():
                        'Historical adapter and primer sequences, strand assembly and kit workup remain unresolved.'))
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
                                      limitation='IMR90 source HiSeq2000 single-end76; complete library/run-primer/index geometry unassembled. Separate GBM paired-end50/100 runs are not merged into this plan.'))
-    g.declare_reviewed_scope(('nuclei','enzyme_first','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
+    g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
                              'extraction','extract','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
                              'ligate','bisulfite','convert','kit_workup','workup','forward','reverse','pcr_condition','pcr','library'), SOURCE)
     g.add_source_item(SourceItem('linked_source_boundaries', 'Nuclear isolation, complete historical adapter/end/library/run geometry and supplemental originals',
-                                'Directly cited Miranda2010/Lister2009/Kelly2010/Berman2012 and publisher supplement index remain unreviewed or blocked.'))
+                                'Miranda 2010 Basic Protocol 1 materials and Fig. 21.17.3 are available, '
+                                'while the isolation procedure remains unchecked. Berman 2012 supports '
+                                'adapter methylation before conversion. Exact study adapters and primer '
+                                'assignments, linked procedures and the publisher supplement remain open.'))
     return g
 
 

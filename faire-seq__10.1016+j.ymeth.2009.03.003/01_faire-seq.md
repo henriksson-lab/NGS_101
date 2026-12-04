@@ -47,3 +47,23 @@ The private GAII route shows the same representative genomic duplex before
 and after dA tailing. Both 3′ dA ends are visible in the ligation step beside
 the reported #1000521 adapter terminus. The exact ordered adapter and primer
 strands, complete junctions and source obligations above remain open.
+
+## Legacy GAII oligo reference and remaining publication gate
+
+The [Illumina Genomic DNA oligo listing](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+prints both adapter strands, both PCR primer bodies and the genomic DNA
+sequencing primer. The [kit contents list](https://support.illumina.com/sequencing/sequencing_kits/genomic_dna_sample_prep_kit_oligo/contents_storage.html)
+matches the study's adapter and PCR primer part numbers. The sequence
+listing leaves the individual experimental lot and modifications unassigned.
+
+The private workflow now carries a forked vendor-reference molecule through
+ligation and gel selection. Its PCR views check reverse-primer pairing
+across the adapter–dA junction and forward-primer pairing on the resulting
+copy. The computed product is a reference for the FAIRE library. Exact
+experimental primer occupancy and sequencing-primer assignment remain open.
+
+The publication verifier still reports the one-page cultured-cell protocol
+named by the manuscript as an unresolved authoritative source item. The
+publisher's article preview identifies the bench supplements, but the
+original cultured-cell attachment remains unread after retrieval attempts.
+The entry remains disabled.

@@ -8,7 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import role
 import illumina as il
-from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
+from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, SourceItem, Terminal, Disposition
 SOURCE='Xiao et al.2023 doi:10.1038/s41587-022-01587-6, accepted manuscript Methods203–211 and publisher SI Note1; final VOR procedure unverified'
 RNA_ADAPTER_BASES = il.INDEX2_PRIMER_RC[:19]
 RNA_ADAPTER = '/5rApp/' + RNA_ADAPTER_BASES + '/3Bio/'
@@ -190,8 +190,15 @@ def graph_for_control(control):
     g.react('clean_adapted_cdna_step', 'Purify adapter-ligated cDNA', StepKind.CLEANUP,
             ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, post_waste))
     g.discard(post_waste, 'Source physical column cleanup after adapter ligation.')
-    forward = g.input('pcr_forward', 'E6440S i5 primer; study order unassigned', MaterialKind.OLIGO)
-    reverse = g.input('pcr_reverse', 'E6440S i7 primer; study order unassigned', MaterialKind.OLIGO)
+    index_mix = g.input('pcr_index_mix', 'One E6440S premixed dual-index primer pair',
+                        MaterialKind.MOLECULAR)
+    forward = g.product('pcr_forward', 'E6440S i5 primer; study order unassigned',
+                        MaterialKind.OLIGO)
+    reverse = g.product('pcr_reverse', 'E6440S i7 primer; study order unassigned',
+                        MaterialKind.OLIGO)
+    g.react('pcr_index_components', 'Identify the two primers in the same index pair',
+            StepKind.GENERIC, ((index_mix, InputRole.TEMPLATE),), (forward, reverse),
+            changes_molecule=False)
     q5 = g.input('pcr_q5', 'Catalytic component of the NEBNext Ultra II Q5 Master Mix',
                  MaterialKind.CATALYST)
     nucleotide = g.input('pcr_nucleotides', 'Nucleotides in the same Q5 master mix',
@@ -208,18 +215,25 @@ def graph_for_control(control):
                 cleaned.state, reason='The exact historical primer strands and first-cycle footprints remain open.'))
     beads = g.input('library_beads', 'AMPure XP beads', MaterialKind.SELECTION)
     library = g.product('clean_library', 'Purified indexed library preparation',
-                        MaterialKind.MOLECULAR,state=amplified.state)
+                        MaterialKind.LIBRARY,state=amplified.state)
     library_waste = g.product('library_waste', 'Separated AMPure cleanup fractions', MaterialKind.WASTE)
     g.react('library_cleanup', 'Purify library PCR products with AMPure XP', StepKind.CLEANUP,
             ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, library_waste))
     g.discard(library_waste, 'Source physical AMPure cleanup.')
-    g.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
-                             'Historical E6440S index assignments and acquired reads remain open.'))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 2',), read_uses={'Read 2': 'extract_then_include'},
+        limitation='The manuscript analyzes Read 2 and extracts its first six bases as a '
+                   'molecular identifier. The rest of the acquired read and index layout, '
+                   'historical primer orders and binding sites remain unresolved.'))
+    g.add_source_item(SourceItem('final_route', 'Final publication and study run verification',
+                                 'The library endpoint is based on the associated accepted manuscript. '
+                                 'The version-of-record procedure and exact read layout remain to be verified.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'reverse_transcribe', 'sds_elution', 'release_cdna', 'dna_cleanup', 'clean_cdna',
               'cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',
-              'pcr_forward', 'pcr_reverse', 'pcr_q5', 'pcr_nucleotides', 'library_pcr',
-              'library_beads', 'library_cleanup']
+              'pcr_index_mix', 'pcr_index_components', 'pcr_forward', 'pcr_reverse',
+              'pcr_q5', 'pcr_nucleotides', 'library_pcr',
+              'library_beads', 'library_cleanup', 'clean_library']
     g.declare_reviewed_scope(scope,SOURCE)
     return g
 

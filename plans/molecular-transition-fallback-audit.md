@@ -1223,3 +1223,24 @@ Checkpoint 1200 records twenty reviews. The final default-graph inventory
 again constructed 811 graphs and 1,385 PCR steps under the new primer-port
 rule. The source checks distinguish a single fixed primer, multiple
 directional roles from one variable pool, and mixtures of distinct primers.
+
+The [post-1200 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1200.tsv)
+starts with disabled workflows. A new conditional reference may resolve a
+comparison and still leave a publication blocker. Run the normal
+sequence-bearing step check on the page before changing status, and record
+the specific missing input or authority that matters to the reaction.
+
+The disabled-entry inventory checked 87 catalogue rows against graph
+problems and existing preview files, including nine entries without a
+uniquely discovered graph. It found no entry showing both zero graph
+problems and a sequence-bearing visible reaction in its available preview.
+Use that inventory to prioritize named source blockers, and rebuild and
+check each individual entry before drawing a publication conclusion.
+
+TAB-seq exposed a publication-gate follow-up. The current visible-sequence
+metric sums fixed bases across a reaction, so several isolated illustrative
+bases can reach its threshold. Check whether the verifier can distinguish one
+continuous sequence on a displayed strand from dispersed end bases and
+single-site chemistry examples. Compare candidate rules across existing public
+pages before changing the gate, including strands rendered one base per SVG
+element.

@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[1] / "lib")]
 
 from batch_page import render
-from chemdraw import Construct
+from chemdraw import Construct, Scene, Segment
 from checks import Check
 from protocol_model import molecule, role
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
@@ -19,7 +19,8 @@ SOURCE = '<a href="https://doi.org/10.1038/ncomms13296">Picher et al., <i>Nature
 SUMMARY = ("An intact HEK293 cell is lysed in Buffer L2, neutralized, then TthPrimPol makes short DNA primers "
            "that phi29 polymerase extends by strand displacement.")
 CAVEAT = ("The model follows Picher et al., Methods ‘Single-cell WGA’: 10 min on ice with L2, then "
-          "3 or 6 h amplification at 30 °C. The contemporaneous SYGNIS "
+          "3 or 6 h amplification at 30 °C. The inferred priming diagram shows a local "
+          "paired interval of schematic width. The contemporaneous SYGNIS "
           "<a href=\"https://www.pacificscience.co.th/userfiles2/fckeditor/121912/file/Sygnis-TruePrime-Single-Cell-WGA-Handbook(1).pdf\"><i>TruePrime Single Cell WGA Kit v2.0 Handbook</i></a>, "
           "p. 11, instead gives 5 min at room temperature plus 1 min at 95 °C "
           "after L2, then 3 h with 6 h optional. The paper does not state which handbook revision "
@@ -44,15 +45,24 @@ def oligos():
 def add_amplification(graph, template, *, authority: str, duration: str):
     """Prime exposed DNA de novo, then extend it by strand displacement."""
     primpol = graph.input("tth_primpol", "TthPrimPol", MaterialKind.CATALYST)
+    nucleotides = graph.input("wga_dntps", "dNTPs in the shared WGA reaction mix",
+                              MaterialKind.MOLECULAR)
+    site = Segment("genomic priming interval", "N" * 8, placeholder=True,
+                   note="Schematic width; native site and primer length are unassigned")
+    primer = Segment("new DNA primer", "N" * len(site.top), placeholder=True)
+    priming_view = Scene()
+    priming_view.strand("exposed genomic DNA", [site], label="INFERRED representative local template interval")
+    priming_view.anneal("de novo primer", [primer], to="exposed genomic DNA",
+                        pair=(primer.name, site.name))
+    priming_view.note("de novo primer", "Other genomic sites and unconsumed dNTPs remain in the reaction.")
     primed = graph.product(
-        "primed", "templates bearing de novo 7–9-nt DNA primers",
-        MaterialKind.MOLECULAR,
-        state=molecule("de novo primed template", (
-            role("exposed genomic template"), role("7–9-nt DNA primers"))),
+        "primed", "templates bearing de novo short DNA primers in the same reaction mix",
+        MaterialKind.MOLECULAR, state=priming_view, inferred=True,
     )
     graph.react("prime", "Synthesize short DNA primers directly from dNTPs",
                 StepKind.EXTENSION,
-                ((template, InputRole.TEMPLATE), (primpol, InputRole.CATALYST)),
+                ((template, InputRole.TEMPLATE), (primpol, InputRole.CATALYST),
+                 (nucleotides, InputRole.STRUCTURAL)),
                 (primed,), source=authority)
     phi29 = graph.input("phi29", "phi29 DNA polymerase", MaterialKind.CATALYST)
     amplified = graph.product(
@@ -61,9 +71,10 @@ def add_amplification(graph, template, *, authority: str, duration: str):
         state=molecule("TruePrime-amplified genomic DNA", (
             role("long genomic copies"), role("displaced single strands"))),
     )
-    graph.react("amplify", f"Extend primers by strand displacement at 30 °C for {duration}",
+    graph.react("amplify", f"Reprime and extend by strand displacement at 30 °C for {duration}",
                 StepKind.EXTENSION,
-                ((primed, InputRole.TEMPLATE), (phi29, InputRole.CATALYST)),
+                ((primed, InputRole.TEMPLATE), (primpol, InputRole.CATALYST),
+                 (phi29, InputRole.CATALYST)),
                 (amplified,), source=authority)
     heat = graph.input("inactivation_condition", "65 °C for 10 min", MaterialKind.CONDITION)
     product = graph.product(
@@ -134,7 +145,7 @@ def protocol_graph() -> ProtocolGraph:
     add_reported_sequencing(graph, amplified, authority=SOURCE)
     graph.declare_reviewed_scope([
         "single_cell", "buffer_l2", "lyse", "buffer_n", "neutralize",
-        "tth_primpol", "prime", "phi29", "amplify", "inactivation_condition", "inactivate",
+        "tth_primpol", "wga_dntps", "prime", "phi29", "amplify", "inactivation_condition", "inactivate",
         "ethanol_precipitation", "precipitate", "precipitated_wga", "precipitation_supernatant", "fragmentation_condition",
         "fragment", "library_prep",
         "sequencing_library"], SOURCE)

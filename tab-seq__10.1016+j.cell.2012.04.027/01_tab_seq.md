@@ -40,3 +40,15 @@ The Cell paper’s genome-wide results reports sequenced, PCR-amplified lambda D
 The authors’ patent US9611510B2 describes H1 spike-in controls and a whole-genome library workflow using methylated TruSeq adapters before bisulfite conversion, PfuTurbo Cx amplification and paired-end HiSeq sequencing. The original Cell Extended Experimental Procedures remain inaccessible in this review, and the patent identifies an adapter family without assigning exact oligos. [US9611510B2, “Library Generation” and “TAB-Seq Library Sequencing”](https://patents.google.com/patent/US9611510B2/en).
 
 Companion Step 25B(i) cites Illumina document 15021861 Rev A. The available Illumina download is Rev B. The exact original study lambda amplicon and library oligos and the cited Rev A procedure remain open. [Illumina download listing](https://emea.support.illumina.com/downloads/wgbs_for_methylation_analysis_guide_15021861.html).
+
+## Physical base states in the workflow
+
+The reaction panels now draw the source-described C, U and T bases at each
+representative site, with explicit labels for modified cytosines and symbolic
+flanks. UDP-glucose enters glucosylation as the molecular donor, separately from
+the buffer. The PCR output shows the daughter DNA base states while the
+physical modified templates remain a separate unresolved population.
+
+The cited Rev A URL and publisher supplemental attachment routes were retried.
+They did not return the needed originals. The entry remains disabled pending
+the original preparation sources and whole-genome library oligo assignments.

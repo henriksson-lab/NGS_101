@@ -14,3 +14,15 @@
 The separately modelled TruePrime purified-DNA WGA branch starts from extracted genomic DNA and Buffer D alkaline denaturation; it must not be substituted for intact-cell lysis.
 
 The 2026-12-03 bounded source check re-read Figure 3a, Figure 9 and the published Single-cell WGA and Sequencing methods. Figure 3a’s printed oligonucleotide is a primase assay substrate. Figure 9 shows primer synthesis from variable genomic sites, so the single-cell path still has no source-assigned oligo sequence. No contemporaneous GATC library-preparation document tied to this experiment was identified in the checked routes.
+
+The local model shows one representative paired priming interval and
+the shared dNTP supply. The second reaction view includes both enzymes
+because TthPrimPol reprimes newly exposed strands as phi29 extends
+primers and displaces DNA. The 7–9-base range in Figure 3d describes
+the separate pulse–chase experiment. The single-cell priming sites and
+lengths remain unassigned. [Published Figure 9](https://www.nature.com/articles/ncomms13296/figures/9)
+
+The exact NEBNext workflow used by GATC remains unidentified. The
+deposit metadata identifies the paired run. Its read sequences were
+left unsampled while the applicable library-preparation source remains
+unresolved.

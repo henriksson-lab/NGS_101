@@ -74,3 +74,11 @@ Deferred: Native study-lot adapters, ligation geometry, amplification primers an
 ## Independent implementation correction (2026-10-18)
 
 Confirmed source biotin originals are not computational spatial barcodes, matched10percentinput and90percentpulldown remain distinct, actual native adapted substrates feedPCR, and physical6nt adapterbarcode is not asserted as6cycle acquisition. Source101cycles/100nt reads stay qualified without SE/PE overassignment. Corrected a definite carrier continuity gap: independent glycogen present before endprep now persists in the pulldown A-tailed Scene instead of disappearing and reappearing afterligation. Originalbiotin/carrier/offtarget fates stay unresolved.
+
+## Library QC and adapter-evidence follow-up
+
+The defining library preparation Methods reports a high-sensitivity Bioanalyzer size check and a CFX Connect qPCR concentration measurement before pooling. The graph allocates analytical material separately for both matched libraries and carries their retained stocks to the sequencing pools. The source leaves these libraries’ pool and lane assignments open. The article's qPCR assay does not define the preceding library amplification oligos.
+
+The kit sheet KR0961 v2.15, “Adapter Design and Concentration” and “Library Amplification,” permits multiple adapter suppliers and user-supplied primer mixes. The checked originals still do not identify the study's adapter or ordered primer set. The matched SON condition 1 pulldown is GSM2157131, SRR3538917. The ENA run-metadata request and SRA Toolkit information lookup failed before read layout and trimming could be verified. No reads were sampled. The specific adapter and primer assignments therefore remain open.
+[Study sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2157131)
+[Run mapping for the study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE248644)

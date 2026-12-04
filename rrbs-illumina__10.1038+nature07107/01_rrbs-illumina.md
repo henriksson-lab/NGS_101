@@ -45,3 +45,20 @@ The final Online Methods identify Klenow exo-minus, dATP, dGTP and 5-methyl-dCTP
 Illumina's 2007 *Preparing Samples for Sequencing Genomic DNA*, part 1003806 Rev. A, specifies the same PCR primer names and a single 3′ dT overhang on its adapter. The September 2012 Illumina genomic-DNA sequence section prints the corresponding single-end adapter and two PCR primer frameworks. The private page shows dA/dT ligation-ready geometry with an inferred forked DNA adapter based on that kit-family reference and the study's explicit methylcytosine substitution. The study's own polymerase and conversion procedure take precedence over the generic manual. Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved. [Historical Illumina guide](https://ptacts.uspto.gov/ptacts/public-informations/petitions/1544165/download-documents?artifactId=xAxzG-Eq3GfNs340ETBkt_4JG-fmPAv0ufu-eqEPYKMLyX3uI1gIBjM) · [Illumina sequence letter, p. 10](https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10)
 
 The source hold remains active. Open items include the precise historical kit revision, original EpiTect cleanup instructions, and the complete library and run-primer geometry. No public sequencing reads were examined.
+
+## EpiTect workup
+
+The April 2006 EpiTect Bisulfite Handbook identifies kit 59104 and describes
+binding in Buffer BL to an EpiTect spin column, washing with BW, on-column
+desulfonation with BD, and further BW washes. The final Online Methods
+specify the study's extended conversion schedule and recovery in 20 µL
+elution buffer. These study settings control the model. [QIAGEN handbook, kit contents](https://www.yumpu.com/en/document/view/4644642/epitect-bisulfite-handbook/4)
+[QIAGEN handbook, cleanup steps 6–14](https://www.yumpu.com/en/document/view/4644642/epitect-bisulfite-handbook/18)
+[Meissner et al., final Online Methods](https://www.whba1990.org/uploads/4/0/1/1/4011882/dna_methylation_4.pdf#page=6)
+
+The workflow now distinguishes sulfonated uracil after the conversion
+incubation from desulfonated uracil in the recovered PCR input. The first
+column recovery and the final wash/elution each expose the removed
+material. The experimental kit revision and carrier RNA use remain
+unassigned. The publication gate still holds the exact stock applicability
+and complete adapter–template and sequencing assignments open.

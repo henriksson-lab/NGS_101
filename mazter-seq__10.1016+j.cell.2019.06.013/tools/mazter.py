@@ -72,6 +72,20 @@ def single_strand_view(label, *regions, mod3=''):
     return view
 
 
+def rt_hybrid_view():
+    """Regional RNA/cDNA hybrid at the source-stated adapter contact."""
+    rna_region = Segment('selected RNA insert interval', 'N' * 24, placeholder=True)
+    contact = Segment('3iLL contact interval', 'N' * 12, placeholder=True)
+    primer = Segment('rTd-derived contact', 'N' * len(contact.top), placeholder=True)
+    copy = Segment('copied RNA interval', 'N' * len(rna_region.top), placeholder=True)
+    view = Scene()
+    view.strand('adapter-tagged RNA', [rna_region, contact])
+    view.anneal('cDNA', [primer, copy], to='adapter-tagged RNA', pair=(primer.name, contact.name),
+                label='INFERRED — representative first-strand hybrid')
+    view.note('cDNA', 'Widths are schematic. Adapter flanks, paired bases and extension extent remain unresolved.')
+    return view
+
+
 def protocol_graph():
     g = ProtocolGraph('MAZTER-seq — published no-IP library branch', authority=SOURCE,
                       representation='published_instance')
@@ -129,11 +143,13 @@ def protocol_graph():
             ((tagged, R.TEMPLATE), (others, R.TEMPLATE)), (pooled,))
     primer = g.input('rt_primer', 'rTd DNA cDNA primer complementary to 3ILL; Table S7 polymer unreviewed', K.OLIGO)
     rt = g.input('rt', 'SuperScript III, 50°C for 1 h; omit heat inactivation', K.CATALYST)
-    hybrid = g.product('hybrid', 'RNA/cDNA hybrids plus residual primers; full geometry unassembled', K.MOLECULAR)
+    hybrid = g.product('hybrid', 'RNA/cDNA hybrids plus residual primers; full geometry unassembled',
+                       K.MOLECULAR, state=rt_hybrid_view(), inferred=True)
     g.react('reverse_transcribe', 'Adapter-primed reverse transcription; preserve RNA/cDNA hybrid', S.REVERSE_TRANSCRIPTION,
             ((pooled, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)), (hybrid,))
     exosap = g.input('exosap', 'ExoSAP-IT, 37°C for 12 min; stop with EDTA', K.CATALYST)
-    treated = g.product('primer_digested', 'RNA/cDNA hybrid plus primer-digestion products; no physical debris removal yet', K.MOLECULAR)
+    treated = g.product('primer_digested', 'RNA/cDNA hybrid plus primer-digestion products; no physical debris removal yet',
+                        K.MOLECULAR, state=hybrid.state)
     g.react('digest_primers', 'Digest remaining primers without heat denaturation', S.DIGESTION,
             ((hybrid, R.TEMPLATE), (exosap, R.CATALYST)), (treated,))
     alkali = g.input('alkali', 'Source NaOH, 70°C for 12 min, then HCl neutralization', K.CONDITION)
@@ -192,7 +208,7 @@ def protocol_graph():
                              'pcr_f', 'pcr_r', 'kapa', 'pcr', 'final_cleanup', 'final_ampure',
                              'allocate_qc', 'library'), SOURCE)
     g.add_source_item(SourceItem('table_s7', 'Table S7 exact adapter, primer and barcode polymers',
-                                'Published STAR Methods explicitly refer to Table S7; publisher supplement index is inaccessible.'))
+                                'Published STAR Methods explicitly refer to Table S7; a readable copy has not been located.'))
     return g
 
 
@@ -222,6 +238,7 @@ def render_page():
             '<main class="wrap"><h1>MAZTER-seq — source-limited model</h1>' +
             info('Private incomplete model. One ACA event and the no-IP route are represented. '
                  'Cleavage is sequence/structure dependent; protected or uncut molecules remain. '
+                 'The inferred RNA/cDNA hybrid shows the source-described contact at schematic widths. '
                  'Source Table S7 polymers, end chemistry and run geometry are unassembled.') +
             workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')) +
             '<h2>Independent sequence-bias control</h2>' + bias_control_panel() +

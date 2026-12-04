@@ -65,3 +65,17 @@ during this pass describes the kit-family end repair and dA-tailing.
 Its study-era applicability remains open. The final publication's full
 procedural comparison and linked kit versions remain required. No reads
 were sampled. [Author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC6589398/)
+
+## Ultra II end-prep follow-up — 2026-12-04
+
+The author manuscript Methods, “P7 adapter ligation,” uses the NEBNext Ultra II
+DNA library preparation kit and replaces its adapter with custom P7. NEB's
+2015 Ultra II protocol video and its written protocol, “End Prep,” describe a
+single reaction that repairs the DNA ends, phosphorylates them and adds
+opposed 3′ dA overhangs. The schematic now shows the resulting genomic duplex
+with unknown internal sequence and the inferred end geometry before the
+published custom 3′ dT adapter joins. The kit-family evidence does not establish
+the study's exact kit revision, ligation occupancy or later strand arrangement.
+The version of record and full end-to-end assembly remain open.
+[Manufacturer protocol and transcript](https://www.neb.com/en-us/tools-and-resources/video-library/nebnext-ultra-ii-dna-library-prep-protocol)
+[2015 manufacturer video](https://www.youtube.com/watch?v=C7juaX5WP1o)

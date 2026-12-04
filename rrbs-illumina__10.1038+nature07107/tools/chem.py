@@ -52,7 +52,12 @@ def render_page():
     return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
         info('PRIVATE SOURCE-SCOPE HOLD — this page is not a published complete protocol.'),info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
         '<h2>Source-supported preparation</h2><p>'+'MspI-selected mouse genomic fractions are A-extended, ligated to methylated adapters, bisulfite treated, PCR copied and gel recovered. Then-current Illumina documentation supports the inferred 3′ dA/dT adapter junction and PCR primer bodies. Chemical U precedes copied/read T; the diagram is a source idealization, not a conversion-efficiency model.'+'</p>',
-        '<h2>Readout and limits</h2><p>'+'Source Illumina 1G 36-base 5′end reads. Historical kit-family oligos resolve a representative ligation-ready adapter. Complete occupied strands, physical run-primer sites and the EpiTect workup remain open.'+'</p>',info('Required source hold: the exact study kit revision, original EpiTect workup and full native library remain open.'),        info(f'<a href="{ILLUMINA_GUIDE}">Illumina genomic DNA prep Rev. A</a> and '
+        '<h2>Readout and limits</h2><p>Source Illumina 1G 36-base 5′ end reads. '
+        'Historical kit-family oligos resolve a representative ligation-ready adapter. '
+        'The period EpiTect handbook supports the spin-column workup. Exact occupied '
+        'strands, study stock revisions and physical run-primer sites remain open.</p>',
+        info(f'<a href="{EPITECT_GUIDE}">QIAGEN EpiTect Bisulfite Handbook, April 2006</a>.'),
+        info(f'<a href="{ILLUMINA_GUIDE}">Illumina genomic DNA prep Rev. A</a> and '
              f'<a href="{ILLUMINA_OLIGOS}">Illumina oligonucleotide letter, p. 10</a>. '
              'Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved.'),
         '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>',
@@ -88,11 +93,13 @@ ILLUMINA_GUIDE = (
     "?artifactId=xAxzG-Eq3GfNs340ETBkt_4JG-fmPAv0ufu-eqEPYKMLyX3uI1gIBjM"
 )
 ILLUMINA_OLIGOS = "https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10"
+EPITECT_GUIDE = "https://www.yumpu.com/en/document/view/4644642/epitect-bisulfite-handbook"
+EPITECT_SOURCE = "QIAGEN EpiTect Bisulfite Handbook, April 2006, kit 59104, cleanup steps 6–14"
 SOURCE = f'<a href="{PUBLISHED_PDF}">Meissner et al. (2008), final published Online Methods</a>; Supplementary Figure S2.'
 SUMMARY = 'MspI size selection precedes methylated Illumina adapter ligation, bisulfite conversion and PCR. Physical U is distinguished from the T subsequently copied and reported.'
 CAVEAT = ('INFERRED — the methylated adapter view combines the study’s 5mC substitution with the historical '
-          'Illumina genomic-DNA kit-family sequences. Exact kit revision, full occupied library and EpiTect '
-          'cleanup remain open. The genomic base paths are schematic.')
+          'Illumina genomic-DNA kit-family sequences. The EpiTect workup follows the period handbook. '
+          'Actual study kit revisions and the full occupied library remain open. The genomic base paths are schematic.')
 PCR_FORWARD = il.TRUSEQ_P5_FULL  # Exact match to the historical genomic-DNA primer in the 2012 letter.
 PCR_REVERSE = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
 ADAPTER_LONG = il.TRUSEQ_READ1  # Same sequence printed for the historic adapter in the 2012 letter.
@@ -126,18 +133,21 @@ class BisulfiteState:
     adapters: bool = False
     debris: bool = False
     def __post_init__(self):
-        if self.stage not in {'input', 'converted', 'copied'}:
+        if self.stage not in {'input', 'sulfonated', 'converted', 'copied'}:
             raise ValueError('unknown RRBS molecular stage')
     def rows(self):
         sc = Scene()
         classes = [('unmodified C', 'C'), ('5mC', 'C')]
         for n, (label, base) in enumerate(classes):
-            value = 'U' if self.stage == 'converted' and n == 0 else 'T' if self.stage == 'copied' and n == 0 else base
+            value = 'U' if self.stage in {'sulfonated', 'converted'} and n == 0 else 'T' if self.stage == 'copied' and n == 0 else base
             parts = [role('genomic flank'), Segment('physical base ' + value, value), role('genomic flank')]
             if self.adapters:
                 parts = [role('copied source adapter-derived end; chemistry unassembled' if self.stage == 'copied' else 'source methylated adapter; exact polymer unassembled')] + parts + [role('opposite source adapter-derived end')]
             sc.strand(str(n), parts, label=label + ' starting class')
-            sc.note(str(n), 'Physical product: ' + ('5mC' if n == 1 and self.stage != 'copied' else value) + '; source idealized path, not conversion yield')
+            chemical = '5mC' if n == 1 and self.stage != 'copied' else value
+            if self.stage == 'sulfonated' and n == 0:
+                chemical = 'sulfonated uracil before column desulfonation'
+            sc.note(str(n), 'Physical product: ' + chemical + '; representative base path')
         if self.debris:
             sc.strand('carryover', [role('reaction components; not covalently joined to DNA')], label='same tube until cleanup')
         return sc.rows()
@@ -173,11 +183,26 @@ def protocol_graph():
     clean = cleanup(g, 'ligation_cleanup', 'QIAquick cleanup', ligated, BisulfiteState('input', adapters=True))
     bis = g.input('bisulfite', 'Qiagen EpiTect Bisulphite kit; study extends conversion to approximately 14 h', K.CONDITION)
     reactive=g.input('bisulfite_reactive','Actual named bisulfite-containing reactive molecular supply; kit formulation/dose/stock count unassigned',K.MOLECULAR)
-    converted = g.product('converted', 'chemical U-containing bisulfite products; original 5mC retained in source diagram', K.MOLECULAR, state=BisulfiteState('converted', adapters=True, debris=True))
-    g.react('conversion', 'Bisulfite treatment; C to U precedes copying', S.CHEMICAL_CONVERSION, ((clean, R.TEMPLATE), (bis, R.CONDITION),(reactive,R.STRUCTURAL)), (converted,))
-    kit_workup = g.input('kit_workup', 'EpiTect source kit workup; original procedural details deferred', K.CONDITION)
-    pcr_ready = g.product('pcr_ready', 'source bisulfite-treated DNA supplied to PCR', K.MOLECULAR, state=converted.state)
-    g.react('workup_boundary', 'Original EpiTect workup boundary', S.MAGIC, ((converted, R.TEMPLATE), (kit_workup, R.CONDITION)), (pcr_ready,), reason='Named kit treatment is source-positive, but original kit workup not read. Carryover is not silently discarded and complete purity is not asserted.')
+    converted = g.product('converted', 'bisulfite-treated DNA with sulfonated uracil sites',
+                          K.MOLECULAR, state=BisulfiteState('sulfonated', adapters=True, debris=True))
+    g.react('conversion', 'Deaminate unprotected C during the source bisulfite treatment',
+            S.CHEMICAL_CONVERSION, ((clean, R.TEMPLATE), (bis, R.CONDITION),
+            (reactive, R.STRUCTURAL)), (converted,))
+    bound = cleanup(g, 'epitect_bind', 'Bind DNA to the EpiTect column in Buffer BL and wash with BW',
+                    converted, BisulfiteState('sulfonated', adapters=True))
+    desulfonation = g.input('epitect_bd', 'QIAGEN Buffer BD desulfonation reagent',
+                            K.MOLECULAR, source=EPITECT_SOURCE)
+    incubation = g.input('epitect_bd_incubation', 'On-column incubation at room temperature',
+                         K.CONDITION, source=EPITECT_SOURCE)
+    desulfonated = g.product('epitect_desulfonated', 'column-bound desulfonated U-bearing DNA',
+                             K.MOLECULAR, state=BisulfiteState('converted', adapters=True, debris=True))
+    g.react('epitect_desulfonate', 'Desulfonate DNA on the spin column', S.CHEMICAL_CONVERSION,
+            ((bound, R.TEMPLATE), (desulfonation, R.STRUCTURAL), (incubation, R.CONDITION)),
+            (desulfonated,),
+            source=EPITECT_SOURCE)
+    pcr_ready = cleanup(g, 'epitect_elute',
+                        'Wash the EpiTect column with BW and recover DNA in 20 µL elution buffer',
+                        desulfonated, BisulfiteState('converted', adapters=True))
     forward = g.input('forward', 'Illumina genomic PCR primer 1.1', K.OLIGO, inferred=True,
                       state=Construct((Segment('kit-family primer 1.1',PCR_FORWARD,inferred=True),)))
     reverse = g.input('reverse', 'Illumina genomic PCR primer 2.1', K.OLIGO, inferred=True,
@@ -194,9 +219,17 @@ def protocol_graph():
     library = cleanup(g, 'final', '4% NuSieve gel: 130–210 or 210–310 bp; QIAquick gel recovery', stained, FINAL_LIBRARY, library=True)
     library=selected_stock(g,'loading',library,'Selected source36bp sequencing contribution; loading amount unassigned',kind=K.LIBRARY)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1': 36}, acquired_roles=('Read 1',)))
-    g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','kit_workup','pcr_ready','workup_boundary','forward','reverse','pcr_condition','amplified','pcr','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
+    g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
+    g.declare_reviewed_scope(('epitect_bind_condition', 'epitect_bind_dna', 'epitect_bind_waste',
+                              'epitect_bind', 'epitect_bd', 'epitect_bd_incubation',
+                              'epitect_desulfonated', 'epitect_desulfonate',
+                              'epitect_elute_condition', 'epitect_elute_dna', 'epitect_elute_waste',
+                              'epitect_elute'), EPITECT_SOURCE + "; Meissner et al. final Online Methods")
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
-    g.add_source_item(SourceItem('unreviewed_original', 'Historical kit revision, EpiTect workup and native complete library remain open', 'Final Online Methods and original kit instructions cited in Methods'))
+    g.add_source_item(SourceItem('unreviewed_original', 'Exact historical kit applicability remains open',
+                                 'The study names the historical kit families. The period guides support '
+                                 'their reference products and workup. Exact study stock revisions and '
+                                 'complete template and run-primer assignments remain unresolved.'))
     return g
 
 ADDITIONAL_SOURCE_INVENTORY=('fraction_selection','repair_nucleotides','ligation_catalysts','bisulfite_reactive','pcr_catalysts','pcr_nucleotides','sybr_green','stain_final_gel','loading','loading_selected')

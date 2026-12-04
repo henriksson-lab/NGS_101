@@ -110,6 +110,23 @@ def bridge_scene(adapter_a, adapter_b, *, sealed=False):
     return sc
 
 
+def cut_oligo_contact():
+    """Local pairing window in the Rt15clip-derived part of the circle."""
+    core = CUT_OLIGO[:-4]
+    site_sequence = revcomp(core)
+    if RT_BODY.count(site_sequence) != 1 or 'GGATCC' not in site_sequence:
+        raise ValueError('Cut_oligo must expose the single designed RT-body BamHI site')
+    site = Segment('Rt15clip-derived pairing window', site_sequence, inferred=True)
+    opener = Segment('Cut_oligo paired core', core)
+    tail = Segment('Cut_oligo 3′ tail', CUT_OLIGO[-4:])
+    view = Scene()
+    view.strand('circular cDNA region', [site], label='INFERRED — local region of the cDNA circle')
+    view.anneal('Cut_oligo', [opener, tail], to='circular cDNA region',
+                pair=(opener.name, site.name), unpaired=(tail.name,))
+    view.mark('circular cDNA region', site.name, 'Contains the paired BamHI recognition site')
+    return view
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     rna=g.input('bound_duplex','STAU1-associated RNA duplex on beads after source3′dephosphorylation; pairing/arm sequences variable',K.MOLECULAR,primary=True)
@@ -229,7 +246,8 @@ def protocol_graph():
     cut_oligo = g.input('cut_oligo', 'Published Cut_oligo',
                         K.OLIGO, state=Construct([Segment('Cut_oligo', CUT_OLIGO)]))
     annealed = stage('anneal_cut_oligo', 'Anneal the restriction-site oligo to circular cDNA',
-                     S.HYBRIDIZATION, circular, ((cut_oligo, R.STRUCTURAL),))
+                     S.HYBRIDIZATION, circular, ((cut_oligo, R.STRUCTURAL),),
+                     state=cut_oligo_contact())
     bamhi = g.input('bamhi', 'FastDigest BamHI', K.CATALYST)
     linear_view = Scene()
     linear_view.strand(
@@ -288,6 +306,7 @@ def render_page():
         '<p><a href="01_hiclip.html">Research notes</a></p>',
         info('Private preview based on the associated author manuscript. The selected '
              'adapter-bearing RNA population is followed through the high-RNase library. '
+             'The inferred Cut_oligo panel shows the local binding region of a cDNA circle. '
              'Preparation and reaction details still require source reconciliation.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</main>',

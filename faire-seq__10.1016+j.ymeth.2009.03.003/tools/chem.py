@@ -1,15 +1,15 @@
 """Source-owned bounded model; no inherited historical library recipe."""
-from dataclasses import dataclass
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, panel
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
 from protocol_model import role, molecule
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
+from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
+from pcr import PCRGeometry, PrimerExtension
 import seqprimers as sp
 
 def mixture(*species):
@@ -57,11 +57,76 @@ TITLE = 'FAIRE-seq — formaldehyde/phenol enrichment with GAII readout'
 NOTES = '01_faire-seq.html'
 SOURCE = '<a href="https://doi.org/10.1016/j.ymeth.2009.03.003">Giresi and Lieb (2009)</a>; associated accepted manuscript PMC2710428, FAIRE and High-throughput sequencing Methods.'
 SUMMARY = 'Recover nucleosome-depleted DNA preferentially in the aqueous phase of crosslinked chromatin, then prepare the source GAII A/T-overhang library.'
-CAVEAT = 'Selected branch: human cultured cells and Illumina GAII; tissue, yeast, qPCR and microarray branches are not merged. Associated accepted manuscript used explicitly; one-page supplemental originals and VOR comparison deferred. Exact historical Illumina adapter/primer polymers remain unassembled. Fractionation is enrichment, not a binary molecular classifier of all regulatory sites.'
-FINAL_LIBRARY = Construct((role('unassembled source Illumina PCR end'), role('FAIRE-enriched genomic sequence'), role('opposite original PCR end')), name='FAIRE GAII library roles')
-FINAL_CAPTION = 'Source-positive GAII library roles; microarray LM-PCR linker sequences are not substituted for these ends.'
+CAVEAT = ('Selected branch: human cultured cells and Illumina GAII, using the associated '
+          'accepted manuscript. The legacy Illumina Genomic DNA kit supplies the reference '
+          'oligo sequences. Assignment to the study lots and occupied contacts remains inferred. '
+          'The original one-page cultured-cell protocol remains unavailable in this review.')
+OLIGO_SOURCE = ('Illumina, legacy Genomic DNA oligo listing and Genomic DNA Sample Prep Kit '
+                'Oligo Only Contents and Storage')
+ADAPTER_P = "GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG"
+REVERSE_PRIMER = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
+INSERT = Segment("FAIRE genomic insert", "X" * 36, placeholder=True)
+
+
+def adapter_arms():
+    return (
+        [Segment("dT strand fork", TRUSEQ_READ1[:-13], inferred=True),
+         Segment("dT strand stem", TRUSEQ_READ1[-13:-1], inferred=True),
+         Segment("adapter dT", TRUSEQ_READ1[-1], inferred=True)],
+        [Segment("phosphorylated strand stem", ADAPTER_P[:12], inferred=True),
+         Segment("phosphorylated strand fork", ADAPTER_P[12:], inferred=True)],
+    )
+
+
+def adapter_reference():
+    long_arm, short_arm = adapter_arms()
+    scene = Scene()
+    scene.strand("dT strand", long_arm)
+    scene.anneal("phosphorylated strand", short_arm, to="dT strand",
+                 pair=(short_arm[0].name, long_arm[1].name), mod5="phosphate",
+                 unpaired=(short_arm[1].name,))
+    scene.ligation_end("dT strand", long_arm[-1].name, kind="cohesive", polarity="3-prime")
+    return scene
+
+
+def forked_reference():
+    long_arm, short_arm = adapter_arms()
+    tail = Segment("insert 3′ dA", "A")
+    parts = [*long_arm, INSERT, tail, *short_arm]
+    scene = Scene()
+    scene.strand("top", parts, label="INFERRED adapter-ligated FAIRE DNA")
+    scene.anneal("bottom", parts, to="top", pair=(INSERT.name, INSERT.name),
+                 unpaired=(long_arm[0].name, short_arm[1].name), label="")
+    for strand in ("top", "bottom"):
+        scene.junction(strand, long_arm[-1].name, INSERT.name)
+        scene.junction(strand, tail.name, short_arm[0].name)
+    return scene
+
+
+def pcr_reference():
+    strand = Construct(forked_reference().strands["top"].segs, name="Vendor-reference ligated strand")
+    reverse = PrimerExtension(
+        strand, Construct([Segment("Genomic reverse primer", REVERSE_PRIMER, inferred=True)],
+                          name="Genomic reverse primer"),
+        len(REVERSE_PRIMER), "The reverse primer pairs across the vendor adapter and adjacent insert dA.")
+    forward = PrimerExtension(
+        reverse.product("Reference first copy"),
+        Construct([Segment("Genomic forward primer", TRUSEQ_P5_FULL, inferred=True)],
+                  name="Genomic forward primer"),
+        len(TRUSEQ_READ1), "The forward primer pairs with the copied Read 1 arm on the first copy.")
+    return reverse, forward
+
+
+PCR_REFERENCE = pcr_reference()
+FINAL_LIBRARY = PCR_REFERENCE[1].product("Vendor-reference FAIRE GAII library")
+FINAL_CAPTION = 'INFERRED GAII library from the two checked primer extensions on the vendor reference.'
+TOPOLOGY_PANELS = tuple(
+    ("INFERRED — " + extension.primer.name + " contact", panel(extension.rows(), caption=extension.statement))
+    for extension in PCR_REFERENCE
+)
 SEQ_PRIMERS = ()
-SEQUENCING_UNAVAILABLE = 'GAII genomic end sequencing, 36 bp; original kit adapter/run primer/index members unassembled.'
+SEQUENCING_UNAVAILABLE = ('GAII genomic end sequencing, 36 bp. The vendor listing gives the '
+                          'Genomic DNA sequencing primer; its assignment to the study run remains inferred.')
 SEQUENCING_ENDING = 'The paper computationally extends mapped 36 bp reads to 200 bp for density estimation. That operation does not synthesize DNA or acquire 200 sequenced bases.'
 READ_SPECS = (sp.read_spec('Read 1', 36, 'FAIRE-enriched genomic end', 'include'),)
 def chromatin(crosslinked=False, fragmented=False):
@@ -106,18 +171,34 @@ def protocol_graph():
                                 label='Representative FAIRE duplex with opposed 3′ dA tails')
     tailed = g.product('tailed', '3-prime A-tailed DNA', K.MOLECULAR, state=tail_view)
     g.react('a_tail', 'Add terminal A overhang', S.TAILING, ((blunt, R.TEMPLATE), (tail, R.CATALYST)), (tailed,))
-    geometry = reported_adapter_end('Illumina #1000521 adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T', statement='Source explicitly states double-stranded adapter with T overhang. Its full original body and complete duplex geometry are not assembled; source A overhang shown separately.', substrate_scenes=(tailed.state,))
-    adapter = g.input('adapter', 'Illumina #1000521 double-stranded T-overhang adapters', K.ADAPTER, state=geometry.scenes[0])
+    adapter_view = adapter_reference()
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", adapter_view, tailed.state,
+        statement=f"The paper assigns #1000521 and a T overhang. The paired adapter sequence "
+                  f"is the reference from {OLIGO_SOURCE}.")
+    adapter = g.input('adapter', 'Illumina #1000521 double-stranded T-overhang adapters', K.ADAPTER,
+                      state=adapter_view, inferred=True, source=OLIGO_SOURCE)
     ligase = g.input('ligation_condition', 'source GAII adapter ligation; exact historical formulation unreviewed', K.CONDITION)
-    ligated = g.product('ligated', 'adapter-bearing FAIRE DNA', K.MOLECULAR, state=molecule('ligated library roles', (role('source adapter; body unassembled'), role('FAIRE genomic fragment'), role('opposite adapter'))))
-    g.react('ligate', 'Ligate source T-overhang adapters to A-tailed DNA', S.LIGATION, ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,), geometry=geometry)
+    ligated = g.product('ligated', 'adapter-bearing FAIRE DNA', K.MOLECULAR,
+                        state=forked_reference(), inferred=True)
+    g.react('ligate', 'INFERRED adapter arms — ligate T-overhang adapters to A-tailed DNA', S.LIGATION,
+            ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CONDITION)),
+            (ligated,), geometry=geometry)
     selected = cleanup(g, 'gel_select', '2% agarose gel, excise 125–275 bp ligation products', ligated, ligated.state)
-    forward = g.input('forward', 'Illumina #1000537 primer; original polymer unassembled', K.OLIGO, state=molecule('forward primer', (role('original #1000537 polymer'),)))
-    reverse = g.input('reverse', 'Illumina #1000538 primer; original polymer unassembled', K.OLIGO, state=molecule('reverse primer', (role('original #1000538 polymer'),)))
+    reverse_copy, forward_copy = PCR_REFERENCE
+    forward = g.input('forward', 'Illumina #1000537 primer', K.OLIGO,
+                      state=forward_copy.primer, inferred=True, source=OLIGO_SOURCE)
+    reverse = g.input('reverse', 'Illumina #1000538 primer', K.OLIGO,
+                      state=reverse_copy.primer, inferred=True, source=OLIGO_SOURCE)
     pfu = g.input('pfu', 'PfuUltraII, Stratagene #600670', K.CATALYST)
-    library = g.product('library', 'PCR-amplified GAII library', K.LIBRARY, state=FINAL_LIBRARY)
-    g.react('pcr', 'Amplify selected ligation products with source adapter primers', S.PCR, ((selected, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pfu, R.CATALYST)), (library,), geometry=PCRGeometry.unavailable(selected.state, reason='Original #1000537/#1000538 polymers and complete adapter assembly unreviewed; microarray LM-PCR oligos excluded.'))
+    library = g.product('library', 'PCR-amplified GAII library', K.LIBRARY,
+                        state=FINAL_LIBRARY, inferred=True)
+    g.react('pcr', 'INFERRED primer contacts — amplify selected ligation products', S.PCR, ((selected, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pfu, R.CATALYST)), (library,), geometry=PCRGeometry.unavailable(
+        selected.state, reason="The conditional reference derives both primer contacts from the "
+                               "legacy kit sequences. Study lot assignment and occupancy remain unresolved."))
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1':36}, acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysis_condition','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','solvent','aqueous','nonaqueous','extract','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)
-    g.add_source_item(SourceItem('unreviewed_original', 'Original supplementary protocols and historical GAII kit not fully reviewed', 'Associated article Methods mentions original one-page cell/tissue supplements and Illumina #1000521/#1000537/#1000538'))
+    g.add_source_item(SourceItem('unreviewed_original', 'Original cultured-cell supplemental protocol',
+                                 'The associated manuscript names this one-page bench protocol. '
+                                 'Its original attachment remains inaccessible in this review.'))
     return g

@@ -3,10 +3,11 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene, Segment
-SOURCE='Kudla et al.2011 DOI10.1073/pnas.1017386108; published PMC3116431 Results1129–1151 and Methods1218–1220; SI pending and cited CRAC main article checked'
+SOURCE = ('Kudla et al. 2011 doi:10.1073/pnas.1017386108, published PMC3116431 '
+          'Figure 1, Results 1129–1151 and Methods 1218–1220. Cited CRAC main article checked.')
 
 @dataclass(frozen=True)
 class SelectedJoin:
@@ -34,16 +35,50 @@ def protocol_graph():
     incoming = Scene()
     incoming.strand("first arm", [first], label="RNA arm on immobilized complex")
     incoming.strand("second arm", [second], label="Partner RNA arm; pairing register and ends unresolved")
+    left_linker = Segment("5′ library linker contribution", "[5′ linker]", placeholder=True)
+    right_linker = Segment("3′ library linker contribution", "[3′ linker]", placeholder=True)
     joined = Scene()
-    joined.strand("hybrid RNA", [first, second], label="Selected direct chimera class")
-    joined.junction("hybrid RNA", first.name, second.name, "Schematic RNA–RNA junction")
-    rna=g.input('nickel_complex','Source UV-crosslinked His-tagged protein/RNA complex on nickel resin after IgG/TEV/6Mguanidine purification; actual RNA end workup unreviewed',K.MOLECULAR,primary=True,state=incoming,chemical_state={'RNA_arms':'possibly base-paired; sequences and5′/3′ends unassigned','covalent_RNP':'retained','residual_background':'unassigned'})
-    condition=g.input('ligation_conditions','Reported linker-ligation reactions16°C or25°C; SI ligase/reagent recipe not inspected',K.CONDITION,inferred=True)
-    ligase=g.input('unreviewed_ligase','Source ligation enzyme identity/conditions unreviewed in gated SI; no specific ligase inferred',K.CATALYST,inferred=True)
-    hybrid=g.product('hybrid','Source-supported hybrid-RNA class: direct arm junction and two remaining ends available for linkers; unligated/off-target populations unresolved',K.MOLECULAR,state=joined,chemical_state={'junction':'conditional direct RNAarm1–RNAarm2','adapter_sequences':'unreviewed','physical_other_products':'remain unassigned in reaction'},inferred=True)
-    g.react('hybrid_ligation','Selected hybrid-forming ligation; do not substitute an RT template-switching event',S.PROXIMITY_LIGATION,((rna,R.TEMPLATE),(condition,R.CONDITION),(ligase,R.CATALYST)),(hybrid,),geometry=AdapterLigationGeometry.unavailable('The represented RNA arms are supported by the defining article. Strand pairing and end preparation await the CLASH supplement.', rna.state))
-    g.mark_terminal(Terminal(hybrid.id,Disposition.UNRESOLVED,'Detailed CRAC purification/end repair/ligase and adapter chemistry, protein release/RT/PCR and acquired50nt Illumina–Solexa read geometry remain unassembled. Source supports the hybrid class, not this complete molecular reconstruction.'))
-    g.declare_reviewed_scope(['nickel_complex','hybrid_ligation'],SOURCE)
+    joined.strand("hybrid RNA", [left_linker, first, second, right_linker],
+                  label="INFERRED — Selected direct chimera with both outer linkers")
+    joined.junction("hybrid RNA", first.name, second.name, "Schematic direct RNA–RNA junction")
+    joined.note("hybrid RNA", "The source describes outer linker ligation during the same "
+                "library-preparation stage. Linker bodies, linked ends and their timing remain open.")
+    rna = g.input(
+        'nickel_complex', 'UV-crosslinked His-tagged protein/RNA complex immobilized on nickel resin',
+        K.MOLECULAR, primary=True, state=incoming,
+        chemical_state={'RNA_arms': 'possibly paired; sequences and ends unresolved', 'covalent_RNP': 'retained'})
+    condition = g.input('ligation_conditions', 'Source linker ligation at 16 °C or 25 °C', K.CONDITION)
+    linkers = g.input('library_linkers', 'Outer oligonucleotide linker contributions; ordering unresolved', K.ADAPTER)
+    ligase = g.input('unreviewed_ligase', 'Source ligase; exact identity unresolved', K.CATALYST, inferred=True)
+    hybrid = g.product('hybrid', 'Selected on-bead hybrid and linker-bearing RNA class',
+                       K.MOLECULAR, state=joined, inferred=True)
+    other = g.product('ligation_companions', 'Possible co-present unjoined RNA, linkers and complexes', K.MOLECULAR)
+    g.react('hybrid_ligation', 'INFERRED — represent the direct hybrid and attached outer linkers',
+            S.PROXIMITY_LIGATION,
+            ((rna,R.TEMPLATE),(linkers,R.STRUCTURAL),(condition,R.CONDITION),(ligase,R.CATALYST)),
+            (hybrid,other), geometry=AdapterLigationGeometry.unavailable(
+                'The defining article supports direct RNA joining and library linker attachment. '
+                'Individual strand contacts, end preparation, event order and retained species '
+                'remain unresolved.', rna.state))
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
+                             'Selected-hybrid projection does not establish recovery or disposal of companions.'))
+    library_state = Scene()
+    library_state.strand("hybrid cDNA", [
+        Segment("Hybrid-derived DNA", "[library ends · copied hybrid RNA · library ends]", placeholder=True),
+    ], label="Representative sequencing-library contribution")
+    library = g.product('library', 'Reported Illumina–Solexa cDNA library',
+                        K.LIBRARY, state=library_state)
+    g.react('cdna_library', 'Prepare sequenceable cDNA from linker-bearing RNA',
+            S.MAGIC, ((hybrid,R.TEMPLATE),), (library,),
+            reason='The defining article reports cDNA generation and amplification. Protein '
+                   'release, the actual linker variants, reverse transcription, primers and '
+                   'physical workup remain unresolved.')
+    g.sequence(library, SequencingPlan(acquisition='unspecified',
+                                       limitation='The source reports 50-nt Illumina–Solexa reads. '
+                                                  'The run layout and primer landings remain unresolved.'))
+    g.declare_reviewed_scope(
+        ('nickel_complex', 'ligation_conditions', 'library_linkers', 'hybrid_ligation',
+         'cdna_library', 'library'), SOURCE)
     g.add_source_item(SourceItem('unreviewed_chemistry','CLASH SI Materials/Methods and CRAC deep-sequencing supplement, including ligase, RNA ends and linker variants','PMC3116431 SI link; DOI10.1073/pnas.0901997106'))
     return g
 
@@ -60,5 +95,10 @@ def selftest():
     if have(c,original,label='published library method summary'):
         text=' '.join(original.path.read_text().split())
         c('source retains hybrid ligation on immobilized protein complexes','Protein–RNA complexes were immobilized on nickel beads' in text,True)
+    graph = protocol_graph()
+    c('Library cDNA production consumes the linker-bearing hybrid class',
+      graph.steps['cdna_library'].inputs[0].material, 'hybrid')
+    c('Unreviewed chemistry remains a publication blocker',
+      any('unreviewed_chemistry' in issue for issue in graph.publication_problems()), True)
     c.report()
 if __name__=='__main__':selftest()

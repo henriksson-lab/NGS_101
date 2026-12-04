@@ -77,3 +77,13 @@ membrane, proteolysis and RNA extraction. Off-target populations and molecular
 recovery are unquantified. The corresponding publisher procedure and the cited
 Kiel/iCLIP purification scope remain open. No public sequencing reads were
 analyzed.
+
+### BamHI-site oligo
+
+The associated manuscript prints both Rt15clip and Cut_oligo in
+Methods 164 and 170. Cut_oligo's 23-base core pairs to a contiguous
+Rt15clip-derived interval containing the BamHI recognition site, and
+the four terminal adenosines remain outside the checked pairing.
+The preview draws this local contact on the cDNA circle. The complete
+linearized molecules and occupied PCR sites remain unresolved.
+[Associated manuscript, circularization and linearization](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/)

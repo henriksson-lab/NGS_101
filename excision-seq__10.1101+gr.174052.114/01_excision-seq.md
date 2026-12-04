@@ -86,3 +86,17 @@ tests/builds were not repeated for this documentation-only adjudication.
 The final publisher PDF identifies the [official Supplemental Material landing page](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1). The linked page did not return a readable methods body in this pass. The local figure archive still contains only figures. The methods attachment itself, its strain and oligo table, and the precise enzymes and reaction conditions remain open.
 
 The preview shows the deoxyuridine-containing illustrative DNA duplex printed in Figure 1B at the post-digestion adapter-preparation step, with unknown adapters. It now uses separate budding yeast DNA inputs for the pre- and post-digestion preparations and designates both documented libraries for sequencing. Per-library platform, read layout and primer/index geometry remain unresolved. The source's spelling of the gap-cleavage enzyme remains visible pending the Supplement.
+
+## Library preparation shown in Figure 1
+
+The predigestion view now shows end repair, opposing 3′ dA overhangs and
+ligation before the library PCR boundary, in the order printed in Figure 1A.
+The post-digestion view shows polishing and adapter ligation before excision
+as in Figure 1B. Its polishing view depicts an internal paired interval,
+with termini and ligation contacts open. The adapter stocks and PCR
+inventory remain unresolved in both branches.
+
+The final publisher PDF identifies the original Supplemental Material landing
+page. A fresh request to that page and the full-article supplement references
+returned inaccessible responses. The attached Supplemental Methods remain
+unread and the publication gate still holds the protocol. [Publisher supplemental landing page](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)

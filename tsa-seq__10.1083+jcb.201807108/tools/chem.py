@@ -11,7 +11,7 @@ TITLE='TSA-seq — distance mapping from a nuclear compartment'
 NOTES='01_tsa_seq.html'
 SOURCE='<a href="https://doi.org/10.1083/jcb.201807108">Chen et al., Journal of Cell Biology2018</a>, published Methods222–260.'
 SUMMARY='Antibody-localized HRP produces a tyramide-biotin gradient in fixed nuclei. Sonicated DNA is split into10%matched input and90%streptavidin pulldown; both enter source KAPA HyperPrep preparation.'
-CAVEAT='Distance is inferred from population enrichment, not encoded in a covalent barcode or DNA junction. Physical6nt adapter barcodes do not establish index position/count or6cycle acquisition. The source reports101sequencing cycles and100nt output reads without assigning SE/PE mode here. Native adapter strands and PCR geometry remain unassigned. Condition1labelling and latermodifiedall-at-once capture are selected source procedural references; sample-specific capturevariant pairing remains unassigned.'
+CAVEAT='Distance is inferred from population enrichment, not encoded in a covalent barcode or DNA junction. Physical6nt adapter barcodes do not establish index position/count or6cycle acquisition. The source reports101sequencing cycles and100nt output reads without assigning SE/PE mode here. Bioanalyzer and qPCR measurements use separate analytical material before pooling. Native adapter strands and PCR geometry remain unassigned. Condition1labelling and latermodifiedall-at-once capture are selected source procedural references; sample-specific capturevariant pairing remains unassigned.'
 SAMPLE_INDEX=feature('tsa_sample_index','sample_index','unknown',note='Source indexed adapters have6nt barcodes; native position/count/member unassigned')
 INDEX_ROLE=role('source sample barcode; native position unassigned',length_bp=6,molecular_feature=SAMPLE_INDEX)
 FINAL_LIBRARY=Construct([role('native KAPA-prepared endA'),role('genomic DNA copy; source biotin position not a sequencing barcode'),INDEX_ROLE,role('native opposite/index-associated end; architecture unassigned')],name='TSA native indexed library reference')
@@ -50,6 +50,30 @@ def clean(g,key,template,label):
  g.react(key,label,StepKind.CLEANUP,((template,InputRole.TEMPLATE),(reagent,InputRole.SELECTION)),(kept,waste),changes_molecule=False)
  g.discard(waste,'Source physical non-retained fraction; no complete molecular-class depletion claimed.')
  return kept
+
+def allocate_library_qc(g, key, library, size_assay, concentration_assay):
+    retained = g.product(key + '_for_pool', key + ' library stock for pooling',
+                         MaterialKind.LIBRARY, state=library.state)
+    size_sample = g.product(key + '_size_sample', key + ' library aliquot for Bioanalyzer',
+                            MaterialKind.MOLECULAR)
+    concentration_sample = g.product(key + '_concentration_sample',
+                                     key + ' library aliquot for quantification',
+                                     MaterialKind.MOLECULAR)
+    g.react(key + '_qa_allocate', 'Allocate library aliquots for size and concentration assays',
+            StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
+            (retained, size_sample, concentration_sample))
+    for assay_key, aliquot, assay in (
+        ('size', size_sample, size_assay), ('concentration', concentration_sample, concentration_assay),
+    ):
+        result = g.product(key + '_' + assay_key + '_result', aliquot.label + ' result', MaterialKind.QC)
+        g.react(key + '_' + assay_key + '_assay', assay.label, StepKind.MAGIC,
+                ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (result,),
+                reason='The source describes this analytical measurement. Exact assay '
+                       'reagents and the analytical aliquot volume remain unresolved.')
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material outside the library pool.'))
+    return retained
+
+
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -99,6 +123,11 @@ def protocol_graph():
  waste=g.product('release_waste','extraction/precipitation non-retained physical fractions',MaterialKind.WASTE)
  g.react('recover_pulldown','Extract and precipitate released pulldown with glycogen',StepKind.CLEANUP,((free,InputRole.TEMPLATE),(carrier,InputRole.SPIKE_IN),(precip,InputRole.SELECTION)),(recovered,waste))
  g.discard(waste,'Source physical fractions; glycogen/DNA class-specific recovery unassigned.')
+ size_assay = g.input('library_bioanalyzer', 'Determine library fragment sizes with a Bioanalyzer high-sensitivity DNA chip',
+                      MaterialKind.CONDITION)
+ concentration_assay = g.input('library_quantification', 'Quantify library fragment concentration by CFX Connect qPCR',
+                               MaterialKind.CONDITION)
+ retained_libraries = []
  for key,template,is_carrier in (('input',inp,False),('pulldown',recovered,True)):
   erat=g.input(key+'_erat','KAPA HyperPrep end-repair/A-tailing reagents; individual enzymes unassigned',MaterialKind.CATALYST)
   repaired=g.product(key+'_repaired','blunt-ended '+key+' DNA',MaterialKind.MOLECULAR,state=dna_state(key+' blunt',is_carrier))
@@ -127,8 +156,20 @@ def protocol_graph():
   original=g.product(key+'_originals','original biotin-bearing DNA/carrier and nonamplified polymers; recovery unassigned',MaterialKind.MOLECULAR,state=adapted.state)
   g.react(key+'_pcr','Amplify adapted '+key+' DNA8–16cycles',StepKind.PCR,((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,original),geometry=PCRGeometry.unavailable(adapted.state,reason='Actual native adapted precursor; final endpoint is not a template. Original covalent biotin is not automatically copied onto daughter DNA.'))
   g.mark_terminal(Terminal(original.id,Disposition.UNRESOLVED,'Nonamplification does not physically remove originals or carrier; native recovery unassigned.'))
-  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(REVIEWED,SOURCE)
+  retained_libraries.append(allocate_library_qc(g, key, lib, size_assay, concentration_assay))
+ pooled = g.product('pooled_library', 'Study sequencing pools containing independently prepared libraries; lane assignments open',
+                    MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+ g.react('library_pool', 'Contribute quantified input and pulldown libraries to study sequencing pools',
+         StepKind.POOL, tuple((stock, InputRole.TEMPLATE) for stock in retained_libraries),
+         (pooled,), changes_molecule=False)
+ g.sequence(pooled, SequencingPlan(library=FINAL_LIBRARY, acquisition='unspecified',
+                                    limitation=SEQUENCING_UNAVAILABLE))
+ qc_scope = (
+     'library_bioanalyzer', 'library_quantification', 'library_pool', 'pooled_library',
+     'input_qa_allocate', 'input_size_assay', 'input_concentration_assay',
+     'pulldown_qa_allocate', 'pulldown_size_assay', 'pulldown_concentration_assay',
+ )
+ g.declare_reviewed_scope(REVIEWED + qc_scope,SOURCE)
  return g.require_publishable()
 
 REVIEWED=('rnase_a','digest_rna','dna_extract_again_selection','dna_extract_again','dna_precipitate_selection','dna_precipitate','cells','peroxidase_quench','quench_peroxidase','wash_quench_selection','wash_quench','antibody','immunostain','wash_stain_selection','wash_stain','hrp','tyramide','label','wash_label_selection','wash_label','reversal','release','dna_extract_selection','dna_extract','sonication','sonicate','split_input','beads','capture','wash_capture_selection','wash_capture','capture_release','release_pulldown','glycogen','pulldown_precipitation','recover_pulldown','input_erat','input_end_repair','input_a_tail','input_adapters','input_ligase','input_ligate','input_forward','input_reverse','input_polymerase','input_pcr','input_library','pulldown_erat','pulldown_end_repair','pulldown_a_tail','pulldown_adapters','pulldown_ligase','pulldown_ligate','pulldown_forward','pulldown_reverse','pulldown_polymerase','pulldown_pcr','pulldown_library')

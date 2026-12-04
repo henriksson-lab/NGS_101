@@ -67,3 +67,14 @@ route did not provide an inspectable Table S7 in this pass. The candidate URL
 is unverified as a locator for that table. No public sequencing reads were
 sampled while the procedural source review is open.
 [Weizmann publication record](https://weizmann.elsevierpure.com/en/publications/deciphering-the-m6a-code-via-antibody-independent-quantitative-pr/)
+
+The no-IP graph now shows the regional first-strand hybrid and retains
+it through primer digestion until alkaline RNA hydrolysis. The STAR
+Methods specify rTd pairing to 3iLL. The named SuperScript III
+18080-093 insert (rev. 7 December 2004) covers first-strand synthesis.
+The source-specific primer, paired bases and extension extent remain
+unresolved behind Table S7. The published Cell index did not supply a
+readable copy in this pass. GEO GSM3723218 points to SRX5688890 and
+confirms NextSeq 500 library metadata. No reads were sampled while
+Table S7 and tied procedural sources remain open.
+[SuperScript III insert](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf) · [GEO sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3723218)

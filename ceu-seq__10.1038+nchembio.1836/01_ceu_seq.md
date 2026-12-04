@@ -54,3 +54,12 @@ The private workflow now carries the BamHI-opened cDNA into PCR and records the
 subsequent gel purification as a physical selection. The representative
 cleavage window is the available PCR-input view. Original primer orders,
 occupied sites, and the complete library remain open.
+
+## Deposited library endpoint — 2026-12-04
+
+The gel-purified PCR product now carries the reported 50-base single-end read
+for the selected WT pulldown sample. Its primer site and index acquisition remain
+unassigned. The probe illustration and the selected circular-cDNA preparation
+still show separate source-supported intervals while the defining Methods and
+the modified iCLIP procedure remain open.
+[Wild-type pulldown deposition](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813)

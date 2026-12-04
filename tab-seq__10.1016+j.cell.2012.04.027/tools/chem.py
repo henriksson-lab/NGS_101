@@ -1,6 +1,6 @@
 """Yu2012 TAB-seq: source-owned protection/oxidation and native WGBS boundary."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene
+from chemdraw import Construct, Scene, Segment
 from protocol_model import role
 from base_conversion import BasePath
 from pcr import PCRGeometry
@@ -27,15 +27,24 @@ SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
 SHOW_READ_CONTENT=False
 READ_SPECS=tuple(sp.read_spec(r,'unassigned','Native whole-genome read/index acquisition not assigned by this scoped reconstruction','undetermined') for r in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
 
-def sites(stage,context=False,include_controls=True):
- states={'initial':('C','5mC','5hmC'),'protected':('C','5mC','5gmC'),'oxidized':('C','5caC','5gmC'),'converted':('U','U','5gmC')}
- sc=Scene()
- for population in (('genomic DNA','independent spike-in control DNA') if include_controls else ('genomic DNA',)):
-  for origin,state in zip(('C','5mC','5hmC'),states[stage]):
-   parts=[role(population+' site originally'+origin+': physical'+state)]
-   if context:parts=[role('native WGBS template context/endA unassigned'),*parts,role('native opposite template context/endB unassigned')]
-   sc.strand(population+origin,parts,label=('physical converted single-strand view' if stage=='converted' else 'representative native DNA strand view; opposite strand not drawn')+'; original'+origin)
- return sc
+def sites(stage, context=False, include_controls=True):
+    """Draw the informative physical base without assigning its genomic flanks."""
+    reaction = ("initial", "protected", "oxidized", "converted", "copied").index(stage)
+    scene = Scene()
+    populations = ["genomic DNA"]
+    if include_controls:
+        populations.append("independent spike-in control DNA")
+    for population in populations:
+        for origin in ("C", "5mC", "5hmC"):
+            state = tab_path(origin).after(reaction)
+            symbol = state if state in ("C", "U", "T") else "C"
+            base = Segment(f"Site originally {origin}", symbol, note=f"Physical base state: {state}")
+            parts = [role("upstream flank"), base, role("downstream flank")]
+            if context:
+                parts = [role("unassigned WGBS end A"), *parts, role("unassigned WGBS end B")]
+            name = f"{population}, original {origin}"
+            scene.strand(name, parts, label=f"{name} → {state}")
+    return scene
 
 def clean(g,key,template,label):
  reagent=g.input(key+'_reagent',label,MaterialKind.SELECTION)
@@ -53,9 +62,12 @@ def protocol_graph():
  g.react('sonicate','Sonicate genomic DNA before treatment',StepKind.FRAGMENTATION,((dna,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(fragmented,))
  controls=g.input('controls','source C/5mC/5hmC spike-in DNA; selected constructs unassigned',MaterialKind.MOLECULAR)
  bgt=g.input('beta_gt',f'wild-type βGT;2012 source1µM,37°C{GLUCOSYLATION_MIN}min',MaterialKind.CATALYST)
- udp=g.input('udp_glucose','UDP-glucose200µM in source HEPES/MgCl2 reaction',MaterialKind.CONDITION)
+ udp=g.input('udp_glucose','UDP-glucose, source glucose donor',MaterialKind.MOLECULAR)
+ glucosylation_buffer=g.input('glucosylation_buffer','Source HEPES/MgCl2 reaction buffer',MaterialKind.CONDITION)
  protected=g.product('protected','glucosylated genomic/control DNA',MaterialKind.MOLECULAR,state=sites('protected'))
- g.react('glucosylate','Protect original5hmC as5gmC',StepKind.CHEMICAL_CONVERSION,((fragmented,InputRole.TEMPLATE),(controls,InputRole.SPIKE_IN),(bgt,InputRole.CATALYST),(udp,InputRole.CONDITION)),(protected,))
+ g.react('glucosylate','Protect original 5hmC as 5gmC',StepKind.CHEMICAL_CONVERSION,
+         ((fragmented,InputRole.TEMPLATE),(controls,InputRole.SPIKE_IN),(bgt,InputRole.CATALYST),
+          (udp,InputRole.STRUCTURAL),(glucosylation_buffer,InputRole.CONDITION)),(protected,))
  protected=clean(g,'glucose_cleanup',protected,'2012 QIAquick Nucleotide Removal Kit')
  tet=g.input('mtet1',f'recombinant mTet1;2012 source3µM,37°C{OXIDATION_2012_MIN}min',MaterialKind.CATALYST)
  cofactors=g.input('tet_cofactors','HEPES,FeII,αKG,ascorbate,DTT,NaCl,ATP per2012 reaction',MaterialKind.CONDITION)
@@ -75,7 +87,7 @@ def protocol_graph():
  f=g.input('forward','native whole-genome library primerA; strand unassigned',MaterialKind.OLIGO)
  r=g.input('reverse','native whole-genome library primerB; index member/width unassigned',MaterialKind.OLIGO)
  pol=g.input('polymerase','native whole-genome amplification enzyme; not inferred from locus assay',MaterialKind.CATALYST)
- library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=sites('copied',True))
  originals=g.product('originals','modified original genomic/control strands and byproducts; recovery unassigned',MaterialKind.MOLECULAR,state=converted.state)
  g.react('library_pcr','Copy/amplify native converted templates',StepKind.PCR,((converted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,originals),geometry=PCRGeometry.unavailable(converted.state,reason='Actual physical convertedU/5gmC native template strands; expected normalC/T daughter endpoint is not the PCR substrate.'))
  g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCR readout doesnot establish destruction/removal of modified original strands or spike controls.'))
@@ -83,5 +95,5 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 
-REVIEWED=('dna','shear','sonicate','controls','beta_gt','udp_glucose','glucosylate','glucose_cleanup_reagent','glucose_cleanup','mtet1','tet_cofactors','oxidize','proteinase','proteolyse','biospin_reagent','biospin','qiagen_reagent','qiagen','native_wgbs_reagents','wgbs_context','bisulfite','bisulfite_convert','forward','reverse','polymerase','library_pcr','library')
+REVIEWED=('dna','shear','sonicate','controls','beta_gt','udp_glucose','glucosylation_buffer','glucosylate','glucose_cleanup_reagent','glucose_cleanup','mtet1','tet_cofactors','oxidize','proteinase','proteolyse','biospin_reagent','biospin','qiagen_reagent','qiagen','native_wgbs_reagents','wgbs_context','bisulfite','bisulfite_convert','forward','reverse','polymerase','library_pcr','library')
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},protocol_graph=protocol_graph,oligos=lambda:())

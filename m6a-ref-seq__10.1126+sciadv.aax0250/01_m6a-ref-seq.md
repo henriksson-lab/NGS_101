@@ -58,3 +58,10 @@ The Vazyme-authored NR801 Version 7.1 manual is a candidate original. Sections 5
 The Qubit aliquot and the 10 ng kit input retain their respective arm's RNA treatment history and unresolved post-PNK ends. The aliquot and stock allocations do not infer fragment selection or produce new end chemistry. The Results and Figure 1E establish NGS adapter ligation as part of the kit boundary. The study does not specify which adapter end was ligated first. [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6609220/)
 
 The Data and materials availability statement identifies [GSE125240](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE125240) as the study deposit. Sampling is deferred until the procedural source review is complete, including the applicable NR801 original. Introduction reference 29 credits Imanishi et al. for MazF recognition and methyl sensitivity. The selected NGS Methods specify their own MazF treatment and NR801 preparation and do not delegate those procedures to reference 29. The Imanishi full text remains unread in the chemistry review. [Imanishi et al.](https://doi.org/10.1039/c7cc07699a)
+
+The private preview now draws the exact fixed arms and six-position
+index window printed in the Version 7.1 FAQ as a separate kit
+reference. Its insert width is schematic. The study reports both
+paired biological reads, but its exact kit revision, index member,
+adapter oligos and sequence applicability remain open.
+[NR801 Version 7.1, FAQ 1](https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf#page=8)

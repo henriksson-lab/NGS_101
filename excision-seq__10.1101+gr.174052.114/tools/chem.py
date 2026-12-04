@@ -4,7 +4,9 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
 from page import head, info
@@ -44,6 +46,7 @@ CAVEAT = 'Selected uracil branches only. UDG, abasic and gap classes are schemat
 READOUT = 'Source names Illumina MiSeq/HiSeq2000. Predigestion read starts report the removed base immediately upstream; post-digestion coverage reports relative survival/amplification and is inversely related to modified-base content. Exact run/adapter/index geometry is unassembled.'
 SUPPLEMENT = 'https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1'
 PREVIEWS = (('Predigestion uracil branch', 'pre_output'), ('Post-digestion uracil branch', 'post_output'))
+PREPARATION_SOURCE = "Bryan et al. 2014, Figure 1A–B and Results"
 
 
 def post_adapter_figure():
@@ -92,15 +95,50 @@ def protocol_graph():
     endo = g.input('gap_enzyme','main-text “T4 endonuclease IV”; exact source identity requires Supplemental Methods',K.CATALYST)
     gaps = g.product('gaps','source single-base-gap/fragment population and excision products',K.MOLECULAR,state=ExcisionState('gap'))
     g.react('gap_creation','Source gap-producing enzyme treatment; preserve all physical products',S.DIGESTION,((ap,R.TEMPLATE),(endo,R.CATALYST)),(gaps,))
-    pre_recipe = g.input('pre_recipe','Figure 1A chew-back/fill-in, polishing, A-tailing, adapter ligation and PCR; exact inventories unreviewed',K.CONDITION)
+    repaired_region = Segment("representative duplex fragment", "XXXXXXXX", placeholder=True)
+    repair = g.input("pre_repair_mix", "Predigestion end-repair reagents, stock unresolved", K.CATALYST)
+    repaired = g.product("pre_repaired", "End-repaired fragment class", K.MOLECULAR,
+                         state=Scene.duplex([repaired_region], label="Repaired double-stranded fragment"))
+    g.react("pre_end_repair", "Repair the released duplex-fragment ends", S.END_REPAIR,
+            ((gaps, R.TEMPLATE), (repair, R.CATALYST)), (repaired,), source=PREPARATION_SOURCE)
+    tailing = g.input("pre_tail_mix", "Predigestion dA-tailing reagents, stock unresolved", K.CATALYST)
+    tailed = g.product("pre_tailed", "dA-tailed duplex fragment class", K.MOLECULAR,
+                       state=dA_tailed_scene(EndPreparedDuplex(
+                           Construct([repaired_region]), five_prime_phosphate=False,
+                           three_prime_overhang="A")))
+    g.react("pre_a_tail", "Add opposing 3′ dA overhangs", S.TAILING,
+            ((repaired, R.TEMPLATE), (tailing, R.CATALYST)), (tailed,), source=PREPARATION_SOURCE)
+    pre_adapter = g.input("pre_adapter", "Predigestion library adapters, complete stock unresolved", K.ADAPTER)
+    pre_ligase = g.input("pre_ligase", "Predigestion ligase, identity unresolved", K.CATALYST)
+    pre_ligated = g.product("pre_ligated", "Predigestion adapter-bearing fragments", K.MOLECULAR,
+                            state=molecule("Ligation product roles", (role("adapter interval"),
+                                repaired_region, role("opposite adapter interval"))))
+    g.react("pre_ligate", "Ligate adapters to the end-prepared fragments", S.LIGATION,
+            ((tailed, R.TEMPLATE), (pre_adapter, R.STRUCTURAL), (pre_ligase, R.CATALYST)),
+            (pre_ligated,), source=PREPARATION_SOURCE,
+            geometry=AdapterLigationGeometry.unavailable(
+                "Figure 1A shows the dA-tailed substrate. The adapter bodies and "
+                "their ligation-facing ends remain unresolved.", tailed.state))
+    pre_recipe = g.input('pre_recipe','Predigestion PCR and library workup, stocks unresolved',K.CONDITION)
     pre_library = g.product('pre_output','source predigestion library plus unassigned physical carryover',K.LIBRARY,state=ExcisionState('pre_library'))
-    g.react('pre_library_boundary','Predigestion library preparation boundary',S.MAGIC,((gaps,R.TEMPLATE),(pre_recipe,R.CONDITION)),(pre_library,),reason='Main source names the operations but full original conditions, separations, oligos and exact products are unreviewed. No workup or perfect excision selection invented.')
+    g.react('pre_library_boundary','Amplify the predigestion library',S.MAGIC,((pre_ligated,R.TEMPLATE),(pre_recipe,R.CONDITION)),(pre_library,),reason='Figure 1A reports PCR amplification. The full PCR stock inventory, primer contacts and physical workup await Supplemental Methods.')
     shear = g.input('shear_condition','source mechanical shearing; detailed settings deferred',K.CONDITION)
     sheared = g.product('sheared','mechanically sheared post-digestion input',K.MOLECULAR,state=post.state)
     g.react('shear','Shear before adapter preparation in post-digestion route',S.FRAGMENTATION,((post,R.TEMPLATE),(shear,R.CONDITION)),(sheared,))
-    post_recipe = g.input('post_recipe','source end polishing and adapter ligation before excision; exact recipe deferred',K.CONDITION)
+    post_repair = g.input("post_polish_mix", "Post-digestion branch end-polishing reagents, stock unresolved", K.CATALYST)
+    polished = g.product("post_polished", "End-polished fragments before ligation", K.MOLECULAR,
+                         state=Scene.duplex([repaired_region], label="Paired interior; termini outside this view"))
+    g.react("post_end_repair", "Polish the sheared fragment ends", S.END_REPAIR,
+            ((sheared, R.TEMPLATE), (post_repair, R.CATALYST)), (polished,), source=PREPARATION_SOURCE)
+    post_adapter = g.input("post_adapter", "Post-digestion branch library adapters, stock unresolved", K.ADAPTER)
+    post_ligase = g.input("post_ligase", "Post-digestion branch ligase, identity unresolved", K.CATALYST)
     adapted = g.product('post_adapted','source adapter-bearing fragments before enzyme selection',K.MOLECULAR,state=post_adapter_figure())
-    g.react('post_adapter_boundary','Prepare adapters before post-digestion selection',S.MAGIC,((sheared,R.TEMPLATE),(post_recipe,R.CONDITION)),(adapted,),reason='Detailed Supplemental Methods not read; no other library recipe or exact oligos imported.')
+    g.react('post_adapter_boundary','Ligate adapters before post-digestion selection',S.LIGATION,
+            ((polished,R.TEMPLATE),(post_adapter,R.STRUCTURAL),(post_ligase,R.CATALYST)),
+            (adapted,),source=PREPARATION_SOURCE,
+            geometry=AdapterLigationGeometry.unavailable(
+                "Figure 1B shows ligation after polishing. Complete substrate "
+                "termini and adapter ends remain unresolved.", polished.state))
     interrupted = g.product('post_interrupted','intact and excision-interrupted DNA coexist',K.MOLECULAR,state=ExcisionState('post_mixture'))
     g.react('post_digest','Interrupt modified-base-bearing strands; do not physically discard them',S.DIGESTION,((adapted,R.TEMPLATE),(udg,R.CATALYST),(endo,R.CATALYST)),(interrupted,))
     amplification = g.input('post_pcr_recipe','source PCR and library workup, exact primers/conditions unassembled',K.CONDITION)
@@ -111,6 +149,11 @@ def protocol_graph():
             limitation='Methods report Illumina MiSeq or HiSeq 2000. Per-library '
                        'instrument, read layout and primer/index geometry remain unassigned.',
             acquisition='unspecified'))
-    g.declare_reviewed_scope(('pre_dna','post_dna','pre_output','post_output','udg','base_excision','gap_enzyme','gap_creation','pre_recipe','pre_library_boundary','shear_condition','shear','post_recipe','post_adapter_boundary','post_digest','post_pcr_recipe','post_pcr_boundary'),g.authority)
+    g.declare_reviewed_scope(('pre_dna','post_dna','pre_output','post_output','udg','base_excision','gap_enzyme','gap_creation','pre_recipe','pre_library_boundary','shear_condition','shear','post_adapter_boundary','post_digest','post_pcr_recipe','post_pcr_boundary'),g.authority)
+    g.declare_reviewed_scope(('pre_repair_mix', 'pre_repaired', 'pre_end_repair',
+                              'pre_tail_mix', 'pre_tailed', 'pre_a_tail', 'pre_adapter',
+                              'pre_ligase', 'pre_ligated', 'pre_ligate', 'post_polish_mix',
+                              'post_polished', 'post_end_repair', 'post_adapter', 'post_ligase'),
+                             PREPARATION_SOURCE)
     g.add_source_item(SourceItem('supplemental_methods','Detailed published Supplemental Methods and oligonucleotides','Main Methods explicitly assigns recipes and oligos to the published source at ' + SUPPLEMENT))
     return g

@@ -3,10 +3,11 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 PAGE_FILE = 'crac.html'
 TITLE = 'CRAC — in vivo yeast Solexa route'
 SOURCE = 'Granneman et al. 2009, published PMC2688437 Figure 1, Methods and Solexa Results.'
@@ -50,6 +51,25 @@ MIRCAT_LEADER = Segment('miRCat33 upstream bases',
 if MIRCAT_LEADER.top + MIRCAT_CONTACT.top != MIRCAT_BODY.top:
     raise ValueError('Historical miRCat33 RT primer does not pair with the linker suffix')
 RNA_INSERT = Segment('Selected RNA fragment', '[RNA insert]', placeholder=True)
+WLOTZKA_SOLEXA_FORWARD = 'AATGATACTGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA'
+WLOTZKA_MIRCAT_REVERSE = 'CAAGCAGAAGACGGCATACGACCTTGGCACCCGAGAATTCC'
+
+
+def historical_pcr_reference():
+    """Local contacts on a cDNA duplex conditional on copying both historical linkers."""
+    template = Construct([
+        Segment('candidate Solexa linker copy',
+                SOLEXA_DNA.top + SOLEXA_RNA.top.replace('U', 'T'), inferred=True),
+        Segment('unassigned insert', 'N' * 24, placeholder=True),
+        Segment('candidate miRCat33 linker copy', MIRCAT_BODY.top, inferred=True),
+    ], name='Conditional historical-linker cDNA duplex')
+    return PCRGeometry.exact(
+        template, PCRPrimer('Thesis 5′ Solexa primer', WLOTZKA_SOLEXA_FORWARD, 21),
+        PCRPrimer('Thesis miRCat-to-Solexa primer', WLOTZKA_MIRCAT_REVERSE, 20),
+        statement='Local matches on the candidate historical linker copies. The reverse primer '
+                  'is attributed to personal communication in the thesis. The original Table S5 '
+                  'orders and occupied sites remain unresolved.',
+    )
 
 
 def candidate_adapter(*, five_prime=False):
@@ -179,6 +199,9 @@ def protocol_graph():
     g.react('pcr_inventory','Actual amplification-supply bookkeeping; no independent fresh component doses',S.GENERIC,((pcr_supplies,R.TEMPLATE),),(pcr_nt,pcr_buffer),changes_molecule=False)
     amplified=g.product('amplified','Source amplified cDNA plus original templates and other reaction material',K.MOLECULAR)
     g.react('pcr','Source PCR; no inferred cycle count or full primer geometry',S.PCR,((hybrid,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(hybrid.state,reason='Original Solexa template/primer polymers and strand assembly unreviewed.'))
+    reference = historical_pcr_reference()
+    g.annotate(DetailView('pcr', 'INFERRED — historical Solexa primer contact reference',
+                          reference.statement, state=reference.rows()[:-1]))
     final=select('pcr_gel',amplified,'Source gel-purified PCR material for Solexa; applicable NGS size window unassembled','Source PCR-product gel purification; Sanger>60bp criterion not silently assigned to NGS',K.LIBRARY)
     g.sequence(final,SequencingPlan(acquired_roles=('Read 1',),limitation='Source direct Solexa single-end readout; actual run cycles and full library/run-primer geometry unreviewed.'))
     g.declare_reviewed_scope(['yeast','uv_conditions','crosslink','extract_cells','igg_beads','capture_igg',
@@ -200,6 +223,7 @@ def render_page():
              'candidate assignments from an Edinburgh thesis. The original Table S5 is '
              'still required to verify the 2009 orders.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'pcr_gel_kept')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p>The <a href="{SUPPLEMENT}">linked original supplement</a> is required for '
         'the Solexa oligos and detailed preparation.</p>',
         '</main>',

@@ -6,7 +6,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
 from illumina import TRUSEQ_SMALL_RNA_RA5
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 SOURCE='Khoddami et al.2019 DOI10.1073/pnas.1817334116; published main/SI Methodspp3–6/9–11; correction 10.1073/pnas.1905628116 adds a funding acknowledgment'
@@ -50,6 +51,7 @@ def render_page():
         'first trimming string begins TGGAATTCTCGGGTGCCAAGG. The two strings '
         'support different terminal regions, so the preview leaves the 3′ identity open.</p>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 
@@ -159,6 +161,17 @@ def graph_for_sample(fraction='polyA',bs=True):
             ((a3_mix, R.TEMPLATE), (a3, R.STRUCTURAL), (lig2, R.CATALYST),
              (mg, R.STRUCTURAL), (buf3, R.CONDITION)), (linked3,),
             geometry=unreviewed_adapter_end('v1.5 small RNA 3′'))
+    legacy_3 = Scene()
+    legacy_3.strand('Illumina v1.5 reference adapter', [
+        Segment('Fixed v1.5 adapter DNA', 'ATCTCGTATGCCGTCTTCTGCTTG'),
+    ], mod5='rApp', mod3='ddC')
+    legacy_3.ligation_end('Illumina v1.5 reference adapter', 'Fixed v1.5 adapter DNA',
+                          kind='single-strand', polarity='5-prime', owner='adapter')
+    g.annotate(DetailView(
+        'ligate3', 'Illumina v1.5 reference 3′ adapter',
+        'The vendor table shows a preadenylated adapter with a blocked 3′ end. '
+        'The study names this kit version and reports a different trimming motif. '
+        'The native ligated strand remains unresolved.', state=legacy_3))
     adapter5_state = five_prime_adapter_scene()
     a5 = g.input('adapter5', 'Source Illumina 5′ adapter; candidate sequence inferred',
                  K.ADAPTER, state=adapter5_state)

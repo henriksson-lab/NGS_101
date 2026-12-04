@@ -1,10 +1,11 @@
 """Source-owned2010 CAP-seq affinity chemistry and bounded predecessor stages."""
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
+import illumina as il
 import seqprimers as sp
 TITLE="CAP-seq — native CXXC affinity purification"
 NOTES="01_cap_seq.html"
@@ -31,6 +32,19 @@ FINAL_LIBRARY=Construct([role('native Solexa endA'),role('native CXXC-enriched g
 FINAL_CAPTION="Native adapter roles; complete predecessor strand assembly unassigned."
 SEQUENCING_ENDING="Defining source specifies single-end Solexa; acquired read length and index acquisition unassigned. Mapping score≥30 is a computational filter."
 READ_SPECS=(sp.read_spec('Read 1','unassigned','genomicDNA; single-end Solexa','include'),sp.read_spec('Index 1 (i7)','unassigned','nativeindex identity/acquisition unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','nativeindex identity/acquisition unassigned','undetermined'))
+
+def pe_primer_contact(name, primer, copied_interval):
+    """Conditional contact on a copied legacy PE region, independently of the CAP template."""
+    scene = Scene()
+    scene.strand("Reference template", [Segment("Adapter-derived interval", copied_interval,
+                                               inferred=True)])
+    length = len(copied_interval)
+    scene.anneal(name, [
+        Segment("5′ primer extension", primer[:-length]),
+        Segment("3′ primer contact", primer[-length:]),
+    ], to="Reference template", pair=("3′ primer contact", "Adapter-derived interval"))
+    return scene
+
 def dna_state(adapted=False,enriched=False):
  sc=Scene();parts=[role('native genomicDNA; CpGmethylation retained; enrichment is not conversion')]
  if adapted:parts=[role('native Solexa adapterA; predecessorgeometry unassigned'),*parts,role('native Solexa adapterB; predecessorgeometry unassigned')]
@@ -103,6 +117,14 @@ def protocol_graph():
           (polymerase, I.CATALYST)), (amplified,),
          geometry=PCRGeometry.unavailable(recovered.state,
                                           reason="Exact PCR oligos and their binding sites remain open."))
+ g.annotate(DetailView("library_pcr", "INFERRED — legacy PE PCR Primer 1.0 contact",
+             "This is the conditional site on a complementary copy of the vendor's PE Read 1 adapter strand.",
+             state=pe_primer_contact("PE PCR Primer 1.0", il.TRUSEQ_P5_FULL, revcomp(il.TRUSEQ_READ1))))
+ g.annotate(DetailView("library_pcr", "INFERRED — legacy PE PCR Primer 2.0 contact",
+             "This reference requires the vendor's phosphorylated PE adapter and the adjacent "
+             "3′ dA from the ligated insert. Study primer occupancy remains unresolved.",
+             state=pe_primer_contact("PE PCR Primer 2.0", il.PE_PCR_PRIMER_2,
+                                     "A" + "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG")))
  column = g.input("pcr_cleanup_column", "QIAquick PCR Purification column from the cited Solexa preparation",
                   M.SELECTION)
  purified = g.product("purified_pcr", "Column-purified PCR library", M.MOLECULAR, state=amplified.state)

@@ -8,6 +8,7 @@ from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, 
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
 from page import head, info
 
@@ -54,7 +55,7 @@ PAGE_FILE='snap-seq.html'
 TITLE='snAP-seq — hot AP-site cleavage followed by negative biotin selection'
 NOTES='01_snap-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41557-019-0279-9">Liu et al. (2019)</a>; associated accepted manuscriptPMC6589398 Methods105–115 and publisherSI Table1/adapter and extraction Methods.'
-CAVEAT='Native HeLa AP route; glycosylase pretreatments, syntheticN10 controls and TruSeq input route remain separate. HIPS/CuAAC reacts with source aldehyde classes before selection; no perfect reaction yield/specificity asserted. Room-temperature alkali washes away complementary DNA, while HOT alkali releases AP-cleavage products. The second capture keeps the UNBOUND supernatant. Me notation and source P5top leadingG are preserved; full chemical structures, historical kit/end chemistry, final strand/run geometry remain unassembled.'
+CAVEAT='Native HeLa AP route; glycosylase pretreatments, syntheticN10 controls and TruSeq input route remain separate. HIPS/CuAAC reacts with source aldehyde classes before selection; no perfect reaction yield/specificity asserted. Room-temperature alkali washes away complementary DNA, while HOT alkali releases AP-cleavage products. The second capture keeps the UNBOUND supernatant. Me notation and source P5top leadingG are preserved; full chemical structures, historical kit revision, sealed junctions and final strand/run geometry remain open. The pre-ligation substrate ends are inferred from the documented Ultra II kit-family chemistry.'
 READOUT='Source MiSeq/NextSeq; exact run lengths and final strand/index-cycle layout unassembled. Source reads accumulate one nucleotide downstream of captured AP sites, not at an unchanged tagged base. Source controlN10 deduplication is not assigned to genomic libraries.'
 PREVIEWS=(('Native HeLa AP enrichment and library route','library_loading'),('Prepare first capture beads','first_beads'),('Prepare negative-selection beads','second_ready'))
 P7_TOP=il.TRUSEQ_READ2
@@ -74,7 +75,7 @@ def p7_adapter():
     sc.anneal('bottom',[Segment('P7 body complement',P7_CORE),Segment('source TruSeqLT index','N'*6,placeholder=True,length_bp=6,feature=INDEX),Segment('P7 reverse flowcell sequence',revcomp(il.P7))],to='top',pair=('P7 body complement','P7 paired body'),label='source P7bottom',mod5='phosphate',mod3='C3 spacer')
     sc.overhang('top', 'P7 source terminal base', polarity='3-prime',
                 text='P7 3′ dT overhang')
-    sc.note('top', 'Adapter end derived from the published oligos. The historical genomic end preparation and sealed junction remain unresolved.')
+    sc.note('top', 'Adapter end derived from the published oligos. The sealed genomic junction remains unresolved.')
     return sc
 
 def p5_adapter():
@@ -153,14 +154,24 @@ def protocol_graph():
     biotin=g.product('biotin','CuAAC-biotinylated DNA classes',K.MOLECULAR,state=APHistory('biotin'))
     g.react('biotinylate','CuAAC installs biotin on reacted probe-bearing DNA',S.CHEMICAL_CONVERSION,((clean,R.TEMPLATE),(click,R.CATALYST),(thpta,R.STRUCTURAL),(azide,R.STRUCTURAL),(click_condition,R.CONDITION)),(biotin,))
     clean=cleanup(g,'click_clean','Prewashed10kDaAmicon filter; water/Tris washes and elution',biotin,biotin.state)
-    kit=g.input('kit','source NEBNextUltraII preparation; historical end-processing recipe unreviewed',K.CONDITION)
-    prepared=g.product('prepared','source kit-prepared labeled DNA for customP7 ligation',K.MOLECULAR,state=clean.state)
-    g.react('kit_prepare','Historical kit preparation before customP7 adapter attachment',S.MAGIC,((clean,R.TEMPLATE),(kit,R.CONDITION)),(prepared,),reason='Source names NEBNextUltraII with customP7 substitution; exact historical end-processing and strand products unassembled.')
+    kit = g.input('kit', 'NEBNext Ultra II end-prep enzyme mix, identified by kit-family documentation', K.CATALYST)
+    end_buffer = g.input('kit_buffer', 'NEBNext Ultra II end-prep reaction buffer', K.CONDITION)
+    insert = Construct([Segment('labeled genomic duplex, sequence unspecified', 'XXX...XXX',
+                                placeholder=True)])
+    end_product = repair_and_dA_tail(insert, inferred=True)
+    ready = dA_tailed_scene(end_product, label='Labeled genomic duplex')
+    prepared = g.product('prepared', 'End-prepared DNA for custom P7 ligation',
+                         K.MOLECULAR, state=ready, chemical_state=end_product)
+    g.react('kit_prepare', 'INFERRED — Ultra II end repair, phosphorylation and dA-tailing',
+            S.END_REPAIR, ((clean, R.TEMPLATE), (kit, R.CATALYST),
+                           (end_buffer, R.CONDITION)), (prepared,))
     p7=g.input('p7_adapter','source custom P7 duplex with six-base TruSeqLT index',K.ADAPTER,state=p7_adapter())
     lig=g.input('p7_ligation','source kit P7 ligation conditions; original kit revision unreviewed',K.CONDITION)
     adapted=g.product('p7_adapted','customP7-bearing labeled DNA',K.MOLECULAR,state=APHistory('p7'))
     g.react('ligate_p7','Attach source customP7 duplex',S.LIGATION,((prepared,R.TEMPLATE),(p7,R.STRUCTURAL),(lig,R.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
-        'cohesive', p7_adapter(), statement='Publisher SI Table 1 and adaptor annealing methods establish the P7 3′ dT adapter end. Exact historical genomic ends remain unresolved.'))
+        'cohesive', ready, p7_adapter(), statement='Publisher SI Table 1 and adapter '
+        'annealing establish P7 3′ dT. Ultra II kit-family instructions support the '
+        'inferred complementary 3′ dA genomic ends. The sealed junction remains open.'))
     sap=g.input('sap','3U SAP/CutSmart,37C30min',K.CATALYST)
     dephos=g.product('dephosphorylated','SAP-treated preparation before AP-specific hot cleavage',K.MOLECULAR,state=adapted.state)
     g.react('dephosphorylate','Dephosphorylate source preparation',S.DEPHOSPHORYLATION,((adapted,R.TEMPLATE),(sap,R.CATALYST)),(dephos,))
@@ -233,9 +244,9 @@ def protocol_graph():
     g.sequence(loading, SequencingPlan(
         limitation='The source reports MiSeq or NextSeq. Study-specific cycle counts, '
                    'complete read primer sites and sample index assignments remain unresolved.'))
-    g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','cold_naoh','cold_release','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
+    g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','cold_naoh','cold_release','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
     g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','library_quantify','qa_result','loading_allocate','library_loading','untransferred_library'),g.authority)
-    g.add_source_item(SourceItem('vor_and_kit_assembly','Defining VOR and full historical kit/strand/run assembly','Associated manuscript and publishedSI used; DOI10.1038/s41557-019-0279-9 complete VOR comparison and kit originals remain unreviewed.'))
+    g.add_source_item(SourceItem('vor_and_kit_assembly','Defining VOR and full historical kit/strand/run assembly','Associated manuscript and publishedSI used; DOI10.1038/s41557-019-0279-9 complete VOR comparison, exact study kit revision, and final strand/run assembly remain open. The manufacturer’s Ultra II instructions support pre-ligation end chemistry at kit-family scope.'))
     return g
 
 def selftest():
