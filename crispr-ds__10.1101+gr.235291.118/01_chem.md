@@ -23,3 +23,16 @@ Capture uses21TP53xGenLockdown probes organized into seven fragment pools; sourc
 🟢 PostcapturePCR uses MWS13 and indexedMWS21 at0.8uM, KAPAHiFiHotStart,20cycles, then0.8xAMPure. QubitHS→dilution/physicalpool→TapeStationpoolQC→KAPAquantification→MiSeqv3600cyclekit, about1percent independentPhiXcontrolDNA. The cycle kit is not an invented exact acquisition mask. Consensus making/end clipping removes observations computationally, not DNA through a preparative reaction.
 
 Ancestry is explicit but bounded: molecular tagging/primers/capture are adapted from Schmitt2012 and Kennedy2014 DOI10.1038/nprot.2014.170; the new commercial prototype and one-capture/Cas9 front end remain local. Krimmel2016 supplies a cited capture predecessor. These directly cited originals are ordinary unread depth-one targets; no whole recipe import. Full end/read/kit/component state remains open, no accepted missing-information claim.
+
+## Selected recovered TP53 fragment
+
+The published library Methods identify the Cas9 products as blunt at
+the end-preparation handoff. The recovered preparation now shows one
+selected blunt duplex with unknown TP53 insert bases. The current
+NEB E7546 manual specifies 5′ phosphorylation and 3′ dA tailing for
+its module. That reference and the study’s reported adapter 3′ dT
+overhang both support 3′ dA as the likely intended description.
+The study’s printed 5′ dA wording remains recorded, and the graph
+leaves the actual study tail geometry and prototype junction open.
+[Published study](https://pmc.ncbi.nlm.nih.gov/articles/PMC6169890/)
+[NEB E7546 module](https://www.neb.com/products/e7546-nebnext-ultra-ii-end-repair-da-tailing-module)

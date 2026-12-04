@@ -23,7 +23,7 @@ def cleanup(g,key,x,label):
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
 def qc(g,key,x,label):
-    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
+    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR,state=x.state);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
 SOURCE='Published2015chemistrySI originaltitle/authors verified:source_pdf_49222db245fceaa530e3.pdf.txt Methods20–32,62–114,164–181/FigS1A223–227; mainpublisherpreview only. Not2021same-acronym5hmC assay.'
@@ -46,11 +46,19 @@ class SelectedCytosine:
 EPIGNOME = "Illumina Whole-Genome Bisulfite Sequencing application note, Figure 1 (2014)"
 
 
-def tagged_copy(*, terminal_tagged=False):
+def copied_insert(selected):
+    return [
+        Segment("Unknown flanking sequence", "N" * 10, placeholder=True),
+        Segment("Copy opposite selected base", selected.selected_first_copy(), inferred=True),
+        Segment("Remaining unknown sequence", "N" * 10, placeholder=True),
+    ]
+
+
+def tagged_copy(selected, *, terminal_tagged=False):
     parts = [
         Segment("5′ synthesis tag", "N", placeholder=True, inferred=True),
         Segment("random hexamer", "N" * 6, placeholder=True),
-        Segment("copy of bisulfite-treated DNA", "N", placeholder=True, inferred=True),
+        *copied_insert(selected),
     ]
     if terminal_tagged:
         parts.append(Segment("3′ terminal tag", "N", placeholder=True, inferred=True))
@@ -59,17 +67,17 @@ def tagged_copy(*, terminal_tagged=False):
     return sc
 
 
-def prepare_epignome(g, key, template):
+def prepare_epignome(g, key, template, selected):
     primer = g.input(key + "_random_primer", "5′-tagged random hexamer", K.OLIGO)
     polymerase = g.input(key + "_copy_polymerase", "Uracil-tolerant DNA synthesis enzyme", K.CATALYST)
     copied = g.product(key + "_copied", "Representative 5′-tagged DNA copy of treated input",
-                       K.MOLECULAR, state=tagged_copy(), inferred=True, source=EPIGNOME)
+                       K.MOLECULAR, state=tagged_copy(selected), inferred=True, source=EPIGNOME)
     g.react(key + "_random_copy", "INFERRED — copy single-stranded treated DNA from tagged hexamers",
             S.EXTENSION, ((template, R.TEMPLATE), (primer, R.STRUCTURAL),
                           (polymerase, R.CATALYST)), (copied,))
     tto = g.input(key + "_tto", "EpiGnome terminal-tagging oligo with blocked 3′ end", K.OLIGO)
     tagged = g.product(key + "_tagged", "Representative DNA copy carrying a tag at each end",
-                       K.MOLECULAR, state=tagged_copy(terminal_tagged=True),
+                       K.MOLECULAR, state=tagged_copy(selected, terminal_tagged=True),
                        inferred=True, source=EPIGNOME)
     g.react(key + "_terminal_tag", "INFERRED — tag the 3′ end of the new DNA strand",
             S.MAGIC, ((copied, R.TEMPLATE), (tto, R.STRUCTURAL)), (tagged,),
@@ -79,8 +87,13 @@ def prepare_epignome(g, key, template):
     forward = g.input(key + "_p5_primer", "EpiGnome P5-side amplification primer", K.OLIGO)
     reverse = g.input(key + "_p7_primer", "EpiGnome P7-side amplification primer", K.OLIGO)
     pcr_mix = g.input(key + "_pcr_mix", "EpiGnome PCR enzyme mix", K.CATALYST)
+    amplicon = Scene.duplex([
+        Segment("Flow-cell adapter-derived arm", "N" * 8, placeholder=True),
+        *copied_insert(selected),
+        Segment("Opposite flow-cell adapter-derived arm", "N" * 8, placeholder=True),
+    ], label="Selected PCR duplex with the first-copy strand on top")
     amplified = g.product(key + "_amplified", "Illumina-compatible amplified library preparation",
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=amplicon, inferred=True, source=EPIGNOME)
     g.react(key + "_pcr", "Amplify the di-tagged DNA to add flow-cell ends",
             S.PCR, ((tagged, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (pcr_mix, R.CATALYST)), (amplified,),
@@ -90,15 +103,15 @@ def prepare_epignome(g, key, template):
     return amplified
 
 
-def make_lib(g,key,x):
+def make_lib(g,key,x,selected=None):
     if key == "input":
         x = op(g, "input_kit", x, "Prepare the separate nonenriched input library",
                reagent="Source independent matched non-enriched input library preparation",
                product="Input DNA library preparation; chemistry and internal handoff unresolved")
     else:
-        x = prepare_epignome(g, key, x)
+        x = prepare_epignome(g, key, x, selected)
     x=qc(g,key+'_qc',x,'SourceBioanalyzerDNA1000 separateanalyticalaliquot;productionremainder retained')
-    lib=g.product(key+'_library','SourceIlluminacompatible physicalDNA library; fullgeometry unassembled',K.LIBRARY);g.react(key+'_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);return lib
+    lib=g.product(key+'_library','SourceIlluminacompatible physicalDNA library; fullgeometry unassembled',K.LIBRARY,state=x.state);g.react(key+'_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);return lib
 
 
 def graph_for_target(target='5fC'):
@@ -128,7 +141,7 @@ def graph_for_target(target='5fC'):
     libraries=[]
     for key,x in [('bs',control),('cab',cab)]:
         used=g.product(key+'_50ng','Source50ngtreatedDNAintolibrarykit',K.MOLECULAR);rest=g.product(key+'_remainder','IndependentunusedtreatedDNA;amount/fateunassigned',K.MOLECULAR);g.react(key+'_allocate','Source50nglibraryallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No assumedstorageordiscard.'))
-        libraries.append(make_lib(g,key,used))
+        libraries.append(make_lib(g,key,used,SelectedCytosine(target, protected=key == 'cab')))
     inp=g.input('matched_input','Sourcegenotype-matchedNONENRICHEDgenomicDNAcontrol, independentstock;notIPflowthrough',K.MOLECULAR);libraries.append(make_lib(g,'input',inp))
     others=g.input('other_libraries','Otherphysicalsourcepooledlibraries/biologicalreplicates;membersnotassigned',K.LIBRARY);pool=g.product('pooled_library','SourcepooledphysicalDNA libraries; no covalentmerging',K.LIBRARY);g.react('pool','Sourcepoolsequencinglibraries',S.POOL,tuple((x,R.TEMPLATE) for x in libraries+[others]),(pool,))
     g.sequence(pool,SequencingPlan(limitation='SourceHiScanrapidtwo-laneflowcellSE100/TruSeqSBSv3-HS. Protected-versusBSunconvertedrates/Fishercomparison are computationalcalls,notperfecttargetidentity/chemicalyield. RNA or2021deaminationchemistrynotinherited;exactprimers/index/rungeometryunassembled.'))

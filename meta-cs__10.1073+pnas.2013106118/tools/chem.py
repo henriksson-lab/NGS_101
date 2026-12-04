@@ -8,8 +8,8 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
 TITLE='META-CS selected single-cell preparation'
-AUTHORITY='Published2021 PMC7923680 main71/173–195; DatasetS1wholeoligotable; SIAppendixFigS1–S4captions. Three originals closed; no predecessor orDatasetS2 reading.'
-INITIAL='One source mouth-pipetted/FACS-sorted single cell; source cell identity/ploidy unassigned'
+AUTHORITY='Published PNAS 2021 PMC7923680 Methods 169–195 and Datasets S1–S2. Earlier SI Appendix figure review supports context.'
+INITIAL='Single nucleus from the human prefrontal cortex neuron preparation'
 READOUT='Source long fractionHiSeq2500PE250 and middleHiSeq4000PE150; shortPE150 onlynamed340-series samples. Source20percentPhiX added to each loading pool. Computationalstrandagreement is not physical removal or guaranteed error correction.'
 DEFERRED='DatasetS2 run allocation; source-specific full Tn5/genomic ends, exact historical NEB multiplex/index primers and read geometry; citedMETA/DipC/LIANTI components not blindly inherited.'
 
@@ -99,11 +99,32 @@ def protocol_graph():
     clean('column','DCC5columncleanup')
     qc('bioanalyzer','SourceBioanalyzer amplificationefficiency QC')
     other=g.input('other_cells','Other independently prepared single-cell libraries; identities/masses unassigned',K.LIBRARY,primary=True);pool=g.product('cell_pool','Physicalsource single-cell library pool',K.MOLECULAR);g.react('pool_cells','Sourcepool BEFORE sizefractionation',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool
-    c=g.input('beads','SourceAMPure0.6x→further0.15x(total0.75x)→further0.15x(total0.9x)',K.SELECTION)
-    long=g.product('long','Source first0.6x bead-retained long fraction',K.LIBRARY);mid=g.product('middle','Source further0.15x middle fraction from firstsupernatant',K.LIBRARY);short=g.product('short','Source finalfurther0.15x short fraction',K.LIBRARY);rest=g.product('final_supernatant','Physical unassigned residual after lastselection',K.MOLECULAR)
-    g.react('fractionate','Sequentialbeadselection; actualfractions, notthreeequalaliquots',S.PARTITION,((x,R.TEMPLATE),(c,R.SELECTION)),(long,mid,short,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Lastsupernatant sourcefate unassigned; no idealized completeDNArecovery.'));g.mark_terminal(Terminal(short.id,Disposition.UNRESOLVED,'Shortfraction sequencedonlysource340-2/3/4/5/13/14/15; selectedcell/run unassigned.'))
-    for key,part,plan in [('long',long,'HiSeq2500PE250'),('middle',mid,'HiSeq4000PE150')]:
-        phix=g.input(key+'_phix','Source20percentPhiX loadingaddition; absolutevolumeunassigned',K.LIBRARY,primary=True);out=g.product(key+'_load','Physicalsource library/PhiXpool',K.LIBRARY);g.react(key+'_pool','SourcePhiXaddition',S.POOL,((part,R.TEMPLATE),(phix,R.TEMPLATE)),(out,));g.sequence(out,SequencingPlan(limitation=plan+';exact historicalprimer/index/rungeometryunassembled'))
+    def size_fraction(key, template, label, retention, bead_charge):
+        beads = g.input(key + '_beads', bead_charge, K.SELECTION)
+        kept = g.product(key, retention, K.LIBRARY)
+        liquid = g.product(key + '_supernatant', 'Supernatant after ' + label.lower(), K.MOLECULAR)
+        g.react(key + '_cut', label, S.CLEANUP,
+                ((template, R.TEMPLATE), (beads, R.SELECTION)), (kept, liquid))
+        return kept, liquid
+
+    long, liquid = size_fraction('long', x, 'Recover the long-size fraction',
+                                 'First bead-retained long fraction', 'AMPure XP, 0.6×')
+    mid, liquid = size_fraction('middle', liquid, 'Recover the middle-size fraction',
+                                'Second bead-retained middle fraction', 'Further 0.15× AMPure XP')
+    short, rest = size_fraction('short', liquid, 'Recover the short-size fraction',
+                                'Third bead-retained short fraction', 'Further 0.15× AMPure XP')
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'The last supernatant’s fate is unassigned.'))
+    g.mark_terminal(Terminal(short.id, Disposition.UNRESOLVED,
+                             'The study reports short-fraction sequencing only for named 340-series samples.'))
+    for part, instrument, cycles in ((long, 'HiSeq 2500', 250), (mid, 'HiSeq 4000', 150)):
+        phix = g.input(part.id + '_phix', 'Source 20% PhiX loading addition; absolute volume unassigned',
+                       K.LIBRARY, primary=True)
+        out = g.product(part.id + '_load', 'Physical source library/PhiX pool', K.LIBRARY)
+        g.react(part.id + '_pool', 'Add PhiX for sequencing', S.POOL,
+                ((part, R.TEMPLATE), (phix, R.TEMPLATE)), (out,))
+        g.sequence(out, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': cycles, 'Read 2': cycles},
+            limitation=instrument + ' paired-end acquisition. Exact primer and index geometry remains open.'))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 
@@ -113,7 +134,10 @@ def selftest():
     c('ExoI followsfirsttagging',g.steps['exo1'].inputs[0].material,'adp1_product')
     c('Secondtagging retainsexonuclease reactionmixture',g.steps['adp2'].inputs[0].material,'exo1_product')
     c('PCR followssecondExoI',g.steps['pcr'].inputs[0].material,'exo2_product')
-    c('Pooling precedessizefractionation',g.steps['fractionate'].inputs[0].material,'cell_pool')
+    c('Pooling precedessizefractionation',g.steps['long_cut'].inputs[0].material,'cell_pool')
+    c('Each subsequent size selection uses the preceding supernatant',
+      [g.steps[key].inputs[0].material for key in ('middle_cut', 'short_cut')],
+      ['long_supernatant', 'middle_supernatant'])
     c('Unassignedshortfractionretained',g.terminals['short'].disposition,Disposition.UNRESOLVED)
     c('All48sourceoligosassembled',sum(len(oligos(k)) for k in ('tag','adp1','adp2')),48)
     c('Private partial model cannot be publicly promoted',bool(g.publication_problems()),True)

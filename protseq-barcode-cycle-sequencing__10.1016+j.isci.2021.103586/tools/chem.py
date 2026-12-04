@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 from adapter_ligation import AdapterLigationGeometry
@@ -37,7 +37,14 @@ def join(g,key,inputs,label):
     g.react(key,label,S.GENERIC,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,),changes_molecule=False);return y
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    return (
+        head(TITLE) + '<main class="wrap"><h1>' + TITLE + '</h1>' + info(LIMIT)
+        + '<p><a href="01_chem.html">Research notes</a></p>'
+        + workflow_panel(workflow_from_protocol_graph(protocol_graph(), ENDPOINT))
+        + panel(restriction_site_reference().rows(),
+                caption='Restriction bridge contact on the Table S2 Binder 10 example')
+        + '</main>'
+    )
 
 from illumina import P5_RC
 TITLE='ProtSeq — demonstrated chip barcode-cycle sequencing'
@@ -49,6 +56,18 @@ NGS_PREFIX='AGATCGGAAGAGCGTCGTGTAGGGAAAGA'
 NGS_ADAPTER=NGS_PREFIX+P5_RC
 NGS_BRIDGE='TTCCGATCTCGTTA'
 NGS_BRIDGE_ADAPTER_CONTACT=9
+RESTRICTION_BRIDGE = 'CTGCGCCTATACGAATTCGTTATC'
+
+
+def restriction_site_reference():
+    scene = Scene()
+    site = Segment('Binder 10 restriction spacer', 'GATAACGAATTCGTATAGGCGCAG')
+    bridge = Segment('Restriction bridge', RESTRICTION_BRIDGE)
+    scene.strand('binder', [site], label='Local interval of Binder 10')
+    scene.anneal('bridge', [bridge], to='binder', pair=(bridge.name, site.name),
+                 label='Restriction bridge used for digestion')
+    return scene
+
 BRIDGE_PREFIX='CTGCGCCTATAGGAATTCGTTATC';BRIDGE_SUFFIX='GGACACGGCCGTTATC'
 @dataclass(frozen=True)
 class UniversalBridge:
@@ -108,7 +127,7 @@ def protocol_graph():
         g.react(name+'_ligase_parts','Sameactualroundligasemixfunctions, noextrafreshdoses',S.GENERIC,((ligstock,R.TEMPLATE),),(lig,other),changes_molecule=False)
         x=transformed(name+'_ligate',x,'ActualsourceT4ligation retainsoriginalDNAbodies, no perfectincorporation',((lig,R.CATALYST),(other,R.STRUCTURAL)))
         eco=g.input(name+'_ecori','ActualsourceEcoRI catalyst; selectedDNA-sixcycledoseunassigned',K.CATALYST)
-        restriction=g.input(name+'_restriction_bridge','Knownsourcecomplementaryrestrictionbridge, fulloccupiedbindinggeometryunassembled',K.OLIGO,state=Construct([Segment('source restrictionbridge','CTGCGCCTATACGAATTCGTTATC')]))
+        restriction=g.input(name+'_restriction_bridge','Knownsourcecomplementaryrestrictionbridge, fulloccupiedbindinggeometryunassembled',K.OLIGO,state=Construct([Segment('source restrictionbridge',RESTRICTION_BRIDGE)]))
         conditions=g.input(name+'_digest_buffer','ActualsourceCutSmart/digestionconditions; noSpotTagspecificvolumeimport',K.CONDITION)
         digested=g.product(name+'_digest_product','CleavedbinderDNA plusretainedchipbarcodeclasses andsourcecompanions; no aminoacidremoval',K.MOLECULAR)
         g.react(name+'_digest','ActualEcoRI DNAcleavage, releasedDNA remainsuntilwash',S.DIGESTION,((x,R.TEMPLATE),(eco,R.CATALYST),(restriction,R.STRUCTURAL),(conditions,R.CONDITION)),(digested,));x=digested

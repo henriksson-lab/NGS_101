@@ -16,10 +16,33 @@
 
 🟢 **2017 SI Fig3 actual cDNA-tail/anchor benchmarks:** TdT tailing compares CTP/GTP concentration ranges on specified single- and double-stranded DNA substrates, and separately varies terminal DNA base and NTP. Fig3d/e ligates source5′-phosphorylated,3′C3-blocked cDNA anchor plus its complementary strand with2/3nt overhangs to tailed random21mer DNA. Fig3f uses a2ntG-overhang anchor after TdT/CTP treatment (0.5µM DNA,125µM CTP,10min), measured by radiolabel/PAGE. RNA nucleotide addition to DNA by TdT is preserved as stated; no generic dC-tail recipe is substituted. These local experiments establish actual downstream chemical components.
 
-The Fig2 caption merely identifies an ADPRC-product/Azide-PEG3-biotin CuAAC product; the original structure and central NAD reaction procedure were **not** inspected. It cannot support a source-read NAD conversion path. The supplementary PCR note describes analytical dilution and estimating final cycle reduction; it does not independently supply the missing whole library recipe. A private complete NGS graph is therefore deferred. No whole-method source review, accepted absence or public schematic is claimed.
+The 2017 supplementary PCR note describes analytical dilution and
+estimating final cycle reduction. The defining 2015 workflow is described
+below from the published figure. The full Methods and settings remain open.
 
 ## 2015 amplified cDNA handoff to sequencing
 
 🟢 Extended Data Figure 2b,c identifies agarose gel selection on **PCR-amplified cDNA** from the laboratory strains JM109 and K-12. For JM109, the control A1 and captured sample B1 both used the 120–160 bp window. The corresponding K-12 control A2 and captured sample B2 used the same window. In the separate JM109 comparison, the control A3 and captured sample B3 both used the broader 50–300 bp window. The selected amplified DNA feeds the corresponding sequencing library. The three paired comparisons stay separate. These are gel windows on amplified DNA, so the numbers cannot be used directly as RNA insert lengths.
 
 The full 2015 Methods remain open for adapter pairing, PCR conditions, and final library geometry. The separate 2017 protocol does not establish those settings for the 2015 library.
+
+## 2015 library order from the defining figure
+
+The original publisher slide for Figure 1 shows all of these stages for
+total RNA. The NAD-linked end is modified, biotinylated and captured on
+streptavidin beads. The first adapter joins the opposite RNA end while
+the RNA remains bead-bound. Reverse transcription then produces the
+first cDNA. It carries the RT primer at its 5′ end and the tail at its
+3′ end. The figure places the second-adapter ligation at that tail and
+then sends the resulting DNA into PCR and sequencing. The illustrated
+CCC/GGG contact does not establish the polymer chemistry of each base,
+the distribution of tail lengths, or the exact occupied register.
+[Publisher Figure 1 slide](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM17_ESM.ppt)
+
+For the matched laboratory JM109 A1/B1 comparison, the Figure 1
+orientation and Table 1 orders give a conditional PCR path. The shared
+forward-primer 3′ arm can bind AnchorA on the first cDNA. A copy made
+from that contact can then expose the complement of RTprimerA for the
+reverse primer. This places the A1 and B1 barcodes at distinct primer
+ends without assigning a complete native duplex or full sequencing
+adapter. No sequencing reads were examined.

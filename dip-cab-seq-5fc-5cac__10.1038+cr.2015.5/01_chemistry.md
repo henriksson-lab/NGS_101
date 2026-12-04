@@ -30,3 +30,11 @@ Directly cited compound synthesis original: Lu et al.2013, *Chemical modificatio
 ### EpiGnome library handoff
 
 The published supplement sends separate 50 ng treated aliquots into EpiGnome Methyl-Seq adapter tagging and PCR. The contemporaneous Illumina application note identifies the kit’s handoff from single-stranded treated DNA through 5′-tagged random-hexamer copying, 3′ terminal tagging of the new strand, and adapter PCR. The private model follows these classes separately for the traditional BS and CAB aliquots. It leaves the precise oligo sequences, binding footprints, study index choice and matched non-enriched control’s internal chemistry open. [Published study](https://www.nature.com/articles/cr20155) · [Illumina application note, Figure 1](https://www.illumina.com/documents/products/appnotes/appnote-methylseq-wgbs.pdf)
+
+The model carries the selected copied base from tagging into the paired
+PCR product and through the Bioanalyzer split. In the traditional BS
+example, the first copy contains A opposite the converted U and the
+PCR duplex contains an A/T pair at that site. In the protected CAB
+example, the corresponding bases are G in the first copy and G/C in
+the duplex. These examples apply to both target channels and do not
+assign sequence to the surrounding genomic fragment.

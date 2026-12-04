@@ -9,16 +9,16 @@ from pcr import PCRGeometry, PrimerExtension
 
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR,state=x.state)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     ports=[(x,R.TEMPLATE),(condition,R.CONDITION)]
     if any(word in label.lower() for word in ('precip','ethanol','isopropanol')) or key=='cdna_size':
         carrier=g.input(key+'_carrier','Actual source precipitation carrier glycogen(ifRNAquantified) orGlycoBlue; source5–10ug/choice/carryover unassigned',K.MOLECULAR);ports.append((carrier,R.STRUCTURAL))
     g.react(key,label,S.CLEANUP,ports,(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
-def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; precise geometry unassembled',catalyst=False,molecular=False,product=None,reason='Source operation known; internal molecular geometry and remnant fates unassembled.'):
+def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; precise geometry unassembled',catalyst=False,molecular=False,product=None,reason='Source operation known; internal molecular geometry and remnant fates unassembled.',state=None):
     stock=g.input(key+'_reagent',reagent,K.CATALYST if catalyst else K.MOLECULAR if molecular else K.CONDITION)
-    out=g.product(key+'_product',product or label+'; accompanying physical reaction remnants retained',K.MOLECULAR)
+    out=g.product(key+'_product',product or label+'; accompanying physical reaction remnants retained',K.MOLECULAR,state=state)
     ports=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.STRUCTURAL if molecular else R.CONDITION)]
     if molecular:
         cond=g.input(key+'_conditions',label+'; actualsourceconditions, notadditionalmoleculardose',K.CONDITION);ports.append((cond,R.CONDITION))
@@ -178,13 +178,31 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     x=op(g,'fragment',x,'Source10mMZnCl2 fragmentation95°C5min',S.FRAGMENTATION,reagent='ActualsourceZnCl2 molecularcontributor; heat separatecondition',molecular=True,product='Fragmented adduct-bearing RNA plus physical cleavage products; exact termini unassigned')
     x=op(g,'quench',x,'Source ice and immediate EDTA20mM quench',S.QUENCHING,reagent='ActualsourceEDTA molecularquench; ice separatecondition',molecular=True)
     x=clean(g,'rna_size',x,'Source ethanol, denature95°C3min,10%ureaPAGE section100–120bp DNA-ladder equivalent; gel elution/filter/isopropanol')
-    x=op(g,'pnk',x,'Source T4PNK37°C1h, no ATP addition in listed mixture',S.DEPHOSPHORYLATION,catalyst=True,reagent='source T4PNK/PNKbuffer; selected ligation-competent3OH inferred from reaction, full terminal distribution unassembled')
-    a=g.input('linker','Published oBZ191: /preA/CACTCGGGCACCAAGGA/ddC/; purchased5phosphate then preadenylated in-house',K.ADAPTER,state=linker_scene())
-    lig=g.input('rnl2','Source T4RNA ligase2truncated37°C3h',K.CATALYST);joined=g.product('ligated','Source RNA-linker product population plus unligated material; terminal ddC retained as nucleotide/block',K.MOLECULAR)
-    g.react('ligate3','Source preadenylated linker ligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(joined,),geometry=AdapterLigationGeometry.known('single-strand',linker_scene(),statement='Source TableS1 preadenylated5 end and terminalddC; full substrate termini/junction unassembled.'))
+    fragment = Segment('Selected RNA fragment', 'X' * 24, placeholder=True)
+    acceptor = Scene()
+    acceptor.strand('RNA', [fragment], label='INFERRED — ligation-competent RNA', mod3='OH')
+    acceptor.ligation_end('RNA', fragment.name, kind='single-strand', owner='substrate',
+                          polarity='3-prime')
+    x=op(g,'pnk',x,'INFERRED — selected 3′ hydroxyl after source T4 PNK treatment',
+         S.DEPHOSPHORYLATION,catalyst=True,
+         reagent='Source T4 PNK and PNK buffer, 37 °C for 1 h; no ATP addition listed',
+         state=acceptor)
+    linker = linker_scene()
+    a=g.input('linker','Published oBZ191: /preA/CACTCGGGCACCAAGGA/ddC/; purchased5phosphate then preadenylated in-house',K.ADAPTER,state=linker)
+    linked = Segment('oBZ191 body with terminal ddC', LINKER_BODY+'C')
+    sealed = Scene()
+    sealed.strand('RNA–oBZ191', [fragment, linked], mod3='ddC: no 3′ OH')
+    sealed.junction('RNA–oBZ191', fragment.name, linked.name)
+    lig=g.input('rnl2','Source T4RNA ligase2truncated37°C3h',K.CATALYST);joined=g.product('ligated','Source RNA-linker product population plus unligated material; terminal ddC retained as nucleotide/block',K.MOLECULAR,state=sealed,inferred=True)
+    g.react('ligate3','INFERRED — seal the selected RNA 3′ end to oBZ191',S.LIGATION,
+            ((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(joined,),
+            geometry=AdapterLigationGeometry.known(
+                'single-strand',x.state,linker,
+                statement='The selected RNA 3′ hydroxyl joins the Table S1 activated oBZ191 5′ end. '
+                          'The distal ddC nucleotide and block remain.'))
     x=clean(g,'lig_cleanup',joined,'Source isopropanol recovery')
     if sample=='ecoli':
-        chosen=g.product('rt_selected','Actual selected Ecoli RNA allocation for '+rt+' branch; volumes unassigned',K.MOLECULAR);other=g.product('rt_other','Other actual source EcoliRNA RTbranch allocation; amount/furthertraceunassembled',K.MOLECULAR)
+        chosen=g.product('rt_selected','Actual selected Ecoli RNA allocation for '+rt+' branch; volumes unassigned',K.MOLECULAR,state=x.state);other=g.product('rt_other','Other actual source EcoliRNA RTbranch allocation; amount/furthertraceunassembled',K.MOLECULAR)
         g.react('rt_allocation','Source EcoliRNA split beforealternativeRTs, notduplicatedwhole stock',S.SPLIT,((x,R.TEMPLATE),),(chosen,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Other source RTbranch outside selectedtrace.'));x=chosen
     primer=g.input('rt_primer','Published oBZ192 with5phosphate and two non-nucleotide18atom spacers',K.OLIGO,state=rt_primer().scene(),chemical_state=rt_primer())
     if rt=='ssii':

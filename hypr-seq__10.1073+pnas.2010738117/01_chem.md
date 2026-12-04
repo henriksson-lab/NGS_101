@@ -19,3 +19,19 @@ The main explicitly adapts HCRv3 probes; complete parent/version review and libr
 The original paper's Figure 1A and probe-design Methods show a single DNA readout ligated to the 5′-phosphorylated initiator. The printed B1H1 sequence contains consecutive 18-base, 16-base and 15-base complementary sites for the 3′ initiator, the 5′ initiator and the 3′ end of the readout. The private model now checks this register and shows the readout's 3′ hydroxyl and initiator's 5′ phosphate adjacent on B1H1. T4 ligase joins them into a single DNA reporter that retains the event UMI and primer-binding arm. Its target-specific 25-base segment remains symbolic. [Defining PNAS article](https://doi.org/10.1073/pnas.2010738117)
 
 The article-specific probe panel, full droplet-PCR geometry and index acquisition remain open. The cited protocols.io page resolves to a v1 landing without readable steps, and the original SI Appendix download remains pending.
+
+## Conditional bead-primer contact in droplets
+
+The published probe-design and emulsion Methods name the reporter
+primer-binding site, the photocleavable bead primer and a separate
+indexing primer from Dataset S3. In the conditional copy below,
+a primer complementary to the reported site makes the first
+reporter copy. The terminal 20 bases of the printed bead primer
+pair with the copied readout segment. The bead identifier remains
+on the primer’s 5′ side. The selected soluble indexing primer
+and occupied molecular products remain open. No reads were sampled.
+[Defining HyPR-seq, Experimental Protocol](https://doi.org/10.1073/pnas.2010738117)
+
+```
+{{scene: chem.bead_primer_reference()}}
+```

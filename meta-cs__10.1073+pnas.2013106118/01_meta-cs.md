@@ -28,3 +28,24 @@ Open scope: source-specific Tn5/end/primer/index geometry, DatasetS2 run assignm
 ## PCR input after sequential strand tagging
 
 Figure 1C places Adp1 and Adp2 on opposite strands of each intermediate duplex before PCR. The two illustrative duplexes use the same pair of Dataset S1 META tags in opposite orientations and retain the tag identities. The first extension view shows only the Adp1 arm. The graph carries that view through the first exonuclease treatment, then shows the Adp1/Adp2 classes through the second exonuclease treatment into PCR. The insert sequence and historical NEB primer and index assignments remain open.
+
+## Sequential DNA size fractions
+
+The selected biological scope is the published human prefrontal-cortex
+neuron preparation. Dataset S2 lists individual PFC neuron libraries,
+such as cell 362-11. The source Methods’ *Library preparation* and
+*Sequencing* paragraphs specify successive transfers of the supernatant
+between the 0.6× bead capture and each of the two further 0.15×
+captures. The private graph now shows those independent inputs and
+outputs. It acquires both mates for the long and middle fractions at
+their reported 250- and 150-cycle lengths, respectively. The listed
+short-fraction sequencing samples are from the separate 340 series.
+Exact primer and sample index assignments and upstream strand
+geometry remain unresolved.
+[Published article, Methods and Dataset S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC7923680/)
+
+Upstream neuronal nuclei isolation is separately delegated to
+Krishnaswami et al. 2016, reference 36. The paper states local
+exceptions in its isolation paragraph. The cited protocol's detailed
+nuclei preparation remains unread in this pass.
+[Krishnaswami et al. 2016](https://doi.org/10.1038/nprot.2016.015)

@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+from chemdraw import Scene, Segment
+from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 @dataclass(frozen=True)
@@ -17,7 +19,8 @@ class SelectedDeamination:
     def selected_reported_reference(self):return self.dna_product().replace('U','T')
 
 def protocol_graph():
-    g=ProtocolGraph('bisDRIP-seq selected standard IP route',authority='Published eLife28306v2 Methods514–546,584–592; controls556–582 identified separately. Source-boundary partial graph; historical Pico-Methyl kit unreviewed.',representation='published_instance')
+    kit_reference = 'Zymo Pico Methyl-Seq manual D5455/D5456, sections 2–5; exact study revision open.'
+    g=ProtocolGraph('bisDRIP-seq selected standard IP route',authority='Published eLife28306v2 Methods514–546,584–592; controls556–582 identified separately. Source-boundary partial graph; Pico-Methyl library stages checked against vendor reference.',representation='published_instance')
     x=g.input('cells','Independent source MCF7 dish; untreated/estrogen/triptolide study treatment choice unassigned here',K.BIOLOGICAL,primary=True)
     def op(key,label,kind,reagent,product):
         nonlocal x
@@ -80,12 +83,46 @@ def protocol_graph():
     clean('post_ip_chloroform','Source400ulchloroform/2min18400g/supernatanttransfer')
     clean('precipitate','Source20ugglycogen-assistedethanolprecipitation48h')
     op('shear','SourceCovarisS2fragmentation~300bp',S.FRAGMENTATION,'150ul1xTE;4C/intensity5/duty10percent/200cyclesburst/140s','SonicatedDNAclasses containingselectedbisulfiteconversions plusothernucleicacids/remnants')
-    op('kit','SourcePico-MethylSeq random-prime/index/amplificationcomponent',S.MAGIC,'HistoricalZymoPico-MethylSeqLibraryPrep;sourceexplicitlyOMITSkitbisulfite-treatmentsteps','IndexedDNA source librarypreparation; exactendgeometry/primers/copycyclesunassembled,no secondbisulfiteexposure imposed')
+    prep_primer = g.input('prepamp_primer', 'PrepAmp random primer stock', K.OLIGO,
+                          source=kit_reference)
+    prep_mix = g.input('prepamp_mix', 'PrepAmp polymerase and associated supplies', K.CATALYST,
+                       source=kit_reference)
+    primed = g.product('prepamp_product', 'Random-primed DNA copies and reaction companions',
+                       K.MOLECULAR)
+    g.react('prepamp', 'Random-prime and extend the prepared DNA', S.EXTENSION,
+            ((x, R.TEMPLATE), (prep_primer, R.STRUCTURAL), (prep_mix, R.CATALYST)), (primed,),
+            source=kit_reference)
+    x = primed
+    clean('prepamp_cleanup', 'Recover PrepAmp products by column purification')
+
+    for key, primer_label, label in (
+        ('libraryamp', 'LibraryAmp Primers', 'Amplify recovered PrepAmp products'),
+        ('index_pcr', 'Index Primer stock', 'Amplify and index the recovered library'),
+    ):
+        primers = g.input(key + '_primers', primer_label, K.OLIGO, source=kit_reference)
+        ends = tuple(g.product(key + '_primer_' + end.lower(), 'Functional primer at end ' + end,
+                               K.OLIGO, inferred=True) for end in ('A', 'B'))
+        g.react(key + '_primer_inventory', 'Track the two primer roles in the supplied stock',
+                S.GENERIC, ((primers, R.TEMPLATE),), ends, changes_molecule=False,
+                source=kit_reference)
+        mix = g.input(key + '_mix', 'LibraryAmp Master Mix', K.CATALYST, source=kit_reference)
+        product = g.product(key + '_product', label + ' products and reaction companions',
+                            K.MOLECULAR)
+        precursor = Scene()
+        precursor.strand('template', [Segment('recovered DNA', '[recovered DNA]', placeholder=True)])
+        g.react(key, label, S.PCR,
+                ((x, R.TEMPLATE), (ends[0], R.STRUCTURAL), (ends[1], R.STRUCTURAL),
+                 (mix, R.CATALYST)), (product,),
+                geometry=PCRGeometry.unavailable(
+                    precursor, reason='The primer orders and study-specific landing sites are open.'),
+                source=kit_reference)
+        x = product
+        clean(key + '_cleanup', 'Recover amplified library by column purification')
     qc('bioanalyzer','SourceAgilent2100BioanalyzerQC;allocationunassigned')
     qc('library_quant','SourceQuantIT/SpectraMaxQC;allocationunassigned')
     other=g.input('other_libraries','Sourceotherindependentlypreparedlibraries;5or6samplesperlane,membership/amountunassigned',K.LIBRARY,primary=True);pool=g.product('pool','PhysicalsourceIlluminalane loadingpool',K.LIBRARY);g.react('pool_load','Source5or6librariesperlane',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
     g.sequence(pool,SequencingPlan(limitation='SourceHiSeq2500PE100single-index. Exacthistoricalkitprimer/indexgeometryunassembled. BismarkreportsC-to-T/G-to-AoutcomesfromchemicalDNAuracil; computationalfiltering/deconvolutionneverphysicalDNAremoval.'))
-    g.add_source_item(SourceItem('pending','HistoricalPico-MethylSeq guide/primer/index/endgeometry;source-linkedGinno2012/ Yu2003/Hayatsu2004','Source main standardIProuteinspected;controlroutesidentifiedbutnotfullymodeled;noacceptedabsence.'))
+    g.add_source_item(SourceItem('pending','Exact Pico-MethylSeq study revision, primers, index and end geometry;source-linkedGinno2012/ Yu2003/Hayatsu2004','Source main standardIProuteinspected;controlroutesidentifiedbutnotfullymodeled;noacceptedabsence.'))
     return g
 
 def selftest():
@@ -95,5 +132,5 @@ def selftest():
         try:SelectedDeamination('ACGCC',pos);bad=False
         except ValueError:bad=True
         c('Invalid conversion coordinate rejected '+str(pos),bad,True)
-    g=protocol_graph();c('RNAcleavage followschemicalcompletionandneutralization',g.steps['rnase_i'].inputs[0].material,'neutralize_product');c('RNaseHsubstrate retains RNaseIreaction',g.steps['rnase_h'].inputs[0].material,'rnase_i_product');c('Source20ugallocationleavesphysicalremainder',g.terminals['ip_input_rest'].disposition,Disposition.UNRESOLVED);c('ActualmatrixremovedonlyafterPKelution',g.steps['supernatant'].inputs[0].material,'elute_pk_product');c('Unreviewedkitpreventspromotion',bool(g.publication_problems()),True);c.report()
+    g=protocol_graph();c('RNAcleavage followschemicalcompletionandneutralization',g.steps['rnase_i'].inputs[0].material,'neutralize_product');c('RNaseHsubstrate retains RNaseIreaction',g.steps['rnase_h'].inputs[0].material,'rnase_i_product');c('Source20ugallocationleavesphysicalremainder',g.terminals['ip_input_rest'].disposition,Disposition.UNRESOLVED);c('ActualmatrixremovedonlyafterPKelution',g.steps['supernatant'].inputs[0].material,'elute_pk_product');c('Incomplete kit geometry leaves the protocol private',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

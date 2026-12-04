@@ -57,3 +57,15 @@ The detailed protocol prints the bead, template-switch and SMART PCR handles. Fo
 ## Index PCR contact
 
 Section 5 of the published detailed protocol specifies the custom P5 hybrid and the Nextera XT kit for 3′-end selection. The hybrid's 3′ segment pairs with the complement of the published bead PCR handle on a conditional human poly(A)-derived fragment that retained that handle. The figure shows this contact separately from the actual indexing reaction. The cited Drop-seq Cell supplement describes a kit-side N701 primer for its reported route. The DART-seq supplement names the kit and custom P5 hybrid but leaves the corresponding study-specific kit-side member and actual tagmented ends unresolved.
+
+## Human IgG-targeted first-strand view
+
+Figure 3a–b identifies endogenous human immunoglobulin constant-region
+targeting and reports IgG cDNA in the bulk B-cell comparison. The
+private RT panel now shows one conditional cDNA strand that retains
+the original bead handle, cell barcode, UMI and the covalently
+appended IgG primer. It marks the start of the cDNA copy at that
+primer’s 3′ end. The occupied transcript bases, copy length and
+template-switch state remain open. The view does not assign that
+component to a particular sequenced PBMC library.
+[Published article, Figure 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC6378878/#F3)

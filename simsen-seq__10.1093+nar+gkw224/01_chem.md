@@ -37,3 +37,16 @@ The original `unassembled` requirement remains uncovered. Full source panel/vari
 ## Representative TP_2 PCR handoff
 
 Table S1 gives both target-specific TP_2 arms and a 139-base target interval. The private model shows one representative duplex with a symbolic internal target and the standard GG forward ordering. The barcoding PCR introduces both universal arms. The resulting duplex retains the 12-base molecular barcode and passes through treatment and aliquoting into the library PCR, where both universal primer footprints are computed.
+
+## Indexed TP_2 product and reference readout
+
+In Supplementary Table S1, TP_2 is a human TP53 amplicon. The same
+table prints both Illumina PCR2 oligos, the sequencing primer and
+the index primer. The representative PCR2 product has the
+primer-derived flow-cell arms and the six-base sample-index
+window. It retains the separate 12-base molecular barcode
+through PCR2 cleanup. The private preview checks both printed
+sequencing primers on that duplex. The acquired index-cycle
+mask, selected index member, other target assemblies and
+historical sequencing setup remain open. No reads were sampled.
+[Defining SiMSen-Seq and Supplementary Table S1](https://doi.org/10.1093/nar/gkw224)

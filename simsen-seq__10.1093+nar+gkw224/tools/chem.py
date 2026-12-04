@@ -6,6 +6,7 @@ from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_grap
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry, PCRPrimer
 from page import head,info
+import seqprimers as sp
 PAGE_FILE='chem.html'
 
 class Operations:
@@ -21,7 +22,7 @@ class Operations:
         g.react(key,label,kind,tuple((x,R.TEMPLATE if i==0 or kind is S.POOL else R.STRUCTURAL) for i,x in enumerate(inputs))+tuple(extras),(y,),geometry=geometry);return y
     def clean(self,key,x,label):
         g=self.g;z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Source physically retained fraction: '+label,x.kind)
+        y=g.product(key+'_kept','Source physically retained fraction: '+label,x.kind,state=x.state)
         w=g.product(key+'_removed','Source physically removed fractions; exact composition/purity unassigned',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Only the source physical separation; no perfect selectivity asserted.');return y
     def split(self,key,x,label,other_label,other=Disposition.UNRESOLVED):
@@ -29,7 +30,7 @@ class Operations:
         z=g.product(key+'_other',other_label,x.kind,state=x.state)
         g.react(key,'Source physical allocation: '+label,S.SPLIT,((x,R.TEMPLATE),),(y,z));g.terminals[z.id]=Terminal(z.id,other,other_label);return y,z
     def qc(self,key,x,label):
-        g=self.g;y=g.product(key+'_production','Production preparation retained independently from analytical aliquot',x.kind)
+        g=self.g;y=g.product(key+'_production','Production preparation retained independently from analytical aliquot',x.kind,state=x.state)
         z=g.product(key+'_assay',label,K.QC)
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,z));g.terminals[z.id]=Terminal(z.id,Disposition.QC,'Analytical aliquot does not become the sequencing substrate.');return y
     def opaque(self,key,x,label):
@@ -45,7 +46,7 @@ def render_page():
     from model_completeness import markup
 
     graph = protocol_graph()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+markup(graph)+workflow_panel(workflow_from_protocol_graph(graph,ENDPOINT))+'</main>'
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+markup(graph)+workflow_panel(workflow_from_protocol_graph(graph,ENDPOINT))+tp2_readout()+'</main>'
 
 
 from chemdraw import revcomp
@@ -112,6 +113,30 @@ def tp2_geometry():
     )
     return barcoding, library
 
+def tp2_final_library(barcoded):
+    forward_prefix = il.NEBNEXT_UNIVERSAL_PRIMER[:-len(il.TRUSEQ_READ1)]
+    return Construct((
+        Segment("Forward PCR2 library extension", forward_prefix, inferred=True),
+        *barcoded.segments[1:],
+        Segment("Sample index complement", "N" * 6, placeholder=True,
+                feature=INDEX, inferred=True),
+        Segment("P7 complement", revcomp(il.P7), inferred=True),
+    ), name="Representative indexed TP_2 duplex")
+
+
+def tp2_readout():
+    final = tp2_final_library(tp2_geometry()[1].template)
+    source = "https://doi.org/10.1093/nar/gkw224 (Supplementary Table S1)"
+    primers = (
+        sp.custom("Read 1", "Table S1 sequencing primer", il.TRUSEQ_READ1, source),
+        sp.custom("Index 1 (i7)", "Table S1 index primer", il.INDEX1_PRIMER, source),
+    )
+    return sp.section(final, primers, heading="Reference read and index contacts on TP_2",
+                      required_roles=(), show_read_content=False,
+                      intro="The printed primers pair to the derived TP_2 product. "
+                            "This reference leaves the selected sample index and acquired index cycles open.")
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);o=Operations(g)
     barcoding, library = tp2_geometry()
@@ -131,7 +156,7 @@ def protocol_graph():
     qp=g.product('q5_enzyme','Polymerase component of same actual Q5 supply',K.CATALYST);qn=g.product('q5_nucleotides','Copresent nucleotide component of same Q5 supply',K.MOLECULAR);qb=g.product('q5_buffer','Buffer component of same Q5 supply',K.CONDITION)
     g.react('q5_components', 'View co-present components of the same Q5 Master Mix; exact formulation unassigned', S.GENERIC,
             ((q5,R.TEMPLATE),), (qp,qn,qb), changes_molecule=False)
-    x=o.join('library_pcr',(x,f,r),'Q5HotStartPCR18–30cyclesaddscompleteIlluminalibraryarms;source80→72→76°Cslowramp,notidenticalbarcodingcycleprogram',kind=S.PCR,extras=((qp,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION)),outkind=K.LIBRARY,geometry=library)
+    x=o.join('library_pcr',(x,f,r),'Q5HotStartPCR18–30cyclesaddscompleteIlluminalibraryarms;source80→72→76°Cslowramp,notidenticalbarcodingcycleprogram',kind=S.PCR,extras=((qp,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION)),outkind=K.LIBRARY,geometry=library,state=tp2_final_library(library.template))
     x,rest=o.split('clean_allocate',x,'Source36µLPCR2productforpurification','OtherPCR2materialnotforcedintocleanup')
     x=o.clean('ampure',x,'Source0.83–1.0xAMPuredependingampliconlength;20µLTEelution')
     x=o.qc('fragment_analyzer',x,'SeparateFragmentAnalyzeranalyticalsizeassessment')

@@ -28,3 +28,17 @@ The private model uses this evidence for an inferred shared-kit precursor
 in both genomic routes. Its native duplex has one 3′ dA at each opposite end
 and an unassigned internal sequence and methylation pattern. The exact
 genomic guide revision, adapter sequence, ligation and recovery remain open.
+
+## Historical ligation stock and cleanup
+
+The published Methods name SQK-LSK108 for native genomic DNA.
+The historical same-kit control guide, CDE_9001_v108_revV_18Oct2016,
+pp. 3–4, identifies AMX 1D and Blunt/TA Ligation Master Mix as
+separate additions after end preparation. It then describes AMPure
+recovery with ABB washes and ELB elution. The private model now
+shows the separate adapter and ligase stocks and the subsequent
+cleanup. These assignments follow the historical kit reference.
+The exact genomic-guide revision, AMX strand order, ligation-facing
+ends and sealed native junction remain unresolved. No reads were sampled.
+[Defining SMAC-seq article](https://doi.org/10.1038/s41592-019-0730-2)
+[Historical SQK-LSK108 guide](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf#page=3)

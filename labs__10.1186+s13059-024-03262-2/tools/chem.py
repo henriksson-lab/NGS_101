@@ -153,10 +153,16 @@ def protocol_graph():
     g.react('rna_pcr_primer_inventory','Track the pair of primer components',S.GENERIC,
             ((primers,R.TEMPLATE),),(forward,reverse),changes_molecule=False,source=RNA_KIT)
     polymerase=g.input('rna_pcr_polymerase','KAPA HiFi HotStart ReadyMix',K.CATALYST,source=RNA_KIT)
+    amplified_view = Scene.duplex([
+        Segment("Adapter-derived arm A", "X" * 10, placeholder=True),
+        Segment("DNA copied from first-strand cDNA", "X" * 36, placeholder=True),
+        Segment("Adapter-derived arm B", "X" * 10, placeholder=True),
+    ], label="Representative unmarked PCR duplex")
+    amplified_view.strand("reaction companions", [
+        role("Original PCR template classes and carryover; recovery unassigned"),
+    ])
     amplified=g.product('rna_pcr_product','DNA copies derived from the first cDNA strand',
-                        K.MOLECULAR,state=molecule("amplified library", (
-                            role("unassigned adapter arm A"), role("DNA copied from first-strand cDNA"),
-                            role("unassigned adapter arm B"))),source=RNA_KIT)
+                        K.MOLECULAR,state=amplified_view,source=RNA_KIT)
     g.react('rna_pcr','Amplify adapter-ligated cDNA; suppress the dUTP-marked strand',
             S.PCR,((x,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),
             geometry=PCRGeometry.unavailable(
@@ -165,7 +171,8 @@ def protocol_graph():
             source=RNA_KIT)
     x=amplified
     clean('rna_pcr_cleanup','Post-amplification bead cleanup (1× in vendor guide)')
-    library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY)
+    library=g.product('library','Source sequencing preparation; exact adapter geometry unassigned',
+                      K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))

@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 
 PAGE_FILE = 'methylsaferseqs.html'
 TITLE='MethylSaferSeqS selected paired LA/LM WGS preparation'
@@ -222,6 +222,18 @@ def protocol_graph():
     aliquot('la_wgs_input','Source100ngLAforWGS;remainingLAretainedoutsidechosenreaction')
     op('la_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLAWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'))
     la=x
+    la_wgs_reference = PCRGeometry.exact(
+        library_amplicon("LA"),
+        PCRPrimer("Table S1 WGS primer 1", ordered_sequence("SourceWGSprimer1"),
+                  anneal_nt=len(TRUSEQ_READ1), inferred=True),
+        PCRPrimer("Table S1 WGS primer 2", ordered_sequence("SourceWGSprimer2"),
+                  anneal_nt=len(R2_ARM), inferred=True),
+        statement="The source WGS primers face inward across the representative "
+                  "LA pre-PCR product. The common 3′ regions are checked while "
+                  "the well barcode selections and actual occupied products remain open.")
+    g.annotate(DetailView(
+        "la_wgs_pcr", "INFERRED — WGS primer contacts on the LA-derived duplex",
+        la_wgs_reference.statement, state=la_wgs_reference.rows()))
     for key,material in [('lm',lm),('la',la)]:
         lib=g.product(key+'_library','Source'+key.upper()+'WGSsequencingpreparation',K.LIBRARY);g.react(key+'_interface','Physical'+key+'libraryidentity',S.GENERIC,((material,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=READOUT))
 

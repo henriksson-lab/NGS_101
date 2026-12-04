@@ -21,3 +21,15 @@ Input-only, RNaseH/control and delayed-bisulfite variants are identified in the 
 🟡 `SelectedDeamination` is an inferred, caller-selected DNA C-to-U witness. Its physical product retains U; a separate reported-reference view uses T. It neither converts RNA nor predicts accessibility, hybrid protection, methylation or conversion efficiency. Bismark conversion/read filtering is computational, not physical disappearance. No finished schematic or accepted missing-information claim.
 
 Open scope: historical Pico-MethylSeq guide/revision; source-cited Ginno2012 IP, Yu2003 non-denaturing mapping and Hayatsu2004 conversion original scopes. No linked original is presumed unavailable merely because it was deferred.
+
+## Vendor-directed library preparation
+
+The study's sequencing Methods direct the standard MCF-7 library route
+to the Zymo Pico Methyl-Seq kit's library preparation steps and explicitly
+skip kit bisulfite conversion. Sections 2–5 of the D5455/D5456 manual
+specify PrepAmp random priming, column recovery, LibraryAmp amplification,
+and index PCR, with column recovery after each amplification. The graph
+now shows these stages individually. The study's exact manual revision,
+primer orders, product ends and index assignment remain open.
+[Published study](https://elifesciences.org/articles/28306)
+[Vendor manual, sections 2–5](https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf#page=5)

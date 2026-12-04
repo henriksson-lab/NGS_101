@@ -46,3 +46,13 @@ Bounded correction of the demonstrated DNA–DNA barcode-cycling route, not comp
 ## Adapter bridge contact review, 3 December 2026
 
 The first nine bases of the bridge pair with the phosphorylated adapter’s first nine bases. The other five bridge bases extend beyond the adapter-facing contact. The model shows this partial geometry in the loaded preparation. The retained barcode-chain member and sealed chip junction remain open.
+
+## Restriction bridge contact
+
+Figure 2C and the digestion Methods describe the duplex that enables
+EcoRI cleavage. The supplementary Table S2 Binder 10 restriction
+spacer pairs along the complete restriction bridge printed in the
+Methods. The private page shows this local example. Its assignment to
+an occupied chip position or particular round of the six-cycle run
+remains open, along with the full chain and sequencing-primer geometry.
+[Published article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC8717419/)

@@ -2,8 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from chemdraw import Construct, Scene,Segment,revcomp,feature
+from pcr import PrimerExtension
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 
 def unknown(label):
@@ -111,6 +112,23 @@ class SelectedProbePair:
 def bead_stock():
  s=Scene();s.strand('source custom68mer bead oligo',[Segment('source P7',P7),Segment('12position bead identifier','N'*12,placeholder=True,feature=feature('hypr_bead_barcode','cell_barcode','unknown',note='Source writes12Js; multiple bead barcodes may be coencapsulated and merged computationally.')),Segment('source bead primer tail',BEAD_SUFFIX)],mod5='bead-linker-PC-linker');return s
 
+def bead_primer_reference():
+    """Check the printed bead primer on a conditional first reporter copy."""
+    reporter = Construct(ligated_reporter().strands["reporter"].segs,
+                         name="Representative ligated reporter")
+    site = Construct((Segment("Complement of the reporter primer site", revcomp(PBS),
+                              inferred=True),), name="Conditional soluble primer contact")
+    initial_copy = PrimerExtension(
+        reporter, site, len(PBS),
+        "The reference assumes a first copy primed at the reported primer-binding site.")
+    bead = Construct(bead_stock().strands["source custom68mer bead oligo"].segs,
+                     name="Photoreleased bead oligo")
+    return PrimerExtension(
+        initial_copy.product("Conditional first reporter copy"), bead, 20,
+        "The last 20 bases of the source bead oligo pair to the copied readout. "
+        "The selected index primer order and the actual occupied reporter population remain open.")
+
+
 def hybrid(g,key,x,name,state,label,product_state=None):
  pr=g.input(key+'_probe',name,K.OLIGO,state=state);y=g.product(key+'_product','Source target/probe complexes plus unbound/free reagent and all biological companion classes',K.MOLECULAR,state=product_state);g.react(key,label,S.HYBRIDIZATION,((x,R.TEMPLATE),(pr,R.STRUCTURAL)),(y,));return y
 
@@ -143,6 +161,9 @@ def protocol_graph():
  mix=g.input('evagreen','Source12.5ul2xEvaGreenSupermix plus buffers/water to25ul premix; catalyst and droplets oil components not fully assembled',K.CONDITION);premix=g.product('pcr_premix','Source25ul cells+beads+indexingprimer+PCRreagents physical mixture',K.MOLECULAR);g.react('premix','Source co-loaded cell/bead/PCR mixture before emulsification',S.GENERIC,((used,R.TEMPLATE),(beads,R.STRUCTURAL),(idx,R.STRUCTURAL),(mix,R.CONDITION)),(premix,),changes_molecule=False)
  used,rest=split(g,'cartridge_load',premix,('Source20ul25ul premix loaded to cartridge','Source untransferred5ul premix; subsequentfate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Loaded aliquot, not entire25ul source reaction.'))
  x=op(g,'droplet_uv_pcr',used,'SourceQX200with70uloil;UV365nm6.5J/cm2 lamp5min releases bead primers;~50ul droplets transferred/sealed;94C30s;30x94C5s/64C30s/72C30s;72C5min;printed50%ramp2C/min retained')
+ reference = bead_primer_reference()
+ g.annotate(DetailView("droplet_uv_pcr", "INFERRED — bead-primer contact on a copied reporter",
+                       reference.statement, state=reference.rows()))
  # Primers/catalyst were already co-loaded and remain inside the input mixture.
  # Keep this known compound operation opaque until full operational PCR geometry is assembled;
  # adding the external stocks again merely to satisfy PCR ports would duplicate material.

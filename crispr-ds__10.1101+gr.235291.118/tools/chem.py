@@ -16,8 +16,8 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
  kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
-def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+def cleanup(g,key,x,label,*,state=None):
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -46,7 +46,11 @@ def protocol_graph():
  cr=g.input('crrna','Source12targetedcrRNAs; wholeRNA scaffold/end chemistry and genomic cut map unassembled',K.OLIGO);tr=g.input('tracrrna','SourceIDTtracrRNA; exactsequence unreviewed',K.OLIGO);heat=g.input('guide_heat','Source95C5mincomplexing; individualorpooledcrRNA choice unassigned',K.CONDITION);guide=g.product('guides','SourcecrRNA:tracrRNA pool; unpaired RNA companions unassembled',K.MOLECULAR);g.react('guide_anneal','Source crRNA/tracrRNA assembly',S.HYBRIDIZATION,((cr,R.TEMPLATE),(tr,R.STRUCTURAL),(heat,R.CONDITION)),(guide,))
  cas=g.input('cas9','SourceNEBS.pyogenesCas9 about30nM;1xbuffer25C10min then DNA37Covernight',K.CATALYST);cut=g.product('cut','Cut/uncut DNA,guideRNA,Cas9 and reaction remnants; source selectedTP53fragments plus other genome not erased',K.MOLECULAR);g.react('cas9_digest','SourcemultiplexCas9 digestion30ul',S.DIGESTION,((x,R.TEMPLATE),(guide,R.STRUCTURAL),(cas,R.CATALYST)),(cut,));x=op(g,'cas9_heat',cut,'70C10minenzymeinactivation',S.THERMAL_TREATMENT)
  x=cleanup(g,'negative_selection',x,'Source0.5xAMPure3min;KEEP SUPERNATANT,bead-boundhighMWDNA separated')
- x=cleanup(g,'buffer_exchange',x,'Source1.8xAMPurepurification;KEEP recoveredDNA,50ulTELowelution')
+ blunt = Scene.duplex(
+  [Segment('unknown human TP53 insert', 'XXX...XXX', placeholder=True)],
+  label='Selected recovered blunt Cas9 fragment',
+ )
+ x=cleanup(g,'buffer_exchange',x,'Source1.8xAMPurepurification;KEEP recoveredDNA,50ulTELowelution',state=blunt)
  x=op(g,'erat',x,'NEBNextUltraIIERAT20C30min then65C30min;end-repair reagent retained althoughsource saysunnecessaryforCas9blunts',S.TAILING,'SourceNEBNextERAT reagents; completepolarity/junction geometry unassembled')
  ad=g.input('ds_adapter','CommercialTwinStrandprototype adapter;10bpcomplementaryrandomUMI andsource3dToverhang;exactwholeoligo/endinventoryunreviewed',K.ADAPTER);e=g.input('ligase','NEBNextligationmastermix,2.5ul15uMadapter20C15min',K.CATALYST);y=g.product('ligated','Ligated/unligatedDNA,prototypeadapters andreactionremnants',K.MOLECULAR);g.react('ligation','SourcecommercialDSadapterligation',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=reported_adapter_end('PrototypeDSadapter',kind='cohesive',polarity='3-prime',terminal_sequence='T',statement='SourceFig1C/Methods explicitly3dTadapter; exactwholeprototype andsourceDNA A-tailedpolaritynotfullyassembled.'))
  x=cleanup(g,'lig_cleanup',y,'0.8xAMPure,23ulwaterelution')

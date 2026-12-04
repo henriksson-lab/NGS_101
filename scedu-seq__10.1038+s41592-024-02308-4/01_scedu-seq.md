@@ -30,7 +30,7 @@ Klenow extension25°C45min/75°C20min and1:1 sample:AMPure cleanup/elution7µl p
 GCCTTGGCACCCGAGAATTCCANNNNNN
 ```
 
-The N6 portion is a random priming window, not an assigned UMI. Annealing65°C5min/ice precedes the single SuperscriptII addition and25°C10min→42°C60min→70°C20min. Both this external primer and the earlier Klenow primer are tracked as produced, co-retained same-tube components between annealing and extension, consumed as STRUCTURAL rather than re-added or assigned an intramolecular SELF_PRIMER role. RNaseA37°C30min precedes NEBNextUltraIIQ5 PCR with source RP1/RPIx, whose full sequences/cycle programme await the deferred workbooks. Two separate0.8:1 sample:AMPure cleanups precede Qubit/Bioanalyzer QC.
+The N6 portion is a random priming window, not an assigned UMI. Annealing65°C5min/ice precedes the single SuperscriptII addition and25°C10min→42°C60min→70°C20min. Both this external primer and the earlier Klenow primer are tracked as produced, co-retained same-tube components between annealing and extension, consumed as STRUCTURAL rather than re-added or assigned an intramolecular SELF_PRIMER role. RNaseA37°C30min precedes NEBNextUltraIIQ5 PCR with source RP1/RPIx, whose selected orderings are discussed below. The cycle program remains unassigned. Two separate0.8:1 sample:AMPure cleanups precede Qubit/Bioanalyzer QC.
 
 🟢 Main188 literally specifies NextSeq500/NextSeq2000 with100cyclesR1(cell index/UMI) and100cyclesR2(sample index). This wording is retained as a limitation; no molecular read mask or index orientation is manufactured. The read spans/actual barcode widths need the directly linked published originals and full library assembly.
 
@@ -43,3 +43,21 @@ and the joining of a T-overhang adapter to dA-tailed genomic fragments.
 The graph separates sorted wells from material outside those wells and
 checks a representative local T/A pair before the marked ligation bond.
 Complete adapter bodies and the occupied reaction population remain open.
+
+## Conditional PCR contacts in the RPE-1 library
+
+Supplementary Table 3 prints RP1 and the RPI index-primer family.
+The model uses RP1 and RPI1 as a paired reference, with RPI1's
+six-base example sample index marked separately. The actual
+sample-to-index assignment remains open.
+
+The selected conditional strand contains a copy of the adapter
+region transcribed from the Table 2 oligo. RP1's terminal 16 bases
+pair to that copied region when reverse transcription reaches it.
+The next view shows RPI1 pairing to the RT-primer arm after RP1
+extension. The graph supplies the actual RNase-treated cDNA
+preparation to PCR and keeps both contacts conditional on the
+fragment and copying endpoints. This review leaves upstream adapter
+assembly, exact preparation occupancy, sequencer acquisition and
+the main Methods’ PNK formulation open.
+[Published article and Supplementary Tables 2 and 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC11239516/#Sec25)

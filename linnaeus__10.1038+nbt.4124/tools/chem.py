@@ -7,6 +7,7 @@ import illumina as il
 from chemdraw import Construct,Scene,Segment,feature,revcomp,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry, PCRPrimer
+from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
 from page import head,info
 PAGE_FILE='chem.html'
@@ -118,9 +119,32 @@ def variant_graph(variant):
                          K.MOLECULAR, state=transcriptome_end_prep(), source=GUIDE)
         g.react('gene_end_prep', 'INFERRED — repair fragmented cDNA ends and add 3′ dA',
                 S.END_REPAIR, ((gene, R.TEMPLATE), (end_repair, R.CATALYST)), (prep,))
-        kit=inp('gene_library_kit','Historical Chromium R1 adapter ligation and sample-index PCR; exact study oligos open',K.CONDITION)
-        lib=g.product('gene_library_product','Transcriptome library from historical source kit;polymer/end geometry unassembled',K.MOLECULAR)
-        g.react('gene_library','Unassembled historical Chromium downstream library operations',S.MAGIC,((prep,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='CG00026 Rev B specifies R1 adapter ligation and sample-index PCR; exact study oligos, guide revision and complete strand geometry remain open.')
+        r1_stock = Scene()
+        r1_stock.strand('R1 adapter stock', [role('Historical R1 adapter; strand ends unresolved')])
+        adapter = inp('gene_r1_adapter', 'PN-120233 R1 Adaptor Mix', K.ADAPTER, r1_stock)
+        ligase = inp('gene_ligase', 'DNA ligase in the Rev B adaptor ligation mix')
+        ligated_view = Scene()
+        ligated_view.strand('adapter-bearing fragment', [role('R1 adapter region'),
+            role('Fragmented transcriptome cDNA'), role('Opposite adapter region unresolved')])
+        ligated = op('gene_ligate', prep, 'INFERRED — attach R1 adapters to the prepared cDNA', S.LIGATION,
+                     ((adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                     AdapterLigationGeometry.unavailable(
+                         'Rev B identifies the dA-tailed substrate and R1 Adaptor Mix. The original '
+                         'adapter strand orders and sealed end geometry remain open.', prep.state, r1_stock),
+                     state=ligated_view)
+        cleaned = clean('gene_ligation_clean1', ligated, 'INFERRED — first post-ligation SPRIselect cleanup')
+        cleaned = clean('gene_ligation_clean2', cleaned, 'INFERRED — second post-ligation SPRIselect cleanup')
+        si_primer = inp('gene_si_primer', 'Rev B SI-PCR Primer supplied with the amplification mix', K.OLIGO)
+        sample_index = inp('gene_index_primer', 'Rev B Single Cell 3′ Sample Index; study member unassigned', K.OLIGO)
+        indexed = pcr('gene_index_pcr', cleaned, si_primer, sample_index,
+                      'INFERRED — amplify and index the transcriptome library',
+                      reason='Rev B lists an SI-PCR Primer and a selected Sample Index. The actual '
+                             'study primer orders and their sites on this ligated preparation remain open.')
+        recovered = clean('gene_pcr_clean1', indexed, 'INFERRED — first post-PCR SPRIselect cleanup')
+        recovered = clean('gene_pcr_clean2', recovered, 'INFERRED — second post-PCR SPRIselect cleanup')
+        lib = g.product('gene_library_product', 'Recovered transcriptome library', K.LIBRARY)
+        g.react('gene_library', 'Retain the indexed transcriptome library eluate', S.GENERIC,
+                ((recovered, R.TEMPLATE),), (lib,), changes_molecule=False, source=GUIDE)
         g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Source reports NextSeq5002×75 andHiSeq25002×100;mapping those runs/primer lengths to each sample and full library geometry unassembled.'))
         f1=inp('rfp_f1','PublishedSI RFP forward1 inventory',K.OLIGO,Construct([Segment('RFP forward1',RFP1)]))
         f2=inp('rfp_f2','PublishedSI nested RFP forward2 inventory',K.OLIGO,Construct([Segment('nested RFP forward2',RFP2)]))
@@ -184,7 +208,7 @@ def variant_graph(variant):
     g.add_source_item(SourceItem('unassembled_source','Historical kit/final-version/whole strand and read geometry',LIMIT));return g
 
 REVIEWED_INPUT_STEPS={
-    'single_cell':('cells','bead','encapsulate','lysis_reagents','cell_lysis','rt_enzyme','capture_rt','pool_cdna','wta_reagents','initial_amplification','library_split','gene_fragmentation','gene_fragment','gene_size_selection_selection','gene_size_selection','gene_end_prep_enzyme','gene_end_prep','gene_library_kit','gene_library','rfp_f1','rfp_f2','scar_reverse','scar_pcr1_polymerase','scar_pcr1','scar_pcr2_polymerase','scar_pcr2'),
+    'single_cell':('cells','bead','encapsulate','lysis_reagents','cell_lysis','rt_enzyme','capture_rt','pool_cdna','wta_reagents','initial_amplification','library_split','gene_fragmentation','gene_fragment','gene_size_selection_selection','gene_size_selection','gene_end_prep_enzyme','gene_end_prep','gene_r1_adapter','gene_ligase','gene_ligate','gene_ligation_clean1_selection','gene_ligation_clean1','gene_ligation_clean2_selection','gene_ligation_clean2','gene_si_primer','gene_index_primer','gene_index_pcr_polymerase','gene_index_pcr','gene_pcr_clean1_selection','gene_pcr_clean1','gene_pcr_clean2_selection','gene_pcr_clean2','gene_library','rfp_f1','rfp_f2','scar_reverse','scar_pcr1_polymerase','scar_pcr1','scar_pcr2_polymerase','scar_pcr2'),
     'bulk_dna':('bulk_reverse','a_sample','a_alkali','a_lysis','a_tris','a_neutralize','a_aliquot','a_bulk_forward','a_bulk_pcr_polymerase','a_bulk_pcr','b_sample','b_alkali','b_lysis','b_tris','b_neutralize','b_aliquot','b_bulk_forward','b_bulk_pcr_polymerase','b_bulk_pcr','bulk_pooling','bulk_ampure_selection','bulk_ampure','adapter_pcr_forward','adapter_pcr_reverse','bulk_adapter_pcr_polymerase','bulk_adapter_pcr'),
     'bulk_rna':('bulk_reverse','a_sample','a_trizol','a_rna_isolation','a_rna_recovery_selection','a_rna_recovery','a_polyt','a_ssii','a_rt_dntps','a_rt','a_bulk_forward','a_bulk_pcr_polymerase','a_bulk_pcr','b_sample','b_trizol','b_rna_isolation','b_rna_recovery_selection','b_rna_recovery','b_polyt','b_ssii','b_rt_dntps','b_rt','b_bulk_forward','b_bulk_pcr_polymerase','b_bulk_pcr','bulk_pooling','bulk_ampure_selection','bulk_ampure','adapter_pcr_forward','adapter_pcr_reverse','bulk_adapter_pcr_polymerase','bulk_adapter_pcr'),
 }

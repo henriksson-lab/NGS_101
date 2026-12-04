@@ -55,3 +55,16 @@ the UID, processes the blocker and joins the extended adapter to the
 fragment. The selected MethylSaferSeqS view now shows the original
 UID paired with its synthesized complement. The full second-ligation
 register and sealed genomic junction remain open.
+
+## WGS primer contacts after branch amplification
+
+The published Methods allocate 100 ng of each independently purified
+LA and LM library to a seven-cycle WGS indexing PCR. Table S1 prints
+both indexed primer families. The private LA panel checks the inward
+33-base and 32-base contacts on a representative product bracketed by
+the first LA primer pair. The displayed barcode windows carry no
+well assignment. Building an LM reference from its shorter initial
+primers leaves the full WGS primer contacts open. The remaining
+adapter and initial PCR transitions still need structural evidence
+before the model can be published. No reads were sampled.
+[Defining Methods and Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)

@@ -108,7 +108,12 @@ def graph_for_control(control='reduced'):
     forward = g.input('pcr_forward', 'Source PCR forward primer, identity open', K.OLIGO)
     reverse = g.input('pcr_reverse', 'Source PCR reverse primer, identity open', K.OLIGO)
     polymerase = g.input('pcr_enzyme', 'Source PCR polymerase, identity open', K.CATALYST)
-    library = g.product('library', 'Amplified strand-specific sequencing library', K.LIBRARY)
+    product_view = Scene.duplex(
+        [Segment('amplified cDNA insert', 'X' * 24, placeholder=True)],
+        label='Amplified duplex insert; primer-derived ends unresolved',
+    )
+    library = g.product('library', 'Amplified strand-specific sequencing library', K.LIBRARY,
+                        state=product_view)
     g.react('library_pcr', 'Amplify the ligated cDNA for 9–12 cycles', S.PCR,
             ((ligated, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (library,),

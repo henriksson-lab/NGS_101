@@ -46,3 +46,9 @@ primer choices. The LABS paper does not identify which adapters and indexes
 were ordered, their binding footprints, or the PCR cycle count for the selected
 preparation. The model leaves those values open and separates the kit's final
 bead cleanup from amplification.
+
+The selected PCR product is a paired, unmarked duplex derived from
+first-strand cDNA. It remains visible through the final bead cleanup and
+sequencing handoff. Original molecules remain possible reaction companions.
+The source-specific primer contacts, adapter orders and acquisition
+configuration remain open.

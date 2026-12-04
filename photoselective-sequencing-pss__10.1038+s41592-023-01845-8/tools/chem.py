@@ -80,20 +80,33 @@ def protocol_graph():
     graph = ProtocolGraph('PSS chromatin library amplification handoff',
                           authority=SOURCE, representation='published_instance')
     duplex = partial_amplicon()
-    partial = graph.input('partial', 'Partially amplified ATAC library after five initial cycles',
-                          MaterialKind.MOLECULAR, state=duplex, primary=True)
+    precursor = Scene()
+    precursor.strand('ligated population', [role('Adapter-ligated DNA; paired ends unresolved')])
+    eluate = graph.input('ligation_eluate', 'Recovered ligation products from selected mouse-brain chromatin',
+                         MaterialKind.MOLECULAR, state=precursor, primary=True)
+    forward = graph.input('forward', 'PSS8 production primer', MaterialKind.OLIGO, state=inventory('PSS8'))
+    reverse = graph.input('reverse', 'PSS9 production primer', MaterialKind.OLIGO, state=inventory('PSS9'))
+    mix = graph.input('mix', 'NEBNext High-Fidelity 2× PCR Master Mix', MaterialKind.CATALYST)
+    production_reagents = (
+        (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (mix, InputRole.CATALYST),
+    )
+    partial = graph.product('partial', 'Partially amplified ATAC library after five initial cycles',
+                            MaterialKind.MOLECULAR, state=duplex)
+    graph.react('initial_pcr', 'Gap-fill the recovered ligation products and perform five PCR cycles',
+                StepKind.PCR, ((eluate, InputRole.TEMPLATE), *production_reagents), (partial,),
+                geometry=PCRGeometry.unavailable(
+                    eluate.state, reason='The Methods distinguish this 20 µl ligation eluate from its '
+                    'amplified product. PSS8 and PSS9 are named. The occupied pre-fill-in '
+                    'strand ends and initial primer contacts remain open.'))
+
     retained = graph.product('retained_preamp', 'Original partially amplified library retained for continuation',
                              MaterialKind.MOLECULAR, state=duplex)
     sample = graph.product('qpcr_aliquots', 'Portions supplied to separate analytical qPCR reactions',
-                           MaterialKind.MOLECULAR, state=duplex)
+                           MaterialKind.QC, state=duplex)
     graph.react('sample_qpcr', 'Take aliquots for qPCR from the partial amplification',
                 StepKind.SPLIT, ((partial, InputRole.TEMPLATE),), (retained, sample))
     graph.mark_terminal(Terminal(sample.id, Disposition.QC, 'The analytical reaction supplies a cycle count.'))
 
-    forward = graph.input('forward', 'PSS8 primer already present in the retained PCR tube', MaterialKind.OLIGO, state=inventory('PSS8'))
-    reverse = graph.input('reverse', 'PSS9 primer already present in the retained PCR tube', MaterialKind.OLIGO, state=inventory('PSS9'))
-    mix = graph.input('mix', 'Existing NEBNext High-Fidelity PCR master mix in the retained tube',
-                      MaterialKind.CATALYST)
     cycles = graph.input('cycle_count', 'Number of additional cycles estimated from analytical qPCR',
                          MaterialKind.CONDITION)
     geometry = PCRGeometry.exact(
@@ -103,8 +116,7 @@ def protocol_graph():
                               MaterialKind.MOLECULAR, state=duplex)
     graph.react('resume_pcr', 'Return the original partially amplified library to the thermocycler',
                 StepKind.PCR,
-                ((retained, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (mix, InputRole.CATALYST), (cycles, InputRole.CONDITION)),
+                ((retained, InputRole.TEMPLATE), *production_reagents, (cycles, InputRole.CONDITION)),
                 (amplified,), geometry=geometry)
     beads = graph.input('beads', 'AMPure XP post-PCR cleanup', MaterialKind.CONDITION)
     library = graph.product('library', 'Eluted library for quantification and sequencing',
@@ -120,7 +132,7 @@ def protocol_graph():
                    'NextSeq 500 reads. Sites are computed for the selected duplex; the '
                    'study sample-index member and insert are unassigned.'))
     graph.declare_reviewed_scope(
-        ('partial','sample_qpcr','forward','reverse','mix','cycle_count','resume_pcr','beads','cleanup'), SOURCE,
+        ('ligation_eluate','initial_pcr','sample_qpcr','forward','reverse','mix','cycle_count','resume_pcr','beads','cleanup'), SOURCE,
     )
     graph.add_source_item(SourceItem('earlier_steps', 'Earlier selected-library preparation and exact index assignment',
                                      'Defining Methods, Supplementary Table 2, and the local selected run'))
@@ -133,7 +145,7 @@ def render_page():
     return '\n'.join([
         head(TITLE), '<main class="wrap"><h1>Photoselective sequencing</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>', info(SOURCE),
-        info('Private preview of the amplification handoff for a previously amplified chromatin library.'),
+        info('Private preview of library amplification from the recovered ligation eluate.'),
         info(AMPLIFICATION_NOTE),
         info('The published Adapter ligation paragraph uses ISS identifiers after introducing PSS4–PSS7. '
              'This preview starts at the independent amplification subsection, which explicitly names PSS8 and PSS9.'),

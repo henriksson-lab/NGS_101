@@ -129,7 +129,7 @@ def protocol_graph():
     pooled_beads=g.product('pooled_beads','Actual source6–10cooledligation preparations pooled',K.MOLECULAR,chemical_state={'selected_full_source_bead':source_bead(extended=True),'other_source_pool_members':'actual remaining source array and other members unimplemented'})
     g.react('bead_product_pool','Pool actual distinct representative and remaining reaction products',S.POOL,((heated,R.TEMPLATE),(other_products,R.TEMPLATE)),(pooled_beads,))
     washed=clean(g,'bead_washes',pooled_beads,'Washed DART-seq beads','TE-SDS once and TE-TW twice; remove wash supernatants')
-    cells=g.input('cells','Single B cells and transcripts in source droplet workflow',K.BIOLOGICAL,primary=True)
+    cells=g.input('cells','Human peripheral-blood B-cell transcripts in the source droplet workflow',K.BIOLOGICAL,primary=True)
     capture_cond=g.input('droplet_conditions','Source microfluidic cell/bead co-encapsulation/lysis and RNAhybridization; occupancy/yield unassigned',K.CONDITION)
     emulsion=g.product('captured_emulsion','Source droplet mixture with bead-captured RNA and other cellular material; not yet reverse-transcribed',K.MOLECULAR)
     g.react('droplet_capture','Celllysis/RNAcapture on modified and unmodified bead oligos',S.BINDING,((cells,R.TEMPLATE),(washed,R.STRUCTURAL),(capture_cond,R.CONDITION)),(emulsion,))
@@ -155,6 +155,21 @@ def protocol_graph():
     cdna=g.product('cdna','Human B-cell cDNA mixture with a representative poly(A)-derived strand',
                    K.MOLECULAR,state=first_strand_scene,chemical_state=first_strand)
     g.react('rt','Source bulkRT after emulsionbreak/washes:30minroomtemperature then45C2h',S.REVERSE_TRANSCRIPTION,((template,R.TEMPLATE),(bead_primers,R.STRUCTURAL),(tso,R.STRUCTURAL),(nt,R.STRUCTURAL),(rt,R.CATALYST),(rtbuf,R.CONDITION)),(cdna,))
+    targeted_copy = Scene()
+    targeted_copy.strand('IgG-primed bead strand', [
+        *source_bead(extended=True),
+        role('copied endogenous RNA; length and endpoint unassigned'),
+    ], label='INFERRED — selected IgG-primed cDNA in the human B-cell comparison')
+    targeted_copy.junction('IgG-primed bead strand', 'sourceT30', 'selected source IgGextension',
+                           'Covalently attached bead primer')
+    targeted_copy.junction('IgG-primed bead strand', 'selected source IgGextension',
+                           'copied endogenous RNA; length and endpoint unassigned',
+                           'Copy extends from the custom primer 3′ end')
+    g.annotate(DetailView(cdna.id, 'INFERRED — endogenous IgG-targeted first-strand branch',
+        'Figure 3a–b documents constant-region targeting and recovery of IgG cDNA in a human '
+        'B-cell comparison. This selected strand retains the original bead barcode and UMI. '
+        'The occupied RNA sequence, copied endpoint and subsequent template-switch state remain open.',
+        state=targeted_copy))
     washed_cdna=clean(g,'post_rt_washes',cdna,'Washed cDNA-bearing beads','TE-SDS,twiceTE-TW,Tris washes')
     exo=g.input('exo','ExonucleaseI;37°C45min',K.CATALYST)
     digested=g.product('digested','Exonuclease-treated beads plus digestion products',K.MOLECULAR,

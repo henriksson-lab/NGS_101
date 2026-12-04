@@ -55,3 +55,21 @@ PSS source supplies its own oligos and cycle-count criterion.
 The original PSS study lists PRJNA938491 for cultured cells and PRJNA938180
 for mouse brain. No public sequencing reads were sampled. The whole
 upstream preparation and remaining cited procedural sources are open.
+
+## Initial production amplification
+
+For the selected mouse-brain chromatin library, the published
+*Adapter ligation* and *Library amplification and quantification*
+sections transfer the 20 µl recovered ligation eluate into the
+PSS8/PSS9 amplification mix. The initial reaction includes a gap-fill
+stage and five PCR cycles. The schematic now shows that physical
+input, the partial amplicon it yields, and the later continuation
+with the same production reagent contributions. The analytical
+qPCR aliquots remain separate.
+
+The exact opening contacts on the pre-fill-in strands are still
+unassigned. Figures 1a and Extended Data 1a and the oligo table
+support the intended adapter roles. The main Methods’ ISS labels
+leave the actual secondary-adapter and splint additions unresolved.
+The verified two-contact geometry applies to the selected
+partially amplified duplex. [Published version of record](https://haiqichenlab.github.io/pubpdfs/PSS.pdf)

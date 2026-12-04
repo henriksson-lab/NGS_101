@@ -3,6 +3,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from pcr import PCRGeometry
+from protocol_model import molecule, role
 from page import head,info
 PAGE_FILE='chem.html'
 
@@ -22,16 +24,22 @@ def operations(g):
 
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g,v):
-    # Literal independently reviewed source scope, not graph enumeration. Linked
-    # transcriptome library manufacture remains unreviewed and unaccounted.
+    # Literal independently reviewed source scope, not graph enumeration.
     g.declare_reviewed_scope(('cells','sort_reagent','sort','freeze_reagent','freeze','proteinase_reagent','proteinase','scar_pcr1_reagent','scar_pcr1','scar_primer','scar_pcr2','pool_wells','oil_separation_selection','oil_separation','scar_adapter_pcr_reagent','scar_adapter_pcr','scar_adapter_pcr_product'),SOURCE)
     if v=='joint':
         g.declare_reviewed_scope(('rt_primer','rt_catalyst','rt','second_strand_reagent','second_strand','allocate','ivt_reagent','ivt','rna_library_product'),SOURCE)
+        g.declare_reviewed_scope(('rna_fragmentation_reagent','rna_fragmentation',
+                                  'rna_fragment_cleanup_selection','rna_fragment_cleanup',
+                                  'rna_rt_primer','rna_rt_enzyme','rna_rt','rna_rp1',
+                                  'rna_rpix','rna_library_polymerase','rna_library',
+                                  'rna_library_cleanup_selection','rna_library_cleanup'), TRANSCRIPTOME_SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 TITLE='ScarTrace — genomic GFP scars and same-cell transcriptomes'
 SOURCE='Published institutional mirror ofNature25969 Methods1385–1402,Fig1d,andpublishedSI MOESM6/7 originalworkbooks'
-LIMIT='Private partial graph. Published main operational order and two source primer tables inspected. Direct detailed ProtocolExchange2018.017 and SORT-seq predecessor remain unreviewed;full nested PCR,scar primer assembly,IVT continuation,library polymers and read-primer geometry unassembled. No LINNAEUS/scGESTALT recipe inherited.'
+LIMIT='Private partial graph. The linked SORT-seq and CEL-Seq2 sources support the transcriptome RT and PCR handoffs. The detailed ScarTrace protocol, full scar primer assembly, study transcriptome settings and final read-primer geometry remain open.'
+TRANSCRIPTOME_SOURCE = ('Muraro et al. SORT-seq Methods and Hashimshony et al. CEL-Seq2 '
+                       'Additional file 4, Library preparation, RT reaction and PCR amplification')
 RT_PREFIX='GCCGGTAATACGACTCACTATAGGCCTTGGCACCCGAGAATTCCA'
 SCAR_ARM='AGGACGACGGCAACTACAAG'
 def rt_primer():return Construct([Segment('source RT handle',RT_PREFIX),Segment('UMI','N'*8,placeholder=True,feature=feature('scartrace.rna_umi','umi','random')),Segment('RNA cell barcode example','CGTCTAAT',feature=feature('scartrace.rna_cell','cell_barcode','fixed')),Segment('polyT','T'*25),Segment('anchor','VN',placeholder=True)])
@@ -73,15 +81,44 @@ def variant_graph(v):
         scar=g.product('scar_aliquot','Scar-libraryaliquotofpooledaqueousmixture',K.MOLECULAR)
         gene=g.product('rna_aliquot','Transcriptome-libraryaliquotofsamepooledmixture',K.MOLECULAR)
         g.react('allocate','Splitpooledmaterialintotwolibrarypreparations;notDNA/RNApurification',S.SPLIT,((x,R.TEMPLATE),),(scar,gene))
-        gene=op('ivt',gene,'SourceFig1dIVTonpooledcDNA;SORT-seqdownstreammolecularstepsunreviewed','SourceSORT-seqIVTcomponents')
-        gene=op('rna_library',gene,'SourceSORT-seqtranscriptomelibrarycontinuation;exactlinkedrecipeunreviewed','HistoricalSORT-seqcomponents')
+        gene=op('ivt',gene,'Figure 1d and SORT-seq: transcribe pooled cDNA','Source SORT-seq IVT components')
+        transcript_rna = op(
+            'rna_fragmentation', gene, 'Fragment amplified RNA as in CEL-Seq2',
+            'CEL-Seq2 fragmentation buffer', kind=S.FRAGMENTATION,
+            reagent_kind=K.CONDITION, reagent_role=R.CONDITION,
+        )
+        transcript_rna = clean('rna_fragment_cleanup', transcript_rna,
+                                'CEL-Seq2 bead recovery of fragmented amplified RNA')
+        random_rt = g.input('rna_rt_primer','CEL-Seq2 adapter-bearing random-hexamer primer',
+                            K.OLIGO,source=TRANSCRIPTOME_SOURCE)
+        enzyme = g.input('rna_rt_enzyme','CEL-Seq2 reverse transcriptase',
+                         K.CATALYST,source=TRANSCRIPTOME_SOURCE)
+        cDNA = g.product('rna_rt_product','First cDNA copied from fragmented IVT RNA',
+                         K.MOLECULAR,state=molecule('First-strand cDNA',(
+                             role('Random-priming end'),role('Copied transcript and cell identifiers'))))
+        g.react('rna_rt','Copy the amplified RNA into first-strand cDNA',S.REVERSE_TRANSCRIPTION,
+                ((transcript_rna,R.TEMPLATE),(random_rt,R.STRUCTURAL),(enzyme,R.CATALYST)),
+                (cDNA,),source=TRANSCRIPTOME_SOURCE)
+        forward = g.input('rna_rp1','CEL-Seq2 Illumina RP1 contribution',K.OLIGO,source=TRANSCRIPTOME_SOURCE)
+        reverse = g.input('rna_rpix','CEL-Seq2 Illumina RPIX contribution; study index unassigned',
+                          K.OLIGO,source=TRANSCRIPTOME_SOURCE)
+        polymerase = g.input('rna_library_polymerase','CEL-Seq2 library PCR mix',
+                             K.CATALYST,source=TRANSCRIPTOME_SOURCE)
+        gene = g.product('rna_library_product','Source transcriptome library PCR products',K.MOLECULAR)
+        g.react('rna_library','Amplify the transcriptome library with RP1 and RPIX',S.PCR,
+                ((cDNA,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+                 (polymerase,R.CATALYST)),(gene,),
+                geometry=PCRGeometry.unavailable(cDNA.state,reason='Cited CEL-Seq2 supplies the '
+                    'primer roles. ScarTrace-specific final strand and indexed primer contact remain open.'),
+                source=TRANSCRIPTOME_SOURCE)
+        gene = clean('rna_library_cleanup', gene, 'CEL-Seq2 amplified library bead recovery')
         end(g,gene,'PublishedPE75NextSeq;RNARead1cellbarcode/UMI,Read2transcript. Wholelibrary/readprimergeometryunassembled;computationalassociationnotphysicalfusion.')
     else:scar=x
     scar=op('scar_adapter_pcr',scar,'PCRintroducingIlluminaTruSeqadapters;noinventedintermediatepurifications','SourceadaptorPCRprimers/enzymesunassembled')
     end(g,scar,'PublishedPE75NextSeq;scarwellbarcodeandGFPscarreadout. Wholelibrary,indexcycles/readprimergeometryunassembled;scarbarcode≠inheritedscar.')
     return incomplete(g,v)
 def protocol_graph():return variant_graph('joint')
-def render_page():return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+info('ILLUSTRATIVE EXAMPLE — one symbolic well represents protocol stages, not a verified384-cell pool or an edited sample allele. SourceFigure1d schematizes80percenttranscriptome/20percentscar; mainMethods does not specify transfer quantities. The mixture split is not DNA/RNA purification.')+'<p><a href="01_scartrace.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),x)) for x in ('scar_adapter_pcr_product','rna_library_product'))+'</main>'
+def render_page():return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+info('ILLUSTRATIVE EXAMPLE — one symbolic well represents protocol stages, not a verified384-cell pool or an edited sample allele. SourceFigure1d schematizes80percenttranscriptome/20percentscar; mainMethods does not specify transfer quantities. The mixture split is not DNA/RNA purification.')+'<p><a href="01_scartrace.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),x)) for x in ('scar_adapter_pcr_product','rna_library_cleanup_kept'))+'</main>'
 def selftest():
     from checks import Check
     from storage import sources_root

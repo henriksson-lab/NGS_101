@@ -47,3 +47,12 @@ The Table S1 reverse primer family has a shared 20-base 3′ contact on the comp
 
 The cited McGlincy and Ingolia ribosome-profiling protocol describes the purpose of its own spacer in limiting rolling-circle amplification. Its RT and PCR primers differ from LASER-Seq's Table S1. This reference supports the design context. The two other cited library procedures remain open.
 [McGlincy and Ingolia, Methods 2017, RT primer and library PCR sections](https://escholarship.org/content/qt3929m0fj/qt3929m0fj_noSplash_1b32fb59e52c2606d76060f8a72db3cf.pdf)
+
+The published Methods and Table S1 support a selected ligation-competent
+RNA 3′ hydroxyl joining the activated oBZ191 5′ end. The graph shows the
+sealed RNA–linker junction and preserves the terminal ddC block through
+isopropanol recovery. The RNA body and distribution of recovered ends
+remain unassigned. The cited DMS-MaPseq library-generation section uses
+its own fragmentation and reverse-transcription route; its oligos do
+not specify the LASER-Seq linker or its contacts.
+[DMS-MaPseq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5508988/)

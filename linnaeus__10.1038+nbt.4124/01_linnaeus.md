@@ -60,3 +60,20 @@ The accepted Methods names PN-120233 and delegates the fragmented transcriptome 
 The accepted Methods and published Supplementary Table 1 support the primer-derived ends of representative successful scar amplicons. The first unfragmented single-cell PCR leaves both original template contacts unresolved. Its duplex product class carries the copied end for the source reverse primer, so the second PCR verifies that one contact on the incoming duplex. The nested forward site and intervening reporter and Chromium barcode regions remain unresolved.
 
 In the bulk DNA and RNA branches, the first PCR places distinct inline barcodes in the illustrated products. The pooled product class carries the common primer-derived ends and a variable inline barcode through AMPure cleanup. The second PCR draws this precursor. The exact adapter-addition primer identities and contacts remain open.
+
+## Transcriptome ligation and indexing handoff
+
+For the fragmented zebrafish transcriptome half, the accepted Methods
+delegate library preparation to the PN-120233 Chromium workflow.
+CG00026 Rev B §4.4 identifies the R1 Adaptor Mix and DNA ligase.
+The guide separates the two post-ligation SPRIselect cleanups from
+sample-index PCR, and lists the SI-PCR Primer and an individually
+selected Single Cell 3′ Sample Index in that PCR. Two post-PCR
+SPRIselect cleanups recover the sequencing library. The private
+transcriptome workflow now shows these as separate operations.
+
+The guide does not establish the study’s exact kit revision, original
+R1 adapter orders, selected index or PCR landing positions. The
+ligation and PCR panels preserve their actual operation types with
+open geometries. This update covers the endogenous transcriptome
+library handoff. [CG00026 Rev B, Library Construction](https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG00026_Chromium_Single_Cell_3__Reagent_Kits_User_Guide_RevB.PDF)

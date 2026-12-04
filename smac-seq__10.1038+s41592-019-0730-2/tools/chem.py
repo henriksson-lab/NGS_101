@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
@@ -58,9 +59,24 @@ def protocol_graph_for(variant='yeast_combined'):
        S.END_REPAIR,'historical ONT kit end-prep reference; exact genomic guide revision unassigned',
        'Representative ligation-ready native DNA; interior modification identities remain native',
        state=prepared,inferred=True)
-    op('kit','Source SQK-LSK108 ligation and recovery boundary',S.MAGIC,
-       'Historical ONT Adapter Mix and recovery; exact genomic guide and adapter unresolved',
-       'Source HMW DNA sequencing library mixture with adapter and reagent companions')
+    guide = "SQK-LSK108 control guide CDE_9001_v108_revV_18Oct2016, pp. 3–4"
+    stock = Scene()
+    stock.strand("AMX 1D", (role("Adapter strand order and ligation-facing end unresolved"),),
+                 label="Historical kit reference AMX 1D stock")
+    adapter = g.input("kit_adapter", "Reference ONT Adapter Mix 1D", K.ADAPTER,
+                      state=stock, source=guide, inferred=True)
+    ligase = g.input("kit_ligase", "Reference Blunt/TA Ligation Master Mix", K.CATALYST,
+                     source=guide, inferred=True)
+    adapted = g.product("kit_product", "Inferred adapter-bearing native genomic DNA",
+                        K.MOLECULAR, inferred=True)
+    g.react("kit", "INFERRED — attach the SQK-LSK108 adapter", S.LIGATION,
+            ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (adapted,), geometry=AdapterLigationGeometry.unavailable(
+                "The historical kit reference identifies AMX 1D and a separate ligation mix. "
+                "The native commercial adapter and sealed junction remain unresolved.",
+                prepared, stock), source=guide)
+    x = adapted
+    clean("kit_recovery", "INFERRED kit reference — AMPure recovery, ABB washes and ELB elution")
     lib=g.product('library','Native DNA source library; full ONT adapter geometry unassembled',K.LIBRARY)
     g.react('library_identity','Recovered source library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Source R9.4 MinION up to48h; native DNA direct readout. No PCR/bisulfite conversion imposed on the ONT route. Tombo/Albacore processing is computational, not physical loss. Modified base identities are not ordinary base substitutions.'))

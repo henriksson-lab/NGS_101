@@ -54,3 +54,23 @@ Historical complete adapter/primer polymers, second-strand nucleotide formulatio
 S9.6 is an actual molecular binding partner, not an enzyme catalyst. The final source 12 µL eluate is explicitly allocated into separate 1 µL Qubit and 1 µL Bioanalyzer analytical fractions plus a 10 µL sequencing stock. Analytical aliquots do not return to the library. A selected contribution from that sequencing stock reaches the physical library handoff, with an untransferred stock remainder; loading volume and multiplex membership remain unassigned. The literal reviewed source inventory replaces graph-generated coverage, while original required item `unreviewed_geometry` remains unchanged and uncovered. The source 0.5 mg proteinase K versus 2.5 µL of 20 mg/mL (0.05 mg), 200 ng/mL sonication versus 100 µL/20 µg RNase-I input, and printed ATP in the Add-A step remain unresolved rather than silently repaired. The printed index windows ACAGTG(A), GCCAAT(A), CTTGTA(A), and GTGAAA(C) retain their parenthesized seventh base and do not establish whole adapters or acquired index-cycle counts. Historical buffers, primer/adapter/UNG-product geometry and cited precursor applicability remain source/model obligations; this graph remains private.
 
 This capped pass accepts no missing-information claim and adds no new originals. Source identity and inspected original locations are recorded in the source-review checklist.
+
+## TruSeq index notation and the adenylation reference
+
+Additional file 2, Table S4, gives index 19 as `GTGAAA(C)` for the
+IMR-90 RDIP sample. The four index numbers and parenthesized
+spellings agree with Illumina’s TruSeq ChIP Sample Preparation
+Guide, document 15023092 Rev. B, Tables 4–5. In Illumina’s TruSeq
+single-index sequence reference, the parenthesized base is the
+first base after the six-base index. The local adapter-input
+view separates those two source intervals. The historical adapter
+stock, physical placement and index cycle count remain open.
+[Illumina TruSeq ChIP guide](https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqchip/truseq-chip-sample-prep-guide-15023092-b.pdf#page=39)
+[Illumina TruSeq single-index sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/SingleIndexes.htm)
+
+The current NEB protocol for the named exo-minus Klenow activity
+specifies dATP for DNA A-tailing. RDIP Additional file 1 prints ATP
+and the main Methods describe adenosine tails. The reference
+clarifies the discrepancy. The historical nucleotide supplied
+and actual ligation-ready ends remain unresolved.
+[NEB Klenow A-tailing protocol](https://www.neb.com/en/protocols/a-tailing-with-klenow-fragment-3-5-exo)

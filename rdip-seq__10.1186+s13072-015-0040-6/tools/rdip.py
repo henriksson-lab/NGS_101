@@ -108,7 +108,17 @@ def protocol_graph():
     tail=inp('tail_mix','Source AddA step:exo-minusKlenow/NEB2/printed1mMATP;37°C30min')
     x=op('a_step',x,'Source AddA-overhang operation;printed ATP reagent retained unresolved',S.MAGIC,((tail,R.CATALYST),),state=x.state,reason='SI prints ATP,not dATP;no silent nucleotide correction or established A-tailed DNA product.')
     x=clean('tail_cleanup',x,'Zymo cleanup after source AddA step')
-    index_state=Scene();index_state.strand('index_component',[Segment('TableS4 sample index class;not a joined whole adapter','[printed index window; full placement/width unassigned]',placeholder=True,feature=SAMPLE)])
+    index_state = Scene()
+    sample, number, written_index = INDEX_ROWS[-1]
+    core, following = written_index.removesuffix(')').split('(')
+    index_state.strand(
+        "index_component", [Segment("Table S4 index interval", core, feature=SAMPLE),
+                            Segment("Table S4 parenthesized base", following)],
+        label=f"Reported {sample}, adapter index {number}")
+    index_state.note(
+        "index_component", "The matching TruSeq reference puts the parenthesized "
+        "base immediately after the six-base index. The whole study adapter and "
+        "physical index cycles remain unassigned.")
     adapters=inp('truseq_adapters','Historical TruSeq indexed adapters;complete polymers/ends unassembled',K.ADAPTER,state=index_state)
     ligase=inp('quick_ligase','Quickligase/2xligationbuffer;roomtemperature15min')
     geom=AdapterLigationGeometry('unavailable','unavailable',(x.state.scene(), index_state),'Source ligation reported;exact ends/historical polymers and ATP-step outcome unassembled,not claimed unreported.')
@@ -142,8 +152,8 @@ def protocol_graph():
     x=load
     library=g.product('library','Source indexed IP library;conditional adapter-dimer gel cleanup not inserted as universal step',K.LIBRARY,state=unknown('Source sequenced library;full strands unassembled'))
     g.react('library_handoff','Reported library acquisition handoff',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq2500PE150;actual primer landing,index cycles and strand geometry remain unassembled. TableS4 fixed sixbases plus parentheticalseventh retained verbatim,not silently cropped or reverse-complemented.'))
-    g.annotate(SourceDiscrepancy('a_step','Printed adenylation reagent', (SourceClaim('SI1 AddAoverhang step,pp22–23','Heading says AddAoverhangs;reagent prints1mMATP5µl.'),SourceClaim('Main directional RDIP Methods206','Reports adenosine tails before adapter ligation.')), 'Keep operational handoff unresolved;do not change ATP to dATP.', 'Published reagent does not specify dATP despite the stated DNA-tail outcome.', 'Actual nucleotide formulation and exact product ends remain unassembled.'))
+    g.sequence(library,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq2500PE150;actual primer landing,index cycles and strand geometry remain unassembled. Table S4 reports the sample index and its parenthesized following base. A six-base index annotation does not assign acquired cycles.'))
+    g.annotate(SourceDiscrepancy('a_step','Printed adenylation reagent', (SourceClaim('SI1 AddAoverhang step,pp22–23','Heading says AddAoverhangs;reagent prints1mMATP5µl.'),SourceClaim('Main directional RDIP Methods206','Reports adenosine tails before adapter ligation.'),SourceClaim('NEB exo-minus Klenow A-tailing protocol','Uses dATP for a DNA 3′ dA tail.')), 'Keep operational handoff unresolved;do not change ATP to dATP.', 'Published reagent does not specify dATP despite the stated DNA-tail outcome.', 'Actual nucleotide formulation and exact product ends remain unassembled.'))
     # Literal source input/operation inventory; no coverage from graph calls.
     g.declare_reviewed_scope(('cells','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_mix','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_mix','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','library_handoff','library'),SOURCE)
     g.add_source_item(SourceItem('unreviewed_geometry','Historical buffers,adapter/primer/UNG-product geometry and cited precursor method','Reference 49 confirms the directional selection principle. It uses different Illumina kit families and cannot assign RDIP-specific adapter or primer orderings.'))

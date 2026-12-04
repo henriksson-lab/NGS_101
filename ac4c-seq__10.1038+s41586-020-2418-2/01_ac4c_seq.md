@@ -60,3 +60,15 @@ and the selected sealed end. The later workflow supports the plausibility
 of that end chemistry. The exact adapter and workup of the 2020 preparation
 remain open pending defining-source confirmation.
 [Later detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC9103714/)
+
+## Amplified insert and published oligo-table scope
+
+The published Supplementary Table 1a assigns the listed human primer
+pairs to targeted ac4C-seq and the other entries to reporters, spike-ins
+or Sanger validation. Supplementary Table 1b covers archaeal rRNA
+depletion. This pass used neither table to assign the strand-specific
+library PCR primers. The local graph carries a paired insert through
+the sequencing handoff, with primer-derived ends and read placements
+unresolved. Ref. 40's procedural supplement remains open, so the public
+reads were not sampled.
+[Published supplementary materials](https://www.nature.com/articles/s41586-020-2418-2)

@@ -1592,3 +1592,11 @@ blocker in the ledger. Continue with the remaining notes-only entries,
 prioritizing those with reviewed primer orders and a concrete remaining
 gap. Assess whether the actual selected workflow can pass publication
 checks after each repair.
+
+For the batch after checkpoint 1740, prioritize notes-only entries where
+the original method, delegated preparation and oligo table are already
+available. Check whether the end-to-end route can pass the actual graph
+and visible-sequence publication checks. Treat an isolated primer contact
+or a reconstructed vendor example as a scoped repair. Record the exact
+remaining source or model task for each disabled entry so the next round
+can target that task directly.

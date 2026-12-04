@@ -1,22 +1,39 @@
 """Source-owned private partial scEdU preparation; no complete validation claim."""
 TITLE='scEdU-seq selected single-pulse RPE-1 route'
-AUTHORITY='Published PMC11239516 main54/150–188; reporting summary and peer-review administrative headers inspected; three-original cap closed. Workbook Table2/3 unreviewed.'
+AUTHORITY='Published PMC11239516 main54/150–188; reporting summary and peer-review administrative headers inspected; three-original cap closed. Supplementary Tables 2 and 3 supply selected adapter and PCR orderings.'
 INITIAL='Source RPE-1 cells for single15min10uM EdU pulse; other labeling/recovery and FUCCI enrichment branches separate'
 CELL_INPUT=True
-READOUT='Published main188 literal: NextSeq500 or NextSeq2000, R1 100cycles (cell index/UMI), R2 100cycles (sample index). Full barcode widths, sequencer-index masks and molecular read landing remain unassembled; unusual source wording retained rather than silently repaired. UMI/cell/sample meanings known but exact historical adapter/primer inventories unassembled.'
-DEFERRED='Published Table2/3 workbook originals deferred at3-original cap; historical EdUClick kit/copper formulation, streptavidin workup and full T7 adapter/PCR geometry not assembled. Main176 lists PNK reaction buffer twice while saying both enzymes and main54 names PNK: exact formulation unresolved.'
+READOUT='Published main188 literal: NextSeq500 or NextSeq2000, R1 100cycles (cell index/UMI), R2 100cycles (sample index). Full barcode widths, sequencer-index masks and molecular read landing remain unassembled; unusual source wording retained rather than silently repaired. Selected Table 3 primer orders are known; actual sample assignment and full library remain open.'
+DEFERRED='Full Table 2 adapter assembly, actual Table 3 index assignments, historical EdUClick kit/copper formulation, streptavidin workup and full T7 adapter/PCR geometry not assembled. Main176 lists PNK reaction buffer twice while saying both enzymes and main54 names PNK: exact formulation unresolved.'
+RP1 = 'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA'
+RPI1 = 'CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
+TABLE2_RP1_FOOTPRINT = 'GAGTTCTACAGTCCGA'
 OLIGOS={
+ 'Published RP1': {'segments': lambda: [Segment('RP1', RP1)], 'chemistry': {'polymer': 'DNA'}},
+ 'Published RPI1 example': {'segments': lambda: rpi1_segments(), 'chemistry': {'polymer': 'DNA'}},
  'Source Klenow reconstitution primer':{'segments':lambda:[Segment('source adapter primer','ATGCCGGTAATACGACTCAC')],'chemistry':{'polymer':'DNA'}},
  'Source random-hexamer RT primer':{'segments':lambda:[Segment('source RT fixed arm','G'+revcomp(TRUSEQ_SMALL_RNA_RA3)),Segment('random priming hexamer','N'*6,placeholder=True,note='Random priming, not a source-assigned UMI')],'chemistry':{'polymer':'DNA'}}}
 
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment,feature,revcomp
-from illumina import TRUSEQ_SMALL_RNA_RA3
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from chemdraw import Construct,Scene,Segment,feature,revcomp
+from illumina import P7, TRUSEQ_SMALL_RNA_RA3
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+from protocol_model import role
+
+
+def rpi1_segments():
+    prefix, barcode, tail = RPI1[:len(P7)], RPI1[len(P7):len(P7) + 6], RPI1[len(P7) + 6:]
+    if prefix != P7:
+        raise ValueError('RPI1 must begin with the published P7 prefix')
+    return [
+        Segment('RPI1 P7 prefix', prefix),
+        Segment('RPI1 sample index example', barcode, feature=feature('scedu.sample', 'sample_index', 'fixed')),
+        Segment('RPI1 terminal body', tail),
+    ]
 
 def scene(label):
     item=OLIGOS.get(label)
@@ -61,7 +78,7 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.LIGATION:kw['geometry']=geometry or AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
+        if kind==S.PCR:kw['geometry']=geometry or PCRGeometry.unavailable(x.state or unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -120,8 +137,32 @@ def protocol_graph():
     clean('rna_clean','Source1:1RNAcleanXP/elute12ulwater')
     split('rt_aliquot','Source5ulof12ulRNA for RT','Untransferred RNA remainder; not implicitly discarded')
     external_anneal('rt','Source random-hexamer RT primer','Source0.5ul10mMdNTP/1ul20uMprimer65C5min/ice','Source0.5ulSuperscriptII/2ulFirstStrand/1ul0.1MDTT/0.5ulRNaseOUT','Source25C10min42C60min70C20min','Source cDNA/RNA hybrids plus unextended RNA/primer/reagents',rt=True)
-    op('rnase','Source0.5ulRNaseA37C30min',S.DIGESTION,'RNaseA','Source ss-cDNA and RNA fragments; digestion distinct from physical removal')
-    op('pcr','Source NEBNextUltraIIQ5 PCR adds smallRNAhandles/samplebarcodes; actual programme unassembled',S.PCR,'Source25ulMasterMix/11ulwater;listed2ulRP1/RPIx10uM allocationunassigned','Source amplified Illumina library classes',('SourceRP1 actual Table3unreviewed','SourceRPIx actual Table3unreviewed'))
+    primer_segments = OLIGOS['Source random-hexamer RT primer']['segments']()
+    cDNA_view = Scene()
+    cDNA_view.strand('RNase-treated cDNA', [*primer_segments, role('copied RNA sequence and endpoint')])
+    op('rnase','Source0.5ulRNaseA37C30min',S.DIGESTION,'RNaseA',
+       'Source ss-cDNA and RNA fragments; digestion distinct from physical removal',state=cDNA_view)
+    conditional_cDNA = Construct([
+        *primer_segments, role('copied RNA interval'),
+        Segment('copied Table 2 RP1 contact', revcomp(TABLE2_RP1_FOOTPRINT), inferred=True),
+    ], name='Selected cDNA that retained the transcribed adapter region')
+    first = PrimerExtension(conditional_cDNA, Construct([Segment('RP1', RP1)]),
+        len(TABLE2_RP1_FOOTPRINT), 'The RP1 terminal 16 bases pair if reverse transcription reaches '
+        'the Table 2 adapter-derived sequence.')
+    copied = first.product('Conditional RP1-extended DNA')
+    rt_arm = primer_segments[0].top[1:]
+    second = PrimerExtension(copied, Construct(rpi1_segments()), len(rt_arm),
+        'The RPI1 terminus pairs to the copied RT primer arm. The shown index oligo is a Table 3 example.')
+    g.annotate(DetailView(x.id, 'INFERRED — RP1 contact on an adapter-reaching cDNA',
+                          first.statement, state=first.rows()))
+    g.annotate(DetailView(x.id, 'INFERRED — RPI1 contact on the RP1 copy',
+                          second.statement, state=second.rows()))
+    op('pcr','Source NEBNextUltraIIQ5 PCR adds smallRNAhandles/samplebarcodes',S.PCR,
+       'Source25ulMasterMix/11ulwater;listed2ulRP1/RPIx10uM allocationunassigned',
+       'Source amplified Illumina library classes',('Published RP1','Published RPI1 example'),
+       geometry=PCRGeometry.unavailable(x.state, reason='The cDNA input retains the RT primer arm. '
+          'The conditional contacts require that a fragment retained and copied the transcribed adapter region. '
+          'The actual cDNA endpoints and selected RPIx member remain open.'))
     clean('final_clean1','SourceAMPure sample:beads0.8:1 first cleanup')
     clean('final_clean2','SourceAMPure sample:beads0.8:1 second cleanup/elute10ulwater')
     qc('final_qc','Separate source Qubit/Bioanalyzer analytical material')

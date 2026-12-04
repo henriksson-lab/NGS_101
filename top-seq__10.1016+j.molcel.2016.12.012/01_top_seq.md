@@ -53,3 +53,13 @@ No additional originals were read or acquired during implementation. This capped
 ## Local PCR primer matches
 
 The key resources table prints both fusion primers. The selected EP-side and trP1–A2 primers have terminal matches of 23 and 22 bases, respectively, to the inferred complementary intervals. The model shows each contact separately in the TOP aliquot. The full connected substrate, LNA and phosphorothioate positions, and TO alternative remain open.
+
+## Prepared DNA ends through cleanup
+
+Methods Step 2 supports a selected blunt end-repaired duplex followed
+by one 3′ dA overhang at each end. Both states retain the paired unknown
+genomic insert through their respective GeneJet recoveries. The schematic
+leaves the insert sequence, phosphate annotations and exact sealed A1/A2
+junction open. The scope of this pass is the human genomic DNA route.
+The historical kit instructions and chemistry supplement remain open.
+[Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5291818/)
