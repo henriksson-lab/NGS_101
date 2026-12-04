@@ -48,3 +48,16 @@ do not establish the corresponding Constellation-Seq conditions.
 Exact dual contacts, the occupied products, and the complete library
 remain unresolved. No public sequencing reads were examined.
 [Drop-seq lab protocol v3.1](https://mccarrolllab.org/wp-content/uploads/2015/05/Online-Dropseq-Protocol-v.-3.1-Dec-2015.pdf#page=16)
+
+## Bead-side SMART contact
+
+Macosko et al., Supplementary Table S6, lists the same complete
+SMART PCR tract within both bead oligo orderings. The intended
+Constellation-Seq linear product can present the complementary
+tract at its far end if it copies through the bead-derived end.
+A separate reference view now checks that full SMART contact.
+The other view checks the same primer against the shorter
+targeting-primer tract on a complementary copy. Both views
+depend on the indicated copies being present. Actual dual-site
+occupancy and the full no-TSO PCR product remain open.
+[Macosko et al., 2015](https://doi.org/10.1016/j.cell.2015.05.002)

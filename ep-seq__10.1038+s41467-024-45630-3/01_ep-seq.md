@@ -17,3 +17,19 @@
 The authors’ Zenodo v2 deposit 8388902 contains the Illumina barcode reference `ill_ref.fa`, MD5 `eb90cd3f9ab672591d421a95f78d5073`. The two invariant 3′ primer suffixes in Supplementary Table 3 map inwards on either side of the deposited 15-base clone-tag window. The private preview draws both sites on the deposited reference and the representative F3/R3 product with its fixed Nextera-compatible tails. F3 and R3 are the no-stagger members. All four forward and four reverse primers remain in their reported pools and share their respective landing sequences. [Authors’ Illumina reference](https://zenodo.org/records/8388902/files/ill_ref.fa?download=1).
 
 The preview follows one activity bin through its separately indexed contribution to the sequencing pool. The deposited reference supports the local PCR geometry without assigning the complete plasmid, the additional Nextera index oligos or the final sequencing-primer landing. The indexing product draws only the retained internal barcode interval. The 14.3 GB Illumina archive, the upstream clone-library and PacBio lookup preparations, exact sample indexes and study-wide pool membership remain open. [Zenodo data record](https://zenodo.org/records/8388902).
+
+## Activity-bin acquisition and conditional read primer site
+
+The published expression Results specify a 100-base single-end
+NovaSeq 6000 run. The activity Results refer back to that sequencing
+description. The DNA preparation Methods confirm the NovaSeq 6000
+platform after pool indexing. The private graph records the 100-base
+read on the activity-bin route.
+
+The representative F3/R3 product permits a full standard Nextera Read 1
+primer match on the PCR-derived forward tail. The private reference
+shows the computed site before indexing. This position would read the
+20-base left interval before the 15-base clone tag in the no-stagger
+F3 example. The exact study sequencing primer, final indexed termini
+and index acquisition remain open.
+[Published Results, Methods and Supplementary Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC10902396/)

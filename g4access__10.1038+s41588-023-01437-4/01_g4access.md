@@ -65,3 +65,13 @@ identifies the Ultra II Q5 mix and two PCR primer roles. Its oligo packs
 and primer identities remain options. The study's selected primer
 sequences, contacts, indexing scheme and complete library ends remain
 unresolved.
+
+## Short-fragment input to library preparation
+
+The published G4access Methods place gel selection after phenol–chloroform
+purification of the MNase digest. The selected gel material is eluted,
+separated by spin filtration, and recovered by precipitation. The graph
+now connects that recovered stock to the 50 ng library allocation and
+preserves the unallocated remainder. Native MNase-fragment end chemistry,
+adapter identities and PCR primer contacts remain open.
+[Published article copy](https://studylib.net/doc/27792891/2023-esnault-et-al-nature-genetics)

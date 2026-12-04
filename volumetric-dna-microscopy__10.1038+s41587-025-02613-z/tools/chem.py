@@ -158,7 +158,15 @@ def protocol_graph():
     for kind,stock in (('cdna',clean_cdna),('uei',clean_uei)):
         b.x=stock;b.split(kind+'_quant','Actualsourceanalyticalquantificationaliquot, method/amountunassembled','Actualremainingproductionlibrary','Actualanalyticalaliquotnotreturned',Disposition.QC)
         b.split(kind+'_load_input','ActualNGSloadingcontribution, pooling/amountunassembled','ActualNGSinput','Actualuntransferredlibrary stock')
-        lib=g.product(kind+'_library','Actualsource'+kind+'NGSlibraryclass, exactreplicatepool/primerlandingunassembled',K.LIBRARY);g.react(kind+'_load','SourceNextSeq500150cyclekit;112R1/44R2 andSBS3Bcustomspike',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':112,'R2':44},limitation='Source150cyclekit/112R1/44R2 retained asreported; customSBS3B='+ADAPTOR_S5+'. WholeheterogeneousUMI/UEI/cDNAproducts/readlanding/indexmask/replicatepoolingunassembled. Spatialinferencecomputed, notwetlabvalidation.'))
+        library = g.product(kind + '_library', kind + ' sequencing library', K.LIBRARY)
+        g.react(kind + '_load', 'Select library for NextSeq 500', S.GENERIC,
+                ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
+        g.sequence(library, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 112, 'Read 2': 44},
+            limitation='The published Methods specify a 150-cycle kit, the reported read lengths '
+                       'and an SBS3B custom primer spike. Exact primer landing, index acquisition and pooling remain open.',
+        ))
     g.add_source_item(SourceItem('context_and_names','SelecteddetailedembryoRT32uMaminoallyldUTP, Summaryinitialculturedoptimization32nM, contextsnotmerged. SI1S1/S2labels24.006/007 versusTable3labels21.006/007 retained; localfactoryusesexplicitTable3Circ6/7mapping.','No wholealias/versionequivalence/publicationerrorclaim. Source3PshortTn5/adapters/T7promoter/interferenceoligos/PS preserved; RCA dU/USER releases precedeIVTdiffusion.'));return g
 def selftest():
     from checks import Check,Source,have

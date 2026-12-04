@@ -31,3 +31,14 @@ The update covers the wild-type K‑12 MG1655 exponential M9/RDM/glucose prepara
 The original Methods explicitly delegates to NEB E7370 and specifies the local cleanup exceptions. The graph now shows the Zymo spin-column cleanup before index PCR and the AMPure or Axygen bead cleanup afterward. The final cleanup can repeat when adapter dimers are evident. These are physical separation steps with their own discarded fractions.
 
 The [available vendor E7370L manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf?rev=6c6cfdc629034e509e51ad54719d22b4) is version 9.1 (January 2023). Its Figure 1 and protocol describe end repair, phosphorylation, A-tailing, adapter ligation, conditional USER digestion and PCR. Its revision history records a protocol update in version 9.0 (August 2022), after the 2021 study. These details establish the later kit workflow. Exact historical geometry, adapter selection, index primer set and cycle program remain open for the study.
+
+### Reference end geometry and quantitation aliquots
+
+The pre-library quantitation fractions are typed as analytical QC
+aliquots. The production DNA continues separately. A reference view
+shows the intended E7370 v9.1 end-preparation product from Figure 1:
+a paired DNA interval with 5′ phosphates and opposite 3′ dA overhangs.
+The study predates that revision, and the reagent lot, actual end
+distribution, adapter sequence and primer contacts remain open.
+This reference does not assign an archived vendor procedure to the
+2021 runs. No reads were sampled.

@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import dA_tail_only, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -46,11 +46,6 @@ AUTHORITY='Published2014PMC4139894main3.4DSB/common3.5/3.1/Fig1b/5/3.7; actualPD
 def oligo(seq):
     s=Scene();s.strand('primer',[Segment('whole source primer',seq)]);return s
 
-def source_a_end():
-    body = Construct([Segment('Unknown duplex insert', 'XXXX', placeholder=True,
-                              note='Schematic region; sequence and length unassigned')])
-    return dA_tailed_scene(repair_and_dA_tail(body), 'Representative end-prepared duplex')
-
 def protocol_graph():
     b=B('DSB-Seq2014 source-specific biotin/TdT preparation',AUTHORITY,'Source500ug preparedHCT116HMWgDNA; common3.1/3.2upstream extraction/ETOexposure outside graph',K.MOLECULAR);g=b.g;production=b.x
     # Separate actual500ug control preparation; never a fresh duplicate of production output.
@@ -71,10 +66,18 @@ def protocol_graph():
     b.clean('release_clean','SourceQIAquickPCRpurification offreeDNA')
     b.op('s1','Source30US1nuclease/110ulrecommendedbuffer37C30min',S.DIGESTION,(b.stock('s1_enzyme','SourceFermentasS1nuclease30U',K.CATALYST,R.CATALYST),b.cond('s1_conditions','Source110ulrecommendedbuffer37C30min')),product='Source tail-removal DNA classes plus remaining/incompletelycleaved/damagedDNA and tailfragments; exact molecular ends unassembled')
     b.clean('s1_clean','SourceQIAquickPCRpurification afterS1')
-    b.op('end_repair','Local source3.5 EpicentreENDRepair45minRT',S.END_REPAIR,(b.stock('end_enzymes','Source1ulT4DNApolymerase+T4PNK mix',K.CATALYST,R.CATALYST),b.stock('end_dntps','Source0.25mMeachdNTP structuralpool',K.MOLECULAR,R.STRUCTURAL),b.stock('end_atp','Source1mMATP',K.MOLECULAR,R.STRUCTURAL),b.cond('end_buffer','Source33mMTrisacetate/66mMpotassiumacetate/10mMmagnesiumacetate/.5mMDTT')))
+    body = Construct([Segment('Unknown duplex insert', 'XXXX', placeholder=True,
+                              note='Schematic region; sequence and length unassigned')])
+    blunt = Scene.duplex(tuple(body), label='Selected blunt end-repaired duplex', mod5='p', mod3='OH')
+    blunt.strands['top'].mod5 = 'p'
+    blunt.strands['top'].mod3 = 'OH'
+    b.op('end_repair','Local source3.5 EpicentreENDRepair45minRT',S.END_REPAIR,(b.stock('end_enzymes','Source1ulT4DNApolymerase+T4PNK mix',K.CATALYST,R.CATALYST),b.stock('end_dntps','Source0.25mMeachdNTP structuralpool',K.MOLECULAR,R.STRUCTURAL),b.stock('end_atp','Source1mMATP',K.MOLECULAR,R.STRUCTURAL),b.cond('end_buffer','Source33mMTrisacetate/66mMpotassiumacetate/10mMmagnesiumacetate/.5mMDTT')),
+         state=blunt, product='Selected blunt end-repaired DNA and other reaction material')
     b.clean('end_clean','Source purification afterend-repair; exactinternalworkupunassembled')
     b.op('a_tail','Source15UKlenowexo-minus/.2mMdATP37C30min',S.TAILING,(b.stock('klenow','Source15UKlenowexo-minus',K.CATALYST,R.CATALYST),b.stock('datp','Source.2mMdATP covalentsubstrate',K.MOLECULAR,R.STRUCTURAL),b.cond('atail_conditions','Source37C30min')),product='Source dA-tailed DNA mixture; incomplete and unreacted molecules may remain',
-         state=source_a_end())
+         state=dA_tailed_scene(
+             dA_tail_only(body, top_five_prime_phosphate=True, bottom_five_prime_phosphate=True),
+             'Selected dA-tailed duplex'))
     adapter_view = Scene()
     adapter_view.strand("historical Illumina adapter", [
         Segment("adapter reagent", "[stock strands and ends unresolved]", placeholder=True),

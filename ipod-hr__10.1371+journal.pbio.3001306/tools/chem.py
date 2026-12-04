@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 class B:
@@ -31,6 +31,20 @@ AUTHORITY='PublishedPMC8282354main258–310/326–328; published2022PMC9045836co
 ORIGINAL_CLARIFICATION_G=169000
 CORRECTED_CLARIFICATION_G=15900
 PHASE_SEPARATION_G=21130
+
+def vendor_prepared_end():
+    """Reference view of intended E7370 v9.1 end preparation."""
+    insert = Segment('unknown paired DNA', 'N' * 24, placeholder=True)
+    tail = Segment('3′ dA', 'A', inferred=True)
+    sc = Scene()
+    sc.strand('DNA', [insert, tail], mod5='P')
+    sc.anneal('opposite strand', [insert, tail], to='DNA',
+              pair=(insert.name, insert.name), mod5='P')
+    for strand in sc.strands:
+        sc.ligation_end(strand, tail.name, kind='cohesive',
+                        polarity='3-prime', owner='substrate')
+    return sc
+
 
 def protocol_graph():
     b=B('IPOD-HR selected matched-culture interface/input/RNAP preparation',AUTHORITY,'WT E. coli K-12 MG1655, exponential M9/RDM/glucose culture');g=b.g
@@ -69,12 +83,18 @@ def protocol_graph():
         b.op(name+'_rnase','Source100ugRNaseA37C2h',S.DIGESTION,(b.stock(name+'_rnase_stock','Actual100ugRNaseA',K.CATALYST,R.CATALYST),b.cond(name+'_rnase_conditions','Source37C2h')))
         b.op(name+'_pk','Source200ugProteinaseK50C2h',S.DEPROTEINIZATION,(b.stock(name+'_pk_stock','Actual200ugProteinaseK',K.CATALYST,R.CATALYST),b.cond(name+'_pk_conditions','Source50C2h')))
         b.clean(name+'_dna_recover','SourcePCI/ethanolprecipitation/NaClsalt/ice95percentethanolwash',extra=(b.stock(name+'_glycoblue','ActualGlycoBluecoprecipitantmolecularcarrier, quantityunassigned',K.MOLECULAR,R.STRUCTURAL),))
-        q=g.product(name+'_qc','Actualfluorescentquantitationaliquot(PicoGreenorQuantIT),amountunassigned',K.MOLECULAR);keep=g.product(name+'_dna_stock','ActualremainingproductionDNAstock',K.MOLECULAR)
+        q=g.product(name+'_qc','Actualfluorescentquantitationaliquot(PicoGreenorQuantIT),amountunassigned',K.QC);keep=g.product(name+'_dna_stock','ActualremainingproductionDNAstock',K.MOLECULAR)
         g.react(name+'_quant','SourceanalyticalDNAquantitation; optional2percentgelallocationsunassembled',S.SPLIT,((b.x,R.TEMPLATE),),(q,keep));g.mark_terminal(Terminal(q.id,Disposition.QC,'Actualanalyticalaliquotnotreturnedtoproduction.'));b.x=keep
         precursor_view = Scene()
         precursor_view.strand('historical E7370 precursor', [
             Segment('adapted DNA', '[native ends and study adapter unresolved]', placeholder=True),
         ])
+        g.annotate(DetailView(
+            keep.id, 'INFERRED — E7370 v9.1 end-preparation reference',
+            'The later vendor Figure 1 describes repair, 5′ phosphorylation and A-tailing '
+            'before adapter ligation. This reference shows the intended duplex end geometry. '
+            'The study-era reagent and actual input ends are unresolved.',
+            state=vendor_prepared_end()))
         b.op(name+'_library_prep', 'Historical E7370 pre-PCR library preparation', S.MAGIC,
              (b.stock(name+'_library_stock', 'Historical NEBNext Ultra DNA E7370 preparation stocks',
                       K.MOLECULAR, R.STRUCTURAL),),

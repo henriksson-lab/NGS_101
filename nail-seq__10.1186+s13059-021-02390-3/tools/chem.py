@@ -130,7 +130,12 @@ def protocol_graph():
              state=amplicon)
         lib=g.product(name+'_library','Source'+name+' NAIL library, full molecules/loading allocationunassembled',K.LIBRARY,state=b.x.state)
         g.react(name+'_load','Represent native HiSeq library contribution',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False,reason='Positive sourceHiSeqreadout; exactloadingaliquot/indexmask/wholeDNAunassembled.')
-        g.sequence(lib,SequencingPlan(limitation='SourceHiSeq2x150; actualsourceP7N6 sampleindex, fixedprintedP5-I5, inlinebridgebarcodepurposeunassigned. Exactprimersites/indexmask/fullDNAunassembled. BrdU/EdUlibrariesnotphysicallymerged; E-B iscomputationalsignalsubtraction.'))
+        g.sequence(lib, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 150, 'Read 2': 150},
+            limitation='The published library preparation Methods specify HiSeq paired-end sequencing. '
+                       'The index cycle mask, primer sites and inline bridge-barcode assignment remain open.',
+        ))
     g.add_source_item(SourceItem('unassembled','Native bridge-tagged DNA, first-cycle geometry and study settings','The reference 70 PCR subsection establishes the operation in the delegate. Its exact settings and precursor do not establish the NAIL-specific molecular geometry.'));return g
 
 def selftest():

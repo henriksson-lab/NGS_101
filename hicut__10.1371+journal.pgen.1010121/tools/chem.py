@@ -85,7 +85,12 @@ def protocol_graph():
         ('enzyme',K.CATALYST,R.CATALYST,'ActualpAG-Tn5catalystclassofloadedstock'),('oligos',K.OLIGO,R.STRUCTURAL,'Actualloadedoligoclasses; wholebodies/ends/modsunassembled, no vendorconstructorinheritance')])
     op('target_pag','Source50ulhighsaltdigitonin+2.5ulloadedstockRT1h',loaded,kind=S.BINDING)
     clean('pag_wash','Source2x200ulhighsaltdigitoninwash')
-    op('tagment','Source50ultagmentationbuffer/10mMMgCl2/37C1h',(inp('tagment_conditions','ActualHEPES/NaCl/spermidine/proteaseinhibitor/Mgprogramme'),))
+    op('tagment', 'Tagment with the retained pAG–Tn5 after the high-salt washes',
+       (*loaded, inp('tagment_conditions', 'Source Mg²⁺ tagmentation buffer and incubation')),
+       kind=S.TAGMENTATION,
+       product='Tag-bearing DNA in the retained preparation, with other DNA and reaction material',
+       reason='The bound stock comes from the earlier targeting step. The actual retained adapter '
+              'strand orders and occupied DNA ends remain open.')
     clean('tagment_supernatant','SourceREMOVEactualposttagmentationsupernatant; RETAINmaterialforrelease')
     op('release','Source50ulReleaseBuffer/1ul20mgmlPK58C1h68C2h',(inp('release_pk','Actual1ul20mgmlproteinaseK',K.CATALYST,R.CATALYST),inp('release_buffer','Source10mMTAPS8.5/.5percentSDS/BOTH.2mMEDTAand22.5mMEDTA; intendedconcentrationunassigned')))
     released=g.product('release_supernatant','ActualNEWrelease-supernatantCOLLECTEDforDNApurification',K.MOLECULAR);pellet=g.product('release_pellet','Actualresidualmaterialafterrelease; fateunassigned',K.MOLECULAR)

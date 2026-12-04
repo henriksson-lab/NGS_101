@@ -65,3 +65,15 @@ The publisher version-of-record PDF and full-text routes still could
 not be opened in this pass. No reads were sampled.
 [NEB E7760 manual, workflow and sections 4.4–4.5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
 [NEB E7770 manual, workflow and sections 4.4–4.5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7770.pdf?hash=A989A3888DBD4BD9618C079300F0171D&rev=e03976a8a5dd4e499832ae79efa0c105)
+
+## Common adapter ligation
+
+Section 4.6 of both candidate NEB manuals places adapter ligation after
+end preparation. Both list Ligation Enhancer and Ultra II Ligation
+Master Mix and specify that the adapter comes from a separately
+supplied oligo kit. Each private genotype route now follows its
+end-prepared cDNA through that shared ligation handoff. The exact
+adapter and sealed junction, branch-specific USER chemistry and
+indexed amplification remain open.
+[NEB E7760 manual, §4.6](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+[NEB E7770 manual, §4.6](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7770.pdf?hash=A989A3888DBD4BD9618C079300F0171D&rev=e03976a8a5dd4e499832ae79efa0c105)

@@ -3,9 +3,9 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import Scene,Segment,feature,revcomp
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,INDEX2_PRIMER_RC
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 AUTHORITY='PublishedPMC13076218main70–76/98–142; SIactualFigS1p2/TableS1p20; nestedrDS_220.xlsxfirstsheetrows1–6. Closed3originals.'
 INDROPS_HANDOFF = (
@@ -40,6 +40,21 @@ def second_rt_cdna():
     # The second RT incorporates the whole PE2-N6-v2 oligo at its 5′ end.
     primer = random_rt_scene().strands['oligo'].segs
     return scene([*primer, Segment('copied aRNA', '[copied aRNA]', placeholder=True)])
+def pe2_reference_contact():
+    """The PE2 indexing primer contacts a copy of the second RT primer's core."""
+    arm = random_rt_scene().strands['oligo'].segs[0]
+    copy = Segment('copied second-RT PE2 core', revcomp(arm.top), inferred=True)
+    primer = index_scene('pe2').strands['oligo'].segs[-1]
+    if not primer.top.endswith(arm.top):
+        raise ValueError('PE2 index primer must contain the second-RT core at its 3′ end')
+    unpaired_tail = Segment('PE2 upstream read-arm interval', primer.top[:-len(arm.top)])
+    sc = Scene()
+    sc.strand('reference copy', [copy])
+    sc.anneal('PE2 index primer read arm', [unpaired_tail, arm],
+              to='reference copy', pair=(arm.name, copy.name), unpaired=(unpaired_tail.name,))
+    return sc
+
+
 def seq(sc):return ''.join(s.top for st in sc.strands.values()for s in st.segs)
 
 def protocol_graph():
@@ -136,6 +151,11 @@ def protocol_graph():
     f=g.product('pe1_index','PE1 oligo copresent in same1ul primer mix',K.OLIGO,state=index_scene('pe1'));r=g.product('pe2_index','PE2 oligo copresent in same1ul primer mix',K.OLIGO,state=index_scene('pe2'))
     g.react('index_primer_components','Expose two copresent oligos of ONE source1ul mix; no fresh second addition',S.GENERIC,((primers,R.TEMPLATE),),(f,r),changes_molecule=False)
     pm=prepared('kapa_mix','Actual12.5ul2xKAPAHiFiHotStartReadyMix',[('enzyme',K.CATALYST,R.CATALYST,'SameReadyMixpolymerase'),('nts',K.MOLECULAR,R.STRUCTURAL,'SameReadyMixnucleotides'),('buffer',K.CONDITION,R.CONDITION,'SameReadyMixconditions')])
+    g.annotate(DetailView(
+        x.id, 'INFERRED — PE2 contact on the copied RT arm',
+        'The PE2 indexing primer’s 3′ core can anneal to a complement of the second RT primer. '
+        'This is a derived contact on a reference copy. The actual incoming cDNA is single-stranded.',
+        state=pe2_reference_contact()))
     op('pcr','Source11.5cDNA+12.5ReadyMix+1primer-mix;2lowanneal+8highannealcycles',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL))+pm,geometry=PCRGeometry.unavailable(
         x.state, reason='The incoming cDNA carries the PE2-N6-v2 primer in the same orientation as the PE2 indexing oligo. '
         'The PE2 indexing oligo can pair to a complementary copy. PE1 placement and the complete two-primer precursor remain unresolved.'))
@@ -144,7 +164,7 @@ def protocol_graph():
     allocate('loading','Actualloadingallocation; untransferredlibrarystockunassigned')
     lib=g.product('library','Selectedsinglecellsc-rDSeqNGSlibrary, wholemoleculesunassembled',K.LIBRARY)
     g.react('load','SourceNovaSeq6000S1kitlabel100cycles; actualR1/R2/i1/i2=50/70/8/8',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(read_lengths=RUN_LENGTHS,limitation='Sourceactualsinglecell50/70/8/8; kitlabel100cycles retainedwithoutkiterrorclaim. No55/65bulkmerge. Exactprimerlanding/featurecycles/barcodesunassembled; rRNAalignmentfilter/dedup/trimmingcomputational.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=tuple(RUN_LENGTHS),read_lengths=RUN_LENGTHS,limitation='Sourceactualsinglecell50/70/8/8; kitlabel100cycles retainedwithoutkiterrorclaim. No55/65bulkmerge. Read 1 contains the cell-barcode and UMI intervals per raw data filtering Methods; exact cycle spans and primer landings remain open; rRNAalignmentfilter/dedup/trimmingcomputational.'))
     g.add_source_item(SourceItem('volume_trace','MainfragmentaRNAeluate10ul; nextsecondRTcalls12ulRNAin20ulreaction.','Retainbothsourcevalues; stockorigin/dilution/allocationunassembled, no2ultopuporpublicationerrorclaim.150ulfirstRTinletstockisdifferentstage.'))
     g.declare_reviewed_scope((
         'post_rt_oil_conditions', 'post_rt_oil', 'demulsifier', 'break_droplets',

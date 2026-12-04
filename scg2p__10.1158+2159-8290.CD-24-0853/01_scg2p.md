@@ -37,3 +37,14 @@ Each sequencing plan records 150 bases in both reads on the reported
 NovaSeq 6000 run. Complete index primer stocks and binding sites on the
 two precursors remain unassigned.
 [Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC12874418/)
+
+## Host RNA read handling
+
+The associated manuscript’s “RNA Sequencing Reads Filtering” and patient
+RNA analysis sections describe a fragment-level computational criterion.
+Either acquired mate may provide evidence of an exon–exon junction for
+inclusion in the corrected RNA counts. The model keeps this after paired-end
+acquisition and leaves the physical primer and index geometry unresolved.
+The linked supplementary workbook remained inaccessible through the
+PMC routes checked here. No reads were sampled.
+[Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC12874418/)

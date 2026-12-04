@@ -4,6 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy,AnnotationSlot
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -94,12 +95,31 @@ def protocol_graph():
                 (prepared,), source=END_PREP_REFERENCE,
                 reason='The two named kit references share this handoff. '
                        'Study-specific end-group measurements and second-strand marking remain open.')
-        b.x = prepared
-        b.op(key+'_library_finish', 'Complete the NEBNext library from end-prepared cDNA',
+        ligation_source = 'Reference NEB E7760 and E7770 manufacturer manuals, section 4.6.'
+        adapter = g.input(key+'_library_adapter', 'NEBNext adapter from a separate oligo kit',
+                          K.ADAPTER, inferred=True, source=ligation_source)
+        ligase = g.product(key+'_ligation_master', 'Reference NEBNext Ultra II Ligation Master Mix',
+                           K.CATALYST, inferred=True, source=ligation_source)
+        enhancer = g.product(key+'_ligation_enhancer', 'Reference NEBNext Ligation Enhancer',
+                             K.CONDITION, inferred=True, source=ligation_source)
+        g.react(key+'_ligation_components', 'Identify the ligation reagents within the kit inventory',
+                S.GENERIC, ((other, R.TEMPLATE),), (ligase, enhancer), changes_molecule=False)
+        adapted = g.product(key+'_adapter_ligated', 'Representative adapter-ligated DNA preparation',
+                            K.MOLECULAR, inferred=True)
+        g.react(key+'_adapter_ligation', 'INFERRED — ligate adapters to the end-prepared cDNA',
+                S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                             (ligase, R.CATALYST), (enhancer, R.CONDITION)),
+                (adapted,), source=ligation_source,
+                geometry=AdapterLigationGeometry.unavailable(
+                    'Both candidate kit references continue into adapter ligation. '
+                    'The separate study oligo kit and sealed junction remain unassigned.',
+                    prepared.state))
+        b.x = adapted
+        b.op(key+'_library_finish', 'Complete the library from adapter-ligated DNA',
              inputs=((other,R.STRUCTURAL), (oligos,R.STRUCTURAL)),
-             product='DNA sequencing library; exact adapter, strand selection and PCR geometry unresolved',
+             product='DNA sequencing library; exact strand selection and PCR geometry unresolved',
              reason='The two candidate kits differ in second-strand chemistry and downstream strand '
-                    'selection. Study ligation, USER pathway, and indexed PCR remain open.')
+                    'selection. Study USER pathway and indexed PCR remain open.')
         b.aliquot(key+'_pool_input','Actualselectedmultiplexingcontribution; volume/proportionunassigned','Actualsourcegenotypelibrarycontribution','Anyuntransferredpreparedlibrarystock')
         contributions.append(b.x)
     others=g.input('other_biological_library_contributions','Otheractualbiologicalreplicatelibrarycontributions; source2biologicalreplicatesmentioned, exactpools/stocks/volumesunassembled',K.MOLECULAR)

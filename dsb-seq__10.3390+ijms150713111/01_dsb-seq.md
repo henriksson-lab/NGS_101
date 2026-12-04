@@ -34,3 +34,12 @@ describes TdT-mediated biotin tailing and streptavidin selection in
 bean cleavage apply to that assay. The DSB method in section 3.4 labels its
 own input directly. The detailed prior Methods and manufacturer procedures
 remain open, and no public reads were sampled.
+
+## Blunt intermediate in the sequencing-library preparation
+
+Published Section 3.5 identifies the product of the Epicentre END-Repair
+reaction as blunt DNA. The graph now shows the selected phosphorylated
+blunt duplex through the reported purification, before Klenow adds the
+opposing 3′ dA overhangs. Both views use the same unknown genomic insert.
+Adapter strand ordering and PCR contacts remain open.
+[Published DSB-Seq Sections 3.4–3.5](https://pmc.ncbi.nlm.nih.gov/articles/PMC4139894/)

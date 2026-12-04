@@ -30,3 +30,22 @@ Universal 1 and target–Universal 2 ligations, with the latter’s reported
 arrangement without assigning the sequence, footprint length or locus
 register. The exact oligo table remains a source blocker.
 [Varley and Mitra, Figures 1–2 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2577855/)
+
+## Supplemental reference for the final PCR
+
+The inventors’ published patent US20120289414A1 reports the matching
+colon tumor and adjacent normal tissue experiment, including 94 targeted
+exons and 55,068 reads. Table C lists separate 454-tailed tumor primers
+(SEQ IDs 381–382). The private preview draws those orders as a
+reference. The forward priming arm is the terminal 21 bases of the
+listed Universal 1. The reverse priming arm is complementary to the
+listed Universal 2.
+
+The article’s “Sequencing data analysis” section assigns the first six
+bases to the sample barcode for both samples. The patent’s printed
+normal primers (SEQ IDs 379–380) put each priming arm directly after the
+454 tail. The model leaves the normal orders and exact study assignment
+open pending the article’s Supplemental Material 1. The Cold Spring
+Harbor follow-up protocol’s full text was inaccessible in this pass.
+[Published patent, Table C](https://patents.google.com/patent/US20120289414A1/en)
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2577855/)

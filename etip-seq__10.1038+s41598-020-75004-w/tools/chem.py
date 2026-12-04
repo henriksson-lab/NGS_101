@@ -35,6 +35,23 @@ def adaptor_scene(end='insert'):
     sc.ligation_end('bottom','insert_3T' if end=='insert' else 'joining_5GGCC',kind='cohesive',polarity='3-prime' if end=='insert' else '5-prime',owner='adapter',text='Known source local3T/sourceDNA3A class; fullsealedmoleculesunassembled' if end=='insert' else 'Known source5GGCC self-compatible joining overhang; sourcePNK intended5P, occupancy/sealedjunctionunassembled')
     return sc
 
+def joined_adaptor_parts():
+    return (
+        Segment('first adaptor core', TOP, inferred=True),
+        Segment('joined GGCC interval', BOTTOM[:4], inferred=True),
+        Segment('opposite adaptor core', BOTTOM[4:-1], inferred=True),
+    )
+
+
+def joined_adaptor_reference():
+    parts = joined_adaptor_parts()
+    scene = Scene.duplex(parts, label='INFERRED — fully sealed local joining adaptor')
+    scene.junction('top', parts[0].name, parts[1].name)
+    scene.note('top', 'The opposite-strand seal is at the other edge of the GGCC interval. '
+               'The two source biotin-dT residues are in the adaptor cores.')
+    return scene
+
+
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
 
@@ -48,8 +65,8 @@ def adapter_bearing_fragment(label, insert):
         Segment('right sequencing adaptor region', '[adaptor]', placeholder=True),
     ), label=label)
     opposite = complement_segments(captured)
-    scene.anneal('DNA complement', opposite[::-1], to='fragment',
-                 pair=(opposite[0].name, captured[0].name), label='Captured DNA duplex portion')
+    scene.anneal('DNA complement', opposite, to='fragment',
+                 pair=(opposite[-1].name, captured[0].name), label='Captured DNA duplex portion')
     return scene
 
 def etipb_reference_adapter_contact(insert):
@@ -154,7 +171,7 @@ def preparation_graph(branch='b'):
         else:
             insert = Construct((
                 Segment('first captured DNA arm', 'N' * 12, placeholder=True),
-                Segment('internal biotinylated joining adaptor window', 'X' * 8, placeholder=True),
+                *joined_adaptor_parts(),
                 Segment('second captured DNA arm', 'N' * 12, placeholder=True),
             ), name='Selected captured eTIPb chimera')
             blunt = Scene.duplex(insert.segments, label='INFERRED — blunt end-repaired chimera')
@@ -216,6 +233,12 @@ def preparation_graph(branch='b'):
         joining_ends=g.product('copresent_joining_ends','SAMEsourceadaptorendinventorycopresentinPNKproduct; nofreshadditionorphysicalseparation',K.OLIGO,chemical_state={'copresent_with':'pnk_product','source_class':'intended5P/GGCCadaptorends','occupancy':'unassembled'})
         g.react('pnk','SourceT4PNKphosphorylatesadaptor5endsAFTERfirstligation',S.PHOSPHORYLATION,((b.x,R.TEMPLATE),b.cat('pnk_enzyme','ActualT4PNK'),b.inp('pnk_conditions','ActualsourcePNKconditions/doseunassigned')),(pnk_product,joining_ends));b.x=pnk_product
         b.op('second_ligation','SourcefreshT4DNAligase16Covernightrotating adaptorjoining',ports=((joining_ends,R.STRUCTURAL),b.cat('second_t4ligase','ActualsecondT4DNAligasereaction; doseunassigned'),b.inp('second_ligation_conditions','Actual16Covernightcontinuousrotation')),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',adaptor_scene('joining'),statement='KnownselfcompatibleGGCC5overhang/sourcePNKintended5P; wholeoccupiedsame/intercomplexsealedproductsunassembled'))
+        g.annotate(DetailView(
+            'second_ligation', 'INFERRED — local product of sealing the GGCC joining ends',
+            'The printed adaptor orders predict this local duplex when both phosphodiester bonds seal. '
+            'The genomic junctions and actual product occupancy remain unassigned.',
+            joined_adaptor_reference(),
+        ))
         b.op('stop','Sourceice10mMEDTAstop',ports=(b.inp('stop_conditions','Actual10mMEDTAonice'),),kind=S.GENERIC)
         recover('b_recover')
         b.op('terminal_biotin_removal','SourceT4DNApolymerasewithdATP/dTTPremovesterminal-adaptorbiotinylatednucleotides',ports=(b.cat('terminal_t4pol','ActualfreshT4DNApolymeraseoperation'),b.inp('terminal_dntp','ActualdATPanddTTP',K.MOLECULAR,R.STRUCTURAL),b.inp('terminal_conditions','Sourceincubationdose/timeunassembled')),product='Sourceintendedterminal-adaptorbiotinremoval/internalbiotinretainedclasses; exactbackbone/byproducts/offproductsunassembled')

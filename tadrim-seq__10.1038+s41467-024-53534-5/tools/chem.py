@@ -138,19 +138,29 @@ def protocol_graph():
             (bound, unbound))
     g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED,
                              "The source does not assign further use to the unretained fraction."))
-    forward = g.input("pcr_forward", "TD501 reference N5XX-side amplification oligo",
-                      K.OLIGO, inferred=True, source=AUTHORITY)
-    reverse = g.input("pcr_reverse", "TD501 reference N7XX-side amplification oligo",
-                      K.OLIGO, inferred=True, source=AUTHORITY)
+    index_stock = g.input("td501_index_pair", "TD501 reference index-primer pair",
+                          K.MOLECULAR, inferred=True, source=AUTHORITY)
+    forward = g.product("pcr_forward", "i5-side index primer (reference N5XX family)",
+                        K.OLIGO, inferred=True)
+    reverse = g.product("pcr_reverse", "i7-side index primer (reference N7XX family)",
+                        K.OLIGO, inferred=True)
+    g.react("index_primer_components", "Identify the two indexing oligos in the reference workflow",
+            S.GENERIC, ((index_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
+    ppm = g.input("td501_ppm", "TD501 reference PCR Primer Mix (PPM)",
+                  K.MOLECULAR, inferred=True, source=AUTHORITY)
+    p5 = g.product("pcr_universal_p5", "Universal P5 primer in reference PPM", K.OLIGO, inferred=True)
+    p7 = g.product("pcr_universal_p7", "Universal P7 primer in reference PPM", K.OLIGO, inferred=True)
+    g.react("ppm_components", "Identify both universal primers in the reference PPM",
+            S.GENERIC, ((ppm, R.TEMPLATE),), (p5, p7), changes_molecule=False)
     polymerase = g.input("pcr_preparation", "TD501 reference TruePrep amplification enzyme",
                          K.CATALYST, inferred=True, source=AUTHORITY)
     amplified = g.product("pcr_product", "PCR-enriched bridge-bearing library preparation",
                           K.MOLECULAR)
     g.react("pcr", "Amplify the M280-retained library precursor", S.PCR,
             ((bound, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST)), (amplified,),
+             (p5, R.STRUCTURAL), (p7, R.STRUCTURAL), (polymerase, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                bound.state, reason="The TD501 reference names the indexing oligo families. "
+                bound.state, reason="The TD501 v6.2 reference uses index primers and a universal P5/P7 primer mix. "
                                     "The study's selected primer bodies, indexes and exact "
                                     "binding geometry remain unresolved."))
     x = amplified

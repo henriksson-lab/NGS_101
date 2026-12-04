@@ -46,17 +46,21 @@ def representative_linear_product():
     return scene
 
 
-def smart_contact():
-    prefix, contact = DROPSEQ_SMART[:-len(HANDLE)], DROPSEQ_SMART[-len(HANDLE):]
-    if contact != HANDLE:
+def smart_contact(*, bead_side=False):
+    # Macosko Table S6 identifies the full bead-side SMART tract. The
+    # 14-base hybrid-primer tract is independently verified in local Table S2.
+    contact = DROPSEQ_SMART if bead_side else HANDLE
+    if not DROPSEQ_SMART.endswith(contact):
         raise ValueError('The Constellation handle must match the end of the Drop-seq reference primer')
+    prefix = DROPSEQ_SMART[:-len(contact)]
+    primer = [Segment('compatible 3′ tract', contact, inferred=True)]
+    if prefix:
+        primer.insert(0, Segment('reference 5′ extension', prefix, inferred=True))
     scene = Scene()
-    scene.strand('copied_handle', (Segment('complementary handle', revcomp(HANDLE), inferred=True),))
-    scene.anneal('reference_primer', (
-        Segment('reference 5′ extension', prefix, inferred=True),
-        Segment('compatible 3′ tract', contact, inferred=True),
-    ), to='copied_handle', pair=('compatible 3′ tract', 'complementary handle'),
-        label='INFERRED — conditional contact on a complementary copy')
+    scene.strand('copied_handle', (Segment('complementary handle', revcomp(contact), inferred=True),))
+    scene.anneal('reference_primer', primer, to='copied_handle',
+                 pair=('compatible 3′ tract', 'complementary handle'),
+                 label='INFERRED — conditional contact on a complementary copy')
     return scene
 
 
@@ -69,7 +73,8 @@ def render_page():
              'linear extension product shows the 5′ end contributed by one Table S2 '
              'primer. INFERRED — the reference PCR contact requires a copy containing '
              'the complementary handle. Exact occupied sites and complete read geometry remain open.'),
-        panel(smart_contact().rows(), caption='INFERRED — compatible Drop-seq SMART primer contact'),
+        panel(smart_contact(bead_side=True).rows(), caption='INFERRED — SMART binding to a copied bead-side tract'),
+        panel(smart_contact().rows(), caption='INFERRED — SMART binding to a copied targeting-primer tract'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</main>',
     ))
@@ -99,7 +104,8 @@ def protocol_graph():
             (amplified,), source=guide, geometry=PCRGeometry.unavailable(
                 x.state, symmetric_species=True,
                 reason='The cited Drop-seq reference PCR uses one primer species on both '
-                       'sides. The expected complementary handle is shown separately. '
+                       'sides. Separate reference views show the expected complementary tracts from '
+                       'the bead oligo and targeting primer. '
                        'Both occupied sites and the complete library remain unassigned.'))
     x = amplified
     x=cleanup(g,'ampure1','Source AMPureXP1:0.6 first purification',x);x=cleanup(g,'ampure2','Source AMPureXP1:0.6 second purification',x);x=qc(g,'bioanalyzer','Source Bioanalyser aliquot before tagmentation',x)

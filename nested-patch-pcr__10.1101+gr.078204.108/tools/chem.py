@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_graph import (
@@ -25,6 +25,25 @@ def tailed_primer(sample, side):
         Segment("Sample index", "NNNNNN", placeholder=True, feature=index),
         Segment("Universal priming arm", "[universal arm]", placeholder=True),
     ])
+    return scene
+
+
+def patent_tumor_primer_reference():
+    # Table C reports these orders for the matching tumor/normal experiment.
+    universal_one = 'ACACTCTTTCCCTACACGACGCTCTTCCGATC'
+    universal_two = 'TCGTATGCCGTCTTCTGCTTG'
+    scene = Scene()
+    arms = (
+        ('Forward', 'GCCTCCCTCGCGCCATCAG', 'GTCACA', universal_one[-21:]),
+        ('Reverse', 'GCCTTGCCAGCCCGCTCAG', 'CAGTCA', revcomp(universal_two)),
+    )
+    for name, tail, index, arm in arms:
+        scene.strand(name, [
+            Segment('454 tail', tail, inferred=True),
+            Segment('Tumor index from this end', index, inferred=True,
+                    feature=feature('nested_patch.patent_tumor.' + name.lower(), 'sample_index', 'unknown')),
+            Segment('Universal priming arm', arm, inferred=True),
+        ])
     return scene
 
 
@@ -156,6 +175,11 @@ def protocol_graph():
         "supplement", "Original Supplemental Material 1 oligo list remains open",
         "Exact base-level end registers, universal primer contacts, barcode values and 454 loading "
         "cannot be checked from the inspected main article."))
+    graph.add_source_item(SourceItem(
+        'patent_reference', 'US20120289414A1, matching human tumor/normal example and Table C',
+        'The tumor rows provide a reference for the two final PCR primer orders. '
+        'The corresponding normal rows show no separate six-base insert after either 454 tail. '
+        'Original supplement confirmation and native primer occupancy remain open.'))
     return graph
 
 
@@ -172,6 +196,11 @@ def render_page():
              "primer placement require the original supplement."),
         workflow_panel(workflow_from_protocol_graph(graph, "normal_product_cleanup_eluate")),
         workflow_panel(workflow_from_protocol_graph(graph, "tumor_product_cleanup_eluate")),
+        panel(patent_tumor_primer_reference().rows(),
+              caption='INFERRED — tumor PCR primer reference from patent Table C'),
+        info('The patent reports primers for the matching tumor/normal experiment. '
+             'Its printed normal rows leave the six-base barcode specified by the article unresolved. '
+             'The original supplementary oligo table remains open.'),
         '<p>The two cleaned products are quantified and pooled in equal quantities for 454 FLX.</p>',
         '</main></body></html>',
     ))

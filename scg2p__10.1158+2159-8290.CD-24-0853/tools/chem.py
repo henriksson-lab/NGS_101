@@ -73,6 +73,12 @@ def protocol_graph():
             read_lengths={'Read 1': 150, 'Read 2': 150},
             limitation='Associated author manuscript NovaSeq 6000 paired-end sequencing. '
             'Complete index primers, sample indices and read landing sites remain unassigned.'))
+    g.add_source_item(SourceItem(
+        'rna_pair_handling',
+        'Associated manuscript, RNA Sequencing Reads Filtering and Patient Samples Data Processing.',
+        'Either acquired RNA mate may supply exon–exon junction evidence during computational '
+        'counting. This analysis does not select molecules entering the sequencer.',
+    ))
     g.add_source_item(SourceItem('unassembled','Actual linked supplementary workbook gated by PMC/TDM; full final article ordinary unverified. Complete source-linked vendor v2 components unassembled.','No absence/full-source review.'));return g
 
 def render_page():
@@ -83,6 +89,9 @@ def render_page():
         info("Private preview of the RNA-derived amplicon route. The paired interval is inferred "
              "from the primer handle and the printed capture-probe ordering."),
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_library')),
+        info("The host RNA-derived library uses two 150-base reads. Either mate may supply "
+             "splice-junction evidence in the analysis. The index reads and physical primer "
+             "contacts remain unassigned."),
         "</main>",
     ])
 

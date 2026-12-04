@@ -217,7 +217,12 @@ def protocol_graph():
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Retainedstocknotautomaticallydiscarded'))
     lib=g.product('library','SourceSlicseqNGSlibrary, wholemolecules/readlandingunassembled',K.LIBRARY)
     g.react('load','SourceHiSeqXTenPE150',S.GENERIC,((loaded,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='SourcePE150 and randombarcodeprocessing; exactNEBprimers/index/readlanding/cyclewindowmappingunassembled. N10versusrandomhexamerwordingandRNA3N6diversityroleretained; computationalfiltersnotphysicalcleanup.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='The published preprocessing Methods identify HiSeq X Ten paired-end acquisition. '
+                   'Exact primer contacts, index acquisition and the read location of the random barcode remain open.',
+    ))
     g.add_source_item(SourceItem('adapter_discrepancy','Main119/PDFp2 RNA3N6+smallRNAarm/3ddC andDNA5N10+22ntarm/3ddC; SIoriginalp13TableS1 insteadRNA3N6+19ntarm/3SpC3 andDNA5samebody/3SpC3. BothgiveRT20.','LocalgeometryexplicitlySI-qualified; noactual-usedvariantclaim, sourceerrorassignment or main/SI merging. Mainalternativespreservedaswholemodifiedcomponents.'))
     g.add_source_item(SourceItem('barcode_discrepancy','Main127/PDFp3 says randomhexamer(N10), describesduplicate-discriminatingbarcodes; ResultsPDFp4 separatelysaysRNA3N6 improvessequencequality.','RetainphysicalN10andN6; N10inlinefeaturehasduplicate-discriminationpurposewithprocessing-mappinglimit, noRNA3N6UMI/cell/sampleassignment or target-ampliconinheritance.'))
     g.add_source_item(SourceItem('predecessor_limit','Main119citesreference29asmodifiedlibrarypredecessor.','Reference 29 associated manuscript, biological RNA library Methods, reviewed. Extended Protocols and m1A-Map dependency remain open.'))

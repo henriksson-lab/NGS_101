@@ -144,7 +144,14 @@ def protocol_graph():
     b.clean('ampure_first','Actual1.5xAMPurecleanup');b.clean('ampure_second','Actualsecond1.5xAMPurecleanup/elute10mMTris8/.1percentTween')
     b.aliquot('library_qc','ActualQubitDNAHS/BioanalyzerHSQCaliquot; amountunassigned',qc=True)
     b.aliquot('loading','Actuallibrarysubmittedforsequencing; loadingallocationunassigned')
-    lib=g.product('library','SourceFLASHXF2sequencinglibraryclass; wholeduplex/readgeometryunassembled',K.LIBRARY);g.react('load','Sourcepairedendhigh-throughputsequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceXF1–8pairedendprocessing main150; exactinstrument/cycles/productionprimerlandingunassembled. FiveNdedup/twoRYreplicatetags/fixedsixcondition distinct; originalRNAadaptertags copiedbeforeRNaseH.'))
+    library = g.product('library', 'FLASH XF2 sequencing library', K.LIBRARY)
+    g.react('load', 'Select library for paired-end sequencing', S.GENERIC,
+            ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='The published processing Methods describe paired mates and clipping 13 bases '
+                   'from the 3′ end of the first mate. Instrument, acquired cycles and native primer contacts remain open.',
+    ))
     return g
 
 def render_page():

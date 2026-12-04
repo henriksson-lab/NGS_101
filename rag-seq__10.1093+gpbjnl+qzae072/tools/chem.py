@@ -61,7 +61,11 @@ class B:
             kw['state']=Construct(complement_segments(list(copy)),name='Inferred primer-derived RAG-seq library')
         return self.op(key,label,S.PCR,ins,geometry=geometry,**kw)
     def finish(self,key,label,plan):
-        y=self.g.product(key,label,K.LIBRARY,state=self.x.state);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
+        library = self.g.product(key, label, K.LIBRARY, state=self.x.state)
+        self.g.react(key + '_load', label, S.GENERIC, ((self.x, R.TEMPLATE),),
+                     (library,), changes_molecule=False)
+        self.g.sequence(library, plan)
+        return library
 
 def primer_contact_view(library, primer, label):
     hit = sp.locate(library, primer)
@@ -186,7 +190,11 @@ def protocol_graph():
     b.clean('final_cleanup','Source.8xAMPure/elute20ulTE')
     b.aliquot('qubit','SourceQubitanalyticalallocation amountunassigned',qc=True)
     b.aliquot('loading','SourceNovaSeqloadingallocation amountunassigned')
-    b.finish('library','RAG3.0selectedlibrary','SourceNovaSeq6000pairedend; actual sample index, complete physical read mask and unmodeled molecular classes remain open. No claim of exact RNAstrand-transfer endpoints or complete rRNAremoval.')
+    b.finish('library', 'RAG-seq 3.0 sequencing library', SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='The published library protocol names NovaSeq 6000, and data processing '
+                   'describes paired-end reads. Exact cycle counts, index acquisition and native primer contacts remain open.',
+    ))
     library = g.materials['library'].state
     g.annotate(DetailView(
         'library', 'INFERRED — reference Read 1 footprint on the P5-derived end',

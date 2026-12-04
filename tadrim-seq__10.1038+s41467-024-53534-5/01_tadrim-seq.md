@@ -43,3 +43,15 @@ co-retained reverse-bridge component. Actual RNA ends, productive
 priming occupancy, complete proximity-ligated molecules and indexing
 oligo contacts remain open. The structured sequencing plan records
 the published paired 150-base reads. No public reads were examined.
+
+### PCR primer stocks in the TD501 reference workflow
+
+Supplementary Note 1 places PCR after M280 enrichment of the
+200 ng TD501-derived library. The Vazyme TD501 manual v6.2
+(“Mechanism of Library Preparation with TruePrep” and step 2.1)
+specifies both the sample-index primer pair and a separate PCR
+Primer Mix with universal P5 and P7 primers. The preview
+represents those as two reference stocks with two oligo
+components each. The manual's index-kit options are alternatives.
+They do not assign a kit, index member, or exact primer contact
+to the study's captured precursor. No public reads were sampled.

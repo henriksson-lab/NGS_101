@@ -1640,3 +1640,12 @@ For each candidate, identify the specific remaining publication or
 molecular obligation before opening the sources, then record which
 evidence changes that obligation. A positive local contact or assigned
 read role can improve a model while a separate source obligation stays open.
+
+Checkpoint 1860 paired source review with repairs to several conditional
+primer contacts, read-role declarations and physical library handoffs.
+For checkpoint 1880, prioritize source evidence that can settle whether
+the remaining limitation is an unassigned sample choice, an inaccessible
+original, or a gap in the executable workflow. Read-role declarations
+should use the reported acquisition, while kit cycle capacity and later
+read processing stay separate. Recheck source coverage and visible
+reaction sequence on any candidate for publication.

@@ -48,3 +48,15 @@ library remain open. The sequencing plan now records the published
 75 cycles on each mate. Index-read cycles and study-selected i7 members
 remain open. No study reads were sampled.
 [Published HiCuT methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/)
+
+## Tagmentation with the retained transposase
+
+The published “Chromatin cleavage and tagmentation” Methods apply the
+loaded CUTANA pAG–Tn5 before two high-salt washes. Tagmentation then
+uses the retained bead-associated preparation and a new magnesium
+buffer. The graph identifies the retained catalyst and oligo components
+as the same stock used for targeting. The removed tagmentation
+supernatant and the subsequently collected release supernatant are
+separate physical outputs. Loaded oligo orders and occupied DNA ends
+remain unresolved.
+[Published HiCuT Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/)

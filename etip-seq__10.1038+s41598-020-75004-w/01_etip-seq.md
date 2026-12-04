@@ -60,5 +60,21 @@ two retained DNA intervals after sonication and streptavidin capture.
 The selected eTIPb duplex now carries that internal region through
 on-bead end repair and sequencing-adapter ligation. The internal
 bridge and the later sequencing adapters are distinct reagents.
-The selected interval and internal adaptor backbone are schematic,
-and the later adapter stock remains unassigned.
+The selected genomic intervals are schematic, and the later adapter
+stock remains unassigned.
+
+### Local product of adaptor joining
+
+The published eTIPb Methods give the two oligo orders and specify
+phosphorylation before the second ligation. Two copies of the adaptor
+can anneal at their self-complementary 5′ GGCC extensions. The model
+draws the local duplex expected after both bonds seal, with the GGCC
+region between the two known adaptor cores. This candidate bridge also
+appears in the captured fragment carried into sequencing-library
+preparation. The genomic joins, occupied product distribution and
+external sequencing-adapter stock remain unresolved.
+[Published eTIPb Methods and Fig. 3A](https://pmc.ncbi.nlm.nih.gov/articles/PMC7596052/)
+
+```
+{{scene: chem.joined_adaptor_reference()}}
+```

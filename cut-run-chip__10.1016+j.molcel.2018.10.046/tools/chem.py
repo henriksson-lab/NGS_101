@@ -119,7 +119,15 @@ def protocol_graph():
              geometry=PCRGeometry.unavailable(joined,reason='The cleaned regional attachment is known conditionally, '
                  'while the complete paired template and study-specific primer landings remain unassigned.'),
              product='Amplified library for this branch',source=KAPA_SOURCE)
-        lib=g.product(name+'_library','Actual '+name+' library for separate sequencing readout; no physical pool asserted',K.LIBRARY);g.react(name+'_load','SourceHiSeq2500 paired-end25cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':25,'R2':25},limitation='Whole adapters/primer landing/index mask unassembled. Actual two referenceDNA additions; cross-species read allocation computational.'))
+        library = g.product(name + '_library', name + ' sequencing library', K.LIBRARY)
+        g.react(name + '_load', 'Load the HiSeq 2500 library', S.GENERIC,
+                ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
+        g.sequence(library, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 25, 'Read 2': 25},
+            limitation='The associated Methods report paired-end sequencing for 25 cycles. '
+                       'Exact adapter strands, native primer contacts and the index cycle mask remain open.',
+        ))
     g.add_source_item(SourceItem('native_serial_scope','Main Methods123 native targetedMNase release followedbyphysicalhistoneChIP, with savedinput. FA applies to first referenceDNA source, not experimental yeast nuclei.','MouseantiFLAG extracted1:2 00 not silently normalized; source pAMN360ugml1:400 descriptor retained.'))
     return g
 
@@ -144,7 +152,7 @@ def render_page():
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root
-    c=Check();g=protocol_graph();c('Serial ChIP uses actual released aliquot',g.steps['histone_ab'].inputs[0].material,'histone_aliquot');c('Input bypasses second antibody',g.steps['input_extract'].inputs[0].material,'input_aliquot');c('Nuclear residue excluded',g.terminals['nuclear_residue'].disposition,Disposition.DISCARD);c('Two physical reference additions',all(x in g.materials for x in ('first_reference','histone_second_reference','input_second_reference')),True);c('No size selection step fabricated',not any('size_selection' in x for x in g.steps),True);c('Read25paired',g.sequencing['histone_library'].read_lengths['R1'],25)
+    c=Check();g=protocol_graph();c('Serial ChIP uses actual released aliquot',g.steps['histone_ab'].inputs[0].material,'histone_aliquot');c('Input bypasses second antibody',g.steps['input_extract'].inputs[0].material,'input_aliquot');c('Nuclear residue excluded',g.terminals['nuclear_residue'].disposition,Disposition.DISCARD);c('Two physical reference additions',all(x in g.materials for x in ('first_reference','histone_second_reference','input_second_reference')),True);c('No size selection step fabricated',not any('size_selection' in x for x in g.steps),True);c('Paired 25-cycle histone acquisition',g.sequencing['histone_library'].read_lengths,{'Read 1':25,'Read 2':25})
     c('Nuclei capture receives pre-equilibrated support',
       g.steps['con_a'].inputs[1].material, 'cona_equilibrated')
     c('Primary antibody incubation uses the magnet-retained preparation',

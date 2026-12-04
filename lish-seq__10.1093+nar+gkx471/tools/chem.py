@@ -2,9 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from chemdraw import Construct,Scene,Segment,revcomp,feature
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from pcr import PCRGeometry,PCRPrimer
 from illumina import P5,P7,TRUSEQ_READ2,INDEX1_PRIMER
 OF='AGATCGGAAGAGCACAC'
 OR='GGAGCTGTCGTTCACTC'
@@ -32,6 +32,24 @@ def source_primer(seq):
         segs=[Segment('source 5prime tail',prefix),Segment('source index window','N'*8,placeholder=True,feature=feature('lish.'+which,'sample_index','unknown',group='lish.sample'),note='Source B8 means index nucleotides; actual study value unassigned, not IUPAC B'),Segment('source annealing tail',suffix)]
     else:segs=[Segment('source whole primer',seq)]
     s.strand('primer',segs);return s
+
+def index_reference_geometry():
+    """Conditional DNA copy of the ligated reporter for the indexing reaction."""
+    reference = Construct([
+        Segment('copied OR handle', OR, inferred=True),
+        Segment('copied left target arm', LEFT_TARGET_DNA + 'TA', inferred=True),
+        Segment('copied right target arm', RIGHT_TARGET, inferred=True),
+        Segment('copied OF handle', OF, inferred=True),
+    ], name='Conditional DNA copy of the selected reporter')
+    return PCRGeometry.exact(
+        reference,
+        PCRPrimer('Dual_P5_BC 3′ contact', CUSTOM_R1, len(OR)),
+        PCRPrimer('Full_RP_BC 3′ contact', TRUSEQ_READ2, len(OF)),
+        statement='The published indexing primers face inward on a full DNA copy of the '
+                  'selected reporter. The original OF preamplification discrepancy leaves '
+                  'the actual indexing input unresolved.',
+    )
+
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('whole source products','[unassembled source products]',placeholder=True)]);return s
@@ -113,6 +131,9 @@ def protocol_graph():
     pcr('preamp','Source20ulHerculaseII95C2min;20cycles95C20s/59C30s/72C30s;72C3min; routinePlusbranch',OF,OR,
         'TableS3OF is identical to right-probe3prime tail, whereas an opposed primer would require its reverse complement. Source printed OF retained; exact effective production primer/geometry unresolved. DNA copies of RNA2 must be distinguished from original chimeric templates.')
     split('index_input','Source2ulpreampselectedinto20ulindexPCR','Actual2ulpreampaliquot','Remainingnominal18ulpreampstock; exactfateunassigned')
+    reference = index_reference_geometry()
+    g.annotate(DetailView(x.id, 'INFERRED — indexing contacts on a full reporter copy',
+                          reference.statement, state=reference.rows()))
     pcr('index','Source20uldual8merindexPCR10cycles',P5_ORDERING,P7_ORDERING,
         'Whole effective preamplification substrate unresolved. Source indexed primer orderings retained; B8 is unassigned sample index, not IUPAC degeneracy.')
     op('indexed_pool','Pool indexed PCR products',S.POOL,
@@ -128,7 +149,7 @@ def protocol_graph():
              (matrix,))
     split('load_aliquot','Actualsequencerloadingallocation; volumeunassigned','SourceNextSeq500loadingaliquot','Untransferredpooledlibrarystock; fateunassigned')
     lib=g.product('library','SelectedPlus-slideLISHIlluminapreparation',K.LIBRARY);g.react('load','SourceNextSeq500single-end50cycles/customR1/customi5',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='SourceNextSeq500SE50/dual8mer; customR1 '+CUSTOM_R1+' andcustomi5 '+CUSTOM_I5+'. Full primerlanding/runmask/preampgeometry unresolved. Source40nttarget-derivedreporters/trim3prime10 readbases; mismatchedligation~5percent filtering is computational, not physical purification. HiSeq2500/LCM/ONTalternatives not merged.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50}, limitation='SourceNextSeq500SE50/dual8mer; customR1 '+CUSTOM_R1+' andcustomi5 '+CUSTOM_I5+'. Full primerlanding/runmask/preampgeometry unresolved. Source40nttarget-derivedreporters/trim3prime10 readbases; mismatchedligation~5percent filtering is computational, not physical purification. HiSeq2500/LCM/ONTalternatives not merged.'))
     g.add_source_item(SourceItem('discrepancy','PublishedTableS1hRPS19_2 righttail equals printedTableS3OF; opposed preamp orientation unresolved. No silently corrected source primer.',AUTHORITY));return g
 
 def selftest():

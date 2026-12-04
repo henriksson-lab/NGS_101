@@ -52,3 +52,18 @@ The outside-primer orientation discrepancy still limits the indexed
 product structure.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5737328/)
 [QIAquick Spin Handbook](https://manualzilla.com/doc/5682845/qiaquick%C2%AE-spin-handbook)
+
+## Indexing-primer contacts on a reference copy
+
+The published indexing Methods (JATS line 108) use a 2 µL aliquot
+of the preamplification product. Additional Table S3 gives the
+Dual_P5_BC and Full_RP_BC orders. The former ends in the OR arm and
+the latter ends in the complement of the reporter's OF arm.
+The model checks both inward-facing contacts on a conditional
+full DNA copy of the Table S1 reporter. It distinguishes that
+reference from the actual aliquot, since the printed OF
+preamplification primer does not establish how the full copy
+was produced. The NextSeq 500 library's 50-cycle single-end
+acquisition is specified independently. Actual index assignments,
+index cycle masks and the exact physical sequencing-primer
+contacts remain open. No reads were sampled.

@@ -8,7 +8,8 @@ from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceItem, StepKind, Terminal)
 
 
 ARTICLE = "Esnault et al. 2023, doi:10.1038/s41588-023-01437-4, Methods: G4access library preparation"
@@ -18,9 +19,46 @@ KIT = "NEB E7645/E7103 manual, Version 6.1_5/20, Fig. 1 and §§1–4"
 def protocol_graph():
     graph = ProtocolGraph("G4access Raji workflow — size-selected DNA to paired reads",
                           authority=ARTICLE, representation="published_instance")
-    size_selected = graph.input(
-        "size_selected", "50 ng of purified 0–100 bp Raji MNase fragments",
+    digest = graph.input(
+        "purified_digest", "Phenol–chloroform-purified Raji MNase digest",
         MaterialKind.MOLECULAR, source=ARTICLE, primary=True)
+    gel = graph.input("size_selection_gel", "Polyacrylamide size selection",
+                      MaterialKind.SELECTION, source=ARTICLE)
+    excised = graph.product("excised_gel", "Excised gel containing the 0–100 bp DNA fraction",
+                            MaterialKind.MOLECULAR)
+    other_gel = graph.product("other_gel", "Unselected gel material", MaterialKind.WASTE)
+    graph.react("select_gel", "Excise the short-fragment fraction from the gel",
+                StepKind.SELECTION, ((digest, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (excised, other_gel), source=ARTICLE)
+    graph.discard(other_gel, "Unselected gel material stays outside the library preparation.")
+    filter_ = graph.input("spin_filter", "Spin filter after aqueous gel elution",
+                          MaterialKind.SELECTION, source=ARTICLE)
+    eluate = graph.product("gel_eluate", "Recovered short-fragment DNA eluate",
+                           MaterialKind.MOLECULAR)
+    solid = graph.product("gel_residue", "Retained gel and filter material", MaterialKind.WASTE)
+    graph.react("recover_gel_eluate", "Elute the DNA and separate it from the gel",
+                StepKind.CLEANUP, ((excised, InputRole.TEMPLATE), (filter_, InputRole.SELECTION)),
+                (eluate, solid), source=ARTICLE)
+    graph.discard(solid, "Gel-associated material excluded from the selected eluate.")
+    precipitant = graph.input("precipitant", "Isopropanol and linear acrylamide workup",
+                              MaterialKind.CONDITION, source=ARTICLE)
+    recovered_fragments = graph.product("recovered_fragments", "Recovered short-fragment DNA stock",
+                                        MaterialKind.MOLECULAR)
+    precipitation_waste = graph.product("precipitation_waste", "Unretained workup fraction",
+                                        MaterialKind.WASTE)
+    graph.react("precipitate_fragments", "Recover short-fragment DNA from the eluate",
+                StepKind.CLEANUP,
+                ((eluate, InputRole.TEMPLATE), (precipitant, InputRole.CONDITION)),
+                (recovered_fragments, precipitation_waste), source=ARTICLE)
+    graph.discard(precipitation_waste, "Outside the recovered DNA preparation.")
+    size_selected = graph.product("size_selected", "50 ng of purified 0–100 bp Raji MNase fragments",
+                                  MaterialKind.MOLECULAR, source=ARTICLE)
+    unused = graph.product("unused_fragments", "Unallocated short-fragment stock",
+                           MaterialKind.MOLECULAR)
+    graph.react("allocate_library", "Select 50 ng of recovered short fragments for library preparation",
+                StepKind.SPLIT, ((recovered_fragments, InputRole.TEMPLATE),),
+                (size_selected, unused), source=ARTICLE)
+    graph.mark_terminal(Terminal(unused.id, Disposition.UNRESOLVED, "Remainder amount and fate unassigned."))
     kit = graph.input("kit", "NEBNext Ultra II DNA E7645S End Prep Enzyme Mix",
                       MaterialKind.CATALYST, source=KIT)
     insert = Construct([Segment("size-selected genomic duplex", "NNN...NNN", placeholder=True)])
@@ -99,7 +137,7 @@ def protocol_graph():
     graph.add_source_item(SourceItem(
         "open", "Study adapter and PCR oligo choice",
         "Named E7645S kit has separate oligo packs. Exact ligating arms, primer contacts, "
-        "index acquisition and the upstream MNase preparation remain open."))
+        "index acquisition and the preparation up to the purified MNase digest remain open."))
     return graph
 
 

@@ -87,7 +87,15 @@ def protocol_graph():
          product='Adapter-bearing library with other ligation products')
     b.clean('ont_ligation_cleanup','INFERRED — recover the ligated library by the kit guide’s bead cleanup; study buffer choice unresolved')
     b.split('loading','Sourceapproximately1.5ugfinishedlibraryselectedforflowcell',[('selected','Sourceapproximately1.5ugloadingaliquot',None),('remainder','Untransferredfinishedlibrarystock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
-    lib=g.product('library','SelectedangelicinDNAONTlibraryaliquot',K.LIBRARY);g.react('load','SourceR9.4.1FLOMIN106MinION24h/MUXscan6h',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceMinIONR9.4.1/LSK11024h6hMUX; exacthistoricaladapter/motorgeometryunassembled. Nuclei/controltrainingbranchesnotmerged; nanoporeadductcallnotchemicalbaseconversion.'))
+    library = g.product('library', 'Selected native DNA nanopore library aliquot', K.LIBRARY)
+    g.react('load', 'Load the MinION R9.4.1 flow cell', S.GENERIC,
+            ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Variable-length native genomic DNA; adducts inferred from nanopore signal'},
+        limitation='The published Methods specify SQK-LSK110, FLO-MIN106 and a 24-hour run. '
+                   'Historical adapter, motor and native read-start geometry remain open.',
+    ))
     g.add_source_item(SourceItem('unassembled','Sourcevolume/concentrationarithmeticdifference500uMvs1040ulliteralmixture, interpretedassourcevariantsnotnormalized.','Wholelibrarygeometry/upstreamref30kitdetailsunassembled; noabsenceaudit.'));return g
 
 def selftest():

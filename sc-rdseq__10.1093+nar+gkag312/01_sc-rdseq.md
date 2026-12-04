@@ -64,3 +64,22 @@ trace remains unresolved, along with full barcode and primer products,
 complete factory chemistry and native PCR and sequencing contacts.
 No study reads were sampled.
 [sc-rDSeq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13076218/)
+
+## Second RT, primer contact and sequencing
+
+The published Table S1 shows that the PE2 indexing oligo ends in
+the same core as the PE2-N6-v2 second RT primer. The model displays
+the complementary contact on a derived copy, separate from the
+incoming single-stranded second-RT cDNA. PE1 placement and the full
+two-primer product remain open. The raw-data filtering Methods
+(JATS line 140) identify cell barcodes and UMIs in Read 1, which
+the run acquired at 50 cycles alongside 70 cycles for Read 2 and
+8 cycles for each index.
+
+The later same-author protocol's “RNA fragmentation” and “Random
+primer RT” sections consistently elute 12 µL and use 12 µL for
+second RT. Its downstream cleanup and recommended read lengths
+differ from the defining study. The 12 µL elution is supported
+for that later procedure. The original paper's 10-to-12 µL handoff
+remains unreconciled for its datasets. No reads were sampled.
+[Later companion protocol](https://doi.org/10.1093/biomethods/bpag027)

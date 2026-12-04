@@ -3,6 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
+import seqprimers as sp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def add(g,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):
@@ -108,7 +109,16 @@ def protocol_graph():
                     state=indexed_reference(part.state))
         outputs.append(aliquot(g,k+'_pool_input','Selectedindexedbinlibraryaliquot foractualmultiplexpool; amountsunassigned',part))
     pool=g.product('indexed_pool','Sourceindexedactivitybinlibrarypool; otherstudypoolmembershipunassembled',K.MOLECULAR);g.react('pool_bins','Sourceindexed samples pooled; selectedfouractivitybincontributionsretained, noassumedequimolarity',S.POOL,tuple((p,R.TEMPLATE)for p in outputs),(pool,))
-    lib=g.product('library','Sourceactivity-binEP-SeqIlluminalibrarypool',K.LIBRARY);g.react('load','SourceNovaSeq6000SE100readout',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceResults82NovaSeq6000SE100; Representative pre-index amplicon known; final index primers and sequencing-primer landing remain unassigned. Source15Nisupstreamcloneidentity,notper-NGSmoleculeUMI. PacBiolookup andparallel expression/replicatebranchesnotmerged.'))
+    lib = g.product('library', 'Source activity-bin EP-Seq Illumina library pool', K.LIBRARY)
+    g.react('load', 'Load the indexed pool for NovaSeq 6000 sequencing', S.GENERIC,
+            ((pool, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 100},
+        read_uses={'Read 1': 'Sequence containing the pre-existing 15-base clone tag'},
+        limitation='The activity Results refer to the SE100 NovaSeq 6000 acquisition described '
+                   'for the expression bins. Exact index reads and the primer used remain open.',
+    ))
     g.add_source_item(SourceItem('unassembled','Upstream clone library preparation and PacBio lookup, exact sample indexes and study pool members remain unassembled. The Zenodo Illumina target is covered independently.','Proximityfluorescencenotquantitativechemicalyieldproof.'));return g
 
 PAGE_FILE = 'ep-seq.html'
@@ -125,6 +135,10 @@ def render_page():
              'The first bin illustrates the shared preparation. The primer geometry shows '
              'the F3/R3 pair from the complete equimolar pools.'),
         info(AUTHORITY), workflow_panel(spine),
+        sp.diagram(representative_amplicon(), (sp.NEXTERA['R1'],),
+                   caption='INFERRED — candidate Nextera Read 1 site on the F3/R3 amplicon'),
+        info('This computed contact is on the recovered amplicon before indexing. '
+             'The observed study acquisition does not assign the actual sequencing primer or index order.'),
         '<p><a href="01_ep-seq.html">Research notes and remaining source review</a></p></main>',
     ))
 
