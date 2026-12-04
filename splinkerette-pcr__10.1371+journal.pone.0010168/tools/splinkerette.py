@@ -242,8 +242,20 @@ def protocol_graph():
     g.react('nested_pcr','INFERRED locus — nested PCR with T2 and S2',S.PCR,
         [(nested_input,R.TEMPLATE),(primers['t2'],R.STRUCTURAL),(primers['s2'],R.STRUCTURAL),(pol,R.CATALYST),(nts,R.STRUCTURAL)],
         [final],geometry=pcr)
-    g.constructed(final,'Flanking-sequence amplicon. Source proceeds to cleanup and nested-primer Sanger sequencing; no NGS library or Illumina adapters are assigned.')
-    g.declare_reviewed_scope(tuple(g.steps)+tuple(g.materials),SOURCE+' Scope ends at the amplified DNA; Step6 cleanup and Step7 Sanger are described on the page, not reconstructed as an NGS readout.')
+    phosphatase = g.input('cleanup_phosphatase', 'Antarctic phosphatase', K.CATALYST)
+    exonuclease = g.input('cleanup_exonuclease', 'Exonuclease I', K.CATALYST)
+    buffer = g.input('cleanup_buffer', 'Antarctic phosphatase buffer and water', K.CONDITION)
+    treated = g.product('treated_amplicon',
+        'Nested duplex in the enzyme-treated mixture, with soluble reaction products',
+        K.MOLECULAR,state=final.state,chemical_state=final.chemical_state)
+    g.react('treat_amplicon', 'Treat round-2 PCR with Antarctic phosphatase and Exonuclease I',
+        S.DIGESTION, [(final,R.TEMPLATE),(phosphatase,R.CATALYST),
+                      (exonuclease,R.CATALYST),(buffer,R.CONDITION)],
+        [treated],source='Protocol S1 §§5.3, 6.1 and Table 10')
+    g.constructed(treated,'Flanking-sequence amplicon for downstream nested-primer Sanger sequencing. '
+                  'Protocol S1 also offers gel extraction as an alternative.')
+    g.declare_reviewed_scope(tuple(g.steps)+tuple(g.materials), SOURCE +
+        ' Scope includes the optional Step 6 enzymatic route and ends at the treated amplicon.')
     return g.require_publishable()
 
 

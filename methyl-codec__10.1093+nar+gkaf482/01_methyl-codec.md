@@ -36,3 +36,7 @@ The Roche data sheet for the exact KK2623 stock identifies P5 and P7 targeting. 
 Figure S1A places the bridge UMI between the native and protected intervals on the opposed converted templates. Table S1 prints three degenerate D bases in each of the two bridge-oligo families, with D defined as A, G or T. The two private reference panels now check canonical full-arm P7 and P5 oligos against the depicted terminal regions on the respective physical single strands. The panels establish pairing for the reference oligos. KK2623 composition, actual primer contacts and the two-site PCR relation remain open.
 
 The original [CODEC paper](https://doi.org/10.1038/s41588-023-01376-0), Methods “CODEC,” supplies the four-oligo architecture and documents a different amplification stock, IDT xGen Library Amplification Primer Mix 1077677. Its PCR chemistry does not establish KK2623 sequences or contacts in Methyl-CODEC. The exact Methyl-CODEC adapter/index assignment, linked kit details and final amplicon remain open. No reads were sampled.
+
+### Purification after library PCR
+
+The [published supplementary methods, Library amplification](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/#sup1) specify two consecutive 0.65× AMPure XP purifications and put the 20 µL elution after the second. The private preparation graph represents each cleanup and its excluded fractions separately. The first elution volume and recovery of individual DNA classes remain unassigned.

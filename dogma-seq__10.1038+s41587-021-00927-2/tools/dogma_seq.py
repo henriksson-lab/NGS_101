@@ -15,7 +15,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 
@@ -271,19 +271,35 @@ def protocol_graph():
                        state=Construct([Segment("ADT additive (two 3′ phosphorothioates)", ADT_ADDITIVE)]),
                        source=SOURCE + " (Methods step 4.1 modification)")
     preamp_pol = g.input("preamp_polymerase", "pre-amplification mix", MaterialKind.CATALYST)
-    preamplified = g.product("preamplified", "pre-amplified pool eluted in 100 µl EB", MaterialKind.MOLECULAR, state=pool)
-    g.react("preamp", "Pre-amplify with spiked ADT additive, SPRI, elute 100 µl", StepKind.PCR,
+    preamplified = g.product("preamplified", "Mixed post-PCR preparation", MaterialKind.MOLECULAR, state=pool)
+    g.react("preamp", "Pre-amplify with spiked ADT additive", StepKind.PCR,
             ((recovered, InputRole.TEMPLATE), (preamp_primers, InputRole.STRUCTURAL), (additive, InputRole.STRUCTURAL),
              (preamp_pol, InputRole.CATALYST)), (preamplified,),
             geometry=PCRGeometry.unavailable(recovered.state, reason="Commercial pre-amplification primers are not printed; the pool has several precursor types."))
+    cleanup = g.input("preamp_cleanup_supplies", "SPRIselect cleanup supplies, CG000338 Rev A §4.3",
+                      MaterialKind.SELECTION)
+    eluate = g.product("preamp_eluate", "Recovered mixed preamplification preparation in EB",
+                       MaterialKind.MOLECULAR, state=pool)
+    waste = g.product("preamp_cleanup_waste", "Excluded supernatant, ethanol washes and residual beads",
+                      MaterialKind.WASTE)
+    g.react("purify_preamp", "Capture product on beads, wash, and elute with the study’s 100 µL EB",
+            StepKind.CLEANUP,
+            ((preamplified, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+            (eluate, waste))
+    g.discard(waste, "Excluded physical fractions; class-specific recovery remains unresolved.")
     atac = g.product("atac_branch", "25% for ATAC library indexing", MaterialKind.MOLECULAR, state=atac_precursor())
     cdna_in = g.product("cdna_aliquot", "35% for cDNA amplification", MaterialKind.MOLECULAR, state=pool)
     adt = g.product("adt_branch", "35% for tag indexing", MaterialKind.MOLECULAR, state=adt_precursor())
-    g.react("allocate", "Allocate pre-amplified sample to three reactions", StepKind.SPLIT,
-            ((preamplified, InputRole.TEMPLATE),), (atac, cdna_in, adt), changes_molecule=False)
+    remainder = g.product("preamp_remainder", "Recovered preparation outside the three allocations",
+                          MaterialKind.MOLECULAR, state=pool)
+    g.react("allocate", "Allocate recovered pre-amplified sample to three reactions", StepKind.SPLIT,
+            ((eluate, InputRole.TEMPLATE),), (atac, cdna_in, adt, remainder),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             "The reported allocations total 95%; the remaining fate is open."))
     reviewed = ["cells", "antibodies", "stain", "lysis", "permeabilize", "transposome", "tn5", "tagment", "droplets",
                 "partition", "rna_bead_primer", "atac_bead_primer", "rt", "gem_incubation", "silane", "silane_cleanup",
-                "preamp_primers", "adt_additive", "preamp_polymerase", "preamp", "allocate"]
+                "preamp_primers", "adt_additive", "preamp_polymerase", "preamp", "preamp_cleanup_supplies", "purify_preamp", "allocate"]
     cdna_primers = g.input("cdna_primers", "10x cDNA primer mix, forward component", MaterialKind.OLIGO, inferred=True,
                            source=GUIDE + " (commercial primer sequences not printed)")
     cdna_reverse = g.input("cdna_reverse", "10x cDNA primer mix, reverse component", MaterialKind.OLIGO, inferred=True,

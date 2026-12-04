@@ -1,6 +1,7 @@
 """Local source and reaction model for miracl-seq."""
 from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 import rt
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role
@@ -45,7 +46,7 @@ V2_GUIDE = (
 )
 
 
-def v2_adapter_geometry():
+def v2_adapter_geometry(substrate):
     scene = Scene()
     scene.strand("long", [Segment("Read 2 adapter", il.INDEX1_PRIMER, "r2")])
     scene.anneal("short", [Segment("stem complement", il.STEM_COMPLEMENT),
@@ -53,7 +54,7 @@ def v2_adapter_geometry():
                  pair=("stem complement", "Read 2 adapter"))
     scene.ligation_end("short", "3′ dT", kind="cohesive", polarity="3-prime")
     return AdapterLigationGeometry.known(
-        "cohesive", scene,
+        "cohesive", scene, substrate,
         statement="CG000108 Rev A Fig. 4 shows PN-220026 with 12 paired bases and a 3′ dT tip.")
 
 def gemcode_v2_library() -> tuple[Construct, tuple]:
@@ -216,26 +217,16 @@ def _miracl_graph(spec):
                 ((paired, InputRole.TEMPLATE), (cdna_f, InputRole.STRUCTURAL),
                  (remaining_primer, InputRole.STRUCTURAL), (cdna_pol, InputRole.CATALYST)),
                 (amplified,), geometry=geometry, source=V2_GUIDE)
-    fragmentase = graph.input("fragmentase", "v2 Fragmentation Enzyme Blend",
-                              MaterialKind.CATALYST, source=V2_GUIDE)
-    fragmented = graph.product("fragmented_cdna", "representative barcode-bearing cDNA fragment",
-                               MaterialKind.MOLECULAR,
-                               state=Scene.duplex(fragment_parts, label="Fragment retaining bead identifiers"),
-                               inferred=True)
-    graph.react("fragment_cdna", "Fragment amplified cDNA", StepKind.FRAGMENTATION,
-                ((amplified, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)),
-                (fragmented,), source=V2_GUIDE)
-    end_mix = graph.input("end_prep_mix", "end repair and dA-tailing reaction components",
+    end_mix = graph.input("end_prep_mix", "v2 Fragmentation Mix with enzyme blend and buffer",
                           MaterialKind.CATALYST, source=V2_GUIDE)
-    dA = Segment("3′ dA", "A", inferred=True)
+    prepared_state = dA_tailed_scene(
+        EndPreparedDuplex(Construct(fragment_parts), five_prime_phosphate=False, overhang_inferred=True),
+        label="End-prepared fragment retaining bead identifiers")
     tailed = graph.product("tailed_cdna", "representative end-prepared fragment",
-                           MaterialKind.MOLECULAR,
-                           state=Scene.duplex([*fragment_parts, dA], label="dA-tailed fragment",
-                                              bottom=complement_segments(fragment_parts)),
-                           inferred=True)
-    graph.react("prepare_ends", "INFERRED — end-repair and dA-tail in the fragmentation reaction",
-                StepKind.END_REPAIR,
-                ((fragmented, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+                           MaterialKind.MOLECULAR, state=prepared_state, inferred=True)
+    graph.react("prepare_ends", "INFERRED — fragment, end-repair and dA-tail in one reaction",
+                StepKind.FRAGMENTATION,
+                ((amplified, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
                 (tailed,), source=V2_GUIDE)
     beads = graph.input("size_selection_beads", "guide double-sided SPRIselect size selection",
                         MaterialKind.SELECTION, source=V2_GUIDE)
@@ -247,11 +238,12 @@ def _miracl_graph(spec):
                 ((tailed, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (selected, rejected), changes_molecule=False, source=V2_GUIDE)
     graph.discard(rejected, "Excluded by the reference SPRIselect workflow.")
-    ligation = v2_adapter_geometry()
+    ligation = v2_adapter_geometry(selected.state)
     adapter = graph.input("read2_adapter", "v2 Read 2 adapter PN-220026",
                           MaterialKind.ADAPTER, state=ligation.scenes[0], inferred=True, source=V2_GUIDE)
     ligase = graph.input("adapter_ligase", "v2 ligation mix", MaterialKind.CATALYST)
     ready = Scene()
+    dA = prepared_state.strands["top"].segs[-1]
     adapter_arm = Segment("Read 2 adapter", il.INDEX1_PRIMER, "r2")
     ready.strand("barcode-bearing strand", [*fragment_parts, dA, adapter_arm],
                  label="Representative adaptor-ligated barcode-bearing strand")
@@ -280,7 +272,7 @@ def _miracl_graph(spec):
     reviewed = ["raisin_particles", "overload_condition", "partition", "bead_primer",
                 "reverse_transcriptase", "reverse_transcribe", "template_switch_oligo", "template_switch",
                 "gem_recovery", "recover_cdna", "cdna_forward", "cdna_reverse", "cdna_polymerase",
-                "cdna_primer_allocation", "first_cdna_copy", "amplify_cdna", "fragmentase", "fragment_cdna", "end_prep_mix", "prepare_ends",
+                "cdna_primer_allocation", "first_cdna_copy", "amplify_cdna", "end_prep_mix", "prepare_ends",
                 "size_selection_beads", "select_cdna", "read2_adapter", "adapter_ligase", "ligate_read2",
                 "library_forward", "library_reverse", "library_polymerase", "library_pcr",
                 "library_library"]

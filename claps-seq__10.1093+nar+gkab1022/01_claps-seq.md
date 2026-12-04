@@ -69,3 +69,12 @@ protocol as their producer. The independently prepared genomic-input controls
 in Methods125 remain separate from the selected CLAPS library route.
 
 Two conditional PCR diagrams now show how a complete first copy from the AD2T contact creates the opposite site. The copied terminal sequence pairs to the 33-base E7335 indexed-primer footprint. The exact study kit, selected indexed primer and occupied products remain open. [NEB E7335 Set 1 primer table](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf)
+
+The selected product of the end-repair and dA-tailing step now shows an
+unknown genomic duplex with opposed 3′ dA overhangs. This is the substrate
+for the two-ended Ad1 ligation described in the published Methods. The
+E6040 vendor procedure for user-supplied adapters supports the blunt
+intermediate before dA-tailing. The graph leaves historical cleanup
+details, 5′ groups and incompletely processed fragments unresolved.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/)
+[NEB E6040 user-supplied adapter procedure](https://www.neb.com/en/protocols/2012/05/30/protocol-for-use-with-end-user-supplied-primers-and-adaptors-e6040)

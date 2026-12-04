@@ -79,11 +79,22 @@ def protocol_graph():
                 ((eluate, R.TEMPLATE), (mix, R.CATALYST),
                  *((primer, R.STRUCTURAL) for primer in primers)), (amplified,),
                 geometry=PCRGeometry.unavailable(first, reason="Actual native primer occupancy remains open."))
+    cleanup_source = "10x CG000331 Rev E, §2.3, guide reference only"
+    beads = graph.input("cdna_cleanup_beads", "SPRIselect cleanup beads in the guide",
+                        K.SELECTION, source=cleanup_source, inferred=True)
+    recovered = graph.product("amplified_cdna_eluate", "Recovered amplified cDNA reference",
+                              K.MOLECULAR, state=amplified.state, inferred=True)
+    excluded = graph.product("cdna_cleanup_excluded", "Fractions excluded during guide cleanup",
+                             K.WASTE, inferred=True)
+    graph.react("cdna_cleanup", "INFERRED — recover amplified cDNA before GEX construction",
+                S.CLEANUP, ((amplified, R.TEMPLATE), (beads, R.SELECTION)),
+                (recovered, excluded), source=cleanup_source)
+    graph.discard(excluded, "Excluded by the guide's physical cleanup")
     finish = graph.input("gex_reagents", "Guide fragmentation, end repair and adapter reagents", K.MOLECULAR)
     adapted = graph.product("gex_adapted", "Guide reference for adapter-ligated transcript DNA",
                             K.MOLECULAR, inferred=True)
     graph.react("gex_finish", "INFERRED — fragment, ligate and recover adapted transcript DNA",
-                S.MAGIC, ((amplified, R.TEMPLATE), (finish, R.STRUCTURAL)), (adapted,),
+                S.MAGIC, ((recovered, R.TEMPLATE), (finish, R.STRUCTURAL)), (adapted,),
                 reason="The guide defines the reference adapter and cleanup. Study-specific "
                        "fragment ends and ligation occupancy remain open.")
     index_primers = []

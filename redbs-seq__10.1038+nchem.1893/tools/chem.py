@@ -83,7 +83,8 @@ def protocol_graph():
         'truseq_cleanup_condition', 'truseq_cleanup_dna', 'truseq_cleanup_waste',
         'bisulfite_mix', 'protect_buffer', 'thermal', 'converted', 'bisulfite', 'workup',
         'workup_condition', 'workup_dna', 'workup_waste', 'pcr_template', 'workup_stock',
-        'pcr_allocate', 'kapa_mix', 'primer_mix', 'inventory', 'polymerase', 'dntps',
+        'pcr_allocate', 'kapa_mix', 'primer_mix', 'kapa_inventory', 'primer_inventory',
+        'polymerase', 'dntps',
         'mix_buffer', 'forward', 'reverse', 'water', 'amplified', 'pcr',
         'final', 'final_condition', 'final_dna', 'final_waste', 'qc_allocate',
         'qubit', 'tapestation', 'sequencing_library',
@@ -178,9 +179,11 @@ def protocol_graph():
         buffer = product('mix_buffer', 'Master-mix buffer components', K.CONDITION)
         forward = product('forward', 'TruSeq forward primer in mix; exact member unresolved', K.OLIGO)
         reverse = product('reverse', 'TruSeq reverse primer in mix; exact member unresolved', K.OLIGO)
-        react('inventory', 'Account for prepared PCR mix components', S.GENERIC,
-              ((master_mix, R.TEMPLATE), (primer_mix, R.TEMPLATE)),
-              (polymerase, dntps, buffer, forward, reverse), changes_molecule=False)
+        react('kapa_inventory', 'Identify the KAPA master-mix contributions', S.GENERIC,
+              ((master_mix, R.TEMPLATE),), (polymerase, dntps, buffer),
+              changes_molecule=False)
+        react('primer_inventory', 'Identify the Illumina primer-mix contributions', S.GENERIC,
+              ((primer_mix, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
         water = stock('water', '10 µL PCR water')
         amplicons = product('amplified', f'Amplified {arm} library', state=FINAL_LIBRARY)
         react('pcr', f'Amplify {arm} library with KAPA HiFi Uracil+, 12 cycles', S.PCR,

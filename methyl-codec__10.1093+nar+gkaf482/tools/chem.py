@@ -167,7 +167,8 @@ def protocol_graph():
             state=extension,
         ))
     x = amplified
-    clean('pcr_clean','Sourceconsecutive0.65xAMPuretwice/final20uleluate')
+    clean('pcr_clean_first', 'First 0.65× AMPure XP purification after PCR')
+    clean('pcr_clean', 'Second 0.65× AMPure XP purification, with 20 µL final elution')
     qc('qubit','SourceQubitdsDNAHSQC')
     qc('agilent','SourceAgilentHighSensitivityDNAQC')
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)

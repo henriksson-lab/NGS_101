@@ -1680,3 +1680,10 @@ source-supported but a kit's historical primer or adapter is unassigned,
 record the exact missing contact and keep vendor examples conditional.
 Prioritize cases where a cited original can settle that contact or where
 an unsupported physical split misstates what enters the next reaction.
+
+Checkpoint 1960 found source-supported treatments and recoveries that had
+been hidden in reagent labels or attached to the wrong product. In the next
+batch, review the preparation around each fallback for a misplaced transfer,
+a missing precursor, or a guide used outside its applicable route. Prefer
+originals that can determine both the incoming molecular state and the
+specific evidence limit at the operation.

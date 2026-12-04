@@ -100,9 +100,16 @@ def protocol_graph():
         nonlocal x
         y=g.product(k+'_kept','Actualsourcephysicallyretainedfraction; imperfectrecovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(k+'_removed','Actualsourceaspirated/removedworkupfractions',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Physicalworkup, notperfectmolecularspecificity');x=y
-    clean('cell_wash','Source450g5minpellet/equalvolumecoldPBS/500g5min4C')
-    op('permeabilize','Sourcecoldpermeabilization10mMTris7.4/10mMNaCl/3mMMg/.1percentIGEPAL/.1percentTween/.1percentdigitonin',S.MAGIC,(inp('perm_conditions','Sourcepermeabilizationbuffer'),),reason='Sourcepermeabilizationpositive; fullcellular/nuclearcomplexesunassembled.')
-    clean('nuclei','Source550g5min4C; carefullyaspiratesupernatant, retainnucleipellet')
+    clean('cell_pellet', 'Collect the starting cells by centrifugation at 450 × g for 5 min')
+    clean('cell_wash', 'Wash the cell pellet in an equal volume of cold 1× PBS and '
+          'recover the washed cells at 500 × g for 5 min at 4 °C')
+    op('permeabilize', 'Permeabilize washed cells in cold detergent-containing buffer',
+       S.PERMEABILIZATION,
+       (inp('perm_conditions', 'Source cold Tris/NaCl/MgCl₂ buffer with IGEPAL CA-630, '
+            'Tween-20 and digitonin'),),
+       product='Permeabilized cell suspension containing nuclei and soluble material')
+    clean('nuclei', 'Immediately pellet the nuclei at 550 × g for 5 min at 4 °C and '
+          'remove the supernatant')
     bulk=g.input('transposome_stock','Selected Vazyme S111 tagmentation preparation; adapter-loading history and oligo identities unresolved',K.MOLECULAR)
     tn=g.product('tn5_enzyme','CatalystcomponentoftheactualS111stock',K.CATALYST);ad=g.product('tn5_adapters','Adapter contribution to bulk tagmentation; source of loading and oligo identities unresolved',K.ADAPTER);tb=g.product('tn5_stock_buffer','ConditioncomponentofsameS111stock',K.CONDITION)
     g.react('transposome_components','Account for contributions of the bulk tagmentation preparation',S.GENERIC,((bulk,R.TEMPLATE),),(tn,ad,tb),changes_molecule=False)

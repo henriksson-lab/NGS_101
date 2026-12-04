@@ -94,3 +94,7 @@ These widths and orders describe the cited family. The ChIPmentation
 study’s selected primer members, actual index width and initial contact
 geometry remain unresolved.
 [Original ATAC-seq Supplementary Table 1](https://doi.org/10.1038/nmeth.2688)
+
+### Analytical qPCR and production amplification
+
+The [defining Methods, Amplification and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/) use an analytical aliquot to measure Cq. The rounded-up value sets the cycle count for amplification of the separate production fraction. The graph derives that condition from the analytical reaction and keeps the analytical DNA out of the production library.

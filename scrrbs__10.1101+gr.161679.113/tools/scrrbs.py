@@ -150,10 +150,26 @@ def protocol_graph():
     converted=g.product("converted","separate bisulfite-treated original strands;sulfonated deaminated sites before desulfonation;protected adaptorC retained",M.MOLECULAR,state=population("sulfonated"))
     g.react("bisulfite_conversion","Denature and bisulfite-convert native ligated populations",K.CHEMICAL_CONVERSION,((ligated,I.TEMPLATE),(bis,I.CONDITION)),(converted,))
     trna=g.input("trna","10ng tRNA carrier",M.MOLECULAR)
-    column=g.input("column","Zymo-Spin columns;on-column desulfonation;30µl eluate",M.SELECTION)
-    purified=g.product("purified","30µl recovered desulfonated U-bearing DNA plus possible carried tRNA",M.MOLECULAR,state=population("converted",carrier=True))
-    waste=g.product("column_waste","physically removed column flowthrough/washes;class composition unassigned",M.WASTE)
-    g.react("column_recovery","Desulfonate and column-purify converted DNA with tRNA carrier",K.CLEANUP,((converted,I.TEMPLATE),(trna,I.STRUCTURAL),(column,I.SELECTION)),(purified,waste))
+    column = g.input("column", "Study Zymo-Spin column and binding supplies", M.SELECTION)
+    bound = g.product("column_bound", "Column-bound bisulfite-treated DNA with carrier present",
+                      M.MOLECULAR, state=population("sulfonated", carrier=True))
+    flowthrough = g.product("column_binding_waste", "Initial column flow-through", M.WASTE)
+    g.react("column_bind", "Bind bisulfite-treated DNA to the column with tRNA carrier", K.CLEANUP,
+            ((converted,I.TEMPLATE), (trna,I.STRUCTURAL), (column,I.SELECTION)),
+            (bound, flowthrough))
+    g.discard(flowthrough, "Excluded during column loading; class-specific recovery remains open.")
+    desulfonation = g.input("desulfonation_buffer", "On-column desulfonation reagent",
+                            M.CONDITION)
+    desulfonated = g.product("column_desulfonated", "Desulfonated U-bearing DNA still on column",
+                             M.MOLECULAR, state=population("converted", carrier=True))
+    g.react("desulfonate", "Desulfonate uracil adducts on the column", K.CHEMICAL_CONVERSION,
+            ((bound,I.TEMPLATE), (desulfonation,I.CONDITION)), (desulfonated,))
+    elution = g.input("column_elution_buffer", "Study wash and 30 µL elution", M.CONDITION)
+    purified = g.product("purified", "30 µL recovered U-bearing DNA plus possible carried tRNA",
+                         M.MOLECULAR, state=desulfonated.state)
+    waste = g.product("column_waste", "Excluded column wash fractions", M.WASTE)
+    g.react("column_recovery", "Wash the column and elute converted DNA", K.CLEANUP,
+            ((desulfonated,I.TEMPLATE), (elution,I.CONDITION)), (purified,waste))
     g.discard(waste,"Physical column removal; no class-specific RNA/modified-DNA depletion is assumed.")
     f=g.input("forward","native first-round library forward primer;sequence/modifications unassigned",M.OLIGO)
     r=g.input("reverse","native first-round library reverse primer;sequence/modifications unassigned",M.OLIGO)
@@ -179,5 +195,5 @@ def protocol_graph():
     g.react("size_selection","Recover source200–500bp native-PAGE fraction",K.SELECTION,((second,I.TEMPLATE),(gel,I.SELECTION)),(library,off),changes_molecule=False)
     g.discard(off,"Physically excluded gel fraction; co-migrating originalDNA/tRNA/adaptor classes within the slice remain unresolved. Read filtering is computational, not physical removal.")
     g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),limitation=SEQUENCING_ENDING+" Lambda reads estimate conversion; sample-index member/width/readrole are unassigned. FragmentAnalyzer and qPCR analytical sampling are summarized without invented volumes."))
-    g.declare_reviewed_scope(("cell","lysis","lambda","lyse","mspi","mspi_digest","klenow","nucleotides","end_prepare","methylated_adapters","ligase","adapter_ligation","bisulfite","bisulfite_conversion","trna","column","column_recovery","forward","reverse","cx","library_pcr","between_rounds","second_forward","second_reverse","phusion","second_pcr","gel","size_selection","library"),AUTHORITY)
+    g.declare_reviewed_scope(("cell","lysis","lambda","lyse","mspi","mspi_digest","klenow","nucleotides","end_prepare","methylated_adapters","ligase","adapter_ligation","bisulfite","bisulfite_conversion","trna","column","column_bind","desulfonation_buffer","desulfonate","column_elution_buffer","column_recovery","forward","reverse","cx","library_pcr","between_rounds","second_forward","second_reverse","phusion","second_pcr","gel","size_selection","library"),AUTHORITY)
     return g.require_publishable()

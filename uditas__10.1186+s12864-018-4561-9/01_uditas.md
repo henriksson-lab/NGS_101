@@ -41,3 +41,11 @@ Local graph now consumes the exact N501 adapter (paired 15-base phosphorylated/d
 Read source scope: Published article PMC5861650 Table2 line171 OLI6062 CEP290 anchor; Additional file2 MOESM2_ESM.docx.txt §6–7 lines103–188, §13 lines276–287 and AppendixA lines289–330.
 
 Remaining work: Exact genomic anchor coordinate/fragment extent in the tagmented input population remains unassigned; Full Tn5/gap repair and round1 input-output relations and omitted bead cleanups remain chemistry-coverage work. No accepted missing-information claim is added.
+
+Additional file 2 prints two different MiSeq recipes. UDiTaS §13
+(lines 279–286) specifies 18 Index 2 cycles and 15% PhiX. The separate
+AMP-seq §13 (lines 519–526) specifies 16 Index 2 cycles and 10–15% PhiX.
+The diagram follows UDiTaS §13 and its Appendix A. The supplement delegates
+instrument loading to the manufacturer without identifying a manual
+revision. No vendor loading parameters were inherited.
+[Published article and Additional file 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5861650/)

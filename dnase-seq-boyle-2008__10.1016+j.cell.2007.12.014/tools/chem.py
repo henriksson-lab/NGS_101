@@ -176,11 +176,11 @@ FINAL_CAPTION = 'INFERRED — the printed sequencing primer on the conditional a
 SEQUENCING_UNAVAILABLE = 'The source reports 20 bp Illumina tags. The displayed landing follows from the nominal MmeI cut and the retained linker strands in the reference. Actual tag termini and full native-product geometry remain open.'
 SEQUENCING_ENDING = 'Read starts report DNase-adjacent genomic positions. Identical 5-prime starts on a strand are computationally collapsed after sequencing; 454 ~108bp tags are a separate source branch.'
 READ_SPECS = (sp.read_spec('Read 1',20,'DNase-adjacent genomic tag','include'),)
-def boundary_geometry(state, why):
-    return AdapterLigationGeometry('unavailable', 'unavailable', (state,), why)
+def boundary_geometry(substrate, adapter, why):
+    return AdapterLigationGeometry('unavailable', 'unavailable', (substrate, adapter), why)
 
 def protocol_graph():
-    g = ProtocolGraph(TITLE, authority='Boyle2008 associated manuscript: Solexa branch, DNase Sample Preparation1303 and readout1309')
+    g = ProtocolGraph(TITLE, authority='Boyle 2008 published Cell, p. 320 Preparation of DNase I-Treated DNA; associated manuscript confirms the local order')
     nuclei = g.input('nuclei', 'intact primary human CD4+ T-cell nuclei', K.MOLECULAR, state=molecule('nuclear genomic DNA', (role('chromatin genomic DNA; sequence and accessible loci unspecified'),)), primary=True)
     dnase = g.input('dnase', 'DNase I; exact nuclei preparation/titration deferred to relevant supplement', K.CATALYST)
     cut = g.product('cut', 'DNase-digested genomic DNA; fragments still together', K.MOLECULAR, state=molecule('DNase-digested DNA', (role('genomic DNase end; exact source-end distribution unreviewed'),)))
@@ -188,10 +188,15 @@ def protocol_graph():
     linker1 = g.input('linker1', 'biotin/phosphorylated linker I oligos as printed', K.OLIGO, state=linker_i())
     ligation1 = g.input('ligation1_condition', 'source linker I ligation; intervening end preparation/conditions unresolved', K.CONDITION)
     tagged = g.product('tagged', 'source linker-I-tagged genomic DNA', K.MOLECULAR, state=molecule('tagged genomic role', (role('source biotin-linker I end; exact genomic junction unresolved'),role('genomic DNA'))))
-    g.react('ligate_linker1', 'Ligate biotinylated linker I to DNase ends', S.LIGATION, ((cut,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CONDITION)), (tagged,), geometry=boundary_geometry(linker_i(), 'Printed adapter polymers are known and paired by computation; source genomic-end preparation and compatible ligation geometry are not reviewed because relevant supplement remains unavailable.'))
+    g.react('ligate_linker1', 'Ligate biotinylated linker I to DNase ends', S.LIGATION, ((cut,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CONDITION)), (tagged,), geometry=boundary_geometry(cut.state, linker1.state, 'Printed adapter polymers are known and paired by computation; source genomic-end preparation and compatible ligation geometry are not reviewed because relevant supplement remains unavailable.'))
     mme = g.input('mmei', 'MmeI; recognition site at source linker-I 3-prime end', K.CATALYST)
-    cleaved = g.product('cleaved', 'MmeI cleavage mixture retains tagged DNA and untagged genomic products', K.MOLECULAR, state=mixture(('biotin-tagged DNase-adjacent DNA', (role('linker-I-bearing genomic tag; exact offsets/ends unreviewed'),)), ('other cleavage products', (role('untagged genomic DNA cleavage products still in tube'),))))
-    g.react('mmei_digest', 'Digest with MmeI without premature physical removal', S.DIGESTION, ((tagged,R.TEMPLATE),(mme,R.CATALYST)), (cleaved,))
+    cut_mixture = mmei_cut_reference()
+    cut_mixture.strand('other cleavage products', [role('untagged genomic DNA cleavage products')],
+                       label='Co-present DNA before affinity capture')
+    cleaved = g.product('cleaved', 'MmeI cleavage mixture retains tagged DNA and untagged genomic products',
+                        K.MOLECULAR, state=cut_mixture, inferred=True)
+    g.react('mmei_digest', 'INFERRED — nominal MmeI stagger on the tagged fragment class', S.DIGESTION,
+            ((tagged,R.TEMPLATE),(mme,R.CATALYST)), (cleaved,))
     streptavidin = g.input('streptavidin', 'Invitrogen streptavidin beads', K.SELECTION)
     retained = g.product('retained', 'bead-enriched DNase tag population', K.MOLECULAR, state=mmei_cut_reference(captured=True), inferred=True)
     wash = g.product('wash', 'physically separated affinity flowthrough/wash fractions', K.WASTE)

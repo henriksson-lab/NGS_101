@@ -50,3 +50,9 @@ read pairs are assigned to a separate genome-wide cooperativity library.
 The private bulk model records the 150-base paired-end acquisition.
 The bulk primer sites and separate index acquisition remain unassigned.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11670102/)
+
+The published bulk “Nuclei preparation” Methods distinguish the initial cell
+pellet, the pellet recovered after the cold PBS wash, and the nuclei pellet
+recovered after detergent permeabilization. The private bulk graph now shows
+these successive fraction boundaries and represents permeabilization as its
+own operation. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11670102/)

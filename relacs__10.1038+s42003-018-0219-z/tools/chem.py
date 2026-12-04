@@ -139,9 +139,21 @@ def protocol_graph():
     op('digest','SourceCviKI1 5Uper100000nuclei/20C16h800rpm',(inp('cviki','ActualCviKI1catalyst; sourcealternative20Uwide-inputrangekeptseparate',K.CATALYST,R.CATALYST),inp('digest_conditions','Actualenzymeprogramme; RG|CYbluntcutsourceSI1')))
     clean('nuclei_wash','Source1000g5min/200ulnucleiwashTrisTritonBSA',(inp('wash_bsa','Actual.1mgmlBSAmolecularcarrierinwash',K.MOLECULAR,R.STRUCTURAL),))
     digestqc=alloc('digest_qc','Actual10–20ulnucleidigestionQCaliquot',qc=True)
-    qc_mix=g.input('digest_qc_supplies','Actualanalyticalbuffer/4ul5MNaCl/2ul10mgmlRNaseA/2ul20mgmlPK inventory; packagingunassigned',K.MOLECULAR)
-    qd=g.product('digest_qc_dna','Actualde-crosslinkedpurifiedDNAforQubitandcapillarydigestionQC',K.QC)
-    g.react('digest_qc_workup','SourceQCto100ulChIPelutionbuffer/37C30min65C>=2h/column',S.MAGIC,((digestqc,R.TEMPLATE),(qc_mix,R.STRUCTURAL)),(qd,),reason='ActualseparateQCbranch; fullanalyticalmolecularstates/recoveryunassembled.');g.terminals.pop(digestqc.id);g.mark_terminal(Terminal(qd.id,Disposition.QC,'ActualQubitDNAsizeQC'))
+    qc_buffer=g.input('digest_qc_buffer','ChIP elution buffer and NaCl',K.CONDITION)
+    qc_rnase=g.input('digest_qc_rnase','DNase-free RNase A',K.CATALYST)
+    qc_protease=g.input('digest_qc_protease','Proteinase K',K.CATALYST)
+    treated_qc=g.product('digest_qc_treated','De-crosslinked analytical DNA mixture',K.MOLECULAR)
+    g.react('digest_qc_treatment','Treat the digestion QC aliquot with RNase A and proteinase K, then heat',
+            S.DEPROTEINIZATION,((digestqc,R.TEMPLATE),(qc_buffer,R.CONDITION),
+                               (qc_rnase,R.CATALYST),(qc_protease,R.CATALYST)),(treated_qc,))
+    qc_column=g.input('digest_qc_column','Qiagen PCR purification column',K.SELECTION)
+    qd=g.product('digest_qc_dna','Recovered analytical DNA for Qubit and capillary electrophoresis',K.QC)
+    qc_excluded=g.product('digest_qc_excluded','Fractions excluded by the QC purification column',K.WASTE)
+    g.react('digest_qc_workup','Recover analytical DNA from the column',S.CLEANUP,
+            ((treated_qc,R.TEMPLATE),(qc_column,R.SELECTION)),(qd,qc_excluded))
+    g.discard(qc_excluded,'Excluded during analytical DNA purification')
+    g.terminals.pop(digestqc.id)
+    g.mark_terminal(Terminal(qd.id,Disposition.QC,'Qubit DNA quantification and capillary sizing'))
     clean('barcode_pellet','Sourceremainingnucleipellet/resuspend25ulper100–100000nuclei')
     alloc('barcode_well','Actual25ulnucleialiquotforonebarcodingwell')
     prep=components('endprep_mix','Actual1.5ulNEBNextUltraIIendprepenzymemix',[
@@ -245,7 +257,10 @@ def selftest():
     try:hairpin_scene('AAAAAAAA');bad=False
     except ValueError:bad=True
     c('Rejectunlistedbarcode',bad,True)
-    c('DigestionQCusesactualaliquot',g.steps['digest_qc_workup'].inputs[0].material,'digest_qc_used')
+    c('Digestion QC treatment uses the analytical aliquot',
+      g.steps['digest_qc_treatment'].inputs[0].material,'digest_qc_used')
+    c('Digestion QC column receives the treated aliquot',
+      g.steps['digest_qc_workup'].inputs[0].material,'digest_qc_treated')
     c('DigestionQCterminalisanalyticalDNA',g.terminals['digest_qc_dna'].disposition,Disposition.QC)
     c('Rescuespinsactualfirstsupernatant',g.steps['rescue_spin'].inputs[0].material,'super_first')
     c('Combinebothphysicalpellets',set(p.material for p in g.steps['combine_pellets'].inputs),{'pellet_first','pellet_rescue'})

@@ -208,13 +208,27 @@ def _product_state(label, *, gap_filled=False, motor=False):
 
 
 def _cleanup(g, current, ident, ratio, label):
-    beads = g.input(ident + "_beads", "Promega ProNex beads (" + ratio + ")", MaterialKind.SELECTION, source=METHODS)
-    kept = g.product(ident + "_eluate", label, current.kind, state=current.state, inferred=current.inferred, source=METHODS)
-    waste = g.product(ident + "_waste", "supernatant and two 80% ethanol washes", MaterialKind.WASTE, source=METHODS)
-    g.react(ident, "ProNex " + ratio + " cleanup; elute in ONT EB (37 °C, 15 min)", StepKind.CLEANUP,
-            ((current, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (kept, waste),
-            source=METHODS, changes_molecule=False)
-    g.discard(waste, "physically removed on the magnet in supernatant and ethanol washes; no barcode/read filtering is implied")
+    beads = g.input(ident + "_beads", f"Promega ProNex beads ({ratio})",
+                    MaterialKind.SELECTION, source=METHODS)
+    pellet = g.product(ident + "_pellet", "Magnet-retained and washed ProNex pellet",
+                       MaterialKind.MOLECULAR, state=current.state, inferred=current.inferred,
+                       source=METHODS)
+    waste = g.product(ident + "_waste", "Initial supernatant and two ethanol wash fractions",
+                      MaterialKind.WASTE, source=METHODS)
+    g.react(ident, f"Bind DNA to ProNex beads at {ratio}; retain, wash and dry the pellet",
+            StepKind.CLEANUP, ((current, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+            (pellet, waste), source=METHODS, changes_molecule=False)
+    g.discard(waste, "Removed on the magnet; class-specific recovery remains unresolved.")
+    buffer = g.input(ident + "_buffer", "ONT elution buffer", MaterialKind.CONDITION,
+                     source=METHODS)
+    kept = g.product(ident + "_eluate", label, current.kind, state=current.state,
+                     inferred=current.inferred, source=METHODS)
+    spent = g.product(ident + "_spent_beads", "Residual magnetic beads after elution",
+                      MaterialKind.WASTE, source=METHODS)
+    g.react(ident + "_elute", "Elute DNA from the recovered beads in ONT EB (37 °C, 15 min)",
+            StepKind.CLEANUP, ((pellet, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+            (kept, spent), source=METHODS, changes_molecule=False)
+    g.discard(spent, "Residual bead material after eluate recovery; exact DNA carryover open.")
     return kept
 
 
@@ -283,5 +297,6 @@ def protocol_graph() -> ProtocolGraph:
         "low_te", "genomic_dna", "capture_ligase", "pol_iv", "capture_cleanup_beads",
         "motor_adapter", "motor_ligase", "motor_cleanup_beads",
         "duplex_capture", "anneal_capture", "ligate_capture", "gap_fill",
-        "capture_cleanup", "ligate_motor", "motor_cleanup", "motor_cleanup_eluate"), METHODS)
+        "capture_cleanup", "capture_cleanup_buffer", "capture_cleanup_elute",
+        "ligate_motor", "motor_cleanup", "motor_cleanup_buffer", "motor_cleanup_elute", "motor_cleanup_eluate"), METHODS)
     return g.require_publishable()

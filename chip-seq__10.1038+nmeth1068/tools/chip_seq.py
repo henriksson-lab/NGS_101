@@ -246,8 +246,7 @@ def protocol_graph():
                           MaterialKind.ADAPTER, state=adapter_scene(),
                           source=ADAPTER_INFERENCE, inferred=True)
     ligase = graph.input("adapter_ligase",
-                         "DNA ligase per Illumina instructions (guide: 15 min room temperature); "
-                         "QIAquick, 30 µL elution buffer at 50 °C",
+                         "DNA ligase per Illumina instructions (guide: 15 min room temperature)",
                          MaterialKind.CATALYST, source=ARTICLE + "; " + GUIDE)
     ligated = graph.product("adapter_ligated", "Genomic-Adapter-ligated ChIP DNA",
                             MaterialKind.MOLECULAR, state=ligated_scene(), inferred=True)
@@ -260,24 +259,45 @@ def protocol_graph():
                     statement=("The article ligates Illumina adapters to single adenine-tailed DNA; the 2007 Illumina "
                                "guide states that the adapters carry a single 3′ T overhang that pairs with the "
                                "fragment's 3′ dA. " + ADAPTER_INFERENCE + ".")))
+    ligation_cleanup = graph.input("ligation_cleanup_medium", "QIAquick PCR Purification Kit",
+                                   MaterialKind.SELECTION, source=ARTICLE)
+    recovered = graph.product("recovered_ligated_dna", "QIAquick eluate containing ligated ChIP DNA",
+                              MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
+    ligation_excluded = graph.product("ligation_cleanup_excluded", "Fractions excluded by QIAquick",
+                                     MaterialKind.WASTE, source=ARTICLE)
+    graph.react("ligation_cleanup", "Recover ligated DNA with QIAquick",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE),
+                                   (ligation_cleanup, InputRole.SELECTION)),
+                (recovered, ligation_excluded), source=ARTICLE)
+    graph.discard(ligation_excluded, "Excluded during column recovery; composition unresolved")
     primer1 = graph.input("pcr_primer_1_1", "PCR primer 1.1 (Illumina, part 1000537)",
                           MaterialKind.OLIGO, source=ARTICLE)
     primer2 = graph.input("pcr_primer_2_1", "PCR primer 2.1 (Illumina, part 1000538)",
                           MaterialKind.OLIGO, source=ARTICLE)
     polymerase = graph.input("pcr_polymerase",
-                             "Phusion polymerase (Finnzymes); separate 10- and 15-cycle reactions; "
-                             "QIAquick MinElute, 15 µL elution buffer at 50 °C; Agilent DNA 1000 QC",
+                             "Phusion polymerase (Finnzymes); separate 10- and 15-cycle reactions",
                              MaterialKind.CATALYST, source=ARTICLE)
-    library = graph.product("sequencing_library", FINAL_LIBRARY.name,
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    amplified = graph.product("amplified_dna", "Adaptor-modified PCR products before purification",
+                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("library_pcr", "Amplify with Genomic PCR primers 1.1 and 2.1",
                 StepKind.PCR,
-                ((ligated, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
+                ((recovered, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
                  (primer2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), source=ARTICLE, geometry=PCRGeometry.unavailable(
-                    ligated.state,
+                (amplified,), source=ARTICLE, geometry=PCRGeometry.unavailable(
+                    recovered.state,
                     reason="Assignment of the vendor-reference oligos to the study stocks remains inferred. "
                            "The computed initial contacts are shown in the reference views."))
+    pcr_cleanup = graph.input("pcr_cleanup_medium", "QIAquick MinElute kit",
+                              MaterialKind.SELECTION, source=ARTICLE)
+    library = graph.product("sequencing_library", FINAL_LIBRARY.name,
+                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    pcr_excluded = graph.product("pcr_cleanup_excluded", "Fractions excluded by MinElute",
+                                 MaterialKind.WASTE, source=ARTICLE)
+    graph.react("pcr_cleanup", "Purify PCR products with MinElute",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
+                                   (pcr_cleanup, InputRole.SELECTION)),
+                (library, pcr_excluded), source=ARTICLE)
+    graph.discard(pcr_excluded, "Excluded during column recovery; composition unresolved")
     for extension in genomic_pcr_reference(ligated.state):
         graph.annotate(DetailView(
             ligated.id, "INFERRED — " + extension.primer.name + " contact",
@@ -311,8 +331,12 @@ def protocol_graph():
         "article_end_repair_mix": "end_repair_mix", "article_end_repair": "end_repair",
         "article_tailing_polymerase": "tailing_polymerase", "article_da_tail": "da_tail",
         "article_adapter_ligase": "adapter_ligase", "article_adapter_ligation": "adapter_ligation",
+        "article_ligation_cleanup": "ligation_cleanup",
+        "article_ligation_cleanup_medium": "ligation_cleanup_medium",
         "article_pcr_primer_1_1": "pcr_primer_1_1", "article_pcr_primer_2_1": "pcr_primer_2_1",
         "article_pcr_polymerase": "pcr_polymerase", "article_library_pcr": "library_pcr",
+        "article_pcr_cleanup": "pcr_cleanup",
+        "article_pcr_cleanup_medium": "pcr_cleanup_medium",
         # The article names the adaptor oligonucleotide mix (1/10) and the resulting
         # library, not their bases (the material is inferred).
         "article_adapter_oligo_mix": "genomic_adapter",

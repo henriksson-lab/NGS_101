@@ -111,12 +111,12 @@ def protocol_graph():
  sybr=inp('qpcr_sybr','SYBR Green for the analytical qPCR only',M.CONDITION)
  qex=op('q_nick','qPCR initial72°C5min nick translation',K.EXTENSION,q,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),chromatin_scene(True,True))
  qamp=g.product('qamp','24cycle qPCR for cycle estimation',M.QC,state=daughter_scene())
- g.react('qpcr',f'qPCR{QPCR_CYCLES}cycles98/63/72 after98°C30s',K.PCR,((qex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),(qamp,),geometry=PCRGeometry.unavailable(qex.state,reason='Actual native nick-translated aliquot; the cited ATAC primer family is known. The study index member and initial footprints remain unresolved.'))
+ choice=g.product('cycles','Production cycle count, determined by rounding up qPCR Cq',M.CONDITION)
+ g.react('qpcr',f'qPCR{QPCR_CYCLES}cycles98/63/72 after98°C30s',K.PCR,((qex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),(qamp,choice),geometry=PCRGeometry.unavailable(qex.state,reason='Actual native nick-translated aliquot; the cited ATAC primer family is known. The study index member and initial footprints remain unresolved.'))
  g.mark_terminal(Terminal(qamp.id,Disposition.QC,'Analytical qPCR cycle choice; not selected sequencing library.'))
  ex=op('main_nick','Enrichment native first-step nick translation; exact fill geometry unassigned',K.EXTENSION,main,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),chromatin_scene(True,True))
- choice=inp('cycles','N=rounded-up qPCR Cq; source50µl enrichment reaction')
  amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene())
- g.react('enrich','Enrich using qPCR-selected cycle number',K.PCR,((ex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST),(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))
+ g.react('enrich','Enrich in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,((ex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST),(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))
  g.annotate(DetailView(
      'enrich', 'INFERRED — primer orders from the cited ATAC-seq family',
      'Buenrostro et al., Supplementary Table 1, lists unindexed Ad1_noMX and indexed Ad2 primers. '

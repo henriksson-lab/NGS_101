@@ -18,7 +18,7 @@ Sources read (round 2026-10-17-breadth-first-20):
 
 🟢 Supplementary Note 7: sonicate genomic DNA with spike-ins (e.g. 0.5% methylated lambda) to ~200 bp on a Covaris M220 and select 200–400 bp with 0.55X–1X AMPure XP; KAPA Hyper Prep Kit (KK8504) end repair, A-tailing and ligation (ligation extended to 30 min; post-ligation clean-up, elute 20 µl).
 
-🟢 mTet1CD oxidation (37 °C, 80 min) with Fe(II), α-KG, ascorbate, ATP and DTT, then proteinase K (50 °C, 1 h), Bio-Spin P-30 and 1.8X AMPure XP. Supplementary Note 7 makes a second round optional "for more complete oxidation"; the accepted-manuscript whole-genome Methods oxidize twice, while low-input and cell-free DNA libraries oxidize once. The graph draws the two-round whole-genome variant.
+🟢 mTet1CD oxidation (37 °C, 80 min) with Fe(II), α-KG, ascorbate, ATP and DTT, then proteinase K (50 °C, 1 h), Bio-Spin P-30 and 1.8X AMPure XP. Supplementary Note 7 makes a second round optional "for more complete oxidation"; the accepted-manuscript whole-genome Methods oxidize twice, while low-input and cell-free DNA libraries oxidize once. The graph draws the two-round whole-genome variant. The first round’s recovered DNA enters the second only after proteinase K treatment and P-30/AMPure cleanup. The second round repeats that treatment and cleanup before reduction.
 
 🟢 Pyridine borane reduction: 1 M pyridine borane, 600 mM sodium acetate pH 4.3, 37 °C 16 h at 850 rpm; Zymo-Spin IC clean-up. TET oxidation produces 5caC, reduction produces dihydrouracil (DHU), and PCR reads DHU as thymine while unmodified cytosines stay C.
 

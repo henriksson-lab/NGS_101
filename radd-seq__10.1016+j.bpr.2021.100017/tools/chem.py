@@ -112,6 +112,16 @@ def protocol_graph():
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical workup, not perfect molecular exclusion.');x=y
+    def qiaquick(key, label):
+        nonlocal x
+        column = g.input(key + '_condition', 'QIAquick PCR Purification silica spin column and supplies',
+                         K.SELECTION)
+        eluate = g.product(key + '_kept', 'Recovered DNA eluate', K.MOLECULAR)
+        excluded = g.product(key + '_waste', 'Excluded column flow-through and wash fractions', K.WASTE)
+        g.react(key, label, S.CLEANUP,
+                ((x,R.TEMPLATE), (column,R.SELECTION)), (eluate,excluded))
+        g.discard(excluded, 'Physical column fractions; exact DNA and reagent carryover remain open.')
+        x = eluate
     def split(key,label,rest_label,disposition=Disposition.UNRESOLVED):
         nonlocal x
         y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
@@ -125,7 +135,7 @@ def protocol_graph():
     op('hydrate','Source hydratedDNA preparation before120ultransfer;30→120ulvolume/mass bridge unassigned',S.GENERIC,'Source aqueous preparation; hydrationamount/wholemass relationunassigned','Source hydrated DNA preparation; no added DNA molecules assumed')
     split('sonication_aliquot','Source120ulhydratedDNA transferredtoCovarismicrotube','Untransferred preparation mass/fateunassigned')
     op('sonicate','SourceCovarisS22010min175W20percentduty200cycles/burst,prechilled4C;target~150bp',S.FRAGMENTATION,'Source sonication','Source fragmented biotin-marked/unmarked DNA and free nucleotides/reagents; nominal150bp not exactgeometry')
-    clean('post_shear_clean','SourceQIAquickPCRPurification column removes excessnucleotides aftersonication')
+    qiaquick('post_shear_clean', 'After sonication, bind DNA to silica, wash away excess nucleotides and recover the eluate')
     op('ip_volume_bridge','Source DNApreparation for500ulIP; columneluate-to500ulvolume/mass bridge unassigned',S.GENERIC,'Source aqueousIPpreparation; exactmass/hydrationunassigned','Source500ulscaleIP-input preparation')
     split('ip_aliquot','Source500ulfragmentedDNA selectedforpreclear','Any untransferred DNA stock; amount/fateunassigned')
     # Independent preparation of source70ul ProteinG, with real50/20ul physical subdivision.
@@ -146,7 +156,7 @@ def protocol_graph():
     op('elute_digest','Source40ulelutionbuffer10mMTE/1mgmlProteinaseK/0.5percentSDS50C3h900rpm',S.DEPROTEINIZATION,'SourceProteinaseK','Source releasedDNA/proteinfragments/SDS andbeads in same tube beforemagneticseparation')
     ec=g.input('elution_magnet','Source postelutionmagneticpulldown',K.CONDITION);eluate=g.product('eluate','Source recoveredDNA-containing eluate',K.MOLECULAR);eb=g.product('elution_beads','Source co-separatedspentbeads/residualDNA; laterfateunassigned',K.MOLECULAR)
     g.react('elution_separate','Source separateDNAeluatefrombeads',S.CLEANUP,((x,R.TEMPLATE),(ec,R.CONDITION)),(eluate,eb));g.mark_terminal(Terminal(eb.id,Disposition.UNRESOLVED,'No assumed completeDNArelease or beadrecycling.'));x=eluate
-    clean('ip_clean','SourceQIAquickPCRPurification column afterIPelution')
+    qiaquick('ip_clean', 'Recover immunoenriched DNA by silica binding, wash and elution')
     insert=Construct([role("immunoenriched genomic DNA insert; sequence and biotin-dU sites unassigned")],
                      name="Representative RADD-enriched fragment")
     blunt=Scene.duplex(list(insert),label="Representative blunt end-repaired DNA",

@@ -120,3 +120,7 @@ GEX duplex before sample-index PCR. The representative ChAIR-RNA view
 uses the tract from the guide's final-library appendix, p. 80, with
 the intervening junction unassigned. This assignment remains inferred
 because the study cites CG000338 without a revision.
+
+### RNA library size selection
+
+The [ChAIR Supplementary Information, steps 79 and 81](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41592-025-02658-7/MediaObjects/41592_2025_2658_MOESM1_ESM.pdf) calls for two-sided selection after end preparation and again after index PCR. The referenced Multiome guide CG000338 Rev G sections 7.2 and 7.6 transfer the first supernatant and recover the second bead-bound fraction. The schematic now shows the two separate physical selections at each point and preserves ChAIR's local 32 µL final transfer.

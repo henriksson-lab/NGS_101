@@ -311,17 +311,21 @@ def protocol_graph():
     g.react("gex_end_prep", "INFERRED end geometry — fragment, end-repair and dA-tail the GEX cDNA",
             StepKind.END_REPAIR, ((cdna_full, R), (prep, C)), (ready,), source=gex_source)
 
-    def gex_cleanup(key, label, material, *, sequence_ready=False):
+    def gex_cleanup(key, label, material, *, sequence_ready=False,
+                    waste_label="Physically separated SPRI fractions"):
         retained = g.product(key + "_retained", label,
                              MaterialKind.LIBRARY if sequence_ready else M, state=material.state)
-        waste = g.product(key + "_waste", "Physically separated SPRI fractions", MaterialKind.WASTE)
+        waste = g.product(key + "_waste", waste_label, MaterialKind.WASTE)
         g.react(key, label, StepKind.CLEANUP,
                 ((material, R), (spri, InputRole.SELECTION)), (retained, waste),
                 changes_molecule=False, source=gex_source)
         g.discard(waste, "Physical SPRI fractions with unassigned material composition.")
         return retained
 
-    selected = gex_cleanup("gex_end_prep_cleanup", "Select end-prepared cDNA by 0.6×/0.8× SPRI", ready)
+    end_prep_sup = gex_cleanup("gex_end_prep_upper", "Retain the 0.6× SPRI supernatant after end prep",
+                               ready, waste_label="Excluded first bead-bound fraction")
+    selected = gex_cleanup("gex_end_prep_cleanup", "Elute the second bead-bound fraction at 0.8× SPRI",
+                           end_prep_sup, waste_label="Second SPRI supernatant and bead washes")
     adapter_stock = Scene()
     adapter_stock.strand("Rev G adapter stock", (role("Stock strands and ends unassigned"),),
                          label="Adaptor Oligos, PN-2000094 in the guide")
@@ -346,8 +350,12 @@ def protocol_graph():
     gex_polymerase = g.input("gex_index_polymerase", "GEX index-PCR mix", MaterialKind.CATALYST)
     _pcr(g, "gex_index_pcr", "Amplify with GEX sample-index primers", recovered,
          "GEX sample-index primer stock", gex_polymerase, indexed)
-    rna_lib = gex_cleanup("gex_index_cleanup", "Recover the ChAIR-RNA library by 0.6×/0.8× SPRI into 32 µL eluate",
-                          indexed, sequence_ready=True)
+    indexed_sup = gex_cleanup("gex_index_upper", "Retain the 0.6× SPRI supernatant after index PCR",
+                              indexed, waste_label="Excluded first bead-bound fraction")
+    rna_lib = gex_cleanup("gex_index_cleanup",
+                          "Recover 32 µL of eluate from the second bead-bound fraction at 0.8× SPRI",
+                          indexed_sup, sequence_ready=True,
+                          waste_label="Second SPRI supernatant and bead washes")
     g.sequence(rna_lib, SequencingPlan(limitation=SEQUENCING_ENDING))
 
     g.annotate(SourceDiscrepancy(

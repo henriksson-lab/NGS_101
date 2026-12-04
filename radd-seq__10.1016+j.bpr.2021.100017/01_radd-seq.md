@@ -15,6 +15,10 @@ Private source-qualified partial model. Published main76–108/130–141 and Doc
 🟢 Main100 uses two real tubes.70µlProteinG beads are washed twice in70µlIPbuffer(10mMTrispH7/1mMEDTA/150mMNaCl), resuspended70µl, then physically divided50µl/20µl. Tube1 binds5µganti-biotin antibody to50µlbeads; tube2 preclears500µlDNA on20µlbeads. Both incubate2h at4°C with rotation/vibration. Magnetic separation discards tube1 antibody supernatant; tube2 DNA supernatant is transferred to the prepared tube1 beads. The nonspecific-bound tube2 fraction remains physically separate with an unresolved fate. Fresh antibody or beads are not added a second time at DNA capture.
 
 🟢 Overnight4°C capture is followed by seven700µlIP-buffer washes,5min each at4°C. The retained bead-associated preparation receives40µlelutionbuffer(10mMTE/1mg/mlProteinaseK/0.5%SDS),50°C3h/900rpm. Proteolysis/release precedes magnetic separation; it does not instantly remove bead material from the tube. Co-separated beads and noncaptured DNA have explicit unassigned fates, while the transferred eluate receives QIAquick purification.
+Both study QIAquick steps retain DNA on a silica membrane for washing
+before elution. The spin handbook supports that mechanism, while the
+study-specific elution volume, column revision and molecular recovery
+remain open. [QIAGEN QIAquick Spin Handbook, January 2020, pp. 22–23](https://www.qiagen.com/ws/resources/download.aspx?id=a9de0fd4-e405-4bb7-b3a0-a74b336d613e&lang=en#page=22)
 
 🟢 Historical TruSeqDNANano library preparation is used with **no additional fragmentation and no size selection**, then HiSeq2500 collects50bp single-end reads. The kit guide supports the local end-preparation handoff after physical enrichment. Exact study adapter and primer orders remain open.
 

@@ -175,20 +175,37 @@ def protocol_graph() -> ProtocolGraph:
             ((ligated, InputRole.TEMPLATE), (lig_beads, InputRole.SELECTION)), (ligated_clean, lig_waste))
     g.discard(lig_waste, "removed by the kit's post-ligation bead clean-up")
 
-    tet = g.input("tet", "4 µM mTet1CD, Fe(II), α-KG, ascorbate, ATP, DTT; 37 °C 80 min, then 0.8 U proteinase K 50 °C 1 h; two rounds",
-                  MaterialKind.CATALYST)
-    oxidized = g.product("oxidized_library", "5caC-containing adapter-ligated DNA", MaterialKind.MOLECULAR,
-                         state=_conversion_rows(1))
-    g.react("tet_oxidation", "Oxidize 5mC/5hmC to 5caC with mTet1CD (two rounds)", StepKind.CHEMICAL_CONVERSION,
-            ((ligated_clean, InputRole.TEMPLATE), (tet, InputRole.CATALYST)), (oxidized,))
-    ox_clean = g.input("oxidation_cleanup", "Bio-Spin P-30 column then 1.8X AMPure XP after each round; elute 35 µl",
-                       MaterialKind.SELECTION)
-    oxidized_clean = g.product("oxidized_clean", "purified oxidized DNA", MaterialKind.MOLECULAR,
-                               state=_conversion_rows(1))
-    ox_waste = g.product("oxidation_waste", "enzyme digest, cofactors and buffer", MaterialKind.WASTE)
-    g.react("oxidation_cleanup_step", "Purify oxidized DNA", StepKind.CLEANUP,
-            ((oxidized, InputRole.TEMPLATE), (ox_clean, InputRole.SELECTION)), (oxidized_clean, ox_waste))
-    g.discard(ox_waste, "removed by gel column and bead purification")
+    oxidized_clean = ligated_clean
+    oxidation_targets = []
+    for round_number in (1, 2):
+        prefix = f"oxidation_{round_number}"
+        tet = g.input(f"{prefix}_tet", "4 µM mTet1CD, Fe(II), α-KG, ascorbate, ATP and DTT; 37 °C, 80 min",
+                      MaterialKind.CATALYST)
+        oxidized = g.product(f"{prefix}_product", "Adapter-ligated DNA with oxidized bases",
+                             MaterialKind.MOLECULAR, state=_conversion_rows(1))
+        g.react(prefix, f"Oxidize 5mC/5hmC to 5caC, round {round_number}",
+                StepKind.CHEMICAL_CONVERSION,
+                ((oxidized_clean, InputRole.TEMPLATE), (tet, InputRole.CATALYST)), (oxidized,))
+        proteinase = g.input(f"{prefix}_proteinase", "0.8 U proteinase K, 50 °C, 1 h",
+                             MaterialKind.CATALYST)
+        treated = g.product(f"{prefix}_treated", "DNA preparation after proteinase treatment",
+                            MaterialKind.MOLECULAR, state=oxidized.state)
+        g.react(f"{prefix}_deproteinate", "Treat the oxidation mixture with proteinase K",
+                StepKind.DEPROTEINIZATION,
+                ((oxidized, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)), (treated,))
+        cleanup = g.input(f"{prefix}_supplies", "Bio-Spin P-30 column, then 1.8X AMPure XP beads; elute 35 µL",
+                          MaterialKind.SELECTION)
+        oxidized_clean = g.product(f"{prefix}_purified", "Recovered DNA after column and bead cleanup",
+                                   MaterialKind.MOLECULAR, state=treated.state)
+        waste = g.product(f"{prefix}_waste", "Excluded column and bead cleanup fractions",
+                          MaterialKind.WASTE)
+        g.react(f"{prefix}_cleanup", "Recover DNA through P-30 column then AMPure XP cleanup",
+                StepKind.CLEANUP,
+                ((treated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (oxidized_clean, waste))
+        g.discard(waste, "Excluded cleanup fractions; exact composition and recovery open.")
+        oxidation_targets.extend((f"{prefix}_tet", prefix, f"{prefix}_proteinase",
+                                  f"{prefix}_deproteinate", f"{prefix}_supplies", f"{prefix}_cleanup"))
 
     borane = g.input("pyridine_borane", "1 M pyridine borane, 600 mM sodium acetate pH 4.3; 37 °C 16 h, 850 rpm",
                      MaterialKind.CONDITION)
@@ -237,8 +254,8 @@ def protocol_graph() -> ProtocolGraph:
     g.declare_reviewed_scope([
         "genomic_dna", "spike_ins", "sonication", "fragment", "size_beads", "size_select",
         "end_repair_enzymes", "end_repair_and_tailing", "truseq_adapter", "dna_ligase",
-        "adapter_ligation", "post_ligation_cleanup", "post_ligation_cleanup_step", "tet",
-        "tet_oxidation", "oxidation_cleanup", "oxidation_cleanup_step", "pyridine_borane",
+        "adapter_ligation", "post_ligation_cleanup", "post_ligation_cleanup_step",
+        *oxidation_targets, "pyridine_borane",
         "pyridine_borane_reduction", "zymo_cleanup", "reduction_cleanup",
         "library_forward_primer", "library_reverse_primer", "pcr_polymerase", "library_pcr",
         "final_cleanup", "final_cleanup_step", "taps_library"], SUPP_NOTE_7)

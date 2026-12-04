@@ -57,3 +57,9 @@ Curator-written local review targets identify the source/implementation scope; t
 ### Implementation review corrections
 
 Implementation corrections align displayed P7XX with its printed32nt arm, remove the obsolete workflow, preserve source barcode/UMI chain features in Anchor/preamp and intact restriction-target states, and mark a new native P5-associated end/gap role after retagmentation while retaining carried cleavage products. Native tail length and full first-cycle/end assembly stay unassigned. These corrections reference the original source pass above; no additional originals were read.
+
+The published “Indexing PCR” Methods list dNTPs, Q5 buffer and water
+as separate additions to both pre-index mixed preparations. The graph
+now carries these inputs and the initial thermal hold explicitly. The
+hold's effect on the native tagged ends and the first-cycle primer
+geometry remain unresolved. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7231560/)

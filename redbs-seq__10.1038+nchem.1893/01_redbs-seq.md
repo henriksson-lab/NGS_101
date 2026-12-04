@@ -44,3 +44,9 @@ control stock after digest cleanup and before TruSeq preparation. The spike-in
 step shows a local sequence on the printed DNA-1 strand from Supplementary
 Table 3 p. 15. The remaining control sequences, modification positions and
 their adapter junctions are outside the displayed window.
+
+The genomic PCR recipe in the published supplement lists the KAPA HiFi Uracil+
+master mix and Illumina Primer Mix as two separate additions. Each arm's graph
+now traces catalyst, nucleotides and buffer to its KAPA stock, and both
+structural primers to its Illumina stock. The exact primer members and the
+sites occupied on the bisulfite-treated genomic library remain open.

@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,complement_segments,revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -133,7 +134,17 @@ def protocol_graph():
     clean('ethanol_label','Sourceethanolprecipitation/asabove77;TErecovery')
     op('shear','SourceQ800sonicatoraveraging600bp AFTERchemicalbiotinylation',S.FRAGMENTATION,(cond('sonicator','SourceQ800shearing'),))
     used=g.product('dna_used','Source up to5ug purified-fragment input selected for endprep; intervening purification workup/fractions unassembled',K.MOLECULAR);rest=g.product('dna_remainder','UntransferredlabelledDNAstock; mass/fateunassigned',K.MOLECULAR);g.react('dna_split','Sourceup to5ugaliquotafter8–10uglabeling',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Stockremainder.'));x=used
-    op('endprep','SourceNEBE6040endrepair/dA-tailing; completeinternalreagentstocksunassembled',S.END_REPAIR,(inp('endprep_mix','SourcehistoricalNEBNextendprep enzyme preparation'),),product='SourcedA-tailedfragments plusincompleteclasses; wholeendprep/productgeometryunassembled')
+    end_prepared = dA_tailed_scene(EndPreparedDuplex(
+        Construct([Segment('Genomic fragment', 'X' * 24, placeholder=True,
+                           note='Unknown sequence and variable length')]),
+        five_prime_phosphate=False,
+    ), label='Selected end-repaired, dA-tailed duplex')
+    op(
+        'endprep', 'End-repair the fragments and add a single 3′ dA at each end',
+        S.END_REPAIR, (inp('endprep_mix', 'NEBNext E6040 end-preparation reagents'),),
+        product='Selected dA-tailed fragment class; 5′ groups and incomplete products unassigned',
+        state=end_prepared,
+    )
     op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),AdapterLigationGeometry.known('cohesive',ad1_end(),statement='SourceAd1terminalT/dA-fragment local pair andtop5P available; whole sealed duplexproduct unassembled.'), state=ad1_product())
     clean('ad1_clean','Source0.7xFragSelectbeads/elute15ul.1xTE')
     op('capture','Source5ulC1beads+10ugsalmonDNAinbindingbuffer4C1h',S.AFFINITY_CAPTURE,(inp('c1','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),inp('salmon','Source10ugsalmonspermDNAphysicalblockingstock',K.MOLECULAR,R.STRUCTURAL),cond('capture_buffer','Source.5MNaCl/5mMMgCl2/Tris8/EDTA/Tween/CA630')))

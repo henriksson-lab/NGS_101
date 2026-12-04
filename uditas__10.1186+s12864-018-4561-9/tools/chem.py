@@ -97,6 +97,12 @@ SEQUENCING_INTRO = ('Additional file 2 (section 13) gives the MiSeq run sheet: R
                     'Index 1 8 bases, Read 2 300 bases from the anchor-primer Read 2 tail, and Index 2 18 bases. '
                     'Its Appendix A prints each Index 2 read as the 8-nt i5 pooling barcode followed by the 10 UMI cycles, '
                     'the forward-strand order primed from the grafted P5 oligo; the article pipeline aligns the paired reads.')
+SEQUENCING_INTRO += (
+    ' Additional file 2 contains two MiSeq run sheets. Section 13 of the UDiTaS protocol '
+    'specifies an 18-base Index 2 and a 15% PhiX spike-in. Section 13 of the separate '
+    'AMP-seq protocol specifies a 16-base Index 2 and 10–15% PhiX. This diagram follows '
+    'the UDiTaS run sheet and its Appendix A barcode/UMI layout.'
+)
 SEQUENCING_ENDING = ''
 SEQUENCING_UNAVAILABLE = ''
 FINAL_LIBRARY, SEQ_PRIMERS = uditas_library()

@@ -168,19 +168,32 @@ def protocol_graph() -> ProtocolGraph:
                     StepKind.FRAGMENTATION,
                     ((amplified, InputRole.TEMPLATE), (frag_mix, InputRole.CATALYST)), (prepared,),
                     source=guide_scope)
-        indexed = graph.product(prefix + "_indexed", label + " i7-assigned sequencing library",
-                                MaterialKind.LIBRARY, state=final)
-        graph.react(prefix + "_kit_steps", "Standard 5′ kit adapter ligation, indexing and cleanup",
+        indexed = graph.product(prefix + "_indexed", label + " i7-assigned PCR product",
+                                MaterialKind.MOLECULAR, state=final)
+        graph.react(prefix + "_kit_steps", "Standard 5′ kit adapter ligation and indexing",
                     StepKind.MAGIC, ((prepared, InputRole.TEMPLATE),), (indexed,),
                     reason="Moody et al. v2 delegates the remaining 5′ GEX library steps and names an i7 plate. "
                            "The exact study revision, adaptor/primer geometry and individual workup states remain open.")
+        recovery_scope = "Moody et al. v2 delegated 5′ kit continuation; 10x CG000086 Rev F, §6.6 comparator"
+        beads = graph.input(prefix + "_post_index_beads", "SPRIselect beads in the GEX kit reference",
+                            MaterialKind.SELECTION, source=recovery_scope, inferred=True)
+        recovered = graph.product(prefix + "_post_index_eluate", "Recovered indexed library",
+                                  MaterialKind.LIBRARY, state=final, inferred=True)
+        excluded = graph.product(prefix + "_post_index_excluded", "Fractions excluded by size selection",
+                                 MaterialKind.WASTE, inferred=True)
+        graph.react(prefix + "_post_index_cleanup",
+                    "INFERRED — recover the size-selected library after indexing",
+                    StepKind.CLEANUP, ((indexed, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered, excluded), source=recovery_scope)
+        graph.discard(excluded, "Excluded by the reference double-sided size selection")
+        graph.declare_reviewed_scope((beads.id, prefix + "_post_index_cleanup"), recovery_scope)
         qc = graph.product(prefix + "_library_qc",
                            label + " analytical library material for Bioanalyzer and KAPA quantification",
                            MaterialKind.QC)
         library = graph.product(prefix + "_library", label + " retained library for sequencing",
                                 MaterialKind.LIBRARY, state=final)
         graph.react(prefix + "_qc_allocation", "Allocate indexed library material for size QC and quantification",
-                    StepKind.SPLIT, ((indexed, InputRole.TEMPLATE),), (qc, library),
+                    StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (qc, library),
                     changes_molecule=False, source='Moody et al. v2 Methods, lines 356–359')
         graph.mark_terminal(Terminal(qc.id, Disposition.QC, 'Bioanalyzer size and KAPA quantification.'))
         graph.declare_reviewed_scope((prefix + "_fragmentation_mix", prefix + "_gex_end_prep"), guide_scope)

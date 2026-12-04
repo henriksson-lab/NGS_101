@@ -516,9 +516,31 @@ def protocol_graph():
         tagged=cleanup(g,prefix+"_tagment_cleanup",tagged,"QIAquickPCRpurification;30µl0.1×EB")
         f=g.input(prefix+"_n5","source N5XX8N index primer",MaterialKind.OLIGO,state=Construct([Segment("P5",il.P5),Segment("i5","N"*8,placeholder=True,feature=I5_FEATURE),Segment("S5",nx.S5)]))
         r=g.input(prefix+"_p7","source P7XX6N index primer; printed32nt Read2arm",MaterialKind.OLIGO,state=Construct([Segment("P7",il.P7),Segment("i7","N"*6,placeholder=True,feature=I7_FEATURE),Segment("source Read2arm",il.TRUSEQ_READ2[:-1])]))
-        q5=g.input(prefix+"_q5","NEBQ5;72°C5min, source Step2 additional10–15repeats to10nM",MaterialKind.CATALYST)
-        amp=g.product(prefix+"_amp","conditional "+prefix+" endpoint component",MaterialKind.MOLECULAR,state=final,inferred=True)
-        g.react(prefix+"_index_pcr","INFERRED native assembly — complete indexed target",StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(tagged.state,reason="Actual tagged mixed input retained. Native gap filling/first-cycle copying and complete primer-to-product junctions unassigned; endpoint is conditional reference."))
+        q5 = g.input(prefix + "_q5", "NEB Q5 DNA polymerase (M0491)", MaterialKind.CATALYST)
+        dntps = g.input(prefix + "_index_dntps", "1 µL of 10 mM dNTP stock", MaterialKind.MOLECULAR)
+        buffer = g.input(prefix + "_index_buffer", "10 µL of 5× Q5 buffer", MaterialKind.CONDITION)
+        water = g.input(prefix + "_index_water", "5 µL of water", MaterialKind.CONDITION)
+        thermal = g.input(
+            prefix + "_index_thermal",
+            "Source indexing program: 72 °C for 5 min, then 98 °C for 30 s; "
+            "additional cycling as needed under the source concentration criterion",
+            MaterialKind.CONDITION,
+        )
+        amp = g.product(prefix + "_amp", "Conditional " + prefix + " endpoint component",
+                        MaterialKind.MOLECULAR, state=final, inferred=True)
+        g.react(
+            prefix + "_index_pcr", "INFERRED native assembly — complete indexed target",
+            StepKind.PCR,
+            ((tagged, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
+             (q5, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
+             (water, InputRole.CONDITION), (thermal, InputRole.CONDITION)),
+            (amp,),
+            geometry=PCRGeometry.unavailable(
+                tagged.state, reason="Actual tagged mixed input retained. Native gap filling, "
+                                     "first-cycle copying and complete primer-to-product junctions "
+                                     "remain unassigned. The endpoint is a conditional reference.",
+            ),
+        )
         lib=cleanup(g,prefix+"_final",amp,"0.85×SPRI",library=True)
         g.sequence(lib,SequencingPlan(library=final,primers=PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS[heading],read_uses=READ_USES[heading]))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate unassigned","RT adds cDNA; subsequent nativeRNA recovery/degradation is not equated with physical removal."))
@@ -528,4 +550,4 @@ def protocol_graph():
 SHOW_READ_CONTENT=False
 READ_SPECS={name:(sp.read_spec("Read 1",53,"biological insert","include"),sp.read_spec("Index 1 (i7)",7,"6nt printed index plus adjacent primer base; seventh-cycle interpretation derived","demultiplex"),sp.read_spec("Read 2",130,"UMI and four-coordinate cell barcode chain","extract"),sp.read_spec("Index 2 (i5)","unassigned","physical8nt primer index; acquisition not assigned by stated53+7+130 run","undetermined")) for name,*_ in FINAL_LIBRARIES}
 READ_SPECS_NOTE="Positive published53+7+130 run retained. Physical8nt i5 primer window does not establish index2 acquisition."
-REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment_chromatin","tagment_recovery_rule","tagment_recovery","rt_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","barcode_2","blocker_2","ligate_2","barcode_3","blocker_3","ligate_3","barcode_4","blocker_4","ligate_4","sublibrary_rule","make_sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature_condition","denature","tdt","tail","anchor","extension_pol","extend_anchor","pa_f","pa_r","found_pa_duplexes","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","split","rna_restriction","rna_digest","rna_restriction_cleanup_rule","rna_restriction_cleanup","rna_p5_adapter","rna_tn5","rna_tagment","rna_tagment_cleanup_rule","rna_tagment_cleanup","rna_n5","rna_p7","rna_q5","rna_index_pcr","rna_final_rule","rna_final","rna_final_clean","atac_restriction","atac_digest","atac_restriction_cleanup_rule","atac_restriction_cleanup","atac_p5_adapter","atac_tn5","atac_tagment","atac_tagment_cleanup_rule","atac_tagment_cleanup","atac_n5","atac_p7","atac_q5","atac_index_pcr","atac_final_rule","atac_final","atac_final_clean")
+REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment_chromatin","tagment_recovery_rule","tagment_recovery","rt_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","barcode_2","blocker_2","ligate_2","barcode_3","blocker_3","ligate_3","barcode_4","blocker_4","ligate_4","sublibrary_rule","make_sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature_condition","denature","tdt","tail","anchor","extension_pol","extend_anchor","pa_f","pa_r","found_pa_duplexes","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","split","rna_restriction","rna_digest","rna_restriction_cleanup_rule","rna_restriction_cleanup","rna_p5_adapter","rna_tn5","rna_tagment","rna_tagment_cleanup_rule","rna_tagment_cleanup","rna_n5","rna_p7","rna_q5","rna_index_dntps","rna_index_buffer","rna_index_water","rna_index_thermal","rna_index_pcr","rna_final_rule","rna_final","rna_final_clean","atac_restriction","atac_digest","atac_restriction_cleanup_rule","atac_restriction_cleanup","atac_p5_adapter","atac_tn5","atac_tagment","atac_tagment_cleanup_rule","atac_tagment_cleanup","atac_n5","atac_p7","atac_q5","atac_index_dntps","atac_index_buffer","atac_index_water","atac_index_thermal","atac_index_pcr","atac_final_rule","atac_final","atac_final_clean")
