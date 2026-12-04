@@ -89,3 +89,9 @@ base calls are unreliable through long T stretches.
 Restored nucleotide-bearing /iBiodT//iBiodT//3ddC/ as TTC in the 3′ adapter state, including its blocked end. Variable native poly(A)/terminal additions no longer assert fixed lengths. RNA intermediates are single-stranded scenes. RT has a distinct source-limited cDNA state; PCR unavailable geometry refers to that actual input. The modified adapter suffix lies beyond the RT binding arm and is not appended to the final amplicon. Fixed the shared scraper terminal-modification parser and added a regression.
 
 Inspected scope: Published mmc1 .txt oligonucleotides 1349–1365, modification legend 1534–1535, sequence processing 1243–1258; full-bundle primer scraper run. This bounded correction does not complete the linked-source or two-reader absence audit.
+
+The current workflow derives two initial extensions within the Phusion PCR.
+The forward primer contacts the first-strand cDNA, and the representative indexed
+reverse primer contacts that first PCR copy. Each extension shows its own
+single-stranded template. The continuation of the PCR starts from the indexed
+strand shown by the second extension. Subsequent duplex occupancy remains unresolved.

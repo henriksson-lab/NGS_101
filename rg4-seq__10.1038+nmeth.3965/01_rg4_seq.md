@@ -56,3 +56,7 @@ The representative K⁺ preview remains unpublished pending the original
 delegated kit procedures, the complete condition/replicate inventory, and
 physical index acquisition and assignments. The Li⁺ and K⁺/PDS comparisons
 remain separate. No public sequencing reads were examined.
+
+The indexing reaction starts with adapter-ligated single-stranded cDNA.
+The two-site PCR diagram is a separate reference for its derived duplex.
+It does not specify the occupied first-cycle geometry.

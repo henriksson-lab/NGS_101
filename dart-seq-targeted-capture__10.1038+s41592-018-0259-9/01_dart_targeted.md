@@ -26,7 +26,7 @@ These are three originals. Publisher supplementary software archive was fetched 
 
 ## Downstream local graph
 
-🟢 Single cells and beads are encapsulated for lysis/RNA capture; emulsion is then broken and RNA-bearing beads recovered/washed before bulk MaximaRT plus source template-switch oligo `AAGCAGTGGTATCAACGCAGAGTGAATrGrGrG`. PostRT washes, ExonucleaseI37°C45min and further washes precede amplification. Source specifies one SMARTPCR primer species `AAGCAGTGGTATCAACGCAGAGT`, four initial plus11subsequent cycles with KAPAHiFi, followed by0.6×SPRI cleanup. The graph declares one primer species explicitly while leaving inward-site geometry unavailable; it does not invent a second species.
+🟢 Single cells and beads are encapsulated for lysis/RNA capture; emulsion is then broken and RNA-bearing beads recovered/washed before bulk MaximaRT plus source template-switch oligo `AAGCAGTGGTATCAACGCAGAGTGAATrGrGrG`. PostRT washes, ExonucleaseI37°C45min and further washes precede amplification. Source specifies one SMARTPCR primer species `AAGCAGTGGTATCAACGCAGAGT`, four initial plus11subsequent cycles with KAPAHiFi, followed by0.6×SPRI cleanup. The graph declares one primer species and computes its two contacts on the representative human poly(A)-derived duplex described below.
 
 🟢 NexteraXT FC-131-1096 prepares libraries using the source P5 hybrid primer with terminal phosphorothioates. Both main Methods and detailed protocol specify NextSeq500,20bp Read1 and130bp Read2; detailed protocol additionally supplies customRead1 primer `GCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC`. Full primer landing and final strands are not yet assembled.
 
@@ -53,3 +53,7 @@ The required `unassembled_source` item remains unchanged and uncovered. Full sou
 The detailed protocol prints the bead, template-switch and SMART PCR handles. For the representative human poly(A)-derived cDNA class, the model computes the first SMART primer copy and the two inward primer contacts available during continued PCR. Both stages occur in one physical PCR. The transcript sequence remains unassembled. Targeted cDNA intermediates and final kit-derived primer geometry remain open.
 
 [Published DART-seq article and detailed protocol](https://doi.org/10.1038/s41592-018-0259-9)
+
+## Index PCR contact
+
+Section 5 of the published detailed protocol specifies the custom P5 hybrid and the Nextera XT kit for 3′-end selection. The hybrid's 3′ segment pairs with the complement of the published bead PCR handle on a conditional human poly(A)-derived fragment that retained that handle. The figure shows this contact separately from the actual indexing reaction. The cited Drop-seq Cell supplement describes a kit-side N701 primer for its reported route. The DART-seq supplement names the kit and custom P5 hybrid but leaves the corresponding study-specific kit-side member and actual tagmented ends unresolved.

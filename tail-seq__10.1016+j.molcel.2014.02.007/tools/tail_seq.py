@@ -219,7 +219,12 @@ def protocol_graph():
     graph.react("library_pcr","Amplify the indexed descendants",StepKind.PCR,
                 ((indexed,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),
-                geometry=PCRGeometry.unavailable(indexed.state, reason="The initial two primer landings are modeled above; the cycles and complete duplex population are unspecified."),source=SI)
+                geometry=PCRGeometry.unavailable(
+                    indexed.state,
+                    reason="The preceding step supplies one indexed strand. The two initial "
+                           "primer contacts are shown on their respective single-stranded "
+                           "templates above. Later-cycle duplex occupancy is unresolved."),
+                source=SI)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
     graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","library"],authority)
     return graph.require_publishable()

@@ -6,7 +6,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_views import render_annotations
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -24,7 +25,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(Scene(),reason='Exact source template/primer endpoint geometry unassembled, no ordinary complete library asserted.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
     if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION,S.REVERSE_TRANSCRIPTION} and not catalyst:
@@ -33,9 +33,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
         primer=g.input(key+'_primer','SourceRTprimer;exacthistoricalgeometryunassembled',K.OLIGO,state=scene(key+'_primer','[source RT primer]'));inputs.append((primer,R.STRUCTURAL))
     if kind==S.LIGATION:
         adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
-    if kind==S.PCR:
-        for arm in ('f','r'):
-            primer=g.input(key+'_primer_'+arm,'Source PCR primer family; exact oligo/endpoint unassembled',K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL))
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
@@ -91,8 +88,10 @@ def render_page():
         info('The reverse RT primer printed in Supplementary Table 1 matches the '
              'forward 3′ adapter, including its terminal ddC base. The preview '
              'retains the source labels and leaves the branch-specific RT and PCR '
-             'geometry unresolved.'),
+             'geometry unresolved. The PCR reference assumes that RT copied '
+             'through the reverse-route 5′ RNA adapter.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 
@@ -200,8 +199,10 @@ def graph_for_direction(direction='reverse'):
                   K.MOLECULAR, state=first_strand)
     g.react('rt', 'Reverse-transcribe the adapted RNA', S.REVERSE_TRANSCRIPTION,
             ((z, R.TEMPLATE), (p, R.STRUCTURAL), (cat, R.CATALYST)), (x,))
+    p5 = Segment('P5 tail', P5)
+    landing = Segment('3′ annealing region', TRUSEQ_SMALL_RNA_RA5[:-5])
     f = g.input('pcr_f', 'Published Table 1 forward PCR primer', K.OLIGO, state=Scene())
-    f.state.strand('f', [Segment('sourcePCR', P5 + TRUSEQ_SMALL_RNA_RA5[:-5])])
+    f.state.strand('f', [p5, landing])
     r = g.input('pcr_r', 'Published Table 1 reverse PCR primer with example index',
                 K.OLIGO, state=reverse_pcr_primer())
     cat = g.input('phusion', 'Source Phusion', K.CATALYST)
@@ -216,6 +217,19 @@ def graph_for_direction(direction='reverse'):
     g.react('pcr', 'Amplify cDNA with Phusion', S.PCR,
             ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST)),
             (y,), geometry=geometry)
+    if direction == 'reverse':
+        reference = Scene()
+        copied_flank = Segment('remaining adapter copy',
+                               revcomp(TRUSEQ_SMALL_RNA_RA5[-5:]), inferred=True)
+        copied_site = Segment('adapter contact copy', revcomp(landing.top), inferred=True)
+        reference.strand('conditional cDNA', [role('cDNA extent'), copied_flank, copied_site])
+        reference.anneal('forward PCR primer', [p5, landing], to='conditional cDNA',
+                         pair=(landing.name, copied_site.name))
+        g.annotate(DetailView(
+            'pcr', 'INFERRED — forward PCR primer on a copied adapter reference',
+            'Supplementary Table 1 supports this local match if RT copies the '
+            'reverse-route 5′ RNA adapter. The actual RT product and second PCR '
+            'contact remain unresolved.', reference))
     lib=g.product('library','Sourcephysical3READSDNAsequencingpreparation;fulltemplategeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinalpreparationidentity',S.GENERIC,((y,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 72},
                                  limitation='AssociatedmainGAIIx1x72nt;publishedTable1forward/reverseinventoriesretainedbutcompleteRT/PCRlandingunassembled. SourceN4israndomfragmentidentifier/clusteringaid;PASSclassificationdoesnotphysicallyselectperfectpolyAsites.'))

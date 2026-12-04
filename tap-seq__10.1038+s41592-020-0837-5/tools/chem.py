@@ -5,10 +5,10 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem, DetailView, AnnotationSlot
 from pcr import PCRGeometry, PCRPrimer
 from protocol_handoff import declare_input_origin
-from protocol_views import handoff_section
+from protocol_views import handoff_section, render_annotations
 from protocol_model import role
 from page import head, info
 PAGE_FILE='chem.html'
@@ -74,23 +74,29 @@ def pcr(g,key,template,forward,reverse,label,conditions):
         body=CROP_OUTER if key=='outer' else CROP_INNER
         crop=g.input(key+'_crop','SourceSI10µl12µM '+('CROPouter' if key=='outer' else 'CROPinner')+'; AM2µl differs; gene-relative excess not derived from unspecified panel count',K.OLIGO,state=Construct([Segment('CROP primer',body)]))
         ports.append((crop,R.STRUCTURAL))
+    reference = None
     if key == 'adapters':
-        geometry = PCRGeometry.exact(
+        reference = PCRGeometry.exact(
             template.state, PCRPrimer('Targeted10X', TARGETED10X),
             PCRPrimer('N7XX', r.state.top(), anneal_nt=len(r.state.get('N7 primer tail').top)),
             statement='The local contacts land on the inferred ARFIP2 PCR2 product. '
                       'The target interior and bead-derived regions are symbolic.')
-        regional_product = adapted_product_scene(f, r, geometry)
+        regional_product = adapted_product_scene(f, r, reference)
     elif key == 'inner':
-        geometry = PCRGeometry.single_contact(
+        reference = PCRGeometry.single_contact(
             template.state, PCRPrimer('PartialRead1', PARTIAL_READ1), strand='bottom',
             statement='PartialRead1 lands on its copied site in the inferred PCR1 product. '
                       'The ARFIP2 inner target site remains unassigned.')
         regional_product = targeted_product_view(key)
     else:
-        geometry = PCRGeometry.unavailable(
-            template.state, reason='The starting bead-derived and target primer sites remain open.')
         regional_product = targeted_product_view(key)
+    geometry = PCRGeometry.unavailable(
+        template.state, reason='The actual bead-derived and target template is unresolved. '
+                               'Local matches on the inferred products are shown separately.')
+    if reference is not None:
+        g.annotate(DetailView(
+            template.id, 'INFERRED — ' + ('ARFIP2 PCR3 contacts' if key == 'adapters' else 'PCR2 PartialRead1 contact'),
+            reference.statement, state=reference.rows()))
     out=g.product(key+'_product',label,K.MOLECULAR,state=regional_product,chemical_state={'inherited_cell_and_molecule_identifiers':template.chemical_state,'source_sample_index':r.state.get('sample index').feature if key=='adapters' else None,'occupied_product':'unassembled; no inferred whole-strand order'})
     g.react(key,'INFERRED — ' + label,S.PCR,ports,(out,),geometry=geometry)
     return out
@@ -194,7 +200,8 @@ def render_page():
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_tap_seq.html">Research notes</a></p>',
         info(LIMIT),info(SOURCE_NOTICES),handoff_section(graph),markup(graph),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),'</div>'])
+        workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</div>'])
 
 def selftest():
     from checks import Check
@@ -216,10 +223,8 @@ def selftest():
     c('no invented30base target placeholder',list(unknown_template('test'))[0].is_role_token(),True)
     c('source existing cell identity structured',g.materials['cdna'].chemical_state['cell_barcode'].role,'cell_barcode')
     c('source UMI not redefined from26cycles',g.materials['cdna'].chemical_state['umi'].role,'umi')
-    c('PCR3 uses both source-derived contacts on the selected PCR2 class',
-      (g.steps['adapters'].geometry.forward_hit.end - g.steps['adapters'].geometry.forward_hit.start,
-       g.steps['adapters'].geometry.reverse_hit.end - g.steps['adapters'].geometry.reverse_hit.start),
-      (18, 15))
+    c('PCR3 actual contacts stay unresolved', g.steps['adapters'].geometry.availability, 'unavailable')
+    c('PCR3 conditional contacts render', 'ARFIP2 PCR3 contacts' in render_page(), True)
     c('required fullassembly not excluded','unassembled_source' in g.source_coverage,False)
     c.report(exit_on_fail=True)
 

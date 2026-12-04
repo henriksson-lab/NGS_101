@@ -2,9 +2,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DetailView, AnnotationSlot
 from page import head,info
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PrimerExtension
+from protocol_views import render_annotations
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -116,12 +117,13 @@ def protocol_graph():
     second_copy = PrimerExtension(
         first_copy.product(), f.state, forward_nt,
         'The first copy supplies the complementary 20-base i5 primer footprint.')
-    geometry = PCRGeometry.exact(
-        reporter, PCRPrimer('i5 index primer', f.state.top(), forward_nt),
-        PCRPrimer('i7 index primer', r.state.top(), reverse_nt),
-        statement='The inward contacts are for the rPVL representative after first copying. '
-                  'The 19-base i7 site exists on the released single strand. The 20-base i5 site is '
-                  'available on its first copy. Both are part of the same PCR.')
+    g.annotate(DetailView(sup.id, 'INFERRED — i7 on the released reporter',
+                          first_copy.statement, state=first_copy.rows()))
+    g.annotate(DetailView(sup.id, 'INFERRED — i5 on the first PCR copy',
+                          second_copy.statement, state=second_copy.rows()))
+    geometry = PCRGeometry.unavailable(
+        sup.state, reason='The released reporter is single-stranded. The opposing i5 site is '
+                          'shown on a derived copy rather than on the incoming material.')
     pcr=g.product('barcode_pcr','Indexed reporter products with reaction companions',
                   K.MOLECULAR,state=second_copy.product('Representative indexed rPVL strand'))
     g.react('barcode_pcr_step','INFERRED — first copy and tag amplification in the same 20-cycle PCR',
@@ -138,7 +140,7 @@ def protocol_graph():
     g.sequence(rna,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':151,'Read 2':151},limitation='SourceNovaSeq6000S4,151bpPE;wholehistoricalRamDA/librarypolymersandsequencingprimerlandingunassembled. NoDNAbarcodetransferintotheRNAbranchasserted.'))
     return incomplete(g)
 def render_page():
-    g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_scgr.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('barcode_loading','rna_loading'))+'</main>'
+    g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_scgr.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('barcode_loading','rna_loading'))+render_annotations(g,AnnotationSlot.AFTER_WORKFLOW)+'</main>'
 def selftest():
     from checks import Check
     from storage import sources_root

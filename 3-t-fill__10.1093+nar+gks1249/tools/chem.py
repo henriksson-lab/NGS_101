@@ -60,18 +60,13 @@ def p7_ligation():
 
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
-    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
+    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
     kwargs = {}
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
-    if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
-        if len(structural) < 2:
-            for arm in ('f', 'r'):
-                inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
@@ -128,15 +123,34 @@ def protocol_graph():
              (ligation_buffer, R.CONDITION)), (ligated,), geometry=ligation_geometry)
     x = ligated
     x=clean(g,'ligation_wash',x,'FourB&Wwashes/EBwash;50ulresuspension')
-    prod=g.product('pcr_beads','24ulof50ulbeadresuspension',K.MOLECULAR);left=g.product('bead_remainder','26ulbeads;fateunassigned',K.MOLECULAR)
+    prod = g.product('pcr_beads', '24 µL of 50 µL bead resuspension; '
+                     'representative retained P7 junction shown', K.MOLECULAR, state=sealed_end)
+    left = g.product('bead_remainder', '26 µL beads; fate unassigned', K.MOLECULAR)
     g.react('pcr_aliquot','Actual24of50ulPCRinput',S.SPLIT,((x,R.TEMPLATE),),(prod,left));g.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Unassignedremainder'))
-    x=op(g,'pcr',prod,'Phusion/PE1.0/PE2.0 eighteenPCRcycles',S.PCR,reagent='PhusionMasterMix2x/sourcePE1.0/PE2.0')
+    # Illumina PE DNA (Obsolete), document 1000000002694 v22.
+    primers = []
+    for key, name, sequence in (
+        ('pe1', 'PE PCR Primer 1.0', il.TRUSEQ_P5_FULL),
+        ('pe2', 'PE PCR Primer 2.0', il.PE_PCR_PRIMER_2),
+    ):
+        state = Scene()
+        state.strand(name, [Segment(name, sequence)])
+        primers.append(g.input(key, name, K.OLIGO, state=state))
+    phusion = g.input('pcr_reagent', 'Phusion Master Mix', K.CATALYST)
+    x = g.product('pcr_product', 'Physical PCR mixture before recovery', K.MOLECULAR)
+    g.react('pcr', '18 cycles with Phusion and PE PCR Primers 1.0 and 2.0', S.PCR,
+            ((prod, R.TEMPLATE), (phusion, R.CATALYST),
+             (primers[0], R.STRUCTURAL), (primers[1], R.STRUCTURAL)), (x,),
+            geometry=PCRGeometry.unavailable(
+                prod.state, reason='The representative P7 junction is shown. The full '
+                'bead-bound duplex, occupied contacts and amplicon are unresolved.'))
     x=clean(g,'pcr_clean',x,'1.8xAMPurefollowedbyeGel2percentSizeSelect300bp')
     x=op(g,'cluster',x,'LoadfinallibrariesontocBot;clusterpreparationinternalsunassembled',reagent='SourcecBotflowcell/clusterreagents',product='Surface-boundclustertemplatesplusphysicalcompanions;no liquidlibraryidentitysubstitution')
     x=op(g,'t_fill',x,'Replaceprimingbuffer;genomicV2primerannealanddT-onlyextension60C5min',S.EXTENSION,reagent='SourceunlabeleddTTP/nonhotstartPhusion/TaqE/HFbuffer',structural=(g.input('seq_primer','GenomicDNASequencingprimerV2;historicalwholesequenceunassembled',K.OLIGO,state=scene('seq_primer','[source genomic V2]')),),product='OnclusterprimerextendedthroughpolyAstretch;remainingtemplates/reagentsretained;stop/slippageefficiencynotpredicted')
     lib=g.product('library','PhysicalT-filledsurface-boundclustermaterial',K.LIBRARY);g.react('library_identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='PublishedHiSeq2000;barcodeviaoppositepaired-endread. Exactrungeometryunassembled;noexactread-cycleclaim. Mapping/polyA/internalprimingfilters occurafteracquisition.'))
-    g.add_source_item(SourceItem('pending','HistoricalPCRandsequencingprimers/remainingreadgeometry','Pendingreviewofhistoricalreagentsandreaddata;noabsenceclaim.'));return g
+    g.add_source_item(SourceItem('pending', 'Historical genomic sequencing primer V2 and remaining read geometry',
+                               'Exact sequencing primer and acquisition geometry remain open.'));return g
 
 def selftest():
     from checks import Check,Source,have

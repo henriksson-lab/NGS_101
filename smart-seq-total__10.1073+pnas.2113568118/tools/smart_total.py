@@ -3,7 +3,7 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import re,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Segment,feature
+from chemdraw import Construct,Scene,Segment,feature
 import nextera as nx
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim,Highlight
 UDG_CATALYSIS='NEB M0280 official current product description,2026-10-29: monofunctional glycosylase hydrolyzes deoxyuridine N-glycosidic bond; current formulation/units not substituted for2021 reagent'
@@ -207,7 +207,7 @@ def full_v2_graph():
         inputs = ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(polymerase,R.CATALYST),
                   (nt,R.STRUCTURAL),(buf,R.CONDITION))
         if index:
-            geom = PCRGeometry.single_contact(
+            reference = PCRGeometry.single_contact(
                 x.state,
                 PCRPrimer("Table S2 IndexAmp", f.state.top(), anneal_nt=27),
                 strand="top",
@@ -215,11 +215,17 @@ def full_v2_graph():
                           "the carried representative duplex. Other indexing primer footprints "
                           "and the full indexed product remain unassigned.",
             )
-            return op(k,'INFERRED — ' + programme,x,inputs,S.PCR,geometry=geom)
+            g.annotate(DetailView(x.id, 'INFERRED — IndexAmp on the representative duplex',
+                                  reference.statement, state=reference.rows()))
+            geometry = PCRGeometry.unavailable(x.state, reason='Actual occupied index sites remain unassigned.')
+            return op(k, programme, x, inputs, S.PCR, geometry=geometry)
         first, second, geom = v2_preamplification_geometry(f.state, r.state)
         out = g.product(k+'_product', 'Amplified cDNA collection; representative duplex shown',
                         K.MOLECULAR, state=geom.template, inferred=True, source=SOURCE)
-        g.react(k, programme, S.PCR, ((x,R.TEMPLATE), *inputs), (out,), geometry=geom)
+        geometry = PCRGeometry.unavailable(
+            x.state or Scene(), reason='The actual incoming template geometry remains unresolved. '
+                                       'The cited primer contacts are checked on representative copies.')
+        g.react(k, 'INFERRED — ' + programme, S.PCR, ((x,R.TEMPLATE), *inputs), (out,), geometry=geometry)
         g.annotate(DetailView(out.id, 'INFERRED — first copy from the switched cDNA',
                               first.statement, state=first.rows()))
         g.annotate(DetailView(out.id, 'INFERRED — reverse primer on the first PCR copy',

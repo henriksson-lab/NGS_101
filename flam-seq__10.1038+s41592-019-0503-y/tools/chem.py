@@ -29,7 +29,11 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
+        kwargs['geometry'] = PCRGeometry.unavailable(
+            x.state,
+            reason="The source specifies first-strand cDNA as input. The copied "
+                   "template-switch end and both occupied primer sites remain unresolved.",
+        )
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -50,7 +54,8 @@ def clean(g, key, x, label):
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
 
 def qc(g, key, x, label):
-    kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR,
+                     state=x.state)
     assay = g.product(key + '_aliquot', 'Separate analytical aliquot; no return to library assumed', K.QC)
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
@@ -66,8 +71,6 @@ SOURCE_OLIGO_EXCEPTIONS = {'iso_tso': 'Independent DNA implementation reader ver
 SOURCE = 'Published2019 supplementary protocol MOESM3 all preparative/setup sections; published SI MOESM1 pp1–2 selected tail-anchoring limits. Main final text inaccessible; no preprint recipe.'
 RT1 = 'GGTAATACGACTCACTATAGCGAGA' + 'N'*10 + 'C'*9 + 'TTT'
 RT2 = 'TGAGTCGGCAGAGAACTGGCGAA' + 'N'*10 + 'C'*9 + 'TTT'
-PCR1 = 'GGTAATACGACTCACTATAGCGAG'
-PCR2 = 'TGAGTCGGCAGAGAACTGGCGAA'
 from rt import SMART_HANDLE
 TSO_BODY = SMART_HANDLE + 'ACAT'
 TSO_WRITTEN = 'iCiGiC' + TSO_BODY + 'rGrGrG'
@@ -130,10 +133,12 @@ def protocol_graph():
     rt=oligo(g,'rt1','PublishedRTprimer1; N10function unassigned in selected model',RT1)
     tso=g.input('iso_tso','PublishedisoTSO with noncanonical5primebases and terminalRNA',K.OLIGO,state=tso_scene())
     x=op(g,'rna_primer_preheat',x,'SourceRNAplusRTprimer72C3minthen coolto42C; noRTenzyme/TSOyet',reagent='SourceRNA/RTprimerpreheat',structural=(rt,),product='PreheatedRNA/RTprimerpreparation; noenzyme/TSOexposedto72C')
-    x=op(g,'rt',x,'At42CaddRTmastermix/isoTSO toalreadyprimedRNA; nosecondRTprimeraddition',S.REVERSE_TRANSCRIPTION,reagent='SMARTScribe/dNTPs/DTT/RNaseinhibitor; sourceRTmastermixaddedafterRNA/primerpreheatand42Ccooling',structural=(tso,),product='Selectedfull-lengthfirst-strandDNAclassesplusoriginalRNA,unextendedRTprimer/TSOandkitremnants; fullTSincorporationgeometryunassembled')
+    first_strand = scene('First-strand cDNA', '[RT primer-derived end — copied RNA — switch end unresolved]')
+    x=op(g,'rt',x,'At42CaddRTmastermix/isoTSO toalreadyprimedRNA; nosecondRTprimeraddition',S.REVERSE_TRANSCRIPTION,reagent='SMARTScribe/dNTPs/DTT/RNaseinhibitor; sourceRTmastermixaddedafterRNA/primerpreheatand42Ccooling',structural=(tso,),product='Selectedfull-lengthfirst-strandDNAclassesplusoriginalRNA,unextendedRTprimer/TSOandkitremnants; fullTSincorporationgeometryunassembled',state=first_strand)
     x=clean(g,'rt_clean',x,'Source0.6xDNAbeads/80percentEtOHtwice/elutesupernatant')
     x=qc(g,'cdna_qc',x,'Source optional1ul Bioanalyzer aliquot')
-    p=oligo(g,'pcr1','PublishedPCRprimer1 pairedwithRTprimer1',PCR1)
+    p = g.input('pcr_rv', 'Source Univ. RV Primer; identity relative to PCR primer 1 unresolved',
+                K.OLIGO, state=scene('pcr_rv', '[named source PCR primer]'))
     q=g.input('pcr_iia','Source5primePCRPrimerIIA; exactbody/landingnotassignedfromTSObody',K.OLIGO,state=scene('pcr_iia','[named source PCR primer]'))
     x=op(g,'pcr',x,'SourceAdvantage2PCR; optimize18/20/22/24cycles if new sample',S.PCR,reagent='SourceAdvantage2SA/polymerasemix/dNTPs',structural=(p,q),product='AmplifieddsDNAclassesplusoriginalRNA/DNA/primers/TSO/reagents; noRNAhydrolysisstepinvented')
     x=clean(g,'pcr_clean',x,'Source0.6xDNAbeads/80percentEtOHtwice/elutesupernatant')

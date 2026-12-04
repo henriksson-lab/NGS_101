@@ -7,8 +7,9 @@ from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_
 from page import head, info
 from protocol_model import role
 import illumina as il
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from pcr import PCRGeometry, PCRPrimer
+from protocol_views import render_annotations
 
 def state(label):
     sc=Scene();sc.strand('population',[Segment(label,'['+label+']',placeholder=True)]);return sc
@@ -181,11 +182,17 @@ def graph_for_condition(condition='K+'):
     reverse=g.input("reverse","Table 1 reverse PCR primer, I2 example",K.OLIGO,state=pcr_primer_scene("reverse","I2"))
     polymerase=g.input("polymerase","KAPA HiFi ReadyMix; nine cycles after initial 95 °C hold",K.CATALYST)
     library=g.product("library","Amplified double-stranded library",K.LIBRARY,state=final_library())
+    reference = PCRGeometry.exact(
+        pcr_duplex(), FORWARD, REVERSE,
+        statement="The resulting duplex has both primer sites. The distal N6 and blocked end "
+                  "of the ligated adapter lie outside this reference product.")
+    g.annotate(DetailView(ready.id, "INFERRED — primer contacts on the derived PCR duplex",
+                          reference.statement, state=reference.rows()))
     g.react("pcr","Copy and amplify adapter-bearing DNA",S.PCR,
             ((ready,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST)),(library,),
-            geometry=PCRGeometry.exact(pcr_duplex(),FORWARD,REVERSE,
-                statement="Forward primer first extends from the ligated ssDNA. The exact two-site view "
-                          "shows the resulting duplex. The adapter's distal N6 and blocked end are outside the amplicon."))
+            geometry=PCRGeometry.unavailable(
+                ready.state, reason="The incoming ligated cDNA is single-stranded. "
+                                    "The two-site duplex develops after copying."))
     library=clean(g,"library_gel",library,"Recover the 150–500 bp agarose band with GeneJET",state=library.state,kind=K.LIBRARY)
     assay=g.product("qpcr_aliquot","Separate KAPA Universal Quant assay aliquot",K.QC,state=library.state)
     stock=g.product("sequencing_stock","Library retained after QC sampling",K.LIBRARY,state=library.state)
@@ -225,6 +232,7 @@ def render_page():
         info("Private representative K⁺ workflow. The Li⁺ and K⁺/PDS reactions are independent comparisons. "
              "Index I2 is an example of a published primer. In vitro stalling does not determine cellular folding."),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p>NextSeq 500, single-end 150 bases. The exact acquired index layout remains open.</p></main>',
     ))
 

@@ -16,4 +16,6 @@ Wilkening et al. (2013), An efficient method for genome-wide polyadenylation sit
 
 🟢 The source name BioP5_dT16VN in Table 3 and the main Methods suggests dT16. The printed Table 3 sequence places 15 added Ts after the 58-base P5 PE arm, then VN. The P5 arm itself ends in T. The model displays the literal sequence with its 5′ biotin. Whether the source counted the P5-terminal T or printed a different count from the ordered oligo remains open.
 
-The fallback remains for source-named PE1.0/PE2.0 priming on the whole bead-bound template and for historical cBot cluster-generation internals. Exact genomic DNA sequencing primer V2 identity and run geometry remain open. The detailed Methods supplement covers comparison pathways outside this ligation pass. No source-absence claim is made.
+The published Library preparation section names Illumina PE1.0 and PE2.0. Both primer orders are documented in Illumina’s historical PE DNA table (document 1000000002694 v22). The PCR step carries forward the representative ligated P7 region from Supplementary Table 3 into the bead aliquot. The full bead-bound duplex, occupied primer sites and complete amplicon remain unresolved. [Illumina paired-end oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
+Historical cBot cluster-generation internals, the exact genomic DNA sequencing primer V2 identity and run geometry remain open. The detailed Methods supplement covers comparison pathways outside this bounded pass.

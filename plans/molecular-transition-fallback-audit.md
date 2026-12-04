@@ -1131,3 +1131,21 @@ protocol revisions established specific molecular contacts during this pass.
 Prioritize similarly identifiable originals for notes-status and disabled
 protocols. Record the scope of each source claim at the step it supports
 and check the full publication gate once the local correction is in place.
+
+The [post-1120 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1120.tsv)
+continues with candidate contacts in end-selection and targeted-capture
+workflows. Verify which cited revision supplies the relevant contact and
+which read architecture the defining experiment reports.
+
+The post-1120 reviews found three different causes of empty PCR drawings.
+Inspect the instantiated reaction first. Remove dead fallback branches, as in
+TERA-seq and ChIRP-seq. When the preceding operation establishes a partial
+molecular state, carry that state through any physical cleanup and aliquot into
+the PCR. Check the context of each printed primer name against the actual
+reaction recipe. Where a computational match depends on an unverified precursor,
+show it as a conditional contact and identify the specific evidence needed to
+establish the occupied site.
+
+Start the next batch with the Poly(A)-seq and CARLIN index amplification inputs.
+For each, compare the defining recipe with its cited sources before assigning
+stock identity or binding geometry.

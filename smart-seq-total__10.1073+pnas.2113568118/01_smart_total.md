@@ -53,8 +53,8 @@ IndexAmp on that carried reference. The other index primers, full indexed
 product and acquired sequencing geometry remain open. The selected duplex
 represents one molecular geometry in the v2 well collection.
 
-The v2 direct-index reaction now displays this single IndexAmp contact
-on the incoming duplex. The whole 36-base primer is transcribed in both
+The v2 direct-index model shows the IndexAmp contact in a conditional
+reference view. The actual incoming duplex and occupied sites remain open. The whole 36-base primer is transcribed in both
 the main direct-index Methods and Supplementary Table S2. Its 27-base
 paired tract lands on the top strand of the depicted reference. The
 model leaves the other sites and complete amplification product open.

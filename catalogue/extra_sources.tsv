@@ -1540,6 +1540,7 @@ methyl-maps__10.1101+gr.101535.109	pmccloud:PMC2892098	Official public PMC Cloud
 methylcap-seq__10.1016+j.ymeth.2010.06.012	https://www.sciencedirect.com/science/article/abs/pii/S1046202310001660	Exact MethylCap-seq defining publisher original	Primary DOI/title preview identified; verify actual full Methods access before chemistry collection, no modern kit substitution.
 mpe-seq__10.1073+pnas.1424804112	doi:10.1073/pnas.1916397116	Formal2019 correction to defining MPE-seq paper	Inspect actual corrected reagent identity within three-original cap.
 3-t-fill__10.1093+nar+gks1249	pmccloud:PMC3695521	Published2013 correction DOI10.1093/nar/gkt364	Verify correction to defining gks1249 original within three-original cap.
+3-t-fill__10.1093+nar+gks1249	https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm	Illumina historical paired-end DNA oligonucleotides	Documents the two PE PCR primer stocks named by the defining paper.
 cp-rna-seq__10.1073+pnas.1510077112	doi:10.1038/nprot.2016.025	2016 detailed cP-RNA-seq protocol	Same method;2015 original/SI first;qualify version rather than merge recipes.
 tam-seq__10.1126+scitranslmed.3003726	pdf:https://s3-us-west-1.amazonaws.com/ptab-filings%2FIPR2025-01434%2F1010	Published TAm-Seq article and SI in public PTAB exhibit	Check printed title/DOI/final identity;use original paper not legal argument.
 mpe-seq__10.1073+pnas.1424804112	pmccloud:PMC4500276	Official PMC archive defining MPE-seq original	Direct official public archive;check printed version and original identity.

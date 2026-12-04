@@ -16,18 +16,13 @@ def oligo(g, key, name, bases, **mods):
     return g.input(key, name, K.OLIGO, state=sc)
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
-    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
+    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
     kwargs = {}
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
-    if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
-        if len(structural) < 2:
-            for arm in ('f', 'r'):
-                inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
@@ -146,11 +141,28 @@ def protocol_graph():
     released=g.product('released','Formamide80C5minreleasedDNA-containingliquid',K.MOLECULAR);matrix=g.product('matrix','Sedimentedmagneticmatrixandassociatedmaterial',K.WASTE)
     c=g.input('formamide','2xformamideloadingbuffer80C5min/ice/pulsespin',K.CONDITION)
     g.react('release','Denatureandpulsespinbeforeloadinggel',S.STRAND_SEPARATION,((x,R.TEMPLATE),(c,R.CONDITION)),(released,matrix));g.discard(matrix,'Actualsedimentedmatrix;biotin-bearingDNAcanreleasefromstreptavidinunderharshconditions,no stoichiometricprediction')
-    x=clean(g,'page',released,'6percentureaPAGE120–300baseyeastwindow/crushsoak/SpinX;sourceSIisopropanolprecipitation')
-    production=g.product('pcr_input','10ulof30ulselectedcDNA',K.MOLECULAR);remaining=g.product('remaining_cdna','Remaining20ulcDNA;fateunassigned',K.MOLECULAR)
+    cdna = Scene()
+    cdna.strand("selected cDNA", [Segment("Bio-EE RT primer", END_EXTEND),
+                                Segment("variable copied region", "[cDNA]", placeholder=True)],
+                label="representative size-selected first-strand cDNA", mod5="biotin")
+    x=clean(g,'page',released,'6percentureaPAGE120–300baseyeastwindow/crushsoak/SpinX;sourceSIisopropanolprecipitation',
+            recovered_state=cdna)
+    production = g.product("pcr_input", "10 µL of 30 µL selected cDNA", K.MOLECULAR, state=x.state)
+    remaining = g.product("remaining_cdna", "Remaining 20 µL cDNA, fate unassigned",
+                          K.MOLECULAR, state=x.state)
     g.react('aliquot','Physicalone-thirdPCRinput',S.SPLIT,((x,R.TEMPLATE),),(production,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'SourcePCRuses10of30ul;remainingfatenotassigned'))
-    f=oligo(g,'universal','Publisheduniversalprimer',UNIVERSAL)
-    x=op(g,'pcr',production,'AmpliTaqGold36016cyclePCR/indexintroduction',S.PCR,reagent='AmpliTaqGold360/sourceScriptSeqindexreverseprimer',structural=(f,g.input('index_primer','ScriptSeqIndexPCRreverseprimer;exactchosenindex/landingunassembled',K.OLIGO,state=scene('idx','[source indexed primer]'))))
+    f = oligo(g, "universal", "Published universal primer", UNIVERSAL)
+    index = g.input("index_primer", "ScriptSeq Index PCR reverse primer, member unresolved",
+                    K.OLIGO, state=scene("idx", "[source indexed primer]"))
+    polymerase = g.input("pcr_reagent", "AmpliTaq Gold 360 master mix", K.CATALYST)
+    x = g.product("pcr_product", "Indexed PCR products with reaction companions", K.MOLECULAR)
+    g.react("pcr", "Amplify and index the size-selected cDNA (16 cycles)", S.PCR,
+            ((production, R.TEMPLATE), (polymerase, R.CATALYST),
+             (f, R.STRUCTURAL), (index, R.STRUCTURAL)), (x,),
+            geometry=PCRGeometry.unavailable(
+                production.state,
+                reason="The recovered input is first-strand cDNA. Its copied 3′ end "
+                       "and the selected ScriptSeq reverse-primer member are unresolved."))
     x=qc(g,'agarose',x,'Separate10percentPCRproducthighresolution2percentagaroseassay;intensityinforms pool')
     other=g.input('other_libraries','OtherindependentlypreparedPATlibraries;sourcepoolmembersunassigned',K.LIBRARY,primary=True)
     pool=g.product('pooled','PhysicalapproximatelyequimolarPATlibrarypool',K.MOLECULAR);g.react('pool','Sourceintensity-guidedpoolbeforefacilitycleanup',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))

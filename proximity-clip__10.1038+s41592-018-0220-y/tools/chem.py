@@ -3,12 +3,13 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
-from illumina import TRUSEQ_SMALL_RNA_RA5
+from chemdraw import Construct,Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
+from illumina import P5, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from protocol_views import render_annotations
 
 PAGE_FILE = 'proximity_clip.html'
 TITLE = 'Proximity-CLIP human RNA footprint library'
@@ -35,6 +36,35 @@ def ligated_footprint_scene():
     return scene
 
 
+FORWARD_PRIMER_ARM = 'GTTCAGAGTTCTACAGTCCGA'
+
+
+def first_strand_view():
+    scene = Scene()
+    scene.strand('cDNA strand', [
+        Segment('First-strand cDNA', '[cDNA; complete ends unresolved]', placeholder=True),
+    ])
+    scene.note('cDNA strand', 'This view shows only the cDNA contribution. Residual RNA and '
+               'the paired or unpaired state of the preparation are unresolved.')
+    return scene
+
+
+def forward_primer_contact():
+    remainder = TRUSEQ_SMALL_RNA_RA5[len(FORWARD_PRIMER_ARM):]
+    scene = Scene()
+    scene.strand('Reference cDNA strand', [
+        Segment('Other first-strand sequence', '[footprint and 3′ adapter side]', placeholder=True),
+        Segment('Remaining 5′ adapter copy', revcomp(remainder), inferred=True),
+        Segment('5′ adapter contact', revcomp(TRUSEQ_SMALL_RNA_RA5[:-len(remainder)]), inferred=True),
+    ], rev=True)
+    scene.anneal('Table 1 forward primer',
+                 [Segment('P5 tail', P5), Segment('Forward primer arm', FORWARD_PRIMER_ARM)],
+                 to='Reference cDNA strand', pair=('Forward primer arm', '5′ adapter contact'),
+                 above=True)
+    return scene
+
+
+
 def render_page():
     graph = protocol_graph()
     return '\n'.join((
@@ -43,8 +73,10 @@ def render_page():
         info('Private footprint-library preview of the human preparation in '
              '<a href="https://doi.org/10.1038/s41592-018-0220-y">Benhalevy et al.</a> '
              'The 5′ ligation step shows the RNA adapter from Supplementary Table 1. '
+             'The forward-primer detail is conditional on a complete 5′ adapter copy. '
              'The exact 3′ adapter variant, historical kit and acquired read layout remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'pippin_kept')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 
@@ -153,32 +185,40 @@ def protocol_graph():
     g.react('rt_heat', 'Denature ligated RNA before adding RT mix', S.THERMAL_TREATMENT,
             ((x, R.TEMPLATE), (rt_heat, R.CONDITION)), (heated_rna,))
     primer=g.input('rt_primer','Source reverse PCR primer; Table 1 lists indexed candidates; sample assignment and annealed interval unresolved',K.OLIGO);rt=g.input('ssiii','Source SuperScriptIII1h50°C',K.CATALYST)
-    cdna=g.product('cdna','Source first-strand products with original RNA/peptide remnants retained; selected T-to-C copying signature is not RNA mutation',K.MOLECULAR)
+    cdna=g.product('cdna','Source first-strand products with original RNA/peptide remnants retained; selected T-to-C copying signature is not RNA mutation',K.MOLECULAR,
+                   state=first_strand_view())
     nts=g.input('rt_nt','Actual source RT dNTP substrates; supply packaging unassigned',K.MOLECULAR)
     g.react('rt','Source SSIII reverse transcription',S.REVERSE_TRANSCRIPTION,((heated_rna,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL)),(cdna,))
+    g.annotate(DetailView(cdna.id, 'INFERRED — Forward primer on a complete 5′ adapter copy',
+                          'The Table 1 item 29 primer pairs with the copied adapter prefix. '
+                          'The first strand must extend far enough to include this contact. '
+                          'Sample-specific reverse-primer occupancy and complete PCR geometry remain unresolved.',
+                          state=forward_primer_contact()))
     water = g.input('pcr_dilution_water', '85 µl DEPC-treated water', K.CONDITION)
-    diluted = g.product('diluted_cdna', '100 µl diluted first-strand preparation', K.MOLECULAR)
+    diluted = g.product('diluted_cdna', '100 µl diluted first-strand preparation', K.MOLECULAR, state=cdna.state)
     g.react('pcr_dilution', 'Dilute first-strand preparation before PCR allocation',
             S.GENERIC, ((cdna, R.TEMPLATE), (water, R.CONDITION)), (diluted,),
             changes_molecule=False)
-    diagnostic=g.product('diagnostic_cdna','Separate source diagnostic cDNA aliquot',K.MOLECULAR);prep=g.product('preparative_cdna','Separate source preparative cDNA aliquot; not amplified diagnostic material',K.MOLECULAR)
+    diagnostic=g.product('diagnostic_cdna','Separate source diagnostic cDNA aliquot',K.MOLECULAR,state=diluted.state)
+    prep=g.product('preparative_cdna','Separate source preparative cDNA aliquot; not amplified diagnostic material',K.MOLECULAR,state=diluted.state)
     g.react('pcr_allocation','Source diagnostic versus preparativePCR aliquots',S.SPLIT,((diluted,R.TEMPLATE),),(diagnostic,prep))
     def pcr_array(key,template,count,total,cycles):
         supplies=g.input(key+'_supplies','AggregateactualPCRsupplies includingtwo primerclasses/PlatinumTaq/dNTP/buffer; stockcountandpackagingunassigned, notassumedpremix',K.MOLECULAR)
-        prepared=g.product(key+'_prepared',str(total)+'ulactualsourcecompletePCRpreparation includingtemplate andaddedprimers; wholeoligosunassembled',K.MOLECULAR)
+        prepared=g.product(key+'_prepared',str(total)+'ulactualsourcecompletePCRpreparation includingtemplate andaddedprimers',K.MOLECULAR,state=template.state)
         g.react(key+'_prepare','Prepare sourcePCRarraybeforephysicalsplit',S.GENERIC,((template,R.TEMPLATE),(supplies,R.STRUCTURAL)),(prepared,),changes_molecule=False)
-        tubes=[g.product(key+'_tube_'+str(i),str(total//count)+'ulsourcePCRreaction '+str(i+1),K.MOLECULAR) for i in range(count)]
+        tubes=[g.product(key+'_tube_'+str(i),str(total//count)+'ulsourcePCRreaction '+str(i+1),K.MOLECULAR,state=prepared.state) for i in range(count)]
         g.react(key+'_split','Sourceactual'+str(count)+'parallelPCRtubes',S.SPLIT,((prepared,R.TEMPLATE),),tubes)
         outputs=[]
         for i,tube in enumerate(tubes):
-            f=g.product(key+'_f_'+str(i),'Copresent forward PCR primer; Supplementary Table 1 item 29',K.OLIGO)
+            f=g.product(key+'_f_'+str(i),'Copresent forward PCR primer; Supplementary Table 1 item 29',K.OLIGO,
+                        state=Construct([Segment('P5 tail', P5), Segment('Forward primer arm', FORWARD_PRIMER_ARM)]))
             r=g.product(key+'_r_'+str(i),'Copresent reverse PCR primer; Supplementary Table 1 candidates with sample assignment open',K.OLIGO)
             enzyme=g.product(key+'_taq_'+str(i),'CopresentPlatinumTaq fromsameactualpreparedreaction',K.CATALYST)
             nts=g.product(key+'_nt_'+str(i),'CopresentdNTPs fromsameactualpreparedreaction',K.MOLECULAR)
-            target=g.product(key+'_template_'+str(i),'Templateandotherreactioncomponents ofsameactualtube; notphysicalfractionation',K.MOLECULAR)
+            target=g.product(key+'_template_'+str(i),'First-strand cDNA contribution of the same reaction tube',K.MOLECULAR,state=tube.state)
             g.react(key+'_components_'+str(i),'Reactioncomponent bookkeeping, nofreshreagentaddition',S.GENERIC,((tube,R.TEMPLATE),),(target,f,r,enzyme,nts),changes_molecule=False)
             product=g.product(key+'_amp_'+str(i),'SourcePCRDNAproducts plusoriginaltemplates/reagents',K.MOLECULAR)
-            g.react(key+'_pcr_'+str(i),'SourcePlatinumTaqPCR '+str(cycles[i])+'cycles' if key=='diagnostic' else 'SourcePlatinumTaqPCR atdiagnosticallyselectedcyclecount',S.PCR,((target,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(Scene(),reason='Table 1 documents a forward primer and indexed reverse candidates. The sample-specific adapter and reverse primer pairing, first-strand boundaries, and resulting PCR product remain unresolved.'))
+            g.react(key+'_pcr_'+str(i),'SourcePlatinumTaqPCR '+str(cycles[i])+'cycles' if key=='diagnostic' else 'SourcePlatinumTaqPCR atdiagnosticallyselectedcyclecount',S.PCR,((target,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(target.state,reason='The companion view verifies the forward contact on a complete adapter copy. Actual first-strand boundaries, reverse-primer occupancy and PCR products remain unresolved.'))
             outputs.append(product)
         return outputs
     diag_products=pcr_array('diagnostic',diagnostic,6,60,(9,11,13,15,17,19))

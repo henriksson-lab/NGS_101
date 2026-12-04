@@ -4,7 +4,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DetailView,AnnotationSlot
+from protocol_views import render_annotations
 from pcr import PCRGeometry, PCRPrimer
 from page import head,info
 PAGE_FILE='chem.html'
@@ -76,13 +77,16 @@ def produce_reporter(g, templates):
     pfu = g.input('producer_pfu', 'Pfu proofreading polymerase from cited production method', K.CATALYST)
     reference = producer_amplicon()
     blunt = g.product('producer_blunt', 'Blunt production PCR duplex', K.MOLECULAR, state=reference)
-    geometry = PCRGeometry.exact(
+    contacts = PCRGeometry.exact(
         reference, PCRPrimer('production forward', FORWARD, len(FORWARD)),
         PCRPrimer('production reverse', PRODUCTION_REVERSE, len(PRODUCTION_REVERSE)),
         statement='Sites shown on the derived FLD0001 exponential-cycle duplex. The reverse primer’s first T is unpaired on the ordered template.')
     g.react('producer_pcr', 'INFERRED — Pfu production PCR, reference FLD0001 duplex', S.PCR,
             ((templates, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (pfu, R.CATALYST)), (blunt,), geometry=geometry)
+             (pfu, R.CATALYST)), (blunt,), geometry=PCRGeometry.unavailable(
+                unknown_scene(), reason='The selected ordered template and its initial PCR contacts remain open.'))
+    g.annotate(DetailView(blunt.id, 'INFERRED — contacts on the derived FLD0001 duplex',
+                          contacts.statement, state=contacts.rows()))
     recovered = cleanup(g, 'producer_pcr_clean', blunt, 'Cited production PCR column purification')
     azide = g.input('producer_azido_datp', 'Azide-dATP from the cited production method', K.MOLECULAR)
     klenow = g.input('producer_klenow', 'Klenow fragment lacking 3′→5′ exonuclease activity', K.CATALYST)
@@ -209,7 +213,7 @@ def render_page():
     def inventory(x):
         sc=Scene();sc.strand('oligo',x.segments,label=x.name);return sc.rows()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_id_seq.html">Research notes</a></p>',
-        info('Actualphysicalproducerextended, but required fullreporter/readassembly sourceitem remains unmet. No complete-protocol marker or publication promotion.'),panel(production_binding_reference().rows(),caption='Known source reference relation:19bp anchor match and one unpaired5′T on production reverse primer; the initial oligo template is distinct from the filled PCR duplex and the later azido-dA tails.'),workflow_panel(workflow_from_protocol_graph(g,'loading')),panel(inventory(production_template()),caption='Verbatim production-template component example FLD0001; not manufactured dsDNA geometry'),
+        info('Actualphysicalproducerextended, but required fullreporter/readassembly sourceitem remains unmet. No complete-protocol marker or publication promotion.'),panel(production_binding_reference().rows(),caption='Known source reference relation:19bp anchor match and one unpaired5′T on production reverse primer; the initial oligo template is distinct from the filled PCR duplex and the later azido-dA tails.'),workflow_panel(workflow_from_protocol_graph(g,'loading')),render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),panel(inventory(production_template()),caption='Verbatim production-template component example FLD0001; not manufactured dsDNA geometry'),
         panel(inventory(well_primer()),caption='Source well-primer FLD0151 inventory; source-field orientation preserved'),'</main>'])
 
 def selftest():

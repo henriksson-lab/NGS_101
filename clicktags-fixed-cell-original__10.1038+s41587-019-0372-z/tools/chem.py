@@ -4,9 +4,10 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,DetailView,AnnotationSlot
 from pcr import PCRGeometry, PCRPrimer
 from protocol_model import role
+from protocol_views import render_annotations
 from page import head,info
 PAGE_FILE='chem.html'
 
@@ -37,7 +38,8 @@ def render_page():
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
         info('Private incomplete source model. '+LIMIT),detail(),
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),'</main>'])
+        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</main>'])
 
 def selftest():
     from checks import Check
@@ -133,13 +135,17 @@ def add_clicktag_recovery(graph, supernatant, authority):
                           K.OLIGO, state=Construct([Segment('P7+A1.2', TAG_REVERSE_PRIMER)]),
                           source=authority, inferred=True)
     enzyme = graph.input('tag_pcr_enzyme', 'Source KAPA HiFi PCR enzyme', K.CATALYST)
-    geometry = PCRGeometry.single_contact(
+    reference = PCRGeometry.single_contact(
         template, PCRPrimer('Staggered P7+A1.2', TAG_REVERSE_PRIMER, anneal_nt=11),
         strand='top', statement='The selected supplementary primer pairs to the copied ClickTag '
                                 'handle. Its actual use and the Chromium-side primer site remain open.')
+    graph.annotate(DetailView(recovered.id, 'INFERRED — P7+A1.2 contact on the BC41 reference',
+                              reference.statement, state=reference.rows()))
+    geometry = PCRGeometry.unavailable(
+        recovered.state, reason='The actual recovered precursor and occupied tag-PCR sites remain unresolved.')
     products = graph.product('amplified_clicktag', 'ClickTag amplification reaction',
                              K.MOLECULAR)
-    graph.react('tag_pcr', 'INFERRED — check the ClickTag-side contact during separate tag PCR',
+    graph.react('tag_pcr', 'Separate amplification of recovered ClickTag products',
                 S.PCR, ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (enzyme, R.CATALYST)),
                 (products,), geometry=geometry)

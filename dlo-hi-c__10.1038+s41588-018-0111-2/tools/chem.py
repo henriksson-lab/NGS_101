@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 import illumina
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PCRPrimer
 
@@ -66,7 +66,7 @@ def index_pcr(g,key,x,label,reagent):
     y=g.product(key+'_product','Source PCR copies and original templates/unextended primers/remnants; whole library geometry unassembled',K.MOLECULAR)
     left_arm=source_adapter(1).strands['top'].segs[0].top
     primer2_tail=r.state.strands['primer'].segs[-1].top
-    geometry=PCRGeometry.exact(
+    reference=PCRGeometry.exact(
         x.state,
         PCRPrimer('Figure S2 primer 1',f.state.strands['primer'].segs[0].top,len(left_arm)),
         PCRPrimer('Figure S2 primer 2 annealing arm',primer2_tail,len(primer2_tail)),
@@ -74,6 +74,10 @@ def index_pcr(g,key,x,label,reagent):
                   'The primer 2 P7 and unknown-width index tail are outside this geometry. '
                   'The duplex view does not specify which strands are sealed across the '
                   'cohesive junctions or how the first copies are made.')
+    g.annotate(DetailView(x.id, 'INFERRED — Figure S2 contacts on the opposite-adapter reference',
+                          reference.statement, state=reference.rows()))
+    geometry = PCRGeometry.unavailable(
+        x.state, reason='The actual incoming junction and first-copy strand arrangement remain unresolved.')
     g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
                            (cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),
             (y,),geometry=geometry)
@@ -150,7 +154,7 @@ def protocol_graph():
     cat=g.input('adapter_ligase','Sourcesequencingadapterligationreagentsunreviewed',K.CATALYST);y=g.product('adapter_product','Adapter-ligated contact DNA population with a representative opposite-adapter pairing reference',
                K.MOLECULAR,state=pcr_footprint_reference(),inferred=True)
     g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(source_adapter(1),source_adapter(2)),'Known source adapter local 3prime NN ends only; whole genomic tag/junction geometry and allocation unassembled.'))
-    x=index_pcr(g,'pcr',y,'INFERRED — local Figure S2 PCR footprints on opposite adapter arms','SourcePCRreagents/cyclecountunreviewed')
+    x=index_pcr(g,'pcr',y,'Amplify the selected opposite-adapter preparation','SourcePCRreagents/cyclecountunreviewed')
     x=qc(g,'early_qc',x,'Sourceearlyrestriction-basednoiseQCindependentlyallocated;mainassaytimingunassembled')
     g.sequence(x,SequencingPlan(limitation='SourceactualNGScontactreadoutestablished;exactexperimentalrun/readprimerlandingunreviewed. SIcost-tableSE100/150arenotassignedasanactualrun. Linkerclassificationandgenomicmappingtailadjustmentsarecomputational,notphysicalDNAremoval.'))
     g.add_source_item(SourceItem('pending','DefiningfullmainMethodsandhistoricalsequencingadapter/PCR/readgeometry','ExactNaturepublisherHTMLisabstract/figurepreview,notMethods;publishedchemistrySIreadincludingrenderedoligos. Nofamilyinheritanceoracceptedabsence.'))

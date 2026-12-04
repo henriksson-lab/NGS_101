@@ -4,8 +4,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
                       revcomp, workflow_from_protocol_graph, workflow_panel)
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DetailView, AnnotationSlot
 from page import head,info
+from protocol_views import render_annotations
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -51,7 +52,7 @@ def measure(g,key,x,label):
 
 def render_page():
     g=protocol_graph()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(g,ENDPOINT))+'</main>'
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(g,ENDPOINT))+render_annotations(g,AnnotationSlot.AFTER_WORKFLOW)+'</main>'
 
 from illumina import P5,P7
 TITLE='ProteinSeq — published solid-phase PLA and NGS continuation'
@@ -102,17 +103,19 @@ def protocol_graph():
     index_mix = g.input("index_pcr_mix", "Platinum Taq indexing mix", K.CATALYST)
     y = g.product("indexed", "Indexed DNA extensions and carried-through material",
                   K.MOLECULAR, state=first_index_extension(x.state), inferred=True, source=SOURCE)
+    reference = PCRGeometry.exact(
+        x.state,
+        PCRPrimer("Table S8 Index 1 forward", INDEX1, anneal_nt=len(x.state.segments[0])),
+        PCRPrimer("Table S8 reverse", REVERSE, anneal_nt=len(x.state.segments[-1])),
+        statement="Figure S3 places the index outside the preamplified core. "
+                  "Table S8 supplies the local primer sequences for this reference.")
+    g.annotate(DetailView(x.id, "INFERRED — indexing contacts on the representative preamplified core",
+                          reference.statement, state=reference.rows()))
     g.react("indexing", "INFERRED — install sample index and flow-cell tails by primer extension",
             S.PCR, ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (index_mix, R.CATALYST)), (y,),
-            geometry=PCRGeometry.exact(
-                x.state,
-                PCRPrimer("Table S8 Index 1 forward", INDEX1,
-                          anneal_nt=len(x.state.segments[0])),
-                PCRPrimer("Table S8 reverse", REVERSE, anneal_nt=len(x.state.segments[-1])),
-                statement="Figure S3 places the new sample index outside the preamplified core. "
-                          "The corresponding 3′ primer arms are derived from Table S8. "
-                          "The source does not assign additional indexing cycles."))
+            geometry=PCRGeometry.unavailable(
+                x.state, reason="Actual preamplified template ends and occupied sites remain unresolved."))
     x=save(g,'indexed_split',y,'10µL indexed preparation for enrichment')
     ef=g.input('enrich_forward','Published TableS8 enrichment forward primer',K.OLIGO,state=Construct([Segment('source enrichment forward',P7)]));er=g.input('enrich_reverse','Published TableS8 enrichment reverse primer',K.OLIGO,state=Construct([Segment('source enrichment reverse',P5[:25])]))
     y=g.product('enrich_product','Source enrichment PCR new DNA and original template/reagent classes retained',K.MOLECULAR)

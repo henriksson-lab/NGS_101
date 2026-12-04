@@ -35,3 +35,9 @@ sequencing reads were sampled.
 
 The publisher lists GSE42398 as the primary accession. Its PDF link
 returned the subscription preview in this pass.
+
+The Table 1 forward PCR primer’s 3′ region pairs to the complementary
+copy of the reverse-route 5′ RNA adapter. The private page shows the
+local contact as a reference conditional on RT reaching that adapter.
+The branch assignment of the RT primer and the length of the actual
+first-strand cDNA remain unresolved.

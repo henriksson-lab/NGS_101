@@ -16,7 +16,13 @@ Capped source-positive collection, private incomplete graph; no public promotion
 | PCR primer 1, paired with RT 1 | `GGTAATACGACTCACTATAGCGAG` |
 | PCR primer 2, paired with RT 2 | `TGAGTCGGCAGAGAACTGGCGAA` |
 
-The source describes the `i` bases as stereoisomers of dC/dG; the physical noncanonical bases remain distinct from ordinary CGC. Terminal `rGrGrG` is RNA. The N10 region is retained as a degenerate source pattern; its identifier role is not assigned by this selected implementation. The protocol also names 5′ PCR Primer II A in the reaction; the exact kit oligo/landing is not inferred from similarity to a template-switch body.
+The source describes the `i` bases as stereoisomers of dC/dG; the physical noncanonical bases remain distinct from ordinary CGC. Terminal `rGrGrG` is RNA. The N10 region is retained as a degenerate source pattern; its identifier role is not assigned by this selected implementation.
+
+The supplementary protocol's oligo list pairs PCR primer 1 with RT primer 1.
+Its amplification recipe calls for 5′ PCR Primer II A and Univ. RV Primer.
+The workflow uses the recipe's stock names. The identity of Univ. RV Primer
+relative to the listed PCR primer 1, the sequence of Primer II A, and the
+occupied binding sites remain unresolved.
 
 🟡 For a selected canonical poly(A)-ending RNA and an explicitly resolved primer, the helper extends an anchored `C9TTT` primer by copying the remaining native tail and upstream RNA. The three anchoring Ts already occupy the final three native As; the helper neither double-counts them nor copies an invented entire artificial G/I tail. It does not model inosine pairing, switch-junction chemistry, kit composition, full molecule recovery or yield.
 

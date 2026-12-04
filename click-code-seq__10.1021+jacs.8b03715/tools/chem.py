@@ -11,7 +11,7 @@ import illumina as il
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
-                            MolecularRelation, ProtocolGraph, SequencingPlan, SourceClaim,
+                            ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, SourceItem, StepKind)
 from protocol_views import render_annotations
 from protocol_model import role
@@ -118,14 +118,18 @@ def protocol_graph():
     enzyme = graph.input("q5", "Q5 polymerase", MaterialKind.CATALYST, source=SOURCE)
     product = graph.product("amplified", "Amplified indexed yeast library family", MaterialKind.MOLECULAR,
                             state=indexed, inferred=True)
-    geometry = PCRGeometry.exact(indexed,
+    reference = PCRGeometry.exact(indexed,
                                  PCRPrimer("Pr-P5-2nd", P5_SECOND, anneal_nt=len(P5_SECOND)),
                                  PCRPrimer("Pr-P7-2nd", P7_SECOND, anneal_nt=len(P7_SECOND)),
                                  statement="Table S1 places both short second primers at the outer ends of the indexing primers.")
+    graph.annotate(DetailView(purified.id, "INFERRED — Q5 contacts on the representative indexed duplex",
+                              reference.statement, state=reference.rows()))
+    geometry = PCRGeometry.unavailable(
+        purified.state, reason="Actual indexing products and occupied Q5 contacts remain unresolved.")
     graph.react("second_pcr", "INFERRED — amplify the indexed duplex with the short Table S1 primers", StepKind.PCR,
                 ((purified, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (product,),
-                geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,))
+                geometry=geometry)
     final_beads = graph.input("final_beads", "SPRIselect cleanup after Q5 PCR", MaterialKind.SELECTION)
     final = graph.product("final_library", "Purified indexed yeast library", MaterialKind.LIBRARY,
                           state=indexed, inferred=True)

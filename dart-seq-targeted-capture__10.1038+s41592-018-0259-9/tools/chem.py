@@ -3,15 +3,12 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, AnnotationSlot, DetailView, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import role
 import illumina as il
 from page import head, info
 PAGE_FILE='chem.html'
-
-def unknown_template(label):
-    return Construct([role(label+'; occupied length and sequence unassembled')])
 
 def clean(g,key,material,label,selection,kind=K.MOLECULAR):
     sel=g.input(key+'_selection',selection,K.SELECTION)
@@ -20,17 +17,6 @@ def clean(g,key,material,label,selection,kind=K.MOLECULAR):
     g.react(key,label,S.CLEANUP,((material,R.TEMPLATE),(sel,R.SELECTION)),(kept,waste))
     g.discard(waste,'Removed only at this source-described physical separation; recovery is not predicted')
     return kept
-
-def pcr(g,key,template,forward,reverse,label,conditions):
-    f=g.input(key+'_forward',forward,K.OLIGO,state=Construct([Segment('Source P5hybrid',P5_HYBRID)]) if key=='index_pcr' else None,chemical_state={'source_terminal_bonds':'T*A*C; two phosphorothioate bonds'} if key=='index_pcr' else None)
-    r=g.input(key+'_reverse',reverse,K.OLIGO)
-    cat=g.input(key+'_enzyme',conditions,K.CATALYST)
-    nt=g.input(key+'_nucleotides','Aggregate source index-amplification nucleotide supplies; formula/dose/packaging unassembled',K.MOLECULAR)
-    out=g.product(key+'_product',label,K.MOLECULAR)
-    g.react(key,label,S.PCR,((template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL)),(out,),
-        geometry=PCRGeometry.unavailable(unknown_template('unassigned target sequence'),
-            reason='This capped model does not assign the study-specific target substrate and complete primer-pool landing geometry.'))
-    return out
 
 def aliquot(g,key,material,label):
     selected=g.product(key+'_selected',label,material.kind,state=material.state,chemical_state=material.chemical_state)
@@ -76,6 +62,37 @@ def poly_a_cdna_reference():
         Segment('copied TSO DNA handle', revcomp(TSO_DNA), inferred=True),
     ], name='INFERRED human poly(A)-derived first-strand cDNA')
 
+
+
+def index_pcr(g, tagged):
+    forward = g.input(
+        'index_pcr_forward', 'Published custom P5-PCR hybrid', K.OLIGO,
+        state=Construct([Segment('Source P5 hybrid', P5_HYBRID)]),
+        chemical_state={'source_terminal_bonds': 'T*A*C; two phosphorothioate bonds'})
+    reverse = g.input('index_pcr_reverse', 'Kit-side indexing primer; study member unassigned', K.OLIGO)
+    enzyme = g.input('index_pcr_enzyme', 'Source Nextera library PCR', K.CATALYST)
+    nucleotides = g.input('index_pcr_nucleotides',
+                          'Source library PCR nucleotide supply; formulation unassembled', K.MOLECULAR)
+    product = g.product('index_pcr_product', 'Indexed DART-seq products', K.MOLECULAR)
+    reference = Construct([
+        Segment('Retained bead PCR handle', BEAD_HANDLE, inferred=True),
+        *source_bead().segments[2:],
+        role('downstream fragment and kit end unassigned'),
+    ], name='Conditional human poly(A) bead-end duplex')
+    contact = PCRGeometry.single_contact(
+        reference, PCRPrimer('Custom P5 hybrid', forward.state.top(), len(BEAD_HANDLE)),
+        strand='bottom', statement='The hybrid pairs with the complement of the bead handle '
+        'if that handle remains intact on a human poly(A)-derived fragment. Placement shows '
+        'the local handle contact only. The distal kit end remains unresolved.')
+    g.annotate(DetailView(tagged.id, 'INFERRED — Custom P5 hybrid on a retained bead end',
+                          contact.statement, state=contact.rows()))
+    g.react('index_pcr', 'Index tagmented cDNA with custom P5 hybrid and kit-side primer',
+            S.PCR, ((tagged, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL)), (product,),
+            geometry=PCRGeometry.unavailable(
+                tagged.state, reason='The incoming tagmented strands and actual kit-side primer '
+                'contact are unresolved. The companion view checks a conditional bead-end contact.'))
+    return product
 
 
 def protocol_graph():
@@ -174,9 +191,10 @@ def protocol_graph():
     adapters=g.product('loaded_adapters','Same-source loaded adapter components; whole original ends unassembled, not freshly added free adapter stock',K.ADAPTER)
     g.react('tagmentation_components', 'View co-present tagging components of the same stock; formulation and loaded strands unresolved', S.GENERIC,
             ((tagstock,R.TEMPLATE),), (tn,adapters), changes_molecule=False)
-    tagged=g.product('tagged','Tagmented amplified cDNA',K.MOLECULAR)
+    tagged=g.product('tagged','Tagmented amplified cDNA',K.MOLECULAR,
+                     state=Construct([role('Tagmented cDNA; retained ends and tag geometry unresolved')]))
     g.react('tagment','Nextera cDNA tagmentation',S.TAGMENTATION,((amplicons,R.TEMPLATE),(tn,R.CATALYST),(adapters,R.STRUCTURAL)),(tagged,))
-    indexed=pcr(g,'index_pcr',tagged,'Source custom P5-PCRhybrid primer with terminalT*A*C','Source indexPCR primer2','Indexed DART-seq products','Source Nextera libraryPCR')
+    indexed=index_pcr(g,tagged)
     lib=clean(g,'library_cleanup',indexed,'Targeted-capture DART-seq library','Source library purification',K.LIBRARY)
     lib=qc(g,'final_qubit',lib,'SourceQubitDNAHS final library measurement; aliquot unassigned')
     lib=qc(g,'final_bioanalyzer',lib,'SourceBioAnalyzer final library QC; aliquot unassigned')
@@ -216,11 +234,13 @@ def source_checks(c,g):
 
 def render_page():
     from model_completeness import markup
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_dart_targeted.html">Research notes</a></p>',
-        info('PRIVATE MODEL-SCOPE HOLD — required fullsourcepool/intermediate/finalstrandassembly remains unimplemented. '+SOURCE),info(LIMIT),detail(),markup(graph),workflow_panel(workflow_from_protocol_graph(graph,'loading_selected')),'</div>'])
+        info('PRIVATE MODEL-SCOPE HOLD — required fullsourcepool/intermediate/finalstrandassembly remains unimplemented. '+SOURCE),info(LIMIT),detail(),markup(graph),workflow_panel(workflow_from_protocol_graph(graph,'loading_selected')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),'</div>'])
 
 def selftest():
     from checks import Check

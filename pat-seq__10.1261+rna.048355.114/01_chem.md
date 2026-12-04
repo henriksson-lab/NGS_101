@@ -32,6 +32,11 @@ Published differences retained: main Methods specify RNaseT1 for1min, while deta
 
 Open source scope:
 
-- Janicke2012 ePAT predecessor original, cited by main Methods; exact DOI/version to verify before use.
+- Janicke et al. (2012), [ePAT](https://doi.org/10.1261/rna.031898.111), is cited for Klenow-mediated 3′ tagging. The relevant original remains unread.
 - ProtocolExchange1889 linked by supplementary PAGE step6; same-scope original not followed within cap.
 - Historical ScriptSeq indexed primer product/revision and selected indices; source selection not yet assigned.
+
+The PCR input diagram shows the size-selected first-strand cDNA from
+Supplementary Methods steps 5–7. Its 5′ end retains the biotinylated
+Bio-EE primer. The copy extent at the opposite end and the selected
+ScriptSeq reverse-primer member remain unresolved.
