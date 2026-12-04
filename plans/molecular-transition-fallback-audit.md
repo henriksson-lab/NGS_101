@@ -1057,3 +1057,15 @@ contact when the ordered strands support it, as in Telo-seq and the first SPRITE
 ligation. For unresolved later contacts, carry the actual prior-round product
 and each established stock strand into the view. Continue with the remaining
 fallback call sites and catalogue entries whose repairs still depend on sources.
+
+The [next batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1000.tsv)
+includes circularization and proximity ligation. Check which protocol graph
+the normal page builder calls before changing a shared fallback. Test closure
+topology independently of an exact primer or end-sequence assignment and carry
+the resulting template through cleanup into amplification.
+
+For the follow-up after checkpoint 1020, start with active graph gaps that
+affect a published schematic and disabled entries whose specific source or
+publication blocker can now be resolved. Treat unused fallback branches as
+code cleanup. Re-check source and page status separately for each protocol,
+even where a previous ledger already records a bounded review.

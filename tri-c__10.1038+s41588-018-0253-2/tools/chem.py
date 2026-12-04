@@ -283,6 +283,9 @@ def _tri_c_graph(definition, final: Construct,
                             MaterialKind.OLIGO, source=PROTEX)
     post_lm_2 = graph.input("post_lm_pcr_oligo_2", "NimbleGen Post-LM-PCR Oligo 2",
                             MaterialKind.OLIGO, source=PROTEX)
+    pcr_cleanup = graph.input("post_capture_ampure", "AMPure XP for post-capture PCR cleanup",
+                              MaterialKind.SELECTION, source=PROTEX)
+    replicate_scope = ["post_capture_ampure"]
     current = pooled
     for n, hours in ((1, "64-72 h"), (2, "24 h")):
         probes = graph.input(f"capture_oligo_round{n}",
@@ -307,25 +310,54 @@ def _tri_c_graph(definition, final: Construct,
                     ((hybrid, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                     (bound, reject), source=PROTEX, changes_molecule=False)
         graph.discard(reject, "removed in bead supernatants and 47 °C stringent washes")
+        aliquots = [
+            graph.product(f"capture_round{n}_pcr_aliquot_{replicate}",
+                          f"Round {n} captured DNA on beads, aliquot {replicate}",
+                          MaterialKind.MOLECULAR, state=bound.state, source=PROTEX)
+            for replicate in (1, 2)
+        ]
+        split_id = f"split_capture_round{n}"
+        graph.react(split_id, f"Split round-{n} bead suspension into two PCR aliquots",
+                    StepKind.SPLIT, ((bound, InputRole.TEMPLATE),), aliquots,
+                    changes_molecule=False, source=PROTEX)
+        replicate_scope.append(split_id)
+        recovered_replicates = []
+        for replicate, aliquot in enumerate(aliquots, start=1):
+            pcr_id = f"post_capture_pcr_round{n}_replicate{replicate}"
+            cleanup_id = f"post_capture_cleanup_round{n}_replicate{replicate}"
+            state = post_pcr_state(capture_round=n)
+            product = graph.product(f"{pcr_id}_product", f"Round {n} PCR product {replicate}",
+                                    MaterialKind.MOLECULAR, state=state, source=PROTEX)
+            graph.react(pcr_id, f"Amplify round-{n} capture aliquot {replicate} on beads",
+                        StepKind.PCR,
+                        ((aliquot, InputRole.TEMPLATE), (post_lm_1, InputRole.STRUCTURAL),
+                         (post_lm_2, InputRole.STRUCTURAL), (capture_pcr, InputRole.CATALYST)),
+                        (product,), geometry=PCRGeometry.unavailable(
+                            aliquot.state, reason="Table 5 names Post-LM-PCR Oligos 1 and 2. "
+                                                  "Their ordered bases and occupied primer sites remain open."),
+                        source=PROTEX)
+            recovered = graph.product(f"{cleanup_id}_kept", f"Purified PCR replicate {replicate}",
+                                      MaterialKind.MOLECULAR, state=state, source=PROTEX)
+            waste = graph.product(f"{cleanup_id}_waste", "Discarded AMPure supernatant and washes",
+                                  MaterialKind.WASTE, source=PROTEX)
+            graph.react(cleanup_id, f"Clean up PCR replicate {replicate} with AMPure",
+                        StepKind.CLEANUP,
+                        ((product, InputRole.TEMPLATE), (pcr_cleanup, InputRole.SELECTION)),
+                        (recovered, waste), changes_molecule=False, source=PROTEX)
+            graph.discard(waste, "Removed during AMPure cleanup of the PCR replicate")
+            recovered_replicates.append(recovered)
+            replicate_scope.extend((pcr_id, cleanup_id))
         last = n == 2
-        amplified = graph.product(
+        current = graph.product(
             "sequencing_library" if last else f"amplified_capture_round{n}",
-            definition.title + " captured library" if last else
-            f"round-{n} amplified captured library",
-            MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR, state=post_pcr_state(capture_round=n),
-            source=PROTEX)
-        graph.react(f"post_capture_pcr_round{n}",
-                    f"Amplify round-{n} capture off the beads (KAPA HiFi, Table 5)",
-                    StepKind.PCR,
-                    ((bound, InputRole.TEMPLATE), (post_lm_1, InputRole.STRUCTURAL),
-                     (post_lm_2, InputRole.STRUCTURAL), (capture_pcr, InputRole.CATALYST)),
-                    (amplified,),
-                    geometry=PCRGeometry.unavailable(
-                        bound.state, reason="Protocol Exchange Table 5 names Post-LM-PCR Oligos 1 and 2 "
-                                      "(no bases) and a 98/60/72 °C programme with 'go to step 2, "
-                                      "14 cycles'; DNA is amplified on the beads, not eluted."),
-                    source=PROTEX)
-        current = amplified
+            definition.title + " captured library" if last else f"Round-{n} pooled PCR products",
+            MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR,
+            state=post_pcr_state(capture_round=n), source=PROTEX)
+        pool_id = f"pool_capture_pcr_round{n}"
+        graph.react(pool_id, f"Pool the purified round-{n} PCR replicates", StepKind.POOL,
+                    tuple((replicate, InputRole.TEMPLATE) for replicate in recovered_replicates),
+                    (current,), changes_molecule=False, source=PROTEX)
+        replicate_scope.append(pool_id)
     graph.sequence(current, SequencingPlan(library=final,primers=(),limitation='MiSeq PE250 first experiment or NextSeq PE150 second experiment; native primer/index acquisition unassigned.'))
     graph.declare_reviewed_scope([
         "fixed_chromatin", "primary_restriction_enzyme", "primary_digest",
@@ -338,8 +370,9 @@ def _tri_c_graph(definition, final: Construct,
         "index_forward_primer", "index_reverse_primer", "index_pcr",
         "other_indexed_libraries", "pool_libraries", "capture_blockers",
         "streptavidin_beads", "post_capture_pcr_mix", "post_lm_pcr_oligo_1",
-        "post_lm_pcr_oligo_2", "capture_oligo_round1", "hybridize_round1", "capture_round1_step", "post_capture_pcr_round1",
-        "capture_oligo_round2", "hybridize_round2", "capture_round2_step", "post_capture_pcr_round2", "sequencing_library",
+        "post_lm_pcr_oligo_2", "capture_oligo_round1", "hybridize_round1", "capture_round1_step",
+        "capture_oligo_round2", "hybridize_round2", "capture_round2_step", "sequencing_library",
+        *replicate_scope,
     ], f"{ARTICLE}; {PROTEX}")
     return graph.require_publishable()
 

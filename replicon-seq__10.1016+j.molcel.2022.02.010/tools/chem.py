@@ -3,9 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
-from adapter_ligation import AdapterLigationGeometry
-from circular import CircularizationGeometry
+from chemdraw import Construct, Scene, Segment
+from endprep import EndPreparedDuplex, dA_tailed_scene
 
 TITLE='Replicon-seq selected Mcm4-MNase/BrdU route'
 AUTHORITY='AssociatedauthorMSPMC8995386 Methods128–144/limitations102;publishedfinalandSI/vendororiginals unreviewed. Oneoriginal;preprint excluded.'
@@ -13,28 +12,21 @@ INITIAL='SourceW303-derivedyeastwithMcm4-MNasefusion; selectedreplicationDNArout
 READOUT='SourceSQKLSK109orLSK110libraries,750ng–1ugloadedMinIONFLOMIN106R9>48h; exactkitrunmapping/adaptergeometryunassembled. DNAscentBrdUscore>=0.5 filtering is computational, notphysicalenrichment; unlabelled parentalDNAco-sequences. ExactMNaseendposition maybiasreadout perauthoredlimitation.'
 DEFERRED='Published final version andsourceSI1docx (gated), historicalLSK109/110 originals, fusionconstruct/end/adapter geometry. Saleh2021citedChECcomponent notblindly inherited; noSNV/markcallingperformance guarantee.'
 
-def inventory_state(label):return None
-
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
-
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,reagent,product,oligos=()):
+    def op(key,label,kind,reagent,product,*,state=None,reason=None):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION} or key=='wall'
+        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION} or key=='wall'
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         if key=='wall':
             buf=g.input('wall_buffer','Source250ulZymolyasebuffer:1Msorbitol/1mMEGTA/10mMbetaME/50mMTrispH7.5',K.CONDITION);inputs.append((buf,R.CONDITION))
-        for i,a in enumerate(oligos):
-            o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=inventory_state(a));inputs.append((o,R.STRUCTURAL))
-        kw={}
-        if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
-        if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        if kind == S.MAGIC and reason is None:
+            reason = 'The source establishes the operation; its detailed molecular transition remains unassigned.'
+        y = g.product(key+'_product', product, K.MOLECULAR, state=state)
+        g.react(key, label, kind, inputs, (y,), reason=reason)
+        x = y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
@@ -54,7 +46,22 @@ def protocol_graph():
     op('rna','500ulbuffer+10ulRNasecocktail37C2h',S.DIGESTION,'RNAsecocktail','SourceDNA/RNAcleavageproductsandmatrix')
     op('protein','SDS2percent/50mgChelex/10ul20mgmlPK55C1h',S.DEPROTEINIZATION,'ProteinaseK/SDS/Chelex','SourceDNA/proteinfragments/RNAremnants/resin/reagents')
     clean('extract','Twophenolchloroformphaselockextractions/gentleinversion/13000rpm5min/aqueouspourtransfer;ethanolprecipitate/resuspendovernight40ulwater')
-    op('kit','Selected1.2–1.8ugDNAhistoricalLSK109orLSK110repair/endprep/A-tail/adaptercomponent',S.MAGIC,'Source10min20Crepair/endprep;30minRTA-tail;AMPureelution37C30min;completekitinternalsunreviewed','SourcePCR-freeNanoporeDNApreparation; sourceforkcleavageisnotposthoccomputationalfragmentation')
+    insert = Construct([Segment('representative yeast DNA duplex', 'XXXX', placeholder=True,
+                                note='Local unknown sequence and length; fork-relative ends unassigned')])
+    repaired = Scene.duplex(list(insert), label='Representative repaired DNA duplex')
+    op('repair', 'Repair and end-prepare extracted DNA', S.END_REPAIR,
+       'Historical LSK109/110 repair and end-prep supplies; exact stock unassigned',
+       'End-prepared DNA preparation', state=repaired)
+    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                             label='Representative dA-tailed duplex; 5′ chemistry unassigned')
+    op('tail', 'Add dA to the repaired DNA', S.TAILING,
+       'Historical LSK109/110 A-tailing supplies; exact stock unassigned',
+       'A-tailed DNA preparation', state=tailed)
+    op('kit', 'Complete delegated SQK-LSK109 or SQK-LSK110 library preparation', S.MAGIC,
+       'Historical ONT ligation-kit preparation and AMPure recovery',
+       'PCR-free Nanopore DNA preparation',
+       reason='The study reports AMPure elution but leaves the applied kit revision, '
+              'its cleanup placement and exact adapter contact open in this review.')
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(limitation=READOUT))
@@ -68,7 +75,8 @@ def selftest():
     c('Stopbeforecellpelleting',g.steps['pellet'].inputs[0].material,'quench_product')
     c('RNAcleavagebeforeproteinworkup',g.steps['protein'].inputs[0].material,'rna_product')
     c('Physicalextractionafterproteolysis',g.steps['extract'].inputs[0].material,'protein_product')
-    c('SourceKitafterDNAphysicalrecovery',g.steps['kit'].inputs[0].material,'extract_kept')
+    c('End repair follows DNA recovery',g.steps['repair'].inputs[0].material,'extract_kept')
+    c('Delegated preparation receives A-tailed DNA',g.steps['kit'].inputs[0].material,'tail_product')
     c('Selected Nanopore production route is PCR-free',any(step.kind is S.PCR for step in g.steps.values()),False)
     c('Wallhydrolysis is not DNA/RNA nuclease digestion',g.steps['wall'].kind,S.PERMEABILIZATION)
     c('Zymolyase catalyst role explicit',g.steps['wall'].inputs[1].role,R.CATALYST)

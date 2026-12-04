@@ -160,21 +160,31 @@ def protocol_graph():
     graph.react("size_select","Select 250–350-bp contact products",StepKind.SELECTION,
                 ((purified,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,offsize))
     graph.discard(offsize,"molecules outside the reported gel interval are excluded")
-    endprep=graph.input("library_endprep","library end-repair and dA-tailing enzymes",
-                        MaterialKind.CATALYST)
-    tailed=graph.product("tailed_contacts","end-repaired and dA-tailed contact inserts",
-                         MaterialKind.MOLECULAR,state=dA_tailed_scene(EndPreparedDuplex(selected_insert())))
-    graph.react("library_endprep_step","Repair and dA-tail the selected contacts",
+    endprep = graph.input("library_endprep", "End-It end-repair reagents",
+                          MaterialKind.CATALYST)
+    repaired = graph.product("library_repaired", "End-It repaired contact duplex",
+                             MaterialKind.MOLECULAR,
+                             state=Scene.duplex(list(selected.state), label="Representative blunt contact duplex"))
+    graph.react("library_endprep_step", "End-repair the selected contacts with End-It",
                 StepKind.END_REPAIR,
-                ((selected,InputRole.TEMPLATE),(endprep,InputRole.CATALYST)),(tailed,))
+                ((selected, InputRole.TEMPLATE), (endprep, InputRole.CATALYST)), (repaired,))
+    klenow = graph.input("library_tail_enzyme", "Exonuclease-minus Klenow",
+                         MaterialKind.CATALYST)
+    tailed = graph.product("tailed_contacts", "dA-tailed contact inserts", MaterialKind.MOLECULAR,
+                           state=dA_tailed_scene(EndPreparedDuplex(selected.state)))
+    graph.react("library_a_tail", "Add dA to the repaired contact duplex",
+                StepKind.TAILING,
+                ((repaired, InputRole.TEMPLATE), (klenow, InputRole.CATALYST)), (tailed,))
     adapter=graph.input("illumina_adapter","unspecified Illumina adapter",MaterialKind.ADAPTER,
                         inferred=True,source=SOURCE+" (adapter kit not identified)")
     adapted=graph.product("adapted_contacts","Illumina-adapter-ligated contacts",
                           MaterialKind.MOLECULAR,state=adapted_contact_scene(),inferred=True,
                           source=SOURCE+" (local dT join inferred from the source dA-tail route)")
+    lib_ligase = graph.input("library_adapter_ligase", "Library adapter ligase; identity unassigned",
+                             MaterialKind.CATALYST)
     graph.react("adapter_ligation","INFERRED — ligate compatible Illumina adapters",StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-                 (ligase,InputRole.CATALYST)),(adapted,),
+                 (lib_ligase,InputRole.CATALYST)),(adapted,),
                 geometry=reported_adapter_end(
                     "Illumina adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
                     substrate_scenes=(tailed.state,), inferred=True,
@@ -211,6 +221,7 @@ def protocol_graph():
       "phosphatase","dephosphorylate","t4_polymerase","resect_ends","fill_label","dna_ligase","proximity_ligate",
       "exonuclease_iii","remove_free_ends","crosslink_reversal","reverse_crosslinks",
       "gel_selection","size_select","library_endprep","library_endprep_step",
+      "library_tail_enzyme","library_a_tail","library_adapter_ligase",
       "illumina_adapter","adapter_ligation","streptavidin","capture","pcr_forward",
       "pcr_reverse","pcr_polymerase","library_pcr","library"),SOURCE)
     return graph.require_publishable()

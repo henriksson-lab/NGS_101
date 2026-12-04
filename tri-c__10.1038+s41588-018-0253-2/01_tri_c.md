@@ -42,6 +42,12 @@ Article = defining Online Methods, "Tri-C – Experimental procedure" (PMC JATS 
 
 🟡 **Published bead-ratio discrepancy.** The article prints a 0.7:1 AMPure clean-up and size selection after sonication. ProtEx step I.3 (p. 5) adds 220 µl beads to the 120-µl sonicate, about 1.8×; its note E says that all clean-ups use 1.8 volumes and that size selection is unnecessary. The graph uses the article's ratio for the published experiment, and the public page shows both values.
 
+Each capture round uses two portions of the bead-bound library. The cited
+protocol describes amplifying each portion separately, purifying each PCR
+product with AMPure, then pooling the recovered replicates. The graph follows
+that preparation through the second capture and into sequencing. The native
+Post-LM-PCR primer-binding footprints remain open.
+
 ## 3. Final library and reads
 
 🟢 The first erythroid experiment was sequenced on a MiSeq (v2, 250-bp paired-end reads); the second multiplexed experiment was sequenced on a NextSeq (v2, 150-bp paired-end reads). ProtEx recommends at least 300 paired-end cycles. 🔴 The index-read cycles are not stated. The molecular unit is viewpoint–reporter 1–reporter 2 (or more), not three independently observed pairwise reads.

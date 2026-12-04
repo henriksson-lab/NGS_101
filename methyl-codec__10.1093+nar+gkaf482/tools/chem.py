@@ -8,7 +8,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from circular import CircularizationGeometry
+from protocol_model import molecule, role
 
 TITLE='Methyl-CODEC selected hydroxy-dCTP route'
 AUTHORITY='Published2025 PMC12135180 main75–99/111/141;publishedSI Methodsfirstpage andoriginalTableS1p9 inspected; originalp8FigS7 viewed while locating table, no chemistry adopted;2originals. No genericCODEC constructor inherited.'
@@ -61,14 +61,13 @@ def protocol_graph():
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
     def op(key,label,kind,reagent,product,oligos=(), *, state=None, geometry=None):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION}
+        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         for i,a in enumerate(oligos):
             o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=inventory_state(a));inputs.append((o,R.STRUCTURAL))
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
-        if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
         if kind==S.LIGATION:kw['geometry']=geometry
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
@@ -83,7 +82,13 @@ def protocol_graph():
     clean('shear_clean','SourceAMPurecleanup/elutelowTE')
     op('endprep','50ulDNA+7ulbuffer+3ulenzyme20C30min65C30min',S.END_REPAIR,'NEBNextUltraIIE7645 EndPrep','Source end-repaired/dA-tailed mixture',state=tailed_insert())
     clean('end_clean','Source1.8xAMPure/elute60ul')
-    op('ligate','20C1h',S.LIGATION,'30ulLigationMasterMix/1ulEnhancer/3ul5primeDeadenylase','Sourcequadruplexadapter-ligatedandunligatedDNA; fullgeometryunassembled',('2.5ul500nMMethylCODECquadruplex;eacholigo5uM40ullowTE100mMNaCl85C3min→20C→RT12h; sourceTableS1mC/5P/terminalPS/DDD preserved as knownunassembled inventory',),geometry=local_ligation(x.state))
+    ligation_product = molecule(
+        "Selected loop-shaped adapter-ligated DNA",
+        (role("input genomic duplex"), role("attached Methyl-CODEC quadruplex")),
+    )
+    ligation_product.note("molecule", "Figure S1A shows the loop-shaped ligation product. "
+                          "The exact occupied adapter contacts and junctions remain open.")
+    op('ligate','20C1h',S.LIGATION,'30ulLigationMasterMix/1ulEnhancer/3ul5primeDeadenylase','Sourcequadruplexadapter-ligatedandunligatedDNA; fullgeometryunassembled',('2.5ul500nMMethylCODECquadruplex;eacholigo5uM40ullowTE100mMNaCl85C3min→20C→RT12h; sourceTableS1mC/5P/terminalPS/DDD preserved as knownunassembled inventory',),geometry=local_ligation(x.state),state=ligation_product)
     clean('ligation_clean','Source0.9xAMPure/elute40ul')
     op('user','USER1.5ul37C30min',S.DIGESTION,'USERenzyme','SourceUSER-cleaved adapter substrates plusunprocessedDNA/fragments/reagents; exactcleavagegeometryunassembled')
     op('copy','Source41.5ulUSERmixture+10ulbuffer+1ulPhi29+47ulwater+2ul10mMdNTP;30C20min',S.EXTENSION,'Phi29M0269L/dATP/dGTP/dTTP/5hydroxymethyl-dCTP equally','Source strand-displaced protected copies linked to originalDNA and otherproducts; no universal perfectcopy/duplex yield guarantee')

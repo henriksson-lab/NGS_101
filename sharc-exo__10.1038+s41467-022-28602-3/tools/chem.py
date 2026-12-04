@@ -7,9 +7,9 @@ from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR,state=state)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
@@ -124,11 +124,18 @@ def graph_for_branch(branch='vivo',trim=True):
     inhibitor=g.input('rt_inhibitor','Actual1ulSuperaseIn contribution',K.MOLECULAR)
     g.react('rt','SourceSSIVreverse transcription AFTERchemicalreversal',S.REVERSE_TRANSCRIPTION,((primed,R.TEMPLATE),(rt,R.CATALYST),(buffer,R.CONDITION),(dtt,R.STRUCTURAL),(inhibitor,R.STRUCTURAL)),(y,))
     x=op(g,'rna_digest',y,'SourceRNaseHplusRNaseA/T1mix37°C30min',S.DIGESTION,catalyst=True,reagent='sourceRNaseH/RNaseA/T1mix',product='cDNAplusRNAdigestionproducts,reagentsandremainingtemplatesuntilcleanup')
-    x=clean(g,'dna_cleanup',x,'SourceZymoDNAcleanConcentrator5')
-    cat=g.input('circligaseii','Actual1ul sourceCircLigaseII catalyst; Mn2+ and buffer supplied separately',K.CATALYST);y=g.product('circles','Circular cDNA population with unclosed material and reaction companions', K.MOLECULAR, state=circular_cdna_reference())
+    circle = circular_cdna_reference()
+    linear_view = Scene()
+    linear_view.strand('cDNA', list(circle.linear), label='Representative linear cDNA before closure')
+    x=clean(g,'dna_cleanup',x,'SourceZymoDNAcleanConcentrator5',state=linear_view)
+    cat=g.input('circligaseii','Actual1ul sourceCircLigaseII catalyst; Mn2+ and buffer supplied separately',K.CATALYST);y=g.product('circles','Circular cDNA population with unclosed material and reaction companions', K.MOLECULAR, state=circle)
     circle_mn=g.input('circle_mn','Actual1ul50mMMnCl2 contribution',K.MOLECULAR)
     circle_buffer=g.input('circle_buffer','Actual10xCircLigaseIIbuffer contribution; volume unassigned',K.CONDITION)
-    g.react('circularize','SourcecDNAcircularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST),(circle_mn,R.STRUCTURAL),(circle_buffer,R.CONDITION)),(y,),geometry=CircularizationGeometry.unavailable('Sourceexplicitcircularization; barcodedprimer/end/backbonegeometryunreviewed, noordinaryspacer-freecircleinvented.'))
+    g.react('circularize','SourcecDNAcircularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST),(circle_mn,R.STRUCTURAL),(circle_buffer,R.CONDITION)),(y,),geometry=CircularizationGeometry.known(
+        'single-strand intramolecular ligation',
+        statement='The published Methods specify CircLigase II circularization of purified cDNA. '
+                  'The product shows qualitative closure of that strand. The barcoded RT primer, '
+                  'backbone details and exact junction bases remain open.'))
     supplies=g.input('pcr_supplies','Actual source PCR supply inventory; stockcount,packaging,precursorrecipe unreviewed',K.MOLECULAR)
     pf=g.product('pcr_forward','Actual source PCR forward functional primer class; body/landing unreviewed',K.OLIGO)
     pr=g.product('pcr_reverse','Actual source PCR reverse functional primer class; body/landing unreviewed',K.OLIGO)
@@ -141,7 +148,7 @@ def graph_for_branch(branch='vivo',trim=True):
     x=library
     x=clean(g,'size',x,'Source6%nativeTBEgel175bpandaboveclass/crushextraction')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=('Publishedmain221P4P6MiSeqexplicitlyreported; sourcekit/cycles/readprimersunassembled.' if branch=='p4p6' else 'Publishedmainin-vivoNGSexplicit; MiSeqreportedforseparateP4P6branch,notassignedtothisbranch. Exactcycles/platform/readlayoutunassembled.')))
-    g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','PublishedMethods181/201/217references1/2/3notfollowedinthree-originalcap; nosourceabsenceclaim.'))
+    g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','Published Methods lines 181 and 201 references 1 and 2, and the original barcoded RT primer specification, remain unread. The line 217 citation was checked for PCR applicability.'))
     return g
 
 def circular_cdna_reference():

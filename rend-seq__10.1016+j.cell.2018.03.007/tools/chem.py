@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment
+from chemdraw import Construct, Scene, Segment
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -10,7 +10,7 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -19,18 +19,18 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state or Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
-    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
+    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
 def clean(g, key, x, label):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR, state=x.state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -51,7 +51,7 @@ def finish(g,x,readout):
     g.sequence(lib,SequencingPlan(limitation=readout+'; exact primer landing/cycle geometry unassembled.'))
     g.add_source_item(SourceItem('pending','Complete oligos, endpoints and linked chemistry originals remain unreviewed','Positive selected preparation only; not an absence audit.'));return g
 
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 SOURCE='Published final author-hosted Cell173(2018) source_pdf_cb028449b9993071a147.pdf Methods1549–1568,1966–1989; AMPMC5978003 selected sections consistent; S4 unreviewed.'
 def protocol_graph_for(exonuclease=False):
     g=ProtocolGraph('Rend-seq'+(' Terminator control'if exonuclease else' baseline'),authority=SOURCE,representation='published_instance')
@@ -93,10 +93,23 @@ def protocol_graph_for(exonuclease=False):
     x=ligated
     x=clean(g,'lig_clean',x,'10percentTBE-ureaPAGEsizeexcision')
     primer=g.input('ocj485','SourceS4RTprimerocj485;exactsequenceunreviewed',K.OLIGO,state=scene('ocj485','[source RT primer]'))
-    x=op(g,'rt',x,'SuperScriptIII50C45min withocj485',S.REVERSE_TRANSCRIPTION,reagent='SourceSuperScriptIII',structural=(primer,))
+    body = Construct([Segment('ocj485-derived region', '[primer-derived region]', placeholder=True),
+                      Segment('copied RNA region', '[cDNA; sequence unassigned]', placeholder=True)])
+    first_copy = Scene()
+    first_copy.strand('cDNA', list(body), label='Representative ligatable single-stranded cDNA')
+    x=op(g,'rt',x,'SuperScriptIII50C45min withocj485',S.REVERSE_TRANSCRIPTION,
+         reagent='SourceSuperScriptIII',structural=(primer,),state=first_copy)
     x=clean(g,'rt_clean',x,'10percentTBE-ureaPAGEcDNAsizeexcision; RNA/remnants removed onlytoextentofphysicalseparation')
-    cat=g.input('circligase','100UCircLigaseinitial+100Uafter1h',K.CATALYST);y=g.product('circle_product','Circularizedss-cDNA plus uncircularizedtemplates/reagents; fulljunctionunassembled',K.MOLECULAR)
-    g.react('circle','CircLigase60C2h;additional100Uat1h',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST)),(y,),geometry=CircularizationGeometry.unavailable('Source cDNA circle; full substrate/end sequence geometry unassembled.'));x=y
+    cat=g.input('circligase','100UCircLigaseinitial+100Uafter1h',K.CATALYST)
+    closed = circularize_ssdna(body, five_prime_phosphate=True)
+    y=g.product('circle_product','Circularized ss-cDNA plus unclosed templates and reagents',
+                K.MOLECULAR,state=closed)
+    g.react('circle','CircLigase60C2h;additional100Uat1h',S.CIRCULARIZATION,
+            ((x,R.TEMPLATE),(cat,R.CATALYST)),(y,),geometry=CircularizationGeometry.known(
+                'single-strand intramolecular ligation',
+                statement='The source specifies CircLigase closure of single-stranded cDNA. '
+                          'The selected product joins its own termini; exact junction bases remain open.'))
+    x=y
     x=clean(g,'circle_clean',x,'Source inherited isopropanol cDNA precipitation beforePCR; postcircle rRNAcapture omitted forRend')
     x=op(g,'pcr',x,'Phusion/o231/indexingprimers;6–10PCRcycles',S.PCR,reagent='SourcePhusion;S4o231andindexingprimersunreviewed',product='SourceamplifiedDNAlibrarymixtureplusprimerdimer/carryover; circularRNA not the substrate')
     x=clean(g,'pcr_clean',x,'8percentTBPAGEsizeexcision')

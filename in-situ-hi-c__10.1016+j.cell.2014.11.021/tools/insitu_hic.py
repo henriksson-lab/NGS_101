@@ -125,10 +125,10 @@ def tailed_insert_scene() -> Scene:
         label="Bead-bound contact DNA, dA-tailed")
 
 
-def indexed_adapter_geometry():
+def indexed_adapter_geometry(substrate: Scene):
     return reported_adapter_end(
         "indexed Illumina adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
-        substrate_scenes=(tailed_insert_scene(),), inferred=True,
+        substrate_scenes=(substrate,), inferred=True,
         statement="INFERRED — Rao Extended Experimental Procedures I.a.1 steps 48–55 "
                   "and the 2007 Illumina guide Fig. 2 and pp. 11–12 describe dA-tailing "
                   "before adapter ligation. The compatible donor 3′ dT is inferred.",
@@ -230,12 +230,12 @@ def protocol_graph() -> ProtocolGraph:
             (selected, unbound))
     g.discard(unbound, "does not carry a captured biotin-marked contact junction")
 
-    adapter = g.input("adapter", "source-unspecified indexed Illumina adapter",
-                      MaterialKind.ADAPTER, inferred=True, source=LIBRARY_CAVEAT)
     repair = g.input("end_repair_enzymes", "T4 PNK, T4 DNA polymerase and Klenow with dNTPs",
                      MaterialKind.CATALYST)
     repaired = g.product("repaired", "bead-bound end-repaired fragments; biotin removed from unligated ends",
-                         MaterialKind.MOLECULAR, state=sheared_insert())
+                         MaterialKind.MOLECULAR, state=Scene.duplex(
+                             list(sheared_insert()), label="Representative blunt repaired insert", mod5="P"))
+    repaired.state.strands["top"].mod5 = "P"
     g.react("end_repair", "Repair sheared ends and remove biotin from unligated ends on beads",
             StepKind.END_REPAIR,
             ((selected, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))
@@ -245,6 +245,10 @@ def protocol_graph() -> ProtocolGraph:
                        MaterialKind.MOLECULAR, state=tailed_insert_scene())
     g.react("da_tail", "Add 3′ dA on beads", StepKind.TAILING,
             ((repaired, InputRole.TEMPLATE), (exo_minus, InputRole.CATALYST)), (tailed,))
+    adapter_geometry = indexed_adapter_geometry(tailed.state)
+    adapter = g.input("adapter", "source-unspecified indexed Illumina adapter",
+                      MaterialKind.ADAPTER, state=adapter_geometry.scenes[0],
+                      inferred=True, source=LIBRARY_CAVEAT)
     adapter_ligase = g.input("adapter_ligase", "NEB Quick ligase (M2200), 15 min", MaterialKind.CATALYST)
     ligated = g.product("ligated", "adapter-ligated contact DNA",
                         MaterialKind.MOLECULAR, state=ligated_insert_scene(), inferred=True)
@@ -252,7 +256,18 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (adapter_ligase, InputRole.CATALYST)), (ligated,),
-            geometry=indexed_adapter_geometry())
+            geometry=adapter_geometry)
+    ligation_washes = g.input("ligation_washes", "TWB washes and Tris resuspension",
+                             MaterialKind.SELECTION)
+    washed = g.product("washed_ligated", "washed bead-bound adapter-ligated DNA",
+                       MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
+    wash_waste = g.product("ligation_wash_waste", "discarded ligation supernatant and washes",
+                           MaterialKind.WASTE)
+    g.react("post_ligation_washes", "Wash bead-bound fragments after ligation and resuspend in Tris",
+            StepKind.CLEANUP,
+            ((ligated, InputRole.TEMPLATE), (ligation_washes, InputRole.SELECTION)),
+            (washed, wash_waste), changes_molecule=False)
+    g.discard(wash_waste, "removed with the ligation supernatant and post-ligation washes")
     forward = g.input("pcr_forward", "Illumina PCR forward primer", MaterialKind.OLIGO,
                       inferred=True, source=SEQUENCING_UNAVAILABLE)
     reverse = g.input("pcr_reverse", "Illumina PCR reverse primer", MaterialKind.OLIGO,
@@ -263,10 +278,10 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.LIBRARY, state=final, inferred=True,
                           source=LIBRARY_CAVEAT)
     g.react("library_pcr", "PCR-amplify off the T1 beads (4–12 cycles)", StepKind.PCR,
-            ((ligated, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+            ((washed, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(
-                ligated.state, reason="The representative ligated ends are shown. The study adapter stock and exact PCR primer footprints remain unresolved."))
+                washed.state, reason="The representative ligated ends are shown. The study adapter stock and exact PCR primer footprints remain unresolved."))
     library = g.product("library", "indexed in situ Hi-C library",
                         MaterialKind.LIBRARY, state=final, inferred=True,
                         source=LIBRARY_CAVEAT)

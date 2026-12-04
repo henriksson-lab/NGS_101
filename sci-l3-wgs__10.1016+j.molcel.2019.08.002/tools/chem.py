@@ -6,7 +6,6 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from chemdraw import Scene,Segment
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from circular import CircularizationGeometry
 
 TITLE='sci-L3-WGS selected cultured-cell DNA route'
 AUTHORITY='AssociatedAMPMC6874760 main276–298/Fig1Bcaption764/Fig2caption770;1original. Finalpublished/SI/TableS5oligowhitelistsunreviewed/gated. RNA-DNAcoassayandtargetedbranchseparate.'
@@ -76,14 +75,13 @@ def protocol_graph():
     x=g.input('input',INITIAL,K.BIOLOGICAL,primary=True)
     def op(key,label,kind,reagent,product,oligos=(), *, geometry=None, state=None):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
+        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         for i,a in enumerate(oligos):
             o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=inventory_state(a),chemical_state=inventory_chemistry(a));inputs.append((o,R.STRUCTURAL))
         kw={'changes_molecule':False} if kind==S.GENERIC else {}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
-        if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
         if kind==S.LIGATION:kw['geometry']=geometry
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=state is not None);g.react(key,label,kind,inputs,(y,),**kw);x=y
@@ -93,7 +91,7 @@ def protocol_graph():
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def aliquot(key,label):
         nonlocal x
-        y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest','Physicalsource remainder; mass/fateunassigned',K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Not implicitly discarded or counted as sequenced.'));x=y
+        y=g.product(key+'_used',label,K.MOLECULAR,state=x.state);r=g.product(key+'_rest','Physicalsource remainder; mass/fateunassigned',K.MOLECULAR,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Not implicitly discarded or counted as sequenced.'));x=y
     def qc(key,label):
         nonlocal x
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
@@ -113,10 +111,10 @@ def protocol_graph():
     bc2_geometry, bc2_joined = bc2_ligation_views()
     op('bc2_ligate','0.8ul1.5uMhairpin/1.18ulligasemix20C30min',S.LIGATION,'Source0.6ul10xligasebuffer/0.48ulPEG4000/0.1ulT4ligase','Sourcebc2-hairpinligatedDNAclasses;one-sided/two-sided/unligatedclassesremain',('Sourcebc2hairpin T7loop inventory',),
        geometry=bc2_geometry, state=bc2_joined)
-    op('stop2','Add4ulstopsolution',S.QUENCHING,'SourceEDTA/spermidine','Stoppedligationpreparation')
-    op('pool2_sort','Sourcepool~630ul/DAPI5ugml;sort100–300nucleiperwellinto3ullysisbuffer',S.MAGIC,'SourceFACS;wholeunselectedsortingfractionnotreconstructed','Sourcechosen100–300nucleiperwellplusunassignedsortedwellclasses;notasingle-nucleuswell')
+    op('stop2','Add4ulstopsolution',S.QUENCHING,'SourceEDTA/spermidine','Stoppedligationpreparation',state=x.state)
+    op('pool2_sort','Sourcepool~630ul/DAPI5ugml;sort100–300nucleiperwellinto3ullysisbuffer',S.MAGIC,'SourceFACS;wholeunselectedsortingfractionnotreconstructed','Sourcechosen100–300nucleiperwellplusunassignedsortedwellclasses;notasingle-nucleuswell',state=x.state)
     aliquot('chosen_sorted_well','Sourcechosenwell100–300nuclei;otherwells/uncollectednucleiremainunassigned')
-    op('lysis','Source75C45min/4C;Qiagenprotease2mgml55C8h/75C30min',S.DEPROTEINIZATION,'SourceQiagenprotease','SourceDNAlysateandprotein/RNAremnants; optional-80Cstorage')
+    op('lysis','Source75C45min/4C;Qiagenprotease2mgml55C8h/75C30min',S.DEPROTEINIZATION,'SourceQiagenprotease','SourceDNAlysateandprotein/RNAremnants; optional-80Cstorage',state=x.state)
     op('gap','SourceBstWarmStart2.0/68C5min',S.EXTENSION,'2ulwater/0.7ul10xtagmentbuffer/0.35ul10mMdNTP/0.35ulBst','Sourcegap-extendedpromoterduplexclasses;one/two/noT7ligationclassesremainunassembled')
     op('ivt','Source20ulHiScribeT7QuickHighYield37C10–16h',S.TRANSCRIPTION,'2ulwater/2ulT7Polmix/10ulrNMPmix','SourceRNAampliconsandtemplateDNA/reagents;noexactlinearcopyyieldguarantee')
     op('stop_ivt','Add2.2ul0.5MEDTA',S.QUENCHING,'EDTA','StoppedRNA/DNAreactionmixture')

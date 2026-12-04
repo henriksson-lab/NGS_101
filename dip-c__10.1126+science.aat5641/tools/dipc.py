@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from restriction import MBOI
-from chemdraw import Construct, Segment
+from chemdraw import Construct, Scene, Segment
 from single_cell_hic import ContactWorkflow, unresolved_illumina_library
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
@@ -50,8 +50,12 @@ def protocol_graph() -> ProtocolGraph:
             ((sample, InputRole.TEMPLATE), (mboi, InputRole.CATALYST)), (cut,))
     ligase = g.input("contact_ligase", "contact-ligation DNA ligase",
                      MaterialKind.CATALYST)
+    parts = list(contact_product())
+    sealed = Scene.duplex(parts, label="Representative sealed contact for the depicted digest")
+    sealed.junction("top", parts[0].name, parts[1].name, "Top-strand ligation")
+    sealed.junction("bottom", parts[2].name + "'", parts[1].name + "'", "Opposite-strand ligation")
     contacts = g.product("contacts", "proximity-ligated contacts",
-                         MaterialKind.MOLECULAR, state=contact_product())
+                         MaterialKind.MOLECULAR, state=sealed)
     g.react("contact_ligation", "Ligate compatible ends without biotin fill-in",
             StepKind.PROXIMITY_LIGATION,
             ((cut, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)), (contacts,))

@@ -6,7 +6,6 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from chemdraw import Scene,Segment,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from circular import CircularizationGeometry
 
 TITLE='MethylSaferSeqS selected paired LA/LM WGS preparation'
 AUTHORITY='PublishedPMC10104560 main244/250–274/398–410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.'
@@ -67,19 +66,22 @@ def copy_primer_footprint():
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,oligos=()):
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
+        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         for i,a in enumerate(oligos):
             o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=inventory_state(a),chemical_state=inventory_chemistry(a));inputs.append((o,R.STRUCTURAL))
         kw={'changes_molecule':False} if kind==S.GENERIC else {}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
-        if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
+        if kind==S.LIGATION:
+            kw['geometry']=AdapterLigationGeometry.unavailable(
+                'The incoming diagram shows the blunt precursor and both ordered methylated adapter stocks. '
+                'SaferSeqS specifies sequential 3′ ligation, extension and 5′ ligation; the occupied registers remain open.',
+                x.state, *(reagent.state for reagent, port in inputs if port==R.STRUCTURAL))
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
@@ -90,8 +92,17 @@ def protocol_graph():
     def qc(key,label):
         nonlocal x
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
-    op('base_preligation','SourceSaferSeqSpreligationcomponent; no endrepair/dAtail reaction assigned',S.MAGIC,'SourcecitedSaferSeqSpreparation; exacthistoricalinternalsunreviewed','SourcecfDNApreligationmixture; actualpreparativeoperationsandendsunassembled')
-    op('base_ligate','SourceYadapterligationwithmethylatedcustomadaptors',S.LIGATION,'SourcebaseSaferSeqSligationcomponentunreviewed','SourceadapterligatedoriginalswithmethylatedadapterCsoutsideUID;partial/unligatedclassesremain',('Source3primeadapter','Source5primeadapter'))
+    blunt = Scene.duplex((Segment('cfDNA body', 'XXXX', placeholder=True),),
+                        label='Representative blunt cfDNA from the cited SaferSeqS preparation',
+                        mod5='OH')
+    blunt.strands['top'].mod5 = 'OH'
+    op('base_preligation','Prepare blunt, dephosphorylated cfDNA ends',S.END_REPAIR,
+       'Cited SaferSeqS preparation; internal reagent stages remain open',
+       'Representative blunt dephosphorylated cfDNA',state=blunt)
+    op('base_ligate','Attach methylated adapter stocks via the cited sequential preparation',
+       S.LIGATION,'Cited SaferSeqS ligation and extension preparation; internal stages remain open',
+       'Adapter-ligated originals; partially ligated and unligated classes remain',
+       ('Source3primeadapter','Source5primeadapter'))
     g.annotate(DetailView(x.id,'INFERRED — biotin-dU copy-primer footprint',
                           'The 3′ arm pairs with the methylated adapter window. The primer '
                           'and the copied strand retain the source capture-side modifications.',

@@ -6,7 +6,6 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from chemdraw import Scene,Segment
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from circular import CircularizationGeometry
 
 TITLE='Duplex Proximity Sequencing — targeted droplet route'
 AUTHORITY='Published PLoSONE2018 PMC6168144 main Results70–99/Methods194–226 and S2Fig caption284–286. DNA Pro-Seq, not RNA run-on PRO-seq. S1/S2/S3workbook headers administratively inspected; four-original cap overrun recorded.'
@@ -35,22 +34,32 @@ def inventory_state(label):
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
+def linked_product_view():
+    view = Scene()
+    for arm, seq in enumerate(linked_arms_5to3(), 1):
+        view.strand(f'linked copy {arm}', [
+            Segment(f'primer-derived arm {arm}', seq),
+            Segment(f'copied target {arm}', '[target extent and strand identity unassigned]', placeholder=True),
+        ], mod5='shared PEG Sp9', label='Representative extended arm of the same linked complex')
+    view.note('linked copy 1', 'A single non-nucleotide bridge joins the two 5′ ends.')
+    return view
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,oligos=()):
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION}
+        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         for i,a in enumerate(oligos):
             o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=inventory_state(a),chemical_state=inventory_chemistry(a));inputs.append((o,R.STRUCTURAL))
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
-        if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state or unknown_scene(),reason='Gene-specific primer sites and complete linked-amplicon geometry remain unassembled.')
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
@@ -80,7 +89,7 @@ def protocol_graph():
     g.react('carry_emulsion', 'Carry both compartment classes into one cycling program',
             S.GENERIC, ((targeted,R.TEMPLATE),(other,R.TEMPLATE)), (x,),
             changes_molecule=False)
-    op('pcr','Q5dropletPCR98C30s;38x98C10s/60C30s/72C30s;1C/s;4Chold',S.PCR,'Q5HotStart0.02Uul/dNTP0.2mM/Q5buffer/RDTstabilizer','PEG-linked two-primer complexes plus unlinked strands, unamplified background and reaction components; no guarantee each complex contains both original senses',('Gene-specific index1forward25nM and index2forward25nM; sequences unassigned','Gene-specificreverse50nM, exact sequence unassigned','Source universalreverse400nM, literal in note','Source200nM two-arm5primePEGSp9-linked universal primer; literal orientation in note'))
+    op('pcr','Q5dropletPCR98C30s;38x98C10s/60C30s/72C30s;1C/s;4Chold',S.PCR,'Q5HotStart0.02Uul/dNTP0.2mM/Q5buffer/RDTstabilizer','PEG-linked two-primer complexes plus unlinked strands, unamplified background and reaction components; no guarantee each complex contains both original senses',('Gene-specific index1forward25nM and index2forward25nM; sequences unassigned','Gene-specificreverse50nM, exact sequence unassigned','Source universalreverse400nM, literal in note','Source200nM two-arm5primePEGSp9-linked universal primer; literal orientation in note'), state=linked_product_view())
     op('break','Break the droplets with source destabilizer',S.EXTRACTION,'RainDance destabilizationreagents','Released linked complexes/unlinked DNA and emulsion remnants')
     clean('post_break','AMPure0.8:1/elute20ul0.1xTE')
     op('unlinked_digest','50ul37C1h/70C20min',S.DIGESTION,'T7exonuclease6.7U/RecJf41.7U/NEBuffer4','Source linked-complex-enriched mixture and digestion fragments; no perfect specificity or duplex certainty imposed')

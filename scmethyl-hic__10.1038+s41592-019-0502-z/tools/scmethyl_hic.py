@@ -60,6 +60,38 @@ def contact_product() -> Construct:
     return WORKFLOW.junction()
 
 
+def restriction_end_view(*, filled: bool) -> Scene:
+    """Representative opposing DpnII ends within the same chromatin preparation."""
+    digest = WORKFLOW.digest()
+    extension = digest.fill_in(biotin_base="A")
+    left = Segment("locus A", digest.left_flank, placeholder=True)
+    right = Segment("locus B", digest.right_flank, placeholder=True)
+    left_overhang = Segment("left 5′ cohesive end", revcomp(DPNII.overhang), tag="me")
+    right_overhang = Segment("right 5′ cohesive end", DPNII.overhang, tag="me")
+    left_top = [left]
+    left_bottom = [left_overhang, *complement_segments((left,))]
+    right_top = [right_overhang, right]
+    right_bottom = list(complement_segments((right,)))
+    if filled:
+        left_top.append(Segment("new left fill", extension.left_new_top, tag="me"))
+        right_bottom.insert(0, Segment("new right fill", extension.right_new_bottom, tag="me"))
+
+    view = Scene()
+    view.strand("left top", left_top, label="left restriction fragment")
+    view.anneal("left bottom", left_bottom, to="left top", pair=("locus A'", "locus A"),
+                label="left restriction fragment")
+    view.strand("right top", right_top, label="right restriction fragment")
+    view.anneal("right bottom", right_bottom, to="right top", pair=("locus B'", "locus B"),
+                label="right restriction fragment")
+    if filled:
+        view.mark("left top", "new left fill", "Klenow fill includes biotin-dA")
+        view.mark("right bottom", "new right fill", "Klenow fill includes biotin-dA")
+    else:
+        view.overhang("left bottom", left_overhang.name, polarity="5-prime")
+        view.overhang("right top", right_overhang.name, polarity="5-prime")
+    return view
+
+
 def random_primer(member: str = "AD002") -> Construct:
     if member not in INLINE_4PLEX:
         raise ValueError("random-primer member is outside the published four-plex set")
@@ -148,13 +180,13 @@ def protocol_graph() -> ProtocolGraph:
                      state=molecule("nuclear chromatin", (role("chromosomal DNA"),)), primary=True)
     enzyme = g.input("dpnii", "DpnII", MaterialKind.CATALYST)
     cut = g.product("cut", "DpnII-digested chromatin", MaterialKind.MOLECULAR,
-                    state=sample.state)
+                    state=restriction_end_view(filled=False))
     g.react("digest", "Digest chromatin with DpnII", StepKind.DIGESTION,
             ((sample, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (cut,))
     biotin = g.input("biotin_dntp", "biotin-14-dATP fill-in nucleotide", MaterialKind.MOLECULAR)
     fill = g.input("fill_polymerase", "Klenow DNA polymerase I large fragment", MaterialKind.CATALYST)
     marked = g.product("marked", "biotin-filled restriction ends", MaterialKind.MOLECULAR,
-                       state=cut.state)
+                       state=restriction_end_view(filled=True))
     g.react("fill", "Fill restriction ends with biotin", StepKind.EXTENSION,
             ((cut, InputRole.TEMPLATE), (biotin, InputRole.STRUCTURAL),
              (fill, InputRole.CATALYST)), (marked,))

@@ -3,9 +3,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
-from chemdraw import MolecularState, Scene, Segment
+from chemdraw import Construct, MolecularState, Scene, Segment
 from adapter_ligation import AdapterLigationGeometry
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
 from protocol_model import molecule, role
 
@@ -115,15 +115,23 @@ def protocol_graph():
          kind=S.CROSS_LINKING,
          ins=(b.cond('cdna_fixative', 'Source formaldehyde post-fixation for the 50 µm specimen'),),
          product='Gel-retained cDNA preparation; occupied cross-links unresolved')
+    processed_body = Construct((role('selected size-restricted cDNA; termini unassigned'),))
+    processed_view = molecule('Size-restricted single-stranded cDNA in the gel', tuple(processed_body))
     b.op('size_restrict', 'Remove RNA and restrict cDNA fragment length in the same treatment',
          kind=S.DIGESTION,
          ins=(b.stock('size_supplies', 'Source Endonuclease V', K.CATALYST, R.CATALYST),
               b.stock('rna_digestion_supplies', 'Source RNase blend and RNase H',
                       K.CATALYST, R.CATALYST)),
-         product='Size-restricted single-stranded cDNA preparation; exact occupied strands and ends unresolved')
-    b.op('circularize','SourcecDNAcircularization; wholemolecularends/ligationgeometryandproductsunassembled',kind=S.CIRCULARIZATION,ins=((out[3],R.CATALYST),),
-         geometry=CircularizationGeometry.unavailable(
-             'The source establishes cDNA circularization. The processed ends and closure junction remain unassigned.'),product='ActualcircularizedcDNApreparationincludingunreactedclasses; processed end identities and exact circle junction unassembled')
+         product='Size-restricted single-stranded cDNA preparation; exact occupied strands and ends unresolved',
+         state=processed_view)
+    circle = circularize_ssdna(processed_body, five_prime_phosphate=True)
+    b.op('circularize', 'Close the selected single-stranded cDNA with CircLigase II',
+         kind=S.CIRCULARIZATION, ins=((out[3], R.CATALYST),), state=circle,
+         geometry=CircularizationGeometry.known(
+             'single-strand intramolecular ligation',
+             statement='The supplemental Methods specify CircLigase II closure after RNA removal. '
+                       'The drawing shows the selected closed class with the junction bases unassigned.'),
+         product='Circularized cDNA preparation including unresolved unreacted classes')
     b.op('rca_primer_anneal', 'Hybridize the RCA primer to the circularized cDNA preparation',
          kind=S.HYBRIDIZATION, ins=((out[5], R.STRUCTURAL),),
          product='Primed circularized preparation; occupied primer–template geometry unresolved')

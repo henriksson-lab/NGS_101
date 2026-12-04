@@ -7,6 +7,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, feature, revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -295,14 +296,21 @@ def protocol_graph() -> ProtocolGraph:
                     StepKind.DIGESTION,
                     ((purified, InputRole.TEMPLATE), (msei, InputRole.CATALYST),
                      (haeiii, InputRole.CATALYST)), (digested_again,))
+        # A local duplex core leaves the four-cutter endpoints and barcode member open.
+        core = Construct([Segment("contact fragment", "X" * 24, placeholder=True,
+                                  note="Representative interval; exact sequence and length unassigned")])
+        repaired_view = Scene.duplex(list(core), label="Representative blunt contact duplex")
         repaired = graph.product("repaired_" + suffix, "end-repaired contact DNA in " + suffix,
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR, state=repaired_view)
         graph.react("end_repair_" + suffix, "End-repair four-cutter fragments",
                     StepKind.END_REPAIR,
                     ((digested_again, InputRole.TEMPLATE),
                      (repair, InputRole.CATALYST)), (repaired,))
+        tailed_view = dA_tailed_scene(EndPreparedDuplex(
+            core, five_prime_phosphate=False, three_prime_overhang="A"),
+            label="Representative dA-tailed contact duplex")
         tailed = graph.product("da_tailed_" + suffix, "dA-tailed contact DNA in " + suffix,
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=tailed_view)
         graph.react("da_tail_" + suffix, "Add dA to repaired contact ends",
                     StepKind.TAILING,
                     ((repaired, InputRole.TEMPLATE), (datp, InputRole.CONDITION),
@@ -322,7 +330,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((tailed_wells[0], InputRole.TEMPLATE), (y_adapter, InputRole.STRUCTURAL),
                  (y_ligase, InputRole.CATALYST)), (adapter_ligated,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", *round2_end.scenes, *a1_y.scenes,
+                    "cohesive", tailed_wells[0].state, *round2_end.scenes, *a1_y.scenes,
                     statement=a1_y.statement + " " + round2_end.statement))
     other_y_adapters = graph.input("other_y_adapters", "the other 95 indexed Y duplexes",
                                    MaterialKind.ADAPTER, inferred=True,
@@ -334,7 +342,9 @@ def protocol_graph() -> ProtocolGraph:
                 ((tailed_wells[1], InputRole.TEMPLATE),
                  (other_y_adapters, InputRole.STRUCTURAL),
                  (y_ligase, InputRole.CATALYST)), (other_ligated,),
-                geometry=round2_end)
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", tailed_wells[1].state, *round2_end.scenes,
+                    statement=round2_end.statement))
 
     pool2_condition = graph.input("pool2_condition", "pool second-round wells",
                                   MaterialKind.CONDITION)

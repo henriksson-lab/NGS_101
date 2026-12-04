@@ -6,7 +6,7 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from chemdraw import Scene,Segment
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from circular import CircularizationGeometry
+from protocol_model import closed_circle, role
 
 TITLE='SMM-seq selected pulse-RCA route'
 AUTHORITY='PublishedPMC8993124 main76/82/134–140;originalPDFp4verified;publishedSI tablesS1–S3/FigS1–S4captions.2originals;historicalkits/predecessorsdeferred.'
@@ -52,27 +52,26 @@ def protocol_graph():
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
     def op(key,label,kind,reagent,product,oligos=(),*,state=None):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
+        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         for i,a in enumerate(oligos):
             o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=inventory_state(a),chemical_state=inventory_chemistry(a));inputs.append((o,R.STRUCTURAL))
         kw={'changes_molecule':False} if kind==S.GENERIC else {}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
-        if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='Fig. 1A assigns PCR priming to the repeated adapter spacers. The exact dual-index primer registers remain open.')
-        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=x.state if kind==S.GENERIC and state is None else state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def aliquot(key,label):
         nonlocal x
-        y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest','Physicalsource remainder; mass/fateunassigned',K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Not implicitly discarded or counted as sequenced.'));x=y
+        y=g.product(key+'_used',label,K.MOLECULAR,state=x.state);r=g.product(key+'_rest','Physicalsource remainder; mass/fateunassigned',K.MOLECULAR,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Not implicitly discarded or counted as sequenced.'));x=y
     def qc(key,label):
         nonlocal x
-        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
+        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     qc('input_quant','SourceQubit extractedDNAQC')
     op('digest','AluI/MluCIdouble digest37Covernight',S.DIGESTION,'SourceAluI/MluCI','Source restriction fragments and unprocessed DNA; genomic cleavage coordinates unassembled')
     clean('digest_clean','Source1.5xAMPure')
@@ -86,7 +85,20 @@ def protocol_graph():
     hp=g.input('hairpin_oligo','P5_HP6N source ordering inventory',K.OLIGO,state=inventory_state('P5_HP6N'),chemical_state=inventory_chemistry('P5_HP6N'));cond=g.input('fold_conditions','Source86ul10uMhairpin0.1xTE;95C5min37C5min',K.CONDITION);fold=g.product('folded_hp','Source self-annealedhairpin preparation; exactfoldgeometryunassembled',K.MOLECULAR);g.react('hairpin_fold','Sourceintramolecularannealing',S.FOLDING,((hp,R.TEMPLATE),(cond,R.CONDITION)),(fold,))
     k=g.input('hp_klenow','SourceKlenowexo-minus10U/10ulCutSmart/2ul10mMdNTP37C30min',K.CATALYST);filled=g.product('filled_hp','Source5primeextension-filledhairpinmixture; random6copiedstem/fullgeometryunassembled',K.MOLECULAR);g.react('hairpin_fill','Sourcefillinhairpin',S.EXTENSION,((fold,R.TEMPLATE),(k,R.CATALYST)),(filled,))
     c=g.input('hp_workup','SourceQIAquickNucleotideRemoval workup; finalelute100ulEB',K.CONDITION);pre=g.product('hp_preclean','Sourcephysicallyrecoveredfilledhairpin',K.MOLECULAR);firstw=g.product('hp_first_waste','FirstNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_first_cleanup','SourcecleanupbeforeHpyCH4III',S.CLEANUP,((filled,R.TEMPLATE),(c,R.CONDITION)),(pre,firstw));g.discard(firstw,'Actualfirstadapterworkup.');e=g.input('hp_hpy','SourceHpyCH4III10U',K.CATALYST);cut=g.product('cut_hp_mix','SourcecutadapterandDNAcleavageproducts; no inventedprecisecutjunction',K.MOLECULAR);g.react('hairpin_cut','SourceHpyCH4IIIafteractualfirstcleanup',S.DIGESTION,((pre,R.TEMPLATE),(e,R.CATALYST)),(cut,));ready=g.product('ready_hp','Sourcephysicallyrecoveredadapterpreparation',K.ADAPTER);w=g.product('hp_waste','SourceNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_workup','SourceNucleotideRemovalfinalcleanup',S.CLEANUP,((cut,R.TEMPLATE),(c,R.CONDITION)),(ready,w));g.discard(w,'Actualphysicalworkup; no perfectadapterpurityasserted.')
-    enzyme=g.input('ligation_enzyme','HistoricalNEBNextUltraIIligase',K.CATALYST);y=g.product('ligated','Sourcedumbbell-likeconstructswithintactU plus partial/unligatedproducts',K.MOLECULAR);g.react('ligation','SourceP5_HP6Nreplaceskitadapter; fullendgeometryunassembled',S.LIGATION,((x,R.TEMPLATE),(ready,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state,),'The representative genomic duplex has reciprocal 3′ dA ends. Occupied hairpin cleavage products and closed dumbbell junctions remain unresolved.'));x=y
+    dumbbell = closed_circle(
+        'Selected SMM-seq dumbbell backbone (Fig. 1A)',
+        (role('first hairpin with intact dU'), role('one original insert strand'),
+         role('second hairpin with intact dU'), role('other original insert strand')),
+        closure_label='Selected backbone path; terminal bases and paired registers unassigned')
+    enzyme=g.input('ligation_enzyme','HistoricalNEBNextUltraIIligase',K.CATALYST)
+    y=g.product('ligated','Source dumbbell-like constructs with intact dU, plus partial and unligated products',
+                K.MOLECULAR,state=dumbbell)
+    g.react('ligation','Ligate the prepared P5_HP6N hairpins to genomic DNA',S.LIGATION,
+            ((x,R.TEMPLATE),(ready,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'The representative genomic duplex has reciprocal 3′ dA ends. Occupied hairpin '
+                'cleavage products and exact dumbbell junctions remain unresolved.', x.state))
+    x=y
     clean('size','SourceAMPuredouble-sidedsize selection; ratiosunassigned')
     qc('qubit','SourceQubitdumbbellquantification')
     qc('bioanalyzer','SourceBioanalyzerHSQC')

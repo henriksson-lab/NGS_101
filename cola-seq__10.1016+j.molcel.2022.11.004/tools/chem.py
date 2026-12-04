@@ -3,10 +3,10 @@ from pathlib import Path
 from dataclasses import replace
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_graph import SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
                             Disposition as D, Terminal, SourceItem, SequencingPlan)
@@ -96,8 +96,8 @@ class Prep:
         rest=self.g.product(key+'_rest',remainder,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(sample,rest))
         self.g.mark_terminal(Terminal(rest.id,D.UNRESOLVED,remainder));self.x=sample
-    def workup(self,key,label,inputs=(),*,removed=None):
-        kept=self.g.product(key+'_kept',label+': actual retained fraction; no perfect specificity claim',K.MOLECULAR)
+    def workup(self,key,label,inputs=(),*,removed=None,state=None):
+        kept=self.g.product(key+'_kept',label+': actual retained fraction; no perfect specificity claim',K.MOLECULAR,state=state)
         other=self.g.product(key+'_other',removed or 'Actual removed workup fractions',K.MOLECULAR if removed else K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.condition(key+'_conditions',label))+tuple(inputs),(kept,other))
         if removed:
@@ -188,17 +188,23 @@ def protocol_graph():
           p.supply('naoh','Actual10ul1NNaOH after the EDTA addition',K.MOLECULAR,R.STRUCTURAL),
           p.condition('rt_stop_condition','EDTA addition followed by alkaline quenching')),
          kind=S.QUENCHING)
-    p.workup('cdna_clean','SourceOligo Clean and Concentrator cleanup')
-    circle_view = Scene()
-    circle_view.strand(
-        'template', [Segment('circular cDNA product class', '[sequence unresolved]', placeholder=True)])
-    circle_view.note('template', 'Circularization product class shown schematically. Closure and sequence remain unresolved.')
-    p.op('circle','SourceCircLigase cDNA circularization',
-         (p.supply('circligase','ActualCircLigase allocation; historical conditions/whole cDNA ends unassembled'),),
-         kind=S.CIRCULARIZATION, state=circle_view,
-         geometry=CircularizationGeometry.unavailable(
-             'Accepted STAR Methods identifies the cDNA circularization. The exact terminal '
-             'sequences and closure junction remain unassigned.'))
+    cdna = Construct([
+        Segment('RT primer-derived region', '[primer-derived region]', placeholder=True),
+        Segment('copied DNA', '[cDNA sequence unresolved]', placeholder=True),
+    ])
+    linear_view = Scene()
+    linear_view.strand('cDNA', list(cdna), mod5='p', mod3='OH',
+                       label='Representative ligatable cDNA')
+    linear_view.note('cDNA', 'Terminal chemistry follows the CircLigase substrate requirements.')
+    p.workup('cdna_clean', 'INFERRED ends — clean cDNA for CircLigase', state=linear_view)
+    p.op('circle', 'Close the selected single-stranded cDNA',
+         (p.supply('circligase', 'Source CL4115K CircLigase'),),
+         kind=S.CIRCULARIZATION, state=circularize_ssdna(cdna, five_prime_phosphate=True),
+         geometry=CircularizationGeometry.known(
+             'single-strand intramolecular ligation',
+             statement='The accepted STAR Methods names CircLigase CL4115K. EPILIT222 Rev. A '
+                       'describes direct closure of a 5′-phosphorylated, 3′-hydroxyl ssDNA. '
+                       'The terminal bases and the RT primer order remain open.'))
     primers=g.input('pcr_supplies','Actual PCR primer inventory; two functional classes, stock count/packaging unassigned',K.MOLECULAR)
     fw=g.product('pcr_forward','ActualTableS5 forward primer class, whole order unassembled',K.OLIGO)
     rv=g.product('pcr_reverse','ActualTableS5 reverse-index primer class, whole order/assignedindex unassembled',K.OLIGO,

@@ -27,3 +27,12 @@ Its 2026 revision serves as corroboration of the workflow class. The study's
 historical guide revisions, ligation adapter and full end geometry remain open.
 [Replicon-seq article](https://doi.org/10.1016/j.molcel.2022.02.010)
 [Oxford Nanopore SQK-LSK110 guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
+
+## DNA end preparation
+
+🟡 The private graph separates repair and A-tailing using the order in the
+author manuscript Methods, line 144. The drawing shows a representative
+dA-tailed duplex with unknown insert sequence and unassigned 5′ chemistry.
+The remaining SQK-LSK109/110 preparation stays delegated. The applied kit
+revision and the adapter stock, occupied junction and exact AMPure cleanup
+placement remain open.

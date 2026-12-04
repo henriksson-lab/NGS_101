@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Segment, Scene, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
 import illumina as il
 PAGE_FILE = 'hiclip.html'
@@ -158,10 +158,11 @@ def protocol_graph():
                  K.OLIGO, state=rt_primer(), chemical_state={'five_prime': 'P'})
     ssiii = g.input('superscript_iii', 'SuperScript III', K.CATALYST)
     dntps = g.input('rt_nucleotides', 'Source RT dNTP mix', K.MOLECULAR)
+    cDNA_body = Construct([*rt_primer(), Segment('Unassigned RNA-derived cDNA', 'N',
+                                                 placeholder=True, inferred=True)])
     copied = Scene()
-    copied.strand('cDNA', [*rt_primer(), Segment('Unassigned RNA-derived cDNA', 'N',
-                                               placeholder=True, inferred=True)],
-                  mod5='P', label='Representative cDNA and the original primer-derived ends')
+    copied.strand('cDNA', list(cDNA_body), mod5='P', mod3='OH',
+                  label='Representative cDNA and the original primer-derived ends')
     cdna = stage('reverse_transcribe', 'Reverse transcribe with Rt15clip', S.REVERSE_TRANSCRIPTION,
                  isolated, ((rt, R.STRUCTURAL), (ssiii, R.CATALYST), (dntps, R.STRUCTURAL)),
                  state=copied, reason='The source describes crosslink-associated stops; '
@@ -179,8 +180,11 @@ def protocol_graph():
     circ = g.input('circligase', 'CircLigase II', K.CATALYST)
     circular = stage('circularize_cdna', 'Circularize the selected cDNA', S.CIRCULARIZATION,
                      selected, ((circ, R.CATALYST),),
-                     geometry=CircularizationGeometry.unavailable(
-                         'Exact occupied cDNA and circle junction remain unassembled.'))
+                     state=circularize_ssdna(cDNA_body, five_prime_phosphate=True),
+                     geometry=CircularizationGeometry.known(
+                         'single-strand intramolecular ligation',
+                         statement='Methods describe CircLigase II treatment of size-selected cDNA. '
+                                   'The copied terminal base and junction sequence remain open.'))
     cut_oligo = g.input('cut_oligo', 'Published Cut_oligo',
                         K.OLIGO, state=Construct([Segment('Cut_oligo', CUT_OLIGO)]))
     annealed = stage('anneal_cut_oligo', 'Anneal the restriction-site oligo to circular cDNA',

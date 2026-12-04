@@ -86,7 +86,6 @@ def protocol_graph():
             o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=inventory_state(a),chemical_state=inventory_chemistry(a));inputs.append((o,R.STRUCTURAL))
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
-        if kind==S.CIRCULARIZATION:kw['geometry']=CircularizationGeometry.unavailable('Source intramolecular closure known; full substrate and closure geometry unassembled, not a claim of source absence.')
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
         if geometry is not None: kw['geometry']=geometry
@@ -97,7 +96,7 @@ def protocol_graph():
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def qc(key,label):
         nonlocal x
-        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
+        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     op('shear','CovarisS220130ulAE;600s4C; source selected gel route',S.FRAGMENTATION,'Duty10percent/intensity5/100cyclesburst','Source approximately100bpDNA fragments and other sizes')
     clean('size','OligoCleanConcentrator then4percentagarose80V70min/60–120bp bands/MinEluteGelExtraction6xQG;900sno-gel alternative not merged')
     op('endprep','65ul20C30min/65C30min',S.END_REPAIR,'NEBNextUltraE7442S EnzymeMix3ul/buffer6.5ul/DNA55.5ul','Source repaired/dA-tailed DNA mixture',drawing=first_endprep())
@@ -121,7 +120,7 @@ def protocol_graph():
        'Source circles and processed/unprocessed linear/damaged strands plus fragments',drawing=circle)
     clean('circle_clean','MinEluteReactionCleanup3xERC',drawing=circle)
     qc('ssquant','SourceQubitssDNA assay')
-    op('primer_anneal','DNA15.8ul/primer1ul/NEBuffer4 2ul;95C3min/45C5min/ice3min',S.HYBRIDIZATION,'Thermalannealing', 'Source primer-associated circle mixture; exact source primer identity not assigned',('Source second-strand primer1ul, exact sequence unassembled',))
+    op('primer_anneal','DNA15.8ul/primer1ul/NEBuffer4 2ul;95C3min/45C5min/ice3min',S.HYBRIDIZATION,'Thermalannealing', 'Source primer-associated circle mixture; exact source primer identity not assigned',('Source second-strand primer1ul, exact sequence unassembled',),drawing=x.state)
     op('second_strand','25C30min/75C20min',S.EXTENSION,'T4DNApolymerase0.5ul/dNTP0.5ul2.5mM/BSA0.2ul100x','Source circle-directed second-strand products and unprocessed substrates')
     op('nick','USER1ul37C30min/50C4min/ice',S.DIGESTION,'USERenzyme','Source nicked circle preparation plus unprocessed species; no imported generic RCA product')
     clean('nick_clean','1.5xAMPure')

@@ -39,3 +39,10 @@ The lariat constructor checks supplied RNA and branch coordinates, conserves eac
 ## Source-qualified preparation page
 
 The public page now uses a validated protocol graph with explicit reviewed source inventories and physical-fate typing. Its workflow is expanded by default and shows the regional adapter-ligated RNA diagram. Whole experimental molecules and source-unassigned read geometry are not supplied by defaults. The preparation remains accepted-manuscript-qualified. The invented lariat reference is not drawn or used as a real genomic input on this page.
+
+The accepted STAR Methods and Key Resources Table identify CircLigase CL4115K.
+Epicentre EPILIT222 Rev. A, §§1 and 4, supports direct intramolecular closure of
+the ligatable cDNA class. Its 5′ phosphate and 3′ hydroxyl follow the enzyme
+requirements. The exact study manual revision, Table S5 RT primer order and
+junction bases remain open.
+[CircLigase manual](https://biosearchtech.a.bigcontent.io/v1/static/manual_NXGENZ-002_circligase-ssdna-ligase)

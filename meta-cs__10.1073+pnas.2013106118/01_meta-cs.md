@@ -27,4 +27,4 @@ Open scope: source-specific Tn5/end/primer/index geometry, DatasetS2 run assignm
 
 ## PCR input after sequential strand tagging
 
-Figure 1C places Adp1 and Adp2 on opposite strands of each intermediate duplex before PCR. The two illustrative duplexes use the same pair of Dataset S1 META tags in opposite orientations and retain the tag identities. The graph carries these classes through the second exonuclease treatment into PCR. The insert sequence and historical NEB primer and index assignments remain open.
+Figure 1C places Adp1 and Adp2 on opposite strands of each intermediate duplex before PCR. The two illustrative duplexes use the same pair of Dataset S1 META tags in opposite orientations and retain the tag identities. The first extension view shows only the Adp1 arm. The graph carries that view through the first exonuclease treatment, then shows the Adp1/Adp2 classes through the second exonuclease treatment into PCR. The insert sequence and historical NEB primer and index assignments remain open.

@@ -3,7 +3,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from chemdraw import Scene, Segment
+from chemdraw import Scene, Segment, revcomp
 from restriction import DPNII
 from single_cell_hic import ContactWorkflow, unresolved_illumina_library
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
@@ -18,7 +18,7 @@ STEPS = (("Isolate and fix nuclei", "Prepare intact single nuclei before the res
          ("Reverse crosslinks", "Purify the complete single-nucleus ligation mixture rather than selecting streptavidin-bound junctions."),
          ("MDA then library prep", "Amplify with phi29 multiple-displacement amplification and convert amplified DNA to an indexed sequencing library."))
 READOUT = "Paired reads identify restriction fragments; computational filtering distinguishes contact ligations from other MDA products."
-JUNCTION_CAPTION = "A DpnII-compatible contact product. Unlike biotin Hi-C, this protocol does not select a filled, marked junction. ** marks ligation."
+JUNCTION_CAPTION = "A DpnII-compatible contact product. Unlike biotin Hi-C, this protocol does not select a filled, marked junction. The labels mark the two sealed bonds."
 LIBRARY_CAPTION = "The contact product passes through MDA, AMPure cleanup, sonication and a second AMPure or QIAquick cleanup before VBCF library preparation with 300–1300 bp size selection. Exact adapter assignment remains unresolved."
 LIBRARY_CAVEAT = "INFERRED — the outer library is unresolved in this model; VBCF adapter and PCR details remain unresolved. The selected mouse route shows the GenomiPhi V2 option. Whole-zygote preparation is a separate source branch, with nuclei extracted after SDS treatment."
 SEQUENCING_UNAVAILABLE = "The source specifies 2 × 125-bp HiSeq 2500 sequencing ; the exact preparation and primer assignment have not been established in this bounded pass."
@@ -26,6 +26,35 @@ READ_LENGTHS = {"Read 1": 125, "Read 2": 125}
 REQUIRED_ROLES = ("Read 1", "Read 2")
 def contact_product(): return WORKFLOW.junction()
 def final_library(): return unresolved_illumina_library(contact_product(), "snHi-C MDA-derived library", indexed=None)
+
+
+def cut_contact_ends(digest):
+    """Show two representative DpnII fragments before their ends are joined."""
+    scene = Scene()
+    left = Segment("locus A duplex", digest.left_flank, placeholder=True)
+    right = Segment("locus B duplex", digest.right_flank, placeholder=True)
+    left_pair = Segment("locus A complement", left.top, placeholder=True)
+    right_pair = Segment("locus B complement", right.top, placeholder=True)
+    left_tip = Segment("locus A 5′ cohesive end", revcomp(digest.enzyme.overhang))
+    right_tip = Segment("locus B 5′ cohesive end", digest.enzyme.overhang)
+    scene.strand("locus A top", [left])
+    scene.anneal("locus A bottom", [left_tip, left_pair], to="locus A top",
+                 pair=(left_pair.name, left.name), unpaired=(left_tip.name,))
+    scene.overhang("locus A bottom", left_tip.name, polarity="5-prime", owner="substrate")
+    scene.strand("locus B top", [right_tip, right])
+    scene.anneal("locus B bottom", [right_pair], to="locus B top",
+                 pair=(right_pair.name, right.name))
+    scene.overhang("locus B top", right_tip.name, polarity="5-prime", owner="substrate")
+    return scene
+
+
+def sealed_contact():
+    parts = list(contact_product())
+    scene = Scene.duplex(parts, label="Representative sealed DpnII contact")
+    scene.junction("top", parts[0].name, parts[1].name, "Seal at the top-strand nick")
+    scene.junction("bottom", parts[2].name + "'", parts[1].name + "'",
+                   "Seal at the opposite-strand nick")
+    return scene
 
 
 def amplified_material(*, fragmented=False):
@@ -57,15 +86,16 @@ def protocol_graph() -> ProtocolGraph:
             (single, excluded), changes_molecule=False)
     g.discard(excluded, "outside the retained single-nucleus reaction")
     dpnii = g.input("dpnii", "DpnII", MaterialKind.CATALYST)
+    digest = WORKFLOW.digest()
     digested = g.product("digested", "DpnII-cut chromatin", MaterialKind.MOLECULAR,
-                         state=single.state, chemical_state=WORKFLOW.digest())
+                         state=cut_contact_ends(digest), chemical_state=digest)
     g.react("digest", "Digest single-nucleus chromatin with DpnII",
             StepKind.DIGESTION,
             ((single, InputRole.TEMPLATE), (dpnii, InputRole.CATALYST)), (digested,))
-    ligase = g.input("contact_ligase", "proximity-ligation DNA ligase",
+    ligase = g.input("contact_ligase", "T4 DNA ligase (Thermo Scientific)",
                      MaterialKind.CATALYST)
     contacts = g.product("contacts", "unselected DpnII contact products",
-                         MaterialKind.MOLECULAR, state=contact_product())
+                         MaterialKind.MOLECULAR, state=sealed_contact())
     g.react("contact_ligation", "Proximity-ligate compatible DpnII ends",
             StepKind.PROXIMITY_LIGATION,
             ((digested, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)),
