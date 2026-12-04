@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene
 from pcr import PCRGeometry
+from protocol_model import molecule, role
 from protocol_graph import (
     ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
     SequencingPlan, SourceItem,
@@ -49,12 +50,16 @@ LIBRARY_SOURCE = (
 def inferred_library(g, rna):
     """Use the authors’ dataset-linked follow-up for the library operation order."""
     def ligand(key, template, end):
-        adapter = g.input(key + '_adapter', f'{end} SR adaptor from NEBNext E7300S', K.ADAPTER)
+        stock = molecule(f'{end} SR adaptor stock', (role('ordered strands and ends unassigned'),))
+        adapter = g.input(key + '_adapter', f'{end} SR adaptor from NEBNext E7300S',
+                          K.ADAPTER, state=stock)
         enzyme = g.input(key + '_enzyme', f'NEBNext {end} ligation enzyme mix', K.CATALYST)
-        product = g.product(key + '_rna', f'RNA preparation after {end} adaptor attachment', K.MOLECULAR)
-        geometry = AdapterLigationGeometry(
-            'unavailable', 'unavailable', (Scene(),),
-            'Historical adaptor polymers and reactive ends remain unresolved.')
+        adapted = molecule(f'{end} adaptor-ligated RNA', (role('selected RNA with attached SR adaptor'),))
+        product = g.product(key + '_rna', f'RNA preparation after {end} adaptor attachment',
+                            K.MOLECULAR, state=adapted)
+        geometry = AdapterLigationGeometry.unavailable(
+            'Historical adaptor polymers, reactive ends and occupied registers remain open.',
+            template.state, adapter.state)
         g.react(key, f'INFERRED — {end} SR adaptor ligation', S.LIGATION,
                 ((template, R.TEMPLATE), (adapter, R.STRUCTURAL), (enzyme, R.CATALYST)),
                 (product,), geometry=geometry)
@@ -63,12 +68,14 @@ def inferred_library(g, rna):
     ligated = ligand('ligate_3', rna, '3′')
     primer = g.input('sr_rt_primer', 'SR RT primer from NEBNext E7300S', K.OLIGO)
     hybrid = g.product('rt_primed_rna', 'SR RT primer annealed to 3′ adaptor-bearing molecules',
-                       K.MOLECULAR)
+                       K.MOLECULAR,state=ligated.state)
     g.react('anneal_rt_primer', 'INFERRED — anneal SR RT primer before 5′ adaptor ligation',
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (hybrid,))
     ligated = ligand('ligate_5', hybrid, '5′')
     rt = g.input('rt_enzyme', 'ProtoScript II reverse transcriptase', K.CATALYST)
-    cdna = g.product('cdna', 'First-strand cDNA reaction preparation', K.MOLECULAR)
+    cDNA_view = molecule('Selected first-strand cDNA', (role('copied RNA and adaptor-derived regions'),))
+    cdna = g.product('cdna', 'First-strand cDNA reaction preparation',
+                     K.MOLECULAR, state=cDNA_view)
     # The primer port refers to the same annealed reagent, with no second addition.
     g.react('reverse_transcribe', 'INFERRED — reverse transcribe adaptor-bearing RNA at 60 °C',
             S.REVERSE_TRANSCRIPTION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)),
@@ -81,7 +88,7 @@ def inferred_library(g, rna):
             ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (index, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                Scene(), reason='Exact historical primer and template binding spans remain unresolved.'))
+                cdna.state, reason='Exact historical primer and template binding spans remain unresolved.'))
     purification = g.input('library_cleanup_reagent', 'QIAquick PCR purification workup', K.SELECTION)
     final = g.product('library', 'Purified DNA library preparation', K.LIBRARY)
     waste = g.product('library_cleanup_waste', 'Separated library workup fractions', K.WASTE)
@@ -108,12 +115,14 @@ def protocol_graph():
     g.react('reduce','Source RNA reduction in free m7GTP-containing solution',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(hydride,R.CONDITION),(carrier,R.STRUCTURAL)),(reduced,))
     def precipitate(key,x):
         reagent=g.input(key+'_reagents','Source sodium acetate/coldethanol precipitation',K.SELECTION)
-        keep=g.product(key+'_rna','Physically recovered RNA-containing population; soluble-product carryover unassigned',K.MOLECULAR)
+        keep=g.product(key+'_rna','Physically recovered RNA-containing population; soluble-product carryover unassigned',K.MOLECULAR,state=x.state)
         waste=g.product(key+'_waste','Physical precipitation supernatant/wash fractions',K.WASTE)
         g.react(key,'Source ethanol precipitation',S.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(keep,waste));g.discard(waste,'Physical source precipitation fractions');return keep
     ready=precipitate('first_precipitation',reduced)
     aniline=g.input('aniline','Water/glacialaceticacid/aniline7:3:1,roomtemperature/dark2h',K.CONDITION)
-    cleaved=g.product('cleaved','Selected downstreamRNA5′p after m7G, plus upstream/site-derived and uncut material retained in reaction',K.MOLECULAR,chemical_state={'downstreamRNA':'starts after selected m7G; source5′phosphate','other_material':'upstream and chemically changed site residue lineage retained; detailed structures/ends not assigned'})
+    downstream = Scene()
+    downstream.strand('downstream RNA', [role('selected cleavage fragment; sequence unassigned')], mod5='p')
+    cleaved=g.product('cleaved','Selected downstreamRNA5′p after m7G, plus upstream/site-derived and uncut material retained in reaction',K.MOLECULAR,state=downstream,chemical_state={'downstreamRNA':'starts after selected m7G; source5′phosphate','other_material':'upstream and chemically changed site residue lineage retained; detailed structures/ends not assigned'})
     g.react('cleave','Source aniline-induced cleavage; not computational deletion of methylated G',S.CHEMICAL_CONVERSION,((ready,R.TEMPLATE),(aniline,R.CONDITION)),(cleaved,))
     final=precipitate('second_precipitation',cleaved)
     inferred_library(g, final)

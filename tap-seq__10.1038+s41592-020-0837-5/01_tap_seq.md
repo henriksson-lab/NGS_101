@@ -72,4 +72,11 @@ The private preview now shows the two primer-derived ends of an intended PCR3 pr
 
 The checked 10x CG00052 Rev D guide describes the standard v2 bead-derived identity and UMI architecture. TAP-seq Supplementary Information step 8 explicitly omits the standard template-switch oligo. Rev D establishes the vendor reference for comparison. The article does not specify the revision used, and the guide's template-switched cDNA and standard downstream workflow remain outside the selected input. [10x Chromium v2 user guide, Rev D](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf)
 
-The published Table S1 exists and remains a model input for a subsequent target-specific reconstruction. The current model scope requires the intermediate and finished physical library assemblies before promotion.
+Published Table S1 (MOESM3, identical to the cached PMC workbook per manifest), worksheet
+“Panel 1 (chr 11),” provides the ARFIP2 outer and inner primer orders. Each pool
+shows its ARFIP2 member alongside the other unassembled members. PCR1 and PCR2
+show inferred primer-derived boundaries for one ARFIP2 product class. The graph
+carries each class into the next PCR through cleanup and allocation. This view
+leaves the occupied primer registers, intervening target sequence and exact
+bead-derived regions open. The complete intermediate and finished physical
+library assemblies remain required before promotion.

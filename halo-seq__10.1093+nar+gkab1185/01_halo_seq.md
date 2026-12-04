@@ -43,3 +43,11 @@ catalogue number. The historical [KAPA KR1351 v4.21 data sheet](https://rocheseq
 identifies a RiboErase version and specifies adapters supplied separately.
 This identifies a candidate workflow but leaves the study kit and adapter
 pair unresolved. No public reads were sampled.
+
+
+The KR1351 guide (§§7–12) places first-strand synthesis, second-strand
+synthesis and A-tailing, adapter ligation, and post-ligation cleanup before
+library PCR. The graph shows only the conditional paired adapter-bearing
+cDNA region entering PCR. The article does not pin the guide revision or
+the separately supplied adapter stock, so the exact ligation and PCR
+contacts remain open.

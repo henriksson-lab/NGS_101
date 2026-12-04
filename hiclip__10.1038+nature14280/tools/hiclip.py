@@ -150,10 +150,51 @@ def protocol_graph():
                 reason=reason, geometry=geometry)
         return output
 
-    isolated = stage('isolate_hybrid_rna', 'Select membrane-bound RNPs and recover hybrid RNA',
-                     S.MAGIC, washed3,
-                     reason='The intermediate purification, radiolabel allocation, membrane selection '
-                            'and extraction fates still require a granular model.')
+    def recover(key, label, template, condition, retained, rejected, *, affinity=False):
+        material_kind = K.SELECTION if affinity else K.CONDITION
+        input_role = R.SELECTION if affinity else R.CONDITION
+        reagent = g.input(key + '_reagent', condition, material_kind)
+        kept = g.product(key + '_kept', retained, K.MOLECULAR)
+        waste = g.product(key + '_reject', rejected, K.WASTE)
+        kind = S.AFFINITY_CAPTURE if affinity else S.EXTRACTION
+        g.react(key, label, kind, ((template, R.TEMPLATE), (reagent, input_role)), (kept, waste))
+        g.discard(waste, 'Excluded by this physical recovery.')
+        return kept
+
+    released = recover('urea_release', 'Release cross-linked RNPs from the original beads',
+                       washed3, 'Urea cracking buffer followed by magnetic clearing',
+                       'Denatured RNP-containing supernatant', 'Original beads and residual bound material')
+    rebound = recover('stringent_ip', 'Recapture FLAG–STAU1 RNPs and wash under stringent conditions',
+                      released, 'Fresh anti-FLAG Protein G beads',
+                      'Washed bead-bound RNPs', 'Unbound material and washes', affinity=True)
+    label_portion = g.product('label_portion', '20% of the bead suspension for labelling', K.MOLECULAR)
+    other_portion = g.product('unlabelled_portion', 'Remaining 80% of the bead suspension', K.MOLECULAR)
+    g.react('allocate_label', 'Separate the radiolabelling aliquot', S.SPLIT,
+            ((rebound, R.TEMPLATE),), (label_portion, other_portion))
+    hot_pnk = g.input('hot_pnk', 'T4 PNK', K.CATALYST)
+    tracer = g.input('label_atp', 'γ-labelled ATP for visualizing RNPs on the membrane', K.MOLECULAR)
+    labelled = stage('label_rnp', 'Label RNA 5′ ends in the selected bead aliquot',
+                     S.PHOSPHORYLATION, label_portion,
+                     ((hot_pnk, R.CATALYST), (tracer, R.STRUCTURAL)))
+    labelled_beads = recover('label_buffer_exchange', 'Remove the labelling supernatant',
+                              labelled, 'Bead retention and replacement with LDS sample buffer',
+                              'Labelled bead aliquot in sample buffer', 'Removed labelling supernatant')
+    recombined = g.product('recombined_rnp', 'Recombined labelled and unlabelled bead aliquots', K.MOLECULAR)
+    g.react('recombine_rnp', 'Recombine the bead aliquots for electrophoresis', S.POOL,
+            ((labelled_beads, R.TEMPLATE), (other_portion, R.TEMPLATE)), (recombined,))
+    gel_input = recover('gel_input_recovery', 'Recover dissociated RNPs for SDS-PAGE',
+                        recombined, 'LDS reducing sample buffer, heating and magnetic clearing',
+                        'RNP-bearing gel input', 'Removed beads')
+    membrane = recover('select_membrane', 'Separate RNPs by SDS-PAGE and excise the selected membrane region',
+                       gel_input, 'Nitrocellulose transfer and autoradiographic mask',
+                       'Excised region containing selected cross-linked RNPs',
+                       'Dye front and unselected gel or membrane material')
+    pk = g.input('rna_release_pk', 'Proteinase K with subsequent urea treatment', K.CATALYST)
+    digest = stage('release_membrane_rna', 'Digest protein from the selected RNPs',
+                   S.DEPROTEINIZATION, membrane, ((pk, R.CATALYST),))
+    isolated = recover('isolate_hybrid_rna', 'Extract and precipitate hybrid RNA',
+                       digest, 'Acid phenol–chloroform extraction and ethanol precipitation',
+                       'Recovered RNA from the selected RNP preparation', 'Extraction and precipitation rejects')
     rt = g.input('high_rnase_rt_primer', 'Rt15clip order from the high-RNase library',
                  K.OLIGO, state=rt_primer(), chemical_state={'five_prime': 'P'})
     ssiii = g.input('superscript_iii', 'SuperScript III', K.CATALYST)
@@ -224,7 +265,12 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'bound_duplex', 'adapter_a', 'adapter_b', 'truncated_ligase', 'first_ligation',
         'washed_first_wash', 'pnk', 'pnk_deblock', 'washed_pnk_wash', 'ligase1',
-        'second_ligation', 'washed_hybrid_wash', 'isolate_hybrid_rna', 'high_rnase_rt_primer',
+        'second_ligation', 'washed_hybrid_wash', 'urea_release_reagent', 'urea_release',
+        'stringent_ip_reagent', 'stringent_ip', 'allocate_label', 'hot_pnk', 'label_atp',
+        'label_rnp', 'label_buffer_exchange_reagent', 'label_buffer_exchange', 'recombine_rnp',
+        'gel_input_recovery_reagent', 'gel_input_recovery', 'select_membrane_reagent', 'select_membrane',
+        'rna_release_pk', 'release_membrane_rna', 'isolate_hybrid_rna_reagent', 'isolate_hybrid_rna',
+        'high_rnase_rt_primer',
         'superscript_iii', 'rt_nucleotides', 'reverse_transcribe', 'alkali', 'hydrolyze_rna',
         'gel_size_selection', 'select_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
         'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'linear_precipitation', 'recover_linear', 'allocate_pcr', 'p5_solexa',

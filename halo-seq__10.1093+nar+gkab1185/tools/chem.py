@@ -77,11 +77,23 @@ def protocol_graph():
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'No total eluate RNA mass, volume allocation or subsequent stock fate inferred.'))
     current=library_input
     kit=g.input('kapa','Source rRNA-depletedRNAHyperPreplibrary(KAPA/Roche),100ngRNA; exact edition/rRNA-removal mechanism/internal stepsunreviewed',K.CONDITION)
-    pre=g.product('pre_pcr','Sourcepre-PCRRNA-derivedpreparation; preciseDNA/adapter/strand/endgeometryunassembled and physicalremnantfatesunresolved',K.MOLECULAR)
-    g.react('kit_handoff','SourcehistoricalrRNA-depletedRNAHyperPrep throughpre-PCRboundary',S.MAGIC,((current,R.TEMPLATE),(kit,R.CONDITION)),(pre,),reason='No proprietaryrRNA-removal/internalassemblymechanism or separationfates supplied.')
+    # The rRNA-depleted study library names the kit family, but not the catalogue number.
+    # KR1351 v4.21 §§7–12 are a conditional reference for the precursor class only.
+    precursor = Scene.duplex(
+        (Segment('RNA-derived cDNA', 'XXXX', placeholder=True, inferred=True),
+         Segment('adapter-bearing context; ends unassigned', 'XXXX', placeholder=True, inferred=True)),
+        label='INFERRED — representative adapter-ligated cDNA region')
+    pre=g.product(
+        'pre_pcr', 'RNA-derived preparation after the delegated HyperPrep workflow',
+        K.MOLECULAR, state=precursor, inferred=True,
+        source='Conditional KAPA RNA HyperPrep with RiboErase (HMR) KR1351 v4.21 §§7–12; study revision unpinned')
+    g.react('kit_handoff','INFERRED — historical HyperPrep preparation up to library amplification',
+            S.MAGIC, ((current,R.TEMPLATE),(kit,R.CONDITION)),(pre,),
+            reason='KR1351 supports the representative adapter-ligated cDNA class before amplification. '
+                   'Study kit revision, depletion chemistry, selected adapters and physical workup remain open.')
     f=g.input('pcr_forward','SourcekitPCRforwardmember, exactidentityunreviewed',K.OLIGO);r=g.input('pcr_reverse','SourcekitPCRreversemember, exactidentityunreviewed',K.OLIGO);enzyme=g.input('pcr_enzyme','SourcekitPCRcatalyst, exactidentityunreviewed',K.CATALYST)
     library=g.product('library','Source14cycleamplifiedlibrary plus originaltemplates/reactioncarryover; exact selectiongeometryunassembled',K.LIBRARY)
-    g.react('pcr','Source14PCRcycles',S.PCR,((pre,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(Scene(),reason='Historicalkitoligos/strand/endgeometryandcleanupunassembled.'))
+    g.react('pcr','Source14PCRcycles',S.PCR,((pre,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(pre.state, reason='The matching-family guide supplies a representative precursor class. Study-specific adapter ends, primer identities and binding sites remain open.'))
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='SourceNovaSeqPE150; exactfullRNA-derivedlibrary/runprimer/indexgeometryunassembled.'))
     g.add_source_item(SourceItem('pending_originals','Namedphotochemistrypredecessorsandhistoricalvendororiginals','MainMethods/Results159–165; KAPARNAHyperPrep,DirectZol and clickedRNAadductgeometryunreviewed'))
     return g

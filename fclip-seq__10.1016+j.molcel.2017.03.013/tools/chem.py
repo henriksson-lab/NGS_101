@@ -8,6 +8,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Scene, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+from pcr import PCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
 
@@ -56,11 +57,29 @@ def protocol_graph():
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((tagged, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
                 (cdna,))
-    graph.mark_terminal(Terminal(cdna.id, Disposition.UNRESOLVED,
-                                 "Source input to Phusion PCR. Exact primer and resulting library geometry remain open."))
+    forward = graph.input("pcr_forward", "Study 5′ PCR primer", MaterialKind.OLIGO)
+    reverse = graph.input("pcr_reverse", "Study 3′ PCR primer", MaterialKind.OLIGO)
+    phusion = graph.input("phusion", "Phusion HF polymerase", MaterialKind.CATALYST)
+    amplified = graph.product("amplified_cdna", "Amplified cDNA library", MaterialKind.MOLECULAR,
+                              state=molecule("Amplified library", (role("Library strands and ends unassigned"),)))
+    graph.react("amplify_library", "Amplify the first-strand preparation with Phusion HF", StepKind.PCR,
+                ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(cdna.state,
+                    reason="The sample record names both primers by role. Their sequences and occupied sites remain open."))
+    library_gel = graph.input("library_gel", "6% acrylamide gel", MaterialKind.SELECTION)
+    library = graph.product("library_eluate", "Gel-purified cDNA library", MaterialKind.MOLECULAR,
+                            state=amplified.state)
+    excluded = graph.product("nonselected_library_gel", "Separated library gel fractions", MaterialKind.WASTE)
+    graph.react("recover_library", "Recover amplified library from acrylamide", StepKind.SELECTION,
+                ((amplified, InputRole.TEMPLATE), (library_gel, InputRole.SELECTION)), (library, excluded))
+    graph.discard(excluded, "Outside the recovered library fraction.")
+    graph.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
+                                 "HiSeq 2500 is reported. The physical library and read layout remain open."))
     graph.declare_reviewed_scope(
         ("three_prime_mix", "urea_page", "recover_three_prime", "five_prime_adapter", "ligase", "attach_five_prime",
-         "rt_primer", "reverse_transcriptase", "reverse_transcribe"),
+         "rt_primer", "reverse_transcriptase", "reverse_transcribe", "pcr_forward", "pcr_reverse", "phusion",
+         "amplify_library", "library_gel", "recover_library"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("defining_methods", "Complete oligo and library layout",
@@ -74,7 +93,7 @@ def render_page():
         head("fCLIP-seq"), '<main class="wrap"><h1>fCLIP-seq</h1>',
         '<p><a href="01_fclip-seq.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of HEK293T fCLIP-seq using the matched sample preparation record."),
-        workflow_panel(workflow_from_protocol_graph(graph, "cdna")),
+        workflow_panel(workflow_from_protocol_graph(graph, "library_eluate")),
         "</main>",
     ])
 
@@ -88,6 +107,10 @@ def selftest():
           graph.steps["attach_five_prime"].inputs[0].material, "three_prime_eluate")
     check("Reverse transcription consumes the dual-adapter RNA",
           graph.steps["reverse_transcribe"].inputs[0].material, "dual_adapter_rna")
-    check("cDNA remains the unresolved PCR precursor", graph.terminals["cdna"].disposition, Disposition.UNRESOLVED)
+    check("PCR uses the first-strand cDNA", graph.steps["amplify_library"].inputs[0].material, "cdna")
+    check("Gel recovery consumes the amplified library",
+          graph.steps["recover_library"].inputs[0].material, "amplified_cdna")
+    check("Gel-purified library remains unresolved",
+          graph.terminals["library_eluate"].disposition, Disposition.UNRESOLVED)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

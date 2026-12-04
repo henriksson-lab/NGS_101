@@ -65,3 +65,15 @@ private source-qualified prefix, with no accepted absence claim.
 The high-RNase human STAU1 preview now follows the washed hybrid RNA into the source-reported downstream library path. It records RNA recovery, Rt15clip priming, RNA hydrolysis, denaturing-gel cDNA selection, CircLigase II treatment, Cut_oligo/BamHI reopening, precipitation, and the 5 µL PCR allocation from the 11 µL stock. The initial cDNA diagram retains the original primer-derived ends and labels the copied tract as variable. The three downstream oligos were checked against the accepted manuscript. The sequencing endpoint records the reported MiSeq kit and cycle count without assigning an exact read mask.
 
 The detailed version-of-record procedures were not recovered from the publisher route in this pass. Upstream capture and adapter preparation, the intervening radiolabel and stringent purification populations, and exact circle, linearization, PCR, and sequencing geometries remain open. The combined recovery boundary in the preview does not resolve those physical allocations. The later protocol article is a distinct revision and was not substituted. [Publisher article](https://doi.org/10.1038/nature14280) · [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/)
+
+### Stringent purification follow-up
+
+🟢 The associated author manuscript Methods lines 134–158 establish release
+from the original beads during urea denaturation, capture on fresh anti-FLAG
+beads, a separate radiolabelling aliquot and its recombination with the
+remaining beads. The graph now tracks those two portions and the successive
+physical recoveries through electrophoresis, excision from the transferred
+membrane, proteolysis and RNA extraction. Off-target populations and molecular
+recovery are unquantified. The corresponding publisher procedure and the cited
+Kiel/iCLIP purification scope remain open. No public sequencing reads were
+analyzed.

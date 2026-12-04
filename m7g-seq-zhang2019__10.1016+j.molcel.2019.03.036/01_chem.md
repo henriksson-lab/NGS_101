@@ -40,5 +40,8 @@ The associated manuscript's m7G-seq Methods give the 19-base RNA adapter
 body and the 20-base RT primer. The last 19 primer bases pair with the
 adapter. The primer's first base remains as a 5′ extension in the local
 duplex, and the adapter retains its 3′ C3 block. The genomic RNA sequence
-and final PCR primer placement remain open. The final publisher article and
+and final PCR primer placement remain open. The PCR graph uses the
+representative single-stranded cDNA ligation product, including the
+RT primer-derived region, unresolved copied tract, and C3-blocked
+DNA linker, as its input. The final publisher article and
 its Method S1 still need to be checked against this manuscript.

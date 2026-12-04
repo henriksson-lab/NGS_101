@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
@@ -24,7 +25,8 @@ def protocol_graph():
         return product
     def recover(key, material, label, *, molecular_reagent=False):
         reagent = g.input(key + '_procedure', label, K.MOLECULAR if molecular_reagent else K.SELECTION)
-        retained = g.product(key, 'Physically recovered source preparation; exact recovery and purity unassigned', K.MOLECULAR)
+        retained = g.product(key, 'Physically recovered source preparation; exact recovery and purity unassigned',
+                             K.MOLECULAR, state=material.state)
         waste = g.product(key + '_waste', 'Source-separated fractions; exact molecular composition unassigned', K.WASTE)
         g.react(key + '_step', label, S.CLEANUP, ((material, R.TEMPLATE), (reagent, R.STRUCTURAL if molecular_reagent else R.SELECTION)), (retained, waste))
         g.discard(waste, 'Source physical separation; no ideal depletion or recovery claim.')
@@ -57,17 +59,27 @@ def protocol_graph():
         return ((buffer,R.CONDITION),(atp,R.STRUCTURAL))
     repair_nt=g.input('repair_nt','Actual0.125mMeach dATP,dCTP,dGTP,dTTP contribution; stock packaging unassigned',K.MOLECULAR)
     repair_buffer=atp_buffer('repair_buffer')
-    dna = operation('repair', 'Source T4 DNA polymerase, Klenow and PNK end repair', S.END_REPAIR, dna, 'Actual6UT4DNApolymerase/2.5UKlenow/20UPNK catalyst contributions; stockcount unassigned',additional=((repair_nt,R.STRUCTURAL),)+repair_buffer)
+    insert = Segment('ChIP DNA fragment', 'XXXX', placeholder=True)
+    repaired = Scene.duplex((insert,), mod5='p', label='Representative end-repaired ChIP DNA')
+    repaired.strands['top'].mod5 = 'p'
+    dna = operation('repair', 'Source T4 DNA polymerase, Klenow and PNK end repair', S.END_REPAIR, dna, 'Actual6UT4DNApolymerase/2.5UKlenow/20UPNK catalyst contributions; stockcount unassigned',additional=((repair_nt,R.STRUCTURAL),)+repair_buffer, state=repaired)
     dna = recover('repair_cleanup', dna, 'Phenol:chloroform:isoamyl alcohol extraction and ethanol precipitation',molecular_reagent=True)
     tail_nt=g.input('tail_datp','Actual0.5mM dATP molecular contribution',K.MOLECULAR)
     tail_buffer=g.input('tail_buffer','Actual1xNEBBuffer2',K.CONDITION)
-    dna = operation('a_tail', 'Source exo-minus Klenow adenylation', S.TAILING, dna, 'Actual10UKlenowexo-minus catalyst',additional=((tail_nt,R.STRUCTURAL),(tail_buffer,R.CONDITION)))
+    tailed = dA_tailed_scene(repair_and_dA_tail(Construct((insert,))),
+                             label='Representative dA-tailed ChIP DNA')
+    dna = operation('a_tail', 'Source exo-minus Klenow adenylation', S.TAILING, dna, 'Actual10UKlenowexo-minus catalyst',additional=((tail_nt,R.STRUCTURAL),(tail_buffer,R.CONDITION)), state=tailed)
     dna = recover('tail_cleanup', dna, 'Phenol extraction and ethanol precipitation',molecular_reagent=True)
-    adapter = g.input('methylated_adapter', 'Preannealed ATDBio Illumina genomic adapters: all source cytosines supplied as5mC; exact bodies/end geometry unassembled', K.ADAPTER)
+    adapter_view = Scene()
+    adapter_view.strand('methylated adapter stock', (role('Native strands and ligating ends unassigned'),))
+    adapter = g.input('methylated_adapter', 'Preannealed ATDBio Illumina genomic adapters: all source cytosines supplied as5mC; exact bodies/end geometry unassembled', K.ADAPTER, state=adapter_view)
     ligation_buffer=atp_buffer('ligation_buffer')
     ligase = g.input('ligase', 'Actual2000UT4DNA ligase;16°C16–20h', K.CATALYST)
     ligated = g.product('ligated', 'Adapter-ligated DNA plus free methylated adapters, ligase and possible unligated DNA', K.MOLECULAR)
-    boundary = AdapterLigationGeometry('unavailable', 'unavailable', (molecule("Source adapter boundary", (role("Methylated adapter and substrate end geometry unassembled"),)),), 'Historical methylated adapter bodies, substrate ends and complete junction geometry not yet assembled; not a source-absence claim.')
+    boundary = AdapterLigationGeometry.unavailable(
+        'The source establishes the dA-tailed substrate and the preannealed methylated adapter stock. '
+        'The stock strand orders, exact ends and sealed junction remain open.',
+        dna.state, adapter.state)
     g.react('ligate', 'Ligate source methylated adapters before bisulfite treatment', S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST))+ligation_buffer, (ligated,), geometry=boundary)
     dna = recover('ligation_cleanup', ligated, 'Phenol extraction and ethanol precipitation',molecular_reagent=True)
     carrier = g.input('carrier', 'Source50ng sheared/dephosphorylated E.coli K12 DNA carrier; no assumed adapter or experimental barcode', K.MOLECULAR)

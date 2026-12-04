@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -16,10 +16,10 @@ class B:
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,inputs=()):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(inputs),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -28,9 +28,11 @@ class B:
 from adapter_ligation import AdapterLigationGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 from protocol_model import role
+from circular import CircularizationGeometry, circularize_ssdna
+from pcr import PCRGeometry
 import re
 PAGE_FILE = 'quantm-trnaseq.html'
-TITLE = 'QuantM-tRNA-seq — terminal capture and RT priming'
+TITLE = 'QuantM-tRNA-seq — terminal capture and cDNA closure'
 
 SOURCE_ORDERS={'ad5_A':'TTCCAACTGGATACTGrGrA','ad5_G':'TTCCAACTGGATACTGrGrG','ad5_U':'TTCCAACTGGATACTGrGrU','ad5_C':'TTCCAACTGGATACTGrGrC','ad3':"/5'Phos/GTATCCAGTTGGAATTCTCGGGTGCCAAGG/3ddC/",'rt':"/5'phos/NNGATCGTCGGACTGTAGAACTCTGAACGTGT/iSp18/CCTTGGCACCCGAGAATT",'pcr_f':'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA','pcr_r':'CAAGCAGAAGACGGCATACGAGAT[BARCODE]GTGACTGGAGTTCCTTGGCACCCGAGA'}
 AD5_STEM='TTCCAACTGGATAC'
@@ -62,7 +64,7 @@ def oligo_scene(name):
 
 def rt_parts():
     return (
-        Segment('source RT NN', 'NN', placeholder=True, note='Purpose unassigned'),
+        Segment('source RT NN', 'NN', placeholder=True, note='Degenerate bases used to assess closure-junction bias'),
         Segment('source RT left DNA', RT_LEFT[2:]),
         role('nonnucleotide iSp18'),
         Segment('source RT binding DNA', RT_BIND),
@@ -109,7 +111,7 @@ def source_oligo(b,key,name):
     chem={'source_ordering':SOURCE_ORDERS[name]}
     if name.startswith('ad5_'):chem['sugar_blocks']=[{'start':0,'end':16,'sugar':'DNA'},{'start':16,'end':18,'sugar':'RNA','raw':'rGr'+name[-1]}]
     if name=='ad3':chem.update({'terminal_nucleotide':'ddC additional C','five_prime':'P','three_prime':'dideoxy'})
-    if name=='rt':chem.update({'five_prime':'P','non_nucleotide_parts':[{'identity':'iSp18','after_base':len(RT_LEFT),'bases':False}],'NN_purpose':'unassigned, noUMIclaim'})
+    if name=='rt':chem.update({'five_prime':'P','non_nucleotide_parts':[{'identity':'iSp18','after_base':len(RT_LEFT),'bases':False}],'NN_purpose':'closure-junction bias assessment'})
     return b.g.input(key.lower(),'Source whole modified '+name,K.OLIGO,state=oligo_scene(name),chemical_state=chem)
 
 def protocol_graph():
@@ -132,17 +134,31 @@ def protocol_graph():
     rtstock=g.input('rt_inventory','Aggregate sourceSSIV reactioninventory; actualpackaging/NTdoseunassigned',K.MOLECULAR);enzyme=g.product('rt_ssiv','SourceSSIV component',K.CATALYST);nt=g.product('rt_nt','SourceRTnucleotideinventory, formulationunassembled',K.MOLECULAR)
     g.react('rt_inventory_components','Inventory grouping, notclaimedsourcepremix or extra enzymeaddition',S.GENERIC,((rtstock,R.TEMPLATE),),(enzyme,nt),changes_molecule=False)
     b.op('rt','SourceSSIV55C60min, carriedactualRTprimer',inputs=((enzyme,R.CATALYST),(nt,R.STRUCTURAL)),product='SourceRNA/cDNAhybrids includingfull-length and modification/structure-truncatedcDNAs; wholeproductsunassembled')
-    b.op('rna_hydrolyze','Source.1NNaOH98C20min RNA hydrolysis',inputs=(b.cond('naoh','ActualNaOHprogramme'),),product='SourcecDNA preparation afterRNAhydrolysis; freeRNAhydrolysisproducts/carryoverunassembled')
+    body = Construct((*rt_parts(), role('full-length or truncated cDNA; copied span unassigned')),
+                     name='Representative RT-primer-bearing cDNA')
+    linear_view = Scene()
+    linear_view.strand('cDNA', list(body), mod5='P', mod3='OH',
+                       label='Selected ligatable cDNA class')
+    b.op('rna_hydrolyze','Source.1NNaOH98C20min RNA hydrolysis',S.CHEMICAL_CONVERSION,
+         inputs=(b.cond('naoh','ActualNaOHprogramme'),),state=linear_view,
+         product='SourcecDNA preparation afterRNAhydrolysis; freeRNAhydrolysisproducts/carryoverunassembled')
     b.clean('post_rt_precip','Sourceethanol/two75percentwashes/12ulwater',inputs=(b.stock('glycoblue_rt','ActualGlycoBluecarrier'),))
-    b.op('page','Source7Murea6percentPAGE/SYBRGold15min/UVexcision of alltRNAderivedcDNA bands',inputs=(b.stock('sybr_gold','ActualSYBRGold stain'),b.cond('page_conditions','Actual gel/excision conditions')),product='SourceexcisedfullandtruncatedcDNA region; no forcedfull-lengthselection')
+    b.op('page','Source7Murea6percentPAGE/SYBRGold15min/UVexcision of alltRNAderivedcDNA bands',inputs=(b.stock('sybr_gold','ActualSYBRGold stain'),b.cond('page_conditions','Actual gel/excision conditions')),product='SourceexcisedfullandtruncatedcDNA region; no forcedfull-lengthselection',state=linear_view)
     b.clean('extract_cdna','Sourcecrush400ul300mMNaCl/10mMTris8/1mMEDTA/dryice30min/RTnight/isopropanol/two75percentwashes/12ulwater',inputs=(b.stock('glycoblue_extract','ActualGlycoBluecarrier'),))
-    b.op('circle','SourceCircLigase.5Uul60C1h/80C20min',inputs=(b.cat('circligase','ActualCircLigase'),b.cond('circle_conditions','Sourcemanufacturerreactionconditionsunassembled')),product='SourcecDNAcircularizationpreparation; RT5P/iSp18 retained in intendedfull/truncatedclasses, sealedwholeproductsunassembled')
+    closed = circularize_ssdna(body, five_prime_phosphate=True)
+    b.op('circle','Close a single cDNA strand with CircLigase',S.CIRCULARIZATION,
+         inputs=(b.cat('circligase','ActualCircLigase'),
+                 b.cond('circle_conditions','Sourcemanufacturerreactionconditionsunassembled')),
+         state=closed,geometry=CircularizationGeometry.known(
+             'single-strand intramolecular ligation',
+             statement='Figure 2e tracks the junction between the copied 3′ end and the degenerate 5′ RT-primer bases.'),
+         product='Selected closed cDNA class; exact copied endpoints and other products remain open')
     b.clean('circle_precip','Sourceethanol/two75percentwashes/12.5ulwater',inputs=(b.stock('glycoblue_circle','ActualGlycoBluecarrier'),))
     pf=source_oligo(b,'pcr_forward','pcr_f');pr=source_oligo(b,'pcr_reverse','pcr_r')
     master=g.input('q5_master','ActualsourceNEBNextUltraIIQ5commercialmaster; detailedformulationunassembled',K.MOLECULAR)
     pol=g.product('q5_enzyme','SameactualcommercialmasterQ5polymerase',K.CATALYST);pnt=g.product('q5_nt','SameactualcommercialmasterdNTP inventory; doseunassigned',K.MOLECULAR);pbuf=g.product('q5_buffer','Sameactualcommercialmasterconditions',K.CONDITION)
     g.react('q5_components','Copresent actual commercial-master components, not extra independent additions',S.GENERIC,((master,R.TEMPLATE),),(pol,pnt,pbuf),changes_molecule=False)
-    b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncatedcDNA librarypreparation, wholePCRgeometryunassembled')
+    b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=PCRGeometry.unavailable(b.x.state,reason='The incoming circle is shown. Exact occupied primer registers and verified product geometry remain open.'),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncatedcDNA librarypreparation, wholePCRgeometryunassembled')
     b.op('agarose','Source2percentagarose/.05mgmlEtBr/100–250bp excision',inputs=(b.stock('etbr','ActualEtBrstain'),b.cond('agarose_condition','Actualsourcegelcut')),product='Sourceexcised100–250bpPCRlibraryfraction; fullinternalproductsunassembled')
     b.clean('final_extract','SourceQiaquickgelcleanupatRT/alloptionalsteps/ethanol/two75percentwashes/10ulwater',inputs=(b.stock('glycoblue_final','ActualGlycoBluecarrier'),))
     b.aliquot('final_qc','ActualQubit/DNAHSBioanalyzer/qPCRanalyticalallocations, scheduleunassembled',qc=True)
@@ -165,7 +181,7 @@ def render_page():
         info('The article writes rGrT for one adapter variant. Supplementary Data 1 '
              'lists the corresponding RNA order ending rGrU. The model follows that '
              'published ordering table. The exact ordered stock remains unverified.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'rt_anneal_product')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'circle_precip_kept')),
         '<p><a href="01_quantm-trnaseq.html">Research notes and remaining source review</a></p></main>',
     ))
 
@@ -176,7 +192,7 @@ def selftest():
     import zipfile,xml.etree.ElementTree as E
     c=Check();g=protocol_graph();adapter_scene()
     c('PhysicalddCnucleotideretained',len(AD3_BODY)+1,31)
-    c('RTNNnotidentifier',g.materials['rt_primer'].chemical_state['NN_purpose'],'unassigned, noUMIclaim')
+    c('RT NN records its source-defined role',g.materials['rt_primer'].chemical_state['NN_purpose'],'closure-junction bias assessment')
     c('RNAactuallyheatedwithadapters',g.steps['adapter_anneal'].inputs[0].material,'one_ug_selected')
     c('LigationusesheatedRNAmixtureonce',g.steps['heated_components'].inputs[0].material,'annealed_adapters')
     c('Ligationadapterisretainedheatedcomponent',g.steps['capture_ligation'].inputs[1].material,'heated_adapter_component')

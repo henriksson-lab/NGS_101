@@ -124,8 +124,15 @@ def ligation_geometry(which):
     sc.ligation_end(strand, first, kind='single-strand', polarity='5-prime', owner='adapter')
     return AdapterLigationGeometry.known('single-strand', sc, inferred_acceptor_scene(kind), statement=statement)
 
-def unavailable_scene():
-    sc=Scene(); sc.strand('unknown', [Segment('whole products', '[unassembled products]', placeholder=True)]); return sc
+def adapted_cdna_view():
+    scene = Scene()
+    copied = Segment('RNA-derived cDNA', '[sequence and stop position unassigned]', placeholder=True)
+    adapter = dna_adapter_scene().strands['adapter'].segs
+    scene.strand('cDNA', [*rt_primer_scene().strands['RT'].segs, copied, *adapter],
+                 mod3='SpC3 non-nucleotide blocker', label='Representative adapter-ligated cDNA')
+    scene.junction('cDNA', copied.name, adapter[0].name, 'cDNA-to-DNA-adapter ligation')
+    return scene
+
 
 def sequence_of(sc):
     return ''.join(s.top for strand in sc.strands.values() for s in strand.segs)
@@ -134,23 +141,23 @@ def protocol_graph():
     g=ProtocolGraph('m6A-ORL-Seq selected5ug293TpolyA branch', authority=AUTHORITY, representation='published_instance')
     x=g.input('polya_rna', 'Source5ug293TpolyA RNA; actual occupied sequences/m6A/m6Am and end populations unassigned', K.MOLECULAR, primary=True)
     def reagent(key,label,kind=K.CONDITION,role=R.CONDITION,**kw): return g.input(key,label,kind,**kw),role
-    def op(key,label,kind,inputs=(),product='Source mixture including unreacted/background/off-products; whole molecules/occupancy/yield unassembled', chemical_state=None, **kw):
+    def op(key,label,kind,inputs=(),product='Source mixture including unreacted/background/off-products; whole molecules/occupancy/yield unassembled', chemical_state=None, state=None, **kw):
         nonlocal x
-        y=g.product(key+'_product',product,K.MOLECULAR,chemical_state=chemical_state)
+        y=g.product(key+'_product',product,K.MOLECULAR,chemical_state=chemical_state,state=state)
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def cleanup(key,label):
         nonlocal x
-        y=g.product(key+'_kept','Actual retained RNA/DNA fraction; recovery/carryover not class-pure',K.MOLECULAR)
+        y=g.product(key+'_kept','Actual retained RNA/DNA fraction; recovery/carryover not class-pure',K.MOLECULAR,state=x.state)
         w=g.product(key+'_waste','Actual discarded workup fractions; imperfect molecular separation',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),reagent(key+'_conditions',label)),(y,w));g.discard(w,'Physical workup, not computational filtering');x=y
     def transfer(key,label):
         nonlocal x
-        y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_remainder','Untransferred stock; actual subsequent fate unassigned',K.MOLECULAR)
+        y=g.product(key+'_used',label,K.MOLECULAR,state=x.state);r=g.product(key+'_remainder','Untransferred stock; actual subsequent fate unassigned',K.MOLECULAR,state=x.state)
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Remainder not automatically discarded'));x=y
     def qc(key,label,extra=()):
         nonlocal x
-        y=g.product(key+'_stock','Production stock after actual QC aliquot allocation; amount unassigned',K.MOLECULAR);a=g.product(key+'_aliquot',label,K.QC if not extra else K.MOLECULAR)
+        y=g.product(key+'_stock','Production stock after actual QC aliquot allocation; amount unassigned',K.MOLECULAR,state=x.state);a=g.product(key+'_aliquot',label,K.QC if not extra else K.MOLECULAR)
         g.react(key+'_split',label,S.SPLIT,((x,R.TEMPLATE),),(y,a))
         if extra:
             z=g.product(key+'_assay','Source QC assay reaction; not production library',K.QC)
@@ -219,7 +226,7 @@ def protocol_graph():
     dna5=g.input('dna5_adapter','Source.3ul80uM5P/N10/22ntbody/3SpC3DNAadaptor',K.ADAPTER,state=dna_adapter_scene(),chemical_state={'five_prime':'P','three_prime':'SpC3','backbone_length':DNA_ADAPTER_LENGTH})
     op('dna5_ligate','Source6cDNA+.3adaptor+1DMSO/preheat65C5minice+mix12.7→20ul;25Covernight',S.LIGATION,
        ((dna5,R.STRUCTURAL),reagent('rnl1','Source1.5ulRNAligase1',K.CATALYST,R.CATALYST),reagent('dna5_atp','Actual.2ul.1MATP',K.MOLECULAR,R.STRUCTURAL),reagent('dna5_conditions','Source2ulbuffer/9ul50percentPEG8000/1ulDMSO')),
-       geometry=ligation_geometry('DNA5'),product='IntendedcDNA3OH-to-DNAadaptor5Pproducts withN10fragmentbarcode, freeadaptor/nativecDNA/offproducts; wholejunctionunassembled')
+       geometry=ligation_geometry('DNA5'),product='IntendedcDNA3OH-to-DNAadaptor5Pproducts withN10fragmentbarcode, freeadaptor/nativecDNA/offproducts; wholejunctionunassembled',state=adapted_cdna_view())
     cleanup('dna5_occ','SourceOCC/elute30ul')
     f=g.input('qpcr_forward','Source1ul10uMFP-Library-qPCR',K.OLIGO,state=qforward_scene())
     r=g.input('qpcr_reverse','Source1ul10uMRP-Library-qPCR equalsRTprimer',K.OLIGO,state=rt_primer_scene())
@@ -241,7 +248,7 @@ def protocol_graph():
     pr=g.input('neb_index','Source1ulNEBindexprimer; wholebody/indexchoiceunassembled',K.OLIGO)
     op('pcr','Source50ul:23cDNA/25master/1universal/1index;98C30s,98C10s65C75scyclescuedbyqPCR,65C5min4Chold',S.PCR,
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL)),
-       geometry=PCRGeometry.unavailable(unavailable_scene(),reason='WholeNEBprimerbodies/indexchoices/occupiedtemplates/fullcopiesunassembled. Native3SpC3blockerandRNAadductare notassignedtonewPCRcopies.'))
+       geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. Complete NEB primer orders, index member and first-cycle contacts remain open.'))
     cleanup('pcr_clean','Source45ulVAHTSbeads on50ulPCR(.9x),two80percentEtOHwashes/elute23ul.1xTE')
     transfer('final_transfer','Source21ulfrom23uleluate')
     transfer('loading','Actualloadingaliquot; untransferredlibrarystockfateunassigned')

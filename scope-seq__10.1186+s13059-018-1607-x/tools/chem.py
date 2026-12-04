@@ -10,14 +10,14 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned'):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned',state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']='Positive source operation; historical component formulation/whole molecular products unassembled, not source absence.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def split(self,key,label,branches):
-        yy=tuple(self.g.product(key+'_'+name,txt,K.MOLECULAR)for name,txt,disp in branches);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
+        yy=tuple(self.g.product(key+'_'+name,txt,K.MOLECULAR,state=self.x.state)for name,txt,disp in branches);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
         for y,(_,txt,disp)in zip(yy,branches):
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy
@@ -60,6 +60,16 @@ def optical_pair(n):
     s.anneal('probe',[Segment('probe',revcomp(CODES[n]))],to='code',pair=('probe',seg),mod5='Cy5');return s
 def unknown_scene():
     s=Scene();s.strand('unknown',[Segment('unassembled','[whole source product unassembled]',placeholder=True)]);return s
+def lookup_extension_view():
+    scene = Scene()
+    scene.strand('bead-free DNA', [Segment('bead oligo', '[full bead oligo unassigned]', placeholder=True)])
+    scene.strand('lookup extension', [
+        Segment('ordered NexterapolyA primer', NEXTERAPOLYA),
+        Segment('copied bead oligo', '[extent and bases unassigned]', placeholder=True),
+    ], label='Representative NexterapolyA-primed strand; occupied register unassigned')
+    return scene
+
+
 def protocol_graph():
     b=B('Original SCOPE-seq2018 beadfactory/lookup/RNA','PublishedPMC6305572main39–61; publishedAdditionalFile1Methods3–8/97/99; publishedAdditionalFile4TableS2. Threecombinedoriginals, noSCOPE2/vendor/predecessorconstructorinheritance.','Sourceapproximately700,000commercialChemGenesMacosko-2011-10(V+)beads; actualcaptureoligowholebody/UMIlengthunassembled');g=b.g
     # Microplate is a batch of separate compartments, never a one-pot reaction or prematurely pooled DNA.
@@ -90,11 +100,11 @@ def protocol_graph():
     np=g.input('nexterapolya','Source10ul1uMNexterapolyA',K.OLIGO,state=oligo_scene(NEXTERAPOLYA))
     b.op('lookup_anneal','Source2ul10xNEBuffer2/95C2min/coolRT',S.HYBRIDIZATION,((np,R.STRUCTURAL),b.cond('lookup_buffer','SourceNEBuffer2/thermalprogramme')))
     template=g.product('lookup_template','Same-tubebead-freeDNAtemplatecomponent',K.MOLECULAR);ret=g.product('lookup_retained_primer','PreviouslyaddedNexterapolyAprimercomponent',K.OLIGO,state=oligo_scene(NEXTERAPOLYA));g.react('lookup_components','Same-tubecomponents,nophysicalsplitornewprimeraddition',S.GENERIC,((b.x,R.TEMPLATE),),(template,ret),changes_molecule=False);b.x=template
-    b.op('lookup_extend','Source2ul10mMdNTP+1ulKlenow;RT15min37C1h75C20min',S.EXTENSION,((ret,R.STRUCTURAL),b.stock('lookup_klenow','SourceKlenowFragmentM0212S'),b.stock('lookup_nt','Source2ul10mMdNTPmix; conventionunassigned',K.MOLECULAR,R.STRUCTURAL)))
+    b.op('lookup_extend','Source2ul10mMdNTP+1ulKlenow;RT15min37C1h75C20min',S.EXTENSION,((ret,R.STRUCTURAL),b.stock('lookup_klenow','SourceKlenowFragmentM0212S'),b.stock('lookup_nt','Source2ul10mMdNTPmix; conventionunassigned',K.MOLECULAR,R.STRUCTURAL)),state=lookup_extension_view())
     b.split('lookup4','Source4ulextensionreactionselectedforPCR',[('selected','Source4ulPCRtemplate',None),('rest','Untransferredextensionreactionstock',Disposition.UNRESOLVED)])
     p7=g.input('lookup_p7','SourceTableS2P7primer1; selectedexemplar/actualwellpositionunassigned',K.OLIGO,state=lookup_p7_scene());p5=g.input('lookup_p5','SourceuniversalP5 '+UNIVERSAL_RAW,K.OLIGO,state=oligo_scene(UNIVERSAL,mod3='PSatfinal2internucleotidebonds'))
     stock=g.input('lookup_pcr_stock','Source8ulKAPAreadyPCRmix; componentamountsunassembled',K.MOLECULAR);cat=g.product('lookup_pcr_cat','KAPAcatalystcomponent',K.CATALYST);nt=g.product('lookup_pcr_nt','NucleotidesofsamePCRmix',K.MOLECULAR);g.react('lookup_pcr_components','OnepreparedsourcePCRmix, notnewNTaddition',S.GENERIC,((stock,R.TEMPLATE),),(cat,nt),changes_molecule=False)
-    b.op('lookup_pcr','Source2ul2uMeachP7/P5+8ulKAPA;14cycles95/55/72',S.PCR,((p7,R.STRUCTURAL),(p5,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Fullsourcewholeproducts/primerlandingunassembled, notpublicationabsence.'))
+    b.op('lookup_pcr','Source2ul2uMeachP7/P5+8ulKAPA;14cycles95/55/72',S.PCR,((p7,R.STRUCTURAL),(p5,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state,reason='The selected Klenow extension aliquot is the input. Exact bead oligo, occupied primer registers and full products remain open.'))
     b.split('lookup_pcr5','Source5ulperPCRforpool',[('selected','Source5ulPCRproductforpool',None),('rest','UntransferredselectedwellPCRstock',Disposition.UNRESOLVED)])
     selected_lookup=b.x
     otherpool=g.product('other_lookup127_aliquots','127separatelyindexedlookupPCR5ulaliquots; atthisoutputstillseparate',K.MOLECULAR);otherrest=g.product('other_lookup127_remainders','UntransferredDNA/extension/PCRstocksforother127separatewells',K.MOLECULAR)

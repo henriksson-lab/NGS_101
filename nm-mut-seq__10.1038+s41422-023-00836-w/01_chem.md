@@ -43,3 +43,8 @@ Detailed final main text remains unavailable through the selected publisher exce
 🟡 The private schematic shows the sealed 3′ and 5′ joins, SR-RT primer landing, and the adapter-derived sequence of a selected full-length cDNA in each arm. The unknown RNA insert and individual misincorporation outcomes remain open. S11 assigns the separate RT-screening primer to the screen, so the sequence used for production comes from the explicitly named SR-RT row.
 
 The defining publisher page points to the GSE174518 deposition, and S10 identifies deposited libraries. The exact historical indexed PCR primer order and library/read landing need a follow-up. The Extended kit catalogue/version and the short Methods' referenced prior RNA pretreatment are also open. [Published source](https://www.nature.com/articles/s41422-023-00836-w), [Study deposition](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE174518)
+
+🟡 The Table S11 SR primer has a 21-base 3′ footprint on the copied 5′ adapter
+of the representative full-length first-strand cDNA. The private preview now
+shows the computed pairing and each RT branch through PCR. The actual
+first-cycle contacts and the original indexed primer remain open.

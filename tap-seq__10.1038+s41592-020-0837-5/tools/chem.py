@@ -3,7 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
 from pcr import PCRGeometry
@@ -15,6 +15,24 @@ PAGE_FILE='chem.html'
 
 def unknown_template(label):
     return Construct([role(label+'; occupied length/sequence unassembled')])
+
+def target_panel_example(key):
+    """One published order from each pool, with all other members unresolved."""
+    sequence = PANEL1_ARFIP2[key]
+    scene = Scene()
+    scene.strand('ARFIP2', [Segment('Panel 1 ARFIP2 '+key+' primer', sequence)])
+    scene.strand('other pool members', [role('other independently supplied gene primers')])
+    return scene
+
+
+def targeted_product_view(key):
+    """Show regional primer-derived boundaries of one conditional targeted product."""
+    return Scene.duplex([
+        Segment('PartialRead1-derived end', PARTIAL_READ1, inferred=True),
+        Segment('Target and bead-derived regions; positions unresolved', 'N', placeholder=True),
+        Segment('ARFIP2 '+key+' primer-derived region', revcomp(PANEL1_ARFIP2[key]), inferred=True),
+    ], label='Inferred ARFIP2 amplicon class; target interval and other pool products unresolved')
+
 
 def adapted_product_scene(forward, reverse):
     """Show primer-derived regions of an intended final PCR copy."""
@@ -38,7 +56,7 @@ def clean(g,key,material,label,selection,kind=K.MOLECULAR):
     return kept
 
 def pcr(g,key,template,forward,reverse,label,conditions):
-    f=g.input(key+'_forward',forward,K.OLIGO,state=primer_state(forward),chemical_state={'source_terminal_bonds':'C*C*G phosphorothioates'} if key=='adapters' else None)
+    f=g.input(key+'_forward',forward,K.OLIGO,state=(target_panel_example(key) if key in PANEL1_ARFIP2 else primer_state(forward)),chemical_state={'source_terminal_bonds':'C*C*G phosphorothioates'} if key=='adapters' else None)
     r=g.input(key+'_reverse',reverse,K.OLIGO,state=primer_state(reverse))
     stock=g.input(key+'_mix','PublishedSI actual50µlKAPAHiFi reagent; AM namesHotstartReadyMix; individual formulation unassembled',K.MOLECULAR)
     cat=g.product(key+'_enzyme','Copresent polymerizing catalyst class from actual source reagent',K.CATALYST)
@@ -52,9 +70,9 @@ def pcr(g,key,template,forward,reverse,label,conditions):
         body=CROP_OUTER if key=='outer' else CROP_INNER
         crop=g.input(key+'_crop','SourceSI10µl12µM '+('CROPouter' if key=='outer' else 'CROPinner')+'; AM2µl differs; gene-relative excess not derived from unspecified panel count',K.OLIGO,state=Construct([Segment('CROP primer',body)]))
         ports.append((crop,R.STRUCTURAL))
-    exact_reagent_ends = adapted_product_scene(f, r) if key == 'adapters' else None
-    out=g.product(key+'_product',label,K.MOLECULAR,state=exact_reagent_ends,chemical_state={'inherited_cell_and_molecule_identifiers':template.chemical_state,'source_sample_index':r.state.get('sample index').feature if key=='adapters' else None,'occupied_product':'unassembled; no inferred whole-strand order'})
-    g.react(key,('INFERRED — ' + label) if exact_reagent_ends else label,S.PCR,ports,(out,),geometry=PCRGeometry.unavailable(unknown_template('unassigned target sequence'),reason='Study-specific target-pool substrates/full primer landing and final-strand assembly remain unimplemented; known universal/CROP polymers remain separate real inputs.'))
+    regional_product = adapted_product_scene(f, r) if key == 'adapters' else targeted_product_view(key)
+    out=g.product(key+'_product',label,K.MOLECULAR,state=regional_product,chemical_state={'inherited_cell_and_molecule_identifiers':template.chemical_state,'source_sample_index':r.state.get('sample index').feature if key=='adapters' else None,'occupied_product':'unassembled; no inferred whole-strand order'})
+    g.react(key,'INFERRED — ' + label,S.PCR,ports,(out,),geometry=PCRGeometry.unavailable(template.state,reason='The input shows the preceding preparation. Exact target and bead-derived sequences and occupied primer sites remain open.'))
     return out
 
 def aliquot(g,key,material,label):
@@ -63,18 +81,18 @@ def aliquot(g,key,material,label):
     g.react(key,label,S.SPLIT,((material,R.TEMPLATE),),(selected,remainder))
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'The source specifies an aliquot; remaining reaction material is not claimed discarded.'))
     return selected
-SOURCE='https://doi.org/10.1038/s41592-020-0837-5; publishedSI MOESM1 steps16–41 andTableS6, associatedAMMethods189–207 comparison; finalVORprocedure equivalence unverified'
+SOURCE='https://doi.org/10.1038/s41592-020-0837-5; publishedSI MOESM1 steps16–41 and Tables S1/S6, associatedAMMethods189–207 comparison; finalVORprocedure equivalence unverified'
 TITLE='TAP-seq — 10x3primev2/CROP-seq branch'
-LIMIT='Model begins at purified GEM-RT cDNA, preserving source cell identity and UMI. The final PCR diagram represents the inferred primer-derived regions from the published orders. Historical bead sequence, target-panel landing geometry and the intervening product remain unassigned. CROP-seq and gene targets share the targeted library.'
+LIMIT='Model begins at purified GEM-RT cDNA, preserving source cell identity and UMI. The PCR diagrams show inferred primer-derived regions, with one published ARFIP2 example from the gene pools. Historical bead sequence, target-panel landing geometry and the intervening product remain unassigned. CROP-seq and gene targets share the targeted library.'
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
-    cdna=g.input('cdna','35µl source10x3primev2 GEM-RT cDNA; RT template-switch oligo omitted upstream',K.MOLECULAR,primary=True,chemical_state={'cell_barcode':feature('tap.cell','cell_barcode','unknown',note='Source declares existing bead-derived cell identity; width/coordinate unassigned here'),'umi':feature('tap.umi','umi','unknown',note='Source declares existing UMI; no fresh UMI during targetedPCR, no16+10 assumption')})
-    first=pcr(g,'outer',cdna,'Actual source gene-specific outer pool; whole members unassembled, CROPouter separate','PartialRead1 universal bead-handle primer','Outer targetedPCR products','PublishedSI representativePCR1x12 (recommended11–14); AMstandard11 differs. PrintedPCR1components101.5µl beforewaterad100µl unresolved; no negativewater or silent correction')
+    cdna=g.input('cdna','35µl source10x3primev2 GEM-RT cDNA; RT template-switch oligo omitted upstream',K.MOLECULAR,state=unknown_template('TSO-omitted GEM-RT cDNA'),primary=True,chemical_state={'cell_barcode':feature('tap.cell','cell_barcode','unknown',note='Source declares existing bead-derived cell identity; width/coordinate unassigned here'),'umi':feature('tap.umi','umi','unknown',note='Source declares existing UMI; no fresh UMI during targetedPCR, no16+10 assumption')})
+    first=pcr(g,'outer',cdna,'Source outer gene-primer pool; ARFIP2 example and separate CROPouter','PartialRead1 universal bead-handle primer','Outer targetedPCR products','PublishedSI representativePCR1x12 (recommended11–14); AMstandard11 differs. PrintedPCR1components101.5µl beforewaterad100µl unresolved; no negativewater or silent correction')
     first=clean(g,'outer_cleanup',first,'Purified outerPCR products','1.5×AMPureXP; publishedSIonce300µl+twice200µl80percentEtOH;30µl elution')
     first=qc(g,'outer_qubit',first,'PublishedSI1µl eluate forQubitDNAHS')
     second=pcr(g,'inner',aliquot(g,'outer_transfer',first,'10ng outerPCR product'),
-        'Actual source gene-specific inner pool; whole members unassembled, CROPinner separate','PartialRead1 universal bead-handle primer','Semi-nested targetedPCR products','KAPA HiFi;8cycles')
+        'Source inner gene-primer pool; ARFIP2 example and separate CROPinner','PartialRead1 universal bead-handle primer','Semi-nested targetedPCR products','KAPA HiFi;8cycles')
     second=clean(g,'inner_cleanup',second,'Purified nestedPCR products','1.5×AMPureXP; publishedSIonce300µl+twice200µl80percentEtOH;30µl elution')
     second=qc(g,'inner_qubit',second,'PublishedSI1µl eluate forQubitDNAHS')
     third=pcr(g,'adapters',aliquot(g,'inner_transfer',second,'10ng nestedPCR product'),
@@ -111,16 +129,29 @@ def extra_checks(c,g):
         for oligo in TRANSCRIBED:
             c('Verified original transcription '+oligo,oligo in text)
     else:c.skip('Original transcription checks','External original unavailable')
+    panel = source/SOURCE_PANEL_FILE
+    if panel.exists():
+        row = next(line.split('\t') for line in panel.read_text().splitlines()
+                   if line.startswith('ARFIP2\t'))
+        c('Panel 1 ARFIP2 orders match the original worksheet',
+          tuple(PANEL1_ARFIP2.values()), tuple(row[1:3]))
+    else:
+        c.skip('Panel 1 ARFIP2 orders', 'External original unavailable')
     source_checks(c,g)
 
 
 import illumina as il
 import nextera as nx
+PANEL1_ARFIP2 = {
+    'outer': 'GGCCTGACACCAGTTTTGCC',
+    'inner': 'GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGCCCTGGGCCAATGATGTTGC',
+}
 PARTIAL_READ1='CTACACGACGCTCTTCCGATCT'
 CROP_OUTER='AATGGACTATCATATGCTTACCGT'
 CROP_INNER=nx.ADAPTOR_S7+'TGTGGAAAGGACGAAACACC'
 TARGETED10X=il.P5+'TCTTTCCCTACACGACGCTCTTCCG'
 SOURCE_FILE='s41592-020-0837-5_supp_EMS118361-supplement-Table_S6.xlsx.txt'
+SOURCE_PANEL_FILE='s41592-020-0837-5_supp_EMS118361-supplement-Table_S1.xlsx.txt'
 TRANSCRIBED=(PARTIAL_READ1,CROP_OUTER,CROP_INNER,TARGETED10X[:-3]+'C*C*G')
 def primer_state(label):
     if label=='PartialRead1 universal bead-handle primer':return Construct([Segment('PartialRead1',PARTIAL_READ1)])

@@ -6,6 +6,7 @@ from chemdraw import Scene,Segment,revcomp
 from illumina import TRUSEQ_READ1,TRUSEQ_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 TITLE='m7G-seq: Zhang2019 selected enriched mRNA branch'
 AUTHORITY='Associated AM PMC6588483.1/NIHMS1526211 main211–215, Fig3B97; proteinase reference207. Final published body and cited MethodS1 not checked for complete equivalence.'
 RNA_BODY=revcomp(TRUSEQ_READ1)[:19]
@@ -34,6 +35,16 @@ def rt_duplex():
     ], to='template', pair=('priming interval', 'linked adapter'))
     return scene
 
+
+
+def adapted_cdna():
+    scene = Scene()
+    copied = Segment('RNA-derived cDNA', '[sequence and stop position unassigned]', placeholder=True)
+    linker = adapter('dna').strands['adapter'].segs
+    scene.strand('cDNA', [Segment('Source RT primer', RT_PRIMER), copied, *linker],
+                 mod3='SpC3', label='Representative adapter-ligated cDNA')
+    scene.junction('cDNA', copied.name, linker[0].name, 'cDNA 3′ adapter attachment')
+    return scene
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('mrna','Source4–6ug human mRNA after two polyA purification rounds; cell line unassigned',K.MOLECULAR,primary=True)
@@ -83,8 +94,14 @@ def protocol_graph():
     ad=g.input('dna_adapter','Source1ul50uM '+SOURCE_ORDERINGS['dna_adapter'],K.ADAPTER,state=adapter('dna'),chemical_state={'source_ordering':SOURCE_ORDERINGS['dna_adapter']})
     op('dna_anneal','Source75C2min withcDNAlinker',S.HYBRIDIZATION,((ad,R.STRUCTURAL),))
     t=g.product('dna_template_component','Same-tube cDNA component',K.MOLECULAR);p=g.product('retained_dna_adapter','Same-tube retained cDNA adapter',K.ADAPTER,state=adapter('dna'));g.react('dna_components','Same-tube components not new stock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
-    op('dna_ligate','Source2ulbuffer/10ul50percentPEG/2ul10mMATP/1ulRnl125C12h',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','SourceT4RNA ligase1 high concentration'),cond('atp','SourceATP/PEG/buffer')),AdapterLigationGeometry.known('single-strand',ends('dna'),statement='Known cDNA3OH/adapter5P local interface; sealed whole junction unassembled.'))
-    op('pcr','Sourceuniversal/indexedNEBNextMultiplexOligos PCR; exact whole primers/cycles unassembled',S.MAGIC,(nt('pcr_preparation','Source PCR preparation including named universal/indexed primer stocks; complete components/catalyst identity unassembled'),))
+    op('dna_ligate','Source2ulbuffer/10ul50percentPEG/2ul10mMATP/1ulRnl125C12h',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','SourceT4RNA ligase1 high concentration'),cond('atp','SourceATP/PEG/buffer')),AdapterLigationGeometry.known('single-strand',ends('dna'),statement='Known cDNA3OH/adapter5P local interface; exact junction sequence remains open.'),state=adapted_cdna())
+    op('pcr', 'Amplify with the named NEBNext universal and indexed primers', S.PCR,
+       (inp('pcr_universal', 'NEBNext universal primer; exact order open', K.OLIGO, R.STRUCTURAL),
+        inp('pcr_indexed', 'NEBNext indexed primer; exact order and member open', K.OLIGO, R.STRUCTURAL),
+        inp('pcr_polymerase', 'PCR polymerase; study stock unassigned')),
+       geometry=PCRGeometry.unavailable(
+           x.state, reason='The selected single-strand adapter-ligated cDNA enters PCR. '
+                           'The exact historical primer orders and first-cycle contacts remain open.'))
     lib=g.product('library','Source enriched m7G-seq library',K.LIBRARY);g.react('load','Source sequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceNextSeq500 singleend80bp. Whole primer landing/read masks unassembled. N10 literal degeneracy has unassigned purpose and read landing; no molecule-UMI meaning assigned.'))
     g.add_source_item(SourceItem('pending','Cited MethodS1 actual supplement1 PDF PMC gated; associated AM recipe not claimed entirely equivalent to final published body. Input/beforepulldown companion branches and complete sealed constructs unassembled.','No source absence claim.'));return g
 

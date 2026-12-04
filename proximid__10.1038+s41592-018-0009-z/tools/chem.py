@@ -48,27 +48,54 @@ def protocol_graph():
                            'a local 24-base binding window', K.MOLECULAR, state=annealed)
     graph.react('prime', 'Anneal the capture primer to RNA', S.HYBRIDIZATION,
                 ((prior, R.TEMPLATE), (primer, R.STRUCTURAL)), (primed,))
-    prior = primed
-    for key, label, reagent, kind, scene in (
-        ('first_strand', 'Reverse transcribe each well', 'Reverse-transcription reagents',
-         K.MOLECULAR, None),
-        ('second_strand', 'Produce double-stranded cDNA in each well',
-         'Second-strand synthesis reagents', K.MOLECULAR, None),
-        ('pool', 'Pool well products and separate the aqueous phase',
-         'Other prepared wells from the same library', K.MOLECULAR, None),
-        ('ivt', 'Linearly amplify pooled cDNA by transcription',
-         'T7 transcription reagents', K.MOLECULAR, None),
-        ('library_prep', 'Prepare sequencing library from amplified RNA',
-         'TruSeq small RNA primers and downstream library reagents',
-         K.MOLECULAR, None),
-    ):
-        stock = graph.input(key + '_stock', reagent, kind, state=scene)
-        product = graph.product(key + '_product', label + ' product', K.MOLECULAR)
-        stock_role = R.TEMPLATE if key == 'pool' else R.STRUCTURAL
-        graph.react(key, label, S.MAGIC, ((prior, R.TEMPLATE), (stock, stock_role)),
-                    (product,), reason='Source-qualified preparation; precise occupied '
-                    'polymers, additional reagent allocation and carryover remain open.')
-        prior = product
+    copied = Segment('RNA-derived cDNA', 'XXXX', placeholder=True,
+                     note='Representative region; length and sequence unassigned')
+    first_parts = (*primer_scene.strands['capture primer'].segs, copied)
+    first_view = Scene()
+    first_view.strand('first-strand cDNA', first_parts)
+    rt = graph.input('first_strand_stock', 'Reverse-transcription enzyme component',
+                     K.CATALYST)
+    first = graph.product('first_strand_product', 'Barcoded first-strand cDNA in the original well',
+                          K.MOLECULAR, state=first_view)
+    graph.react('first_strand', 'Reverse transcribe each well', S.REVERSE_TRANSCRIPTION,
+                ((primed, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)),
+                (first,))
+    duplex_parts = (Segment('T7 and sequencing handles', 'XXXX', placeholder=True,
+                            note='Representative paired region; complete orders unassigned'),
+                    *first_parts[1:])
+    duplex = Scene.duplex(duplex_parts, label='Representative barcoded double-stranded cDNA')
+    second_stock = graph.input('second_strand_stock', 'Second-strand synthesis enzyme component',
+                               K.CATALYST)
+    second = graph.product('second_strand_product', 'Double-stranded cDNA per well',
+                           K.MOLECULAR, state=duplex)
+    graph.react('second_strand', 'Produce double-stranded cDNA in each well', S.EXTENSION,
+                ((first, R.TEMPLATE), (second_stock, R.CATALYST)), (second,))
+    other_wells = graph.input('pool_stock', 'Other prepared wells from the same plate',
+                              K.MOLECULAR)
+    pooled = graph.product('pool_product', 'Pooled well products under oil', K.MOLECULAR,
+                           state=duplex)
+    graph.react('pool', 'Pool well products from the plate', S.POOL,
+                ((second, R.TEMPLATE), (other_wells, R.TEMPLATE)), (pooled,),
+                changes_molecule=False)
+    aqueous = graph.product('aqueous_pool', 'Pooled aqueous cDNA fraction', K.MOLECULAR,
+                            state=duplex)
+    oil = graph.product('oil_fraction', 'Separated oil phase', K.WASTE)
+    graph.react('separate_oil', 'Separate the aqueous phase from the oil', S.CLEANUP,
+                ((pooled, R.TEMPLATE),), (aqueous, oil), changes_molecule=False)
+    graph.discard(oil, 'Separated from the retained aqueous fraction.')
+    t7 = graph.input('ivt_stock', 'T7 RNA polymerase component', K.CATALYST)
+    amplified = graph.product('ivt_product', 'Amplified RNA from the pooled cDNA',
+                              K.MOLECULAR)
+    graph.react('ivt', 'Linearly amplify pooled cDNA by transcription', S.TRANSCRIPTION,
+                ((aqueous, R.TEMPLATE), (t7, R.CATALYST)), (amplified,))
+    stock = graph.input('library_prep_stock', 'TruSeq small RNA primers and downstream library reagents',
+                        K.MOLECULAR)
+    prior = graph.product('library_prep_product', 'Library prepared from amplified RNA',
+                          K.MOLECULAR)
+    graph.react('library_prep', 'Prepare sequencing library from amplified RNA', S.MAGIC,
+                ((amplified, R.TEMPLATE), (stock, R.STRUCTURAL)), (prior,),
+                reason='The plate method delegates downstream library construction. Study-specific '
+                       'reagent orders and occupied library junctions remain open.')
     library = graph.product('sequencing_library', 'Mouse intestinal CEL-Seq library', K.LIBRARY)
     graph.react('load', 'Sequence library on a reported Illumina instrument', S.GENERIC,
                 ((prior, R.TEMPLATE),), (library,), changes_molecule=False)

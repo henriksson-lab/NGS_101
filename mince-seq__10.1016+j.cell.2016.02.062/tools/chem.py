@@ -8,6 +8,8 @@ from illumina import TRUSEQ_READ1
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from page import head, info
+from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 
 def mixture(*species):
     sc = Scene()
@@ -78,8 +80,7 @@ REVIEWED_SCOPE = (
     'precipitate_step', 'precipitate_condition', 'input_split', 'beads', 'capture',
     'bound_wash_step', 'bound_wash_condition', 'release', 'release_stock',
     'release_organic_step', 'release_organic_condition', 'release_precip_step',
-    'release_precip_condition', 'library_input_prep', 'library_output_prep',
-    'kit_input', 'kit_output', 'library_input', 'library_output',
+    'release_precip_condition',
 )
 CAVEAT = ('Selected S2 EdU-pulse route. The inferred local adapter interval follows '
           'the linked fragment-recovery method. The complete MINCE-seq library and '
@@ -124,18 +125,46 @@ def protocol_graph():
     x=op(g,'release','Sourcebeadsin0.1xTE/1%SDS/PK20µg/ml65C15min; no covalentbiotin-cleavingchemistryinferred',S.DEPROTEINIZATION,x,pop('sourceworkupDNA and bead/proteinpeptide/remnantmixture; exactaffinity dissociationunassembled'),'sourceproteinaseK',K.CATALYST,R.CATALYST)
     x=cleanup(g,'release_organic','SourcePCIextractionafterPK/SDSbeadincubation',x,x.state)
     x=cleanup(g,'release_precip','SourceDNAprecipitation asabove',x,x.state)
+    reviewed = list(REVIEWED_SCOPE)
     for branch,current in (('input',inp),('output',x)):
-        library=g.product('library_' + branch, 'Source ' + branch + ' sequencing library',
-                          K.LIBRARY, state=inferred_adapter_interval(), inferred=True,
-                          source='Local legacy PE adapter interval inferred from the cited Henikoff 2011 '
-                                 'PE-930-1001 library and Illumina oligo document v00.')
-        stock=g.input('kit_'+branch,'Source fragment-capturinglibrary25–500bp; exactSI/linkedrecipeunreviewed',K.CONDITION)
-        g.react('library_'+branch+'_prep',f'INFERRED — {branch} library shows a local legacy adapter interval',S.MAGIC,((current,R.TEMPLATE),(stock,R.CONDITION)),(library,),reason='Source endpointknown; preciseSI/linkedlibrary chemistry and wholeconstruct unreviewed.')
+        adapter = g.input('kit_'+branch, 'Legacy Illumina PE adapter stock; native ends unassigned',
+                          K.ADAPTER, state=molecule('Legacy PE adapter stock', (role('native strands unassigned'),)))
+        ligase = g.input(branch+'_library_ligase', 'Library adapter ligase; study stock unassigned', K.CATALYST)
+        adapted = g.product(branch+'_adapted', 'Representative adapter-ligated DNA', K.MOLECULAR,
+                            state=inferred_adapter_interval(), inferred=True,
+                            source='Local legacy PE interval from the cited Henikoff 2011 route and Illumina oligo document v00.')
+        ligation_id = 'library_'+branch+'_prep'
+        g.react(ligation_id, 'INFERRED reference — ligate legacy PE adapters', S.LIGATION,
+                ((current,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    'The cited route establishes adapter ligation before PCR. Exact stock and ends remain open.',
+                    current.state, adapter.state))
+        clean = cleanup(g, branch+'_post_ligation', 'INFERRED reference — AMPure cleanup after ligation',
+                        adapted, adapted.state)
+        fwd = g.input(branch+'_forward', 'Legacy forward primer; study order unassigned', K.OLIGO)
+        rev = g.input(branch+'_reverse', 'Legacy reverse primer; study order unassigned', K.OLIGO)
+        pol = g.input(branch+'_polymerase', 'Library PCR polymerase; study stock unassigned', K.CATALYST)
+        amplified = g.product(branch+'_amplified', 'Representative amplified legacy library', K.MOLECULAR,
+                               state=inferred_adapter_interval(), inferred=True, source=SOURCE)
+        pcr_id = branch+'_library_pcr'
+        g.react(pcr_id, 'INFERRED reference — amplify the adapter-ligated preparation', S.PCR,
+                ((clean,R.TEMPLATE),(fwd,R.STRUCTURAL),(rev,R.STRUCTURAL),(pol,R.CATALYST)),(amplified,),
+                geometry=PCRGeometry.unavailable(clean.state, reason='Native primer contacts and complete template ends remain open.'))
+        cleaned = cleanup(g, branch+'_post_pcr', 'INFERRED reference — AMPure cleanup after PCR',
+                          amplified, amplified.state)
+        library = g.product('library_'+branch, 'Source '+branch+' sequencing library',
+                            K.LIBRARY,state=cleaned.state,inferred=True,source=SOURCE)
+        finish = branch+'_library_ready'
+        g.react(finish, 'Retain the preparation for sequencing', S.GENERIC,
+                ((cleaned,R.TEMPLATE),),(library,),changes_molecule=False)
+        reviewed.extend((adapter.id, ligase.id, ligation_id, fwd.id, rev.id, pol.id, pcr_id, finish, library.id))
+        for workup in (clean,cleaned):
+            reviewed.extend((workup.id+'_condition',workup.id+'_step'))
         g.sequence(library, SequencingPlan(
             limitation='Illumina sequencing of the independent source libraries. Run '
                        'cycles, read primer landing and index assignments remain open.',
             acquisition='unspecified'))
-    g.declare_reviewed_scope(REVIEWED_SCOPE, SOURCE)
+    g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem('gated_si','OriginalSupp_Info_and_tables.docx','https://pmc.ncbi.nlm.nih.gov/articles/instance/4855302/bin/NIHMS772603-supplement-Supp_Info_and_tables.docx; PMCdownloadgate.'))
     return g
 

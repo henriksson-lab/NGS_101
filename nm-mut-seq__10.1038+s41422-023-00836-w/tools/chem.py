@@ -2,12 +2,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from illumina import TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 PAGE_FILE = 'nm-mut-seq.html'
 TITLE='Nm-Mut-seq: restrictive/permissive Extended-protocol pair'
 AUTHORITY='Published SI2 Extended protocols originalPDFp35–38/printed24–27, libraryMethods4197–4254. Supplementary Table S11 supplies SR-RT and SR primer orders. Main/reagents not automatically inherited from modern NEB kits.'
@@ -58,6 +58,15 @@ def copied_reference():
     scene.strand('cdna', parts, label='Selected full-length cDNA')
     return scene
 
+
+
+def sr_pcr_extension_view():
+    copied = copied_reference()
+    return PrimerExtension(
+        Construct(copied.strands['cdna'].segs, name='Representative full-length first copy'),
+        Construct((Segment('Source SR PCR primer', SR_PCR),)),
+        anneal_nt=21,
+        statement='The 3′ end of the Table S11 SR primer is complementary to the copied 5′ adapter.')
 
 def adapter(which):
     s=Scene();parts=([Segment('random5','N'*5,placeholder=True),Segment('fixed',A3_FIXED)]if which==3 else[Segment('fixed',A5_FIXED),Segment('random5','N'*5,placeholder=True)])
@@ -116,7 +125,7 @@ def protocol_graph():
         qc=g.product(arm+'_qc','Source1ulcDNAforanalyticalqPCR',K.MOLECULAR);pc=g.product(arm+'_pcr_input','Source10ulcDNAforproductionPCR',K.MOLECULAR,state=x.state,inferred=True);rem=g.product(arm+'_cdna_remainder','UntransferredRTstock remainder; actualvolumeunassigned',K.MOLECULAR);g.react(arm+'_cdna_split','Source1ulQC/10ulPCRallocations',S.SPLIT,((x,R.TEMPLATE),),(qc,pc,rem));g.mark_terminal(Terminal(qc.id,Disposition.QC,'AnalyticalqPCRnotreturnedtolibrary.'));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredstock.'));x=pc
         mix=g.input(arm+'_longamp','Source12.5ul2xLongAmpTaqbulkstock',K.MOLECULAR);e=g.product(arm+'_pcr_enzyme','SamebulkLongAmpTaqcatalystcomponent',K.CATALYST);n=g.product(arm+'_pcr_nt','Samebulk molecular nucleotide substrate component',K.MOLECULAR);b=g.product(arm+'_pcr_buffer','Samebulkbuffercomponent',K.CONDITION);g.react(arm+'_pcr_components','Representoneactualbulkaddition,notthreeindependentstocks',S.GENERIC,((mix,R.TEMPLATE),),(e,n,b),changes_molecule=False)
         op(arm+'_pcr','Source.625uleachSR/indexprimer+14.38ulPCRmix; prose15cyclespermissive/21restrictive versus adjacentchart12–15 retained',S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(b,R.CONDITION),inp(arm+'_sr','Source SR forward primer from Supplementary Table S11',K.OLIGO,R.STRUCTURAL,
-            state=Construct([Segment('SR PCR forward primer', SR_PCR)]),chemical_state={'source_ordering':SR_PCR_ORDER}),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL)),PCRGeometry.unavailable(x.state,reason='Fullhistoricalprimerorderings/ampliconlandingunassembled; notabsenceclaim.'))
+            state=Construct([Segment('SR PCR forward primer', SR_PCR)]),chemical_state={'source_ordering':SR_PCR_ORDER}),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL)),PCRGeometry.unavailable(x.state,reason='The companion view checks the SR primer footprint on a representative full-length copy. The indexed primer and occupied native PCR contacts remain open.'))
         clean(arm+'_gel','Source2.5percentlowmeltagarose90V90min/select160–200bp/MinElute13ul')
         q=g.product(arm+'_qubit','Source1ulfinalQubit aliquot',K.MOLECULAR);lib=g.product(arm+'_library','Source remainingNmMutlibrary afterQubit',K.LIBRARY);g.react(arm+'_final_split','SourcefinalQCaliquotandremaininglibrary',S.SPLIT,((x,R.TEMPLATE),),(q,lib));g.mark_terminal(Terminal(q.id,Disposition.QC,'SourceQubitnotreturned.'));g.sequence(lib,SequencingPlan(limitation='SourceNextSeq550SE75.Wholelibrary/readlandingandtwoN5randomwindowmeaningunassembled; calibration/reportingnotchemicalyieldvalidation.'))
     g.add_source_item(SourceItem('pending','SelectedExtendedDay2/3only. SIshortMethodsstart50ug→100ugintermediate differs fromExtended50ug; not imported upstream. Actual21ul/equal-halves/table10ul and PCR15/21vs12–15wordings retained.','No confirmedabsence or complete source review.'));return g
@@ -137,8 +146,10 @@ def render_page():
              'The library endpoint remains unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'ligate5_product')),
         *(workflow_panel(workflow_from_protocol_graph(
-            graph, arm + '_rt_product', stop_steps={'rt_split'}))
+            graph, arm + '_pcr_product', stop_steps={'rt_split'}))
           for arm in ('permissive', 'restrictive')),
+        panel(sr_pcr_extension_view().rows(),
+              caption='INFERRED — SR forward primer on the copied 5′ adapter of a representative full-length cDNA'),
         '<p><a href="01_chem.html">Research notes and remaining source review</a></p></main>',
     ))
 

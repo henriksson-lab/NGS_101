@@ -18,7 +18,7 @@ def cleanup(g,key,label,x,carrier=None):
     if carrier is not None:ins+=(add(g,key+'_carrier',carrier),)
     g.react(key,label,S.CLEANUP,ins,(y,w));g.discard(w,'Physical workup, not perfect molecular selectivity.');return y
 def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fate unassigned'):
-    y=g.product(key+'_chosen',label,K.MOLECULAR);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR)
+    y=g.product(key+'_chosen',label,K.MOLECULAR,state=x.state);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder_label));return y
 def qc(g,key,label,x):
     a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR,state=x.state)
@@ -69,6 +69,14 @@ def representative_amplicon():
                      name='representative F3/R3 amplicon before indexing')
 
 
+
+def indexed_reference(amplicon):
+    scene = Scene.duplex(amplicon.segments[1:-1],
+                         label='Representative internal EP-Seq library interval')
+    scene.note('top', 'The study adds unique Nextera indexes before pooling. '
+               'Indexed termini and index reads are unassigned.')
+    return scene
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('induced_library','SourcebarcodedDAOxyeastlibraryafter48h20Csurfaceexpression; exactmutant/barcodefactoryandpoolsizeallocationunassembled',K.BIOLOGICAL,primary=True,chemical_state={'identifier_meaning':'Upstream15Nclone/variantbarcodecalledUMIbyauthors; notfreshNGSmoleculeUMI','display':'SourcegeneticallyencodedAga2DAOxenzyme,notafreshenzymestockaddition'})
@@ -96,7 +104,8 @@ def protocol_graph():
         amplified=g.product(k+'_amplicon','Sourceclone-tagampliconmixture; representative F3/R3 product with other stagger classes and unresolved residuals',K.MOLECULAR,state=representative_amplicon(),chemical_state={'identifier_meaning':'Source15NclonevariantID preserved; fixedstaggerbasesnotUMI'})
         g.react(k+'_pcr','SourceENTIRE15ulDNAelute+35ulPCRreagents,18cycles98C10s/72C30s/72C2minthenfinal72C2min, literalprogramme',S.PCR,((part,R.TEMPLATE),(cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(amplified,),geometry=representative_pcr(part.state));part=amplified
         part=cleanup(g,k+'_gel','Source1percentagaroseelectrophoresis/gelDNApurification',part);part=qc(g,k+'_quant','SourceDNAconcentrationanalyticalaliquot; method/volumeunassigned',part);part=cleanup(g,k+'_dna_clean','SourceDNACleanandConcentrator5secondpurification',part)
-        part=opaque(g,k+'_index','SourceuniqueNexteraindexaddition; notinventedTn5tagmentation',part,(add(g,k+'_index_preparation','ActualsourceNexteraindexingpreparedmolecularstock; enzyme/wholeprimers/indexvaluesunassembled'),))
+        part=opaque(g,k+'_index','SourceuniqueNexteraindexaddition; notinventedTn5tagmentation',part,(add(g,k+'_index_preparation','ActualsourceNexteraindexingpreparedmolecularstock; enzyme/wholeprimers/indexvaluesunassembled'),),
+                    state=indexed_reference(part.state))
         outputs.append(aliquot(g,k+'_pool_input','Selectedindexedbinlibraryaliquot foractualmultiplexpool; amountsunassigned',part))
     pool=g.product('indexed_pool','Sourceindexedactivitybinlibrarypool; otherstudypoolmembershipunassembled',K.MOLECULAR);g.react('pool_bins','Sourceindexed samples pooled; selectedfouractivitybincontributionsretained, noassumedequimolarity',S.POOL,tuple((p,R.TEMPLATE)for p in outputs),(pool,))
     lib=g.product('library','Sourceactivity-binEP-SeqIlluminalibrarypool',K.LIBRARY);g.react('load','SourceNovaSeq6000SE100readout',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceResults82NovaSeq6000SE100; Representative pre-index amplicon known; final index primers and sequencing-primer landing remain unassigned. Source15Nisupstreamcloneidentity,notper-NGSmoleculeUMI. PacBiolookup andparallel expression/replicatebranchesnotmerged.'))
@@ -109,10 +118,10 @@ def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     graph = protocol_graph()
-    spine = workflow_from_protocol_graph(graph, 'bin1_dna_clean_kept')
+    spine = workflow_from_protocol_graph(graph, 'bin1_pool_input_chosen')
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Private preview of the activity-bin preparation through barcode amplicon cleanup. '
+        info('Private preview of the activity-bin preparation through the separately indexed pool contribution. '
              'The first bin illustrates the shared preparation. The primer geometry shows '
              'the F3/R3 pair from the complete equimolar pools.'),
         info(AUTHORITY), workflow_panel(spine),
@@ -139,6 +148,8 @@ def selftest():
     c('The representative amplicon preserves the clone identifier',
       [segment.feature.id for segment in representative_amplicon() if segment.feature],
       [TAG.feature.id])
+    c('Indexing and sampling preserve the chosen internal barcode reference',
+      g.materials['bin1_pool_input_chosen'].state, g.materials['bin1_index_product'].state)
     c('Privatepartial', bool(g.publication_problems()), True)
     c.report()
 if __name__=='__main__':selftest()

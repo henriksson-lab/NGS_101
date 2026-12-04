@@ -15,3 +15,8 @@ This remains an uncollected defining-source retrieval hold, with no source-absen
 The original study’s GEO family SOFT export links GSE93651 to PubMed 28431232. The extraction protocol under **GSM2459873** identifies the HEK293T fCLIP-seq sample. It describes recovery of the 3′-adapter ligation products from urea–PAGE before 5′ adapter ligation, then reverse transcription of the doubly adapted RNA. The cDNA enters Phusion PCR. The source separately reports recovery of the amplified material from acrylamide and sequencing with an Illumina HiSeq 2500. [Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
 
 The private graph covers recovery of the selected gel fraction, the known polarity of the 5′ adapter handoff, and the cDNA precursor. The read-trimming sequences in the sample metadata are evidence of read processing. Complete reagent orderings, end modifications and exact primer landing remain open. The journal PDF returned HTTP 403, while the GEO sample webpage presented a challenge. The official series metadata export was retrieved and verified by its exact accession.
+
+The private graph also follows the first-strand cDNA through Phusion HF library PCR and
+recovery from the 6% acrylamide gel, as reported in the GSM2459873 extraction protocol
+in the family SOFT export, line 65. The sample record identifies the PCR primers by
+role. Their ordered sequences, occupied sites and the full physical library remain open.

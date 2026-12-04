@@ -22,3 +22,10 @@ Capped positive/component review only; ordinary unread references and unavailabl
 The [Hubrecht-hosted published article](https://www.hubrecht.eu/app/uploads/2017/11/NATURE_METHODS2018.pdf) contains the full Methods and data availability on PDF pages 8–9. The manually dissected bone marrow and fetal liver cells were collected with TRIzol and processed as dried pellets using the cited Grün method. The intestinal 384-well route instead delegates to Muraro et al. The plate can contain intact picked doublets or triplets, so the assigned barcode identifies a well and its sorted or picked content.
 
 The [Muraro article](https://doi.org/10.1016/j.cels.2016.09.002) STAR Methods page e2 provides a 24-base dT capture tail and 4-base random molecular and 8-base well barcode intervals, with T7 and TruSeq small RNA regions. It describes reverse transcription, second-strand synthesis, pooling with aqueous-phase separation, in vitro transcription, and sequencing library preparation. The private preview follows the intestinal plate route. The precise ProximID plate oligo orders, downstream library junctions, and run assignment remain open. The Muraro paper delegates further details to Hashimshony CEL-Seq2 and the named TruSeq small RNA system. The separate Grün route and these originals remain follow-up work. ProximID cites GEO GSE89379; no public reads were sampled.
+
+The plate preview now separates first-strand synthesis, duplex formation, pooling,
+oil separation, and T7 transcription. The representative cDNA retains the
+well barcode and UMI as structural features. The pooled duplex is shown entering
+T7 transcription, as described in Muraro's Results and STAR Methods. Full
+capture-primer orders, the downstream CEL-Seq2 and TruSeq small RNA dependencies,
+and the study-specific read layout still require review.

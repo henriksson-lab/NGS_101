@@ -10,8 +10,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -28,14 +28,22 @@ def unknown_scene():
 
 AUTHORITY='Associated author manuscript PMC4707994 main70–86/134–170, not asserted identical to published final. TableS2 remains gated.'
 def adapter_scene():
-    sc=Scene();sc.strand('adapter',[Segment('Unassembled source T7-adapter strand','[T7 adapter strand]',placeholder=True)],mod5='C3 spacer')
+    core = Segment('T7 adapter duplex region', 'XXXX', placeholder=True,
+                   note='Representative paired region; complete stock strands unassigned')
+    sc = Scene.duplex((core,), label='T7 adapter stock')
+    sc.strands['top'].mod5 = 'C3 spacer'
     return sc
 
 def protocol_graph():
     b=B('Mint-ChIP selected low-MNase pooled chromatin and four assay libraries',AUTHORITY,'Actual native sample cells20ulPBS; titration QC separate/outside production graph');g=b.g
-    b.op('digest','20ul2xlysis+MNase/10mMbutyrate; ice20min/37C10min',S.FRAGMENTATION,(b.stock('mnase','Source MNase M0247S'),b.cond('lysis','2x100mMTris8/300mMNaCl/2percentTriton/.2percentdeoxycholate/10mMCaCl2')))
+    fragments = Scene.duplex(
+        (Segment('nucleosome-associated DNA', 'XXXX', placeholder=True),),
+        label='Representative internal duplex of a fragmented nucleosome')
+    b.op('digest','20ul2xlysis+MNase/10mMbutyrate; ice20min/37C10min',S.FRAGMENTATION,(b.stock('mnase','Source MNase M0247S'),b.cond('lysis','2x100mMTris8/300mMNaCl/2percentTriton/.2percentdeoxycholate/10mMCaCl2')),state=fragments)
     adapter=g.input('adapter_stock','Actual4ul annealed T7 adapter;500uM resuspended/250uM annealed frozenstock;12.5uM source ligation descriptor',K.MOLECULAR,state=adapter_scene(),chemical_state={'sample_index_1':feature('mint.sample','sample_index','unknown',note='Source index#1 sample identity; full bases/segment coordinate unassembled'),'five_prime_block':'Source5primeC3 spacer, non-nucleotide, no guessed other end','components':'T7 promoter/SBS3/sample barcode; duplex whole order unassembled'})
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter_scene(),),'Source double-stranded T7 adapter and 5prime C3 block positive; whole strand order/substrate ends/occupied products unassembled.')
+    geometry=AdapterLigationGeometry.unavailable(
+        'The source identifies MNase-fragmented chromatin, a duplex T7 adapter and its 5′ C3 block. '
+        'Substrate ends, adapter strands and the sealed junction remain open.', b.x.state, adapter.state)
     b.op('ligation','40ul ligationmix/80ul total; RT2h',S.LIGATION,((adapter,R.STRUCTURAL),b.stock('repair_ligase','ActualEndIt1.6ul+FastLink1.6ul enzyme mixes'),b.stock('ligation_nt','Actual1.5mMATP/1xNTPmix source wording; sugar composition unassigned',K.MOLECULAR,R.STRUCTURAL),b.cond('ligation_buffer','1xkitbuffer/30mMEGTA/5mMbutyrate')),geometry=geometry)
     sample=b.op('sample_dilute','Add80ul dilutionbuffer +5mMbutyrate',S.GENERIC,(b.cond('sample_dilution','50mMTris8/150mMNaCl/1percentTriton/50mMEGTA/50mMEDTA/.1percentdeoxycholate'),))
     carrier=g.input('carrier_cells','Actual independent unlabeled carrier cells up to400000 perChIP',K.BIOLOGICAL);b.x=carrier

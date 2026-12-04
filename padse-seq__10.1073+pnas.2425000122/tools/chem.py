@@ -11,8 +11,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned'):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source copresent reaction mixture; incomplete/unreacted classes and carryover unassigned',state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']='Positive source operation; historical component formulation/whole molecular products unassembled, not source absence.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -92,9 +92,14 @@ def protocol_graph():
     templ=g.product('retained_tp','Samewellco-retainedTPtemplatecomponent',K.MOLECULAR,state=template());primer=g.product('retained_bp_primers','Samewellpreviouslyconjugated/activatedBP3OHprimerclasses; exactnick/wholeproductsunassembled',K.OLIGO,state=activated_bp_end());other=g.product('well_copresent','Othercopresentcells/Ada/SP/uncut/freeclasses; notphysicallyfractionated',K.MOLECULAR)
     g.react('sda_components','Trackcopresenttemplate/previousBPprimer/othercellcompartmentcomponents, NOnewprimerstockorphysicalseparation',S.GENERIC,((b.x,R.TEMPLATE),),(templ,primer,other),changes_molecule=False);b.x=templ
     b.op('sda','Source10UNtBbvCI/5UKlenow3to5exo−/500nMdNTP1xCutSmart3h37C',S.EXTENSION,((primer,R.STRUCTURAL),(other,R.STRUCTURAL),b.stock('nickase_sda','SourceactualSECOND10UNtBbvCIaddition'),b.stock('klenow','Source5UKlenowFragment3to5exo−'),b.stock('sda_nt','Source500nMdNTPmolecularsubstrate; perbase/totalconventionunassigned',K.MOLECULAR,R.STRUCTURAL),b.cond('sda_buffer','Source1xCutSmart3h37C')),product='Copresentcells/Ada/SPandSDA/bidirectionallyextendedreporters/proteinIDs+molecularIDs/offproductclasses; wholejunctionsandcopyyieldunassembled')
-    sup=g.product('sda_supernatant','SourcecollectedSDAreportercontainingsupernatant',K.MOLECULAR);surface=g.product('surface_residual','Sourcecell/surface-associatedresidualfraction',K.MOLECULAR);g.react('collect_supernatant','SourcecollectSDA supernatant, notentirecellcompartment',S.EXTRACTION,((b.x,R.TEMPLATE),b.cond('collection','Sourcephysicalsupernatantcollection')),(sup,surface));g.mark_terminal(Terminal(surface.id,Disposition.UNRESOLVED,'Residualcells/Ada/DNAfateunassigned.'));b.x=sup
-    b.op('heat_stop','Source80C20mininactivation',S.THERMAL_TREATMENT,(b.cond('heat_conditions','Source80C20min'),))
-    b.op('pcr','Source1UHotStartTaq/100nMeachRPcelFP142s/500nMdNTP30cycles',S.PCR,(b.stock('pcr_rp','SourceRPcel100nM',K.OLIGO,R.STRUCTURAL,state=literal(RP)),b.stock('pcr_fp','SourceFP142s100nM; notfluorescentprimer/Sangerextensions',K.OLIGO,R.STRUCTURAL,state=literal(FP)),b.stock('taq','Source1UHotStartTaqDNApolymerase'),b.stock('pcr_nt','Source500nMdNTPactualPCRaddition',K.MOLECULAR,R.STRUCTURAL),b.cond('pcr_conditions','95C10min30x95C15s/60C30s/72C20s;72C5min')),geometry=PCRGeometry.unavailable(unknown_scene(),reason='WholesourceSDA/PCRproducts/primerlandingunassembled; sourceexactprimersretained.'))
+    reporter = Scene()
+    reporter.strand('SDA reporter', [Segment('reporter DNA', '[native reporter strands and registers unassigned]',
+                                             placeholder=True)],
+                    label='Reporter DNA recovered in the SDA supernatant')
+    sup=g.product('sda_supernatant','SourcecollectedSDAreportercontainingsupernatant',
+                  K.MOLECULAR,state=reporter);surface=g.product('surface_residual','Sourcecell/surface-associatedresidualfraction',K.MOLECULAR);g.react('collect_supernatant','SourcecollectSDA supernatant, notentirecellcompartment',S.EXTRACTION,((b.x,R.TEMPLATE),b.cond('collection','Sourcephysicalsupernatantcollection')),(sup,surface));g.mark_terminal(Terminal(surface.id,Disposition.UNRESOLVED,'Residualcells/Ada/DNAfateunassigned.'));b.x=sup
+    b.op('heat_stop','Source80C20mininactivation',S.THERMAL_TREATMENT,(b.cond('heat_conditions','Source80C20min'),),state=b.x.state)
+    b.op('pcr','Source1UHotStartTaq/100nMeachRPcelFP142s/500nMdNTP30cycles',S.PCR,(b.stock('pcr_rp','SourceRPcel100nM',K.OLIGO,R.STRUCTURAL,state=literal(RP)),b.stock('pcr_fp','SourceFP142s100nM; notfluorescentprimer/Sangerextensions',K.OLIGO,R.STRUCTURAL,state=literal(FP)),b.stock('taq','Source1UHotStartTaqDNApolymerase'),b.stock('pcr_nt','Source500nMdNTPactualPCRaddition',K.MOLECULAR,R.STRUCTURAL),b.cond('pcr_conditions','95C10min30x95C15s/60C30s/72C20s;72C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='PCR uses the heat-treated reporter supernatant. The ordered primers are known; their occupied native reporter registers remain open.'))
     b.split('outsource_aliquot','Source5ngconvertedPCRDNAselectedforSangon',[('selected','Source5ngPCRDNAforsequencingprovider',None),('rest','UntransferredPCRstock; mass/fateunassigned',Disposition.UNRESOLVED)])
     b.op('provider_library','SourceSangonBiotechlibrarypreparation/NGS; exactplatform/recipe/rununassigned',S.MAGIC,(b.stock('provider_preparation','Actualoutsourcedsequencinglibraryconstructionmolecularpreparation; exactstock/adapter/indexendsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Sourceproductionsequencinglibrary; wholeadapted/indexedproductsunassembled')
     lib=g.product('library','SourceproviderproductionNGSlibraryaliquot; assayproteinproximitywithDNAreporters',K.LIBRARY);g.react('load','SourceNGSproviderboundary, no inventedIlluminaplatform/endgeometry',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceNGSafter5ngPCRDNA→Sangon; platform/runmask/libraryadapter/index/readlandingunassigned. Barcode/molecularIDcountsnotphysicalcleanup. Fixedcell30nmbranchonly; noorigami/Sangerrecipeinheritance.'))
@@ -118,8 +123,6 @@ def render_page():
     ))
 
 
-def unknown_scene():
-    s=Scene();s.strand('unknown',[Segment('unassembled','[whole source SDA/PCR product unassembled]',placeholder=True)]);return s
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

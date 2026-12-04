@@ -23,3 +23,12 @@ The [actual final main](https://www.nature.com/articles/s41589-020-0526-9) core 
 🟢 Published Figure 5g identifies the QRICH1 site chr3:49057338 and its TGACA motif. Supplementary Table 4 associates the site with NM_017730. The two target-specific SELECT primer segments bracket A1103 in human RefSeq NM_017730.4. The preview shows reference positions 1094–1112 with the selected a6A at that site before cyclization and cyc-A after cyclization, following the source-described transformation in Supplementary Figure 4. The remaining transcript and fragment endpoints are unspecified. This selected molecule illustrates the conversion without estimating yield. [Figure 5](https://www.nature.com/articles/s41589-020-0526-9/figures/5), [RefSeq NM_017730.4](https://www.ncbi.nlm.nih.gov/nuccore/NM_017730.4)
 
 The site example gives the model a visible sequence-bearing reaction. Publication remains pending the core production Methods and the library construction and read details they may delegate.
+
+The authors’ later detailed protocol distinguishes first-strand synthesis from
+the subsequent NEBNext Ultra II Directional RNA library preparation. It names
+RevertAid for the input/IP preparation and HIV reverse transcriptase for the
+cyclized preparation. These are documented for the later protocol. Applicability
+to the defining study’s exact enzyme and library kit choices remains open. The
+private graph now represents the first-strand cDNA separately from the downstream
+library steps named in the defining supplement.
+[Detailed protocol, step 11](https://pmc.ncbi.nlm.nih.gov/articles/PMC8760545/)

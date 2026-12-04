@@ -17,10 +17,10 @@ class B:
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,inputs=()):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(inputs),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y=self.g.product(key+'_selected',kept,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -28,6 +28,7 @@ class B:
 
 
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 from hairpin import Hairpin
 from dataclasses import dataclass
@@ -88,6 +89,17 @@ def oligo_scene(name):
         seq=SOURCE_ORDERS[name];prefix=seq[:24];s.strand('oligo',[Segment('source P7 prefix',P7[:24]),Segment('source I1sampleindex','CGTGAT',feature=INDEX),Segment('sourcecustomPCRbindingbody',seq[30:])])
     return s
 
+
+def selected_pcr_template():
+    """Show the covalent order for a selected twice-ligated cDNA on beads."""
+    scene = Scene()
+    copied = role('copied cDNA; stop position unassigned', inferred=True)
+    l2 = oligo_scene('l2').strands['oligo'].segs
+    scene.strand('cDNA template', [*cho_parts(), copied, *l2], mod3='ddC',
+                 label='INFERRED — selected bead-associated cDNA with L2')
+    scene.junction('cDNA template', copied.name, l2[0].name, 'cDNA–L2 attachment')
+    return scene
+
 def source_oligo(b,key,name):
     chem={'source_ordering':SOURCE_ORDERS[name]}
     if name=='cho':chem.update({'sugar_blocks':[{'start':0,'end':1,'sugar':'RNA'},{'start':1,'end':55,'sugar':'DNA'},{'start':55,'end':56,'sugar':'RNA'}],'modified_bases':[{'index':27,'base':'T','modification':'biotin'}],'five_prime':'P','three_prime':'P','hairpin_core_candidate':{'inferred':True,'five_prime_overhang':7,'stem':18,'loop':6,'three_prime_overhang':7}})
@@ -117,11 +129,11 @@ def protocol_graph():
     b.op('periodate','Source10ul250mMperiodate/.5MNaOAc5 added/RT30min',inputs=(b.stock('periodate_reagent','Actualperiodatechemicalcontributor'),b.cond('periodate_conditions','Actualsourceconditions')),product='SourceunextendedterminalrUoxidizedclasses and DNA-endedcDNAremainingligationclasses; fullconversion/offproductsunassembled')
     b.op('quench_periodate','Source167mMriboseRT5min',S.QUENCHING,(b.stock('ribose','Actualribosequenchreagent'),b.cond('ribose_conditions','Source167mMfinal/RT5min')));b.clean('periodate_wash','Sourcehighsalt/lowsaltwash')
     l2=source_oligo(b,'l2','l2')
-    b.op('second_ligate','Source50ul2UulRnl1/L22uM/RT12+h',S.LIGATION,((l2,R.STRUCTURAL),b.cat('second_rnl1','ActualfreshT4RNAligaseI2Uul'),b.stock('second_atp','Actual50uMATP'),b.cond('second_lig_conditions','Sourcebuffer/25percentPEG/7.5percentDMSO/1mMcobalt')),geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('l2'),statement='KnownsourceL25P andterminalddC; fullextendedDNA3OH/RNAhairpinoccupiedproductunassembled.'),product='Sourceon-beadsecond-adaptercDNA/freeCHO/TdT/unreactedpreparation; no completeoxidation/rejection/yieldclaim')
-    b.op('second_dilute','Sourceadd50ulwater',S.GENERIC,(b.cond('second_water','Actualsourcewateraddition'),));b.clean('second_wash','Sourcehighsalt/lowsaltwash,resuspend6ulperoriginalsample; samplecountunassigned')
+    b.op('second_ligate','Source50ul2UulRnl1/L22uM/RT12+h',S.LIGATION,((l2,R.STRUCTURAL),b.cat('second_rnl1','ActualfreshT4RNAligaseI2Uul'),b.stock('second_atp','Actual50uMATP'),b.cond('second_lig_conditions','Sourcebuffer/25percentPEG/7.5percentDMSO/1mMcobalt')),geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('l2'),statement='KnownsourceL25P andterminalddC; fullextendedDNA3OH/RNAhairpinoccupiedproductunassembled.'),product='Sourceon-beadsecond-adaptercDNA/freeCHO/TdT/unreactedpreparation; no completeoxidation/rejection/yieldclaim',state=selected_pcr_template())
+    b.op('second_dilute','Sourceadd50ulwater',S.GENERIC,(b.cond('second_water','Actualsourcewateraddition'),),state=b.x.state);b.clean('second_wash','Sourcehighsalt/lowsaltwash,resuspend6ulperoriginalsample; samplecountunassigned')
     b.aliquot('pcr_template','Actual5–10percentbeadslurryPCRallocation','Actualselected5–10percentbeadslurry','Actualuntransferredbarcodedbeadstock')
     pf=source_oligo(b,'pcr_f','pcr_f');pr=source_oligo(b,'pcr_r','pcr_r')
-    b.op('pcr','Source50ulQ5PCR9–15cycles98C10s55C15s72C20s',inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Sourceoff-beadPCRamplicons/beads/unreactedclasses; wholePCRproductsunassembled')
+    b.op('pcr','Source50ulQ5PCR9–15cycles98C10s55C15s72C20s',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Sourceoff-beadPCRamplicons/beads/unreactedclasses; wholePCRproductsunassembled',geometry=PCRGeometry.unavailable(b.x.state,reason='The ordered primers and selected on-bead cDNA are shown. Occupied primer registers and complete products remain open.'))
     libstock=g.product('off_bead_dna','SourceZymoDNAcleanedoff-beadPCRproduct',K.MOLECULAR);beadremain=g.product('post_pcr_beads','Residualbeads/otherclasses duringoff-beadDNAworkup; exactseparationscheduleunassembled',K.MOLECULAR);waste=g.product('column_waste','Actualexcludedcolumnworkupfractions',K.WASTE)
     g.react('pcr_cleanup','SourceDNAcleanconcentratorafterPCR, productoffbead; exactbeadseparationunassembled',S.MAGIC,((b.x,R.TEMPLATE),b.cond('pcr_cleanup_condition','ActualZymoDNAcleancolumn')),(libstock,beadremain,waste),reason='Sourceoff-beadPCRendpoint/columncleanup, no extra magneticrelease timing invented.');g.discard(waste,'Actualsourcecolumnworkupfractions.');g.mark_terminal(Terminal(beadremain.id,Disposition.UNRESOLVED,'Actualresidualbeadfate outsidepartialtrace.'));b.x=libstock
     b.op('gel','Source10percentnativeTBEdesiredproductsizecut/crush/500mMNaOAc5/overnightextract',inputs=(b.cond('gel_conditions','Actualsourcegel/extractionconditions'),),product='Sourcegel-selectedPCRproducts; exactsizewindowunassigned, TdT/offproductrejectionnotperfectlyvalidated');b.clean('gel_precip','Sourceethanolprecipitationofgel-extractedDNA')
@@ -144,7 +156,7 @@ def render_page():
              'the subsequent Results text describes an extended DNA 3′ end as eligible. '
              'The model follows those experiments and reserves the requirement for '
              'a ribose 2′,3′ diol for the oxidation step.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'rt_product')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product')),
         '<p><a href="01_msr-seq.html">Research notes and remaining source review</a></p></main>',
     ))
 

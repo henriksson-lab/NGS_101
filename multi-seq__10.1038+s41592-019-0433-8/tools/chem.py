@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 from page import head,info
 PAGE_FILE='chem.html'
@@ -128,6 +128,15 @@ def tag_copy_state():
                  label="Endogenous lineage in the same reaction")
     return scene
 
+
+def additive_extension_view():
+    copied = tag_copy_state()
+    return PrimerExtension(
+        Construct(copied.strands['copy'].segs, name='Representative first tag copy'),
+        Construct((Segment('SI additive primer', ADDITIVE_SI),)),
+        anneal_nt=len(ADDITIVE_SI),
+        statement='The full published SI additive primer pairs within the copied tag handle.')
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     cells=g.input('cells','Source prepared single-cell suspension; independent sample label per pool',K.BIOLOGICAL,primary=True)
@@ -160,7 +169,7 @@ def protocol_graph():
     tenxprimers=g.input('tenx_primers','Historical10xcDNA primer mix; exact members unassembled',K.OLIGO)
     additive=g.input('additive','Published SI19nt MULTI-seq additive primer',K.OLIGO,state=Construct([Segment('additive',ADDITIVE_SI)]))
     amplified=g.product('amplified','Amplified endogenous and barcode-derived populations in same reaction',K.MOLECULAR)
-    g.react('cdna_amplification','Amplify with source10xprimer mix plus SI-specific additive primer',S.PCR,((captured,R.TEMPLATE),(tenxprimers,R.STRUCTURAL),(additive,R.STRUCTURAL),(mix,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(captured.state,reason='Known additive sequence is not sufficient to assemble original10xcDNA substrate or all primer landings.'))
+    g.react('cdna_amplification','Amplify with source10xprimer mix plus SI-specific additive primer',S.PCR,((captured,R.TEMPLATE),(tenxprimers,R.STRUCTURAL),(additive,R.STRUCTURAL),(mix,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(captured.state,reason='The companion view shows the additive site on the tag copy. The historical 10x primer members and full mixed-population PCR geometry remain open.'))
     spri=g.input('partition_spri','0.6×SPRI size selection',K.SELECTION)
     endogenous=g.product('endogenous','Bead-bound endogenous cDNA fraction retained for separate10x library preparation',K.MOLECULAR)
     tags=g.product('tag_supernatant','Barcode-derived DNA supernatant; RETAINED, not discarded',K.MOLECULAR)
@@ -190,6 +199,8 @@ def detail():
                'the sample tag. It lists R2 bases 17–26 for UMI extraction, while the named 10x v2 layout '
                'puts the UMI directly after the cell barcode. The equivalent physical read placement in the '
                'MULTI-seq tag library is still open.')
+        + panel(additive_extension_view().rows(),
+                caption='INFERRED — the SI additive primer pairs within the representative bead-primed tag copy')
         + panel(MembraneComplex().scene().rows(), caption='Published SI molecular-interface variant')
         + panel(MembraneComplex('published_main').scene().rows(),
                 caption='Final main-article molecular-interface variant')

@@ -2,7 +2,7 @@
 
 Known physical oligos do not establish occupied cDNA or full PCR/read geometry.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -135,22 +135,22 @@ def protocol_graph():
     def reagent(key, label, kind=K.CONDITION, role=R.CONDITION, **kw):
         return g.input(key, label, kind, **kw), role
 
-    def op(key, label, kind, inputs=(), product='Source reaction mixture; whole molecules/off-products/occupancy and recovery unassembled', **kw):
+    def op(key, label, kind, inputs=(), product='Source reaction mixture; whole molecules/off-products/occupancy and recovery unassembled', *, state=None, inferred=False, **kw):
         nonlocal x
-        y = g.product(key + '_product', product, K.MOLECULAR)
+        y = g.product(key + '_product', product, K.MOLECULAR, state=state, inferred=inferred)
         if kind == S.GENERIC: kw['changes_molecule'] = False
         g.react(key, label, kind, ((x, R.TEMPLATE),) + tuple(inputs), (y,), **kw); x = y
 
     def cleanup(key, label):
         nonlocal x
-        kept = g.product(key + '_kept', 'Source physically retained fraction; copresent/off-product recovery unassigned', K.MOLECULAR)
+        kept = g.product(key + '_kept', 'Source physically retained fraction; copresent/off-product recovery unassigned', K.MOLECULAR, state=x.state, inferred=x.inferred)
         waste = g.product(key + '_waste', 'Actual discarded workup fractions; imperfect recovery and molecular carryover unassigned', K.WASTE)
         g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), reagent(key + '_buffer', label)), (kept, waste))
         g.discard(waste, 'Physical workup, not ideal class-specific removal'); x = kept
 
     def transfer(key, label):
         nonlocal x
-        used = g.product(key + '_used', label, K.MOLECULAR)
+        used = g.product(key + '_used', label, K.MOLECULAR, state=x.state, inferred=x.inferred)
         remainder = g.product(key + '_remainder', 'Actual untransferred eluate/reaction stock; subsequent fate unassigned', K.MOLECULAR)
         g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (used, remainder))
         g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Untransferred remainder not automatically discarded')); x = used
@@ -191,13 +191,21 @@ def protocol_graph():
         state=adapter_scene(), chemical_state={'five_prime': 'P', 'three_prime': 'ddC',
            'additional_terminal_modified_base': (len(INDEX2_PRIMER_RC), 'ddC'),
            'source_ordering': '/5phos/' + INDEX2_PRIMER_RC + 'ddC'})
+    first, second = representative_copies()
+    ligated_view = Scene()
+    ligated_view.strand(
+        'candidate ligated cDNA',
+        [replace(part, inferred=True) for part in first.template], mod3='ddC',
+    )
+    ligated_view.junction('candidate ligated cDNA', 'random hexamer and cDNA insert',
+                          'ligated donor body', 'Conditional donor attachment')
     op('ligate', 'Source30ul:10cDNA/3buffer/9.5PEG50/3ATP10mM/1.5donor/3RNA1;22C12–16h', S.LIGATION,
        ((donor, R.STRUCTURAL), reagent('rna_ligase1', 'Source3ul T4RNA ligase1 stock10000Uml', K.CATALYST, R.CATALYST),
         reagent('ligation_atp', 'Source3ul10mM ATP', K.MOLECULAR, R.STRUCTURAL),
         reagent('ligation_conditions', 'Source3ul10xbuffer/9.5ul50percentPEG8000')),
-       geometry=adapter_geometry(), product='Intended cDNA3OH-to-donor5P ligation population (derived direction), unligated cDNA/donor/free primers/off-products remain; whole junction unassembled')
+       geometry=adapter_geometry(), state=ligated_view, inferred=True, product='Intended cDNA3OH-to-donor5P ligation population (derived direction), unligated cDNA/donor/free primers/off-products remain; whole junction unassembled')
     op('stop_ligation', 'Source+20ul10mMTris8/15mMEDTA→50ul', S.GENERIC,
-       (reagent('stop_buffer', 'Source20ulTris/EDTA stop'),))
+       (reagent('stop_buffer', 'Source20ulTris/EDTA stop'),), state=x.state, inferred=x.inferred)
     cleanup('ligation_clean1', 'Source90ulAMPure on50ul;15minRT/twoEtOH washes/elute22ul')
     transfer('ligation_transfer1', 'Source20ul transfer from22ul eluate')
     cleanup('ligation_clean2', 'Source36ulAMPure on20ul;15minRT/twoEtOH washes/elute22ul')
@@ -209,9 +217,8 @@ def protocol_graph():
     premix_buffer = g.product('pcr_premix_buffer', 'Buffer/condition component of the same actual30ulPremixE', K.CONDITION)
     g.react('premix_components', 'Represent components of source30ulPremixE, not fresh independent additions', S.GENERIC,
             ((premix, R.TEMPLATE),), (premix_nts, premix_buffer), changes_molecule=False)
-    first, second = representative_copies()
     duplex = second.product('Representative duplex with both primer sites')
-    geometry = PCRGeometry.exact(
+    reference_geometry = PCRGeometry.exact(
         duplex, PCRPrimer('index-primer 3′ arm', RT_TAIL),
         PCRPrimer('LC056', NEBNEXT_UNIVERSAL_PRIMER),
         statement='Both primers face inward on the derived reference. '
@@ -223,13 +230,15 @@ def protocol_graph():
         g.annotate(DetailView(x.id, 'INFERRED — ' + title, copying.statement,
                               state=copying.rows()))
     g.annotate(DetailView(x.id, 'INFERRED — paired PCR primer sites',
-                          geometry.statement, state=geometry.rows()))
+                          reference_geometry.statement, state=reference_geometry.rows()))
     op('pcr', 'Source60.1ulFailSafePCR;95C1min/18cycles95C10s55C10s68C3min/68C7min', S.PCR,
        ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
         reagent('failsafe', 'Source.6ulFailSafePCR enzyme', K.CATALYST, R.CATALYST),
         (premix_nts, R.STRUCTURAL), (premix_buffer, R.CONDITION),
         reagent('pcr_water', 'Actual source8.5ulwater addition;20ul transferred material already supplies template')),
-       geometry=geometry,
+       geometry=PCRGeometry.unavailable(
+           x.state, reason='The incoming reference is single-stranded. The companion views '
+           'check successive copying events and the two sites on the derived duplex.'),
        product='PCR copiedDNA plus remaining native donor/cDNA/primers/off-products; physical3ddC applies only to source original donor, not newly made DNA')
     cleanup('pcr_clean', 'Source60ulAMPure on60.1ulPCR (nominal1x);elute22ul')
     transfer('pcr_transfer', 'Source20ul transfer from22ul eluate')
@@ -321,8 +330,8 @@ def selftest():
       first.site(), (len(first.template) - len(donor.sequence), len(first.template) - 1))
     c('Index primer matches the copied HZG883 tail',
       second.anneal_nt, len(RT_TAIL))
-    c('Representative PCR geometry checks both primer sites',
-      g.steps['pcr'].geometry.availability, 'exact')
+    c('Incoming PCR species is the conditional single strand, not its derived duplex',
+      g.steps['pcr'].geometry.template, g.materials['ligation_transfer2_used'].state)
     c('Whole PCR copied products unassembled', g.materials['pcr_product'].state, None)
     c('Historical poly(A) guide remains a required source', g.publication_problems(),
       ["authoritative source item 'historical_polya' is not accounted for"])

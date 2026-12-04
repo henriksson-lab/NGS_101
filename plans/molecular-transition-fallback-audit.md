@@ -1069,3 +1069,14 @@ affect a published schematic and disabled entries whose specific source or
 publication blocker can now be resolved. Treat unused fallback branches as
 code cleanup. Re-check source and page status separately for each protocol,
 even where a previous ledger already records a bounded review.
+
+The [post-1020 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1020.tsv)
+starts with disabled protocols that have a concrete source or model gap.
+Use an applicable original to resolve it and check the normal publication
+path before changing catalogue status. Record partial repairs and their
+remaining blockers where the complete route is still open.
+
+Checkpoint 1040 records twenty repairs to disabled entries. The affected
+entries retain their private status while applicable source, library or
+read-geometry requirements remain open. Prioritize recoverable defining
+supplements and exact historical kit assignments in the next source pass.
