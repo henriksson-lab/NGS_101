@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,SourceClaim,SourceDiscrepancy
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
@@ -69,6 +69,29 @@ class SelectedLabelMap:
         if not any(m=='SSbiotin-label' for _,m in self.marks):raise ValueError('disulfidebiotinsubstraterequired')
         return replace(self,marks=tuple((i,'thiol-remnant' if m=='SSbiotin-label' else m) for i,m in self.marks))
 
+def model_duplex(short, long):
+    """The separately published Figure 2a validation duplex, in source orientation."""
+    short_mark = short.marks[0][1]
+    long_mark = long.marks[0][1]
+    sc = Scene()
+    sc.strand('short', [
+        Segment('short left',short.dna[:5]),
+        Segment('short modified C','C',note=short_mark),
+        Segment('short right',short.dna[6:]),
+    ],label='Figure 2a validation 12mer')
+    sc.anneal('long', [
+        Segment('long 5′ extension',long.dna[:2]),
+        Segment('long paired 5′ interval',long.dna[2:7]),
+        Segment('long modified C','C',note=long_mark),
+        Segment('long paired 3′ interval',long.dna[8:-2]),
+        Segment('long 3′ extension',long.dna[-2:]),
+    ], to='short',pair=('long modified C','short right'),
+       label='Figure 2a validation 16mer')
+    sc.mark('short','short modified C',short_mark)
+    sc.mark('long','long modified C',long_mark)
+    return sc
+
+
 def protocol_graph():
     g=ProtocolGraph('TAmC-Seq',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','SourcesonicatedmESCgenomicDNA; original5mC/5hmCsitesandoccupancyunassigned',K.MOLECULAR,primary=True)
@@ -81,6 +104,23 @@ def protocol_graph():
     gttrap=g.input('trap_gt','Actual source betaGT80pmol contribution to same coupled reaction',K.CATALYST)
     sugar=g.input('trap_sugar','Actual source UDP6N3glucose150uM contribution',K.MOLECULAR)
     x=op(g,'oxidize_trap',used,'Source160pmolmTet1/80pmolbetaGT/150µMUDP6N3glucose37°C1h',S.CHEMICAL_CONVERSION,reagent='SourceHEPES/FeII/ascorbate/alphaKG/MgCl2/DTT mixture',product='Selectedoriginal5mC→new5hmCsimultaneouslytrappedasN3-5gmC; preexisting5gmC/otherDNA/offproductsandenzymereagentsremain. NosequentialTET-onlybranchsubstitution',extra_inputs=((tet,R.CATALYST),(gttrap,R.CATALYST),(sugar,R.STRUCTURAL)))
+    short = SelectedLabelMap('GCGCACGCAGGC',((5,'5hmC'),))
+    long = SelectedLabelMap('ATGCCTGCGTGCGCTA',((7,'5mC'),))
+    blocked = short.block_existing_hmc()
+    g.annotate(SourceDiscrepancy(
+        'block','Modified-strand assignments in the Figure 2a validation duplex',(
+            SourceClaim('Results, model dsDNA paragraph','The 12mer bears 5mC and the 16mer bears 5hmC.'),
+            SourceClaim('Figure 2a, top panel','The 12mer bears 5hmC and the 16mer bears 5mC.'),
+        ),'The example follows the Figure 2a strand orders and assignments.',
+        'Figure 2a also tracks ordinary glucosylation on the 12mer and azidoglucosylation on the 16mer.',
+        'The source does not reconcile the Results assignments with the figure. The validation duplex does not identify a genomic site.',
+    ))
+    g.annotate(DetailView('block','Figure 2a validation duplex after ordinary glucosylation',
+        'The source short strand carries 5gmC, and the long strand still carries 5mC.',
+        state=model_duplex(blocked,long)))
+    g.annotate(DetailView('oxidize_trap','Figure 2a validation duplex after coupled oxidation and trapping',
+        'The short strand still carries 5gmC, and the long strand carries N3-5gmC.',
+        state=model_duplex(blocked,long.oxidize_and_trap_selected())))
     x=cleanup(g,'trap_clean',x,'SourceDNApurificationbeforeclick')
     linker=g.input('click_linker','Actual source DBCOdisulfidebiotin150uM contribution in40ul click reaction',K.MOLECULAR)
     x=op(g,'click',x,'Source150µMdisulfideDBCO-biotin37°C2h40µl',S.CHEMICAL_CONVERSION,reagent='Source37C2h click programme',product='SelectedSSbiotinN3-5gmCDNAplusunreactedDNA/freeprobeandreagents',extra_inputs=((linker,R.STRUCTURAL),))

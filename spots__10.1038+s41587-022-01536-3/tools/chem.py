@@ -132,13 +132,36 @@ def protocol_graph():
     x=op('permeabilize',x,'Tissue-removal enzyme/SDS permeabilization;time optimized per tissue','Source enzyme/SDS/SSC')
     x=clean('permeabilization_wash',x,'Three0.1xSSC washes;retain captured slide-associated species')
     x=op('capture_rt',x,'Historical Visium capture and reverse transcription;exact guide not reviewed','Historical RT reagents')
-    add=g.input('additive','Published phosphorothioate FB additive primer',K.OLIGO,state=ADDITIVE.scene())
-    y=g.product('second_strand_product','Second-strand reaction including ADT and RNA-derived species',K.MOLECULAR)
-    g.react('second_strand','Second-strand synthesis;publishedSI2uL100uM additive/77uL total',S.MAGIC,((x,R.TEMPLATE),(add,R.STRUCTURAL)),(y,),reason='Published additive dose established; historical Visium synthesis reagents and full strand geometry unreviewed.')
+    add=g.input('additive','Published SI: 2 µL of 100 µM FB additive primer in 77 µL total',K.OLIGO,state=ADDITIVE.scene())
+    guide_scope = 'SPOTS published Supplementary Methods and CG000239 Rev B, §3.1–3.2 comparator'
+    enzyme = g.input('visium_second_strand_enzyme', 'Visium second-strand enzyme stock',
+                     K.CATALYST)
+    primer = g.input('visium_second_strand_primer', 'Visium second-strand primer stock',
+                     K.OLIGO)
+    conditions = g.input('visium_second_strand_conditions', 'Visium second-strand reagent and buffer',
+                         K.CONDITION)
+    y = g.product('second_strand_product', 'On-slide second-strand products from RNA and ADT inputs',
+                  K.MOLECULAR)
+    g.react('second_strand', 'Synthesize the second strand on the slide with the supplemental FB primer',
+            S.EXTENSION, ((x, R.TEMPLATE), (enzyme, R.CATALYST), (primer, R.STRUCTURAL),
+                          (add, R.STRUCTURAL), (conditions, R.CONDITION)),
+            (y,), source=guide_scope)
     from protocol_graph import Terminal,Disposition
+    denaturation = g.input('visium_cdna_release_conditions',
+                           'Comparator denaturation and collection into neutralizing buffer',
+                           K.CONDITION)
+    released = g.product('released_cdna', 'Transferred cDNA from the slide',
+                         K.MOLECULAR)
+    slide_residue = g.product('cdna_slide_remainder', 'Slide and untransferred material',
+                              K.MOLECULAR)
+    g.react('release_cdna', 'INFERRED — denature and transfer cDNA off the slide',
+            S.EXTRACTION, ((y, R.TEMPLATE), (denaturation, R.CONDITION)),
+            (released, slide_residue), source=guide_scope)
+    g.mark_terminal(Terminal(slide_residue.id, Disposition.UNRESOLVED,
+                             'Exact study workup and residual species remain unresolved.'))
     q=g.product('qpcr_aliquot','Source qPCR aliquot;volume unassembled',K.MOLECULAR)
     remaining=g.product('remaining_cdna','Remaining cDNA preparation for amplification',K.MOLECULAR)
-    g.react('qpcr_allocation','Allocate source qPCR material;not all cDNA consumed in cycle determination',S.SPLIT,((y,R.TEMPLATE),),(q,remaining))
+    g.react('qpcr_allocation','Allocate source qPCR material;not all cDNA consumed in cycle determination',S.SPLIT,((released,R.TEMPLATE),),(q,remaining))
     measured=op('qpcr',q,'Source qPCR determines cDNA amplification cycles','Historical kit qPCR mixture',output_kind=K.QC)
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Analytical qPCR contribution; not the library substrate.'))
     x=remaining
@@ -179,6 +202,8 @@ def selftest():
     from checks import Check
     from storage import sources_root
     c=Check();g=protocol_graph()
+    c('qPCR samples cDNA after transfer off the slide',
+      g.steps['qpcr_allocation'].inputs[0].material, 'released_cdna')
     c('Private partial graph',g.publishable,False)
     c('ADT cleanup uses retained supernatant',g.steps['adt_cleanup1'].inputs[0].material,'adt_supernatant')
     c('Second cleanup follows first physical recovery',g.steps['adt_cleanup2'].inputs[0].material,'adt_cleanup1_kept')

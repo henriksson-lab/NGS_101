@@ -31,14 +31,27 @@ def qc(g,key,x,label):
     keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
-def unknown_pcr(g,key,x,label,reagent):
-    f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);master=g.input(key+'_master','Actual named KAPA Uracil+ ReadyMix allocation; SI indexing recipe25ul, optimized-main allocation volume unassigned',K.MOLECULAR)
+def index_pcr(g, key, x, *, commercial):
+    forward_label = 'i5 indexing primer family; selected member unresolved'
+    reverse_label = 'i7 indexing primer family; selected member unresolved'
+    if commercial:
+        primer_mix = g.input(key+'_primer_mix', 'Combined i5/i7 indexing primer allocation', K.MOLECULAR)
+        f = g.product(key+'_f', forward_label, K.OLIGO)
+        r = g.product(key+'_r', reverse_label, K.OLIGO)
+        g.react(key+'_primer_components', 'Track the i5 and i7 components of the same primer addition',
+                S.GENERIC, ((primer_mix, R.STRUCTURAL),), (f, r), changes_molecule=False,
+                source='Published Supplementary Note, Indexing PCR')
+    else:
+        f = g.input(key+'_f', 'IDT '+forward_label, K.OLIGO)
+        r = g.input(key+'_r', 'IDT '+reverse_label, K.OLIGO)
+    master = g.input(key+'_master','KAPA Uracil+ ReadyMix; SI specifies 25 µL, optimized allocation open',
+                     K.MOLECULAR)
     cat=g.product(key+'_enzyme','Polymerase component from same actual KAPA ReadyMix allocation',K.CATALYST)
     nt=g.product(key+'_nt','Nucleotide component from same actual KAPA ReadyMix allocation; exact formulation unassigned',K.MOLECULAR)
     buffer=g.product(key+'_buffer','Buffer component from same actual KAPA ReadyMix allocation; exact formulation unassigned',K.CONDITION)
     g.react(key+'_components','Expose actual ReadyMix components, not physical separation or fresh stocks',S.GENERIC,((master,R.STRUCTURAL),),(cat,nt,buffer),changes_molecule=False)
     y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
+    g.react(key,'Index the retained deaminated DNA by PCR',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
 
 SOURCE='AssociatedPMC10763687 optimizedMethods199/GBMacquisition227; publishedMOESM1 Table1renderedp2 anddetailedprocedure572–800; DOI10.1038/s41589-023-01318-1. Main50µlA3A andSIcommercial100µlformamidebranchesdistinct.'
 COPY_WRITTEN='GA/5mC/TGGAGTT/5mC/AGA/5mC/GTGTG/5mC/T/5mC/TT/5mC/GAT/5mC/'
@@ -141,14 +154,22 @@ def graph_for_branch(branch='optimized_gbm'):
         x=op(g,'deaminate',x,'SourceoptimizedA3A50µlreactionperreference25',S.CHEMICAL_CONVERSION,product='Selectedoriginal5mC→T, unprotectedC→U;5cxmC/5gmC/5pyCretained; deaminatedsyntheticcopyandotherDNA/reagentsremainphysical',extra_inputs=((deaminase,R.CATALYST),))
     x=cleanup(g,'deamination_clean',x,'Source1.2xSPRI')
     x=qc(g,'qpcr',x,'SourceSIanalyticalqPCRaliquotsetsindexcycles; materialnotreusedforlibrary')
-    x=unknown_pcr(g,'index_pcr',x,'SourceindexingPCR; detailedSIadaptivecycles/Table2example10cycles','SourceKAPAHiFiHotStartUracil+ mix; originaltemplatesandcopy-strandsnotassumedphysicallygone')
+    x=index_pcr(g,'index_pcr',x,commercial=branch=='si_commercial')
     x=cleanup(g,'pcr_clean',x,'Source0.8xSPRI')
     x=qc(g,'final_qc',x,'SourceQubit/Bioanalyzeranalyticalmaterialseparatefromproductionlibrary')
     loading=g.product('load_selected','Selected source sequencing contribution; amount unassigned',K.MOLECULAR)
     untransferred=g.product('load_remainder','Untransferred postQC production stock; amount unassigned',K.MOLECULAR)
     g.react('load_allocate','Select actual loading contribution without assuming whole library stock consumed',S.SPLIT,((x,R.TEMPLATE),),(loading,untransferred),changes_molecule=False)
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'Untransferred source production stock, not silently discarded.'));x=loading
-    g.sequence(x,SequencingPlan(limitation=('ActualGBMNextSeqHighOutputv2.5single-end75bp; branchsourceoptimizedmain50µlA3A. ' if branch=='optimized_gbm' else 'SourceSIcommercialAPOBECalternative usedExtendedData7/8; kitmateriallistMiSeqnotassignedasactualrun. ')+'Exactadapter/copy/PCR/readgeometryandSI10µlelutionversus19µlindexDNA scalingunassembled. Copystrandpooramplificationandcomputationalfiltersarenotphysicaldiscard.'))
+    limitation = ('Exact adapter, copy and primer geometry and SI elution-to-indexing scaling remain open. '
+                  'Unamplified copies and computational filtering do not physically remove DNA.')
+    if branch=='optimized_gbm':
+        plan = SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':75},
+                              limitation='GBM Illumina NextSeq High Output v2.5. '+limitation)
+    else:
+        plan = SequencingPlan(limitation='Commercial APOBEC comparison for Extended Data 7 and 8. '
+                              'The supplement kit list does not identify a sample run. '+limitation)
+    g.sequence(x, plan)
     g.add_source_item(SourceItem('pending','Historical5pyCadapterfulloligos/ACEA3Aconditions/indexprimeroriginals','Exactlinkedreagents/primer geometryunreviewed; sourcevolumeallocation/copystrandfateslimitedasnote. NogeneralEM-seqorTAPSrecipeimported.'))
     return g
 
@@ -169,6 +190,10 @@ def selftest():
     c('Spike addition is noncovalent',g.steps['spike'].changes_molecule,False)
     c('Copy receives actual methylated nucleotide rather than dCTP',g.steps['copy'].inputs[-1].material,'copy_dmctp')
     c('Index polymerase derives from same actual ReadyMix',g.steps['index_pcr_components'].inputs[0].material,'index_pcr_master')
+    commercial = graph_for_branch('si_commercial')
+    c('SI index primers derive from the same actual combined addition',
+      tuple(commercial.producer_of('index_pcr_'+key).id for key in ('f','r')),
+      ('index_pcr_primer_components',)*2)
     c('Original full source scope remains uncovered','pending' in g.source_coverage,False)
     c('incompletegeometrypreventspromotion',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

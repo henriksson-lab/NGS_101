@@ -30,3 +30,10 @@ final PCR and keeps the distal cleavage products separate. The later
 protocol corroborates this regional structure. Its historical oligo
 orderings were unavailable for inspection, and exact 2008 primer footprints
 remain unresolved.
+
+The private view now shows the initial RNA adapter ligation. The selected
+native end contributes its 5′ phosphate and the adapter contributes its
+3′ hydroxyl to the covalent junction. The source does not establish the
+whole adapter order from the inspected figures and text. The model
+retains unligated RNA, adapter and reaction material in the preparation.
+[Defining article](https://doi.org/10.1038/nbt1417)

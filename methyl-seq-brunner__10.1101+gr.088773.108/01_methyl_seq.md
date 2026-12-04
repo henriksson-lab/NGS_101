@@ -22,4 +22,11 @@ The publisher's March 2009 early release of the paper is readable, and the final
 
 The study prepares separate HpaII and MspI digest libraries, using reagents and adapters from the historical Illumina Library Construction Kit. Adapter ligation is followed by an initial PCR, gel extraction of 100–350 bp adapter-bearing products, a second PCR and Illumina 1G Genome Analyzer sequencing. The Methods' 25-nucleotide alignment input is an analysis setting. The results describe obtained sequence tags in a range of lengths. The HpaII 5′ CGG cut signature is a read filter and applies after sequencing.
 
-The detailed source for Methyl-seq is Supplemental Protocol 1. Supplemental Protocol 2 is the separate meDIPSeq route. The historical adapter sequences, exact ligation intermediates and PCR footprints remain open pending the original supplement and the applicable vendor revision. The entry remains notes-only.
+The detailed source for Methyl-seq is Supplemental Protocol 1. Supplemental Protocol 2 is the separate meDIPSeq route. The historical adapter sequences, exact ligation intermediates and PCR footprints remain open pending the original supplement and the applicable vendor revision. The entry remains private.
+
+The private model shows one selected fragment with opposed 5′ CG ends,
+as derived from the HpaII and MspI cleavage specificity. It follows
+the study order through the initial PCR, physical gel recovery and
+the second PCR. Detailed preligation processing, exact adapters and
+primer contacts remain open.
+[NEB restriction specificity chart](https://www.neb.com/en/tools-and-resources/selection-charts/alphabetized-list-of-recognition-specificities)

@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,feature,revcomp
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
 import illumina
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
@@ -20,9 +20,9 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     if kind==S.LIGATION:kw['geometry']=uncertain_ligation();inputs+=((x,R.STRUCTURAL),)
     g.react(key,label,kind,inputs,(out,),**kw);return out
 
-def cleanup(g,key,x,label):
+def cleanup(g,key,x,label,*,state=None):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -106,6 +106,27 @@ class ContactTagClass:
     @property
     def genomic_tag_lengths(self):return (20,20)
 
+def mmei_contact_tag():
+    """The selected A/A molecule drawn in Supplementary Figure S2a."""
+    parts = (
+        Segment('left genomic interval', 'N' * 14, placeholder=True),
+        Segment('left HindIII boundary', 'AGCT'),
+        Segment('left A half-linker', revcomp(HALVES['A'])),
+        Segment('right A half-linker', HALVES['A']),
+        Segment('right HindIII boundary', 'AGCT'),
+        Segment('right genomic interval', 'N' * 14, placeholder=True),
+    )
+    sc = Scene()
+    sc.strand('top', [*parts, Segment('right 3′ overhang', 'NN', placeholder=True)],
+              label='Figure S2a A/A tag', mod5='P', mod3='OH')
+    sc.anneal('bottom', [*complement_segments(parts),
+                         Segment('left 3′ overhang', 'NN', placeholder=True)],
+              to='top', pair=("left A half-linker'", 'left A half-linker'),
+              label='Figure S2a A/A tag', mod5='P', mod3='OH')
+    sc.junction('top','left A half-linker','right A half-linker','half-linker junction')
+    return sc
+
+
 def pcr_footprint_reference():
     """Figure S2 productive orientation, projected onto paired intervals."""
     contact=ContactTagClass('A','A')
@@ -146,14 +167,15 @@ def protocol_graph():
     x=op(g,'proximity',mixed,'Sourcein-gelT4DNAligaseproximityligation',S.LIGATION,reagent='SourceT4DNAligase;genomicintermolecularproductsnotpredicted',product='Sourcecontact-junctionclassesAA/AB/BA/BBplusunjoinedDNA/linkers/proteinsandreagents',catalyst=True)
     x=op(g,'reverse_crosslink',x,'SourceTable2reversecrosslinking;exactmainconditionsunread',product='DNAcontactproductsplusreleasedproteins/cellular/reagentcompanions;noinstantpurification')
     x=cleanup(g,'dna_purification',x,'SourceTable2DNApurificationafterreversecrosslinking')
-    x=op(g,'mmei',x,'SourceMmeIdigestionreleasesapproximately80bpcontacttags',S.DIGESTION,reagent='SourceMmeI;FigS2two-base3primegenomiccohesiveends',catalyst=True,product='Selected20bpgenomic+40bplinkercore+20bpgenomiccontactclassesplusothercleavedDNA/remnants/undigestedmaterial')
-    x=cleanup(g,'page',x,'SourceFigS3nativePAGErecoveryofapproximately80bpcontactDNA;notperfectpurity')
+    tag = mmei_contact_tag()
+    x=op(g,'mmei',x,'SourceMmeIdigestionreleasesapproximately80bpcontacttags',S.DIGESTION,reagent='SourceMmeI;FigS2two-base3primegenomiccohesiveends',catalyst=True,state=tag,product='Selected20bpgenomic+40bplinkercore+20bpgenomiccontactclassesplusothercleavedDNA/remnants/undigestedmaterial')
+    x=cleanup(g,'page',x,'SourceFigS3nativePAGErecoveryofapproximately80bpcontactDNA;notperfectpurity',state=tag)
     adapter_stock=g.input('sequencing_adapter_inventory','Actual published FigureS2 PE-adapter inventory; packaging/amounts unassigned',K.MOLECULAR)
     adapters=[g.product('sequencing_adapter_'+str(i),'Published FigureS2 PE-adapter '+str(i)+' with 3prime NN cohesive end and 5prime OH',K.ADAPTER,state=source_adapter(i)) for i in (1,2)]
     g.react('sequencing_adapter_components','Bookkeeping of source adapter inventory; not a new annealing recipe or fresh dose',S.GENERIC,((adapter_stock,R.STRUCTURAL),),adapters,changes_molecule=False)
     cat=g.input('adapter_ligase','Sourcesequencingadapterligationreagentsunreviewed',K.CATALYST);y=g.product('adapter_product','Adapter-ligated contact DNA population with a representative opposite-adapter pairing reference',
                K.MOLECULAR,state=pcr_footprint_reference(),inferred=True)
-    g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(source_adapter(1),source_adapter(2)),'Known source adapter local 3prime NN ends only; whole genomic tag/junction geometry and allocation unassembled.'))
+    g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(tag,source_adapter(1),source_adapter(2)),'Figure S2 shows compatible 3′ two-base stagger classes for the selected tag and adapter stocks. Genomic overhang identities, actual matching adapter family members, and sealed junctions remain open.'))
     x=index_pcr(g,'pcr',y,'Amplify the selected opposite-adapter preparation','SourcePCRreagents/cyclecountunreviewed')
     x=qc(g,'early_qc',x,'Sourceearlyrestriction-basednoiseQCindependentlyallocated;mainassaytimingunassembled')
     g.sequence(x,SequencingPlan(limitation='SourceactualNGScontactreadoutestablished;exactexperimentalrun/readprimerlandingunreviewed. SIcost-tableSE100/150arenotassignedasanactualrun. Linkerclassificationandgenomicmappingtailadjustmentsarecomputational,notphysicalDNAremoval.'))

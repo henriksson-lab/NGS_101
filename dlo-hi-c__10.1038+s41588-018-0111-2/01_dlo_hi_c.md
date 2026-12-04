@@ -39,3 +39,8 @@ strand continuity and any additional end processing open. The 5′ OH ends
 and two-base adapter overhangs remain in the adapter inventory drawing.
 The full defining Methods remain unavailable through the publisher preview.
 [Defining article and Supplementary Figure S2](https://doi.org/10.1038/s41588-018-0111-2)
+
+
+## Figure S2a contact fragment, 2026-12-04
+
+The rendered original Figure S2a (published Supplementary Information p. 3) shows the A/A 40-bp linker between two genomic tags. The representative MmeI product now carries the visible AGCT boundary tracts, the central half-linker junction, 5′ phosphates and opposite two-base 3′ overhangs through native PAGE into the adapter-ligation precursor. Each stagger is represented by unknown bases, and the drawing shows the published A/A example among the actual fragment classes. The matching adapter members and strand-sealed junctions remain open. No reads were sampled. [Published Supplementary Information](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41588-018-0111-2/MediaObjects/41588_2018_111_MOESM1_ESM.pdf)

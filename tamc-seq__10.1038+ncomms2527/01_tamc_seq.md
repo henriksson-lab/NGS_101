@@ -46,3 +46,9 @@ No additional originals were read or acquired during implementation. This capped
 ## ChIP-seq adapter preparation and PCR substrate
 
 The defining Methods delegate the sequencing-library preparation to Illumina’s genomic ChIP-seq workflow. The inspected 11257047 guide describes one 3′ dA on each strand of an end-repaired duplex, followed by sequencing adapter ligation. The model shows both overhangs and carries a representative adapter-bearing duplex through gel cleanup into PCR. The exact study-kit revision and adapter and primer strands remain open.
+
+## Figure 2a validation duplex, 2026-12-04
+
+The published Results paragraph reverses the modified-strand assignments in Figure 2a. Results describes 5mC on the 12mer and 5hmC on the 16mer, while the figure prints 5hmC on the 12mer and 5mC on the 16mer. The figure also follows glucosylation of the short strand and subsequent azidoglucosylation of the long strand. The private validation views follow the printed Figure 2a orders and modification positions and retain the discrepancy. These are a separate experimental substrate from the genomic capture route. [Published Figure 2](https://media.springernature.com/full/springer-static/image/art%3A10.1038%2Fncomms2527/MediaObjects/41467_2013_Article_BFncomms2527_Fig2_HTML.jpg)
+
+The 5′→3′ validation strands are `GCGCA[5hmC]GCAGGC` and `ATGCCTG[5mC]GTGCGCTA`. The two stages show the short strand’s 5hmC becoming 5gmC and the long strand’s 5mC becoming N3-5gmC. The source does not reconcile the text and figure, and the example assigns no genomic modification sites. Historical capture and library-kit geometry remain open. No reads were sampled.

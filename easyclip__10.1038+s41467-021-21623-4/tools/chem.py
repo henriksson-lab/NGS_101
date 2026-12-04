@@ -5,7 +5,7 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct,Segment,Scene,feature,revcomp
 import illumina as il
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 SOURCE='PublishedPMC7946914 Methods229–231; published SupplementaryData1/MOESM3 workbook LysisToRT/RTtolibraries/L5linkers/Otheroligos; SI/MOESM1 read-processing paragraph. Three originals only.'
@@ -15,11 +15,26 @@ P6=il.P5+'TCTTTCCC'+P6_HANDLE
 P3=il.PE_PCR_PRIMER_2
 RT=il.PE_READ2_PRIMER[il.PE_READ2_PRIMER.index('GGCATTCCT'):]
 L5_MACRO='/5AzideN/'+L5_PRECURSOR_HANDLE+'TTAGGC'+'rN'*7
-L3_MACRO='CTGAGATCGGAAGAGCGGTTCAG'+'A'*12+'/iAzideN/'+'A'*12+'/3Bio/-3′'
+L3_HANDLE='CTGAGATCGGAAGAGCGGTTCAG'
+L3_MACRO=L3_HANDLE+'A'*12+'/iAzideN/'+'A'*12+'/3Bio/-3′'
 
 def precursor_l5():
     """As-written precursor inventory, not the complete dye-conjugated ligation reagent."""
     s=Scene();s.strand('workbook precursor',[Segment('source DNA handle',L5_PRECURSOR_HANDLE),Segment('source L5 sample tag','TTAGGC',feature=feature('easy_l5_3','sample_index','fixed')),Segment('source RNA random window','N'*7,placeholder=True,feature=feature('easy_l5_random','umi','random'),note='Workbook7rN versus SI read-processing hexamer; RNA synthesis pattern, not seven ordinary DNA bases')],mod5='source azide precursor; final fluorophore coupling unassembled');return s
+
+def rt_contact():
+    """Conditional primer pairing on the sequence retained from the L3 precursor."""
+    leader = Segment('L3 5′ leader', L3_HANDLE[:3], inferred=True)
+    target = Segment('L3 RT-binding interval', L3_HANDLE[3:], inferred=True)
+    primer = Segment('RT primer 3′ tract', RT[-len(target.top):])
+    extra = Segment('RT primer 5′ tract', RT[:-len(target.top)])
+    sc = Scene()
+    sc.strand('L3 reference', [leader, target], label='INFERRED local L3 precursor-derived interval')
+    sc.anneal('RT primer', [extra, primer], to='L3 reference',
+              pair=(primer.name, target.name), unpaired=(extra.name,),
+              label='P3.tall.V4 RT primer')
+    return sc
+
 
 def pcr_contacts():
     """Conditional local contacts on the cDNA and its first PCR copy."""
@@ -91,8 +106,20 @@ def protocol_graph():
     primer=g.input('rt_primer','Source P3.tall.V4 RTprimer',K.OLIGO,state=Construct([Segment('source RTprimer',RT)]))
     y=g.product('eluted','Source13.3ul transferred RNA/primer supernatant',K.MOLECULAR);rem=g.product('elution_remainder','Beads and untransferred source liquid; exact composition/fate unassigned',K.MOLECULAR);c=g.input('elution_condition','Workbook12.4ulwater+3ul1uMprimer;95C3min,13.3ulsupernatant transfer/4C5min',K.CONDITION)
     g.react('elute','Source primer-assisted heatelution/physical transfer',S.STRAND_SEPARATION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(c,R.CONDITION)),(y,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'No complete consumption or perfect capture assumption.'))
-    rt=g.input('ssiv','SourceSSIV/dNTP/DTT/RNaseinhibitor mixture; workbook20ul total, subsection calls6.7ul addition',K.CATALYST);x=g.product('rt_product','cDNA plus original RNA/primer/RT reagents; directly toPCR',K.MOLECULAR);g.react('rt','Selected workbookparagraph53C40min/55C10min/80C10min; adjacent50/10/5 table unresolved',S.REVERSE_TRANSCRIPTION,((y,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(x,))
-    branches=[g.product('pcr_input_'+str(i),'Source PCR aliquot≤3.3ul to47ul mix; exact volumes unassigned',K.MOLECULAR)for i in range(7)];rest=g.product('rt_remainder','Source remainingRT stock; allocation not stoichiometrically assigned',K.MOLECULAR);g.react('pcr_allocate','Workbook7PCRtubes from8reactionmastermix; exact RT allocation unassigned',S.SPLIT,((x,R.TEMPLATE),),(*branches,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Seven upper bounds do not assert seven maximal aliquots from20ul.'))
+    g.annotate(DetailView(y.id, 'INFERRED — P3.tall.V4 contact on L3',
+                          'The workbook sequences support a 20-base 3′ contact on the L3 precursor. '
+                          'The rest of the dye-conjugated reagent, primer occupancy and copying extent remain open.',
+                          state=rt_contact()))
+    rt=g.input('ssiv','SourceSSIV/dNTP/DTT/RNaseinhibitor mixture; workbook20ul total, subsection calls6.7ul addition',K.CATALYST)
+    cdna = Scene()
+    cdna.strand('cDNA', [Segment('Source RT primer', RT),
+                        Segment('Variable copied material', '[cDNA]', placeholder=True)],
+                label='Representative first-strand cDNA')
+    x=g.product('rt_product','cDNA plus original RNA/primer/RT reagents; directly toPCR',
+                K.MOLECULAR,state=cdna)
+    g.react('rt','Selected workbookparagraph53C40min/55C10min/80C10min; adjacent50/10/5 table unresolved',
+            S.REVERSE_TRANSCRIPTION,((y,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(x,))
+    branches=[g.product('pcr_input_'+str(i),'Source PCR aliquot≤3.3ul to47ul mix; exact volumes unassigned',K.MOLECULAR,state=x.state)for i in range(7)];rest=g.product('rt_remainder','Source remainingRT stock; allocation not stoichiometrically assigned',K.MOLECULAR);g.react('pcr_allocate','Workbook7PCRtubes from8reactionmastermix; exact RT allocation unassigned',S.SPLIT,((x,R.TEMPLATE),),(*branches,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Seven upper bounds do not assert seven maximal aliquots from20ul.'))
     spare=g.input('unused_mastermix','Source8-reaction PCRmastermix prepared/7tubes distributed; remaining stock volume/composition not assembled',K.MOLECULAR)
     g.mark_terminal(Terminal(spare.id,Disposition.UNRESOLVED,'Unconsumed source reagent stock kept distinct; individual PCRinputs are source stock aliquots, not extra prepared reactions.'))
     products=[]

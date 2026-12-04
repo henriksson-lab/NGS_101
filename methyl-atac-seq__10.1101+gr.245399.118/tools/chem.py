@@ -134,7 +134,18 @@ def protocol_graph():
     sds=g.input('sds_buffer','Actual5volumesSDSlysisbuffer(100mMTris7.4/50mMNaCl/10mMEDTA/.5percentSDS), source totalvolume unassigned',K.MOLECULAR)
     x=op(g,'proteinase',y,'SourceSDS/100ugPK55C30min inactivation',S.DEPROTEINIZATION,reagent='Actual100ugProteinaseK',catalyst=True,additional=((sds,R.STRUCTURAL),))
     x=clean(g,'precipitate',x,'Sourceisopropanol/GlycoBlue DNA recovery')
-    x=clean(g,'size_select',x,'Source0.5x large-fragment bead removal then1.8x finalSPRI recovery')
+    first_beads = g.input('large_fragment_beads', 'AMPure XP, first 0.5× selection', K.SELECTION)
+    smaller_fraction = g.product('size_select_supernatant',
+                                 'Supernatant after removal of large-fragment bead fraction',
+                                 K.MOLECULAR)
+    large_fraction = g.product('size_select_large', 'First bead fraction enriched for larger fragments',
+                               K.WASTE)
+    g.react('remove_large_fragments', 'Remove the large-fragment bead fraction at 0.5×',
+            S.CLEANUP, ((x, R.TEMPLATE), (first_beads, R.SELECTION)),
+            (smaller_fraction, large_fraction),
+            source='Published Methods, modified Omni-ATAC-seq and methyl-ATAC-seq')
+    g.discard(large_fraction, 'Separated from the retained material before the final bead recovery.')
+    x=clean(g,'size_select',smaller_fraction,'Recover DNA at the final 1.8× AMPure XP ratio')
     fill_nt=g.input('fill_nt','Actual0.5mM each dATP,dGTP,dTTP,5-methyl-dCTP molecular contribution',K.MOLECULAR)
     fill_buffer=g.input('fill_buffer','Actual1xNEBBuffer2',K.CONDITION)
     x=op(g,'fill',x,'SourceKlenowexo-minus37C30min end repair with5-methyl-dCTP',S.END_REPAIR,reagent='Actual5UKlenowexo-minus',catalyst=True,additional=((fill_nt,R.STRUCTURAL),(fill_buffer,R.CONDITION)),product='End-repaired DNA with synthetic5mC in newly copied C positions; original biological marks and companion material retained, exact gaps unassembled')
@@ -218,6 +229,10 @@ def selftest():
     c('Actual7ul comes from prepared loaded factory stock',g.steps['loaded_allocation'].inputs[0].material,'transposome')
     c('Tagmentation catalyst derives from same7ul, not fresh Tn5',g.producer_of('loaded_enzyme').id,'loaded_components')
     c('Original free Tn5 not supplied again to tagmentation',any(i.material=='tn5' for i in g.steps['tagment'].inputs),False)
+    c('Final-size recovery follows removal of the first bead fraction',
+      g.steps['size_select'].inputs[0].material, 'size_select_supernatant')
+    c('End repair uses the twice-selected DNA',
+      g.steps['fill'].inputs[0].material, 'size_select_kept')
     c('Fill uses actual protected nucleotide contribution',any(i.material=='fill_nt' for i in g.steps['fill'].inputs),True)
     p=Source(sources_root()/'methyl-atac-seq__10.1101+gr.245399.118'/'gr.245399.118_supp_supp_gr.245399.118_Supplemental_Table_S1-S3.pdf.txt','get_sources --slugs methyl-atac-seq__10.1101+gr.245399.118; originalS3render inspected')
     if have(c,p,label='sourceS3'):

@@ -47,3 +47,5 @@ The selected sheared distal end has a 3′ dA and pairs with that T. The
 representative joined region marks the two covalent bonds and is carried
 through P2 cleanup into the PCR aliquot. The full P1 end and PCR founding
 copy remain open.
+
+🟡 The selected SbfI end carries a 3′ TGCA on the opposite strand, paired with the printed P1 adapter’s 3′ TGCA at ligation. The preview marks both sealed bonds and retains the unassigned four-base sample barcode. The genomic interior remains a paired placeholder. [NEB Enzyme Finder, SbfI](https://enzymefinder.neb.com/index.html)

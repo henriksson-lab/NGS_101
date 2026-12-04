@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
@@ -38,10 +39,39 @@ def adapter_core_scene(body, cap):
     return sc
 
 
+def alfi_tag():
+    """Representative central fragment from the published AlfI cleavage diagram."""
+    # The top cut is ten bases left of the motif and twelve bases right.
+    # The opposite cuts are the mirror image, leaving opposed 3′ dinucleotides.
+    core = [Segment('left flank', 'N' * 10, placeholder=True),
+            Segment('left recognition arm', 'GCA', inferred=True),
+            Segment('recognition spacer', 'N' * 6, placeholder=True),
+            Segment('right recognition arm', 'TGC', inferred=True),
+            Segment('right flank', 'N' * 10, placeholder=True)]
+    top_tail = Segment('top 3′ dinucleotide', 'NN', placeholder=True)
+    bottom_tail = Segment('bottom 3′ dinucleotide', 'nn', placeholder=True)
+    bottom_core = complement_segments(core)
+    tag = Scene()
+    tag.strand('central top', [*core, top_tail], mod5='p')
+    tag.anneal('central bottom', [*bottom_core, bottom_tail], to='central top',
+               pair=(bottom_core[-1].name, core[0].name), mod5='p')
+    tag.ligation_end('central top', top_tail.name, kind='cohesive',
+                     polarity='3-prime', owner='substrate')
+    tag.ligation_end('central bottom', bottom_tail.name, kind='cohesive',
+                     polarity='3-prime', owner='substrate')
+    return tag
+
+
 def ligation_geometry():
-    statement='SourceAlfIlongstrands have3primeNNcohesive ends;shortinvertedTcap andcompletegenomicjunction geometry remainunassembled. Known adapter end doesnotassertfullcovalentproduct.'
-    ends=[reported_adapter_end('SourceAlfIadapter'+str(n),kind='cohesive',polarity='3-prime',terminal_sequence='NN',body_sequence=body,statement=statement) for n,body in ((1,LONG1),(2,LONG2))]
-    return AdapterLigationGeometry.known('cohesive',*(sc for end in ends for sc in end.scenes),scene('Full genomic substrate and inverted-cap junction geometry unassembled'),statement=statement)
+    statement = ('The AlfI cleavage register predicts opposing 3′ dinucleotides. '
+                 'The published adapter pools can match these ends. Actual genomic '
+                 'overhang bases, inverted-cap bonds and occupied products remain open.')
+    ends = [reported_adapter_end('Source AlfI adapter ' + str(n), kind='cohesive',
+                                 polarity='3-prime', terminal_sequence='NN', body_sequence=body,
+                                 statement=statement) for n, body in ((1,LONG1),(2,LONG2))]
+    return AdapterLigationGeometry.known('cohesive', *(sc for end in ends for sc in end.scenes),
+                                        alfi_tag(), statement=statement)
+
 
 from chemdraw import Construct,feature,revcomp
 SOURCE='Published2012SI DOI10.1038/nmeth.2023 MOESM591 Table6/8/10(originalp11rendered),DetailedProtocol848–1029,Appendix1031–1067. Definingmainnotobtained;privateincompleteSOLiDAlfIscope.'
@@ -93,8 +123,8 @@ def p4_family():return Construct([Segment('source p4 prefix',P4_PREFIX),Segment(
 def protocol_graph():
     g=ProtocolGraph('2b-RAD — publishedSOLiDAlfIdetailedprotocol',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','Source1ugintactgenomicDNAin4ul;sourcequality/dry-resuspensionworkupbeforeentry',K.MOLECULAR,primary=True)
-    x=op(g,'digest',x,'Source6uldigest:bufferR/SAM/1UAlfI37C1h then65C20min,holdonice',S.DIGESTION,reagent='AlfI/bufferR/SAM;motifoffsets andcut/yielddistributionnotinferred',catalyst=True,product='TypeIIBtwo-sidedselectedtagclassesplusflankingDNA,uncutDNA,enzymesandcompanions; allphysicalDNAretained')
-    assay=g.product('digest_qc','Source1ul digestanalyticalgelaliquot;intactcomparisonDNAseparate',K.QC);remain=g.product('digest_remaining','Source5ulremainingdigest;allclasses/remnantsretained',K.MOLECULAR)
+    x=op(g,'digest',x,'Source6uldigest:bufferR/SAM/1UAlfI37C1h then65C20min,holdonice',S.DIGESTION,reagent='AlfI/bufferR/SAM;actual genomic sites and product distribution unassigned',catalyst=True,product='TypeIIBtwo-sidedselectedtagclassesplusflankingDNA,uncutDNA,enzymesandcompanions; allphysicalDNAretained',state=alfi_tag())
+    assay=g.product('digest_qc','Source1ul digestanalyticalgelaliquot;intactcomparisonDNAseparate',K.QC);remain=g.product('digest_remaining','Source5ulremainingdigest;allclasses/remnantsretained',K.MOLECULAR,state=x.state)
     g.react('digest_qc_split','Source1ulQCversus5ulretaineddigest',S.SPLIT,((x,R.TEMPLATE),),(assay,remain));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Sourceagarosecheckisnotpreparativesequencingmaterial.'))
     duplexes=[]
     for number,body,cap in ((1,LONG1,SHORT1),(2,LONG2,SHORT2)):
@@ -125,6 +155,22 @@ def protocol_graph():
     g.sequence(kept,SequencingPlan(limitation='ActualSOLiDAlfIlibraries verifiedinTable6;exactrun/cycles/indexacquisition/fulllibrarygeometryunreviewed. Computationaltag/allelecountingdoesnotcreateuniformtagsorclearnon-targetDNA. OverhangNNnotUMI;study6ntsamplebarcodeunassigned.'))
     g.add_source_item(SourceItem('pending','Definingmain,historicalSOLiDread/adaptor/capbondgeometryandfullsourcefigures','OnepublishedSIread;Table10p1/p2versusdetailed/appendixp5/p6namesandsetskeptscoped,notdeclaredapublicationerror. BsaXI/Illumina/RTRbranchesnotimported;RTRsource55.6%targetingnotperfectspecificity.'))
     return g
+
+PAGE_FILE = '2b-rad.html'
+
+def render_page():
+    graph = protocol_graph()
+    title = '2b-RAD'
+    return "\n".join((
+        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_2b_rad.html">Research notes</a></p>',
+        info('Private SOLiD/AlfI preview. INFERRED — the displayed restriction tag uses the '
+             'enzyme cleavage diagram to define its two opposing dinucleotide overhangs. '
+             'Actual genomic sites and inverted cap geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'eluate')),
+        '</main></body></html>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

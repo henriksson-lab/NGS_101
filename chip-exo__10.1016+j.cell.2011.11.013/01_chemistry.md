@@ -18,3 +18,17 @@ This private incomplete graph includes source-known downstream operations throug
 exonuclease-defined P1 attachment boundary. The PCR view references this
 P1/P2-bearing preparation. Exact strand geometry and primer landings
 remain open.
+## P2-primed copy in the published SOLiD route
+
+The published Cell paper's Figure 1 (p. 1409) and Experimental
+Procedures (p. 1417) confirm extension from P2 after denaturation,
+followed by P1 ligation at the exonuclease-defined end. The
+regional model shows the selected P2-primed DNA copy paired to its
+retained strand. The genomic and adaptor bases remain unassigned.
+The vendor's SOLiD 4 guide (pp. 14–15, Figures 3–4) confirms the
+distinct P2 adaptor and library primer roles for its standard
+fragment workflow. It does not identify the study's P2 reagent.
+The exact Extended Experimental Procedures remain inaccessible in
+the inspected PMC attachment and publisher routes.
+[Published article](https://www.cell.com/article/S0092867411013511/pdf#page=10)
+[SOLiD 4 guide](https://documents.thermofisher.com/TFS-Assets/LSG/Package-Inserts/SOLiD4_Library_Preparation_man.pdf#page=15)

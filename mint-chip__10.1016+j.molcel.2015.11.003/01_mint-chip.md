@@ -37,3 +37,12 @@ versioned Mint-ChIP3 protocol. Its contents cannot establish the oligo set
 used in the 2016 paper without evidence connecting the versions.
 [Published article](https://doi.org/10.1016/j.molcel.2015.11.003) ·
 [Author's resources](https://vangalenlab.org/resources.html#mint-chip)
+
+
+## Published Table S2 recovery, 2026-12-04
+
+The journal-hosted Molecular Cell Volume 61 supplement for *A Multiplexed System for Quantitative Comparisons of Chromatin Landscapes* was recovered. Table S2 lists the actual Mint-ChIP stock sequences and index families (external text twin lines 386–428). Earlier download failures in this note describe the associated manuscript mirror. Table S3 lists genomic variant validation primers for Figure S3 and supplies no library primers. [Published Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)
+
+🟢 Table S2 prints the 5′→3′ adapter example as `/5SpC3/GAATTTAATACGACTCACTATAGGGTACACGACGCTCTTCCGATCTCGATGT` and `ACATCGAGATCGGAAGAGCGTCGTGTACCCTATAGTGAGTCGTATTAAATTC`. The two 52-base stocks pair throughout, with a non-nucleotide C3 spacer on the sense strand's 5′ end. The final six sense bases are the documented CGATGT index example. The example verifies the adapter stock pairing and preserves the sample-index identity. The chromatin-side end, installed orientation and sealed junction remain open.
+
+🟢 The published RT stock is `AGACGTGTGCTCTTCCGATCTNNNNNN`. Its terminal N6 is a random priming tract. The two PCR primer pairs are listed in Table S2, with a separate 8-base PCR2 index family for the ChIP assays. Their complete binding geometry, the captured chromatin junction and the exact run mask remain open. No public sequencing reads were sampled.

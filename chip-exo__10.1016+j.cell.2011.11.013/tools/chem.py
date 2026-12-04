@@ -29,13 +29,18 @@ def adapter_boundary(precursor, statement):
 
 def p2_copy_scene(*, p1_ligated=False):
     sc = Scene()
+    if not p1_ligated:
+        retained = Segment('Retained genomic span', 'N' * 12, placeholder=True,
+                           note='Schematic width; fragment bases unassigned')
+        adaptor = Segment('Native 3′ P2-bearing end', 'N' * 8, placeholder=True,
+                          note='Schematic width; native adapter sequence unassigned')
+        return Scene.duplex([retained, adaptor], label='Selected P2-primed copy paired to retained DNA')
     regions = [
         Segment('P2 side', '[P2-defined region]', placeholder=True),
         Segment('copy', '[copied retained genomic span]', placeholder=True),
         Segment('resection boundary', '[λ-defined boundary]', placeholder=True, inferred=True),
+        Segment('P1 side', '[P1 adaptor region]', placeholder=True),
     ]
-    if p1_ligated:
-        regions.append(Segment('P1 side', '[P1 adaptor region]', placeholder=True))
     sc.strand('regional library path', regions, label='Representative regional library path')
     return sc
 
@@ -45,11 +50,12 @@ def qc(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
 def unknown_pcr(g,key,x,label,reagent):
-    f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
+    f=g.input(key+'_f','Source forward PCR primer; identity and indexing unreviewed',K.OLIGO);r=g.input(key+'_r','Source reverse PCR primer; identity and indexing unreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
     g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
 
 from chemdraw import revcomp
-SOURCE='AssociatedAMNIHMS338311/PMC3243364 Methods132,Results40/Fig1;DOI10.1016/j.cell.2011.11.013. DefiningpublishedCellversionapplicability andchemistrySI unreviewed/gated;originalSOLiDscope,notlaterIlluminaadaptation.'
+SOURCE=('Rhee and Pugh 2011, DOI10.1016/j.cell.2011.11.013, published Cell pp. 1409 and 1417 '
+        'and associated NIHMS338311/PMC3243364 Methods. Original SOLiD scope; chemistry supplement gated.')
 @dataclass(frozen=True)
 class SelectedResection:
     remaining:str
@@ -85,7 +91,7 @@ def protocol_graph():
     x=cleanup(g,'gel',x,'Sourcegelpurificationofamplifiedlibrary;windowunreviewed')
     lib=g.product('library','Sourcephysicalsequencinglibrary;fullmolecular/readgeometryunassembled',K.LIBRARY);g.react('library_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='SourceactualSOLiDsequencer,notIllumina. Exactreadcycles/colourspaceadapterlandingunreviewed. Shiftedtagcoordinatesandpeakpairsarecomputational;notgenomicDNAedits orproofeverymoleculestopsperfectlyatonebarrier.'))
-    g.add_source_item(SourceItem('pending','PublishedCelloriginal,chemistrySupplementDOCandcitedVenters2009ChIP/vendororiginals','AssociatedAMmainonlysourcechemistryread;actualSIbarrierrecorded. Noacceptedabsence/nofamilyrecipeimport.'))
+    g.add_source_item(SourceItem('pending','Published Extended Experimental Procedures, cited Venters 2009 ChIP and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
     return g
 def selftest():
     from checks import Check

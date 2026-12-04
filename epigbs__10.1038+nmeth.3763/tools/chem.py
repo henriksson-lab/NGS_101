@@ -77,6 +77,40 @@ class MethylatedAdapterInventory:
 def unresolved_scene(label):
     sc=Scene();sc.strand('population',[Segment('unassembled','['+label+']',placeholder=True)]);return sc
 
+def nick_translation_contact(*, repaired=False):
+    """The local strand arrangement drawn in published Figure S9."""
+    adapter_body = 'CTAACG'
+    cohesive_overlap = 'TGCA'
+    genomic_boundary = 'G'
+    sc = Scene()
+    sc.strand('template', [
+        Segment('adapter interval', adapter_body),
+        Segment('PstI overlap', cohesive_overlap),
+        Segment('genomic boundary base', genomic_boundary),
+        Segment('unknown genomic DNA', 'NN', placeholder=True),
+    ], label='Figure S9 continuous template')
+    sc.junction('template', 'PstI overlap', 'genomic boundary base', 'ligated strand')
+    genomic_parts = [
+        Segment('unknown genomic complement', 'NN', placeholder=True),
+        Segment('genomic boundary complement', revcomp(genomic_boundary)),
+        Segment('paired genomic 3′ tract', revcomp(cohesive_overlap)),
+    ]
+    adapter_part = Segment('replaced adapter interval' if repaired else 'original adapter interval',
+                           revcomp(adapter_body))
+    if repaired:
+        sc.anneal('repaired strand', [*genomic_parts,adapter_part], to='template',
+                  pair=('paired genomic 3′ tract','PstI overlap'),
+                  label='Selected repaired strand; replacement C is 5mC')
+    else:
+        sc.anneal('genomic strand', genomic_parts, to='template',
+                  pair=('paired genomic 3′ tract','PstI overlap'), mod3='OH',
+                  label='Genomic 3′-OH fragment')
+        sc.anneal('unsealed adapter strand', [adapter_part], to='template',
+                  pair=('original adapter interval','adapter interval'), mod5='OH',
+                  label='Unsealed adapter 5′-OH')
+    return sc
+
+
 def selected_pcr_template():
     """One successfully repaired A/B strand after bisulfite, with the insert unresolved."""
     a = adapter('A').strands['top'].segs
@@ -105,11 +139,12 @@ def protocol_graph():
     a=g.input('adapter_a','FigS1 methylated unphosphorylated A adapter; selected A1 inventory example',K.OLIGO,state=adapter('A'),chemical_state=MethylatedAdapterInventory('A'))
     b=g.input('adapter_b','FigS1 methylated unphosphorylated B adapter; selected B1 inventory example',K.OLIGO,state=adapter('B'),chemical_state=MethylatedAdapterInventory('B'))
     lig=g.input('ligation_reagent','Source ligation; detailed reagent/conditions unreviewed',K.CATALYST)
-    y=g.product('nicked','Source nicked precursor cohort: AA/AB/BA/BB, free adapters, genomic material and other reaction companions',K.MOLECULAR,chemical_state=classes())
+    y=g.product('nicked','Source nicked precursor cohort: AA/AB/BA/BB, free adapters, genomic material and other reaction companions',K.MOLECULAR,state=nick_translation_contact(),chemical_state=classes())
     geometry=AdapterLigationGeometry.known('cohesive',adapter('A'),adapter('B'),unresolved_scene('Full genomic substrates and sealed-side junction products unassembled'),statement='FigS1/S9 establish adapter3primeTGCA and unphosphorylated5primeOH; known adapter end does not assert fully ligated covalent DNA.')
     g.react('ligate','Source ligation leaves a nick at each adapter5primeOH/genomic3primeOH boundary',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=geometry)
     pol=g.input('pol_i','Source DNA polymerase I and source 5mC nucleotide replacement pool; exact formulation unreviewed',K.CATALYST)
-    z=g.product('repaired','Source selected nick-translated adapter classes plus unrepaired/partial DNA, released nucleotides and enzymes; no perfect repair or cleanup assumed',K.MOLECULAR,chemical_state=tuple(c.nick_translate_selected() for c in classes()))
+    z=g.product('repaired','Source selected nick-translated adapter classes plus unrepaired/partial DNA, released nucleotides and enzymes; no perfect repair or cleanup assumed',K.MOLECULAR,state=nick_translation_contact(repaired=True),
+                chemical_state=tuple(c.nick_translate_selected() for c in classes()))
     g.react('nick_translate','FigS9: source selected5prime excision/3prime replacement through adapter end; methylated replacement C',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST)),(z,))
     x=opaque(g,'pre_conversion_workup',z,'Unreviewed continuation before conversion; physical workup/allocation, if any, unassigned')
     x=opaque(g,'bisulfite',x,'Source bisulfite-treated genomic-fragment preparation; adapter marks and native genomic states remain distinct',S.CHEMICAL_CONVERSION)

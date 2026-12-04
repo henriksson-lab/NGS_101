@@ -31,3 +31,12 @@ Private incomplete graph: `tools/chem.py`. This bounded source pass is not a ful
 🟢 Original SI p12 prints1ml medium, then278µl37%formaldehyde “final1%,” and894µl2.5M glycine “final0.2M.” These numerical formulation statements are incompatible as written. The graph retains the known timing and source wording but leaves numeric fixation composition unassembled; it does not change1ml to10ml or assert an erratum.
 
 Full genomic contact, end/junction/PCR and sequencing-primer geometry remain unassembled. Native contact-DNA/biotin and PCR copies are physical molecules; contact calls are downstream computation. No source completeness or missing-sequence claim follows from this pass. Source-known alternatives and exact historical component originals remain deferred, rather than filled from Hi-C family recipes.
+## Sequencing Y-adapter end
+
+The published Y-F/Y-R orders assemble a 12-base paired stem with
+a single Y-R 3′ dT overhang. The private model shows the annealed
+forked stock and checks the dT against a representative dA end
+from the second A-tailing step. It preserves the Y-F 5′ phosphate
+and leaves the complete sealed junction, four primer contacts and
+study index-read geometry open.
+[Published Supplementary Information, oligo list and §9](https://pmc-oa-opendata.s3.amazonaws.com/PMC5696378.1/41467_2017_1754_MOESM1_ESM.pdf)

@@ -92,11 +92,22 @@ def protocol_graph():
     prot=cleanup(g,'protect_cleanup','SourceQiagennucleotideremovalkit',prot,prot.state)
     for branch,current in (('protected',prot),('ordinary',bs)):
         current=op(g,'bisulfite_'+branch,'SourceEpiTect/delegated highthroughputbisulfite route; general twice-program wording, selectedamplicon applicability unreviewed',S.MAGIC,current,pop('sourcebisulfiteprocessedDNA,'+('protected5fC-derivativeclasses/' if branch=='protected' else 'ordinaryunprotected5fC-derivedclasses/')+'othercytosineproducts andpossibledegradation/carryover; exactdistributionsunassembled'),'HistoricalEpiTect/amplicon supplies; main148 says twice-program or highthroughputamplicon sequencing, exact selectedbranch programme/fullphysicalbaseproducts unreviewed')
-        amplicons=op(
-            g, 'amplify_'+branch, 'Amplify the '+branch+' bisulfite preparation at selected endogenous loci',
-            S.MAGIC, current, pop(branch+' bisulfite amplicons at selected endogenous loci such as Epcam and Ace'),
-            'Extended Experimental Procedures primers and amplification conditions remain unreviewed',
-        )
+        forward = g.input(branch+'_forward', 'Locus-specific forward primer; study sequence unassigned', K.OLIGO)
+        reverse = g.input(branch+'_reverse', 'Locus-specific reverse primer; study sequence unassigned', K.OLIGO)
+        polymerase = g.input(branch+'_polymerase', 'Amplification polymerase; study enzyme unassigned', K.CATALYST)
+        duplex = Scene.duplex([
+            Segment('Forward primer-derived region', 'N' * 8, placeholder=True),
+            Segment('Copied bisulfite interval', 'N' * 12, placeholder=True),
+            Segment('Reverse primer-derived region', 'N' * 8, placeholder=True),
+        ], label='Selected '+branch+' bisulfite amplicon; widths schematic')
+        amplicons = g.product('amplify_'+branch+'_product', branch+' endogenous-locus bisulfite amplicons',
+                             K.MOLECULAR, state=duplex)
+        g.react('amplify_'+branch, 'Amplify the '+branch+' bisulfite preparation at selected endogenous loci',
+                S.PCR, ((current, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                        (polymerase, R.CATALYST)), (amplicons,),
+                geometry=PCRGeometry.unavailable(
+                    current.state, reason='Figure 6B–C identifies selected endogenous-locus amplicons. '
+                                          'Primer sequences and occupied sites await the Extended Experimental Procedures.'))
         kit=g.input('library_'+branch+'_supplies','Extended Experimental Procedures library continuation remains unreviewed',K.CONDITION)
         lib=g.product('library_'+branch,branch+' deep-amplicon sequencing library',K.LIBRARY,state=amplicons.state)
         g.react('library_'+branch+'_prep','Carry '+branch+' amplicons into high-throughput sequencing',S.MAGIC,

@@ -1361,3 +1361,17 @@ contact, compute it on the applicable substrate and carry the selected
 product into the next reaction. Check after each pass whether the
 remaining findings require source acquisition, molecule reconstruction
 or acquisition evidence.
+
+The [post-1360 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1360.tsv)
+records the private repairs and open publication requirements. A paired
+placeholder can preserve known strand polarity and recovered end geometry
+through a cleanup or ligation. Keep a representative sealed product tied
+to the branch that supplies both mating ends. When an original shows a
+validation duplex or an acquisition layout for one branch, carry that
+evidence only on the matching material or run.
+
+In the next batch, prioritize fallbacks where a printed ordering strand,
+restriction diagram or directly cited procedure can establish a concrete
+molecular boundary. Check whether the repaired state survives the next
+operation in the rendered graph. Record unresolved downstream boundaries
+and check their cited originals before considering public reads.

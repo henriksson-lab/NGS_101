@@ -38,3 +38,10 @@ The model covers the source-known SOLiD/AlfI operational route while complete ca
 ## Scoped verification
 
 The16 focused checks pass, including strand conservation, overlapping duplex support, cap inventory/blocking and separate analytical/preparative fates. Source guard checks five complete literal source strands, with one independently authorized unassigned p4-family macro exemption and two capped strands left without invented full canonical geometry. Chemistry13unresolved/0contradictory; source-review schema validates. The transferred, source-ready eluate is a library endpoint, while its complete molecular/run geometry remains unresolved. This verification is an implementation review, not a full-source or missing-information audit.
+
+The AlfI cleavage diagram supplies the central tag register. The private
+preview shows the 32 paired bases and one 3′ dinucleotide at each end.
+It keeps the genomic bases at those overhangs symbolic and shows the
+paired adapter stocks with their source-defined 3′ cohesive pools.
+Actual sealed products and inverted cap chemistry remain open.
+[Thermo Scientific AlfI cleavage diagram](https://tools.thermofisher.com/content/sfs/manuals/MAN0012346_AlfI_2_UuL_50U_UG.pdf#page=1)

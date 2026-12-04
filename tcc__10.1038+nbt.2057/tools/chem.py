@@ -8,6 +8,7 @@ import illumina as il
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
+from endprep import dA_tailed_scene, repair_and_dA_tail
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -18,15 +19,11 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),**kw);return out
 
-def cleanup(g,key,x,label,output_kind=K.MOLECULAR):
+def cleanup(g,key,x,label,output_kind=K.MOLECULAR,*,state=None):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',output_kind)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',output_kind,state=state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
-
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
-
-
 
 def qc(g,key,x,label):
     keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
@@ -154,14 +151,24 @@ def protocol_graph():
     x=op(g,'stop_exo',x,'SourceEDTA/NaClthen70C20min',S.QUENCHING,reagent='SourceEDTA/NaCl/heat')
     x=op(g,'shear',x,'SourceCovarisS2100–500bp/180s',S.FRAGMENTATION,reagent='SourceCovarisconditions',product='ShearedDNAclassesplusallExoIIIremnantsandreagentsuntilQIAquick')
     x=cleanup(g,'qiaquick_shear',x,'SourceQIAquickafterCovariselute50ul')
-    x=op(g,'end_repair',x,'SourceKlenow/T4DNApolymerase/PNK20C30min',S.END_REPAIR,reagent='Sourceenzymes/dNTPs',catalyst=True);x=cleanup(g,'qiaquick_repair',x,'SourceQIAquickelute40ul')
-    x=op(g,'a_tail',x,'SourceKlenowexo-/dATP37C30min',S.TAILING,reagent='SourceKlenowexo-/dATP',catalyst=True);x=op(g,'stop_tail',x,'SourceEDTAquench',S.QUENCHING,reagent='SourceEDTA')
+    insert = Construct([Segment("Sheared TCC DNA; sequence and length unassigned",
+                                "N" * 12, placeholder=True, note="Schematic width")])
+    blunt = Scene.duplex(list(insert), label="Selected blunt end-repaired TCC fragment", mod5="p")
+    x=op(g,'end_repair',x,'SourceKlenow/T4DNApolymerase/PNK20C30min',S.END_REPAIR,
+         reagent='Sourceenzymes/dNTPs',catalyst=True,state=blunt)
+    x=cleanup(g,'qiaquick_repair',x,'SourceQIAquickelute40ul',state=x.state)
+    tailed = dA_tailed_scene(repair_and_dA_tail(insert), label="Selected TCC fragment after dA-tailing")
+    x=op(g,'a_tail',x,'SourceKlenowexo-/dATP37C30min',S.TAILING,
+         reagent='SourceKlenowexo-/dATP',catalyst=True,state=tailed)
+    x=op(g,'stop_tail',x,'SourceEDTAquench',S.QUENCHING,reagent='SourceEDTA',state=x.state)
     beads=g.input('c1','Source10ulMyOneC1physicalbeadstock',K.MOLECULAR);beads=cleanup(g,'prepare_c1',beads,'SourceC1twowashesB&W/resuspend50ul2xB&W',output_kind=K.SELECTION)
-    bound=g.product('junction_bound','SourceDNA-nucleotide-biotinassociatedC1complexespluspossiblebackground',K.MOLECULAR);no=g.product('junction_unbound','Sourceexcludedunboundcapturefraction',K.WASTE)
+    bound=g.product('junction_bound','SourceDNA-nucleotide-biotinassociatedC1complexespluspossiblebackground',K.MOLECULAR,state=x.state);no=g.product('junction_unbound','Sourceexcludedunboundcapturefraction',K.WASTE)
     g.react('capture_junction','SourceC1DNA-biotinbindingRT30minandmagnetcollection',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,no));g.discard(no,'Sourcephysicalboundfractionselection,notperfectjunctionclassification.')
-    x=cleanup(g,'wash_junction',bound,'SourceB&W/TritonthenTriswash')
+    x=cleanup(g,'wash_junction',bound,'SourceB&W/TritonthenTriswash',state=bound.state)
     adapter=g.input('adapter','SourcehistoricalIlluminapaired-endadapters3uM;exactmember/endgeometryunreviewed',K.OLIGO);lig=g.input('adapter_ligase','SourceT4ligase/rapidbufferRT20min',K.CATALYST);y=g.product('adapter_product','Sourceadapter-bearingbeadboundDNAplusfreeadapters/unligatedDNA/reagents',K.MOLECULAR)
-    g.react('adapter_ligate','SourceadapterligationonC1beads',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    g.react('adapter_ligate','SourceadapterligationonC1beads',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
+                'The substrate has source-known 3′ dA overhangs. The actual TCC adapter strands remain unassigned.',
+                x.state))
     x=op(g,'stop_adapter',y,'SourceEDTAquench',S.QUENCHING,reagent='SourceEDTA');x=cleanup(g,'wash_adapter',x,'SourceB&Wtwice/TEtwice,resuspend30ul')
     chosen=g.product('pcr_input','Source20ulbeadsuspensionforprepPCR',K.MOLECULAR);rest=g.product('bead_remainder','Sourceother10ulbeadsuspension;optionalpilot/laterfateunassigned',K.MOLECULAR);g.react('allocate_pcr','Source30ulpreparation20ulPCRallocation',S.SPLIT,((x,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Optionalpilot12/15/18cyclecomparisonoutsidechosenprinted15cycleprofile;notinferredconsumed.'))
     x = preparative_pcr(g, chosen)

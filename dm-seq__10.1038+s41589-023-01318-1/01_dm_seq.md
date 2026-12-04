@@ -51,3 +51,14 @@ The private preview shows a representative new Bst copy retaining the published
 5mC-modified v2 primer at its 5′ end. The added genomic interval is symbolic.
 The original genomic strands remain independent, and the complete landing on
 the adapter and whole PCR product remain unresolved.
+
+## Indexing stock and GBM readout
+
+The published Supplementary Note's indexing table lists one combined
+i5/i7 primer addition. The private commercial-APOBEC branch now models
+both primer roles from that stock. The associated optimized Methods name
+the IDT indexing primers without assigning their stock packaging.
+The optimized GBM run carries its reported single-end 75-base read
+as a structured acquisition field. The comparison branch remains
+unassigned. Exact primer members, contacts and the volume handoff
+between deamination and indexing remain open.

@@ -106,19 +106,24 @@ def pcr_duplex():
                      name="Duplex after the first extension from source ssDNA")
 
 
-def initial_pcr_contact():
-    """Local primer match on the selected ligated first strand before copying."""
-    footprint = pcr_duplex().segments[0]
+def initial_pcr_contact(*, extended=False):
+    """Show initial primer binding or the selected completed first extension."""
+    footprint, _, reverse_site = pcr_duplex().segments
     target = Segment("DNA5′ adapter contact", A5[:len(footprint.top)])
     distal = Segment("remaining DNA5′ adapter", A5[len(footprint.top):])
     primer_tail = Segment("forward primer 5′ tail", FORWARD.sequence[:-len(footprint.top)])
+    insert = Segment(CDNA_INSERT.name, "XXX...XXX", placeholder=True) if extended else CDNA_INSERT
     scene = Scene()
     scene.strand("ligated cDNA", (
-        RT_PART, CDNA_INSERT, target, distal,
+        RT_PART, insert, target, distal,
         Segment("source six random nucleotides", "NNNNNN", placeholder=True),
     ), mod3="C3 spacer")
     scene.junction("ligated cDNA", CDNA_INSERT.name, target.name, text="sealed ligation junction")
-    scene.anneal("forward primer", [primer_tail, footprint], to="ligated cDNA",
+    complement = [primer_tail, footprint]
+    if extended:
+        complement.extend((Segment("RNA-sense insert copy", insert.top, placeholder=True),
+                           reverse_site))
+    scene.anneal("first copy" if extended else "forward primer", complement, to="ligated cDNA",
                  pair=(footprint.name, target.name), unpaired=(primer_tail.name,))
     return scene
 
@@ -207,13 +212,18 @@ def graph_for_condition(condition='K+'):
                           "The Table 1 forward primer can pair to the incoming single strand. "
                           "The reverse-primer site requires the copied strand.",
                           state=initial_pcr_contact().rows()))
+    g.annotate(DetailView(ready.id, "INFERRED — first extension creates the reverse-primer site",
+                          "For a selected fully copied strand, forward-primer extension copies through "
+                          "the RT-derived sequence at the original 5′ end. The first copy retains the "
+                          "forward-primer 5′ tail. The distal N6 and blocked end remain on the original.",
+                          state=initial_pcr_contact(extended=True).rows()))
     g.annotate(DetailView(ready.id, "INFERRED — primer contacts on the derived PCR duplex",
                           reference.statement, state=reference.rows()))
     g.react("pcr","Copy and amplify adapter-bearing DNA",S.PCR,
             ((ready,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST)),(library,),
             geometry=PCRGeometry.unavailable(
                 ready.state, reason="The incoming ligated cDNA is single-stranded. "
-                                    "The two-site duplex develops after copying."))
+                                    "The selected first extension and subsequent two-site duplex are shown as conditional structures."))
     library=clean(g,"library_gel",library,"Recover the 150–500 bp agarose band with GeneJET",state=library.state,kind=K.LIBRARY)
     assay=g.product("qpcr_aliquot","Separate KAPA Universal Quant assay aliquot",K.QC,state=library.state)
     stock=g.product("sequencing_stock","Library retained after QC sampling",K.LIBRARY,state=library.state)

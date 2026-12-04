@@ -3,7 +3,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, revcomp, feature
+from chemdraw import (Scene, Segment, complement_segments, revcomp, feature,
+                      workflow_from_protocol_graph, workflow_panel)
+from page import head, info
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
@@ -144,8 +146,32 @@ def protocol_graph():
     x=g.input('rna','SourceRNApreparation, polyadenylateddecayproducts included; exactinputworkupunreviewed',K.MOLECULAR,primary=True)
     kept=g.product('poly_a_rna','SourceisolatedpolyadenylatedRNApopulation withselectednative5P3OHclasses; methodandpurityunassembled',K.MOLECULAR);other=g.product('poly_a_other','Otherphysicalisolationfractions, exactsourcefateunreviewed',K.MOLECULAR)
     g.react('poly_a_isolate','SourceFig1step1polyadenylatedRNAisolation',S.MAGIC,((x,R.TEMPLATE),),(kept,other),reason='PublishedsourceestablishespolyAisolation; actualselectionreagents/fractiongeometryunreviewed, nobeadorcaptureassumption.');g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Sourceotherisolationmaterial; nostatedstorage/discardinselectedoriginal.'))
-    a=g.input('five_rna_adapter','SourceFig1RNAadapterforRNA5end; bases/endgeometryunassembled',K.ADAPTER,state=scene('five_rna_adapter','[sourceRNA5primeadapterbodyandligationendsunassembled]'));cat=g.input('rna_ligase','Source5adapterligationcatalyticcomponent, exactidentityunreviewed',K.CATALYST);y=g.product('rna_ligated','Source5adapter-RNAclasses plusunligatedRNA/freeadapter/reagents retained',K.MOLECULAR)
-    g.react('ligate_five','SourceFig1step2RNA5adapterligation',S.LIGATION,((kept,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(scene('ends','[nativeRNA5P/sourceadapter3OHpopulation; fulljunctionunassembled]'),),'SourceFigure1endclasses; noexactoligoorligationgeometryassembled.'))
+    decay = role('native polyadenylated RNA')
+    adapter = role('5′ RNA adapter')
+    stock = Scene()
+    stock.strand('adapter RNA', [adapter], mod3='OH')
+    a = g.input('five_rna_adapter', 'Source RNA adapter for the native RNA 5′ end',
+                K.ADAPTER, state=stock)
+    catalyst = g.input('rna_ligase', 'Source RNA ligase', K.CATALYST)
+    ends = Scene()
+    ends.strand('RNA template', [decay], mod5='p')
+    ends.strand('RNA adapter', [adapter], mod3='OH')
+    ends.ligation_end('RNA template', decay.name, kind='single-strand',
+                      polarity='5-prime', owner='substrate')
+    ends.ligation_end('RNA adapter', adapter.name, kind='single-strand', polarity='3-prime')
+    ligated = Scene()
+    ligated.strand('Representative product', [adapter, decay])
+    ligated.junction('Representative product', adapter.name, decay.name,
+                     'Adapter 3′ hydroxyl to native RNA 5′ phosphate')
+    ligated.strand('Reaction companions', [role('unligated RNA, adapter and reaction material')])
+    y = g.product('rna_ligated', '5′-adapter RNA and unligated companions',
+                  K.MOLECULAR, state=ligated)
+    g.react('ligate_five', 'Ligate the RNA adapter to the native 5′ phosphate',
+            S.LIGATION, ((kept,R.TEMPLATE),(a,R.STRUCTURAL),(catalyst,R.CATALYST)),(y,),
+            geometry=AdapterLigationGeometry.known(
+                'single-strand', ends,
+                statement='The selected native RNA has a ligation-competent 5′ phosphate. '
+                          'The adapter contributes a 3′ hydroxyl. Exact bases remain open.'))
     x=op(g,'rt',y,'INFERRED selected strand — oligo(dT)-adapter first-strand RT',reagent='Sourceoligo(dT)/adapterprimerandRTcomponentsunreviewed',product='cDNAplusoriginaladapterRNA/unextendedprimers/remnants; sourceVT21printedprimerinventory, completebodyunassembled',
          state=native_first_cdna())
     x=op(g,'short_pcr',x,'SourceFig1step4shortPCRgeneratesdsDNAtemplates',S.PCR,reagent='SourcepreMmeIPCRprimers/polymeraseunreviewed',product='Sourceadapter-bearingdsDNAcopies plusoriginalRNA/cDNA/reagentcompanions; fullcopygeometryunassembled')
@@ -159,6 +185,21 @@ def protocol_graph():
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='PublishedSupplementaryFig1SBSsequencing; exactinstrument/run/index/primergeometryunreviewed. Mappedend-tagsreportRNAcleavagepositions, notphysicalmiRNA-targetpairedmolecules.'))
     g.add_source_item(SourceItem('pending','Definingpublishedmainandactualdetailedlibrary/oligoreagentsources','MainDOIroutenoopenfulltext. PublishedSIactualworkflowread; historical adapter sequences and full RT/PCR/read geometry remain unassembled, noabsenceclaim.'))
     return g
+
+PAGE_FILE = 'pare.html'
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head("PARE"), '<main class="wrap"><h1>PARE</h1>',
+        '<p><a href="01_pare.html">Research notes</a></p>',
+        info('Private preview of the source library route. INFERRED — the displayed regional '
+             'MmeI product follows the reported cleavage register. Exact adapter orders and '
+             'full primer contacts remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'qc_retained')),
+        '</main></body></html>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

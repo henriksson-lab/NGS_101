@@ -35,3 +35,13 @@ No public schematic is promoted. A future public rendering must retain all these
 ## Local PCR contacts
 
 The published workbook gives a P6solexa 3′ suffix compatible with the copied L5 precursor, even though the full workbook handles differ. The model pairs that suffix to the inferred cDNA complement. P3solexa ends in the printed RT primer sequence and can bind a descendant carrying its complement. The diagrams show these conditional contacts and leave the full P6 register and amplicon open.
+
+## Local RT priming contact
+
+Published Supplementary Data 1 gives P3.tall.V4 and the L3_12_CTG
+precursor. The reference checks the primer's 20-base 3′ contact on the
+printed L3 interval. The private model retains the source RT primer as
+the first-strand cDNA's 5′ region and carries it into the allocated PCR
+aliquots. The contact is conditional on the corresponding sequence in the
+operational L3 reagent. The exact final fluorescent reagent, template
+occupancy and extent of copying remain open.

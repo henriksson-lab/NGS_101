@@ -54,3 +54,13 @@ transposition context. Spektor specifies the modified cleanup, methylated
 repair and PfuTurbo Cx PCR locally. This model remains a private incomplete
 graph. [Original methyl-ATAC-seq article](https://doi.org/10.1101/gr.245399.118)
 [Original Omni-ATAC article](https://doi.org/10.1038/nmeth.4396)
+
+## Size-selection handoff to methylated end repair
+
+The published methyl-ATAC-seq Methods adopts the inactivation and size
+selection of the article's modified Omni-ATAC-seq route. The model now
+tracks the supernatant from the first bead treatment, which removes the
+larger fragments, into the final AMPure XP recovery. That recovered DNA
+supplies the subsequent methylated end repair. The bead ratios are
+reagent conditions. Fragment recovery and the exact boundary of the
+selected size range remain open.

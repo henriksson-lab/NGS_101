@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import reported_adapter_end
 from page import head, info
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
 from restriction import Digest, RestrictionEnzyme
@@ -40,6 +41,9 @@ def end_classes(*, after_xmai=False, tailed=False):
         scene.anneal(name + " opposite", bottom, to=name,
                      pair=("opposite paired restriction end", paired.name),
                      unpaired=("unpaired 3′ dA tail",))
+        if tailed:
+            scene.overhang(name + " opposite", "unpaired 3′ dA tail",
+                           polarity="3-prime", owner="substrate")
     return scene
 
 
@@ -72,11 +76,26 @@ def protocol_graph():
     graph.react("fill_and_tail", "Fill XmaI recesses and dA-tail both fragment classes",
                 StepKind.EXTENSION, ((eluate, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
                                      (nucleotides, InputRole.STRUCTURAL)), (ready,))
-    graph.mark_terminal(Terminal(ready.id, Disposition.UNRESOLVED,
-                                 "Physical input to the source-described Illumina adapter ligation."))
+    guide = "Cited Quail et al. 2008, Fig. 1 and Supplementary Protocols 2 and 4"
+    adapter = graph.input("paired_adapter", "Conditional historical Illumina paired-end adapter",
+                          MaterialKind.ADAPTER, source=guide, inferred=True)
+    ligase = graph.input("ligase", "DNA ligase", MaterialKind.CATALYST)
+    adapted = graph.product("adapted_dna", "Adapter-ligation products and reaction companions",
+                            MaterialKind.MOLECULAR, inferred=True)
+    geometry = reported_adapter_end(
+        "Paired-end adapter reference", kind="cohesive", polarity="3-prime",
+        terminal_sequence="T", substrate_scenes=(ready.state,), inferred=True,
+        statement="The cited paired-end library guide establishes the A:T end class. "
+                  "The exact study adapter choice and complete sealed strands remain open.")
+    graph.react("ligate", "INFERRED — attach paired-end adapters to either prepared end class",
+                StepKind.LIGATION,
+                ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry, source=guide)
+    graph.mark_terminal(Terminal(adapted.id, Disposition.UNRESOLVED,
+                                 "Input to the reported gel selection and amplification."))
     graph.add_source_item(SourceItem(
         "library", "Adapter, ligation and PCR geometry after the dA-tailed intermediate",
-        "The source allows paired-end or barcoded TruSeq adapters. Read the cited Quail procedure and check the study-specific branch before assembling the library.",
+        "The source allows paired-end or barcoded TruSeq adapters. The cited paired-end protocol supports the dT end class. Verify the study-specific stock and its complete oligos before assembling the library.",
     ))
     return graph
 
@@ -86,8 +105,8 @@ def render_page():
     return "".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info(SOURCE), '<p><a href="01_dream.html">Research notes</a></p>',
-        info("Private preview of representative digest ends. The source library and acquired read geometry remain under review."),
-        workflow_panel(workflow_from_protocol_graph(graph, "tailed_dna")), "</main>",
+        info("Private preview through the inferred paired-end adapter ligation. Study-specific adaptor and acquisition geometry remains open."),
+        workflow_panel(workflow_from_protocol_graph(graph, "adapted_dna")), "</main>",
     ))
 
 

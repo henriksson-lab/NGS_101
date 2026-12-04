@@ -3,7 +3,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import (Construct, Scene, Segment, revcomp, feature,
+                      workflow_from_protocol_graph, workflow_panel)
+from page import head, info
+from dumbbell import Dumbbell
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -14,7 +18,7 @@ def scene(name,text):
 
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',x.kind,state=x.state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -70,7 +74,24 @@ class UracilHairpin:
     def __post_init__(self):
         if self.sequence.count('U')!=1 or set(self.sequence)-set('ACGTU') or not self.phosphorylated:raise ValueError('selected source5phosphate single-uracilDNAhairpin required')
     def scene(self):
-        sc=Scene();sc.strand('hairpin',[Segment('hairpin',self.sequence,note='DNA oligo uracil; not evidence ofRNA sugar. Intramolecular stem/loop and ligation junction unassembled.')],mod5='phosphate');return sc
+        sc = Scene()
+        sc.strand('hairpin', [Segment('ordered hairpin', self.sequence,
+                                      note='Uracil on a DNA backbone.')], mod5='phosphate')
+        return sc
+
+    def folded_end(self):
+        stem_length = 20
+        sc = Scene()
+        sc.strand('5′ arm', [Segment('5′ stem', self.sequence[:stem_length], inferred=True)],
+                  mod5='phosphate')
+        sc.anneal('3′ arm', [
+            Segment('3′ stem', self.sequence[-stem_length-1:-1], inferred=True),
+            Segment('terminal dT', self.sequence[-1], inferred=True),
+        ], to='5′ arm', pair=('3′ stem', '5′ stem'))
+        sc.note('5′ arm', 'The arms belong to the same oligo and are joined by the five-base loop.')
+        sc.ligation_end('3′ arm', 'terminal dT', kind='cohesive', polarity='3-prime')
+        return sc
+
 @dataclass(frozen=True)
 class OriginalCopyPair:
     original:str
@@ -138,18 +159,37 @@ def graph_for_scope(targeted=False):
         products.append(op(g,'sonicate'+str(n),mixture,'SourceCovarisS2 twoactual50ulSIsonications,250bpWGS or400–500bpexomecontext',S.FRAGMENTATION,reagent='Actualsourcephysicalsonicationconditions; independentproductcontributions'))
     x=g.product('sonicated_dna','Actualsource100ulfragmentedDNAcontributionsforendprep; finalsample/technicalreplicatemappingunassigned',K.MOLECULAR)
     g.react('sonication_collect','Actualtwosonicationproductscontributeto100ulsourceSIendprepinterface',S.POOL,tuple((a,R.TEMPLATE) for a in products),(x,))
-    x=op(g,'end_repair',x,'SourceNEBUltraIIE7546 endrepair/dA20C30min65C30min',S.END_REPAIR,reagent='Actual9ulEndPrepEnzymeMix+21ulbuffer+50ulwater to100ulfragmentedDNA; historicalE7546 identities/fullendchemistryunassembled')
+    insert = Construct([Segment('genomic duplex with unassigned sequence', 'N' * 24,
+                                placeholder=True)])
+    ready = dA_tailed_scene(EndPreparedDuplex(
+        insert, five_prime_phosphate=True, overhang_inferred=True))
+    x=op(g,'end_repair',x,'INFERRED — E7546 repair and dA tailing',S.END_REPAIR,
+         reagent='Source End Prep Enzyme Mix and Reaction Buffer',catalyst=True,state=ready)
     x=clean(g,'end_cleanup',x,'SourceZymoOligoClean80ntprotocol')
-    h=UracilHairpin();raw=g.input('hairpin','Sourcewritten5P uracilDNAhairpin, exactlinearbodyretained; physicalfoldunassembled',K.OLIGO,state=h.scene(),chemical_state=h)
-    prep=g.product('hairpin_stock','Actualsource20uMannealedhairpinstock; stockvolume/foldoccupancyunassigned',K.ADAPTER,state=h.scene(),chemical_state=h)
-    cond=g.input('hairpin_anneal','Source1xannealbuffer,80C2minthenramp25C.1C/s; fullfoldunassembled',K.CONDITION)
-    g.react('prepare_hairpin','Sourcehairpinannealingfactory, nofoldbyname assumption',S.MAGIC,((raw,R.TEMPLATE),(cond,R.CONDITION)),(prep,),reason='Knownsource20uMpreparation; intramolecularfold/ends notassembled.')
+    h=UracilHairpin()
+    raw=g.input('hairpin','Published 5′-phosphorylated uracil-DNA oligo',
+                K.OLIGO,state=h.scene(),chemical_state=h)
+    prep=g.product('hairpin_stock','Prepared hairpin stock with representative inferred fold',
+                   K.ADAPTER,state=h.folded_end(),chemical_state=h,inferred=True)
+    cond=g.input('hairpin_anneal','Source hairpin annealing and controlled cooling',K.CONDITION)
+    g.react('prepare_hairpin','INFERRED — fold the ordered DNA hairpin',S.THERMAL_TREATMENT,
+            ((raw,R.TEMPLATE),(cond,R.CONDITION)),(prep,))
     hp=selected(g,'hairpin_allocate',prep,'Actual4ul20uMpreparedhairpin contribution; otherstockretained')
     mix=g.input('hairpin_ligation_mix','Actual30ulsource2xNEBM0367ligationmix',K.MOLECULAR)
     cat=g.product('hairpin_ligase','CopresentactualM0367catalystcomponent',K.CATALYST);other=g.product('hairpin_ligation_other','OtheractualM0367molecularcomponents, identitiesunreviewed',K.MOLECULAR);buffer=g.product('hairpin_ligation_buffer','CopresentactualM0367buffer;20C1h',K.CONDITION)
     g.react('hairpin_mix_components','SameactualsourceM0367mixfunctions, notextrafreshdoses',S.GENERIC,((mix,R.TEMPLATE),),(cat,other,buffer),changes_molecule=False)
-    y=g.product('dumbbell_mix','Twohairpinclosedselectedclass plusincompleteDNA/freehairpins/remnants; fold/closuregeometryunassembled',K.MOLECULAR)
-    g.react('ligate_hairpin','Actual4ulhairpin+26ulDNA+30ul2xmix,20C1h',S.LIGATION,((x,R.TEMPLATE),(hp,R.STRUCTURAL),(cat,R.CATALYST),(other,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(h.scene(),),'Sourcehairpinsequence/5Pknown; preparedfold/fullsubstrateendgeometry available/unassembled.'))
+    selected_product = Dumbbell(insert, h.sequence, h.sequence,
+                               name='Representative sealed two-hairpin product',
+                               left_stem_length=20, right_stem_length=20,
+                               overhang_inferred=True)
+    y=g.product('dumbbell_mix','Selected two-hairpin closed class and ligation companions',
+                K.MOLECULAR,state=selected_product,inferred=True)
+    g.react('ligate_hairpin','INFERRED — ligate hairpins to dA-tailed genomic DNA',S.LIGATION,
+            ((x,R.TEMPLATE),(hp,R.STRUCTURAL),(cat,R.CATALYST),(other,R.STRUCTURAL),
+             (buffer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry.known(
+                 'cohesive', ready, h.folded_end(),
+                 statement='The selected fold places the source 3′ dT at the ligating end. '
+                           'The phosphorylated, dA-tailed genomic end forms a local A:T contact.'))
     x=clean(g,'ligation_cleanup',y,'Source0.9xSPRI cleanup')
     x=op(g,'exonucleases',x,'SourceExoIII+ExoVII37C1h digest incompletely protected species',S.DIGESTION,reagent='Actual2.5ulExoIII100Uul+2.5ulExoVII10Uul+5ul10xCutsmart to40ulDNA',product='Closed selectedDNAclass plus digestedDNA products and any incompletely digested material; no perfect enrichment asserted')
     x=clean(g,'exo_cleanup',x,'SourceZymo80ntcleanup afterexonuclease')
@@ -176,6 +216,23 @@ def graph_for_scope(targeted=False):
     return g
 
 def protocol_graph():return graph_for_scope()
+PAGE_FILE = 'methyl-snp-seq.html'
+
+def render_page():
+    graph = protocol_graph()
+    title = 'Methyl-SNP-seq'
+    return "\n".join((
+        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_methyl_snp.html">Research notes</a></p>',
+        info('Private preview. INFERRED — the displayed fold follows from the reported hairpin '
+             'order and the dA-tailed input. Exact ligation occupancy and later primer geometry '
+             'remain open.'),
+        info(NAME_BOUNDARY),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
+        '</main></body></html>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

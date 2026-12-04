@@ -32,3 +32,16 @@ This capped pass accepts no missing-information claim. The private preview is no
 The defining paper's single-base-resolution Results and Figure 6B–C identify bisulfite amplicons from selected endogenous loci, including the Epcam and Ace examples, as the material subjected to high-throughput sequencing. The model now gives the protected and ordinary routes separate locus-amplicon intermediates. Each feeds its own sequencing-library continuation. The two graph entries describe material provenance and leave open whether the original amplification incorporated sequencing handles or a later preparation added them. The 76-mer calibration and the ChIP route are separate source demonstrations.
 
 The Extended Experimental Procedures download still presents a browser challenge, leaving primer bodies, amplification geometry and library preparation unresolved. The original source-coverage and private-publication blocks remain open.
+## Selected bisulfite amplicon duplex
+
+The original single-base-resolution Results and Figure 6B–C
+identify deep-sequenced bisulfite amplicons at selected endogenous
+loci. The private model now distinguishes amplification of each
+converted preparation from subsequent library finishing. Each
+selected amplicon shows paired DNA with unassigned primer-derived
+ends. Neither the accepted-manuscript attachments nor the publisher
+supplement route recovered the Extended Experimental Procedures
+in this pass, so the exact primer sequences, occupancy and library
+adapter assignments remain open.
+[Associated manuscript, Figure 6 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3657391/)
+[Publisher record](https://www.sciencedirect.com/science/article/pii/S0092867413004005)

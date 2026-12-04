@@ -23,10 +23,6 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
-
-
-
 def qc(g,key,x,label):
     keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
@@ -80,6 +76,33 @@ def oligo_state(name):
     if name not in seq:raise ValueError('Actualsourceoligorequired')
     sc.strand(name,[Segment(name,seq[name])],mod5='P' if name=='y_f' else '');return sc
 
+
+def sequencing_adapter_end():
+    """Derive the forked adapter's local end from the published Y-F and Y-R."""
+    forward = oligo_state('y_f').strands['y_f'].segs[0].top
+    reverse = oligo_state('y_r').strands['y_r'].segs[0].top
+    stem_nt = max(n for n in range(1, len(forward)) if forward[:n] == revcomp(reverse[-n-1:-1]))
+    sc = Scene()
+    sc.strand('Y-F', [Segment('forward stem', forward[:stem_nt]), Segment('forward arm', forward[stem_nt:])],
+              mod5='P')
+    sc.anneal('Y-R', [Segment('reverse arm', reverse[:-stem_nt-1]),
+                      Segment('reverse stem', reverse[-stem_nt-1:-1]), Segment('Y-R terminal dT', reverse[-1:])],
+              to='Y-F', pair=('reverse stem', 'forward stem'), unpaired=('reverse arm', 'Y-R terminal dT'))
+    sc.ligation_end('Y-R', 'Y-R terminal dT', kind='cohesive', owner='adapter', polarity='3-prime')
+    return sc
+
+
+def sequencing_ligation_geometry():
+    sc = sequencing_adapter_end()
+    sc.anneal('selected DNA end', [Segment('Contact DNA flank', '[contact DNA]', placeholder=True),
+                                    Segment('Selected 3′ dA tail', 'A', inferred=True)],
+              to='Y-R', pair=('Selected 3′ dA tail', 'Y-R terminal dT'))
+    sc.ligation_end('selected DNA end', 'Selected 3′ dA tail', kind='cohesive',
+                    owner='substrate', polarity='3-prime')
+    return AdapterLigationGeometry.known(
+        'cohesive', sc, statement='Published Y-F and Y-R form a 12-base stem and a 3′ dT. '
+        'The local reference checks pairing to the second A-tailing product. Full contact DNA remains unassigned.')
+
 def split(g,key,x,label,storage=False):
     a=g.product(key+'_used','Source selected production aliquot',K.MOLECULAR);b=g.product(key+'_remainder','Independent source remainder',K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.STORED if storage else Disposition.UNRESOLVED,'Source explicitly −20Cstored bead aliquots.' if storage else 'Unassigned fraction fate, no implicit discard.'));return a
 
@@ -106,8 +129,8 @@ def protocol_graph():
     x=cleanup(g,'repair_wash',x,'Source2xTWB55C2min')
     x=op(g,'second_a',x,'SourceKlenowexo−Atailing37C30min',S.TAILING,reagent='SourceKlenowexo−/dATP',catalyst=True,product='Selected3Aends plus unprocessedDNA/possibleblockingDNA and remnants')
     x=cleanup(g,'a_wash',x,'Source2xTWB/Quickligationbufferwash')
-    yf=g.input('y_f','Source5P Y-adapter-F',K.OLIGO,state=oligo_state('y_f'));yr=g.input('y_r','SourceY-adapter-R;5P not asserted',K.OLIGO,state=oligo_state('y_r'));ya=g.product('y_adapter','SourceannealedYadapter; complete ligating junction geometry unassembled',K.ADAPTER);temp=g.input('anneal_temperature','SourceTNE/95C2min then programmed cooling',K.CONDITION);g.react('anneal_y','SourceYadapter annealing',S.HYBRIDIZATION,((yf,R.TEMPLATE),(yr,R.STRUCTURAL),(temp,R.CONDITION)),(ya,))
-    lig=g.input('quick_ligase','SourceQuickDNA ligase',K.CATALYST);y=g.product('adapter_ligated','SourceYadaptedselectedDNA plus possible blockerDNA/freeadapters/reagents untilwash',K.MOLECULAR);g.react('y_ligate','SourceQuickligationRT15min',S.LIGATION,((x,R.TEMPLATE),(ya,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation());x=cleanup(g,'ligate_wash',y,'Source2xTWB/EB')
+    yf=g.input('y_f','Source5P Y-adapter-F',K.OLIGO,state=oligo_state('y_f'));yr=g.input('y_r','SourceY-adapter-R;5P not asserted',K.OLIGO,state=oligo_state('y_r'));ya=g.product('y_adapter','Source annealed Y adapter with 3′ dT',K.ADAPTER,state=sequencing_adapter_end());temp=g.input('anneal_temperature','SourceTNE/95C2min then programmed cooling',K.CONDITION);g.react('anneal_y','SourceYadapter annealing',S.HYBRIDIZATION,((yf,R.TEMPLATE),(yr,R.STRUCTURAL),(temp,R.CONDITION)),(ya,))
+    lig=g.input('quick_ligase','SourceQuickDNA ligase',K.CATALYST);y=g.product('adapter_ligated','SourceYadaptedselectedDNA plus possible blockerDNA/freeadapters/reagents untilwash',K.MOLECULAR);g.react('y_ligate','SourceQuickligationRT15min',S.LIGATION,((x,R.TEMPLATE),(ya,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=sequencing_ligation_geometry());x=cleanup(g,'ligate_wash',y,'Source2xTWB/EB')
     x=split(g,'pcr_allocate',x,'Source60ulEBdivided20ulaliquots;selectone20ul,othersstored−20C',True)
     inputs=[(x,R.TEMPLATE)]
     for name in ('universal','index','ntr_f','ntr_r'):

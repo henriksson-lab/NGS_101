@@ -52,3 +52,9 @@ Source processing discards poor-quality cycle100 computationally; joint original
 ## Bounded publication follow-up (2026-10-30)
 
 Two actual SIsonication contributions (each2ugDNA+1nglambda/50ul) remain distinct before the100ulfragmentedDNA endprep interface; biological/technicalreplicate mapping beyond that selected source recipe is unassembled. Hairpin20uM preparation follows source80C2min/cool25C.1C/s without inventing a fold; actual4ulpreparedadapter is selected with retained stock remainder and original5P/uracilbody. The actual39ulfrom40ulDNAeluate nicking contribution retains its remainder. Named source enzyme/mix components, PolI d(A,G,T)TP/5-mdCTP and TaqdATP are physical contributors from actual added supply groups; no duplicate fresh catalyst is generated from a condition label. Direct UDG/EndoIV→PolI→Taq continuity remains, with all reaction companions until actual column cleanup. The SI adds3ulTaq/dATP after its50ulPolImix but then names50ulcleanup and2mMdATP: both printed conventions remain unassembled, without a silent correctedvolume or publication-error claim. Q5U and separate optional Q5mastermix components and actual primer classes remain source-qualified. Optional capture has selected200–300ngown indexed stock plus other real indexed library contributions; E7603primer functions are copresent components of that actual source mixture. Bisulfite reagent is molecular,20ul→5ul evaporation is not DNA discard, and final loading retains source stock. Named historicalNEB/Abcam/Twist and fullhairpin/Yprimer/read obligations remain uncovered. No public promotion.
+
+The source 46-base hairpin order supports a representative 20-base stem,
+five-base loop and unpaired 3′ dT. The private page shows the folded
+ends beside the dA-tailed genomic substrate and follows the selected
+two-hairpin product into bead recovery. Annealing and ligation occupancy
+remain unassigned. The uracil stays on the DNA oligo.

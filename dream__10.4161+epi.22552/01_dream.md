@@ -10,6 +10,6 @@ Following column cleanup, Klenow exo− fills XmaI recesses and adds a 3′ dA t
 
 ## Library handoff
 
-The Methods describe Illumina paired-end or barcoded TruSeq adapters, gel separation into two size fractions, separate PCR and AMPure cleanup. They report paired-end 36-nt sequencing on Genome Analyzer II or HiSeq 2000. The private model ends at adapter-ready DNA.
+The Methods describe Illumina paired-end or barcoded TruSeq adapters, gel separation into two size fractions, separate PCR and AMPure cleanup. They report paired-end 36-nt sequencing on Genome Analyzer II or HiSeq 2000. The private model carries both dA-tailed classes into a conditional paired-end adapter ligation.
 
-Quail et al. 2008 is the specified source for the Illumina paired-end oligos. Its main text was checked for the PCR context. The paired-end oligo supplement and study-specific applicability remain open. The local DREAM source bundle still lacks a readable original and the study supplement remains to be acquired. [Cited Quail paper](https://doi.org/10.1038/nmeth.1270)
+Quail et al. 2008 is the specified source for the Illumina paired-end oligos. Its main text was checked for the PCR context. Figure 1 and Supplementary Protocols 2 and 4 establish the dA/dT cohesive-end class. The supplement does not print the complete paired-end ordering strands, and the study-specific adapter choice remains open. [Published supplementary protocols](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/sanger_improvements_suppl.pdf) The local DREAM source bundle still lacks a readable original and the study supplement remains to be acquired. [Cited Quail paper](https://doi.org/10.1038/nmeth.1270)

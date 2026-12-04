@@ -54,3 +54,19 @@ paired-end sequencing but is a later protocol version. No read sequences
 were sampled while the defining library-method supplement remained unread.
 
 [Defining manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4855302/) · [Chase sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1974529) · [Later methods chapter](https://research.fredhutch.org/content/dam/stripe/henikoff/files/2018_Protocol_MINCE-SeqMappingInVivoNascentC.pdf)
+## Legacy paired-end ligation reference
+
+The cited Henikoff et al. 2011 *Solexa Sequencing and Analysis*
+section (p. 18323) identifies Illumina PE-930-1001 and describes its
+short-fragment recovery changes. Illumina guide 1005063 Rev. B for
+that kit separates blunt-end repair, 3′ adenylation and ligation
+to a complementary 3′ dT adapter. The private model now follows
+that local end geometry for the matched input and pull-down,
+with unassigned insert sequences and complete adapter strands.
+This is a guide-scoped reference for the cited route. The defining
+MINCE-seq Supplemental Information and Tables DOCX and the detailed
+Henikoff SI Experimental Procedures remain inaccessible in the
+checked routes. Their study-specific primer and index assignments
+remain open. No reads were sampled.
+[Cited predecessor](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/)
+[Illumina paired-end sample preparation guide](https://mmjggl.caltech.edu/sequencing/Paired-End_SamplePrep_Guide_1005063_B.pdf)

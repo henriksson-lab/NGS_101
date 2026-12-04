@@ -51,3 +51,15 @@ The private ADT schematic now carries the representative precursor region order 
 The bounded recheck covered the published detailed preparation, its staining and primer instructions (pp. 14–21), the BioLegend A0001 specification and the TotalSeq family comparison, after rerunning the local oligo scraper. The BioLegend specification (version 1, revised 13 July 2018, catalogue 100569) confirms that the RM4-5 mouse-CD4 reagent uses the same barcode as the study table. The family comparison specifies a poly(A) capture tract and its common PCR handle, which matches the study's FB additive and the 3′ arm of RPI_B1. [Published supplement](https://www.nature.com/articles/s41587-022-01536-3#Sec29), [A0001 specification](https://fo-biolegend-sbx1.mydwsite.com/en-dk/products/totalseq-a0001-anti-mouse-cd4-antibody-16176), [TotalSeq family comparison, p. 4](https://www.biolegend.com/Files/Images/BioLegend/literature/images/02-0025-03_TotalSeq_Brochure.pdf#page=4)
 
 The private preview now checks local pairing of the dT25 blocker to a representative poly(A) window and the printed RPI_B1 3′ arm to the copied ADT handle. The first view retains the physical terminal inverted dT and annotates the phosphorothioates. The second leaves the SI-PCR footprint unresolved. Both views are conditional on the representative family sequence. Study-lot tag boundaries, exact slide-oligo sequence, inherited Visium steps, and the final run geometry remain open. The study deposit GSE198353 was identified without sampling reads while procedural source review is incomplete. [Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE198353)
+
+## Slide-to-tube cDNA handoff
+
+The published SPOTS Supplementary Methods adds the FB primer to the Visium
+second-strand mix. The historical Visium guide CG000239 Rev B, section 3.1,
+identifies the separate kit primer, enzyme and second-strand reagent.
+Section 3.2 then denatures and transfers the cDNA from the slide before
+qPCR and amplification. The private workflow shows that handoff as a
+guide-based inference. The exact study revision, occupied primer sites and
+recovery remain open. The published main and supplement report different
+additive volumes, so the model retains the selected supplement recipe.
+[Visium CG000239 Rev B](https://assets.ctfassets.net/an68im79xiti/5cIOt6AtSTrqVcHfvnnvL0/aeb72364a85f9e2065343ec20e8eb3ff/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_B.pdf#page=44)

@@ -6,7 +6,6 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
 from chemdraw import Scene, Segment, Construct, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
-from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from page import head, info
@@ -36,6 +35,30 @@ def p1_scene(enzyme='SbfI'):
     strand,end,polarity=('top','source3prime cohesive end','3-prime') if enzyme=='SbfI' else ('bottom','source5prime cohesive end','5-prime')
     sc.ligation_end(strand,end,kind='cohesive',polarity=polarity,owner='adapter')
     return sc
+
+
+def p1_genomic_end(*, joined=False):
+    # SbfI cuts CCTGCA|GG on the displayed strand. The selected right-hand
+    # fragment retains the complementary 3′ TGCA end on the opposite strand.
+    top = [Segment('retained SbfI half site', 'GG'),
+           Segment('genomic interior', 'X' * 24, placeholder=True)]
+    bottom = [Segment('opposite genomic interior', 'x' * 24, placeholder=True),
+              Segment('opposite SbfI half site', revcomp(top[0].top)),
+              Segment('genomic cohesive end', 'TGCA')]
+    scene = Scene()
+    if joined:
+        adapter = p1_scene()
+        top = list(adapter.strands['top'].segs) + top
+        bottom += list(adapter.strands['bottom'].segs)
+    scene.strand('top', top, mod5='' if joined else 'P')
+    scene.anneal('bottom', bottom, to='top',
+                 pair=('opposite SbfI half site', 'retained SbfI half site'))
+    if joined:
+        scene.junction('top', 'source3prime cohesive end', 'retained SbfI half site')
+        scene.junction('bottom', 'genomic cohesive end', 'sample barcode')
+    else:
+        scene.overhang('bottom', 'genomic cohesive end', polarity='3-prime', owner='substrate')
+    return scene
 
 
 def p2_ordering():
@@ -93,10 +116,10 @@ def p2_prepared_end():
 
 def protocol_graph():
     g = ProtocolGraph('RAD-seq — original SbfI library route', authority=SOURCE, representation='published_instance')
-    def op(key,label,kind,material,reagent_label,*,molecular=False,additional=()):
+    def op(key,label,kind,material,reagent_label,*,molecular=False,additional=(),drawing=None):
         is_condition=kind in {S.THERMAL_TREATMENT,S.FRAGMENTATION}
         reagent=g.input(key+'_reagent',reagent_label,K.MOLECULAR if molecular else K.CONDITION if is_condition else K.CATALYST)
-        product=g.product(key+'_mixture',label+';original and newly generated material/reaction remnants not quantitatively resolved',K.MOLECULAR)
+        product=g.product(key+'_mixture',label+';original and newly generated material/reaction remnants not quantitatively resolved',K.MOLECULAR,state=drawing)
         kwargs={'reason':'Source named preparation; exact historical kit components and molecular end products unreviewed.'} if kind is S.MAGIC else {}
         g.react(key,label,kind,((material,R.TEMPLATE),(reagent,R.STRUCTURAL if molecular else R.CONDITION if is_condition else R.CATALYST))+tuple(additional),(product,),**kwargs);return product
     def cleanup(key,material,label,*, drawing=None):
@@ -114,22 +137,21 @@ def protocol_graph():
             buffer=g.input('p1_supplement','Actual1ul10xEcoRIbuffer and5ulwater; separate source supply allocations, packagingunassigned',K.MOLECULAR)
             additions=((atp,R.STRUCTURAL),(buffer,R.STRUCTURAL))
         product=g.product(key+'_mixture','Selected ligated DNA and possible companion material',K.MOLECULAR,
-                          state=None if published else p2_joined_region(), inferred=not published)
+                          state=p1_genomic_end(joined=True) if published else p2_joined_region(), inferred=True)
         geometry=AdapterLigationGeometry.known(
             'cohesive', adapter.state,
-            molecule('Source substrate boundary',(role('Full P1 substrate and covalent junction open'),))
-            if published else p2_prepared_end(),
-            statement='The source P1 has a 3′ TGCA end.' if published else
+            material.state if published else p2_prepared_end(),
+            statement='The source P1 and representative SbfI substrate carry opposing 3′ TGCA ends.' if published else
                       'Both P2 oligos pair over a 24-base stem. Its 3′ T pairs with the genomic 3′ dA.')
-        g.react(key,label if published else 'INFERRED — functional ligase inventory for source P2 joining atRT',S.LIGATION,((material,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST))+additions,(product,),geometry=geometry);return product
+        g.react(key,'INFERRED — representative SbfI end and P1 junction. '+label if published else 'INFERRED — functional ligase inventory for source P2 joining atRT',S.LIGATION,((material,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST))+additions,(product,),geometry=geometry);return product
     dna=g.input('dna','Source genomic DNA;sample origins/quantity not treated as separate protocol entries',K.MOLECULAR,primary=True)
-    dna=op('digest','Source SbfI digest37°C15min;EcoRI is a separate source adapter branch',S.DIGESTION,dna,'Source SbfI;actual genomic fragment sequences not assigned')
-    dna=op('digest_inactivation','Source65°C20min heat inactivation',S.THERMAL_TREATMENT,dna,'Source heat treatment;not physical enzyme removal')
+    dna=op('digest','Source SbfI digest37°C15min;EcoRI is a separate source adapter branch',S.DIGESTION,dna,'Source SbfI;actual genomic fragment sequences not assigned',drawing=p1_genomic_end())
+    dna=op('digest_inactivation','Source65°C20min heat inactivation',S.THERMAL_TREATMENT,dna,'Source heat treatment;not physical enzyme removal',drawing=dna.state)
     p1=g.input('p1','Source SbfI P1 adapter,structured4nt sample index and phosphorylated bottom',K.ADAPTER,state=p1_scene())
     dna=ligate('p1_ligate',dna,p1,'Source P1 ligation20min before pooling/shearing')
-    dna=op('ligation_inactivation','Source65°C20min heat inactivation;free adapters/remnants persist',S.THERMAL_TREATMENT,dna,'Source heat treatment')
+    dna=op('ligation_inactivation','Source65°C20min heat inactivation;free adapters/remnants persist',S.THERMAL_TREATMENT,dna,'Source heat treatment',drawing=dna.state)
     additional=g.input('other_samples','Other independently digested/barcoded P1-ligated samples;exact members unassigned',K.MOLECULAR)
-    pooled=g.product('pool','Source multiplexed preparations;sample identity remains in P1 barcode',K.MOLECULAR)
+    pooled=g.product('pool','Source multiplexed preparations;sample identity remains in P1 barcode',K.MOLECULAR,state=dna.state)
     g.react('sample_pool','Source physical pooling after P1 tagging',S.POOL,((dna,R.TEMPLATE),(additional,R.TEMPLATE)),(pooled,))
     dna=op('shear','Random sonication average500bp;includes fragments with and without P1',S.FRAGMENTATION,pooled,'Source Bioruptor or Branson sonicator;cleavage positions/end chemistry unassembled')
     dna=cleanup('first_gel',dna,'Source1%agarose300–700bp excision/MinElute extraction')
@@ -168,7 +190,7 @@ def protocol_graph():
 
 
 def render_page():
-    return '\n'.join([head('RAD-seq'),'<main class="wrap"><h1>RAD-seq</h1>','<p><a href="01_rad_seq.html">Research notes</a></p>',info(SOURCE),info('Private incomplete source model. INFERRED — P2 functional ligase is required for reported joining; its actual identity/dose remains unreviewed. Original restriction tagging then random shearing differs from ddRAD. The derived P2 stem and ligated distal end are inferred from the source strands. The full P1 junction, first PCR copy and historical readout still need evidence. No absence or full-validation claim.'),panel(p1_scene().rows(),caption='Source SbfI P1 adapter component'),panel(p2_ordering().rows(),caption='Separate P2 ordering strands'),panel(p2_binding_reference().rows(),caption='INFERRED — P2 Y adapter derived from both printed strands'),workflow_panel(workflow_from_protocol_graph(protocol_graph(),'library')),'</main>'])
+    return '\n'.join([head('RAD-seq'),'<main class="wrap"><h1>RAD-seq</h1>','<p><a href="01_rad_seq.html">Research notes</a></p>',info(SOURCE),info('Private incomplete source model. INFERRED — P2 functional ligase is required for reported joining; its actual identity/dose remains unreviewed. Original restriction tagging then random shearing differs from ddRAD. The derived P2 stem and ligated distal end are inferred from the source strands. The selected P1 junction uses the source adapter and NEB SbfI cut geometry. Exact genomic interiors, the first PCR copy and historical readout still need evidence. No absence or full-validation claim.'),panel(p1_scene().rows(),caption='Source SbfI P1 adapter component'),panel(p2_ordering().rows(),caption='Separate P2 ordering strands'),panel(p2_binding_reference().rows(),caption='INFERRED — P2 Y adapter derived from both printed strands'),workflow_panel(workflow_from_protocol_graph(protocol_graph(),'library')),'</main>'])
 
 
 def selftest():

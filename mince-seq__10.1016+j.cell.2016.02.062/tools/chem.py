@@ -3,12 +3,13 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from illumina import TRUSEQ_READ1
-from protocol_model import role, molecule
+from protocol_model import role
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from page import head, info
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
 
 def mixture(*species):
@@ -67,6 +68,7 @@ NOTES='01_mince-seq.html'
 SOURCE = ('MINCE-seq associated manuscript NIHMS772603, Fig. 1B and Methods; '
           'the cited 2011 fragment-recovery library and October 2015 Illumina legacy oligo reference.')
 HENIKOFF = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/'
+PE_GUIDE = 'Illumina Paired-End Sample Preparation Guide, PE-930-1001, 1005063 Rev. B, pp. 16–19'
 ILLUMINA_LEGACY = ('https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/'
                    'illumina-adapter-sequences_1000000002694-00.pdf')
 REVIEWED_SCOPE = (
@@ -127,18 +129,34 @@ def protocol_graph():
     x=cleanup(g,'release_precip','SourceDNAprecipitation asabove',x,x.state)
     reviewed = list(REVIEWED_SCOPE)
     for branch,current in (('input',inp),('output',x)):
-        adapter = g.input('kit_'+branch, 'Legacy Illumina PE adapter stock; native ends unassigned',
-                          K.ADAPTER, state=molecule('Legacy PE adapter stock', (role('native strands unassigned'),)))
+        insert = Construct([Segment('MNase fragment duplex; sequence and length unassigned',
+                                    'N' * 12, placeholder=True, note='Schematic width')])
+        repaired = op(g, branch+'_end_repair', 'INFERRED reference — polish the MNase fragment ends',
+                      S.END_REPAIR, current, Scene.duplex(list(insert), label='Selected blunt duplex', mod5='p'),
+                      'Legacy PE end-repair enzymes', K.CATALYST, R.CATALYST)
+        tailed = op(g, branch+'_a_tail', 'INFERRED reference — add opposite 3′ dA overhangs',
+                    S.TAILING, repaired,
+                    dA_tailed_scene(repair_and_dA_tail(insert, inferred=True),
+                                    label='Selected ligation-ready legacy PE duplex'),
+                    'Legacy PE Klenow exo-minus A-tailing', K.CATALYST, R.CATALYST)
+        geometry = reported_adapter_end(
+            'Legacy Illumina PE adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
+            substrate_scenes=(tailed.state,), inferred=True,
+            statement='The cited PE-930-1001 workflow uses complementary one-base 3′ dA/dT overhangs. '
+                      'This is a guide-scoped reference. The full study-specific adapter remains open.')
+        g.declare_reviewed_scope(
+            (branch+'_end_repair', branch+'_end_repair_stock', branch+'_a_tail', branch+'_a_tail_stock'),
+            PE_GUIDE)
+        adapter = g.input('kit_'+branch, 'Legacy Illumina PE adapter stock with reference 3′ dT',
+                          K.ADAPTER, state=geometry.scenes[0], inferred=True, source=PE_GUIDE)
         ligase = g.input(branch+'_library_ligase', 'Library adapter ligase; study stock unassigned', K.CATALYST)
         adapted = g.product(branch+'_adapted', 'Representative adapter-ligated DNA', K.MOLECULAR,
                             state=inferred_adapter_interval(), inferred=True,
                             source='Local legacy PE interval from the cited Henikoff 2011 route and Illumina oligo document v00.')
         ligation_id = 'library_'+branch+'_prep'
         g.react(ligation_id, 'INFERRED reference — ligate legacy PE adapters', S.LIGATION,
-                ((current,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    'The cited route establishes adapter ligation before PCR. Exact stock and ends remain open.',
-                    current.state, adapter.state))
+                ((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
+                geometry=geometry, source=PE_GUIDE)
         clean = cleanup(g, branch+'_post_ligation', 'INFERRED reference — AMPure cleanup after ligation',
                         adapted, adapted.state)
         fwd = g.input(branch+'_forward', 'Legacy forward primer; study order unassigned', K.OLIGO)

@@ -41,3 +41,14 @@ The private graph retains a preparative PCR geometry limitation pending confirma
 historical Illumina PE kit or individual primer and adapter identities for this TCC library.
 Exact TCC read entry and full main-article applicability remain open. The model follows
 the corrected HindIII route. MboI and non-tethered Hi-C are separate source branches.
+## Ligation-ready DNA on the C1 beads
+
+The corrected supplement's “End-repair and adding the A-overhangs”
+section places Klenow/T4 polymerase/PNK repair, column cleanup,
+exo-minus Klenow/dATP treatment and EDTA quench before the C1
+pull-down. The model now carries the selected duplex with one 3′ dA
+overhang on each strand into bead capture, bead washing and adapter
+ligation. The unknown genomic sequence is paired in the diagram.
+This defines the substrate ends. The native adapter strands and the
+exact TCC ligation junction remain open.
+[Corrected publisher supplement, pp. 43–44](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2057/MediaObjects/41587_2012_BFnbt2057_MOESM22_ESM.pdf)
