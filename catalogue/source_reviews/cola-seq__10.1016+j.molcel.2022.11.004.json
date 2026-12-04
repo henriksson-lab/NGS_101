@@ -26,24 +26,24 @@
     {
       "id": "table_s4",
       "role": "supplement",
-      "locator": "Acceptedmanuscript Methods226 TableS4, source index https://pmc.ncbi.nlm.nih.gov/articles/PMC10448999/#SM1",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10448999/bin/NIHMS1854138-supplement-6.xlsx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "inspection_scope": "GenuinelycitedncRNAdepletionprobe table; actual numbered-asset mapping unresolved, no guessedfileidentity.",
+      "inspection_scope": "Author-manuscript JATS SD5 points here from both depletion-method Table S4 mentions. Workbook contents remain unread.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Genuinelycited table unretrieved: numberedPMC assets gated/cooling, actual table-to-file mapping unresolved; no publication-absence claim."
+      "reason": "PMC download gate recorded in MANIFEST.tsv."
     },
     {
       "id": "table_s5",
       "role": "supplement",
-      "locator": "Acceptedmanuscript Methods230 TableS5, source index https://pmc.ncbi.nlm.nih.gov/articles/PMC10448999/#SM1",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/10448999/bin/NIHMS1854138-supplement-7.xlsx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "inspection_scope": "Genuinelycitedlibraryoligos; actual numbered-asset mapping unresolved, whole orders not read.",
+      "inspection_scope": "Author-manuscript JATS SD6 points here from the adapter and RT-primer sentences. The PCR sentence displays Table S5 but its JATS link targets SD5, the depletion workbook. Workbook contents are needed to confirm the PCR primer rows.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Genuinelycited table unretrieved: numberedPMC assets gated/cooling, actual table-to-file mapping unresolved; no publication-absence claim."
+      "reason": "Direct PMC workbook link returned a browser verification page. Publisher version of record was reachable as an abstract; supplements remained inaccessible."
     },
     {
       "id": "zeng_dissertation_2020",
@@ -107,7 +107,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "The accepted-manuscript human workflow shows the 3′ adapter as inferred from the matching dissertation ligation. Final-version equivalence, Tables S4 and S5, historical manual revisions and remaining library sequence assignments are open.",
+  "conclusion": "The accepted-manuscript human workflow shows the 3′ adapter as inferred from the matching dissertation ligation. Final-version equivalence, Tables S4 and S5, historical manual revisions and remaining library sequence assignments are open. The author-manuscript JATS identifies both workbook filenames and contains a mismatched PCR-table link. Workbook contents and the publisher supplement mapping remain open.",
   "independent_implementation_recheck": {
     "reviewer": "dna_peer_round42",
     "date": "2026-10-30",

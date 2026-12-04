@@ -85,7 +85,8 @@ def protocol_graph():
  pooled=g.product('pooled_pcr','Physical pool of source PCR well contents, free primers/reagents retained',K.MOLECULAR);g.react('pool','Source PCR plate contents physically pooled into2mlEppendorf tubes',S.GENERIC,((x,R.TEMPLATE),),(pooled,),reason='Known physical multiwell pool; input node currently aggregates well classes, so exact separate-input pooling relation is unassembled.',changes_molecule=False);x=pooled
  x=cleanup(g,'cdna_spri',x,'Source AMPureXP SPRI cDNA purification; exact ratio/elution not specified in selected main scope')
  enzyme=g.input('nextera_catalyst','Source tagmentation transposase, exact formulation/version unassembled',K.CATALYST);adapter=g.input('nextera_adapter','Source tagmentation adapter stock, exact loaded oligo/strand ends unassembled',K.ADAPTER)
- y=g.product('tag_product','Source tagmented cDNA/reagents; exact strand ends and retained molecules unassembled',K.MOLECULAR)
+ y=g.product('tag_product','Source tagmented cDNA/reagents; exact strand ends and retained molecules unassembled',K.MOLECULAR,
+             state=unknown('Tagmented cDNA; native ends unresolved'))
  g.react('tagmentation','Source cDNA tagmented before final Nextera-p7 index PCR',S.TAGMENTATION,((x,R.TEMPLATE),(enzyme,R.CATALYST),(adapter,R.STRUCTURAL)),(y,))
  x=pcr(g,'final_pcr',y,'Source amplified with Illumina Nextera library p7 index; full partner primer/cycles unknown in selected main scope',(('Source Nextera p7 index primer',None),('Source paired finalPCR primer',None)))
  x=assay(g,'final_qc',x,'Source BioAnalyzer and Qubit analytical aliquots; amounts unassigned')

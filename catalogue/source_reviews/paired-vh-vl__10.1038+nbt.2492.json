@@ -30,7 +30,7 @@
       "id": "ippo2012",
       "role": "predecessor",
       "locator": "https://doi.org/10.1371/journal.pone.0035497",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "reason": "Original retrieval/read deferred by cap, network accessibility untested.",
       "inspection_scope": "Reference3 identity read, cited with linkage primers; exact inherited components need predecessor-source reading."
@@ -39,7 +39,7 @@
       "id": "v_gene2010",
       "role": "predecessor",
       "locator": "https://doi.org/10.1016/j.nbt.2010.01.001",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "reason": "Original retrieval/read deferred by cap, network accessibility untested.",
       "inspection_scope": "Reference25 identity read: V-gene amplification revisited; exact primer inheritance unresolved."

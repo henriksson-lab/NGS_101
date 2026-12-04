@@ -22,7 +22,7 @@
       "id": "lan2016",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/ncomms11784",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "reason": "Retrieval/read deferred by cap; not asserted inaccessible.",
       "inspection_scope": "Article reference26 identity read; predecessor original not inspected."
@@ -31,7 +31,7 @@
       "id": "eastburn2014",
       "role": "predecessor",
       "locator": "https://doi.org/10.1093/nar/gku606",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "reason": "Retrieval/read deferred by cap; not asserted inaccessible.",
       "inspection_scope": "Reference33 identity read; original not inspected."
@@ -40,7 +40,7 @@
       "id": "eastburn2013",
       "role": "predecessor",
       "locator": "https://doi.org/10.1021/ac402057q",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "reason": "Retrieval/read deferred by cap; not asserted inaccessible.",
       "inspection_scope": "Reference34 identity read; original not inspected."

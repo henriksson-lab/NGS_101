@@ -137,5 +137,13 @@
   ],
   "conclusion": "Eligible for source-qualified public page with explicit patient technicalarray and independently prepared DNA/antibody library contribution streams; fullbead/library geometry remains unassembled. No molecular completeness, actual assay performance or missing-information acceptance is asserted.",
   "pass_1": null,
-  "pass_2": null
+  "pass_2": null,
+  "historical_manual_recheck": {
+    "date": "2026-12-04",
+    "defining_delegate": "https://doi.org/10.17504/protocols.io.bn4ymgxw",
+    "attachment_identity": "Public protocol 43896 attachment 79241 names PN 3354 A1; the linked PDF and public object both identify themselves as PN 3354 C1.",
+    "earlier_protocol_landing": "https://www.protocols.io/view/dab-seq-single-cell-dna-and-antibody-sequencing-8epv5z96jv1b/v1",
+    "distinct_vendor_comparator": "https://missionbio.com/wp-content/uploads/2018/04/Tapestri-Single-Cell-DNA-AML-and-Myeloid-User-Guide-PN_3354B1.pdf",
+    "disposition": "The independently hosted PDF prints PN 3354 B1 on page 2. A verified locator for the cited A1 remains open. The protocol export and the B1/C1 documents do not establish A1-specific procedure."
+  }
 }

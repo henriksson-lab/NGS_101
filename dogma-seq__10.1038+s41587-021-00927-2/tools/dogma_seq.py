@@ -275,7 +275,7 @@ def protocol_graph():
     g.react("preamp", "Pre-amplify with spiked ADT additive, SPRI, elute 100 µl", StepKind.PCR,
             ((recovered, InputRole.TEMPLATE), (preamp_primers, InputRole.STRUCTURAL), (additive, InputRole.STRUCTURAL),
              (preamp_pol, InputRole.CATALYST)), (preamplified,),
-            geometry=PCRGeometry.unavailable(pool, reason="Commercial pre-amplification primers are not printed; the pool has several precursor types."))
+            geometry=PCRGeometry.unavailable(recovered.state, reason="Commercial pre-amplification primers are not printed; the pool has several precursor types."))
     atac = g.product("atac_branch", "25% for ATAC library indexing", MaterialKind.MOLECULAR, state=atac_precursor())
     cdna_in = g.product("cdna_aliquot", "35% for cDNA amplification", MaterialKind.MOLECULAR, state=pool)
     adt = g.product("adt_branch", "35% for tag indexing", MaterialKind.MOLECULAR, state=adt_precursor())
@@ -293,7 +293,7 @@ def protocol_graph():
                      state=molecule("GEX cDNA", (role("cell barcode"), role("UMI"), role("transcript cDNA"))))
     g.react("amplify_cdna", "Amplify cDNA", StepKind.PCR,
             ((cdna_in, InputRole.TEMPLATE), (cdna_primers, InputRole.STRUCTURAL), (cdna_reverse, InputRole.STRUCTURAL), (cdna_pol, InputRole.CATALYST)), (cdna,),
-            geometry=PCRGeometry.unavailable(pool, reason="Commercial cDNA primer sequences are not printed in the inspected sources."))
+            geometry=PCRGeometry.unavailable(cdna_in.state, reason="Commercial cDNA primer sequences are not printed in the inspected sources."))
     frag = g.input("rna_fragmentation", "fragmentation, end-repair and A-tailing enzymes", MaterialKind.CATALYST)
     fragment = Construct([*rna_bead_primer(),
                           Segment("variable cDNA flank", "X" * 32, placeholder=True, inferred=True)],

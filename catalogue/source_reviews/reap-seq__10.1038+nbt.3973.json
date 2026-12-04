@@ -31,7 +31,7 @@
       "id": "zheng2017",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/ncomms14049",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Explicitly cited in published supplementary Discussion and Fig3 for inherited 10x v1 processing. Original not retrieved/read during this capped pass; availability not tested.",
       "reason": "Not available to this capped reading pass because retrieval was deferred; actual network accessibility untested, not asserted inaccessible."

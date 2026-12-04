@@ -159,17 +159,20 @@ def protocol_graph():
     annealed = stage('anneal_cut_oligo', 'Anneal the restriction-site oligo to circular cDNA',
                      S.HYBRIDIZATION, circular, ((cut_oligo, R.STRUCTURAL),))
     bamhi = g.input('bamhi', 'FastDigest BamHI', K.CATALYST)
+    linear_view = Scene()
+    linear_view.strand(
+        'linearized cDNA', [Segment('linearized cDNA', '[sequence unresolved]', placeholder=True)])
     linear = stage('linearize_cdna', 'Reopen the cDNA at the BamHI site',
-                   S.DIGESTION, annealed, ((bamhi, R.CATALYST),))
+                   S.DIGESTION, annealed, ((bamhi, R.CATALYST),), state=linear_view)
     ethanol = g.input('linear_precipitation', 'Ethanol precipitation workup', K.SELECTION)
-    prec = g.product('linear_recovered', 'Recovered linearized cDNA stock', K.MOLECULAR)
+    prec = g.product('linear_recovered', 'Recovered linearized cDNA stock', K.MOLECULAR, state=linear.state)
     supernatant = g.product('linear_waste', 'Physically removed precipitation fractions', K.WASTE)
     g.react('recover_linear', 'Recover cDNA by ethanol precipitation', S.CLEANUP,
             ((linear, R.TEMPLATE), (ethanol, R.SELECTION)), (prec, supernatant))
     g.discard(supernatant, 'Removed during source precipitation and wash.')
 
-    allocation = g.product('pcr_allocation', '5 µL recovered cDNA for PCR', K.MOLECULAR)
-    remainder = g.product('pcr_remainder', 'Remaining 6 µL cDNA stock', K.MOLECULAR)
+    allocation = g.product('pcr_allocation', '5 µL recovered cDNA for PCR', K.MOLECULAR, state=prec.state)
+    remainder = g.product('pcr_remainder', 'Remaining 6 µL cDNA stock', K.MOLECULAR, state=prec.state)
     g.react('allocate_pcr', 'Allocate 5 µL from the 11 µL cDNA stock', S.SPLIT,
             ((prec, R.TEMPLATE),), (allocation, remainder))
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The untransferred stock fate remains open.'))
@@ -182,8 +185,7 @@ def protocol_graph():
     g.react('library_pcr', 'Amplify the hiCLIP library for 24 cycles', S.PCR,
             ((allocation, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (library,),
-            geometry=PCRGeometry.unavailable(Construct([Segment('Unmapped linear cDNA', 'N',
-                                                               placeholder=True)]),
+            geometry=PCRGeometry.unavailable(allocation.state,
                 reason='The full linearized strands, exact primer landing and off-products remain open.'))
     g.sequence(library, SequencingPlan(acquisition='unspecified',
         limitation='The original hiCLIP Methods report MiSeq Reagent Kit v2 and 196 cycles. '

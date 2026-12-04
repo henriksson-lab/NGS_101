@@ -19,7 +19,7 @@ def oligo(g, key, name, bases, **mods):
     sc = Scene(); sc.strand(key, parts, **mods)
     return g.input(key, name, K.OLIGO, state=sc)
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -28,7 +28,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -38,7 +38,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
         kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
         if not structural:
             inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
-    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
+    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
 def clean(g, key, x, label):
@@ -169,7 +169,8 @@ def protocol_graph():
     unbound = g.product('unbound','Physical unbound capture fraction',K.WASTE)
     g.react('capture','M280biotin capture30min room temperature',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,unbound));g.discard(unbound,'Actual unbound separation, not perfect junction classification')
     x = clean(g,'wash',bound,'Source bead washing')
-    x = op(g,'nebnext',x,'Source NEBNext/Illumina DNA-seq end preparation and forked-adapter installation',reagent='HistoricalNEBNextMasterMixes/barcodedforkedadapters; detailed substeps unassembled',product='Source bead-associated adapted library classes and unresolved reaction companions')
+    x = op(g,'nebnext',x,'Source NEBNext/Illumina DNA-seq end preparation and forked-adapter installation',reagent='HistoricalNEBNextMasterMixes/barcodedforkedadapters; detailed substeps unassembled',product='Source bead-associated adapted library classes and unresolved reaction companions',
+           state=scene('PCR precursor', '[bead-associated adapted DNA; strand assembly unresolved]'))
     x = op(g,'final_pcr',x,'Source Phusion20-cycle library enrichment',S.PCR,reagent='HistoricalPhusion/Illuminalibraryprimers')
     x = clean(g,'size',x,'Source eGel2percent SizeSelect300bp recovery')
     return finish(g,x,'Physical TIF-seq junction-fragment DNA library; full oligo landing unassembled','Associated AM and published SI state HiSeq2000 paired-end105bp; exact primer/index geometry unassembled. Chimera filtering follows acquisition and never physically removes library molecules.')

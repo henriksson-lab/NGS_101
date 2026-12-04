@@ -4,7 +4,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
 from chemdraw import MolecularState, Scene, Segment
+from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry
+from pcr import PCRGeometry
 
 SUPPLEMENT = 'https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf'
 AUTHORITY = ('Published Science 371, eaax2656 (29 January 2021), Figure 1 and '
@@ -29,16 +31,33 @@ class B:
         self.g=ProtocolGraph('ExSeq selecteduntargeted expandedRNA→in-situ/ex-situreadout',authority=AUTHORITY,representation='published_instance');self.x=self.g.input('source','Sourceintactbiologicaltissue withnativeRNA; selecteduntargetedworkflow, sample-specificconditionsunassembled',K.BIOLOGICAL,primary=True)
     def stock(self,k,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(k,label,kind,**kw),role)
     def cond(self,k,label):return self.stock(k,label,K.CONDITION,R.CONDITION)
-    def op(self,k,label,kind=S.MAGIC,ins=(),product='Actualsourcepreparation; wholeoccupiedmolecules/conditions/yieldunassembled',**kw):
-        y=self.g.product(k+'_product',product,K.MOLECULAR)
+    def op(self,k,label,kind=S.MAGIC,ins=(),product='Actualsourcepreparation; wholeoccupiedmolecules/conditions/yieldunassembled',state=None,**kw):
+        y=self.g.product(k+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Positivepublishedmainboundary; Detailed molecular products for this reaction remain unassembled.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(k,label,kind,((self.x,R.TEMPLATE),)+tuple(ins),(y,),**kw);self.x=y
 
 
 # Fixed target inventory independently checked against the printed published article.
-PREPARATION_SCOPE = ('source', 'fix', 'fixation_supplies', 'labelx', 'labelx_reagent', 'polymerize', 'swellable_gel', 'digest', 'digestion_supplies', 'expand', 'expansion_water', 'reembed', 'uncharged_gel', 'passivate', 'passivation_supplies', 'library_inventory', 'library_components', 'reverse_transcribe', 'size_restrict', 'size_supplies', 'circularize', 'rca_components', 'rca')
-READOUT_SCOPE = ('in_situ_sequencing', 'in_situ_oligos', 'in_situ_other', 'extract_amplicons', 'elution_supplies', 'ex_situ_library', 'ex_situ_oligos', 'ex_situ_supplies', 'loading_allocate', 'load', 'library')
+PREPARATION_SCOPE = ('source', 'fix', 'fixation_supplies', 'labelx', 'labelx_reagent',
+                     'labelx_buffer', 'polymerize', 'swellable_gel', 'gelling_condition', 'digest',
+                     'digestion_supplies', 'expand', 'expansion_water', 'reembed',
+                     'uncharged_gel', 'reembedding_condition', 'passivate', 'passivation_supplies',
+                     'coupling_condition', 'passivation_finish', 'borate_ethanolamine',
+                     'endogenous_dna_digest', 'dnase_i', 'library_inventory',
+                     'library_components', 'reverse_transcribe', 'anchor_cdna', 'cdna_fixative',
+                     'size_restrict', 'size_supplies', 'rna_digestion_supplies', 'circularize',
+                     'rca_primer_anneal', 'rca_components', 'rca', 'crosslink_amplicons',
+                     'amplicon_crosslinker', 'quench_crosslinks', 'tris_quench')
+READOUT_SCOPE = ('anneal_sequencing_primer', 'in_situ_oligos', 'ligate_fluorescent_probe',
+                 'solid_probes', 'in_situ_other', 'image_first_ligation', 'in_situ_sequencing',
+                 'quick_cip', 'solid_cleave_buffers',
+                 'strip_primer', 'strip_solution', 'strip_wash', 'digest_hydrogel',
+                 'periodate', 'gel_digestion_condition', 'extract_amplicons', 'elution_supplies',
+                 'second_strand', 'second_strand_supply',
+                 'duplex_cleanup', 'duplex_cleanup_supply', 'tagment', 'xt_adapter',
+                 'xt_transposase', 'ex_situ_library', 'index_forward', 'index_reverse',
+                 'loading_allocate', 'load', 'library')
 def reviewed_inventory(g):
     g.declare_reviewed_scope(PREPARATION_SCOPE,'PrintedpublishedScience371eaax2656/29Jan2021, finalauthor-hostedPDF: MethodsSummary2136–2148/2329–2342, Results224–240/565–572, actualFig1PDFp3. LabelX/gel/passivationclasses and actualfunctionalenzymaticinventory; published supplementary Methods identify the selected RT primer; whole downstream structures remain unassembled.')
     g.declare_reviewed_scope(READOUT_SCOPE,'SamepublishedMethodsSummary/actualFig1C: opticalin-situreadout thenphysicalampliconrecovery/ex-situIlluminaresequencing. The supplementary Ex situ sequencing section reports NextSeq 500 paired-end 2 × 150 for this specimen. Whole finishing molecules and stock packaging remain unassembled; no physicaloperationsinferredfromcomputationalmatching.')
@@ -47,30 +66,150 @@ def reviewed_inventory(g):
 
 def protocol_graph():
     b=B();g=b.g
-    b.op('fix','Sourcefixedtissue; actualfixationrecipeunassembled',ins=(b.stock('fixation_supplies','Actualsourcefixationmolecularsupplies; identity/doseunassembled, notassumedPFAdefault'),))
-    b.op('labelx','SourceRNAanchoringLabelX treatment',ins=(b.stock('labelx_reagent','ActualsourceLabelXRNAanchoringreagent; exactstructure/preparation/dose/occupiedRNAadductunassembled'),),product='SourceLabelX-treatedRNA/tissuepreparation; anchoringclassknown, wholeadductsunassembled')
-    b.op('polymerize','SourceRNAanchoredintoswellablegel; chargedcarboxylic-acidgroupspresent',ins=(b.stock('swellable_gel','Actualswellablegelmolecularsupplies, chargedcarboxylicacidclasssource-positive; wholemonomers/crosslinker/formulationunassembled'),),product='RNA-bearingchargedhydrogel/tissuepreparation; exactpolymer/adductarchitectureunassembled')
-    b.op('digest','Sourcemechanicalsoftening/digestionbeforeexpansion',ins=(b.stock('digestion_supplies','Actualsourcesoftening/digestionsupplies; enzymeidentity/compositionunassembled, no borrowedProteinaseK'),))
+    b.op('fix', 'Perfusion and post-fixation of the Fig. 2E mouse brain specimen',
+         kind=S.CROSS_LINKING,
+         ins=(b.cond('fixation_supplies', 'Source paraformaldehyde fixation for the 50 µm route'),),
+         product='Fixed mouse brain specimen; occupied cross-links unresolved')
+    b.op('labelx', 'Treat RNA with the source LabelX anchoring reagent',
+         kind=S.CHEMICAL_CONVERSION,
+         ins=(b.stock('labelx_reagent', 'Label IT Amine reagent modified with acryloyl-X'),
+              b.cond('labelx_buffer', 'ExSeq RNA anchoring in MOPS buffer')),
+         product='LabelX-treated RNA in tissue; individual occupied RNA adducts unresolved')
+    b.op('polymerize', 'Anchor labelled RNA in the swellable hydrogel',
+         kind=S.CHEMICAL_CONVERSION,
+         ins=(b.stock('swellable_gel', 'Source acrylate/acrylamide gelling mixture'),
+              b.cond('gelling_condition', 'Source thermal polymerization')),
+         product='RNA-bearing charged hydrogel; individual anchor adducts unresolved')
+    b.op('digest', 'Soften the gelled specimen by protease digestion before expansion',
+         kind=S.DEPROTEINIZATION,
+         ins=(b.stock('digestion_supplies', 'Source Proteinase K digestion mixture',
+                      K.CATALYST, R.CATALYST),),
+         product='Digested gelled specimen with anchored RNA; retained protein species unresolved')
     b.op('expand','Sourceexpandswithwater; RNAremainsgelanchored',S.GENERIC,(b.cond('expansion_water','Actualwaterexpansionconditions; sampleexpansionfactor/volumeunassigned'),),product='ActualexpandedRNA-bearinggel, notnewtranscripts/sequenceconversion')
-    b.op('reembed','SourcestabilizesexpandedmaterialbyreembeddinginUNCHARGEDgel',ins=(b.stock('uncharged_gel','Actualsourceunchargedreembeddingpolymerinventory; preciseformulationunassembled'),))
-    b.op('passivate','Sourcechemicalpassivationenablesenzymaticreactionsinneutralchargeenvironment',ins=(b.stock('passivation_supplies','Actualchemicalpassivationcontributors; exactidentity/dose/atommapunassembled'),),product='ActualpassivatedreembeddedexpandedRNApreparation; notassumedcompletechargeconversion/yield')
+    b.op('reembed', 'Re-embed the expanded specimen in a non-expanding polyacrylamide gel',
+         kind=S.CHEMICAL_CONVERSION,
+         ins=(b.stock('uncharged_gel', 'Source acrylamide and bisacrylamide re-embedding mixture'),
+              b.cond('reembedding_condition', 'Source nitrogen exposure and thermal polymerization')),
+         product='Re-embedded expanded gel; polymer architecture unresolved')
+    b.op('passivate', 'Couple ethanolamine to gel carboxyl groups',
+         kind=S.CHEMICAL_CONVERSION,
+         ins=(b.stock('passivation_supplies', 'Source EDC, NHS and ethanolamine treatment'),
+              b.cond('coupling_condition', 'Source MES-buffered coupling')),
+         product='Gel after first passivation treatment; extent of amidation unresolved')
+    b.op('passivation_finish', 'Continue passivation with ethanolamine in borate',
+         kind=S.CHEMICAL_CONVERSION,
+         ins=(b.cond('borate_ethanolamine', 'Source borate-buffered ethanolamine treatment'),),
+         product='Passivated gel bearing anchored RNA; residual carboxyl groups unresolved')
+    b.op('endogenous_dna_digest', 'Digest endogenous DNA before reverse transcription',
+         kind=S.DIGESTION,
+         ins=(b.stock('dnase_i', 'Source DNase I supplied before reverse transcription',
+                      K.CATALYST, R.CATALYST),),
+         product='RNA-bearing gel after DNase I treatment and workup; residual DNA unresolved')
     # Aggregate functional inventory is NOT evidence that these supplies were one premix or separately fresh doses.
     inv=g.input('library_inventory','Aggregateactualuntargetedin-situlibrarysupplies; physicalpackaging/stockcounts/internalallocationsunassigned',K.MOLECULAR)
     specs=[('rt_primer',K.OLIGO,'Published phosphorylated random RT primer for the 50 µm mouse slice',R.STRUCTURAL),('rt_enzyme',K.CATALYST,'SuperScript IV reverse transcriptase',R.CATALYST),('rt_nt',K.MOLECULAR,'dNTPs, inosine and aminoallyl-dUTP in the selected RT',R.STRUCTURAL),('circle_supplies',K.CATALYST,'CircLigase II circularization mixture; exact substrate junction unassembled',R.CATALYST),('rca_supplies',K.MOLECULAR,'Actualrolling-circle-amplificationfunctionalreactioninventory; nucleotide/polymeraseallocationsandidentitiesunassembled',R.STRUCTURAL),('rca_priming',K.OLIGO,'Phosphorothioate-protected RCA primer complementary to the fixed RT arm',R.STRUCTURAL)]
     out=[g.product(k, label, kind, state=rt_state() if k == 'rt_primer' else None) for k, kind, label, role in specs];g.react('library_components','Functionalinventorybookkeeping; notphysicalseparation/premixorclaimoffreshduplicateadditions',S.GENERIC,((inv,R.TEMPLATE),),tuple(out),changes_molecule=False)
     g.react('reverse_transcribe','Reverse transcribe endogenous RNA in the expanded, passivated 50 µm mouse slice',S.REVERSE_TRANSCRIPTION,((b.x,R.TEMPLATE),(out[0],R.STRUCTURAL),(out[1],R.CATALYST),(out[2],R.STRUCTURAL)),(g.product('cdna','Linear cDNA with the primer-derived arm and a variable copied tract',K.MOLECULAR, state=rt_state(copied=True)),));b.x=g.materials['cdna']
-    b.op('size_restrict','PublishedResultsrestrictcDNAfragmentstoapproximately100basestoimprovecircularization',ins=(b.stock('size_supplies','Supplementary Methods identify Endonuclease V processing; resulting molecular ends remain unassembled'),),product='Sourceapproximately100basecDNAfragmentpreparation; observedmean76isnotimposedselectionlength')
+    b.op('anchor_cdna', 'Anchor aminoallyl-modified cDNA in the gel after reverse transcription',
+         kind=S.CROSS_LINKING,
+         ins=(b.cond('cdna_fixative', 'Source formaldehyde post-fixation for the 50 µm specimen'),),
+         product='Gel-retained cDNA preparation; occupied cross-links unresolved')
+    b.op('size_restrict', 'Remove RNA and restrict cDNA fragment length in the same treatment',
+         kind=S.DIGESTION,
+         ins=(b.stock('size_supplies', 'Source Endonuclease V', K.CATALYST, R.CATALYST),
+              b.stock('rna_digestion_supplies', 'Source RNase blend and RNase H',
+                      K.CATALYST, R.CATALYST)),
+         product='Size-restricted single-stranded cDNA preparation; exact occupied strands and ends unresolved')
     b.op('circularize','SourcecDNAcircularization; wholemolecularends/ligationgeometryandproductsunassembled',kind=S.CIRCULARIZATION,ins=((out[3],R.CATALYST),),
          geometry=CircularizationGeometry.unavailable(
              'The source establishes cDNA circularization. The processed ends and closure junction remain unassigned.'),product='ActualcircularizedcDNApreparationincludingunreactedclasses; processed end identities and exact circle junction unassembled')
+    b.op('rca_primer_anneal', 'Hybridize the RCA primer to the circularized cDNA preparation',
+         kind=S.HYBRIDIZATION, ins=((out[5], R.STRUCTURAL),),
+         product='Primed circularized preparation; occupied primer–template geometry unresolved')
     rcapol=g.product('rca_polymerase','Phi29 DNA polymerase from the RCA inventory',K.CATALYST);rcant=g.product('rca_nucleotides','NucleotidefunctionalcomponentofSAMEactualRCAinventory; composition/doseunassigned',K.MOLECULAR)
     g.react('rca_components','Copresentfunctionalcomponents ofaggregateRCAinventory, notnewstocks/premixorphysicalseparation',S.GENERIC,((out[4],R.TEMPLATE),),(rcapol,rcant),changes_molecule=False)
-    b.op('rca','SourceinsituRCAofcDNAcircles',kind=S.EXTENSION,ins=((rcapol,R.CATALYST),(rcant,R.STRUCTURAL),(out[5],R.STRUCTURAL)),product='Actualin-situampliconconcatemerpreparation; wholecircle/primer/repeatsequenceandchemicalmods unassembled')
-    b.op('in_situ_sequencing','Sourceiterativefluorescentsequencingchemistryandopticalimagingrounds',ins=(b.stock('in_situ_oligos','Actualfluorescentsequencingoligoinventory; wholeorderings/mods/roundscheduleunassembled',K.OLIGO),b.stock('in_situ_other','Otheractualin-situsequencingchemicalsupplies; identity/packagingunassembled')),product='SAMEexpandedfixedsampleafterin-situopticalsequencing; imagingdoesnotremoveaphysicalDNAaliquot')
-    # Optical sequence reads/data matching do not physically alter DNA/RNA molecules.
-    released=g.product('ex_situ_amplicons','ActualcDNAampliconselutedfromexpandedsequencedsampleforex-situresequencing',K.MOLECULAR);residual=g.product('residual_sample','Residualgel/tissue/ampliconpreparationafterelution; completeness/fateunassigned',K.MOLECULAR)
-    g.react('extract_amplicons','Sourcephysicalpostin-situcDNAampliconelution; no computationalmatchingstepmisclassifiedasextraction',S.MAGIC,((b.x,R.TEMPLATE),b.stock('elution_supplies','Actualampliconelutioncontributors; exactreaction/recoveryunassembled')),(released,residual),reason='PublishedFig1C/MethodsSummaryestablishactualampliconrecovery; detailedSMmechanismandmolecularendsunassembled.');g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residualphysicalsample; no inventedcompletedigestion/discard.'));b.x=released
-    b.op('ex_situ_library','Prepare the ex-situ library from recovered amplicons using second-strand synthesis and Nextera XT',ins=(b.stock('ex_situ_oligos','ActualNGSlibraryoligocontributors; wholebodies/indexstatusandprimerlandingunassembled',K.OLIGO),b.stock('ex_situ_supplies','Otheractualex-situlibrarymolecularsupplies; completekit/enzymes/NTs/physicalstocksunassembled')),product='Actualex-situampliconsequencinglibrary; completeconstruction/fragmentation/indexingchemistryunassembled')
+    b.op('rca','SourceinsituRCAofcDNAcircles',kind=S.EXTENSION,ins=((rcapol,R.CATALYST),(rcant,R.STRUCTURAL)),product='Actualin-situampliconconcatemerpreparation; wholecircle/primer/repeatsequenceandchemicalmods unassembled')
+    b.op('crosslink_amplicons', 'Cross-link the aminoallyl-modified RCA products',
+         kind=S.CROSS_LINKING,
+         ins=(b.cond('amplicon_crosslinker', 'Source BS(PEG)9 cross-linking treatment'),),
+         product='Cross-linked RCA products in gel; occupied cross-links unresolved')
+    b.op('quench_crosslinks', 'Quench the amplicon cross-linking reaction',
+         kind=S.QUENCHING, ins=(b.cond('tris_quench', 'Source Tris quench'),),
+         product='Quenched gel-bound amplicon preparation')
+    b.op('anneal_sequencing_primer', 'Anneal one source SOLiD sequencing primer',
+         kind=S.HYBRIDIZATION,
+         ins=(b.stock('in_situ_oligos', 'Source sequencing-primer family; occupied sites unresolved', K.OLIGO),),
+         product='Gel-bound amplicons after sequencing-primer annealing')
+    ligation_supplies = (
+        b.stock('solid_probes', 'Source fluorescent SOLiD probe supply; exact polymers and round allocations unresolved', K.OLIGO),
+        b.stock('in_situ_other', 'Source T4 DNA ligase supply for SOLiD probe ligation; round allocations unresolved', K.CATALYST, R.CATALYST),
+    )
+    b.op('ligate_fluorescent_probe', 'Ligate fluorescent sequencing probes',
+         kind=S.LIGATION, ins=ligation_supplies,
+         geometry=AdapterLigationGeometry.unavailable(
+             'The SOLiD oligo mixture is identified. Probe sequences and occupied ligation junctions remain unresolved.'),
+         product='Fluorescent probe-ligation products retained in the specimen')
+    b.op('image_first_ligation', 'Acquire fluorescence images after the first ligation',
+         kind=S.GENERIC, product='Same gel specimen after imaging')
+    b.op('in_situ_sequencing', 'Continue SOLiD cleavage, ligation and imaging rounds',
+         ins=(*ligation_supplies,
+              b.stock('quick_cip', 'Source phosphatase used before cleavage in the 50 µm route',
+                      K.CATALYST, R.CATALYST),
+              b.cond('solid_cleave_buffers', 'Source two-stage SOLiD cleavage treatment')),
+         product='Gel specimen after the in-situ sequencing series',
+         reason='Later rounds repeat cleavage, ligation and imaging and use the source primer offsets. '
+                'Exact incorporation and cleavage states and the completed round series are unresolved.')
+    stripped = g.product('stripped_specimen', 'Sequenced specimen after primer stripping and wash', K.MOLECULAR)
+    rinse = g.product('strip_rinse', 'Excluded primer-stripping and wash fractions', K.WASTE)
+    g.react('strip_primer', 'Strip the in-situ sequencing primer and wash the specimen', S.CLEANUP,
+            ((b.x, R.TEMPLATE), b.stock('strip_solution', 'Source primer strip solution'),
+             b.stock('strip_wash', 'Source instrument-buffer wash')),
+            (stripped, rinse))
+    g.discard(rinse, 'Discarded wash fractions; completeness of primer removal unresolved')
+    b.x = stripped
+    b.op('digest_hydrogel', 'Digest the hydrogel and disperse the specimen',
+         kind=S.CHEMICAL_CONVERSION,
+         ins=(b.stock('periodate', 'Source sodium meta-periodate'),
+              b.cond('gel_digestion_condition', 'Periodate hydrogel digestion followed by vortexing')),
+         product='Digested hydrogel preparation; molecular recovery unresolved')
+    released = g.product('ex_situ_amplicons', 'Purified single-stranded ex-situ amplicons', K.MOLECULAR)
+    residual = g.product('residual_sample', 'Material outside the recovered amplicon fraction', K.MOLECULAR)
+    g.react('extract_amplicons', 'Extract and purify amplicons from the digested hydrogel', S.EXTRACTION,
+            ((b.x, R.TEMPLATE), b.stock('elution_supplies', 'Source Genomic DNA Clean & Concentrator',
+                                       K.SELECTION, R.SELECTION)), (released, residual))
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Recovery and fate of the remaining material are unassigned.'))
+    b.x = released
+    b.op('second_strand', 'Make duplex DNA from the recovered single-stranded amplicons',
+         kind=S.EXTENSION,
+         ins=(b.stock('second_strand_supply', 'NEBNext second-strand synthesis supply',
+                      K.CATALYST, R.CATALYST),),
+         product='Source duplex DNA preparation; occupied strands and ends unresolved')
+    clean = g.product('duplex_clean', 'Recovered ex-situ duplex DNA', K.MOLECULAR)
+    excluded = g.product('duplex_cleanup_waste', 'Excluded duplex DNA purification fractions', K.WASTE)
+    g.react('duplex_cleanup', 'Purify the ex-situ duplex DNA', S.CLEANUP,
+            ((b.x, R.TEMPLATE), b.stock('duplex_cleanup_supply',
+                                       'Source Genomic DNA Clean & Concentrator',
+                                       K.SELECTION, R.SELECTION)),
+            (clean, excluded))
+    g.discard(excluded, 'Excluded purification fractions; composition and yield unresolved')
+    b.x = clean
+    tagged = Scene.duplex(
+        [Segment('Tagged fragment with unassembled ends', 'N' * 12, placeholder=True)],
+        label='Duplex fragment reference, length unspecified')
+    b.op('tagment', 'Fragment and tag the purified duplex DNA with Nextera XT',
+         kind=S.TAGMENTATION,
+         ins=(b.stock('xt_adapter', 'Adapter component of the named Nextera XT kit', K.ADAPTER),
+              b.stock('xt_transposase', 'Transposase component of the same kit', K.CATALYST, R.CATALYST)),
+         product='Tagged ex-situ fragments; complete adapter and end geometry unresolved',
+         state=tagged)
+    b.op('ex_situ_library', 'Index-amplify the tagged ex-situ fragments',
+         kind=S.PCR,
+         ins=(b.stock('index_forward', 'Forward functional primer class from Nextera XT Index Kit', K.OLIGO),
+              b.stock('index_reverse', 'Reverse functional primer class from the same kit', K.OLIGO)),
+         geometry=PCRGeometry.unavailable(
+             tagged, reason='The source names the index kit; primer sites and selected index members are unresolved.'),
+         product='Indexed ex-situ sequencing library; complete molecular species unresolved')
     selected=g.product('selected_loading','Actualselectedex-situsequencingloadingallocation; amountunassigned',K.MOLECULAR);rem=g.product('loading_remainder','Untransferredex-situlibrarystock; fateunassigned',K.MOLECULAR);g.react('loading_allocate','Actualsequencingallocationseparatefromwholestock',S.SPLIT,((b.x,R.TEMPLATE),),(selected,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredsequencingstockretained.'))
     lib=g.product('library','Sourceex-situIlluminaresequencinglibrary; wholemolecularconstructunassembled',K.LIBRARY);g.react('load','Sequence the selected library on NextSeq 500 with paired-end 2 × 150 reads',S.GENERIC,((selected,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='PublishedFig1in-situ17roundexample,variablein-situ5–30basestypically; ex-situIlluminareadscontainedcDNArepeats. The 50 µm mouse hippocampal sample used a NextSeq 500 Mid Output v2 paired-end 2 × 150 run. Ex-situ adaptor bodies and primer landing remain unassigned.'))
     g.add_source_item(SourceItem('source_scope',AUTHORITY,'Mainarticle-supporteduntargetedpreparationonly. ActualLabelX/unchargedreembed/passivationandampliconrecoveryboundariessupportidentitybeyondphysicalresolution/software. Supplementary Methods support the selected 50 µm specimen RT primer.'))
@@ -84,15 +223,26 @@ def selftest():
     c=Check();g=protocol_graph()
     c('LabelXbeforegel',g.steps['polymerize'].inputs[0].material,'labelx_product')
     c('Reembedafterexpansion',g.steps['reembed'].inputs[0].material,'expand_product')
-    c('RTafterunchargedreembedandpassivation',g.steps['reverse_transcribe'].inputs[0].material,'passivate_product')
+    c('RT uses the gel after endogenous DNA digestion',
+      g.steps['reverse_transcribe'].inputs[0].material, 'endogenous_dna_digest_product')
+    c('RNA removal and size restriction follow cDNA anchoring',
+      g.steps['size_restrict'].inputs[0].material, 'anchor_cdna_product')
+    c('RCA uses the pre-annealed primer preparation',
+      g.steps['rca'].inputs[0].material, 'rca_primer_anneal_product')
     c('Selected mouse-slice RT primer appears in the RT reaction',
       g.materials[g.steps['reverse_transcribe'].inputs[1].material].state, rt_state())
     c('Sizeprocessingbeforecircle',g.steps['circularize'].inputs[0].material,'size_restrict_product')
     c('RCAcatalystfromsameaggregateinventory',g.producer_of('rca_polymerase').id,'rca_components')
     c('RCAnucleotidescontributewithoutfreshsecondstock',any(i.material=='rca_nucleotides' and i.role==R.STRUCTURAL for i in g.steps['rca'].inputs),True)
-    c('Ampliconrecoveryafteropticalseq',g.steps['extract_amplicons'].inputs[0].material,'in_situ_sequencing_product')
+    c('Primer stripping follows optical sequencing',
+      g.steps['strip_primer'].inputs[0].material, 'in_situ_sequencing_product')
+    c('Amplicon recovery uses the digested hydrogel preparation',
+      g.steps['extract_amplicons'].inputs[0].material, 'digest_hydrogel_product')
     c('Residualgelnotautomaticallydiscarded',g.terminals['residual_sample'].disposition,Disposition.UNRESOLVED)
-    c('Exsitupreparationusesactualrecoveredmolecules',g.steps['ex_situ_library'].inputs[0].material,'ex_situ_amplicons')
+    c('Second-strand synthesis uses the recovered amplicons',
+      g.steps['second_strand'].inputs[0].material, 'ex_situ_amplicons')
+    c('Index PCR uses the tagmented fragments',
+      g.steps['ex_situ_library'].inputs[0].material, 'tagment_product')
     c('Finalloadingallocationretainsstock',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
     c('NoexperimentalNGSkitinvented',g.materials['library'].state,None)
     c('OpticalreadoutnotphysicalQCaliquot',any(t.disposition==Disposition.QC for t in g.terminals.values()),False)

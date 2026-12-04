@@ -151,6 +151,8 @@ recursively chase references, build fetchers or expand into an architecture
 migration. Later follow-up rounds stop at directly linked originals, depth one.
 A completed capped pass is not a complete protocol review. The missing-information
 gate below remains unchanged.
+Record a deferred original as unread. Use unavailable when a verified access or
+retrieval failure blocks inspection.
 
 **Follow delegated methods to their originals.** When a defining source directs the
 reader to another paper, supplement, detailed protocol, or kit manual for a step,
@@ -319,9 +321,10 @@ distinction does not waive source checks or establish that information is absent
   Final-library panels, closed details and placeholder-only reactions do not
   satisfy this check. Use reviewed source evidence for the displayed sequence.
   Set catalogue status `disabled` to skip a known-broken protocol in the normal
-  site build and omit it from the public list and search. Keep the directory
-  and source notes available for local repair. Synchronize the matching `our_status` rows in
-  `catalogue/scg_lib_structs.tsv` after a status change and run
+  schematic build and exclude it from the public list, search and protocol count.
+  Try a source-backed repair first. Keep the directory and source notes available
+  for local repair and record the outstanding blocker in its review. Synchronize
+  the matching `our_status` rows in `catalogue/scg_lib_structs.tsv` after a status change and run
   `python3 catalogue/tools/selftest.py`.
 - **Never hand-type sequence columns.** Any multi-strand panel is a `chemdraw.Scene`:
   give strands 5'→3' and place them with `sc.anneal(..., pair=(segA, segB))`; the Scene
@@ -335,6 +338,19 @@ distinction does not waive source checks or establish that information is absent
   for a duplex whose insert bases are unknown. Preserve known ends and strand
   polarity in the drawing. For example, end-repaired DNA can be blunt, and a
   dA-tailed duplex has one 3′ dA overhang on each strand at opposite ends.
+- **PCR geometry must match the evidence for the incoming material.** Use exact
+  or regional geometry when their contact and precursor requirements are met.
+  Use `PCRGeometry.single_contact` for one verified site on a specified strand
+  of a source-qualified duplex, with the opposite site unresolved. A footprint on
+  a representative sequence belongs in a conditional reference view when the
+  actual precursor is unresolved. The local contact check covers paired bases
+  only. Keep the full PCR unresolved until both sites and the relevant product
+  relation can be verified.
+- **Component inventories preserve the source stock.** Use an unchanged generic
+  step for co-present views of one supply. Keep formulation and allocation
+  limits visible. For unresolved physical operations, keep the specific evidence
+  limit on the reaction. Source-known operation types can still have unknown
+  products, ends or geometry.
 - **Adapter ends are part of the ligation-ready state.** Use
   `AdapterLigationGeometry` with `Workflow.ligate_adapter()`: draw source-known cohesive,
   blunt, splinted or single-strand end geometry (including polarity and bases when known),

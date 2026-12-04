@@ -30,25 +30,25 @@
       "id": "indrop_original",
       "role": "predecessor",
       "locator": "https://doi.org/10.1016/j.cell.2015.04.044",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Retrieval/reading deferred by cap; not asserted inaccessible.",
-      "inspection_scope": "Explicit Klein2015 citation in defining Results and methods; exact inherited bead design unreviewed."
+      "reason": "Compared the cached DOI-matched PMC4441768 author manuscript figure and device description with defining Results line 104 and STAR Methods 309.",
+      "inspection_scope": "Read Fig. 2 and adjacent droplet platform description in the Klein 2015 manuscript. QuRIE-seq explicitly uses the Klein chip design; exact purchased bead/primer/promoter inheritance is unverified."
     },
     {
       "id": "indrop_protocol",
       "role": "detailed_protocol",
       "locator": "https://doi.org/10.1038/nprot.2016.154",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Retrieval/reading deferred by cap; not asserted inaccessible.",
-      "inspection_scope": "Zilionis2017 cited for platform with modifications; exact version/design review pending."
+      "reason": "Compared the cached published Zilionis 2017 protocol with QuRIE-seq STAR Methods line 313.",
+      "inspection_scope": "Read the Single-cell transcriptome barcoding in drops section, printed page 47, including the four-inlet device and photorelease description. QuRIE-seq cites a modified workflow and specifies purchased 1CellBio beads; exact bead revision and oligo transfer are unverified."
     },
     {
       "id": "gerlach2019",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/s41598-018-37977-7",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "reason": "Source original retrieval/reading deferred by cap.",
       "inspection_scope": "Prior intracellular epitope/fixation work cited in defining article; no molecular defaults imported."

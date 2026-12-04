@@ -189,9 +189,13 @@ def protocol_graph():
           p.condition('rt_stop_condition','EDTA addition followed by alkaline quenching')),
          kind=S.QUENCHING)
     p.workup('cdna_clean','SourceOligo Clean and Concentrator cleanup')
+    circle_view = Scene()
+    circle_view.strand(
+        'template', [Segment('circular cDNA product class', '[sequence unresolved]', placeholder=True)])
+    circle_view.note('template', 'Circularization product class shown schematically. Closure and sequence remain unresolved.')
     p.op('circle','SourceCircLigase cDNA circularization',
          (p.supply('circligase','ActualCircLigase allocation; historical conditions/whole cDNA ends unassembled'),),
-         kind=S.CIRCULARIZATION,
+         kind=S.CIRCULARIZATION, state=circle_view,
          geometry=CircularizationGeometry.unavailable(
              'Accepted STAR Methods identifies the cDNA circularization. The exact terminal '
              'sequences and closure junction remain unassigned.'))
@@ -205,12 +209,9 @@ def protocol_graph():
     pcr_nt=g.product('pcr_nt','Nucleotide component from actualPCR supplies; quantities unassembled',K.MOLECULAR)
     pcr_buffer=g.product('pcr_buffer','Buffer component from actualPCR supplies; conditions unassembled',K.CONDITION)
     g.react('pcr_inventory','Copresent PCR supply classes; no invented premix or duplicate additions',S.GENERIC,((pcr_inventory,R.TEMPLATE),),(pol,pcr_nt,pcr_buffer),changes_molecule=False)
-    template_view=Scene()
-    template_view.strand('template',[Segment('source circular cDNA','[whole circular cDNA unassembled]',placeholder=True)])
-    template_view.note('template','Placeholder reference only; no actual linearization, circle junction or sequence inferred.')
     p.op('pcr','SourcePhusionPCR15–18cycles; reverse primers introduce sample indices',
          ((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
-         kind=S.PCR,geometry=PCRGeometry.unavailable(template_view,reason='Whole circular template and TableS5 primers are unassembled; source-positive PCR does not establish binding geometry.'))
+         kind=S.PCR,geometry=PCRGeometry.unavailable(p.x.state,reason='Whole circular template and TableS5 primers are unassembled; source-positive PCR does not establish binding geometry.'))
     p.select('gel_load','Actual selectedPCR gel-loading fraction, amount unassigned','Unloaded PCR stock')
     p.workup('gel','Source6percentTBE gel selects175–750bp DNA')
     p.select('load','Actual3nM library loading allocation; volume unassigned','Untransferred final library stock')

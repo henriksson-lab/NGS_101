@@ -32,7 +32,7 @@
       "id": "chromium_v2",
       "role": "vendor",
       "locator": "https://bit.ly/2OUeaUj",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Actual source-cited historical v2 guide link. Retrieval/read deferred by cap; export identity/version unresolved, not an observed access failure.",
       "reason": "Actual source-cited historical v2 guide link. Retrieval/read deferred by cap; export identity/version unresolved, not an observed access failure."
@@ -41,7 +41,7 @@
       "id": "chromium_v3",
       "role": "vendor",
       "locator": "https://bit.ly/2YP9Lol",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Actual source-cited historical v3 guide link. Retrieval/read deferred by cap; export identity/version unresolved, not an observed access failure.",
       "reason": "Actual source-cited historical v3 guide link. Retrieval/read deferred by cap; export identity/version unresolved, not an observed access failure."

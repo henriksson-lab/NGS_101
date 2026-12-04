@@ -81,7 +81,7 @@ def protocol_graph():
     pool = g.product('pcr_pool', 'INFERRED — four PCR product classes; target body schematic', K.MOLECULAR, state=products())
     g.react('inverse_pcr', 'Four-primer whole-plasmid inverse PCR', S.PCR,
             [(parent,R.TEMPLATE), *[(p,R.STRUCTURAL) for p in primers], (pol,R.CATALYST)], [pool],
-            geometry=PCRGeometry.unavailable(Construct((core(),), 'circular template represented at a cut'),
+            geometry=PCRGeometry.unavailable(parent.state,
                 reason='This topology scope does not assign a target gene, binding-core sequence or full circular map. FT/FS share a core, RT/RS share the opposite core.'))
     cleaned = g.product('cleaned', 'INFERRED — product mixture after parental-template digestion', K.MOLECULAR, state=products())
     remnants = g.product('parent_remnants', 'digested parental DNA in the same tube', K.MOLECULAR, state=Construct((role('parental digest fragments'),),'parental digest fragments'))

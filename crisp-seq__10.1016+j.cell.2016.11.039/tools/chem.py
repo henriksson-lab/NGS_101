@@ -104,13 +104,14 @@ def protocol_graph():
     clean=cleanup(g,'ligation_cleanup',joined,'Cleaned UGI ligation material','Same physical ligation cleanup as source MARS-seq; detailed conditions deferred')
     rtprimer=g.input('rtprimer','Printed secondRT UGI primer',K.OLIGO,state=Construct([Segment('secondRT UGI primer',RT)]))
     enzyme=g.input('reverse_transcriptase','Source MARS-seq reverse transcription reagent, exact member unreviewed',K.CATALYST)
-    cdna=g.product('ugi_cdna','UGI cDNA plus residual RNA/reaction products',K.MOLECULAR)
+    cdna=g.product('ugi_cdna','UGI cDNA plus residual RNA/reaction products',K.MOLECULAR,
+                   state=unknown('UGI cDNA precursor; strand and end assembly unresolved'))
     g.react('second_rt','Reverse transcribe UGI material with source-specific primer',S.REVERSE_TRANSCRIPTION,((clean,R.TEMPLATE),(rtprimer,R.STRUCTURAL),(enzyme,R.CATALYST)),(cdna,))
     f=g.input('forward','Printed barcoded forward primer with random5 and plate4 fields',K.OLIGO,state=forward())
     r=g.input('reverse','Printed P7_Rd2 reverse primer',K.OLIGO,state=Construct([Segment('P7_Rd2 primer',REV)]))
     poly=g.input('pcr_mix','Source MARS-seq PCR reagents/program, exact recipe unreviewed',K.CATALYST)
     pcr=g.product('ugi_pcr','Intermediate UGI PCR material after10cycles and plate-barcode introduction',K.MOLECULAR)
-    g.react('plate_pcr','Source intermediate10cycle enrichment/pool-barcodePCR',S.PCR,((cdna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),(pcr,),geometry=PCRGeometry.unavailable(unknown('UGIcDNA'),reason='Primer sequences known, but full original MARS-derived opposite strand/end assembly and source intermediate workup remain unassigned.'))
+    g.react('plate_pcr','Source intermediate10cycle enrichment/pool-barcodePCR',S.PCR,((cdna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),(pcr,),geometry=PCRGeometry.unavailable(cdna.state,reason='Primer sequences known, but full original MARS-derived opposite strand/end assembly and source intermediate workup remain unassigned.'))
     return limit(g,pcr)
 
 def detail():return panel(adapter_scene().rows(),caption='Source adaptor and computed complementary secondRT primer; C3 is not an extra cytidine')

@@ -15,6 +15,8 @@ Downloaded superseded preprint material is excluded from active chemistry.
 The downloaded mmc2 PDF is a combined article/supplement counterpart, not an
 independent chemistry authority in this pass. No absence claim is made.
 
+A later scoped comparison read the original [Klein inDrop paper](https://doi.org/10.1016/j.cell.2015.04.044) (Figure 2 and the droplet platform description) and the [Zilionis protocol](https://doi.org/10.1038/nprot.2016.154) (single-cell transcriptome barcoding, printed page 47). QuRIE-seq uses the Klein chip design and a modified inDrop workflow. Its Methods identify purchased 1CellBio beads. Exact bead revision, primer structures, and promoter architecture remain unassigned for those purchased beads.
+
 ## Source-defined chemistry
 
 🟢 Antibodies are labeled through DBCO-S-S-NHS ester and **5′ azide** DNA.

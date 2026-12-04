@@ -993,3 +993,11 @@ The shared PCR model now supports one verified contact on either strand of a dec
 The chemistry report now includes a separate claim for the local primer contact and recomputes its landing on the declared strand. Its assessment applies to paired bases, so ambiguity confined to an unpaired 5′ tail does not make the contact itself conditional. An inferred primer or inferred paired template region still makes the local claim conditional. The full PCR claim remains unresolved.
 
 Checkpoint 860 records 20 follow-up dispositions. The compatibility pass retained regional evidence for STRT-seq-2i and MAESTER and confirmed that MIRACL-seq still needs precursor geometry. NEAT-seq now exposes both reporter branches in its private preview.
+
+The next follow-up will prioritize source obligations still open in public workflows and verify each against its actual reference. Start with CoLa-seq Tables S4/S5, QuRIE-seq antibody-tag and bead evidence, ExSeq delegated preparation, and the historical Mission Bio revision for DAb-seq. Previously failed source routes remain recorded. Look for an independent original or an accessible cited revision before making further molecular claims.
+
+The [checkpoint 880 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-860.tsv)
+records source follow-up and PCR precursor repairs. In the next batch, look for
+unavailable PCR geometry built from a synthetic template, matured library or
+empty view while the incoming material already has usable evidence. Preserve
+strand topology and physical mixture membership through workups and aliquots.

@@ -24,12 +24,27 @@ restriction digestion for its in situ variant, and MiSeq 2 × 150 bp
 sequencing for the standard comparator.
 [Li et al., Nature Protocols](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/).
 
-The HindIII ChIA-Drop route has its own Supplementary Methods section
-and uses GEM barcoding followed by the Chromium Multiplex Kit. The
-ChIA-PET reference supplies the comparator's workflow. The original
-Chromium kit instructions remain open for the HindIII ChIA-Drop
-adapter and indexing steps, so public-read analysis of that
-preparation is pending.
+## HindIII source and deposit review
+
+The Supplementary Methods cites Lieberman-Aiden et al. (2009), reference 2,
+for chromatin preparation. Figure 1A and its accompanying Results describe
+crosslinking and restriction digestion. ChIA-Drop specifies its own preparation
+and proceeds to GEM barcoding. The Hi-C biotin fill-in, proximity ligation and
+capture are specific to the cited Hi-C workflow.
+[Lieberman-Aiden et al., Science](https://pmc.ncbi.nlm.nih.gov/articles/PMC2858594/).
+
+The Chromium Genome v2 guide CG00043 Rev A covers the commercial library finish.
+Its components list and §§ 4.2 and 4.4 distinguish Adaptor Mix PN-220026 from
+the i7 Sample Index Plate PN-220103 supplied by Multiplex Kit PN-120262.
+The author methods govern the ChIA-Drop sample preparation and size selection.
+
+GEO sample GSM3347523 identifies the unenriched HindIII preparation from
+*Drosophila melanogaster* S2 cells and links it to paired-end SRA experiment
+SRX4578933. GEO reports 16 barcode bases followed by an 8-base UMI in Read 1.
+The sampled SRA reads retain opposite-arm read-through.
+[GEO sample GSM3347523](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3347523).
+
+SRA runs SRR7722052 and SRR7722053, first 4,096 spots each, fastq-dump -N 1 -X 4096 --split-files. Both mates were 151 nt in every sampled spot. Exact full reverse-complement TruSeq Read 2 arm in mate 1: 59 and 40 reads; reverse-complement Read 1 arm in mate 2: 53 and 29. Neither full motif occurred in the opposite mate. This supports the modeled read-binding intervals. Index cycles were not sampled. Complete stock oligos and the physical ligation junction remain unresolved.
 
 ## Protocol boundary
 
@@ -51,8 +66,9 @@ the remote genomic fragments never become one covalent contact molecule.
    16-nt GEM barcode and a random 8-mer. Overnight 30°C isothermal linear amplification
    random-primes accessible stretches of several DNA fragments in the same complex.
 6. 🟢 Products from one GEM are separate molecules bearing the same barcode. After GEM
-   breakup they are pooled, end-repaired, A-tailed and adapter-ligated using the **Chromium
-   Multiplex Kit PN-120262**; Sample Index PCR and 600-bp size selection finish the library.
+   breakup they are pooled, end-repaired, A-tailed and adapter-ligated. Sample Index PCR and
+   600-bp size selection finish the library. The Methods refer to PN-120262 for library
+   finishing. The [10x CG00043 Rev A guide](https://assets.ctfassets.net/an68im79xiti/1Jw6vQfW1GOGuO0AsS2gM8/9dd2a091194693dd9dc11a1cd7768c17/CG00043_GenomeReagentKitv2UserGuide_RevA.pdf) distinguishes its i7 index plate from the v2 library kit adaptor mix PN-220026. The study-specific adapter lot remains open.
 
 ## Barcode and read meaning
 
@@ -70,12 +86,10 @@ the remote genomic fragments never become one covalent contact molecule.
 ## Sequence boundary
 
 🟡 The exact Chromium Genome v2 bead oligo, manufactured barcode whitelist,
-PN-120262 adapter and Sample Index PCR primers remain unresolved in this bounded
-review. Historical vendor originals are deferred. This is not an accepted claim
-that these sequences are absent from all relevant sources. The compatible Illumina
-arms and eight-base sample-index window in the schematic are inferred; acquired
-index cycles have not been established here. Published FASTQ may help characterize
-read-visible sequence, but does not alone establish ordered oligo modifications.
+adapter stock strands and Sample Index PCR primers remain unresolved. The sampled
+reads support both Read 1 and Read 2 binding intervals. The complete adapter
+architecture and eight-base sample-index window shown in the schematic remain
+inferred, and acquired index cycles are open.
 
 ## Bounded source check — 2026-10-17
 
@@ -102,7 +116,7 @@ intra-chromosomal groups; singleton removal is also computational (article line
 The source acquired 2 × 150 bp but analyzed only R1; R2 was reserved for future
 analysis (Methods lines 963–968). The index-cycle count remains open.
 
-Deferred: historical PN-120258/PN-120262 vendor originals and cited linked
+Deferred: full applicability of the historical kit procedure and cited linked
 predecessor methods, exact bead/adapter/PCR oligos and modifications, full
 Figure 1 rendered geometry, other supplements and complete per-product recovery
 mechanisms. Existing GEO-based UMI assignments above are retained as earlier
@@ -115,5 +129,5 @@ review or confirmation of missing information.
 before end repair. The end-repaired state is blunt double-stranded DNA
 with a symbolic insert. A-tailing adds one dA to each 3′ end on opposite
 strands. The ligation view checks one of those ends against an inferred
-complementary adapter dT. The full PN-120262 stock, sealed
+complementary adapter dT. The exact adapter stock, sealed
 junctions, and indexing sites remain open.

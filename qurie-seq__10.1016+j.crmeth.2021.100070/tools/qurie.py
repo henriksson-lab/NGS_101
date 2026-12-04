@@ -66,6 +66,39 @@ def _inventory(g,key,label,items):
             S.GENERIC,((stock,R.TEMPLATE),),parts,changes_molecule=False)
     return parts
 
+def _antibody_tags(g):
+    antibodies = g.input('purified_antibodies', 'Source purified antibody panel', K.MOLECULAR)
+    exchanged = _cleanup(g, 'antibody_buffer_exchange', antibodies,
+                         'Source Zeba desalting column and bicarbonate buffer exchange')
+    linker = g.input('antibody_linker', 'Source DBCO–disulfide–NHS linker', K.MOLECULAR)
+    coupling = g.input('antibody_coupling_condition', 'Source NHS coupling conditions', K.CONDITION)
+    modified = g.product('linker_antibodies', 'DBCO-modified antibody preparation', K.MOLECULAR)
+    g.react('install_antibody_linker', 'Install the DBCO linker on the antibodies',
+            S.CHEMICAL_CONVERSION,
+            ((exchanged,R.TEMPLATE),(linker,R.STRUCTURAL),(coupling,R.CONDITION)), (modified,))
+    cleared = _cleanup(g, 'antibody_linker_cleanup', modified,
+                       'Source 30 kDa filter and PBS exchange')
+    oligos = g.input('antibody_azide_oligos', 'Source 5′ azide DNA oligos; full orders unresolved', K.OLIGO)
+    click = g.input('antibody_click_condition', 'Source copper-free conjugation conditions', K.CONDITION)
+    linked = g.product('linked_antibodies', 'Antibody–DNA conjugation reaction products', K.MOLECULAR)
+    g.react('attach_antibody_dna', 'Couple the azide DNA tags to the modified antibodies',
+            S.CHEMICAL_CONVERSION,
+            ((cleared,R.TEMPLATE),(oligos,R.STRUCTURAL),(click,R.CONDITION)), (linked,))
+    conjugates = g.product('antibody_tags', 'Recovered DNA-conjugated antibodies; tag occupancy unresolved',
+                           K.MOLECULAR)
+    filtrate = g.product('antibody_oligo_filtrate', 'Excluded antibody conjugation workup fractions', K.WASTE)
+    filt = g.input('antibody_oligo_filter', 'Source 100 kDa filtration and PBS buffer exchange', K.SELECTION)
+    g.react('antibody_oligo_cleanup', 'Remove excess oligo and exchange the antibody conjugate buffer',
+            S.CLEANUP, ((linked,R.TEMPLATE),(filt,R.SELECTION)), (conjugates,filtrate))
+    g.discard(filtrate, 'Source-excluded filtrate; exact composition and yield unresolved')
+    g.declare_reviewed_scope((
+        'purified_antibodies', 'antibody_buffer_exchange_beads', 'antibody_buffer_exchange',
+        'antibody_linker', 'antibody_coupling_condition', 'install_antibody_linker',
+        'antibody_linker_cleanup_beads', 'antibody_linker_cleanup', 'antibody_azide_oligos',
+        'antibody_click_condition', 'attach_antibody_dna', 'antibody_oligo_filter',
+        'antibody_oligo_cleanup'), 'Defining STAR Methods, Antibody labeling, JATS line 285.')
+    return conjugates
+
 def _branch_finish(g,prefix,template,p1,p2):
     # Source explicitly consumes a qPCR aliquot to determine the final PCR cycles.
     reserve=g.product(prefix+'_pcr_input','Actual9.5uL retained template for '+prefix+' library PCR',K.MOLECULAR)
@@ -108,7 +141,7 @@ def protocol_graph():
     g.react('fix','DSP/SPDP reversible fixation',S.CROSS_LINKING,((cells,R.TEMPLATE),(dsp,R.STRUCTURAL),(spdp,R.STRUCTURAL),(fix_condition,R.CONDITION)),(fixed,))
     permeable=_one(g,'permeabilize','Tris quench and Triton permeabilization (combined source treatment)',S.PERMEABILIZATION,
                     fixed,'100mM Tris-HCl,150mM NaCl,0.1% TritonX100',R.CONDITION)
-    conjugate=g.input('antibody_tags','DNA-conjugated antibodies prepared with DBCO-S-S-NHS and 5′ azide oligos',K.OLIGO)
+    conjugate=_antibody_tags(g)
     stained=g.product('stained','Cells immunostained with intracellular/surface antibody-DNA panel',K.MOLECULAR)
     block_ds,block_rnase,block_buffer=_inventory(g,'blocking_supply','Actual source prepared blocking mixture',(
         ('ds','Source0.2mg/ml dextran sulfate component',K.MOLECULAR),('rnase','Source0.5U/ml RNasin component',K.CATALYST),('buffer','Source0.5xprotein-free blocking buffer inPBS',K.CONDITION)))
@@ -117,11 +150,21 @@ def protocol_graph():
     suspension_bsa,suspension_rnase,suspension_buffer=_inventory(g,'cell_suspension_supply','Actual post-wash cell suspension supply',(
         ('bsa','Source5mg/mlBSA component; carryover unassigned',K.MOLECULAR),('rnase','Source0.5U/mlRNasin component',K.CATALYST),('buffer','SourcePBS suspensionbuffer',K.CONDITION)))
     optiprep=g.input('optiprep','Source15percentv/vOptiprep just before encapsulation',K.MOLECULAR)
-    prepared=g.product('prepared_cells','Source washed/singlet-selected cell suspension for encapsulation',K.MOLECULAR)
-    g.react('prepare_cells','Resuspend and singlet-select cells before encapsulation',S.MAGIC,
-        ((washed,R.TEMPLATE),(suspension_bsa,R.STRUCTURAL),(suspension_rnase,R.CATALYST),(suspension_buffer,R.CONDITION),(optiprep,R.STRUCTURAL)),(prepared,),changes_molecule=False,
-        reason='Source suspension and singlet selection interface; exact retained cell numbers and carryover composition unassigned, no claim that all cells survive.')
-    bead=g.input('bead_primers','Source inDrop-based primer-loaded gel-bead supply; whole primer/matrix structure unassembled',K.MOLECULAR)
+    resuspended=g.product('resuspended_cells','Washed cells in the source sorting suspension',K.MOLECULAR)
+    g.react('resuspend_cells','Resuspend the washed cells before sorting',S.GENERIC,
+        ((washed,R.TEMPLATE),(suspension_bsa,R.STRUCTURAL),(suspension_rnase,R.CATALYST),
+         (suspension_buffer,R.CONDITION)),(resuspended,),changes_molecule=False)
+    gate=g.input('singlet_gate','Source FACS Melody singlet selection',K.SELECTION)
+    singlets=g.product('selected_singlets','Source sorted singlet suspension; yield unresolved',K.MOLECULAR)
+    excluded=g.product('sort_remainder','Material excluded by the singlet sort',K.MOLECULAR)
+    g.react('sort_singlets','Sort singlets from the resuspended cells',S.SELECTION,
+        ((resuspended,R.TEMPLATE),(gate,R.SELECTION)),(singlets,excluded))
+    g.mark_terminal(Terminal(excluded.id,Disposition.UNRESOLVED,
+        'Composition, counts and subsequent handling of excluded material are unassigned.'))
+    prepared=g.product('prepared_cells','Source singlet suspension prepared for encapsulation',K.MOLECULAR)
+    g.react('prepare_cells','Prepare the sorted suspension with Optiprep before encapsulation',S.GENERIC,
+        ((singlets,R.TEMPLATE),(optiprep,R.STRUCTURAL)),(prepared,),changes_molecule=False)
+    bead=g.input('bead_primers','Source purchased 1CellBio primer-loaded gel beads; exact bead revision and primer architecture unresolved',K.MOLECULAR)
     rt,dtt,rnaseout,rt_buffer=_inventory(g,'superscript','Actual sourceRTinlet mixture:1.3xRTpremix/MgCl2/DTT/RNaseOUT/SuperScriptIII/water',(
         ('enzyme','SuperScriptIII component of sourceRTinlet supply',K.CATALYST),
         ('dtt','DTT component of same sourceRTsupply',K.MOLECULAR),
@@ -197,7 +240,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Sequencing does not imply consumption of the entire library pool.'))
     g.sequence(loading,SequencingPlan(acquisition='unspecified',limitation='NextSeq500 and custom sequencing primers in TableS3. Separate RNA/protein libraries remain distinct in this pool; exact lengths, library strands, run-primer landing and acquired masks unassembled.'))
     g.declare_reviewed_scope((
-        'reduce_conditions','fix_conditions','fix_reagent_components','blocking_supply','cell_suspension_supply','optiprep','prepare_cells','droplet_oil','partition','superscript_components','rna_ivt_reagent_components','protein_ivt_reagent_components','primescript_enzyme','primescript_nt','primescript_buffer','primescript_rnaseout','rna_sss_buffer','blocking_supply_components','cell_suspension_supply_components',
+        'reduce_conditions','fix_conditions','fix_reagent_components','blocking_supply','cell_suspension_supply','resuspend_cells','singlet_gate','sort_singlets','optiprep','prepare_cells','droplet_oil','partition','superscript_components','rna_ivt_reagent_components','protein_ivt_reagent_components','primescript_enzyme','primescript_nt','primescript_buffer','primescript_rnaseout','rna_sss_buffer','blocking_supply_components','cell_suspension_supply_components',
         'rna_kapa_components','protein_kapa_components','rna_qc_split','rna_final_qc','rna_select_pool','rna_library_remainder',
         'protein_qc_split','protein_final_qc','protein_select_pool','protein_library_remainder','pool','select_loading','pool_remainder','loading_aliquot',
         'cells','fix_reagent','fix_product','fix','permeabilize_reagent','permeabilize_product','permeabilize',

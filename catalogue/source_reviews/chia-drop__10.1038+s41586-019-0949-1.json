@@ -57,20 +57,20 @@
     {
       "id": "10x_genome_v2_guide",
       "role": "linked_material",
-      "locator": "10x Chromium Genome v2 Library & Gel Bead Kit PN-120258 original guide",
-      "availability": "unavailable",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/1Jw6vQfW1GOGuO0AsS2gM8/9dd2a091194693dd9dc11a1cd7768c17/CG00043_GenomeReagentKitv2UserGuide_RevA.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Explicitly named in Supplementary Methods lines 216-223; absent locally.",
-      "discovered_from": "methods_supp"
+      "discovered_from": "methods_supp",
+      "inspection_scope": "Vendor Chromium Genome Reagent Kits v2 User Guide CG00043 Rev A. Read cover, Components p. v and sections 4.2 and 4.4. The guide covers PN-120258 and PN-120262. Adaptor Mix PN-220026 is in the Genome v2 library kit; PN-120262 supplies i7 Sample Index Plate PN-220103. The paper does not confirm the specific adapter lot or index well. No sequence or absence claim follows."
     },
     {
-      "id": "10x_multiplex_guide",
+      "id": "hic_ref2",
       "role": "linked_material",
-      "locator": "10x Chromium Multiplex Kit PN-120262 original guide",
-      "availability": "unavailable",
+      "locator": "Lieberman-Aiden et al. 2009, DOI 10.1126/science.1181369, PMC2858594",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Explicitly named in Supplementary Methods line 223; absent locally.",
-      "discovered_from": "methods_supp"
+      "discovered_from": "methods_supp",
+      "inspection_scope": "ChIA-Drop Supplementary Methods lines 138–154 and cited original Figure 1A and Results. Crosslinking and restriction digestion supply the method context. ChIA-Drop gives its own preparation and GEM route. Hi-C fill-in, proximity ligation and capture remain specific to Hi-C."
     }
   ],
   "linked_information": {
@@ -95,7 +95,7 @@
       "evidence": "This is one located source-reading pass. An independent second pass is pending; relevant linked information may also be unavailable."
     }
   ],
-  "conclusion": "Original author methods read independently; commercial Genome v2/Multiplex kit guides unavailable, so oligo absence remains blocked.",
+  "conclusion": "Original author methods read independently. The matching Genome v2 guide is now inspected and distinguishes adapter and i7 stocks. Exact commercial oligos, study-specific stock and index assignment remain unresolved. No absence conclusion. GEO confirms the HindIII preparation for GSM3347523. SRA runs SRR7722052 and SRR7722053, first 4,096 spots each, fastq-dump -N 1 -X 4096 --split-files. Both mates were 151 nt in every sampled spot. Exact full reverse-complement TruSeq Read 2 arm in mate 1: 59 and 40 reads; reverse-complement Read 1 arm in mate 2: 53 and 29. Neither full motif occurred in the opposite mate. This supports the modeled read-binding intervals. Index cycles were not sampled. Complete stock oligos and the physical ligation junction remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-05",

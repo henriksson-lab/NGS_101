@@ -74,14 +74,17 @@ def protocol_graph():
                        K.MOLECULAR,state=released.state)
     g.react('heat_inactivate','Inactivate proteinase K before PCR',S.THERMAL_TREATMENT,
         ((released,R.TEMPLATE),(heat,R.CONDITION)),(inactive,))
-    randomer=g.input('barcode_template','Actual dilute random cell-barcode templates with flanks; ~1 template per10 droplets, blank/multiple-template classes not quantified here',K.OLIGO,chemical_state={'unpositioned_identifier':feature('abseq.cell','cell_barcode','random',note='Source10mer versus8N notation unresolved; no exact width or full strand assigned')})
+    barcode_template_view = Scene()
+    barcode_template_view.strand(
+        'barcode template', [Segment('barcode template', '[random barcode and flanks]', placeholder=True)])
+    randomer=g.input('barcode_template','Actual dilute random cell-barcode templates with flanks; ~1 template per10 droplets, blank/multiple-template classes not quantified here',K.OLIGO,state=barcode_template_view,chemical_state={'unpositioned_identifier':feature('abseq.cell','cell_barcode','random',note='Source10mer versus8N notation unresolved; no exact width or full strand assigned')})
     barcode_forward=g.input('barcode_forward','Forward primer for clonal barcode amplification; exact sequence unassigned',K.OLIGO)
     barcode_reverse=g.input('barcode_reverse','Reverse primer for clonal barcode amplification; exact sequence unassigned',K.OLIGO)
     barcode_polymerase,barcode_nt,barcode_buffer=supplies(g,'barcode_polymerase','Actual barcode-PCR aggregate supplies; stock packaging/formulation unassigned')
     barcode=g.product('clonal_barcode','Clonal barcode-containing droplet class within source emulsion; blank/other compartments remain unassembled',K.MOLECULAR)
     g.react('barcode_pcr','Amplify dilute single barcode molecules in droplets',S.PCR,
         ((randomer,R.TEMPLATE),(barcode_forward,R.STRUCTURAL),(barcode_reverse,R.STRUCTURAL),(barcode_polymerase,R.CATALYST),(barcode_nt,R.STRUCTURAL),(barcode_buffer,R.CONDITION)),(barcode,),
-        geometry=PCRGeometry.unavailable(identity_components(),reason='The barcode template/flanking-primer full strands are not established by this capped source pass.'))
+        geometry=PCRGeometry.unavailable(randomer.state,reason='The barcode template/flanking-primer full strands are not established by this capped source pass.'))
     pool=g.product('merged','Mother droplets after source electrocoalescence and mixing; productive lineage shown, occupancy/incorrect mergers unassembled',K.MOLECULAR)
     reagent,soe_nt,soe_buffer=supplies(g,'soe_reagents','Actual Platinum Multiplex PCR Master Mix allocation in source reagent droplets')
     tween=g.input('soe_tween','Actual 2% w/v Tween20 additive, separate from prepared master mix',K.MOLECULAR)
@@ -127,7 +130,7 @@ def protocol_graph():
             ((aqueous,R.TEMPLATE),(column,R.SELECTION)),(recovered,column_waste))
     g.discard(column_waste,'Unretained material and washes from the column')
     exo=g.input('exo','Exonuclease I',K.CATALYST)
-    treated=g.product('treated','Linked DNA after unlinked ssDNA tag digestion',K.MOLECULAR)
+    treated=g.product('treated','Linked DNA after unlinked ssDNA tag digestion',K.MOLECULAR,state=unknown_product())
     g.react('exo_digest','Digest remaining unlinked ssDNA antibody tags',S.DIGESTION,
         ((recovered,R.TEMPLATE),(exo,R.CATALYST)),(treated,))
     bulk_pol,bulk_nt,bulk_buf=supplies(g,'bulk_supplies','Actual bulk-PCR aggregate supplies; exact formulation/stock counts not assigned from SOE conditions')
@@ -136,7 +139,7 @@ def protocol_graph():
     library=g.product('library','Bulk-amplified linked Abseq library stock; background/coproduct classes unassembled',K.LIBRARY)
     g.react('bulk_pcr','Second bulk PCR supplies sequencing input',S.PCR,
         ((treated,R.TEMPLATE),(bulk_f,R.STRUCTURAL),(bulk_r,R.STRUCTURAL),(bulk_pol,R.CATALYST),(bulk_nt,R.STRUCTURAL),(bulk_buf,R.CONDITION)),(library,),
-        geometry=PCRGeometry.unavailable(unknown_product(),reason='Bulk-PCR strand architecture and conditions remain unassigned in this bounded pass.'))
+        geometry=PCRGeometry.unavailable(treated.state,reason='Bulk-PCR strand architecture and conditions remain unassigned in this bounded pass.'))
     qc=g.product('final_qc','Actual Qubit/Bioanalyzer/qPCR analytical allocations; amounts unassigned',K.QC)
     stock=g.product('final_stock','Library stock after actual analytical allocations',K.LIBRARY)
     g.react('final_qc_allocate','Actual source library QC allocations, not production DNA',S.SPLIT,((library,R.TEMPLATE),),(qc,stock));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source analytical allocations'))
@@ -173,7 +176,8 @@ def selftest():
     c=Check();g=protocol_graph()
     c('No reverse transcription substituted for DNA SOE-PCR',any(x.kind is S.REVERSE_TRANSCRIPTION for x in g.steps.values()),False)
     c('Proteinase is inactivated upstream of droplet merger',g.steps['droplet_merge'].inputs[0].material,'inactive')
-    c('Source disagreement keeps barcode width unassigned',g.materials['barcode_template'].state,None)
+    c('Source disagreement keeps the barcode template symbolic',
+      g.materials['barcode_template'].state.strands['barcode template'].segs[0].placeholder,True)
     from storage import sources_root
     source=sources_root()/Path(__file__).resolve().parents[1].name/'srep44447_PMC5349531.xml.txt'
     if source.exists():

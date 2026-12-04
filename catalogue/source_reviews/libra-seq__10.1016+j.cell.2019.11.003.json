@@ -23,7 +23,7 @@
       "id": "cite_protocol",
       "role": "detailed_protocol",
       "locator": "https://cite-seq.com",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Article explicitly says CITE library prep with increased antigenPCR cycles; historical website/protocol revision unresolved.",
       "reason": "Original revision retrieval/read deferred by cap; no current export substituted."

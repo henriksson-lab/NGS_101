@@ -1,7 +1,7 @@
 """SUM-seq sample pre-indexing and overloaded droplet RNA/ATAC profiling."""
 import re
 from batch_ngs import seg
-from chemdraw import Construct, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
@@ -183,8 +183,12 @@ def protocol_graph():
                 StepKind.EXTENSION,((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                                     (enzyme,InputRole.CATALYST),(blocker,InputRole.STRUCTURAL)),
                 (droplet,),source=f"{m}, GEM generation")
+    mixed_precursor = Scene()
+    for modality in ("RNA-derived cDNA", "ATAC DNA"):
+        mixed_precursor.strand(
+            modality, [Segment(modality, "[barcoded precursor; strands unresolved]", placeholder=True)])
     recovered=graph.product("recovered","Silane- and 1.4× SPRI-purified barcoded fragments",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=mixed_precursor)
     gem_waste=graph.product("gem_waste","partitioning oil phase and bead-unbound fraction",
                             MaterialKind.WASTE)
     graph.react("gem_cleanup","Break emulsion; Dynabeads MyOne Silane then 1.4× SPRI",StepKind.CLEANUP,
@@ -198,7 +202,10 @@ def protocol_graph():
     graph.react("preamp","Pre-amplify both modalities (5 cycles), 1.2× SPRI",StepKind.PCR,
                 ((recovered,InputRole.TEMPLATE),(pre_primers,InputRole.STRUCTURAL),(pcr,InputRole.CATALYST)),
                 (preamp,),source=f"{m}, Pre- and final library amplification",
-                geometry=PCRGeometry.unavailable(RNA,reason="Three-primer pre-amplification of mixed RNA/ATAC fragments is not modelled as separate landing objects.",symmetric_species=True))
+                geometry=PCRGeometry.unavailable(
+                    recovered.state,
+                    reason="The recovered pool contains both modalities. The three primer landings remain unresolved.",
+                    symmetric_species=True))
     rna_template = Construct([
         *list(RNA)[:-3],
         seg("Copied RNA preamplification arm", revcomp(TRUSEQ_R2), "r2", inferred=True),

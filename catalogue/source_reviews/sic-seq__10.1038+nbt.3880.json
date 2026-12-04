@@ -30,7 +30,7 @@
       "id": "barcode_predecessor",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/ncomms11784",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "Cited for barcode-droplet library strategy;original not read in this pass.",
       "reason": "Retrieval/read deferred by cap."
@@ -39,7 +39,7 @@
       "id": "retention_predecessor",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/ng.3119",
-      "availability": "unavailable",
+      "availability": "unread",
       "relevance": "relevant",
       "inspection_scope": "CPT-seq cited for transposase-retained DNA macromolecular complex;not treated as nuclei indexing recipe.",
       "reason": "Original reading/precise mechanism applicability deferred by cap."

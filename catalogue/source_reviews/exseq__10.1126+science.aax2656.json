@@ -113,5 +113,41 @@
       "Wholeoligos/modifiedends/occupiedsubstrates/kitidentities andex-situfinishing remainunassembled because detailedSMunretrieved; no sourceabsence orfullfinal/AMequivalenceassertion. IndependentfirstopticalandlaterIlluminareadout scopes arenot silentlycollapsed."
     ],
     "verification": "18focusedPASS independentlyrerun; sourceguard0exact0failed2externalwholeoligoinventoriesunassembled plus2producedRT/RCAprimerclassesoutsideexternalguard. Chemistry18steps18unresolved0contradictory. Same1publishedoriginalselectedcriticalimplementationreviewCLOSED."
+  },
+  "delegated_methods_recheck": {
+    "date": "2026-12-04",
+    "original": "https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf",
+    "sections": "Fig. 2E fixation via transcardial perfusion, PDF page 18; RNA anchoring, pages 18–19; Library preparation for in situ sequencing, page 20; references 23, 25 and 26.",
+    "model_change": "The Fig. 2E route explicitly uses paraformaldehyde perfusion and post-fixation. Treat as cross-linking while keeping occupied molecular cross-links unresolved. Do not mix it with the distinct fixation for the 15 µm slice.",
+    "remaining_delegates": [
+      {
+        "locator": "https://doi.org/10.1038/nprot.2014.191",
+        "reference": "25",
+        "scope": "FISSEQ-derived steps with ExSeq-specific modifications; original procedural review still open after PMC route returned browser verification."
+      },
+      {
+        "locator": "https://doi.org/10.1038/nmeth.3899",
+        "reference": "26",
+        "scope": "Read Chen et al. author manuscript PMC4965288, Preparation of LabelX and LabelX Treatment of Cultured Cells and Brain Slices, against Alon supplementary RNA anchoring. Label IT plus acryloyl-X reagent identity applies; use Alon for sample-specific treatment. Re-embedding and other expansion details still need a scoped comparison."
+      },
+      {
+        "locator": "https://doi.org/10.1126/science.1260088",
+        "reference": "23",
+        "scope": "Expansion procedure context; defer direct original methods and compare local exceptions."
+      }
+    ]
+  },
+  "anchoring_and_digestion_recheck": {
+    "date": "2026-12-04",
+    "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4965288/",
+    "local_scope": "ExSeq supplement PDF page 19, RNA anchoring and Gelling, digestion and expansion. Source names Proteinase K independently of predecessor inference. Exact retained macromolecular species remain unresolved.",
+    "remaining": "FISSEQ Nature and PMC article routes not readable in this pass; review reference 23 and Chen re-embedding separately."
+  },
+  "fisseq_adaptation_recheck": {
+    "date": "2026-12-04",
+    "exseq_source": "https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf",
+    "exseq_sections": "Library preparation for in situ sequencing, PDF pages 20–21, around lines 2181–2246. Selected 50 µm Fig. 2E specimen.",
+    "cited_protocol": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4327781/",
+    "protocol_scope": "Author manuscript of Lee et al., Nature Protocols 2015, DOI 10.1038/nprot.2014.191. Overview reviewed for RT, RNA removal, anchoring and RCA. Detailed step-by-step applicability remains open. Use the ExSeq supplement for its explicit local differences, including pre-RT DNase I, the specimen-specific RT primer and formalin anchoring, and the combined RNase/Endonuclease V treatment."
   }
 }

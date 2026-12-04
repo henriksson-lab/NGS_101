@@ -17,6 +17,8 @@ from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, Prot
                             StepKind)
 from protocol_model import chain, molecule, role
 
+GENOME_V2_GUIDE = 'https://assets.ctfassets.net/an68im79xiti/1Jw6vQfW1GOGuO0AsS2gM8/9dd2a091194693dd9dc11a1cd7768c17/CG00043_GenomeReagentKitv2UserGuide_RevA.pdf'
+
 
 from pathlib import Path
 import sys
@@ -112,7 +114,7 @@ def chia_drop_workflow():
              role("8-nt random-primer UMI", length_bp=8, molecular_feature=CHIA_UMI),
              role("one genomic fragment copy"),
              role("Read 2, sample-index and P7 arm", inferred=True))),
-         "The source states end repair, A-tailing, PN-120262 adapter ligation, Sample Index PCR and size selection around 600 bp. Exact commercial oligos remain unresolved here; final arms are inferred."),
+         "The source states end repair, A-tailing, adapter ligation, Sample Index PCR and size selection around 600 bp. Exact commercial oligos remain unresolved here; final arms are inferred."),
     ))
 
 
@@ -127,7 +129,7 @@ def _finish_pcr(graph, template, spec, prefix, reviewed, label):
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=PCRGeometry.unavailable(
-                    spec.FINAL_LIBRARY,
+                    template.state,
                     reason="The commercial intermediate and PCR primers are unresolved in this bounded review; the compatible inferred final primer sites are checked independently."))
     reviewed.extend((forward.id, reverse.id, polymerase.id, prefix + "_pcr",
                      library.id))
@@ -215,22 +217,22 @@ def _chia_graph(spec):
                            state=dA_tailed_scene(duplex, label=insert.name), chemical_state=duplex)
     graph.react("a_tail", "A-tail end-repaired DNA", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tail_reagents, InputRole.CATALYST)), (tailed,))
-    adapter = graph.input("multiplex_adapter", "Chromium Multiplex PN-120262 adapter", MaterialKind.ADAPTER)
+    adapter = graph.input("multiplex_adapter", "Chromium v2 library adapter stock; guide reference PN-220026", MaterialKind.ADAPTER)
     ligase = graph.input("multiplex_ligase", "commercial adapter-ligation reagents", MaterialKind.CATALYST)
     ligated = graph.product("ligated", "adapter-ligated barcoded DNA", MaterialKind.MOLECULAR,
                             state=molecule("ligated copies", (role("one genomic copy bearing barcode and commercial adapter; exact junction unresolved"),)))
     ready = dA_tailed_scene(duplex, label=insert.name)
-    ready.anneal("PN-120262 adapter", [role("commercial adapter body"),
+    ready.anneal("v2 library adapter", [role("commercial adapter body"),
                                       Segment("inferred dT", "T", inferred=True)],
                  to="top", pair=("inferred dT", "top 3-prime dA"),
                  label="INFERRED complementary ligating end")
-    ready.ligation_end("PN-120262 adapter", "inferred dT", kind="cohesive", polarity="3-prime")
+    ready.ligation_end("v2 library adapter", "inferred dT", kind="cohesive", polarity="3-prime")
     graph.react("adapter_ligation", "INFERRED local A:T end for library-adapter ligation",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
                 (ligated,), geometry=AdapterLigationGeometry.known(
                     "cohesive", ready, statement="Supplementary Methods identifies A-tailing followed "
-                    "by PN-120262 ligation. This is a representative complementary end; stock details remain open."))
+                    "by adapter ligation. This is a representative complementary end; the exact study stock and strands remain open."))
     amplified = _finish_pcr(graph, ligated, spec, "library", reviewed,
                             "INFERRED — Sample Index PCR; compatible final arms shown")
     size_condition = graph.input("size_condition", "post-PCR size selection around 600 bp", MaterialKind.SELECTION)
@@ -260,7 +262,10 @@ def get():
         NOTES="01_chia_drop.html",
         SOURCE='<a href="https://doi.org/10.1038/s41586-019-0949-1">Zheng et al., <i>Nature</i> (2019)</a>; Supplementary Methods pp. 4–6 and Supplementary Note 1 pp. 15–17.',
         SUMMARY="Crosslinked chromatin complexes are fragmented but not proximity-ligated. In a Chromium GEM, independent fragments from one physical complex undergo random-primed linear amplification with the same 16-nt barcode; reads are grouped by that shared partition identity.",
-        CAVEAT="A GEM barcode identifies a droplet, not necessarily one biological complex: partition collisions are separated computationally where possible. <inf>The public final molecule uses the compatible standard Illumina arm geometry as an inferred illustration; exact commercial oligos and the historical kit guides remain unresolved in this bounded review.</inf> The graph selects the published HindIII branch; MboI and sonication-only preparations are alternatives.",
+        CAVEAT="A GEM barcode identifies a droplet, not necessarily one biological complex: partition collisions are separated computationally where possible. <inf>The public final molecule uses the compatible standard Illumina arm geometry as an inferred illustration; exact commercial oligos and study index assignments remain unresolved.</inf> The graph selects the published HindIII branch; MboI and sonication-only preparations are alternatives. "
+        f'The Supplementary Methods refer to PN-120262 for library finishing. The <a href="{GENOME_V2_GUIDE}">10x CG00043 Rev A guide</a> '
+        "identifies PN-120262 as the i7 index kit and lists adapter mix PN-220026 in the v2 library kit. "
+        "The guide gives the reference stock identity; the study-specific adapter lot and exact molecules remain open.",
         oligos=lambda: (),
         workflow=chia_drop_workflow,
         FINAL_LIBRARY=final,
