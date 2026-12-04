@@ -16,10 +16,10 @@ SOURCE = 'Brinkman et al.2012 DOI10.1101/gr.133728.111; published PMC3371717 Met
 
 def protocol_graph():
     g = ProtocolGraph('ChIP-BS-seq — captured DNA to bisulfite library', authority=SOURCE, representation='published_instance')
-    def operation(key, label, kind, material, reagent_label, output_label=None, additional=(), molecular_reagent=False, **kw):
+    def operation(key, label, kind, material, reagent_label, output_label=None, additional=(), molecular_reagent=False, state=None, **kw):
         enzyme = kind in {S.END_REPAIR, S.TAILING}
         reagent = g.input(key + '_reagent', reagent_label, K.CATALYST if enzyme else (K.MOLECULAR if molecular_reagent else K.CONDITION))
-        product = g.product(key + '_material', output_label or label + '; retained mixture and carryover unquantified', K.MOLECULAR)
+        product = g.product(key + '_material', output_label or label + '; retained mixture and carryover unquantified', K.MOLECULAR, state=state)
         g.react(key, label, kind, ((material, R.TEMPLATE), (reagent, R.CATALYST if enzyme else (R.STRUCTURAL if molecular_reagent else R.CONDITION)))+tuple(additional), (product,), **kw)
         return product
     def recover(key, material, label, *, molecular_reagent=False):
@@ -73,8 +73,10 @@ def protocol_graph():
     carrier = g.input('carrier', 'Source50ng sheared/dephosphorylated E.coli K12 DNA carrier; no assumed adapter or experimental barcode', K.MOLECULAR)
     mixed = g.product('carrier_mix', 'Adapter-ligated ChIP DNA and physically distinct carrier DNA', K.MOLECULAR)
     g.react('add_carrier', 'Add source carrier for gel isolation and bisulfite conversion', S.GENERIC, ((dna, R.TEMPLATE), (carrier, R.SPIKE_IN)), (mixed,), changes_molecule=False)
-    low = g.product('low', 'Low-size source fraction:80–280bp insert plus possible carrier/carryover', K.MOLECULAR)
-    high = g.product('high', 'High-size source fraction:280–430bp insert plus possible carrier/carryover', K.MOLECULAR)
+    before_conversion = molecule('pre-conversion DNA', (role('adapter-ligated DNA'), role('possible carrier and carryover')))
+    after_conversion = molecule('converted DNA', (role('bisulfite-treated adapter-ligated DNA'), role('possible carrier and degradation products')))
+    low = g.product('low', 'Low-size source fraction:80–280bp insert plus possible carrier/carryover', K.MOLECULAR, state=before_conversion)
+    high = g.product('high', 'High-size source fraction:280–430bp insert plus possible carrier/carryover', K.MOLECULAR, state=before_conversion)
     rejected = g.product('gel_reject', 'Physically excluded gel fractions; composition unassigned', K.WASTE)
     gel = g.input('gel', 'Source2.5%Nusieve gel; cut apparent200–400bp and400–550bp regions separately, MinElute extraction', K.SELECTION)
     g.react('size_split', 'Physically isolate low and high libraries; do not pool molecules before conversion', S.CLEANUP, ((mixed, R.TEMPLATE), (gel, R.SELECTION)), (low, high, rejected))
@@ -82,8 +84,8 @@ def protocol_graph():
     for branch, sample in (('low', low), ('high', high)):
         # Diagnostic PCR consumes an aliquot; it is never the preparative bisulfite input.
         def diagnostic(key, material, stage):
-            main=g.product(key+'_retained','Retained source preparation after analytical consumption; actual volume unassigned',K.MOLECULAR)
-            aliquot=g.product(key+'_aliquot','Actual three0.3ul template aliquots for source diagnostic cycle-comparison reactions',K.MOLECULAR)
+            main=g.product(key+'_retained','Retained source preparation after analytical consumption; actual volume unassigned',K.MOLECULAR,state=material.state)
+            aliquot=g.product(key+'_aliquot','Actual three0.3ul template aliquots for source diagnostic cycle-comparison reactions',K.MOLECULAR,state=material.state)
             g.react(key,'Allocate actual diagnosticPCR material before separate retained preparation'+stage,S.SPLIT,((material,R.TEMPLATE),),(main,aliquot))
             supplies=g.input(key+'_supplies','Actual three10ul diagnosticPCR reagent inventories; packaging/stockcount unassigned',K.MOLECULAR)
             f=g.product(key+'_f','LPX1.1 diagnostic primer0.3uM; body unreviewed',K.OLIGO)
@@ -93,7 +95,7 @@ def protocol_graph():
             buffer=g.product(key+'_buffer','Actual1xTurboCx buffer contribution',K.CONDITION)
             g.react(key+'_components','Expose actual diagnostic supply classes; not a documented premix',S.GENERIC,((supplies,R.STRUCTURAL),),(f,r,cat,nt,buffer),changes_molecule=False)
             qc=g.product(key+'_qc','Actual diagnostic PCR collection for analytical gel, not preparative material',K.QC)
-            g.react(key+'_amplify','Source three independent diagnostic10ul reactions; cycle comparison'+('15/19/22' if 'after' in stage else '10/15/20'),S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(qc,),geometry=PCRGeometry.unavailable(Scene(),reason='Source diagnostic reaction recipe known; exact LPX/whole-template geometry unreviewed.'))
+            g.react(key+'_amplify','Source three independent diagnostic10ul reactions; cycle comparison'+('15/19/22' if 'after' in stage else '10/15/20'),S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(qc,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Source diagnostic reaction recipe known; exact LPX/whole-template geometry unreviewed.'))
             g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source analytical PCR/gel only; not carried into bisulfite or preparative PCR.'))
             return main
         sample = diagnostic(branch + '_pre_qc', sample, ' before bisulfite')
@@ -102,9 +104,10 @@ def protocol_graph():
                 branch + suffix, order + ' EpiTect bisulfite treatment', S.CHEMICAL_CONVERSION,
                 sample, 'Source EpiTect FFPE treatment mix',
                 output_label='Bisulfite-treated DNA with unresolved conversion and degradation classes',
+                state=after_conversion,
             )
         sample = diagnostic(branch + '_post_qc', sample, ' after bisulfite')
-        pcr_input = g.product(branch + '_pcr_input', 'Source24µl across eight3µl preparative PCR aliquots', K.MOLECULAR)
+        pcr_input = g.product(branch + '_pcr_input', 'Source24µl across eight3µl preparative PCR aliquots', K.MOLECULAR, state=sample.state)
         backup = g.product(branch + '_backup', 'Source untransferred bisulfite DNA after diagnostic consumption and24ul preparative allocation; remaining volume unassigned, stored−80C', K.MOLECULAR)
         g.react(branch + '_pcr_split', 'Retain backup separately from preparative PCR aliquots', S.SPLIT, ((sample, R.TEMPLATE),), (pcr_input, backup))
         g.mark_terminal(Terminal(backup.id, Disposition.STORED, 'Source backup stored at−80°C; not chemically destroyed or added to the library.'))
@@ -114,7 +117,7 @@ def protocol_graph():
         buffer=g.input(branch+'_pcr_buffer','Actual1xTurboCx buffer for preparativePCR',K.CONDITION)
         enzyme = g.input(branch + '_polymerase', 'Source1.25UPfuTurboCx Hotstart per25ul preparative reaction; cycle count chosen from analytical gels, not universally22', K.CATALYST)
         product = g.product(branch + '_pcr', 'Actual eight-PCR reaction collection with new DNA, residual original templates/carrier and reagents; no one-product cloning', K.MOLECULAR)
-        g.react(branch + '_amplify', 'Source allocate3ul per eight independent25ul preparativePCR reactions BEFORE amplification; modified templates distinct from copies', S.PCR, ((pcr_input, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)), (product,), geometry=PCRGeometry.unavailable(molecule("Source PCR boundary", (role("LPX primer/full-template geometry unassembled"),)), reason='Exact historical LPX primers, methylated adapter topology and full product strands unreviewed.'))
+        g.react(branch + '_amplify', 'Source allocate3ul per eight independent25ul preparativePCR reactions BEFORE amplification; modified templates distinct from copies', S.PCR, ((pcr_input, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)), (product,), geometry=PCRGeometry.unavailable(pcr_input.state, reason='Exact historical LPX primers, methylated adapter topology and full product strands unreviewed.'))
         product = recover(branch + '_column', product, 'MinElute PCR purification')
         product = recover(branch + '_final_gel', product, 'Source final gel purification without added carrier; no perfect carrier depletion asserted')
         lib = g.product(branch + '_library', 'Source'+branch+' library after gel/qc/Quant-iT; exact duplex/end geometry unassembled', K.LIBRARY)

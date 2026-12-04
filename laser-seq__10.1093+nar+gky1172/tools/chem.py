@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, revcomp, feature
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
 from pcr import PCRGeometry
 
 def clean(g,key,x,label):
@@ -171,7 +171,11 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     poly=g.product('pcr_enzyme','ActualPCRcatalyticfunction; identity/addedversuscarriedprovenanceunassembled',K.CATALYST);pcr_nt=g.product('pcr_nt','ActualPCRnucleotides; dose/sourceprovenanceunassembled',K.MOLECULAR)
     g.react('pcr_components','ActualsourcePCRpreparation inventory, notassertedcommercialpremixorfreshenzymedose',S.GENERIC,((out,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(supplies,R.STRUCTURAL)),(target,f_retained,r_retained,poly,pcr_nt),changes_molecule=False)
     amp=g.product('amp','Source PCR product mixture plus spacer-bearing circular templates/remnants; no spacer-erased ordinary DNA circle substituted',K.MOLECULAR)
-    g.react('pcr','Source8–12cycle PCR',S.PCR,((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(circle.scene(forward_pcr=True),reason='The Table S1 oBZ287 3′ footprint pairs locally. Full two-primer geometry and polymerase traversal of the C18 spacers remain open.'))
+    g.react('pcr','Source8–12cycle PCR',S.PCR,((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(target.state, reason='The incoming circle retains both C18 spacers. Full two-primer geometry and polymerase traversal remain open.'))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — oBZ287 contact on the circular template',
+        'The Table S1 forward primer pairs locally. The opposing footprint and copying path remain open.',
+        state=circle.scene(forward_pcr=True)))
     amp=clean(g,'final_gel',amp,'Source finalPCR gel purification')
     loaded=g.product('loading_selected','Actualsource selectedsequencinglibrary contribution; amountunassigned',K.MOLECULAR);remaining=g.product('loading_remainder','UntransferredfinalDNAstock; amount/fateunassigned',K.MOLECULAR)
     g.react('loading','Source selectedlibrary contribution, noentirestockconsumptionassumption',S.SPLIT,((amp,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))

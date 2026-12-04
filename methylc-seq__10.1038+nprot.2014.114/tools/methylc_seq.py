@@ -182,11 +182,12 @@ def protocol_graph() -> ProtocolGraph:
 
     bisulfite = add_input("bisulfite_reagent", "bisulfite conversion reagent",
                           MaterialKind.CONDITION)
-    converted_template = Construct([
+    converted_template = Scene()
+    converted_template.strand("representative converted strand", [
         Segment("protected left adapter", "[adapter]", placeholder=True),
         Segment("C→U-converted genomic strand", "X" * 36, placeholder=True),
         Segment("protected right adapter", "[adapter]", placeholder=True),
-    ], name="bisulfite-converted adapter-ligated template")
+    ], label="bisulfite-converted adapter-ligated strand")
     converted = Material("converted_template", "bisulfite-converted ligated template",
                          MaterialKind.MOLECULAR, state=converted_template, source=source)
     graph.add_step(Step(
@@ -211,7 +212,7 @@ def protocol_graph() -> ProtocolGraph:
          Input(reverse.id, InputRole.STRUCTURAL),
          Input(polymerase.id, InputRole.CATALYST)),
         (library.id,), geometry=PCRGeometry.unavailable(
-            converted_template,
+            converted.state,
             reason="The protocol names the commercial NEXTflex primer mix but does not print one selected primer pair."),
         source=source), (library,))
     graph.mark_terminal(Terminal(library.id, Disposition.SEQUENCING), SequencingPlan(

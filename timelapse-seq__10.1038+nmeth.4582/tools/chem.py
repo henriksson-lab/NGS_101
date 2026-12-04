@@ -120,7 +120,7 @@ def protocol_graph():
     library=graph.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
     graph.react('pcr2','INFERRED — dated-kit PCR2 amplifies remaining intact libraries',StepKind.PCR,
         ((intact,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),
-        geometry=PCRGeometry.unavailable(FINAL_LIBRARY,reason='Exact universal PCR2 oligos and binding geometry are unassigned.'))
+        geometry=PCRGeometry.unavailable(intact.state,reason='The incoming view represents intact indexed PCR1 cDNA after depletion. Exact universal PCR2 oligos and binding geometry are unassigned.'))
     final_clean=graph.product('final_clean',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
     kit_wash2=graph.product('kit_wash2','final library cleanup wash material',MaterialKind.WASTE)
     graph.react('cleanup_pcr2','INFERRED — dated-kit final cleanup after PCR2',StepKind.CLEANUP,

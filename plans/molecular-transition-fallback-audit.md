@@ -1009,3 +1009,10 @@ Continue where a finished library stands in for native template geometry.
 For shared builders, inspect real callers and their input states before changing
 defaults. Preserve local contact views when they represent evidence about the
 declared incoming material.
+
+The [checkpoint 920 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-900.tsv)
+records twenty further PCR input reviews. Some apparent exact sites were verified
+on the final library only, as in microSPLiT. Use the supported native precursor in
+the reaction and keep the final-library readout separate. Continue replacing
+remaining misleading substrate drawings, then revisit the open source and
+native-contact decisions on the affected public pages.

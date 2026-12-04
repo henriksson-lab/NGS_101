@@ -132,7 +132,7 @@ def protocol_graph():
  p2=g.input('pcr2','PCR.2',K.OLIGO,state=Construct([Segment('PCR2',PCR2)]))
  polymerase=g.input('polymerase','source alternative:Phusion or EconoTaq',K.CATALYST)
  amplified=g.product('amplified','circle-derived PCR library',K.MOLECULAR,state=FINAL_LIBRARY)
- g.react('pcr','Amplify with PCR1/PCR2; exact circular product geometry unassembled',S.PCR,((current,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(pcr2_circle_site(),reason='Printed primers known; full circular-template linear amplicon derivation not completed in capped model. No free3-primeOH constructor is substituted.'))
+ g.react('pcr','Amplify with PCR1/PCR2; exact circular product geometry unassembled',S.PCR,((current,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(current.state, reason='The incoming closed circle is shown. The local PCR.2 pairing is shown separately; the full two-primer path remains unresolved.'))
  page_aliquot=g.product('page_aliquot','Analytical aliquot for6%PAGE confirmation; amount unassigned',K.QC,state=amplified.state)
  retained_pcr=g.product('retained_pcr','PCR material retained for library purification',K.MOLECULAR,state=amplified.state)
  g.react('split_page','Reserve analytical PAGE aliquot and retain library material',S.SPLIT,((amplified,R.TEMPLATE),),(page_aliquot,retained_pcr),changes_molecule=False)

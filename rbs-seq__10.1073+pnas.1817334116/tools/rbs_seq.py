@@ -130,11 +130,15 @@ def graph_for_sample(fraction='polyA',bs=True):
               'ligase2_buffer', 'ligate3', 'adapter5', 'adapter5_heat', 'heat_adapter5',
               'ligase1', 'ligase1_atp', 'ligate5']
     primer=g.input('rt_primer','Source barcodedRTprimer; exact member, barcode/end/priming geometry unassembled',K.OLIGO);rt=g.input('ssii','SuperScriptII per source supplier procedure',K.CATALYST)
-    hybrid=g.product('hybrid','Source cDNA with original RNA retained; conditional Psi bypass changes cDNA only, native m1A copy distribution unassigned',K.MOLECULAR,chemical_state={'RNA_retained':True,'copy_scope':'selected classes; no RNA residue deletion','Psi_mechanism':'heat/Mg-qualified bypass explanation; exact library exposure/conformation unassembled'})
+    rt_view = Scene()
+    rt_view.strand("cDNA class", [Segment("cDNA", "[sequence and native ends unresolved]", placeholder=True)])
+    rt_view.strand("RNA template class", [Segment("original RNA", "[retained RNA template]", placeholder=True)])
+    rt_view.note("RNA template class", "Copresent material. Pairing and occupancy remain unresolved.")
+    hybrid=g.product('hybrid','Source cDNA with original RNA retained; conditional Psi bypass changes cDNA only, native m1A copy distribution unassigned',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'copy_scope':'selected classes; no RNA residue deletion','Psi_mechanism':'heat/Mg-qualified bypass explanation; exact library exposure/conformation unassembled'})
     g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((linked5,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,));scope+=['rt_primer','ssii','rt']
     f=g.input('pcr_forward','Source Illumina forward primer; historical sequence unreviewed',K.OLIGO);r=g.input('pcr_reverse','Source Illumina reverse primer; historical sequence unreviewed',K.OLIGO);poly=g.input('phusion','Source PhusionHF,15cycles',K.CATALYST)
     amplified=g.product('amplified','Source amplified cDNA plus original/carryover molecular material',K.MOLECULAR)
-    g.react('pcr','Source15cycle PCR; exact template/primer geometry unassembled',S.PCR,((hybrid,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(Scene(),reason='Historical original full adapters, barcodedRT/PCR/run-primer sites unassembled.'));scope+=['pcr_forward','pcr_reverse','phusion','pcr']
+    g.react('pcr','Source15cycle PCR; exact template/primer geometry unassembled',S.PCR,((hybrid,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(hybrid.state,reason='Historical original full adapters, barcodedRT/PCR/run-primer sites unassembled.'));scope+=['pcr_forward','pcr_reverse','phusion','pcr']
     purified=clean('ampure',amplified,'Source AMPure-recovered library','Source AMPureXP cleanup',K.LIBRARY)
     qa = g.product('library_qc', 'Bioanalyzer DNA-chip analytical sample', K.QC)
     stock = g.product('library_stock', 'Library stock for lane loading following quality control', K.LIBRARY)

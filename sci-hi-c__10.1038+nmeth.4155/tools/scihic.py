@@ -347,8 +347,13 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False)
     beads = graph.input("streptavidin", "streptavidin capture beads",
                         MaterialKind.SELECTION)
+    captured_view = Scene()
+    captured_view.strand("captured contact DNA", [
+        Segment("junction-bearing DNA", "[biotin-enriched contact fragment; native ends unresolved]",
+                placeholder=True),
+    ])
     captured = graph.product("captured", "biotin-enriched contact DNA",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=captured_view)
     rejected = graph.product("uncaptured", "unbound non-contact fragments",
                              MaterialKind.WASTE)
     graph.react("capture", "Capture biotinylated bridge junctions",
@@ -373,7 +378,7 @@ def protocol_graph() -> ProtocolGraph:
                  (reverse, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    final, reason="The post-capture pre-PCR contact ends and primer pair are not printed as one exact molecule."))
+                    captured.state, reason="The post-capture pre-PCR contact ends and primer pair are not printed as one exact molecule."))
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=REQUIRED_ROLES,
         read_lengths=READ_LENGTHS, limitation="The published ten-base PCR barcode has no acquired index-read recipe assigned here; the printed reverse-primer junction differs from the canonical Read-2 arm shown."))

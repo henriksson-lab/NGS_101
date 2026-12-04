@@ -11,7 +11,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 import splitseq as S
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 
 
@@ -155,8 +155,13 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.ADAPTER, state=published_adapter_scene(),
                           source=source + " Table S3 mirror (terminal BC_0243 C*T mark)")
     library_ligase = graph.input("library_ligase", "WGS DNA ligase", MaterialKind.CATALYST)
+    ligated_view = Scene()
+    ligated_view.strand("library PCR precursor", [
+        Segment("adapter-ligated barcoded cDNA", "[native strand and junction assembly unresolved]",
+                placeholder=True),
+    ])
     template = graph.product("adapter_ligated", "adapter-ligated barcoded cDNA fragments",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=ligated_view)
     graph.react("adapter_ligation", "Ligate the 3-prime-T library adapter", StepKind.LIGATION,
                 ((prepared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (library_ligase, InputRole.CATALYST)), (template,),
@@ -179,10 +184,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Build the indexed sequencing library", StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.exact(
-                    final, PCRPrimer("BC_0027", S.MICRO_LIBRARY_FWD),
-                    PCRPrimer("BC_0076 / TSBC07", S.MICRO_LIBRARY_REV),
-                    statement="Supplementary Table S3 prints the complete terminal PCR pair."))
+                (library,), geometry=PCRGeometry.unavailable(
+                    template.state,
+                    reason="The published primer pair defines the modeled library ends. Its native "
+                           "binding sites on the adapter-ligated precursor remain unresolved."))
     graph.sequence(library, SequencingPlan(
         library=final, primers=S.MICRO_SEQ_PRIMERS,
         acquired_roles=("Read 1", "Read 2", "Index 1 (i7)"),

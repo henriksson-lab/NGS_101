@@ -58,15 +58,15 @@ class B:
   self.g=ProtocolGraph('SIMPLE-seq — published nuclei preparation',authority=AUTHORITY,representation='published_instance');self.x=self.g.input('cells','Source cells, with native genomic5mC/5hmC; no chosen genomic sequence',K.BIOLOGICAL,primary=True)
  def stock(self,k,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(k,label,kind,**kw),role)
  def cond(self,k,label):return self.stock(k,label,K.CONDITION,R.CONDITION)
- def op(self,k,label,kind=S.MAGIC,ins=(),product=None,chemical=None,**kw):
-  y=self.g.product(k+'_product',product or 'Actual source preparation; whole occupied strands, recovery, specificity and conversion fractions unassembled',K.MOLECULAR,chemical_state=chemical)
+ def op(self,k,label,kind=S.MAGIC,ins=(),product=None,chemical=None,state=None,**kw):
+  y=self.g.product(k+'_product',product or 'Actual source preparation; whole occupied strands, recovery, specificity and conversion fractions unassembled',K.MOLECULAR,chemical_state=chemical,state=state)
   if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; full occupied molecules/intermediates and quantitative products unassembled, not absence evidence.')
   if kind==S.GENERIC:kw['changes_molecule']=False
   if kind in {S.CROSS_LINKING,S.CHEMICAL_CONVERSION} and not any(r==R.CONDITION for _,r in ins):
    ins=tuple(ins)+(self.cond(k+'_conditions',label),)
   self.g.react(k,label,kind,((self.x,R.TEMPLATE),)+tuple(ins),(y,),**kw);self.x=y;return y
  def clean(self,k,label):
-  y=self.g.product(k+'_kept','Retained source fraction; molecular purity/carryover unassigned',K.MOLECULAR);w=self.g.product(k+'_removed','Actual excluded workup fraction',K.WASTE)
+  y=self.g.product(k+'_kept','Retained source fraction; molecular purity/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(k+'_removed','Actual excluded workup fraction',K.WASTE)
   self.g.react(k,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(k+'_conditions',label)),(y,w));self.g.discard(w,'Physical removed source workup, no ideal separation.');self.x=y
  def select(self,k,label):
   y=self.g.product(k+'_selected',label,K.MOLECULAR);rest=self.g.product(k+'_remainder','Actual untransferred source stock; later fate unassigned',K.MOLECULAR)
@@ -155,7 +155,11 @@ def protocol_graph():
  b.op('oxidize_mc','SourcemTET1CD oxidation37C80min',S.CHEMICAL_CONVERSION,(b.stock('tet_enzyme','Actual8uMmTET1CD, purified enzyme stock; upstream expression not modelled',K.CATALYST,R.CATALYST),b.stock('tet_cosubstrates','ActualalphaKG/ascorbate/ATP/DTT/Fe2+ molecularsupplies'),b.cond('tet_conditions','Source50mMHEPES8/100mMNaCl/37C80min')),chemical={'source_relation':'Source5mC oxidation class before pic-borane; occupied intermediates and conversion yield unassembled'})
  b.op('proteolyse','Source.8UQiagenProtease50C1h',S.DEPROTEINIZATION,(b.stock('protease','ActualsourceQiagenProtease',K.CATALYST,R.CATALYST),b.cond('protease_conditions','Source50C1h')))
  b.clean('tet_clean','Source1.8xAMPure')
- b.op('reduce_mc','Sourcepic-borane70C4h',S.CHEMICAL_CONVERSION,(b.stock('borane','Actual12.5ul3.26Mpic-borane/DMSO+2.5ul3MsodiumacetatepH5.2'),b.cond('borane_conditions','Source10ulDNA/70C4h')),chemical={'source_relation':'Source original-strand5mC-derived products and primed5caC indicator treatment; no direct literal DNA C-to-T substitution or predicted quantitative completeness'})
+ converted_view = Scene()
+ converted_view.strand('converted library DNA', [
+  Segment('barcoded converted DNA', '[native strands and ends unresolved]', placeholder=True),
+ ])
+ b.op('reduce_mc','Sourcepic-borane70C4h',S.CHEMICAL_CONVERSION,(b.stock('borane','Actual12.5ul3.26Mpic-borane/DMSO+2.5ul3MsodiumacetatepH5.2'),b.cond('borane_conditions','Source10ulDNA/70C4h')),state=converted_view,chemical={'source_relation':'Source original-strand5mC-derived products and primed5caC indicator treatment; no direct literal DNA C-to-T substitution or predicted quantitative completeness'})
  b.clean('borane_clean','SourceZymoOligoCleanConcentrator OR P30; actual choiceunassigned')
  # Known actual commercial master mix: its copresent functions, not fresh separate doses.
  supplies=g.input('pcr_supplies','Actual25ul2xKAPAU+HiFi mix plus2.5ul10uMUniversal andIndex primer contributions; original stockpackaging known for mix only',K.MOLECULAR)
@@ -163,7 +167,7 @@ def protocol_graph():
  r=g.product('pcr_reverse','SameactualsourceP7indexprimer, selected6nt indexvalueunassigned',K.OLIGO,state=index_primer())
  enzyme=g.product('pcr_enzyme','SameKAPAU+HiFi master mix polymerase component',K.CATALYST);nt=g.product('pcr_nt','SameKAPAU+HiFi master mix nucleotide components',K.MOLECULAR);other=g.product('pcr_other','Otheractualmastermixsupplies',K.MOLECULAR)
  g.react('pcr_components','ActualPCRsupplyinventory, notextraindividualfreshdoses',S.GENERIC,((supplies,R.TEMPLATE),),(f,r,enzyme,nt,other),changes_molecule=False)
- b.op('index_pcr','Source4–6cycles finalindexPCR',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL),b.cond('pcr_conditions','Source98C10s;4–6×98C10s68C15s72C1min;72C10min')),geometry=PCRGeometry.unavailable(Scene(),reason='SourcePCRprimerordersknown, completeconvertedgenomiclibrary/landinggeometry unassembled.'))
+ b.op('index_pcr','Source4–6cycles finalindexPCR',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL),b.cond('pcr_conditions','Source98C10s;4–6×98C10s68C15s72C1min;72C10min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourcePCRprimerordersknown, completeconvertedgenomiclibrary/landinggeometry unassembled.'))
  b.clean('final_clean','Source1.8xAMPure,20ulwater')
  b.select('loading','Actual selected library contribution toMGISEQ2000 orNovaSeq; loadingvolume/pooling scheduleunassigned')
  library=g.product('library','Actual source selected PCR-DNA sequencing library; whole occupied constructs unassembled',K.LIBRARY,chemical_state={'source_processing_umi':feature('simple.umi','umi','random',note='Published processing defines first10basesRead2 asUMI; physicalinstallation/wholemember/primerlanding unassembled, notasserted specificallytoR02inthisselectedinventory')})

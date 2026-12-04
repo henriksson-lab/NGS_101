@@ -73,9 +73,9 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('cells','Sourcefilteredcellpreparation for standard96wellHybriseq; exactsampleandprobe-panelallocationunassigned',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(k,label,kind,**kw),role)
     def cond(k,label):return inp(k,label,K.CONDITION,R.CONDITION)
-    def op(k,label,kind,ins=(),geometry=None):
+    def op(k,label,kind,ins=(),geometry=None,*,state=None):
         nonlocal x
-        y=g.product(k+'_product','Sourcecopresentcells/RNA/DNAreporters/reagents, residualclasses retained untilworkup',K.MOLECULAR);kw={}
+        y=g.product(k+'_product','Sourcecopresentcells/RNA/DNAreporters/reagents, residualclasses retained untilworkup',K.MOLECULAR,state=state);kw={}
         if geometry is not None:kw['geometry']=geometry
         if kind==S.MAGIC:kw['reason']='Publishedoperationpositive; completeplateallocation/sourcepoolmembers/junctions or stockcomposition unassembled, notabsence.'
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
@@ -92,8 +92,8 @@ def protocol_graph():
     for n in (1,2):
         adapters=inp('round'+str(n)+'_adapters','Source96wellprepared5Pbarcode/linkerplate,2.31ul5.4uMperwell; drawnfamilycomponent,fullpooldistributionunassembled',K.ADAPTER,R.STRUCTURAL,state=barcode_scene(n),chemical_state={'representative_A1':BC1 if n==1 else BC2,'linker_3P':LINK1 if n==1 else LINK2,'cell_barcode_nt':7,'source_linker_geometry':'barcode_scene('+str(n)+') localfamilyinterface,notwholeplatemixture'})
         prep=inp('round'+str(n)+'_preparation','SourceactualT4ligation/quenching/washstockpreparations,fullphysicalallocationsunassembled',K.MOLECULAR,R.STRUCTURAL)
-        op('round'+str(n),'Source96wellphysicalsplit22.69ulcells/500perwell+2.31uladapter;25C2h/2ul62.5uMquencher30min/25ulEDTAwash10min;physicalpool/pellet/washes',S.MAGIC,(adapters,prep,))
         ready, joined = barcode_join(n)
+        op('round'+str(n),'Source96wellphysicalsplit22.69ulcells/500perwell+2.31uladapter;25C2h/2ul62.5uMquencher30min/25ulEDTAwash10min;physicalpool/pellet/washes',S.MAGIC,(adapters,prep,),state=joined)
         g.annotate(DetailView(x.id, 'INFERRED — round '+str(n)+' representative junction',
                               'Local A1 windows check adjacent reporter and barcode termini on the blocked linker. This is a representative product conditional on ligation.',
                               state=[*ready.rows(), *joined.rows()]))
@@ -103,11 +103,9 @@ def protocol_graph():
     round3_reverse = inp('round3_reverse','Well-specific round 3 reverse primer family',
                          K.OLIGO,R.STRUCTURAL, chemical_state={'representative_A1_reverse':BC3})
     landing = round3_landing()
-    footprint_template = Scene()
-    footprint_template.strand('reporter', [Segment('round 2 distal arm', BC2[-15:])])
     op('round3','Round 3 PCR in the normalized well preparations (20 cycles)',S.PCR,
        (round3_pool,round3_reverse),PCRGeometry.unavailable(
-           footprint_template,reason='The A1 reverse-primer footprint is checked locally. Complete forward geometry and occupied reporters remain unassembled.'))
+           x.state,reason='The A1 reverse-primer footprint is checked locally. Complete forward geometry and occupied reporters remain unassembled.'))
     g.annotate(DetailView(x.id,'INFERRED — round 3 A1 primer footprint',
                           'The last 15 bases of the reverse primer pair with the distal round 2 barcode arm.',
                           state=landing))

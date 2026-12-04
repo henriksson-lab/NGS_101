@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import revcomp,Scene,Segment,feature
 from illumina import P5,P7
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 TITLE='RASL-seq: selected purified-RNA route'
@@ -67,7 +67,11 @@ def protocol_graph():
     selected=g.product('five_ul','Source5ulsupernatanttransferredaftermagneticstand',K.MOLECULAR,state=hot.state);backup=g.product('backup_plate','Originalplatewithremainingmaterialincludingbeads;approximately25uluntransferredliquidif30ulretained',K.MOLECULAR);g.react('aliquot','Source5ulreleased-probeallocation',S.SPLIT,((hot,R.TEMPLATE),),(selected,backup));term(backup,'Sourceoriginalplatestoredminus20Casbackup');x=selected
     pcrmix=g.input('pcr_mix','Source10ulPCRcocktailAmpliTaqGold.45U/buffer/MgCl2/dNTP/P5.6uM/barcodedprimer.6uM;actualstock/finalconcentrationsnotreinterpreted',K.MOLECULAR)
     p5=g.product('pcr_p5','P5componentofsamePCRcocktail',K.OLIGO,state=inventory('p5'));idx=g.product('pcr_barcode','BarcodeprimercomponentofsamePCRcocktail',K.OLIGO,state=inventory('barcode'));e=g.product('pcr_enzyme','AmpliTaqGoldcomponentofsamePCRcocktail',K.CATALYST);b=g.product('pcr_buffer','Buffer/dNTPcomponentofsamePCRcocktail',K.CONDITION);g.react('pcr_components','Representoneactual10ulPCRcocktailaddition',S.GENERIC,((pcrmix,R.TEMPLATE),),(p5,idx,e,b),changes_molecule=False)
-    y=g.product('pcr_product','SourceindexedDNAampliconsplusprimer/backgroundclasses;completeproductgeometryunassembled',K.MOLECULAR);g.react('pcr','Source94C10minthen20to25cycles94C30s58C30s72C30s',S.PCR,((x,R.TEMPLATE),(p5,R.STRUCTURAL),(idx,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(ligated_probe_reference(show_primers=True), reason='The compatible common ends are shown on the ligated probe and its complementary copy. Individual target-probe orders remain open.'));x=y
+    y=g.product('pcr_product','SourceindexedDNAampliconsplusprimer/backgroundclasses;completeproductgeometryunassembled',K.MOLECULAR);g.react('pcr','Source94C10minthen20to25cycles94C30s58C30s72C30s',S.PCR,((x,R.TEMPLATE),(p5,R.STRUCTURAL),(idx,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The incoming ligated probe is shown. Target-specific probe orders and full amplification geometry remain open.'));x=y
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — regional common primer contacts',
+        'The indexed primer can pair to the ligated probe. The P5 contact is on a representative first copy.',
+        state=ligated_probe_reference(show_primers=True)))
     gel=g.product('gel_sample','Sourceanalyticalgelallocationforselectedcheckedwell;volumeunassigned',K.QC);production=g.product('production','SourcePCRproductionmaterialafteranalyticalallocation',K.MOLECULAR);g.react('gel','Sourcegelcheckforselectedsubsetofwells,notallwells',S.SPLIT,((x,R.TEMPLATE),),(production,gel));term(gel,'Analyticalmaterialnotreturned',Disposition.QC);x=production
     other=g.input('other_wells','ActualotherPCRwellproductsfromsource1to4plates;samplecomposition/amountunassembled',K.MOLECULAR);pooled=g.product('pooled','ActualsourcepooledPCRproducts;selectedwellplusotherwells',K.MOLECULAR);g.react('pool','SourcePCRsamplepool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=pooled;wash('column','SourceNucleoSpinExtractIIpurificationawayfromfreeprimers')
     q=g.product('qubit','SourceQubitanalyticalallocation;volumeunassigned',K.QC);prod=g.product('postqc','SourceproductionpoolafterQubit',K.MOLECULAR);g.react('qubit_split','SourceQubitallocation',S.SPLIT,((x,R.TEMPLATE),),(prod,q));term(q,'Actualanalyticalallocation',Disposition.QC)

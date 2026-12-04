@@ -35,7 +35,7 @@ class B:
         for suffix,kind,state,role in specs:
             z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
-        geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.')
+        geometry=PCRGeometry.unavailable(self.x.state or unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.')
         if first_copy is not None:
             reverse_stock=out[1]
             first=self.g.product(key+'_first_r','Reverse primer contribution to representative first copy',
@@ -120,7 +120,9 @@ def protocol_graph():
     b.op('rt','SourceMaxima100U/5ulRTmix25C5/37C15/40C90/70C15min',S.REVERSE_TRANSCRIPTION,((n,R.STRUCTURAL),(d,R.STRUCTURAL),b.cat('maxima','Source100UMaximaHMinus'),b.cat('rt_inhibitor','Source10URiboLock'),b.cond('rt_buffer','Source2ul5xRTbuffer/2ul5Mbetaine/.25ulwater')))
     b.op('tagment','Source10ultagmentmix55C30min',inputs=((ta,R.STRUCTURAL),b.stock('tag_atp','ActualATPcomponent of4ul5xTDsource4.25mM descriptor'),b.cond('td','SameTD50mMTris/25mMMg/50%DMF/PEG4.5ul40%/.5ulwater')),product='Source tagmented RNA/cDNA mixture plus intact/off-target/free stocks; strand transfers and products unassembled')
     b.op('sds_stop','Source1ul.4%SDS55C7min',S.QUENCHING,(b.cond('sds','Source1ul.4%SDS'),))
-    b.op('gapfill','SourceBst3.0/Q5gapfill72C15min80C5min',inputs=(b.cat('bst','Source1ul8UulBst3.0'),b.stock('gap_q5','Actual1xQ5mastermix enzyme+nucleotides, whole occupiedpolymerization geometry unassembled')))
+    gapfill_view = Scene()
+    gapfill_view.strand("preamp precursor", [role("gap-filled tagmented cDNA; native ends unresolved")])
+    b.op('gapfill','SourceBst3.0/Q5gapfill72C15min80C5min',inputs=(b.cat('bst','Source1ul8UulBst3.0'),b.stock('gap_q5','Actual1xQ5mastermix enzyme+nucleotides, whole occupiedpolymerization geometry unassembled')),state=gapfill_view)
     b.pcr('preamp','Sourcefresh3ul2xQ5/4.5pmoleachT7customB+customP5;2low40+2at60+n11singlecell, incrementalextension',oligo(T7_CUSTOM),oligo(CUSTOM_P5))
     # Source guides are a prepared pool; guide-target-only table does not specify complete sgRNA.
     guides=g.input('guide_pool','Actualequal-pooledT7IVTsgRNAstocks forTableS3 27rRNA targets; whole scaffolds/provenance intermediates unassembled',K.OLIGO)

@@ -11,14 +11,14 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,*,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
@@ -71,10 +71,15 @@ def protocol_graph():
         b.clean(name+'_dna_recover','SourcePCI/ethanolprecipitation/NaClsalt/ice95percentethanolwash',extra=(b.stock(name+'_glycoblue','ActualGlycoBluecoprecipitantmolecularcarrier, quantityunassigned',K.MOLECULAR,R.STRUCTURAL),))
         q=g.product(name+'_qc','Actualfluorescentquantitationaliquot(PicoGreenorQuantIT),amountunassigned',K.MOLECULAR);keep=g.product(name+'_dna_stock','ActualremainingproductionDNAstock',K.MOLECULAR)
         g.react(name+'_quant','SourceanalyticalDNAquantitation; optional2percentgelallocationsunassembled',S.SPLIT,((b.x,R.TEMPLATE),),(q,keep));g.mark_terminal(Terminal(q.id,Disposition.QC,'Actualanalyticalaliquotnotreturnedtoproduction.'));b.x=keep
+        precursor_view = Scene()
+        precursor_view.strand('historical E7370 precursor', [
+            Segment('adapted DNA', '[native ends and study adapter unresolved]', placeholder=True),
+        ])
         b.op(name+'_library_prep', 'Historical E7370 pre-PCR library preparation', S.MAGIC,
              (b.stock(name+'_library_stock', 'Historical NEBNext Ultra DNA E7370 preparation stocks',
                       K.MOLECULAR, R.STRUCTURAL),),
-             reason='Exact historical kit revision, adapter reagent and pre-PCR molecular assembly remain open.')
+             reason='Exact historical kit revision, adapter reagent and pre-PCR molecular assembly remain open.',
+             state=precursor_view)
         b.clean(name+'_pre_pcr_cleanup',
                 'Study pre-PCR Zymo DNA Clean & Concentrator-5 or Oligo Clean & Concentrator column cleanup')
         forward = b.stock(name+'_forward_primer', 'Forward member of study NEB single- or dual-index primer pair',
@@ -84,7 +89,7 @@ def protocol_graph():
         polymerase = b.stock(name+'_pcr_mix', 'Historical E7370 PCR mix; exact revision unresolved')
         b.op(name+'_index_pcr', 'PCR enrichment with the study NEB index primer set', S.PCR,
              (forward, reverse, polymerase), geometry=PCRGeometry.unavailable(
-                 unknown_scene(), reason='Study index-set identity and pre-PCR primer landing remain unassigned.'))
+                 b.x.state, reason='Study index-set identity and pre-PCR primer landing remain unassigned.'))
         b.clean(name+'_post_pcr_cleanup',
                 'Study final AMPure or Axygen bead cleanup; optional repeat for visible adapter dimers')
         b.split(name+'_load_aliquot','Sourcesequencingloadingallocation, amountunassigned','Actualloadingaliquot','UntransferredsourceindexedDNAstock, fateunassigned')

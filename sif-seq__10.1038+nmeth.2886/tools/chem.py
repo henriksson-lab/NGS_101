@@ -173,14 +173,23 @@ def protocol_graph():
     g.react('facs','SourceInflux/Spigot6.1.10physicalYFPsorting; controlcalibrationoutsideproductiontrace',S.PARTITION,((b.x,R.TEMPLATE),b.inp('facs_conditions','Actualsourcegatecalibratedpositive/negativecontrols, numericgateunassigned')),(yfp,neg));g.mark_terminal(Terminal(neg.id,Disposition.UNRESOLVED,'NonselectedcellfractionnotNGSinputforselectedsortedbranch'))
     for group,population in [('sorted',yfp),('input',unsorted)]:
         b.x=population;b.cleanup(group+'_gdna','SourceQIAampDNAMini genomicDNAisolation',ports=(b.inp(group+'_gdna_supplies','ActualQIAampDNAworkupinventory; recipevolumesunassembled',K.MOLECULAR,R.STRUCTURAL),))
-        aliquots=[g.product(group+'_dna_'+str(i),'Actualupto100nggDNAallocationforoneof5source50ulPCRreactions',K.MOLECULAR)for i in range(1,RECOVERY_PCRS+1)]
+        genomic_view = Scene()
+        genomic_view.strand("genomic recovery precursor", [
+            Segment("genomic DNA carrying integrated inserts",
+                    "[integration junctions and occupied primer sites unresolved]", placeholder=True),
+        ], label=group + " genomic DNA")
+        aliquots = [
+            g.product(group + '_dna_' + str(i), 'Up to 100 ng genomic DNA for one 50 µL recovery PCR',
+                      K.MOLECULAR, state=genomic_view)
+            for i in range(1, RECOVERY_PCRS + 1)
+        ]
         rest=g.product(group+'_gdna_remainder','UntransferredsourcegDNAstock; quantityunassigned',K.MOLECULAR)
         g.react(group+'_dna_allocations','Allocate actualgDNA BEFOREfiveindependentPCRreactions',S.SPLIT,((b.x,R.TEMPLATE),),tuple(aliquots)+(rest,));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'ActualgDNAstockremainderunassigned'));products=[]
         for i,dna in enumerate(aliquots,1):
             tag=group+str(i);sup=b.components(tag+'_pcr_supplies','Actual50ulPlatinumTaqHFPCRsuppliesaggregate; packaging/stockcountunassigned',[
                 ('enzyme',K.CATALYST,R.CATALYST,'ActualPlatinumTaqHighFidelityenzymeclass'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotidecomponentclass; dosesunassigned'),('buffer',K.CONDITION,R.CONDITION,'ActualPCRbufferco-components')])
             product=g.product(tag+'_pcr_product','ActualindependentrecoveryPCRproductclass; primer-endviewinferred, wholegenomicinsert/offproductsunassembled',K.MOLECULAR,state=recovery_reference(),chemical_state={'reference_scope':'INFERRED primer-derivedDNAends, notwholeintegratedtemplate','sample_group':group})
-            g.react(tag+'_pcr','INFERRED — primer-derived product-end view; source50ul/up100nggDNA/94C2min/30x94C30s55C30s68C90s',S.PCR,((dna,R.TEMPLATE),(primers[('forward',tag)],R.STRUCTURAL),(primers[('reverse',tag)],R.STRUCTURAL))+sup,(product,),geometry=PCRGeometry.unavailable(unknown_scene(),reason='KnownwholeattBprimers/sourceactualgenomicPCR; integratedGateway/genomictemplatejunctions/fulloccupiedsitesnotassembled, no vectorrecipeinheritance.'));products.append(product)
+            g.react(tag+'_pcr','INFERRED — primer-derived product-end view; source50ul/up100nggDNA/94C2min/30x94C30s55C30s68C90s',S.PCR,((dna,R.TEMPLATE),(primers[('forward',tag)],R.STRUCTURAL),(primers[('reverse',tag)],R.STRUCTURAL))+sup,(product,),geometry=PCRGeometry.unavailable(dna.state,reason='KnownwholeattBprimers/sourceactualgenomicPCR; integratedGateway/genomictemplatejunctions/fulloccupiedsitesnotassembled, no vectorrecipeinheritance.'));products.append(product)
         pool=g.product(group+'_pcr_pool','Actualphysicalpoolof5independentsame-samplePCRproducts',K.MOLECULAR,state=recovery_reference(),chemical_state={'reference_scope':'INFERRED primer-derivedends ofreportedampliconclass; fullmixtureunassembled','sample_group':group})
         g.react(group+'_pool_pcr','INFERRED — retained primer-end view; sourcepoolfiveactualPCRproductsBEFOREAMPurepurification',S.POOL,tuple((x,R.TEMPLATE)for x in products),(pool,));b.x=pool;b.cleanup(group+'_ampure','INFERRED — retained primer-end view; sourceAMPureXPpurification; ratio/elutionvolumeunassigned',preserve=True)
         b.allocation(group+'_loading','INFERRED — retained primer-end view; actualPacBioRSfinishing/loadingcontribution; amountunassigned','Actualsourceampliconallocationforsequencing','Untransferredsampleampliconstock')

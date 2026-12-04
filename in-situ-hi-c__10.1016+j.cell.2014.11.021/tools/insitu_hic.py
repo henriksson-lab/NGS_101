@@ -266,7 +266,7 @@ def protocol_graph() -> ProtocolGraph:
             ((ligated, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(
-                final, reason="Rao et al. do not print the PCR primers or adapter bases."))
+                ligated.state, reason="The representative ligated ends are shown. The study adapter stock and exact PCR primer footprints remain unresolved."))
     library = g.product("library", "indexed in situ Hi-C library",
                         MaterialKind.LIBRARY, state=final, inferred=True,
                         source=LIBRARY_CAVEAT)

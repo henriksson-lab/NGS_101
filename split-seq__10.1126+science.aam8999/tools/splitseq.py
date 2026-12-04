@@ -378,14 +378,15 @@ def graph_for(protocol: str):
     if protocol=="SPLiT-seq":
         transposome=graph.input("transposome","Nextera transposome",MaterialKind.ADAPTER)
         tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
-        pcr_template=graph.product("tagged_cdna","tagmented three-barcode cDNA",
-                                   MaterialKind.MOLECULAR)
-        tag_waste=graph.product("tagment_waste","non-amplifiable tagmentation products",
-                                MaterialKind.WASTE)
+        tagged_view = Scene()
+        tagged_view.strand("SPLiT-seq PCR precursor", [
+            Segment("tagmented barcoded cDNA", "[native strands and ends unresolved]", placeholder=True),
+        ])
+        pcr_template=graph.product("tagged_cdna","tagmented three-barcode cDNA mixture",
+                                   MaterialKind.MOLECULAR,state=tagged_view)
         graph.react("tagment","Tagment amplified barcoded cDNA",StepKind.TAGMENTATION,
                     ((amplified,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
-                     (tn5,InputRole.CATALYST)),(pcr_template,tag_waste))
-        graph.discard(tag_waste,"products without the required two library primer sites")
+                     (tn5,InputRole.CATALYST)),(pcr_template,))
         downstream_scope=("transposome","tn5","tagment")
     else:
         fragmentation=graph.input("fragmentation_mix","WGS enzymatic fragmentation mix",
@@ -442,7 +443,7 @@ def graph_for(protocol: str):
                     PCRPrimer("BC_0076 / TSBC07", MICRO_LIBRARY_REV),
                     statement="Supplementary Table S3 prints the complete terminal PCR pair.")
                     if exact_micro else PCRGeometry.unavailable(
-                        final,reason="The published primers are known; their sites on the full SPLiT-seq library have not yet been reconstructed.")))
+                        pcr_template.state,reason="The published primers are known; their sites on the native tagmented fragments remain unresolved.")))
     if protocol=="SPLiT-seq":
         graph.annotate(SourceDiscrepancy(
             "pcr_reverse","Number of round-4 sublibrary index primers",
