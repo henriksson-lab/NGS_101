@@ -9,6 +9,8 @@ from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, Ste
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from illumina import TRUSEQ_P5_FULL
 import seqprimers as sp
 
 def mixture(*species):
@@ -102,6 +104,12 @@ SEQ_PRIMERS = ()
 SEQUENCING_UNAVAILABLE = 'GAII 36 bp end reads; exact historical kit adapter/run primer and index architecture unassigned.'
 SEQUENCING_ENDING = 'Enrichment is interpreted over genomic fragments/windows. Identical mapped starts are computationally collapsed after sequencing, without a declared UMI. A read C is not itself a site-specific methylation call.'
 READ_SPECS = (sp.read_spec('Read 1', 36, 'genomic sequence from MBD-enriched fragments', 'include'),)
+LEGACY_OLIGOS = (
+    'Illumina Adapter Sequences 1000000002694 v00, p. 29; '
+    '1000521/1000537/1000538 matching part numbers in Genomic DNA Sample Prep Oligo Only kit inventory'
+)
+GENOMIC_PRIMER_2 = 'CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT'
+
 KIT_SOURCE = ('Illumina Preparing Samples for ChIP Sequencing of DNA, '
               'document 11257047 Rev. A (2007), pp. 5–13.')
 KIT_SCOPE = (
@@ -121,8 +129,12 @@ def historical_kit(g, recovered):
 
     repair_enzyme = g.input('repair_enzyme', 'End repair T4 DNA polymerase, Klenow and T4 PNK', K.CATALYST)
     repair_nt = g.input('repair_nucleotides', 'Kit dNTP mix and ATP in ligase buffer', K.MOLECULAR)
-    blunt = g.product('blunt_library_input', 'blunt phosphorylated DNA fragments', K.MOLECULAR,
-                      state=stage_state('representative repaired DNA', role('5′ phosphorylated blunt genomic fragment')))
+    body = Construct((Segment('genomic fragment', 'XXXX', placeholder=True),))
+    repair_view = Scene.duplex(list(body), label='Representative blunt repaired duplex')
+    repair_view.strands['top'].mod5 = 'p'
+    repair_view.strands['bottom'].mod5 = 'p'
+    blunt = g.product('blunt_library_input', 'blunt phosphorylated DNA fragments',
+                      K.MOLECULAR,state=repair_view)
     g.react('kit_end_repair', 'Fill or trim overhangs and phosphorylate the blunt ends', S.END_REPAIR,
             ((recovered, R.TEMPLATE), (repair_enzyme, R.CATALYST), (repair_nt, R.STRUCTURAL)),
             (blunt,), source=KIT_SOURCE)
@@ -131,8 +143,7 @@ def historical_kit(g, recovered):
     tail_enzyme = g.input('tail_enzyme', 'Klenow exo-minus fragment', K.CATALYST)
     datp = g.input('tail_datp', 'Kit dATP', K.MOLECULAR)
     tailed = g.product('tailed_library_input', 'A-tailed genomic fragments', K.MOLECULAR,
-                       state=stage_state('representative A-tailed DNA strand', role('blunt-ended genomic DNA body'),
-                                         Segment('3′ dA tail', 'A')))
+                       state=dA_tailed_scene(EndPreparedDuplex(body)))
     g.react('kit_a_tail', 'Add terminal 3′ dA', S.TAILING,
             ((ready, R.TEMPLATE), (tail_enzyme, R.CATALYST), (datp, R.STRUCTURAL)),
             (tailed,), source=KIT_SOURCE)
@@ -140,7 +151,7 @@ def historical_kit(g, recovered):
 
     geometry = reported_adapter_end(
         'Adapter Oligo Mix 1000521', kind='cohesive', polarity='3-prime',
-        terminal_sequence='T', statement='The guide reports a single 3′ dT overhang for '
+        terminal_sequence='T', substrate_scenes=(ready.state,), statement='The guide reports a single 3′ dT overhang for '
         'ligation to A-tailed DNA. The adapter body and opposing strand remain unassigned.')
     adapters = g.input('kit_adapter_mix', 'Illumina Adapter Oligo Mix 1000521', K.ADAPTER,
                        state=geometry.scenes[0])
@@ -154,8 +165,10 @@ def historical_kit(g, recovered):
     ready = cleanup(g, 'gel_selection', 'Rev. A guide selects 200 ± 25 bp adapter-ligated DNA by agarose gel extraction',
                     ready, ready.state)
 
-    primer_1 = g.input('kit_pcr_primer_1', 'Illumina PCR Primer 1.1, part 1000537', K.OLIGO)
-    primer_2 = g.input('kit_pcr_primer_2', 'Illumina PCR Primer 2.1, part 1000538', K.OLIGO)
+    primer_1 = g.input('kit_pcr_primer_1', 'Illumina PCR Primer 1.1, part 1000537', K.OLIGO,
+                       state=Construct((Segment('genomic PCR primer 1.1', TRUSEQ_P5_FULL),)),source=LEGACY_OLIGOS)
+    primer_2 = g.input('kit_pcr_primer_2', 'Illumina PCR Primer 2.1, part 1000538', K.OLIGO,
+                       state=Construct((Segment('genomic PCR primer 2.1', GENOMIC_PRIMER_2),)),source=LEGACY_OLIGOS)
     phusion = g.input('kit_pcr_enzyme', 'Kit Phusion polymerase; Rev. A specifies 18 cycles', K.CATALYST)
     pcr_nt = g.input('kit_pcr_nucleotides', 'Kit dNTP mix for PCR', K.MOLECULAR)
     amplified = g.product('library', 'MiGS library after kit enrichment PCR', K.LIBRARY,
@@ -163,8 +176,7 @@ def historical_kit(g, recovered):
     g.react('kit_pcr', 'Enrich adapter-modified fragments by Phusion PCR', S.PCR,
             ((ready, R.TEMPLATE), (primer_1, R.STRUCTURAL), (primer_2, R.STRUCTURAL),
              (phusion, R.CATALYST), (pcr_nt, R.STRUCTURAL)), (amplified,),
-            geometry=PCRGeometry.unavailable(ready.state, reason='The guide specifies both primer '
-                                             'part numbers. Landing sequences are unassigned.'),
+            geometry=PCRGeometry.unavailable(ready.state, reason='Historical genomic PCR oligo orders are shown. First-cycle binding on the MiGS library remains open.'),
             source=KIT_SOURCE)
     return cleanup(g, 'pcr_cleanup', 'MinElute after kit PCR', amplified, amplified.state, library=True)
 
@@ -212,7 +224,7 @@ def protocol_graph():
     g.add_source_item(SourceItem('kit_guide', 'Historical Illumina ChIP-Seq kit operations', KIT_SOURCE))
     g.cover_source_item(SourceCoverage('kit_guide', 'modelled', 'kit_end_repair'))
     g.add_source_item(SourceItem('kit_sequences', 'Ordered historical adapter and PCR primer sequences',
-                                 KIT_SOURCE + '; part identifiers are known, exact sequence mapping is open.'))
+                                 KIT_SOURCE + '; the exact MiGS library and occupied primer mapping remain open.'))
     return g
 
 ADDITIONAL_SOURCE_INVENTORY=('fragment_gel_qc','capture_dna_aliquot','capture_bead_aliquot','kit_dna_aliquot','bioanalyzer_qc','loading','loading_selected')

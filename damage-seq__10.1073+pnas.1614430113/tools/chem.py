@@ -20,19 +20,27 @@ CAVEAT='This is a source-limited partial model from full main text,not a complet
 class DamageState:
  stage:str
  def __post_init__(self):
-  if self.stage not in {'template','stalled','unblocked','associated','library'}:raise ValueError('unknownDamage-seqstate')
- def rows(self):
+  if self.stage not in {'template','stalled','unblocked','associated','tagged','library'}:raise ValueError('unknownDamage-seqstate')
+ def scene(self):
   sc=Scene()
-  if self.stage in {'template','associated'}:
+  if self.stage in {'template','associated','tagged'}:
    sc.strand('template',[role('Original Pt-adduct-bearing DNA; lesion position unassigned')],label='Original template; Pt adduct is not copied')
   if self.stage in {'stalled','associated'}:
    sc.strand('stalled',[role('Biotin-primer-derived DNA ending near a blocking adduct')],label='Stalled new strand; does not contain the template adduct')
    sc.note('stalled','Biotin position and exact nascent 3-prime geometry uninspected; no genomic coordinate assigned.')
   if self.stage in {'unblocked','associated'}:sc.strand('unblocked',[role('Biotin-primer-derived full-length extension product')],label='Unblocked background new strand')
+  if self.stage=='tagged':
+   for strand, description in (
+       ('stalled', 'Biotin-primer-derived strand; extension stalled near the lesion'),
+       ('unblocked', 'Biotin-primer-derived strand; unblocked extension'),
+   ):
+    sc.strand(strand, [role(description), role('Attached second adapter; junction unassigned')])
   if self.stage=='library':
    sc.strand('stalled_library',[role('Adapter-2/index-PCR library from stalled extension')],label='Source-sequenced stalled class')
    sc.strand('unblocked_library',[role('Adapter-2/index-PCR library from unblocked extension')],label='Source-sequenced background class; filter reads after sequencing')
-  return sc.rows()
+  return sc
+ def rows(self):
+  return self.scene().rows()
 INDEX=feature('damage_sample_index','sample_index','unknown')
 FINAL_LIBRARY=Construct((role('unassembledlibraryend'),role('stalledorunblockedprimer-derivedsequence'),Segment('sourceindex;member,length,sideunassigned','[sampleindex]',placeholder=True,feature=INDEX),role('unassembledoppositelibraryend')),name='Damage-seqlibrary-roleoverview')
 FINAL_CAPTION='Role-only overview;not an exact adapter order or index-position assignment. Both stalled/background molecular classes are retained in graph library state.'
@@ -40,9 +48,6 @@ SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='Platform, read lengths, acquired read rol
 SEQUENCING_ENDING='The source filters adapter-1-starting undamaged-derived reads after sequencing. Lesions map immediately 5′ upstream of aligned boundary reads; the lesion is not physically inserted in the new strand.'
 READ_SPECS=(sp.read_spec('Read 1','unassigned','damage-boundaryreportingpath;exactacquiredroleassignmentunresolved','undetermined'),)
 
-def unknown_ligation(label):
- sc=Scene();sc.strand('end',[role('adapterendgeometrynotinspected;relevantSIunavailable')],label=label)
- return AdapterLigationGeometry('unavailable','unavailable',(sc,),label+':sourcepositiveligation,exactoligos/endconditionsawaitSI;notanabsenceclaim.')
 
 def protocol_graph():
  g=ProtocolGraph(TITLE, authority='Published Hu2016 main Results/Figure1; relevant SI unavailable, scope explicitly partial', representation='published_instance')
@@ -51,13 +56,15 @@ def protocol_graph():
  fragments=g.product('fragments','Sonicated DNA fragments',K.MOLECULAR,state=dna.state)
  g.react('fragment','Sonicate isolated genomic DNA',S.FRAGMENTATION,((dna,R.TEMPLATE),(sonication,R.CONDITION)),(fragments,))
  enzyme=g.input('endrepair','Source end-repair reagents; exact identity awaits SI',K.CATALYST)
- repaired=g.product('endrepaired','End-repaired DNA',K.MOLECULAR,state=fragments.state)
+ repaired=g.product('endrepaired','End-repaired DNA',K.MOLECULAR,state=Scene.duplex((Segment('Internal genomic duplex region','XXXX',placeholder=True),),
+                                                   label='Representative repaired fragment; termini unassigned'))
  g.react('repair_ends','Repair fragment ends',S.END_REPAIR,((fragments,R.TEMPLATE),(enzyme,R.CATALYST)),(repaired,))
  a1=g.input('adapter1','Source first adapter; exact polymer/ends await SI',K.ADAPTER,state=molecule('adapter1',(role('unassembledfirstadapter'),)))
  ligated=g.product('adapter1_ligated','First-adapter-ligated DNA',K.MOLECULAR,state=repaired.state)
- g.react('ligate_first','Ligate source first adapter',S.LIGATION,((repaired,R.TEMPLATE),(a1,R.STRUCTURAL)),(ligated,),geometry=unknown_ligation('firstadapter'))
+ g.react('ligate_first','Ligate source first adapter',S.LIGATION,((repaired,R.TEMPLATE),(a1,R.STRUCTURAL)),(ligated,),geometry=AdapterLigationGeometry.unavailable(
+     'Figure 1 identifies an end-repaired substrate and first adapter. The occupied ends remain open.',repaired.state,a1.state))
  heat=g.input('denaturation','Source denaturation; conditions await SI',K.CONDITION)
- denatured=g.product('denatured','Denatured first-adapter-bearing DNA',K.MOLECULAR,state=ligated.state)
+ denatured=g.product('denatured','Denatured first-adapter-bearing DNA',K.MOLECULAR,state=DamageState('template'))
  g.react('denature','Denature before anti-Pt selection',S.THERMAL_TREATMENT,((ligated,R.TEMPLATE),(heat,R.CONDITION)),(denatured,))
  antibody=g.input('anti_pt','Anti-Pt antibody selection; exact IP conditions await SI',K.SELECTION)
  selected=g.product('selected','Pt-enriched DNA pool; purity unassigned',K.MOLECULAR,state=DamageState('template'))
@@ -76,8 +83,9 @@ def protocol_graph():
  nonselected=g.product('extension_flowthrough','Nonretained capture fraction',K.MOLECULAR,state=molecule('unretainedfraction',(role('nonretainedmaterial;cannotassigneveryoriginaltemplatehere'),)))
  g.react('purify_extension','Purify biotin-bearing extension products',S.AFFINITY_CAPTURE,((stalled,R.TEMPLATE),(unblocked,R.TEMPLATE),(templates,R.TEMPLATE),(beads,R.SELECTION)),(recovered,nonselected));g.mark_terminal(Terminal(nonselected.id,Disposition.UNRESOLVED,'Sourceaffinityrecoverypositive;exactwash/template-separationfateawaitsSI.'))
  a2=g.input('adapter2','Source second adapter; exact polymer/ends await SI',K.ADAPTER,state=molecule('adapter2',(role('unassembledsecondadapter'),)))
- tagged=g.product('adapter2_ligated','Second-adapter-ligated pool with stalled/background classes',K.MOLECULAR,state=DamageState('associated'))
- g.react('ligate_second','Ligate source second adapter; retain both product classes',S.LIGATION,((recovered,R.TEMPLATE),(a2,R.STRUCTURAL)),(tagged,),geometry=unknown_ligation('secondadapter'))
+ tagged=g.product('adapter2_ligated','Second-adapter-ligated pool with stalled/background classes',K.MOLECULAR,state=DamageState('tagged'))
+ g.react('ligate_second','Ligate source second adapter; retain both product classes',S.LIGATION,((recovered,R.TEMPLATE),(a2,R.STRUCTURAL)),(tagged,),geometry=AdapterLigationGeometry.unavailable(
+     'Figure 1 identifies the recovered extension products and second adapter. The reactive ends and attachment register remain open.',recovered.state.scene(),a2.state))
  qc_condition=g.input('qc_condition','Reserve 1% ligation products for two-primer-set QC',K.CONDITION)
  qc=g.product('qc','1% ligation-product QC aliquot',K.QC,state=tagged.state)
  retained=g.product('retained','Remaining library preparation material',K.MOLECULAR,state=tagged.state)
@@ -91,7 +99,7 @@ def protocol_graph():
  g.react('pcr_supply_components', 'View functional components of the same PCR supply; formulation unresolved', S.GENERIC,
          ((mix,R.TEMPLATE),), (polymerase,nts,conditions), changes_molecule=False)
  library=g.product('library','Indexed sequencing library with stalled and unblocked classes',K.LIBRARY,state=DamageState('library'))
- g.react('pcr','Source indexed PCR; both molecular classes proceed to sequencing',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(molecule('sourcePCRpool',(role('bothprimer-derivedproductclasses;exactendsunassembled'),)),reason='SIAppendixrelevantbutunavailable;exactsourceprimerpolymers/geometrynotinspected. Noexactendpointinvented.'))
+ g.react('pcr','Source indexed PCR; both molecular classes proceed to sequencing',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(retained.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','immunoprecipitate','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','streptavidin','extension_products','extension_flowthrough','purify_extension','adapter2','adapter2_ligated','ligate_second','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
  return g.require_publishable()

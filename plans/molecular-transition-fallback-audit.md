@@ -1080,3 +1080,15 @@ Checkpoint 1040 records twenty repairs to disabled entries. The affected
 entries retain their private status while applicable source, library or
 read-geometry requirements remain open. Prioritize recoverable defining
 supplements and exact historical kit assignments in the next source pass.
+
+The [post-1040 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1040.tsv)
+continues disabled-protocol source recovery and fixes graph inputs when the
+reviewed text establishes a distinct intermediate. Check the identity of
+new originals before using their sequences or changing publication status.
+
+Checkpoint 1060 records twenty reviews. Every current catalogue directory now
+matches at least one molecular-transition ledger row. A ledger entry records the
+bounded scope of a review. The next batch should prioritize unfinished protocols
+where a recoverable original can close a publication blocker. For remaining PCR
+fallbacks, prioritize a verified local primer contact and an explicit product
+state wherever the reviewed sources establish them.

@@ -65,12 +65,11 @@ def selected_event_scene():
     return tuple(scene.rows())
 
 
-def unreviewed_ligation(reason):
-    scene = Scene()
-    scene.strand('pending_adapter', [Segment('unreviewed Table S7 adapter end',
-                  '[adapter end unreviewed; Table S7 pending]', placeholder=True)])
-    scene.note('pending_adapter', reason)
-    return AdapterLigationGeometry('unavailable', 'unavailable', (scene,), reason)
+def single_strand_view(label, *regions, mod3=''):
+    view = Scene()
+    view.strand(label, [Segment(region, f'[{region}]', placeholder=True)
+                        for region in regions], mod3=mod3)
+    return view
 
 
 def protocol_graph():
@@ -94,7 +93,7 @@ def protocol_graph():
             ((denatured, R.TEMPLATE), (mazf, R.CATALYST)), (digest,))
 
     def cleanup(identifier, template, label):
-        retained = g.product(identifier, label, K.MOLECULAR)
+        retained = g.product(identifier, label, K.MOLECULAR, state=template.state)
         waste = g.product(identifier + '_waste', 'Physical purification supernatant and washes', K.WASTE)
         g.react(identifier + '_cleanup', 'Source MyOne SILANE/RLT/ethanol purification', S.CLEANUP,
                 ((template, R.TEMPLATE),), (retained, waste))
@@ -103,14 +102,16 @@ def protocol_graph():
 
     clean_rna = cleanup('clean_rna', digest, 'Purified RNA including both fragments and uncut molecules')
     repair = g.input('repair_enzymes', 'FastAP, T4 PNK and Turbo DNase in source FastAP/PNK buffer mixture', K.CATALYST)
-    repaired = g.product('repaired', 'Source-described end-repaired/dephosphorylated RNA; exact end chemistry unassembled', K.MOLECULAR)
+    repaired = g.product('repaired', 'Source-described end-repaired/dephosphorylated RNA; exact end chemistry unassembled',
+                         K.MOLECULAR, state=single_strand_view('repaired RNA', 'selected RNA fragment'))
     g.react('repair', 'End-repair RNA before adapter ligation', S.END_REPAIR,
             ((clean_rna, R.TEMPLATE), (repair, R.CATALYST)), (repaired,))
     repaired = cleanup('repair_clean', repaired, 'Purified end-repaired RNA')
-    adapter = g.input('rna_adapter', '3iLL RNA adapter, 20 pmol; Table S7 polymer/modifications unreviewed', K.ADAPTER)
+    adapter = g.input('rna_adapter', '3iLL RNA adapter, 20 pmol; Table S7 polymer/modifications unreviewed', K.ADAPTER,
+                      state=single_strand_view('3iLL stock', '3iLL sequence and modifications unassigned'))
     preligation_heat = g.input('preligation_heat', 'RNA plus 3iLL: 70°C for 2 min, then snap-cool on ice', K.CONDITION)
-    heated_rna = g.product('preligation_rna', 'Heat-treated RNA in the adapter-containing mixture; no isolation or binding geometry asserted', K.MOLECULAR)
-    heated_adapter = g.product('preligation_adapter', 'Heat-treated 3iLL in the same mixture; no isolation or binding geometry asserted', K.ADAPTER)
+    heated_rna = g.product('preligation_rna', 'Heat-treated RNA in the adapter-containing mixture; no isolation or binding geometry asserted', K.MOLECULAR, state=repaired.state)
+    heated_adapter = g.product('preligation_adapter', 'Heat-treated 3iLL in the same mixture; no isolation or binding geometry asserted', K.ADAPTER, state=adapter.state)
     g.react('preligation_denature', 'Heat and snap-cool RNA together with its adapter before adding ligase', S.THERMAL_TREATMENT,
             ((repaired, R.TEMPLATE), (adapter, R.STRUCTURAL), (preligation_heat, R.CONDITION)),
             (heated_rna, heated_adapter))
@@ -118,7 +119,9 @@ def protocol_graph():
     tagged = g.product('rna_tagged', 'RNA ligated at its 3′ end to source 3iLL adapter; possible unligated populations unquantified', K.MOLECULAR)
     g.react('rna_ligation', 'Source RNA adapter ligation, 23°C for 75 min', S.LIGATION,
             ((heated_rna, R.TEMPLATE), (heated_adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (tagged,),
-            geometry=unreviewed_ligation('Table S7 adapter polymer/modifications and exact ligation-ready ends have not been inspected.'))
+            geometry=AdapterLigationGeometry.unavailable(
+                'Table S7 adapter sequence, modifications and exact ligation-ready ends remain open.',
+                heated_rna.state, heated_adapter.state))
     tagged = cleanup('rna_ligation_clean', tagged, 'Purified adapter-ligated RNA population')
     others = g.input('other_barcoded_rna', 'Corresponding source adapter-ligated samples for pooling; exact barcode membership unassigned', K.MOLECULAR)
     pooled = g.product('pooled_rna', 'Pooled source barcoded RNA, no-IP branch', K.MOLECULAR)
@@ -134,16 +137,27 @@ def protocol_graph():
     g.react('digest_primers', 'Digest remaining primers without heat denaturation', S.DIGESTION,
             ((hybrid, R.TEMPLATE), (exosap, R.CATALYST)), (treated,))
     alkali = g.input('alkali', 'Source NaOH, 70°C for 12 min, then HCl neutralization', K.CONDITION)
-    hydrolysed = g.product('hydrolysed', 'Single-stranded cDNA plus hydrolysed RNA and primer-derived products', K.MOLECULAR)
+    cDNA_view = single_strand_view('Selected cDNA', 'rTd-derived region', 'RNA-derived cDNA',
+                                   mod3='OH (ligatable class)')
+    hydrolysed = g.product('hydrolysed', 'Single-stranded cDNA plus hydrolysed RNA and primer-derived products',
+                           K.MOLECULAR, state=cDNA_view)
     g.react('remove_rna', 'Hydrolyse RNA; neutralize without calling hydrolysis products discarded', S.CHEMICAL_CONVERSION,
             ((treated, R.TEMPLATE), (alkali, R.CONDITION)), (hydrolysed,))
     cdna = cleanup('clean_cdna', hydrolysed, 'Purified single-stranded cDNA')
-    dna_adapter = g.input('dna_adapter', '5iLL-22 DNA adapter, 50 pmol; Table S7 polymer/modifications unreviewed', K.ADAPTER)
+    dna_adapter = g.input('dna_adapter', '5iLL-22 DNA adapter, 50 pmol; Table S7 polymer/modifications unreviewed', K.ADAPTER,
+                          state=single_strand_view('5iLL-22 stock', '5iLL-22 sequence and modifications unassigned'))
     cdna_ligase = g.input('cdna_ligase', 'T4 RNA ligase 1; 4% DMSO, 1 mM ATP, 21% PEG8000', K.CATALYST)
-    adapted = g.product('adapted_cdna', 'cDNA with second adapter at its 3′ end; exact junction unassembled', K.MOLECULAR)
+    adapted_view = single_strand_view('Selected dual-adapter cDNA', 'rTd-derived region',
+                                      'RNA-derived cDNA', '5iLL-22 adapter')
+    adapted_view.junction('Selected dual-adapter cDNA', 'RNA-derived cDNA',
+                          '5iLL-22 adapter', 'Source-described cDNA-to-adapter attachment')
+    adapted = g.product('adapted_cdna', 'cDNA with second adapter at its 3′ end; exact junction unassembled',
+                        K.MOLECULAR, state=adapted_view)
     g.react('cdna_ligation', 'Ligate source DNA adapter to cDNA, 23°C for 3 h', S.LIGATION,
             ((cdna, R.TEMPLATE), (dna_adapter, R.STRUCTURAL), (cdna_ligase, R.CATALYST)), (adapted,),
-            geometry=unreviewed_ligation('Table S7 DNA adapter polymer/modifications and cDNA terminal geometry remain unreviewed.'))
+            geometry=AdapterLigationGeometry.unavailable(
+                'Table S7 adapter sequence, modifications and precise contact remain open.',
+                cdna.state, dna_adapter.state))
     adapted = cleanup('adapted_clean', adapted, 'Purified dual-adapter cDNA population')
     forward = g.input('pcr_f', 'Library PCR primer F, Table S7', K.OLIGO)
     reverse = g.input('pcr_r', 'Library PCR primer R, Table S7', K.OLIGO)
@@ -151,7 +165,7 @@ def protocol_graph():
     amplified = g.product('amplified', 'Amplified library population; exact template/primer/amplicon geometry unassembled', K.MOLECULAR)
     g.react('pcr', f'Library PCR, {PCR_CYCLES} cycles', S.PCR,
             ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (kapa, R.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(Scene(), reason='Source Table S7 primers and complete adapter-derived template are unassembled.'))
+            geometry=PCRGeometry.unavailable(adapted.state, reason='The selected adapter-ligated cDNA enters PCR. Table S7 primer orders and occupied contacts remain open.'))
     cleaned = g.product('cleaned_library', 'AMPure XP-purified source library', K.LIBRARY)
     pcr_waste = g.product('pcr_waste', 'Physical AMPure supernatant and washes', K.WASTE)
     beads = g.input('final_ampure', 'AMPure XP beads', K.SELECTION)

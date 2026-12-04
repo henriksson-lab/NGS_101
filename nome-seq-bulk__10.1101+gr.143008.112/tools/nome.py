@@ -78,7 +78,7 @@ def reference_scene(stage):
             sc.note(ident, 'Physical base is ' + ('newly copied C' if stage == 'copied' else '5mC') + '; selected idealized relation, not conversion yield.')
     sc.strand('carryover', [Segment('other material', '[reaction mixture]', placeholder=True)],
               label='other molecules remain until source workup; composition unquantified')
-    return tuple(sc.rows())
+    return sc
 
 
 def unknown_ligation():
@@ -142,7 +142,10 @@ def protocol_graph():
                         state=reference_scene('copied'))
     g.react('pcr', 'PCR copies U-derived sequence as T; methylated-origin bases copy as C', S.PCR,
             ((ready, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (pcr, R.CONDITION)), (library,),
-            geometry=PCRGeometry.unavailable(Scene(), reason='Historical full template/primer polymers, physical strand assembly and intervening workup unassembled.'))
+            geometry=PCRGeometry.unavailable(
+                ready.state,
+                reason='The incoming view shows representative bisulfite base classes. '
+                       'Historical adapter and primer sequences, strand assembly and kit workup remain unresolved.'))
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
                                      limitation='IMR90 source HiSeq2000 single-end76; complete library/run-primer/index geometry unassembled. Separate GBM paired-end50/100 runs are not merged into this plan.'))
     g.declare_reviewed_scope(('nuclei','enzyme_first','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',

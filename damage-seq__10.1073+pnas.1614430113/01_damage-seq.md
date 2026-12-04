@@ -39,3 +39,20 @@ The extension now has an explicit unassigned molecular reagent supply. The PCR s
 The defining paper delegates detailed Damage-seq preparation and read analysis to its own SI Materials and Methods. The published Methods' citation to the earlier UV-XR-seq paper applies to the distinct Pt-XR-seq branch. The supplement was still inaccessible through the PMC attachment, publisher supplemental URL and Europe PMC mirror during this pass. Its availability remains the prerequisite for resolving the original adapter and primer assignments. [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/) · [PMC supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/5068337/bin/pnas.1614430113.sapp.pdf)
 
 Two later studies identify Bio3U for the corresponding extension in their own preparations. The same-author human HS–Damage-seq paper calls its method modified for improved sensitivity. The mouse-organ cisplatin study uses a later preparation with its own methods. These sources identify a candidate primer family to compare with the original supplement. Its use in the 2016 human preparation remains unverified. [Human HS–Damage-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC5495279/) · [Mouse-organ Damage-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC6338751/)
+
+## Ligation and PCR input follow-up
+
+The published Results and Figure 1A establish first-adapter ligation to the
+repaired fragments and second-adapter ligation to the recovered biotinylated
+extension products. The private model shows the representative repaired duplex
+with its first adapter stock and the recovered extension pool with its second
+adapter stock. It carries the second-adapter-bearing stalled and unblocked
+classes through the QC split into indexed PCR. The drawn adapter regions assign
+no junction bases or occupied register.
+
+The SI Appendix could not be inspected through the PMC attachment, Europe PMC
+attachment, or publisher supplement links in the available web route. The
+original supplement is still required for exact oligo orders and terminal
+geometry. No public sequencing reads were sampled.
+
+[Published article and supplementary-file index](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/#sec19)

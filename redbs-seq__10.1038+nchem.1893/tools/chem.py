@@ -7,7 +7,7 @@ sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct,Scene,Segment
 from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Disposition,Terminal
 from pcr import PCRGeometry
-from protocol_model import Drawing,role,molecule
+from protocol_model import Drawing,role
 from restriction import Digest,MSPI
 import seqprimers as sp
 PAGE_FILE='redbs-seq.html';TITLE='redBS-seq — genomic5fC reduction with matchedBS comparator';NOTES='01_redbs-seq.html'
@@ -145,7 +145,8 @@ def protocol_graph():
         purified = clean('workup', converted, 'EpiTect FFPE workup', state=RedState(chemical))
         template = product('pcr_template', '10 µL bisulfite-treated DNA allocated to PCR',
                            state=purified.state)
-        remainder = product('workup_stock', 'Unassigned remainder of recovered DNA, if any')
+        remainder = product('workup_stock', 'Unassigned remainder of recovered DNA, if any',
+                            state=purified.state)
         react('pcr_allocate', 'Allocate purified DNA to library PCR', S.SPLIT,
               ((purified, R.TEMPLATE),), (template, remainder))
         g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
@@ -167,13 +168,14 @@ def protocol_graph():
               ((template, R.TEMPLATE), (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),
                (buffer, R.CONDITION), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                (water, R.CONDITION)), (amplicons,),
-              geometry=PCRGeometry.unavailable(molecule('bisulfite DNA', (role('adapter-bearing DNA'),)),
+              geometry=PCRGeometry.unavailable(template.state,
                 reason='The historical genomic TruSeq primer members and full binding geometry remain unassigned.'))
-        library = clean('final', amplicons, 'Purify library with AMPure XP', kind=K.LIBRARY)
-        qubit = product('qubit', 'Qubit concentration-measurement aliquot', K.QC)
-        tape = product('tapestation', 'TapeStation size-measurement aliquot', K.QC)
+        library = clean('final', amplicons, 'Purify library with AMPure XP',
+                        state=amplicons.state, kind=K.LIBRARY)
+        qubit = product('qubit', 'Qubit concentration-measurement aliquot', K.QC, state=library.state)
+        tape = product('tapestation', 'TapeStation size-measurement aliquot', K.QC, state=library.state)
         sequencing = product('sequencing_library', f'{arm} library for single-end sequencing',
-                             K.LIBRARY, state=FINAL_LIBRARY)
+                             K.LIBRARY, state=library.state)
         react('qc_allocate', 'Allocate final library to QC and sequencing', S.SPLIT,
               ((library, R.TEMPLATE),), (qubit, tape, sequencing))
         g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit concentration QC.'))

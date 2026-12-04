@@ -68,8 +68,8 @@
       "scope": "Kit molecular inputs, ligation/RT/PCR products and read-primer architecture; not an unavailable-document assertion."
     },
     {
-      "locator": "Imanishi2017 Detection of N6-methyladenosine based on the methyl-sensitivity of MazF RNA endonuclease, direct reference29",
-      "scope": "Chemical predecessor, end chemistry and methyl-sensitivity details."
+      "locator": "https://doi.org/10.1039/c7cc07699a",
+      "scope": "Defining Introduction reference 29 credits the MazF methyl-sensitivity discovery. The selected NGS Methods name their own MazF treatment and NR801 kit, without delegating the procedure to this reference. Original text unread; publisher HTML and PDF endpoints could not be opened by the web reader in the 2026-12-04 pass."
     },
     {
       "locator": "Source Takara2415A MazF and VazymeT4PNK reagent documents; exact historical revisions unassigned",
@@ -129,6 +129,21 @@
       ],
       "oligo_scraper": "Cached defining and supplement bundle rescanned. Applied data from the published reference strip, not a validation oligo.",
       "verification": "7 focused tests, private HTML build, visible sequence-step verifier, zero pairing issues and source audit passed."
+    },
+    {
+      "round": "2026-12-04-disabled-protocol-audit",
+      "reviewer": "bounded-curation-pass",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Native RNA stock continuity and cited preparation source scope.",
+      "locations": "Defining Introduction ref. 29, Results Fig. 1E and adjacent text, JATS 167–175 and 201; published supplement Table S2/S3 control-oligo context.",
+      "findings": "Qubit and NR801 sample splits preserve the original arm-specific RNA state. Results identify NGS adapter ligation without specifying ends or order. Data availability names GSE125240; no public reads were sampled.",
+      "deferred": [
+        "Resolve study-specific NR801 revision, oligos, PCR and library/read geometry and Vazyme PNK end chemistry.",
+        "Complete procedural source review before inspecting GSE125240 reads; then check study sample identity, read layout and trimming before assessing repeatable sequenced motifs."
+      ],
+      "oligo_scraper": "Ran on published source bundle and checked defining RNA materials and supplement oligo-table context.",
+      "verification": "7 focused checks pass; private HTML builds; zero pairing issues; publication hold retained."
     }
   ],
   "superseded_sources": [
@@ -148,5 +163,5 @@
     "findings": "Added omitted source thermal operation: RNA+3iLL heat/snap-cool before MAZTER ligation; first pre-FTO heating distinct from second pre-MazF heating in m6A-REF. Explicit unreviewed adapter-end state replaces an unsupported not-reported placeholder.",
     "verification": "Local suites6/7pass; both private pages rebuilt without finished marker."
   },
-  "blocking_condition": "Required historical_nr801 remains: historical kit molecular/end/adapter/RT/PCR/run geometry and local RNA-to-DNA producer/stock/QC/gel/loading scope remain unassembled. Main positively states10ngNR801/15cyclePCR/8%ureaPAGE/HiSeqX10; not evidence that chemistry is absent. Exact applicable kit-document identity/revision and linked-source disposition remain open, no unavailable document invented."
+  "blocking_condition": "Required historical_nr801 remains. The source establishes adapter ligation, 10 ng NR801 input, 15-cycle PCR, 8% urea PAGE and HiSeq X10. The kit's actual RNA-to-DNA reaction inputs, end geometry, adapter and primer sequences, and run layout remain unresolved. Qubit, kit-input, gel-purification and loading allocations are represented. Exact applicable kit-document revision and linked-source disposition remain open."
 }

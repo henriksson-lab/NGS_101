@@ -31,14 +31,13 @@ def end_boundary(label):
 
 def render_page():
     import html
-    g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+    for experiment in (1, 2):
+        graph = experiment_graph(experiment)
+        parts.extend([f'<h2>Experiment {experiment} preparation</h2>',
+                      workflow_panel(workflow_from_protocol_graph(graph, 'library'))])
     parts.extend([info(READOUT), '</main>'])
     return '\n'.join(parts)
 
@@ -126,10 +125,6 @@ def seqplex(g, template, experiment):
     return cleaned
 
 
-def native(g,x,limitation):
-    # Source acquisition may be stated without fabricated sequencing primers/cycle counts.
-    g.sequence(x,SequencingPlan(limitation=limitation))
-
 def pending(g,label):
     g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
 
@@ -138,8 +133,7 @@ TITLE='NSCR'
 NOTES='01_nscr.html'
 SOURCE='Published Methods151–157/Fig1 and Supplemental Methods49–54; 10.1101/gr.176099.114.'
 CAVEAT='Original experiment1/2 library branches remain distinct; SeqPlex steps follow the catalog-matched bulletins. The study kit lots are unresolved, and the experiment 2 end geometry is inferred from SEQXE. Historical library adapters and primers remain unresolved. RNA-DNA chimeras and brokenDNA background can both enter affinity capture. No ideal RNA-specific recovery or tag transfer to releasedDNA is asserted.'
-READOUT='Original HiSeq2000 PE50 experiment1 versus PE72 experiment2. Klenow random-primed duplex conversion is a yield assay explicitly omitted for NGS. The later detailed protocol is unreviewed and not a substitute for this acquisition.'
-PREVIEWS=(('Experiment1 preparation','library'),)
+READOUT='Original HiSeq2000 PE50 experiment1 versus PE72 experiment2. Klenow random-primed duplex conversion is a yield assay explicitly omitted for NGS. The later detailed protocol recommends PE100 and does not establish the acquisition of either original experiment.'
 def protocol_graph():
     return experiment_graph(1)
 
@@ -190,7 +184,13 @@ def experiment_graph(experiment):
     final=g.product('library','source sequencing library handoff',K.LIBRARY,state=x.state)
     cond=g.input('handoff_condition','source library handoff; no invented additional purification',K.CONDITION)
     g.react('handoff','Original source library endpoint',S.GENERIC,((x,R.TEMPLATE),(cond,R.CONDITION)),(final,),changes_molecule=False,reason='Typed acquisition handoff only; not a new chemical operation.')
-    native(g,final,'Original HiSeq2000 paired-end'+str(50 if experiment==1 else 72)+' bases; historical priming sites/whole library unreviewed, no primer geometry fabricated.')
+    reads = ('Read 1', 'Read 2')
+    cycles = 50 if experiment == 1 else 72
+    g.sequence(final, SequencingPlan(
+        acquired_roles=reads,
+        read_lengths={read: cycles for read in reads},
+        limitation='The published Illumina sequencing Methods specify paired-end cycles. '
+                   'Historical primer-binding sites and index acquisition remain open.'))
     # Actual reviewed six-step/control/WGA scope; exact historical library
     # manufacturing and its supplier applicability remain unaccounted.
     g.declare_reviewed_scope(('cells','lysis_stock','lysis','phenol_condition','phenol_step','trizol_condition','trizol_step','denature_stock','denature','gradient_condition','gradient_step','thiophosphate_stock','thiophosphate','maleimide_stock','maleimide_conditions','maleimide','beads','capture','wash_condition','wash_step','mock_condition','mock','rnase_stock','rnase','release_condition','collect_r','residual_tewash_condition','residual_tewash_step','alkali_stock','alkali','column_collection','collect_c','aliquot_condition','split_r','handoff_condition','handoff','library'),g.authority)

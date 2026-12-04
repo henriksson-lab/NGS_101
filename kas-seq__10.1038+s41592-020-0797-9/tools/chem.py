@@ -1,5 +1,5 @@
 """Source-qualified bulk and low-input KAS-seq; no imported kit recipe."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
@@ -33,16 +33,19 @@ class TaggedDNA:
     genomic_positions: str='unassigned; representative accessible G only'
     end_architecture: str='unassigned genomic ends'
     rna_component: str='not represented; no absence claim'
+    treatment: str=''
     def __post_init__(self):
-        if self.guanine_state not in {'accessible G','azido-kethoxal G adduct','biotin-clicked G adduct','heat-deprotected DNA'}:
+        if self.guanine_state not in {'accessible G','azido-kethoxal G adduct','biotin-clicked G adduct','heat-deprotected DNA','post-heat adduct status unresolved'}:
             raise ValueError('unknown KAS functional-group state')
     def rows(self):
         sc=Scene()
         segments=[role('genomic flank'),Segment('representative accessible guanine','G',inferred=True),role('genomic flank after selected site')]
-        if self.end_architecture=='Tn5-tagged; polymers unresolved':
+        if self.end_architecture.startswith('Tn5-tagged;'):
             segments=[role('unassembled loaded-adapter-derived end'),*segments,role('unassembled opposite loaded-adapter-derived end')]
         sc.strand('dna',segments,label='INFERRED — representative genomic site')
         sc.note('dna','End architecture: '+self.end_architecture)
+        if self.treatment:
+            sc.note('dna', self.treatment)
         if self.rna_component!='not represented; no absence claim':
             sc.strand('rna',[role(self.rna_component)],label='possible co-isolated RNA material; amount unassigned')
         sc.note('dna',self.guanine_state+'; '+self.genomic_positions)
@@ -133,16 +136,35 @@ def _bulk_library(g,prefix,dna,cycles):
  g.sequence(_loading_portion(g,prefix,library),SequencingPlan(library=BULK_LIBRARY,limitation='Bulk completed arm is a vendor-supported inference; exact run primers and index mask are unassigned. Associated accepted manuscript specifies NextSeq500 SE80; publisher protocol specifies single-end.',read_lengths={'Read 1':80},acquired_roles=('Read 1',)))
 
 
-def _low_library(g,prefix,dna,i5,i7):
+def _low_library(g,prefix,dna,i5,i7,*,enriched=False):
+ water = g.input(prefix+'_water', '20 µl nuclease-free water' if enriched else
+                 '15 µl nuclease-free water', K.CONDITION)
+ sample = g.product(prefix+'_pcr_sample', '20 µl bead suspension' if enriched else
+                    '20 µl diluted control DNA', K.MOLECULAR, state=dna.state)
+ g.react(prefix+'_resuspend' if enriched else prefix+'_dilute',
+         'Resuspend washed beads' if enriched else 'Dilute the reserved 5 µl input',
+         S.GENERIC, ((dna,R.TEMPLATE),(water,R.CONDITION)), (sample,), changes_molecule=False)
  stock=g.input(prefix+'_q5_stock','Actual 25 µl NEBNext Ultra II Q5 Master Mix M0544S allocation for this source PCR',K.MOLECULAR)
  polymerase=g.product(prefix+'_q5_enzyme','Polymerase component of the same actual 25 µl Q5 Master Mix',K.CATALYST)
  nts=g.product(prefix+'_q5_nt','Nucleotide component of the same actual 25 µl Q5 Master Mix; no fresh dNTP dose',K.MOLECULAR)
  buf=g.product(prefix+'_q5_buffer','Buffer component of the same actual 25 µl Q5 Master Mix',K.CONDITION)
  g.react(prefix+'_q5_components','Copresent components of the actual prepared stock; no physical separation or extra additions',S.GENERIC,((stock,R.TEMPLATE),),(polymerase,nts,buf),changes_molecule=False)
- filled=g.product(prefix+'_extended','initially extended and heated low-input template',K.MOLECULAR,state=dna.state)
- g.react(prefix+'_initial_extension','Initial72C5min extension then95C10min',S.EXTENSION,((dna,R.TEMPLATE),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION)),(filled,))
+ extended_state = replace(sample.state, end_architecture=
+                          'Tn5-tagged; extension-stage end boundaries unresolved')
+ filled = g.product(prefix+'_extended', 'Low-input DNA after initial extension', K.MOLECULAR,
+                    state=extended_state)
+ g.react(prefix+'_initial_extension', 'Initial extension at 72 °C for 5 minutes',
+         S.EXTENSION, ((sample,R.TEMPLATE),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),
+                       (buf,R.CONDITION)), (filled,))
+ preheat = g.input(prefix+'_preheat_condition', '95 °C for 10 minutes', K.CONDITION)
+ heated = g.product(prefix+'_preheated', 'Preheated low-input PCR template', K.MOLECULAR,
+                    state=replace(extended_state, guanine_state='post-heat adduct status unresolved',
+                                  treatment=
+                                  'PCR preheated; exact strand and adduct populations unresolved.'))
+ g.react(prefix+'_preheat', 'Preheat before cycling', S.THERMAL_TREATMENT,
+         ((filled,R.TEMPLATE),(preheat,R.CONDITION)), (heated,))
  amplified=g.product(prefix+'_amplified','low-input indexed PCR products',K.MOLECULAR,state=LOW_LIBRARY)
- g.react(prefix+'_pcr','i5/i7 PCR:15cycles98C10s/60C30s/72C1min',S.PCR,((filled,R.TEMPLATE),(i5,R.STRUCTURAL),(i7,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(molecule('low-input PCR substrate',(role('source-named Tn5-tagged genomic DNA; exact end polymers unresolved'),)),reason='Historical Tn5 adapter and source20027213 primer members remain unassembled; binding sites are not invented.'))
+ g.react(prefix+'_pcr','i5/i7 PCR:15cycles98C10s/60C30s/72C1min',S.PCR,((heated,R.TEMPLATE),(i5,R.STRUCTURAL),(i7,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(heated.state, reason='The study names Illumina 15027865 and 20027213. The historical loaded arms, their extension boundaries, and source i5/i7 primer contacts remain unresolved.'))
  library=_cleanup(g,prefix+'_cleanup',amplified,'Remove beads if enriched; MinElute PCR purification;200–600bp',output_kind=K.LIBRARY)
  g.sequence(_loading_portion(g,prefix,library),SequencingPlan(library=LOW_LIBRARY,limitation='Publisher low-input protocol specifies single-end; exact cycle lengths, Tn5 adapter polymers, i5/i7 members and loaded run primers remain unassigned.',acquired_roles=('Read 1',)))
 
@@ -182,11 +204,17 @@ def protocol_graph():
  i5=g.input('low_i5','Illumina20027213 i5 index-primer member unassigned',K.OLIGO,state=molecule('i5 primer',(Segment('source-named i5 primer; exact member unresolved','[unassembled i5 primer]',placeholder=True,feature=feature('kas_low_i5','sample_index','unknown')),)))
  i7=g.input('low_i7','Illumina20027213 i7 index-primer member unassigned',K.OLIGO,state=molecule('i7 primer',(Segment('source-named i7 primer; exact member unresolved','[unassembled i7 primer]',placeholder=True,feature=feature('kas_low_i7','sample_index','unknown')),)))
  _low_library(g,'low_input',low_control,i5,i7)
- _low_library(g,'low_enriched',low_enriched,i5,i7)
+ _low_library(g,'low_enriched',low_enriched,i5,i7,enriched=True)
  # Curator-written source inventory; do not derive coverage from graph keys.
  targets=('bulk_cells','low_cells','n3_kethoxal','dbco','rnase_a','bulk_labelled','bulk_label','bulk_extraction','bulk_extracted','bulk_extraction_waste','bulk_extract','bulk_clicked','bulk_click','bulk_rnase_treated','bulk_rnase','bulk_click_cleanup_condition','bulk_click_cleanup_dna','bulk_click_cleanup_waste','bulk_click_cleanup','low_labelled','low_label','low_extraction','low_extracted','low_extraction_waste','low_extract','low_clicked','low_click','low_rnase_treated','low_rnase','low_click_cleanup_condition','low_click_cleanup_dna','low_click_cleanup_waste','low_click_cleanup','bulk_sonication_condition','bulk_fragmented','bulk_fragment','bulk_split_condition','bulk_input','bulk_capture_input','bulk_split','bulk_beads','bulk_enriched','bulk_unretained','bulk_capture','bulk_heat','bulk_input_heated','bulk_input_heat','bulk_input_kit','bulk_input_library','bulk_input_library_prep','bulk_enriched_heated','bulk_enriched_heat','bulk_enriched_kit','bulk_enriched_library','bulk_enriched_library_prep','low_tn5','low_tn5_buffer','low_loaded_adapters','low_tagmented','low_tagment','low_tagment_cleanup_condition','low_tagment_cleanup_dna','low_tagment_cleanup_waste','low_tagment_cleanup','low_split_condition','low_input','low_capture_input','low_split','low_beads','low_enriched','low_unretained','low_capture','low_i5','low_i7','low_input_extended','low_input_initial_extension','low_input_amplified','low_input_pcr','low_input_cleanup_condition','low_input_cleanup_dna','low_input_cleanup_waste','low_input_cleanup','low_enriched_extended','low_enriched_initial_extension','low_enriched_amplified','low_enriched_pcr','low_enriched_cleanup_condition','low_enriched_cleanup_dna','low_enriched_cleanup_waste','low_enriched_cleanup')
  g.declare_reviewed_scope(targets,g.authority)
  g.declare_reviewed_scope(('bulk_label_conditions','bulk_click_conditions','low_label_conditions','low_click_conditions','bulk_click_dna', 'low_click_dna', 'bulk_shear_dna', 'low_tagment_dna', 'bulk_beads_raw', 'bulk_bead_preparation', 'bulk_prepare_beads', 'low_beads_raw', 'low_bead_preparation', 'low_prepare_beads', 'bulk_input_kit_inventory', 'bulk_enriched_kit_inventory', 'low_input_q5_stock', 'low_input_q5_components', 'low_enriched_q5_stock', 'low_enriched_q5_components', 'bulk_input_load', 'bulk_input_sequenced', 'bulk_enriched_load', 'bulk_enriched_sequenced', 'low_input_load', 'low_input_sequenced', 'low_enriched_load', 'low_enriched_sequenced'),'Published MOESM1 protocol sections 1/3: actual selected DNA contributions, prewashed C1 stock, 25 µl Q5 Master Mix, Swift PCR supply classes and actual sequencing loading fractions. Bookkeeping views preserve known same-stock components, not fresh doses; whole kit formulation unassembled.')
+ g.declare_reviewed_scope(
+     ('low_input_water', 'low_input_dilute', 'low_enriched_water', 'low_enriched_resuspend',
+      'low_input_preheat_condition', 'low_input_preheat',
+      'low_enriched_preheat_condition', 'low_enriched_preheat'),
+     'Published MOESM1 low-input steps 12–14: control dilution, bead resuspension, '
+     'and precycling heat after the initial extension.')
  return g.require_publishable()
 
 
@@ -235,7 +263,7 @@ def walkthrough(g,branch):
   add('6 · Reserve 5 µl input; capture the other 50 µl on C1 beads','low_enriched',
       'INFERRED — tagged DNA retained on beads for the PCR route',
       'This is a 5-of-55 µl control allocation, not a 5% split. Prewash 5 µl C1 beads, resuspend in 50 µl 2× buffer, bind 15 min at room temperature and wash five times. Resuspend retained beads in 20 µl water; bring the saved 5 µl input to 20 µl separately. Do not perform the bulk heat-elution transfer before this PCR route.')
-  add('7 · Begin synthesis/heating in the source Q5 reaction','low_enriched_extended',
+  add('7 · Begin synthesis/heating in the source Q5 reaction','low_enriched_preheated',
       'INFERRED — source Tn5-end completion/heating interface; exact products unassembled',
       'Each input or bead-suspension reaction receives 2.5 µl i5 primer, 2.5 µl i7 primer (source Illumina20027213) and 25 µl NEBNext Ultra II Q5 Master Mix M0544S. The initial programme is 72°C for 5 min then 95°C for 10 min. Polymerase, nucleotides and buffer are co-present components of that one actual master-mix dose; no extra independent dNTP addition is implied.')
   add('8 · Fifteen cycles of indexed PCR, then remove beads and purify','low_enriched_amplified',
@@ -275,9 +303,12 @@ def selftest():
  c('Bulk sonication takes selected1ug portion',g.steps['bulk_fragment'].inputs[0].material,'bulk_shear_dna_selected')
  c('Low tagmentation leaves25ulstock remainder','low_tagment_dna_remainder'in g.terminals,True)
  c('Bulk residual beads excluded from library','bulk_residual_beads'in g.terminals,True)
- c('Low input does not inherit bulk heat',any(k.startswith('low')and k.endswith('_heat')for k in g.steps),False)
+ c('Low-input preheat follows its own extension',
+   g.steps['low_enriched_preheat'].inputs[0].material, 'low_enriched_extended')
  for prefix in ('low_input','low_enriched'):
   c(prefix+' Q5 single stock provenance',g.steps[prefix+'_q5_components'].inputs[0].material,prefix+'_q5_stock')
+  c(prefix+' PCR geometry views the incoming material state',
+    g.steps[prefix+'_pcr'].geometry.template is g.materials[prefix+'_preheated'].state, True)
   c(prefix+' PCR consumes same-stock NT',any(i.material==prefix+'_q5_nt'for i in g.steps[prefix+'_pcr'].inputs),True)
  for prefix in ('bulk_input','bulk_enriched','low_input','low_enriched'):
   c(prefix+' library stock remainder',prefix+'_library_stock'in g.terminals,True)

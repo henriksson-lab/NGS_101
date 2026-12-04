@@ -88,3 +88,11 @@ The private preview follows the author manuscript from prepared bead-bound RNA t
 The cited m6A-SAC-seq original was checked in the end-treatment/RNA-adapter and cDNA-adapter sections (JATS 213–215 and 221–223). It establishes the library-strategy relationship and a cDNA ligation precedent, while eTAM-seq explicitly uses boiling/SDS release. The upstream paper’s pre-elution RNase H step, cDNA ligation mixture, sequencing read lengths and study-specific conditions have no established applicability to the eTAM-seq route. The upstream paper also attributes its RNA library adaptation to m1A-MAP. [m6A-SAC-seq original](https://pmc.ncbi.nlm.nih.gov/articles/PMC9378555/).
 
 The source names NEB E6440S. The current supplier page confirms the unique dual-index family. The historical primer configurations, study-selected index members and actual read acquisition remain open. The defining study identifies GEO GSE201064. Full upstream sample, IVT and calibration preparations, and explicit fresh deamination rounds are still outside the modeled scope. [NEB E6440](https://www.neb.com/en/products/e6440-nebnext-multiplex-oligos-for-illumina-96-unique-dual-index-primer-pairs). [Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE201064).
+
+## Library amplification follow-up
+
+The private workflow now carries the purified first-strand ligation product
+into the Q5 amplification described in the associated manuscript Methods.
+The historical E6440S primer roles and subsequent AMPure cleanup are explicit.
+The exact ordered primer strands, study index pair, occupied footprint and
+sequencing acquisition remain open.

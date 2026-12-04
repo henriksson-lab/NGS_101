@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 from protocol_model import role
 import illumina as il
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
@@ -90,10 +91,10 @@ def released_cdna():
 def render_page():
     from page import head, info
     graph = protocol_graph()
-    preview = workflow_panel(workflow_from_protocol_graph(graph, 'clean_adapted_cdna'))
+    preview = workflow_panel(workflow_from_protocol_graph(graph, 'clean_library'))
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Partial workflow from prepared bead-bound RNA through first-strand cDNA adapter ligation. '
+        info('Partial workflow from prepared bead-bound RNA through library PCR and its cleanup. '
              'The cDNA adapter’s random identifier is shown with an inferred UMI role.'),
         info('Source: ' + SOURCE + '.'), preview,
         '<p><a href="01_etam_seq.html">Research notes and remaining source review</a></p></main>',
@@ -189,11 +190,36 @@ def graph_for_control(control):
     g.react('clean_adapted_cdna_step', 'Purify adapter-ligated cDNA', StepKind.CLEANUP,
             ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, post_waste))
     g.discard(post_waste, 'Source physical column cleanup after adapter ligation.')
-    g.mark_terminal(Terminal(cleaned.id, Disposition.UNRESOLVED,
-                             'Historical E6440S index primer inventory, PCR assembly and acquired reads remain open.'))
+    forward = g.input('pcr_forward', 'E6440S i5 primer; study order unassigned', MaterialKind.OLIGO)
+    reverse = g.input('pcr_reverse', 'E6440S i7 primer; study order unassigned', MaterialKind.OLIGO)
+    q5 = g.input('pcr_q5', 'Catalytic component of the NEBNext Ultra II Q5 Master Mix',
+                 MaterialKind.CATALYST)
+    nucleotide = g.input('pcr_nucleotides', 'Nucleotides in the same Q5 master mix',
+                         MaterialKind.MOLECULAR)
+    product = Scene.duplex((Segment('amplified library region', 'XXXX', placeholder=True),),
+                           label='Representative PCR duplex; index and terminal sequences unassigned')
+    amplified = g.product('amplified', 'Indexed PCR preparation', MaterialKind.MOLECULAR,
+                          state=product)
+    g.react('library_pcr', 'Amplify the cleaned adapter-ligated cDNA',
+            StepKind.PCR, ((cleaned, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                           (reverse, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
+                           (nucleotide, InputRole.STRUCTURAL)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                cleaned.state, reason='The exact historical primer strands and first-cycle footprints remain open.'))
+    beads = g.input('library_beads', 'AMPure XP beads', MaterialKind.SELECTION)
+    library = g.product('clean_library', 'Purified indexed library preparation',
+                        MaterialKind.MOLECULAR,state=amplified.state)
+    library_waste = g.product('library_waste', 'Separated AMPure cleanup fractions', MaterialKind.WASTE)
+    g.react('library_cleanup', 'Purify library PCR products with AMPure XP', StepKind.CLEANUP,
+            ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, library_waste))
+    g.discard(library_waste, 'Source physical AMPure cleanup.')
+    g.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
+                             'Historical E6440S index assignments and acquired reads remain open.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'reverse_transcribe', 'sds_elution', 'release_cdna', 'dna_cleanup', 'clean_cdna',
-              'cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter', 'clean_adapted_cdna_step']
+              'cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',
+              'pcr_forward', 'pcr_reverse', 'pcr_q5', 'pcr_nucleotides', 'library_pcr',
+              'library_beads', 'library_cleanup']
     g.declare_reviewed_scope(scope,SOURCE)
     return g
 

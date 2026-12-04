@@ -42,3 +42,8 @@ The positive source paragraph identifies 100–200ng input DNA, Epicentre ER0720
 ## Follow-up retrieval check
 
 The [Illumina contents list](https://support.illumina.com/sequencing/sequencing_kits/genomic_dna_sample_prep_kit_oligo/contents_storage.html) confirms the adapter and PCR primer product numbers named in the GAII method. The matched [primary patent application](https://patents.google.com/patent/GB2485635A/en) describes the same numbered adapter as a non-indexed Y adapter. These checks do not assign the complete historical ordered strands or primer sites. The [publisher article page](https://www.sciencedirect.com/science/article/abs/pii/S1046202309000504) identifies the two bench supplements in the section preview, but the inspected responses do not provide their original files. The catalogue entry is disabled pending a source-backed repair.
+
+The private GAII route shows the same representative genomic duplex before
+and after dA tailing. Both 3′ dA ends are visible in the ligation step beside
+the reported #1000521 adapter terminus. The exact ordered adapter and primer
+strands, complete junctions and source obligations above remain open.

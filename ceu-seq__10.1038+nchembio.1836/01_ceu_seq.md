@@ -49,3 +49,8 @@ biotin attachment nor a downstream reported RT event physically deletes it.
 🟡 The private diagram starts at the deposited circular cDNA intermediate. The local six-base duplex and resulting cDNA termini follow from the reported cut-oligo/BamHI operation and the enzyme recognition and cleavage site. The duplex view shows only the local binding window. [BamHI recognition and cut site](https://www.neb.com/en-au/products/r0136-bamhi)
 
 The deposited sample delegates library construction to a modified iCLIP method without identifying a revision or listing the oligos. The contemporary König et al. detailed iCLIP protocol is a follow-up candidate. The defining CeU-seq Methods are still needed to establish the exact delegate, local changes, linker and primer ends, identifier structure and read geometry before treating the route as a complete schematic. [Candidate iCLIP original](https://doi.org/10.3791/2638)
+
+The private workflow now carries the BamHI-opened cDNA into PCR and records the
+subsequent gel purification as a physical selection. The representative
+cleavage window is the available PCR-input view. Original primer orders,
+occupied sites, and the complete library remain open.

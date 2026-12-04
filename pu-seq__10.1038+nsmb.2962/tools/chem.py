@@ -110,7 +110,11 @@ def protocol_graph():
                            K.OLIGO, state=mixture(('random primer pool', (octamer,))))
     copy_buffer=g.product('copy_buffer','Actual DNA-copy reaction-buffer class; recipe unreviewed',K.CONDITION)
     g.react('copy_components','Expose source DNA-copy supply classes; inventory grouping, not a documented premix',S.GENERIC,((supplies,R.STRUCTURAL),),(copy_nt,copy_enzyme,copy_priming,copy_buffer),changes_molecule=False)
-    copied=g.product('copy_product','Original ssDNA with dU-bearing complementary DNA and incompletely copied/reagent classes; exact geometry unassembled',K.MOLECULAR,state=pop('original DNA/dU-copy, primers and reaction remnants'))
+    copy_body = Segment('original DNA region', 'XXXX', placeholder=True)
+    copy_view = Scene.duplex((copy_body,), label='Representative original DNA paired with a dU-bearing copy')
+    copy_view.note('bottom', 'For the representative pair, the copied strand incorporates dU instead of dT.')
+    copy_view.strand('other species', [role('incomplete products, priming oligos and reaction remnants')])
+    copied=g.product('copy_product','Original ssDNA with dU-bearing complementary DNA and incompletely copied/reagent classes; exact geometry unassembled',K.MOLECULAR,state=copy_view)
     g.react('copy', 'INFERRED — BioPrime random-octamer extension with Klenow and source dUTP substitution',
             S.EXTENSION, ((x, R.TEMPLATE), (copy_nt, R.STRUCTURAL), (copy_enzyme, R.CATALYST),
                           (copy_priming, R.STRUCTURAL), (copy_buffer, R.CONDITION)), (copied,))
@@ -127,9 +131,16 @@ def protocol_graph():
     ds=mixture(('sourceadapter',(role('originalNEBNextUltra adapterpolymers/end modifications unreviewed'),)))
     donor=g.input('adapter','sourceNEBNextUltra adapter',K.ADAPTER,state=ds);ligase=g.input('ligase','sourcekitligationreagents',K.CATALYST)
     ligated=g.product('ligated','source adapter-ligatedduplexDNA preparation beforeUSER',K.MOLECULAR,state=pop('source adapter-linked originaltemplate/dUcopy DNA and unligatedspecies/reagentremnants'))
-    g.react('ligate','Source endclean/adaptorligation expresslyWITHOUT USERtreatment',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry('unavailable','unavailable',(ds,),'Original historicaladapter/end assembly unreviewed; no sourceabsenceclaim.'))
+    g.react('ligate','Source endclean/adaptorligation expresslyWITHOUT USERtreatment',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable('The study ligates adapters to converted DNA before USER. Historical stock ends and the occupied junction remain open.', x.state, donor.state))
     x=cleanup(g,'insert_selection','Source AMPureXP insertselection250–600bp BEFORE USER',ligated,ligated.state)
-    x=op(g,'user','Source purifiedDNA thenUSERenzyme; dU-copy cleavage retains physical fragments',S.DIGESTION,x,pop('retained originalstrands, USERcleaveddU-copy/remnants, possible incompletelydigested/carryover molecules; exactsourceadaptor opening unassembled'),'Actual source USER enzyme; exact kitdUadaptorversuscopy susceptibility unresolved',K.CATALYST,R.CATALYST)
+    user_view = mixture(
+        ('selected original strand', (role('adapter-bearing original DNA; native ends unassigned'),)),
+        ('other molecular classes', (role('USER-cleaved dU-copy fragments and possible surviving molecules'),)),
+    )
+    x=op(g,'user','Source purifiedDNA thenUSERenzyme; dU-copy cleavage retains physical fragments',
+         S.DIGESTION,x,user_view,
+         'Actual source USER enzyme; exact kitdUadaptorversuscopy susceptibility unresolved',
+         K.CATALYST,R.CATALYST)
     f=g.input('primer_forward','Source multiplexPCRforward primerbody/selectedmemberunreviewed',K.OLIGO)
     r=g.input('primer_reverse','Source multiplexPCRindexprimer, study member/wholepolymerunreviewed',K.OLIGO)
     pcr_supply=g.input('pcr_supply','Actual source PCR supply inventory; packaging and recipe unreviewed',K.MOLECULAR)
@@ -138,7 +149,7 @@ def protocol_graph():
     buffer=g.product('pcr_buffer','Actual PCR buffer class; composition unreviewed',K.CONDITION)
     g.react('pcr_components','Expose actual PCR functional supplies without inventing a premix',S.GENERIC,((pcr_supply,R.STRUCTURAL),),(cat,nts,buffer),changes_molecule=False)
     amp=g.product('amp','source13cyclePCRpreparation with templates/remnants retained',K.LIBRARY,state=pop('source amplifiedsequencingDNA plusoriginaltemplates/USERfragments andPCRreagentremnants'))
-    g.react('pcr','Source13cycles after delayedUSER',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(Scene(),reason='Historicalsourceprimer/adaptor/end geometryunreviewed; no sourceabsenceclaim.'))
+    g.react('pcr','Source13cycles after delayedUSER',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='The USER-treated preparation enters PCR. Native primer strands and occupied registers remain open.'))
     x=cleanup(g,'library','Source finalAMPureXPpurification beforesequencing',amp,amp.state)
     native(g,x,'Source100bp paired-endHiSeq2500 or150bp paired-endNextSeq500;exactsourceindexmember/priminggeometryunreviewed.')
     g.add_source_item(SourceItem('historical_assembly','Historical NEBNext Ultra adapter and primer assembly and final publication applicability','BioPrime guidance and Zhang adaptation scoped. NEBNext kit edition and exact sequences remain unresolved.'))

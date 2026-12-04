@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from restriction import RestrictionEnzyme
+from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition
 PAGE_FILE = 'ceu-seq.html'
 TITLE = 'CeU-seq — probe chemistry and cDNA linearization'
@@ -76,12 +77,31 @@ def add_linearization(graph):
                            K.MOLECULAR, state=linear_view)
     graph.react('linearize', 'INFERRED — BamHI opens the cDNA circle', S.DIGESTION,
                 ((hybrid, R.TEMPLATE), (bamhi, R.CATALYST)), (linear,))
+    forward = graph.input('pcr_forward', 'Forward PCR primer; original order unassigned', K.OLIGO)
+    reverse = graph.input('pcr_reverse', 'Reverse PCR primer; original order unassigned', K.OLIGO)
+    polymerase = graph.input('pcr_polymerase', 'PCR polymerase; original stock unassigned', K.CATALYST)
+    amplified = graph.product('amplified_cdna', 'CeU-seq PCR product; complete strands unassigned',
+                              K.MOLECULAR)
+    graph.react('pcr', 'Amplify the opened cDNA preparation', S.PCR,
+                ((linear, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                 (polymerase, R.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    linear.state, reason='The deposited sample describes PCR after BamHI linearization. '
+                                         'The ordered primers and occupied contacts remain open.'))
+    gel = graph.input('library_gel', 'Final library gel purification', K.SELECTION)
+    retained = graph.product('purified_cdna', 'Gel-purified CeU-seq PCR product', K.MOLECULAR)
+    excluded = graph.product('library_gel_reject', 'Excluded gel material and cleanup fractions', K.WASTE)
+    graph.react('purify_pcr', 'Gel-purify the amplified cDNA', S.CLEANUP,
+                ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (retained, excluded),
+                changes_molecule=False)
+    graph.discard(excluded, 'Physical gel purification; excluded composition and recovery remain open.')
     graph.mark_terminal(Terminal(
-        linear.id, Disposition.UNRESOLVED,
-        'PCR and gel purification are named in GSM1554813. Their product sequence and read-primer geometry remain unresolved.',
+        retained.id, Disposition.UNRESOLVED,
+        'The full product sequence and read-primer geometry remain unresolved.',
     ))
     graph.declare_reviewed_scope(
-        ['polished_circle', 'cut_oligo', 'bamhi', 'cut_oligo_annealing', 'linearize'],
+        ['polished_circle', 'cut_oligo', 'bamhi', 'cut_oligo_annealing', 'linearize',
+         'pcr_forward', 'pcr_reverse', 'pcr_polymerase', 'pcr', 'library_gel', 'purify_pcr'],
         GEO + ' (WT_Pulldown_Rep1); BamHI recognition and cut positions from ' + BAMHI_REFERENCE,
     )
 
@@ -95,7 +115,7 @@ def render_page():
              'recognition duplex and the two cDNA ends of the reported circular-library '
              'opening. The full cut oligo, the preceding cDNA assembly and sequencing '
              'library sequence remain unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'linear_cdna')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'purified_cdna')),
         '<p><a href="01_ceu_seq.html">Research notes and remaining source review</a></p></main>',
     ))
 

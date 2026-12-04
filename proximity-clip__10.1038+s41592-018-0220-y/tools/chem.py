@@ -24,6 +24,17 @@ def five_prime_adapter_scene():
     return scene
 
 
+
+def ligated_footprint_scene():
+    scene = Scene()
+    scene.strand('Doubly ligated footprint', [
+        Segment('Table 1 RNA adapter', TRUSEQ_SMALL_RNA_RA5.replace('T', 'U')),
+        Segment('RNA footprint', '[footprint RNA]', placeholder=True),
+        Segment('Adenylated adapter contribution', '[3′ adapter variant]', placeholder=True),
+    ])
+    return scene
+
+
 def render_page():
     graph = protocol_graph()
     return '\n'.join((
@@ -38,9 +49,9 @@ def render_page():
     ))
 
 
-def clean(g,key,x,procedure):
+def clean(g,key,x,procedure,*,state=None):
     reagent=g.input(key+'_condition',procedure,K.CONDITION)
-    out=g.product(key+'_kept','Recovered source preparation; exact molecular recovery/carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Recovered source preparation; exact molecular recovery/carryover unquantified',K.MOLECULAR,state=state)
     waste=g.product(key+'_separated','Actual separated source workup fractions; no ideal molecular partition assumed',K.WASTE)
     ports=[(x,R.TEMPLATE),(reagent,R.CONDITION)]
     if 'GlycoBlue' in procedure:
@@ -131,13 +142,27 @@ def protocol_graph():
         warmed=g.product(key+'_heated_rna','SameRNA/mix material afterheating; marker/reagentcarryoverunassigned',K.MOLECULAR);warm_adapter=g.product(key+'_heated_adapter','Samecopresentadapter afterheat, notfreshaddition',K.ADAPTER)
         g.react(key+'_heat','SourcecopresentRNA/adapterdenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(mix,R.STRUCTURAL),(heat,R.CONDITION)),(warmed,warm_adapter))
         cat=g.input(key+'_enzyme',enzyme,K.CATALYST);out=g.product(key+'_product','Source adapter-ligated footprint population plus unligated/carryover molecules',K.MOLECULAR)
-        g.react(key,label,S.LIGATION,((warmed,R.TEMPLATE),(warm_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(out,),geometry=geometry);x=clean(g,key+'_gel',out,'Source ligation gel excision and salt/filter/ethanol RNA extraction')
-    primer=g.input('rt_primer','Source reverse PCR primer; original barcoded member/sequence unreviewed',K.OLIGO);rt=g.input('ssiii','Source SuperScriptIII1h50°C',K.CATALYST)
+        ligated_scene = ligated_footprint_scene() if key == 'ligate5' else None
+        out = replace(out, state=ligated_scene)
+        g.react(key,label,S.LIGATION,((warmed,R.TEMPLATE),(warm_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(out,),geometry=geometry)
+        x = clean(g, key + '_gel', out, 'Source ligation gel excision and salt/filter/ethanol RNA extraction',
+                  state=ligated_scene)
+    rt_heat = g.input('rt_heat_condition', '90 °C for 1 minute, then chill to 50 °C', K.CONDITION)
+    heated_rna = g.product('rt_heated_rna', 'Denatured adapter-ligated RNA input', K.MOLECULAR,
+                           state=ligated_footprint_scene())
+    g.react('rt_heat', 'Denature ligated RNA before adding RT mix', S.THERMAL_TREATMENT,
+            ((x, R.TEMPLATE), (rt_heat, R.CONDITION)), (heated_rna,))
+    primer=g.input('rt_primer','Source reverse PCR primer; Table 1 lists indexed candidates; sample assignment and annealed interval unresolved',K.OLIGO);rt=g.input('ssiii','Source SuperScriptIII1h50°C',K.CATALYST)
     cdna=g.product('cdna','Source first-strand products with original RNA/peptide remnants retained; selected T-to-C copying signature is not RNA mutation',K.MOLECULAR)
     nts=g.input('rt_nt','Actual source RT dNTP substrates; supply packaging unassigned',K.MOLECULAR)
-    g.react('rt','Source SSIII reverse transcription',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL)),(cdna,))
+    g.react('rt','Source SSIII reverse transcription',S.REVERSE_TRANSCRIPTION,((heated_rna,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL)),(cdna,))
+    water = g.input('pcr_dilution_water', '85 µl DEPC-treated water', K.CONDITION)
+    diluted = g.product('diluted_cdna', '100 µl diluted first-strand preparation', K.MOLECULAR)
+    g.react('pcr_dilution', 'Dilute first-strand preparation before PCR allocation',
+            S.GENERIC, ((cdna, R.TEMPLATE), (water, R.CONDITION)), (diluted,),
+            changes_molecule=False)
     diagnostic=g.product('diagnostic_cdna','Separate source diagnostic cDNA aliquot',K.MOLECULAR);prep=g.product('preparative_cdna','Separate source preparative cDNA aliquot; not amplified diagnostic material',K.MOLECULAR)
-    g.react('pcr_allocation','Source diagnostic versus preparativePCR aliquots',S.SPLIT,((cdna,R.TEMPLATE),),(diagnostic,prep))
+    g.react('pcr_allocation','Source diagnostic versus preparativePCR aliquots',S.SPLIT,((diluted,R.TEMPLATE),),(diagnostic,prep))
     def pcr_array(key,template,count,total,cycles):
         supplies=g.input(key+'_supplies','AggregateactualPCRsupplies includingtwo primerclasses/PlatinumTaq/dNTP/buffer; stockcountandpackagingunassigned, notassumedpremix',K.MOLECULAR)
         prepared=g.product(key+'_prepared',str(total)+'ulactualsourcecompletePCRpreparation includingtemplate andaddedprimers; wholeoligosunassembled',K.MOLECULAR)
@@ -146,14 +171,14 @@ def protocol_graph():
         g.react(key+'_split','Sourceactual'+str(count)+'parallelPCRtubes',S.SPLIT,((prepared,R.TEMPLATE),),tubes)
         outputs=[]
         for i,tube in enumerate(tubes):
-            f=g.product(key+'_f_'+str(i),'CopresentforwardPCRprimerclass; wholeorderingunreviewed',K.OLIGO)
-            r=g.product(key+'_r_'+str(i),'CopresentreversePCRprimerclass; wholeorderingunreviewed',K.OLIGO)
+            f=g.product(key+'_f_'+str(i),'Copresent forward PCR primer; Supplementary Table 1 item 29',K.OLIGO)
+            r=g.product(key+'_r_'+str(i),'Copresent reverse PCR primer; Supplementary Table 1 candidates with sample assignment open',K.OLIGO)
             enzyme=g.product(key+'_taq_'+str(i),'CopresentPlatinumTaq fromsameactualpreparedreaction',K.CATALYST)
             nts=g.product(key+'_nt_'+str(i),'CopresentdNTPs fromsameactualpreparedreaction',K.MOLECULAR)
             target=g.product(key+'_template_'+str(i),'Templateandotherreactioncomponents ofsameactualtube; notphysicalfractionation',K.MOLECULAR)
             g.react(key+'_components_'+str(i),'Reactioncomponent bookkeeping, nofreshreagentaddition',S.GENERIC,((tube,R.TEMPLATE),),(target,f,r,enzyme,nts),changes_molecule=False)
             product=g.product(key+'_amp_'+str(i),'SourcePCRDNAproducts plusoriginaltemplates/reagents',K.MOLECULAR)
-            g.react(key+'_pcr_'+str(i),'SourcePlatinumTaqPCR '+str(cycles[i])+'cycles' if key=='diagnostic' else 'SourcePlatinumTaqPCR atdiagnosticallyselectedcyclecount',S.PCR,((target,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(Scene(),reason='ActualparallelPCR/primerclassesknown; originaloligos andwholeproductgeometryunassembled.'))
+            g.react(key+'_pcr_'+str(i),'SourcePlatinumTaqPCR '+str(cycles[i])+'cycles' if key=='diagnostic' else 'SourcePlatinumTaqPCR atdiagnosticallyselectedcyclecount',S.PCR,((target,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(Scene(),reason='Table 1 documents a forward primer and indexed reverse candidates. The sample-specific adapter and reverse primer pairing, first-strand boundaries, and resulting PCR product remain unresolved.'))
             outputs.append(product)
         return outputs
     diag_products=pcr_array('diagnostic',diagnostic,6,60,(9,11,13,15,17,19))

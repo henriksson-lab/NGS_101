@@ -90,3 +90,11 @@ does not determine the complete USER-cleaved duplex, biotin fill product,
 circle closure or final library. No public sequencing reads were sampled.
 [S1 Figure](https://doi.org/10.1371/journal.pone.0147229.s001)
 [S13 Table](https://doi.org/10.1371/journal.pone.0147229.s030)
+
+## Genomic input to the LongAmp PCR
+
+The source reports end repair followed by dT tailing. The preview draws the repaired target as a blunt duplex with unknown internal sequence and represents dT tailing with one inferred 3′ dT per strand at opposite ends. The selected Oligo 2 pairs across the last spacer base and the adjacent priming region of both modeled Oligo 1 variants. The adapter drawing computes the templated Klenow fill from the upstream Oligo 1 bases and preserves the physical deoxyuridines in Oligo 2. End chemistry outside that templated fill and the sealed adapter junctions remain unresolved. [Published Methods](https://doi.org/10.1371/journal.pone.0147229), [S13 Table](https://doi.org/10.1371/journal.pone.0147229.s030)
+
+The eight genomic PCR aliquots show the selected doubly adapter-ligated DNA as a duplex with unresolved ends. The Methods identify one primer species for LongAmp amplification across the eight reactions. The checked adapter-preparation contact does not establish exact sites on the sealed PCR template. The selected PCR model retains its site limitation pending reconstruction of that template. The separately sourced RNA branch retains its own unresolved cDNA input geometry.
+
+The bounded review covered the published genomic Methods and references 34–35, S13 Table Oligos 1–2 and the S1 Figure adapter and read caption. The original papers cited for single-primer PCR remain unread in this pass, as does the cited full-length RT original for the RNA branch. The Data Availability statement identifies the study BioProjects. Public reads remain deferred until the relevant original methods are reviewed and the study variants are matched to runs.

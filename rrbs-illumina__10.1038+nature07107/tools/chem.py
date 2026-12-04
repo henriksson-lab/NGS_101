@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
-from protocol_model import role, molecule
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 import illumina as il
@@ -176,7 +176,7 @@ def protocol_graph():
     converted = g.product('converted', 'chemical U-containing bisulfite products; original 5mC retained in source diagram', K.MOLECULAR, state=BisulfiteState('converted', adapters=True, debris=True))
     g.react('conversion', 'Bisulfite treatment; C to U precedes copying', S.CHEMICAL_CONVERSION, ((clean, R.TEMPLATE), (bis, R.CONDITION),(reactive,R.STRUCTURAL)), (converted,))
     kit_workup = g.input('kit_workup', 'EpiTect source kit workup; original procedural details deferred', K.CONDITION)
-    pcr_ready = g.product('pcr_ready', 'source bisulfite-treated DNA supplied to PCR', K.MOLECULAR, state=BisulfiteState('converted', adapters=True, debris=True))
+    pcr_ready = g.product('pcr_ready', 'source bisulfite-treated DNA supplied to PCR', K.MOLECULAR, state=converted.state)
     g.react('workup_boundary', 'Original EpiTect workup boundary', S.MAGIC, ((converted, R.TEMPLATE), (kit_workup, R.CONDITION)), (pcr_ready,), reason='Named kit treatment is source-positive, but original kit workup not read. Carryover is not silently discarded and complete purity is not asserted.')
     forward = g.input('forward', 'Illumina genomic PCR primer 1.1', K.OLIGO, inferred=True,
                       state=Construct((Segment('kit-family primer 1.1',PCR_FORWARD,inferred=True),)))
@@ -186,7 +186,7 @@ def protocol_graph():
     pcr_enzyme=g.input('pcr_catalysts','PfuTurbo Cx Hotstart DNA polymerase; source assay specifies 2.5 U per 25 µl',K.CATALYST)
     pcr_nt=g.input('pcr_nucleotides','Aggregate source preparative-PCR nucleotide supplies; formulation/amount/packaging unassigned',K.MOLECULAR)
     amplified = g.product('amplified', 'copied RRBS library', K.MOLECULAR, state=BisulfiteState('copied', adapters=True, debris=True))
-    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((pcr_ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION),(pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amplified,), geometry=PCRGeometry.unavailable(molecule('converted DNA', (role('source adapter-bearing bisulfite product'),)), reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
+    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((pcr_ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION),(pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, BisulfiteState('copied', adapters=True))
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
     stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied',adapters=True,debris=True))

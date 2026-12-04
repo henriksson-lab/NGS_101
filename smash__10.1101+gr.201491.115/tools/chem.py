@@ -10,17 +10,17 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
 def unknown_scene():
@@ -30,7 +30,7 @@ def qc(b,key,label):
     g=b.g;y=g.product(key+'_analytical',label,K.MOLECULAR);r=g.product(key+'_stock','Actualsourcepreparationremainingafteranalyticalallocation; amountunassigned',K.MOLECULAR);g.react(key,label,S.SPLIT,((b.x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(y.id,Disposition.QC,label));b.x=r
 
 def keep_supernatant(b,key,label,beadlabel):
-    g=b.g;y=g.product(key+'_supernatant','Actualretainedsupernatant; recovery/sizeselectivityunassigned',K.MOLECULAR);w=g.product(key+'_bead_fraction','Actualremovedbead-boundfraction',K.WASTE);g.react(key,label,S.CLEANUP,((b.x,R.TEMPLATE),b.stock(key+'_beads',beadlabel,K.SELECTION,R.SELECTION),b.cond(key+'_condition','SourceRT5min; physicalfractionselectionnotperfectsizepurity')),(y,w));g.discard(w,'Actualbead-boundfractionexcludedbyselectedsourceoperation');b.x=y
+    g=b.g;y=g.product(key+'_supernatant','Actualretainedsupernatant; recovery/sizeselectivityunassigned',K.MOLECULAR,state=b.x.state);w=g.product(key+'_bead_fraction','Actualremovedbead-boundfraction',K.WASTE);g.react(key,label,S.CLEANUP,((b.x,R.TEMPLATE),b.stock(key+'_beads',beadlabel,K.SELECTION,R.SELECTION),b.cond(key+'_condition','SourceRT5min; physicalfractionselectionnotperfectsizepurity')),(y,w));g.discard(w,'Actualbead-boundfractionexcludedbyselectedsourceoperation');b.x=y
 
 def polish(b,key):
     b.op(key,'Polish fragment ends',S.END_REPAIR,(b.stock(key+'_t4pol','ActualT4DNApolymerase'),b.stock(key+'_klenow','ActualDNApolymeraseIlargeKlenowfragment'),b.stock(key+'_pnk','ActualT4PNK'),b.stock(key+'_supplies','Actualendpolishbuffer/nucleotide/cofactorsupplies; identities/doses/packagingunassigned',K.MOLECULAR,R.STRUCTURAL)),product='End-polished DNA preparation; residual heterogeneous end classes remain unassigned')
@@ -57,7 +57,14 @@ def protocol_graph():
     clean(b,'tail_clean','1.6xAMPureXP')
     barcode=feature('smash.sample','sample_index','unknown',note='Sourcebarcodedsequencingadapters/samplemultiplexing; fullorders/orientation/widthunassembled, notUMI')
     ad=Scene();ad.strand('source',[Segment('Sourcebarcodedadapter','[wholebarcodedadapterunassembled]',placeholder=True,feature=barcode)])
-    b.op('adapter_ligate','SourcebarcodedadapterligationbyQuickLigation',S.MAGIC,ligase_supply(b,'adapter_kit')+(b.stock('adapter','ActualIossifov2012-delegatedbarcodedadapterpreparation; constituentwholeordersunassembled',K.ADAPTER,R.STRUCTURAL,state=ad),),geometry=ligation_geometry())
+    adapted = Scene()
+    adapted.strand('adapted', (
+        Segment('adapter-derived end', '[adapter]', placeholder=True),
+        Segment('concatenated DNA fragment', '[genomic intervals]', placeholder=True),
+        Segment('opposite adapter-derived end', '[adapter]', placeholder=True),
+    ), label='Representative adapter-bearing concatemer')
+    adapted.note('adapted', 'Exact junctions, complementary strand arrangement and residual product classes remain unresolved.')
+    b.op('adapter_ligate','SourcebarcodedadapterligationbyQuickLigation',S.MAGIC,ligase_supply(b,'adapter_kit')+(b.stock('adapter','ActualIossifov2012-delegatedbarcodedadapterpreparation; constituentwholeordersunassembled',K.ADAPTER,R.STRUCTURAL,state=ad),),geometry=ligation_geometry(),state=adapted)
     clean(b,'adapter_clean','1.6xAMPureXP/elute50ulwater')
     keep_supernatant(b,'large_reject','Source30ulbeads(.6x)into50ulDNA; RETAINsupernatant','Actual30ulAMPureXP')
     clean(b,'target_capture','Additional8ulAMPure(0.16xORIGINAL50ul),retainbead-boundfraction/two180ul80percentEtOH/elute30ulwater')
@@ -65,7 +72,7 @@ def protocol_graph():
     stock=g.input('phusion_stock','Actual1xPhusionHighFidelityPCRMasterMixwithHFbuffer allocation; volumeunassigned',K.MOLECULAR);pol=g.product('phusion_enzyme','PolymerasecomponentofsameactualPhusionmastermix',K.CATALYST);nt=g.product('phusion_nt','Nucleotidecomponentsofsameactualmastermix',K.MOLECULAR);buf=g.product('phusion_buffer','HFbuffercomponentofsameactualmastermix',K.CONDITION);g.react('phusion_parts','Copresentcomponentsofoneactualmastermixallocation; no freshindependentadditions',S.GENERIC,((stock,R.TEMPLATE),),(pol,nt,buf),changes_molecule=False)
     primers=g.input('pcr_primers','ActualPCRprimer supplies aggregateinventory; exactbodies/speciescount/packaging/stocknumbersunassigned',K.MOLECULAR)
     f=g.product('pcr_forward','ActualfunctionalforwardPCRprimerclass; wholeorders/speciescountunassembled',K.OLIGO,state=unknown_scene());r=g.product('pcr_reverse','ActualfunctionalreversePCRprimerclass; wholeorders/speciescountunassembled',K.OLIGO,state=unknown_scene());g.react('pcr_primer_parts','Exposefunctionalcomponents ofactualaggregatePCRprimerinventory; not claimedcopackagingoradditionalfreshdoses',S.GENERIC,((primers,R.TEMPLATE),),(f,r),changes_molecule=False)
-    b.op('pcr','Sourceeight-cyclePCR',S.PCR,((pol,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Sourceactual8PCRcycles; fullprimers/amplicons/occupiedsitesandthermocyclingunassembled. Functionalforward/reverseclasses doNOTassignspeciescounts/packagingorcanonicalsequence.'))
+    b.op('pcr','Sourceeight-cyclePCR',S.PCR,((pol,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state,reason='Sourceactual8PCRcycles; fullprimers/amplicons/occupiedsitesandthermocyclingunassembled. Functionalforward/reverseclasses doNOTassignspeciescounts/packagingorcanonicalsequence.'))
     qc(b,'library_qc','ActualBioanalyzerquantificationanalyticalallocation; amountunassigned');b.op('normalize','Sourcedilutionto10nM',S.GENERIC)
     b.split('sample_pool_select','Actualsampleallocationforindexedsequencingpool; amountunassigned','Selectedsampleshare','Untransferrednormalizedsamplestock')
     other = g.input('other_samples', 'Other normalized indexed library aliquots', K.MOLECULAR)

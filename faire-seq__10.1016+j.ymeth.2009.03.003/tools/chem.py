@@ -8,6 +8,7 @@ from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 import seqprimers as sp
 
@@ -96,13 +97,17 @@ def protocol_graph():
     g.react('rna_digest', 'Digest RNA without prematurely discarding its products', S.DIGESTION, ((recovered, R.TEMPLATE), (rnase, R.CATALYST)), (digested,))
     dna = cleanup(g, 'dna_cleanup', 'Source spin-column cleanup capable of recovering 75–200 bp DNA', digested, molecule('FAIRE DNA', (role('FAIRE-enriched genomic fragment'),)))
     repair = g.input('end_repair_reagent', 'Epicentre ER0720; blunt fragment ends', K.CATALYST)
-    blunt = g.product('blunt', 'blunt-ended FAIRE DNA', K.MOLECULAR, state=molecule('blunt DNA role', (role('blunt-ended genomic fragment'),)))
+    fragment = Construct((Segment('FAIRE genomic fragment', 'XXXX', placeholder=True),))
+    blunt = g.product('blunt', 'blunt-ended FAIRE DNA', K.MOLECULAR,
+                      state=Scene.duplex(list(fragment), label='Representative blunt FAIRE duplex'))
     g.react('end_repair', 'Blunt FAIRE DNA ends', S.END_REPAIR, ((dna, R.TEMPLATE), (repair, R.CATALYST)), (blunt,))
     tail = g.input('a_tail_reagent', 'Epicentre KL06041K; add A overhang', K.CATALYST)
-    tailed = g.product('tailed', '3-prime A-tailed DNA', K.MOLECULAR, state=molecule('A-tailed genomic strand', (role('source genomic body; opposite strand also A-tailed'), Segment('terminal A', 'A'))))
+    tail_view = dA_tailed_scene(EndPreparedDuplex(fragment, five_prime_phosphate=False),
+                                label='Representative FAIRE duplex with opposed 3′ dA tails')
+    tailed = g.product('tailed', '3-prime A-tailed DNA', K.MOLECULAR, state=tail_view)
     g.react('a_tail', 'Add terminal A overhang', S.TAILING, ((blunt, R.TEMPLATE), (tail, R.CATALYST)), (tailed,))
     geometry = reported_adapter_end('Illumina #1000521 adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T', statement='Source explicitly states double-stranded adapter with T overhang. Its full original body and complete duplex geometry are not assembled; source A overhang shown separately.', substrate_scenes=(tailed.state,))
-    adapter = g.input('adapter', 'Illumina #1000521 double-stranded T-overhang adapters', K.OLIGO, state=geometry.scenes[0])
+    adapter = g.input('adapter', 'Illumina #1000521 double-stranded T-overhang adapters', K.ADAPTER, state=geometry.scenes[0])
     ligase = g.input('ligation_condition', 'source GAII adapter ligation; exact historical formulation unreviewed', K.CONDITION)
     ligated = g.product('ligated', 'adapter-bearing FAIRE DNA', K.MOLECULAR, state=molecule('ligated library roles', (role('source adapter; body unassembled'), role('FAIRE genomic fragment'), role('opposite adapter'))))
     g.react('ligate', 'Ligate source T-overhang adapters to A-tailed DNA', S.LIGATION, ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,), geometry=geometry)

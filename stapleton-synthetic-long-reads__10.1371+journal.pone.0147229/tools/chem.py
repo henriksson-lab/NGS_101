@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
-from chemdraw import Scene,Construct,Segment,feature,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Scene,Construct,Segment,complement_segments,feature,revcomp,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -14,7 +14,7 @@ PAGE_FILE='chem.html'
 TITLE='Stapleton synthetic long reads — source-specific barcode pairing'
 SOURCE='Published PMC4720449 DOI10.1371/journal.pone.0147229 Methods183–212,S13Table and S1Note;no BAsE/Loop kit recipe inheritance'
 TABLE='journal.pone.0147229_supp_pone.0147229.s030.docx.txt'
-LIMIT='Private partial model. Complete dU/USER-cut/barcode/circle/biotin-bound products,end geometry and final sequencing-primer assembly remain unassembled. Operational source continuity is distinct from validated full molecular chemistry. Single-tube and two-tube routes are separate source variants.'
+LIMIT='Private partial model. Complete dU/USER-cut/barcode/circle/biotin-bound products,end geometry and final sequencing-primer assembly remain unassembled. Operational source continuity is distinct from validated full molecular chemistry. Single-tube and two-tube routes are separate source variants. The genomic dT-tail drawing models one inferred 3′ dT on each strand.'
 
 @dataclass(frozen=True)
 class PhysicalOligo:
@@ -98,23 +98,57 @@ def unknown_scene():
     sc=Scene();sc.strand('unknown',[Segment('source product unassembled','[unassembled molecular product/end geometry]',placeholder=True)])
     sc.note('unknown','This is an assembly boundary,not an accepted source-disclosure absence.');return sc
 
+def genomic_end_state(tail=''):
+    core = Segment('Genomic duplex', 'XXXXXXXX', placeholder=True)
+    if not tail:
+        return Scene.duplex([core], label='End-repaired genomic fragment')
+    sc = Scene()
+    overhang = Segment('3′ dT', tail, inferred=True)
+    sc.strand('top', [core, overhang], label='dT-tailed genomic strand')
+    sc.anneal('bottom', [*complement_segments([core]), overhang], to='top',
+              pair=("Genomic duplex'", core.name), label='dT-tailed genomic strand')
+    for strand in ('top', 'bottom'):
+        sc.overhang(strand, overhang.name, polarity='3-prime', owner='substrate', text='3′ dT')
+    return sc
+
+def extended_barcode_adapter(include_alternate=False):
+    """Derive the Ol1/Ol2 paired footprint and templated fill from S13."""
+    sc = Scene()
+    for alternate in (False, True) if include_alternate else (False,):
+        prefix, read_site, barcode, spacer, priming, distal = barcode_adapter(alternate).segments
+        contact = revcomp(PRIMER2.sequence.replace('U', 'T'))
+        if spacer.top[-1:] + priming.top != contact:
+            raise ValueError('Selected Oligo 1 and Oligo 2 lack the expected contact')
+        copied = [prefix, read_site, barcode, Segment('Spacer base copied during fill', spacer.top[:-1])]
+        suffix = '_alternate' if alternate else ''
+        top, bottom = 'oligo1' + suffix, 'oligo2' + suffix
+        sc.strand(top, [*copied, Segment('Oligo 2 footprint', contact), distal],
+                  label='Source Oligo 1', mod5='phosphate')
+        sc.anneal(bottom, [Segment('Source Oligo 2 (U = deoxyuridine)', PRIMER2.sequence),
+                           *complement_segments(copied)], to=top,
+                  pair=('Source Oligo 2 (U = deoxyuridine)', 'Oligo 2 footprint'),
+                  label='Oligo 2 with templated Klenow fill')
+        sc.note(bottom, 'Templated fill only; ligation-ready terminal chemistry remains unresolved.')
+    return sc
+
 def variant_graph(variant):
     if variant not in ('dna_two_tube','rna_two_tube','dna_single_tube'):raise ValueError('Choose an explicitly source-scoped variant')
     g=ProtocolGraph(TITLE+' / '+variant,authority=SOURCE)
     def inp(key,label,kind=K.CATALYST,state=None):return g.input(key,label,kind,state=state.as_scene() if hasattr(state,'as_scene') else state)
-    def op(key,x,label,kind,reagents=(),geometry=None):
-        y=g.product(key+'_product',label+';reaction products persist to workup',K.MOLECULAR);kw={} if geometry is None else {'geometry':geometry}
+    def op(key,x,label,kind,reagents=(),geometry=None,*,state=None):
+        y=g.product(key+'_product',label+';reaction products persist to workup',K.MOLECULAR,state=state);kw={} if geometry is None else {'geometry':geometry}
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(reagents),(y,),**kw);return y
     def clean(key,x,label,*,kind=K.MOLECULAR):
-        sel=inp(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained source DNA fraction',kind);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
+        sel=inp(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained source DNA fraction',kind,state=x.state);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(y,w));g.discard(w,'Physical source separation only;no perfect recovery or specificity assumed.');return y
     def pcr(key,x,primers,label,symmetric=False,enzyme=None):
         if enzyme is None:
             enzyme=inp(key+'_polymerase','Source Phusion HF for 18-cycle lcPCR')
-        return op(key,x,label,S.PCR,tuple((p,R.STRUCTURAL) for p in primers)+((enzyme,R.CATALYST),),PCRGeometry.unavailable(unknown_scene(),reason='Complete source strands/primer sites unassembled;physical primer inventory is source-specific.',symmetric_species=symmetric))
+        return op(key,x,label,S.PCR,tuple((p,R.STRUCTURAL) for p in primers)+((enzyme,R.CATALYST),),PCRGeometry.unavailable(x.state or unknown_scene(),reason='Complete source strands/primer sites unassembled;physical primer inventory is source-specific.',symmetric_species=symmetric))
     def ligate(key,x,adapter,label):
         enzyme=inp(key+'_ligase','Source NEB TA/Blunt ligase master mix')
-        return op(key,x,label,S.LIGATION,((adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source physical oligos known;full donor/substrate end/ligation junction geometry not assembled.'))
+        scenes = (x.state, adapter.state) if key == 'barcode_ligation' else (unknown_scene(),)
+        return op(key,x,label,S.LIGATION,((adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),AdapterLigationGeometry.unavailable('Complete ligation-ready adapter ends and sealed junction geometry remain unresolved.', *scenes))
     ol2=inp('oligo2','Physical dU-containing Oligo2 selected variant',K.OLIGO,PRIMER2)
     if variant.startswith('rna'):
         rna=g.input('rna','Source mRNA;upstream extraction outside graph',K.MOLECULAR,primary=True)
@@ -124,12 +158,14 @@ def variant_graph(variant):
     else:
         dna=g.input('dna','Source genomic DNA',K.MOLECULAR,primary=True)
         shear=inp('gtube','Source g-TUBE about10kb',K.CONDITION);x=op('input_shear',dna,'Fragment genomic DNA',S.FRAGMENTATION,((shear,R.CONDITION),))
-        repair=inp('input_end_repair','NEBNext End Repair Module');x=op('input_repair',x,'End repair',S.END_REPAIR,((repair,R.CATALYST),));x=clean('input_column',x,'Zymo column purification')
+        repair=inp('input_end_repair','NEBNext End Repair Module')
+        x=op('input_repair',x,'End repair',S.END_REPAIR,((repair,R.CATALYST),),state=genomic_end_state())
+        x=clean('input_column',x,'Zymo column purification')
         dt = inp('dt_tail_reagents', 'Klenow exo− polymerase')
         pnk = inp('dt_tail_pnk', 'Source polynucleotide kinase in the same dT tailing reaction')
         dttp = inp('dt_tail_dttp', 'Source dTTP supply', K.MOLECULAR)
-        x = op('dt_tail', x, 'Add source dT tails', S.TAILING,
-               ((dt,R.CATALYST), (pnk,R.CATALYST), (dttp,R.STRUCTURAL)))
+        x = op('dt_tail', x, 'INFERRED — single-base geometry of the reported dT tails', S.TAILING,
+               ((dt,R.CATALYST), (pnk,R.CATALYST), (dttp,R.STRUCTURAL)),state=genomic_end_state('T'))
         adapter_state=Scene();adapter_state.strand('adapter',barcode_adapter().segments,mod5='phosphate')
         if variant.endswith('single_tube'):
             adapter_state.strand('alternate_adapter',barcode_adapter(True).segments,label='Second source sequencing-region variant for single-tube barcode pairing',mod5='phosphate')
@@ -137,15 +173,23 @@ def variant_graph(variant):
         source1=inp('oligo1','Source5primephosphorylated barcode adapter;selected sequence inventory',K.OLIGO,state=adapter_state)
         assembly=inp('adapter_extension','Klenow exo− after the adapter annealing step')
         adapter_dntps=inp('adapter_dntps','Source dNTPs for adapter extension',K.MOLECULAR)
-        made=g.product('assembled_adapter','Source extended barcode-adapter preparation,complete duplex unassembled',K.ADAPTER)
+        made=g.product('assembled_adapter','Source extended barcode-adapter preparation',K.ADAPTER,
+                       state=extended_barcode_adapter(variant.endswith('single_tube')))
         g.react('make_adapter','Anneal and extend source barcode oligos',S.EXTENSION,((source1,R.TEMPLATE),(ol2,R.STRUCTURAL),(assembly,R.CATALYST),(adapter_dntps,R.STRUCTURAL)),(made,))
         x=ligate('barcode_ligation',x,made,'Ligate source extended adapters to dT-tailed DNA')
         x=clean('barcoded_recovery',x,'Source optionalgel purification if necessary;elute inEB')
     # Both source front ends explicitly enter quantification/amplification here.
-    chosen=g.product('chosen','Approximately100000 doubly barcoded molecule input',K.MOLECULAR);unused=g.product('untransferred','Untransferred quantified preparation',K.MOLECULAR)
+    genomic_pcr_input = None
+    if not variant.startswith('rna'):
+        genomic_pcr_input = Scene.duplex(
+            [Segment('Doubly adapter-ligated genomic DNA', 'XXXXXXXX', placeholder=True)],
+            label='Selected duplex; end junctions unresolved')
+    chosen = g.product('chosen', 'Approximately 100,000 doubly barcoded molecule input',
+                       K.MOLECULAR, state=genomic_pcr_input)
+    unused = g.product('untransferred', 'Untransferred quantified preparation', K.MOLECULAR)
     g.react('molecule_bottleneck','SourceqPCR/dilution-series estimate then dilute/select input',S.SPLIT,((x,R.TEMPLATE),),(chosen,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred material not presumed disposed;no destructiveQC aliquot is returned to library.'))
     aliquots = tuple(g.product(f'long_pcr_input_{i}', f'Source LongAmp PCR tube {i + 1} input',
-                               K.MOLECULAR) for i in range(8))
+                               K.MOLECULAR, state=chosen.state) for i in range(8))
     g.react('long_pcr_split', 'Divide source material among eight physical LongAmp PCR tubes',
             S.SPLIT, ((chosen, R.TEMPLATE),), aliquots)
     longamp = inp('long_pcr_polymerase', 'Source LongAmp Taq allocation across the eight PCRs')

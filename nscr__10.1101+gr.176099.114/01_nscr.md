@@ -64,8 +64,14 @@ instructions. These catalog IDs identify two SeqPlex kits.
 
 Follow-up remains open on the historical NEBNext ChIP-Seq and IntegenX PrepX
 DNA ChIP kit revisions, downstream sequencing oligos and their junctions, the
-SP1501/MB9001 end-labeling documentation, and the applicability of the
-[authors’ later detailed NSCR methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4778562/).
+SP1501/MB9001 end-labeling documentation, and matching the historical
+kit instructions to the original experiment. Steps 26–28 of the
+[authors’ later detailed NSCR methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4778562/)
+name SEQXE and PrepX DNA ChIP, matching the catalog family and library choice of
+experiment 2. That later protocol recommends PE100. The original paper’s Illumina
+sequencing section specifies PE50 and PE72 for experiments 1 and 2, respectively.
+The private preview now shows both routes separately, with those original run
+lengths recorded in the graph.
 The June 2016 NEB E6200 v6.0 manual is a candidate locator whose relationship
 to the study version remains unverified. No reads were sampled while the
 procedural source review remains open. The native reaction steps still lack an

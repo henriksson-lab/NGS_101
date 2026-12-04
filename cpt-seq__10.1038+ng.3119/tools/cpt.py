@@ -166,12 +166,16 @@ def protocol_graph():
     g.react('dissociate','Remove transposase association only after compartmentalization',S.DEPROTEINIZATION,
             ((aliquot,R.TEMPLATE),(blocking,R.CONDITION),(sds,R.CONDITION)),(released,))
     i5=g.input('pcr_i5','Historical FC-121-1012 i5 primer, N501 example',K.OLIGO,state=index_primer_state('i5'),source=INDEX_SOURCE)
-    npm=g.input('npm','Nextera PCR Master Mix FC-121-1031;72C3min initial extension;20cycles',K.CATALYST)
+    npm=g.input('npm','Nextera PCR Master Mix FC-121-1031; same well for initial extension and PCR',K.CATALYST)
+    extended=g.product('extended','INFERRED — extended A1/B1 example',
+                       K.MOLECULAR,state=adapter_template(),inferred=True)
+    g.react('initial_extension','INFERRED — complete the adapter-bearing duplex in the initial extension',
+            S.EXTENSION,((released,R.TEMPLATE),(npm,R.CATALYST)),(extended,))
     amplified=g.product('amplified','INFERRED — representative A/B PCR library',K.MOLECULAR,state=final_reference(),inferred=True)
     other_products=g.product('other_products','Possible other end/amplification classes; source distribution unassigned',K.MOLECULAR)
     g.react('pcr','INFERRED — add physical-compartment PCR index pair',S.PCR,
-            ((released,R.TEMPLATE),(i5,R.STRUCTURAL),(blocker,R.STRUCTURAL),(npm,R.CATALYST)),(amplified,other_products),
-            geometry=PCRGeometry.exact(adapter_template(), FORWARD, REVERSE,
+            ((extended,R.TEMPLATE),(i5,R.STRUCTURAL),(blocker,R.STRUCTURAL),(npm,R.CATALYST)),(amplified,other_products),
+            geometry=PCRGeometry.exact(extended.state, FORWARD, REVERSE,
                 statement="Figure 3 and the corrected Table 4 specify the A/B connector order. "
                           "The 2012 Illumina FC-121-1012 letter gives both connector-binding primer "
                           "ends. The duplex is the intended A1/B1 example after initial extension. "
@@ -186,7 +190,7 @@ def protocol_graph():
     g.react('cleanup','Column-purify pooled libraries and assess insert sizes',S.CLEANUP,((all_libs,R.TEMPLATE),(column,R.SELECTION)),(library,waste))
     g.discard(waste,'Physically removed purification fractions; no quantitative enrichment or genotype purity claim')
     g.sequence(library,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,acquisition='unspecified',limitation='Final published Methods specify HiSeq 2000 PE51; corrected publisher Figure4 reports51/16/16/51 with bipartite index parts. Full physical-cycle mapping across intervening connectors/custom recipe is unassembled; no ordinary contiguous16-cycle read is fabricated.'))
-    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','tagment_condition','complexes','transpose','edta','stopped','quench','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','amplified','other_products','pcr','other_libraries','all_libraries','pool_pcr','column','library','column_waste','cleanup'),SOURCE)
+    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','tagment_condition','complexes','transpose','edta','stopped','quench','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','other_products','pcr','other_libraries','all_libraries','pool_pcr','column','library','column_waste','cleanup'),SOURCE)
     g.add_source_item(SourceItem('historical_pcr_and_cycle_map','Historical custom physical-cycle recipe',SOURCE+'; explicit unresolved model/source-version boundary'))
     return g
 

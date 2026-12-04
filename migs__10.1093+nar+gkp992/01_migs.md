@@ -44,3 +44,12 @@ Illumina’s 2007 *Preparing Samples for ChIP Sequencing of DNA*, document 11257
 The guide gives Adapter Oligo Mix 1000521 and PCR Primer 1.1 and 2.1, parts 1000537 and 1000538. The inspected guide pages do not give their ordered sequences or the GAII sequencing-primer landing site. The MiGS supplementary oligo table covers a separate validation assay. The modeled single-base dA/dT ends describe real chemistry, and the page still fails the visible-sequence gate. A matching original public read accession was not established in this pass. The article’s GSE4763 citation refers to expression arrays.
 
 COMPARE-MS reference 22 was read in the section on MBD2-MBD and Figure 2 and supports the provenance of the purified human His-tagged MBD2-domain input. The modeled DNA workflow begins with that purified reagent. Full text for MiGS reference 26 was unavailable on the attempted publisher and PMC routes. The Rev. A guide also delegates column operation to the QIAquick and MinElute kit instructions, whose details remain open. [COMPARE-MS original](https://doi.org/10.1093/nar/gnj022). [Reference 26](https://pubmed.ncbi.nlm.nih.gov/16230360/).
+
+The legacy genomic section of Illumina’s October 2015 oligo reference supplies
+the two PCR oligo sequences. Illumina’s Genomic DNA Sample Prep Oligo Only
+inventory lists the same adapter-mix and primer part numbers as the historical
+ChIP guide. The private model now displays these historical primer orders and
+a representative paired dA-tailed substrate. The exact occupied MiGS primer
+footprints and complete library remain open.
+[Illumina oligo reference, p. 29](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=29) ·
+[Matching part numbers](https://support.illumina.com/sequencing/sequencing_kits/genomic_dna_sample_prep_kit_oligo/contents_storage.html)

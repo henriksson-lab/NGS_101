@@ -103,3 +103,19 @@ did not resolve in this pass. A later KAS-seq protocol also names Swift
 [Later protocol, step 14](https://pmc.ncbi.nlm.nih.gov/articles/PMC8923001/)
 
 No public reads were sampled.
+
+## Low-input PCR handoff follow-up
+
+🟢 Published Supplementary Protocol MOESM1 low-input steps 6–16 describe
+tagmentation before enrichment, separate water dilution of the saved 5 µl
+input and resuspension of the washed beads, and one 72 °C extension followed
+by a 95 °C preheat before indexed PCR cycling. The graph supplies the actual
+preheated material state to both PCR views. The 95 °C treatment occurs in the
+PCR reaction itself. The enriched arm remains with the beads until the
+post-PCR magnetic separation.
+
+🟡 The representative guanine and the role of the two Tn5-derived ends are
+retained in the drawing. The exact extended termini, strand populations,
+adduct status after preheating, and primer contacts remain unresolved. The
+associated manuscript's low-input Methods independently describes the same
+temperature order, with the reagent identifier disagreement recorded above.

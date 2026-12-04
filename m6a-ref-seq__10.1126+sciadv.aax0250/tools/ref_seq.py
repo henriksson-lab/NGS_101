@@ -149,16 +149,16 @@ def protocol_graph():
 
 
 def add_library_boundary(graph, arm, recovered):
-    qc = graph.product(arm + '_qubit', 'RNA for Qubit RNA HS measurement', K.MOLECULAR)
-    measured = graph.product(arm + '_measured_stock', 'Quantified recovered RNA stock', K.MOLECULAR)
+    qc = replace(recovered, id=arm + '_qubit', label='RNA aliquot for Qubit RNA HS measurement')
+    measured = replace(recovered, id=arm + '_measured_stock', label='Quantified recovered RNA stock')
     graph.react(arm + '_qubit_allocation', 'Measure fragmented RNA by Qubit',
-                S.SPLIT, ((recovered, R.TEMPLATE),), (qc, measured))
+                S.SPLIT, ((recovered, R.TEMPLATE),), (qc, measured), changes_molecule=False)
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical RNA quantification'))
 
-    kit_rna = graph.product(arm + '_kit_rna', '10 ng fragmented RNA for NR801', K.MOLECULAR)
-    remainder = graph.product(arm + '_rna_remainder', 'Untransferred quantified RNA', K.MOLECULAR)
+    kit_rna = replace(measured, id=arm + '_kit_rna', label='10 ng fragmented RNA for NR801')
+    remainder = replace(measured, id=arm + '_rna_remainder', label='Untransferred quantified RNA')
     graph.react(arm + '_kit_allocation', 'Select 10 ng for NR801',
-                S.SPLIT, ((measured, R.TEMPLATE),), (kit_rna, remainder))
+                S.SPLIT, ((measured, R.TEMPLATE),), (kit_rna, remainder), changes_molecule=False)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))
 
     kit = graph.input(arm + '_nr801', 'Study-specific VAHTS NR801 kit reagents', K.MOLECULAR)

@@ -9,8 +9,15 @@ from pcr import PCRGeometry
 BARCODES={'minus':'ACTA','plus':'AGGT'}
 SOURCE='Published2010mainidentity/abstractsubscriptionpreview; actualpublishedSI206Methods237–282 andSI208Table2originalp6. Threeoriginals; sourceinvestigationclosed. Corepreparationsourcepositive, fullmainMethods/vendorrecipe notread.'
 
-def unknown(label):
- s=Scene();s.strand('unassembled',[Segment('unassembled','['+label+']',placeholder=True)]);return s
+def first_strand_preparation():
+ scene = Scene()
+ scene.strand('cdna', (
+  Segment('RT primer adapter', '[adapter]', placeholder=True),
+  Segment('RT primer oligo(dT)', '[oligo(dT)]', placeholder=True),
+  Segment('first-strand cDNA', '[RNA-derived cDNA]', placeholder=True),
+ ), label='Source oligo(dT)-primed first-strand cDNA')
+ scene.note('cdna', 'Oligo(dT) tract length, copy endpoint, and retained RNA geometry remain unassigned.')
+ return scene
 
 def indexed_primer(arm):
  if arm not in BARCODES:raise ValueError('ExplicitMLminus/plusarmrequired')
@@ -27,9 +34,9 @@ def protocol_graph():
  g.react('pair_allocation','SourceequalamountsforTEXandbuffercontrol',S.SPLIT,((y,R.TEMPLATE),),(*arms.values(),rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No whole extractedRNAstockconsumptionor perfectrecoveryasserted.'))
  for arm,start in arms.items():
   def key(k):return arm+'_'+k.lower()
-  def op(k,label,kind,reagent,product,role=R.CATALYST,extra=(),geometry=None):
+  def op(k,label,kind,reagent,product,role=R.CATALYST,extra=(),geometry=None,state=None):
    nonlocal start
-   c=g.input(key(k+'_stock'),reagent,K.CATALYST if role==R.CATALYST else K.CONDITION);y=g.product(key(k+'_product'),product,K.MOLECULAR);kw={'geometry':geometry}if geometry is not None else {};g.react(key(k),label,kind,((start,R.TEMPLATE),(c,role),*extra),(y,),**kw);start=y
+   c=g.input(key(k+'_stock'),reagent,K.CATALYST if role==R.CATALYST else K.CONDITION);y=g.product(key(k+'_product'),product,K.MOLECULAR,state=state);kw={'geometry':geometry}if geometry is not None else {};g.react(key(k),label,kind,((start,R.TEMPLATE),(c,role),*extra),(y,),**kw);start=y
   def clean(k,label):
    nonlocal start
    c=g.input(key(k+'_condition'),label,K.CONDITION);kept=g.product(key(k+'_kept'),'SourcephysicallyrecoveredRNApreparation;yield/carryoverunassigned',K.MOLECULAR);w=g.product(key(k+'_waste'),'Sourcephysicalorganic/precipitationworkupfractions',K.WASTE);g.react(key(k),label,S.CLEANUP,((start,R.TEMPLATE),(c,R.CONDITION)),(kept,w));g.discard(w,'Physicalworkup,notcomputationalfilteringorcompletechemicalselection.');start=kept
@@ -45,9 +52,9 @@ def protocol_graph():
   geom=AdapterLigationGeometry('unavailable','unavailable',(source_rna_end(),),'SourceRNA5P substrateknown afterTAP/polyAtailing; actualRNAadapterendgeometry/bodyandsealedjunctionnotassembled. This is not a publicationabsenceclaim.')
   op('ligate','SourceRNAadapterligationto5PRNA AFTERpolyAtailing',S.LIGATION,'Sourcevendorligationcatalystidentity/wholeconditionsunassembled','Source5adapter-ligatedandunligatedRNAmix;no assumedperfectselection',extra=((adapter,R.STRUCTURAL),),geometry=geom)
   rt=g.input(key('rt_primer'),'Sourceoligo(dT)-adapterRTprimer; wholeordering/tailbindinglengthunassembled',K.OLIGO)
-  op('rt','SourceMMLV-RNaseHminus42C20min,ramp55C,55C5min',S.REVERSE_TRANSCRIPTION,'SourceM-MLV-RNaseHminusreverse transcriptase','SourcecDNA/RNA/freeprimerreactionmixture; exactstrandretentionandRTjunctionunassembled',extra=((rt,R.STRUCTURAL),))
+  op('rt','SourceMMLV-RNaseHminus42C20min,ramp55C,55C5min',S.REVERSE_TRANSCRIPTION,'SourceM-MLV-RNaseHminusreverse transcriptase','SourcecDNA/RNA/freeprimerreactionmixture; exactstrandretentionandRTjunctionunassembled',extra=((rt,R.STRUCTURAL),),state=first_strand_preparation())
   f=g.input(key('pcr_fwd'),'SourcePCRprimercomponentwithknownML'+arm+'4ntbarcode,wholeorderingunassembled',K.OLIGO,state=indexed_primer(arm));r=g.input(key('pcr_rev'),'SourceotherPCRprimer,wholeorderingunassembled',K.OLIGO)
-  pgeom=PCRGeometry.unavailable(unknown('SourcewholecDNA/primerlanding/amplicongeometryunassembled'),reason='Published4ntsampletagdoesnotestablishwholeoperationalprimer/templategeometry.')
+  pgeom=PCRGeometry.unavailable(start.state,reason='Published4ntsampletagdoesnotestablishwholeoperationalprimer/templategeometry.')
   op('pcr','SourcehighfidelityPCRadds4ntbarcodeto5cDNAend,target20–30ngul;exactcyclecountunassigned',S.PCR,'SourcehighfidelityDNApolymeraseidentityunassembled','SourcebarcodedcDNAampliconsplusoriginalRNA/cDNA/freeprimer/reagents; wholepurification/offproductsunassembled',extra=((f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=pgeom)
   lib=g.product(key('library'),'SourceML'+arm+'454sequencinglibrary;exactends/readgeometryunassembled',K.LIBRARY);g.react(key('library_identity'),'Sourceprepared454libraryidentity',S.GENERIC,((start,R.TEMPLATE),),(lib,),changes_molecule=False)
   g.sequence(lib,SequencingPlan(limitation='SourceRoche454FLX,ML'+arm+'barcode'+BARCODES[arm]+'in5endlinker; variablepyrosequencingreadlength,exactfulllinker/primer/rungeometryunassembled. NoIlluminaindexcyclesinvented. SeparatefragmentedSolexaGAII76SEoperonlibraryNOTthisTEXpairedgraph.'))

@@ -97,7 +97,13 @@ class EndHistory:
             if self.stage=='library':
                 sc.strand('library',[role('source P5G10-derived end'),role('genomic copied sequence'),role('P7T12-derived end; complete assembly and index meaning unassigned')],label='source PCR library roles')
             else:
-                parts=[role('source dT50-rT3 primer-derived5-prime region, including three internal RNA residues'),role('newly copied genomic DNA')]
+                primer = ChimericPrimerState()
+                parts = [
+                    Segment('primer-derived 50 deoxythymidines', primer.backbone[:primer.deoxy_count]),
+                    Segment('primer-derived 3 ribothymidines', primer.backbone[primer.deoxy_count:],
+                            note='Thymine bases on ribose, internal after DNA extension'),
+                    role('newly copied genomic DNA'),
+                ]
                 if self.stage in {'polyc','blocked_C'}:parts.append(role('source TdT polyc tail; length distribution unassigned'))
                 sc.strand('copy',parts,label='extended DNA/RNA-chimeric product',mod3='ddC' if self.stage=='blocked_C' else 'DNA3-primeOH')
             sc.strand('originals',[role('original genomic strands retain polya/ddN caps or MNase3P; no new polyc assigned')],label='original DNA remains a distinct physical class')
@@ -179,7 +185,10 @@ def protocol_graph():
     reverse=g.input('p7t12','source P7T12 primer; VN anchoring, no UMI assignment',K.OLIGO,state=molecule('P7T12',tuple(primer_parts('P7T12',P7T12))))
     taq=g.input('taq_pcr','Tiangen Taq; source initial3min94C,55Ccycle,37Cslow-ramp cycle,then30cycles94/72C',K.CATALYST)
     amplified=g.product('amplified','source libraryPCR products plus unassigned residual molecular classes',K.MOLECULAR,state=EndHistory('library'))
-    g.react('pcr','Source anchored-primer libraryPCR; full product assembly unresolved',S.PCR,((dna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(taq,R.CATALYST),(g.input('pcr_nts','Actual0.4µl10mMdNTP',K.MOLECULAR),R.STRUCTURAL),(g.input('pcr_buffer','Actual1xPCRbuffer',K.CONDITION),R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(molecule('source tailed products',(role('full RNA/DNA-template and variable-tail PCR topology unassembled'),)),reason='Source primers are verified; complete primer/template and final product assembly remains unreviewed.'))
+    g.react('pcr','Source anchored-primer libraryPCR; full product assembly unresolved',S.PCR,((dna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(taq,R.CATALYST),(g.input('pcr_nts','Actual0.4µl10mMdNTP',K.MOLECULAR),R.STRUCTURAL),(g.input('pcr_buffer','Actual1xPCRbuffer',K.CONDITION),R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(
+        dna.state, reason='The source reports both primers and the cleaned capped polyC-tailed input. '
+                          'The variable tail and genomic junctions leave full primer placement and '
+                          'product assembly unresolved.'))
     library=cleanup(g,'library','Final2xVAHTS cleanup; source Qubit assessment',amplified,amplified.state)
     qa=g.product('library_qa','Actual QubitdsDNAHS analytical allocation from20µlfinaleluate; amountunassigned',K.QC)
     stock=g.product('library_stock','Actual source library stock afterQAallocation',K.LIBRARY)

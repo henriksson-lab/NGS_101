@@ -54,3 +54,16 @@ The private preview now includes one possible ACA cleavage event on the separate
 The cited Imanishi et al. supporting information distinguishes a fluorescent ACA substrate from its `(m6A)CA` counterpart and identifies the Takara reagent. Those experiments support assay attribution. They supply no evidence for the 2019 library oligos or the chemistry of the modeled library junctions. [Imanishi et al. supporting information](https://www.rsc.org/suppdata/c7/cc/c7cc07699a/c7cc07699a1.pdf)
 
 The published Table S7 still blocks release. This pass did not identify a readable publisher workbook in the Cell, ScienceDirect, or institutional routes. Historical delegated mRNA capture and SuperScript III procedures remain further source obligations.
+
+The published STAR Methods (local text lines 3350–3354 and 3368–3377) support
+separate views for the repaired RNA and 3iLL stock, then for cleaned
+single-stranded cDNA and 5iLL-22 stock. The private preparation now carries
+the selected adapter-bearing cDNA into PCR and marks its described 3′ adapter
+attachment. Exact bases and end chemistry at either attachment remain open.
+
+The Weizmann institutional publication record lists the final article PDF as
+its only file. The publisher records and the checked candidate CDN workbook
+route did not provide an inspectable Table S7 in this pass. The candidate URL
+is unverified as a locator for that table. No public sequencing reads were
+sampled while the procedural source review is open.
+[Weizmann publication record](https://weizmann.elsevierpure.com/en/publications/deciphering-the-m6a-code-via-antibody-independent-quantitative-pr/)
