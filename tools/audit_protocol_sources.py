@@ -108,8 +108,8 @@ def validate(name: str, review: object, known: dict[str, dict[str, str]]) -> lis
         ids.add(source.get("id", ""))
         if source.get("role") not in ROLES:
             issues.append(label + ": unknown source role")
-        if source.get("availability") not in {"available", "read", "unavailable"}:
-            issues.append(label + ": availability must be available, read or unavailable")
+        if source.get("availability") not in {"available", "read", "unavailable", "unread"}:
+            issues.append(label + ": availability must be available, read, unavailable or unread")
         if source.get("relevance") not in {"relevant", "not_relevant"}:
             issues.append(label + ": relevance must be relevant or not_relevant")
         if source.get("role") == "linked_material" and not source.get("discovered_from"):

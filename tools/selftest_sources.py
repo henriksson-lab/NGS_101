@@ -795,6 +795,13 @@ check("downloaded but unread source cannot complete review",
 _available["status"] = "in_progress"
 check("downloaded source can await reading without an access blocker",
       source_reviews.validate("example", _available, _known), [])
+_unread = copy.deepcopy(_review)
+_unread["source_checklist"][0].update(availability="unread", pass_1=None, pass_2=None)
+check("a deferred original blocks completed review",
+      bool(source_reviews.validate("example", _unread, _known)), True)
+_unread["status"] = "in_progress"
+check("a deferred original can be recorded before access is assessed",
+      source_reviews.validate("example", _unread, _known), [])
 _excluded_once = copy.deepcopy(_review)
 _excluded_once["source_checklist"].append({
     "id": "supplement", "role": "supplement", "locator": "figure-only supplement",
