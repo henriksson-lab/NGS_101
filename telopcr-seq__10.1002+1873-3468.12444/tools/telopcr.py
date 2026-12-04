@@ -7,8 +7,9 @@ from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
                       smrtbell_sequencing_plan)
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SourceClaim,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SourceClaim,
                             SourceDiscrepancy, StepKind)
 from telomere import TelomereEnd
 
@@ -29,6 +30,21 @@ AMPLICON = Construct([Segment("subtelomere primer 1 flank", SUBTELOMERIC_PRIMER_
 SMRTBELL = Dumbbell(AMPLICON, "N" * 16, "N" * 16, name="PacBio circular library",
                     insert_overhang="", adapter_overhang="", junction_unavailable=True)
 SOURCE = "Bennett et al., FEBS Letters (2016), doi:10.1002/1873-3468.12444"
+
+def historical_hairpin_contact():
+    """Local pairing under the period PacBio 250 bp A/T protocol."""
+    scene = dA_tailed_scene(
+        EndPreparedDuplex(AMPLICON, five_prime_phosphate=False, overhang_inferred=True),
+        label="INFERRED — period PacBio 250 bp A-tailed amplicon")
+    body = Segment("unassigned hairpin sequence", "[hairpin body]", placeholder=True)
+    tail = Segment("inferred hairpin 3′ dT", "T", inferred=True)
+    scene.anneal("reference hairpin arm", (body, tail), to="top",
+                 pair=(tail.name, "top 3-prime dA"), unpaired=(body.name,),
+                 label="INFERRED — historical PacBio A/T contact")
+    scene.overhang("reference hairpin arm", tail.name, polarity="3-prime", owner="adapter",
+                   text="Reference hairpin dT pairs with insert dA")
+    return scene
+
 
 def oligos():
     return (
@@ -145,7 +161,7 @@ def protocol_graph():
     graph.react("end_prep", "Process amplicon ends per the manufacturer's ~250 bp protocol",
                 StepKind.MAGIC, ((purified, InputRole.TEMPLATE), (kit, InputRole.CONDITION)),
                 (prepared,),
-                reason="The article says only that libraries were generated per the manufacturer's ~250 bp protocol; the historical kit revision, end repair and any tailing are not stated.")
+                reason="A period PacBio 250 bp checklist uses end repair and A-tailing. The paper does not identify the kit revision used at Yale.")
     stock = Scene()
     stock.strand("PacBio kit hairpin stock", [Segment("unassigned stock", "[hairpin strands and ends unassigned]", placeholder=True)])
     hairpins = graph.input(
@@ -162,8 +178,15 @@ def protocol_graph():
          (smrt_ligase, InputRole.CATALYST)), (library,),
         geometry=AdapterLigationGeometry.unavailable(
             "The article delegates preparation to the historical ~250 bp PacBio protocol. "
-            "Kit end processing, stock strands and sealed junction bases remain open.",
+            "The exact Yale kit revision, stock strands and sealed junction bases remain open.",
             prepared.state, hairpins.state))
+    graph.annotate(DetailView(
+        "ligate_hairpins", "INFERRED — period PacBio 250 bp A/T ligation contact",
+        "PacBio checklist 001-214-501-06 uses A-tailed amplicons and an overhang adapter. "
+        "The dT is inferred as the complementary base for the reported A-tailed substrate. "
+        "The exact Yale protocol revision and complete hairpin remain unassigned.",
+        historical_hairpin_contact(),
+    ))
     graph.sequence(library, smrtbell_sequencing_plan(
         SMRTBELL, circuit,
         limitation="The paper specifies PacBio RS circular consensus sequencing but does not print the proprietary hairpin primer-site bases; reads lacking both amplifying primers (≤2 mismatches) or any GGTTAC were excluded computationally."))

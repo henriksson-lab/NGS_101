@@ -102,3 +102,12 @@ the exact outer ThruPLEX sequences, study index and orientation of the
 tagged insert relative to those adapters remain open. No public sequencing
 reads were sampled.
 [NEB XhoI cleavage specificity](https://www.neb.com/en-us/products/r0146-xhoi)
+
+Figure 3 and the Principle section of the dated ThruPLEX guide describe a
+blunt stem-loop adapter with a blocked 5′ end. The adapter joins the
+repaired DNA’s 5′ end and leaves a nick at the genomic 3′ end. The
+schematic draws the paired, blunt reagent end and a separate local product
+with one sealed strand and one interrupted strand. This is a reference for
+the named kit family. The exact study revision, adapter bases and nick
+register remain open.
+[ThruPLEX DNA-seq guide QAM-108-003, Principle and Figure 3](https://takara.co.kr/file/manual/pdf/ThruPLEX-DNA-seq-Kit-Manual-QAM-108-003-updated-9_16_16.pdf#page=7)

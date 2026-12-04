@@ -5,3 +5,12 @@ Premi et al. (2019), *Genomic sites hypersensitive to ultraviolet radiation*. Fi
 The selected route starts after background-end processing. T4 endonuclease V incises the CPD-derived site and leaves a 5′ phosphate before the downstream pyrimidine. Photolyase reverts the remaining adduct. Semirandom priming and extension supply a double-stranded end, which receives an A extension before linker ligation (Figure 1C–D). The ligation view shows that local duplex and the named biotinylated linker stock separately. The biotinylated linker is installed before Covaris shearing. Affinity purification then selects the linker-bearing fragments for library preparation. The graph stops at this physical handoff.
 
 The exact Supplementary Methods file is identified in the publisher material. Its original, the complete semirandom primer and linker orders, exact end chemistry and final library geometry remain open. No public sequencing reads were analyzed. [Supplementary Methods](https://www.pnas.org/doi/suppl/10.1073/pnas.1907860116/suppl_file/pnas.1907860116.sapp.pdf)
+
+Figure 1B–D distinguishes the native 5′ phosphate generated at the CPD
+from the A subsequently added to the copied strand. The model now
+shows the duplex after primer extension and its separate A-extension
+product, with the original 5′ phosphate carried into ligation. This is
+a local view of the UV CPD experiment. The Supplementary Methods file
+remains inaccessible, so exact A-extension reagents and linker strand
+orders remain open.
+[Published article, Fig. 1B–D](https://news.yale.edu/sites/default/files/files/1907860116_full.pdf#page=2)

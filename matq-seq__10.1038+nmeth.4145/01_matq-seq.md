@@ -36,8 +36,8 @@ as raw selectable ordering text.
 NEBNext end repair and double-sided AMPure size selection before Klenow exo− dA tailing.
 The ligation view shows the selected duplex with its opposed 3′ dA ends alongside the
 named Illumina TruSeq adapter stock. The Methods identify T4 DNA Quick Ligase and
-a bead cleanup before library PCR. The exact TruSeq variant, stock strand ends and
-sealed junction remain open, as does primer placement on the purified PCR precursor.
+a bead cleanup before library PCR. The exact TruSeq variant, complete stock strands and
+opposite backbone remain open, as does primer placement on the purified PCR precursor.
 The author protocol preprint links a `supplement0.docx` attachment that remains
 inaccessible; the source review keeps this missing-detail claim blocked.
 
@@ -87,3 +87,14 @@ Supplementary step 7 lists four WTA tubes and 62 °C annealing. The model
 follows the supplementary WTA-to-conversion path and shows both source
 statements on the page. It makes no assignment of these variants to
 individual experiments.
+
+The published Online Methods (“Library preparation and sequencing”) name
+the NEBNext End Repair Module, Klenow exo− dA-tailing and Illumina TruSeq
+adapter. The NEB module description specifies blunt 5′-phosphorylated
+DNA, and the period TruSeq DNA Sample Prep HS card (15026488 Rev. C,
+p. 9) specifies the complementary single adapter 3′ dT. The ligation
+panel now marks those cohesive ends. An inferred selected product shows
+the adapter 3′ dT sealed to the cDNA 5′ end and carries this view through
+cleanup to PCR. The adapter variant, opposite backbone, and exact
+primer orders remain open.
+[Published article, mirrored original](https://www.academia.edu/93513484/Effective_detection_of_variation_in_single_cell_transcriptomes_using_MATQ_seq) · [Period Illumina vendor guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/truseq-dna-sample-prep-hs-euc-15026488-c.pdf)

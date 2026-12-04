@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from chemdraw import Scene, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Scene, Workflow, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import role
@@ -15,6 +15,8 @@ SOURCE = ('Khoddami and Cairns 2013, DOI 10.1038/nbt.2566, published Online Meth
 
 VENDOR_CARD = ('https://www.encodeproject.org/documents/570c06c7-644e-4046-bf9e-bf92b76aff9a/'
                '%40%40download/attachment/Directional-RNA-Seq-Experienced-User-Card.pdf')
+VENDOR_GUIDE = ('https://www.bu.edu/iscf/files/2010/08/'
+                'Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=19')
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,29 @@ class Site:
     def reported(self):
         if self.first_dna is None:raise ValueError('DNA/reference report requires copying first')
         return 'G'
+
+def directional_reference():
+    """Illustrate the first ligation in the published 2010 Illumina guide."""
+    fragment = role('eligible RNA fragment', inferred=True)
+    adapter = role('v1.5 small RNA 3′ adapter', inferred=True)
+    ready = Scene()
+    ready.strand('RNA', [fragment], mod3='OH')
+    ready.strand('3′ adapter', [adapter], mod5='App')
+    ready.ligation_end('RNA', fragment.name, kind='single-strand', polarity='3-prime',
+                       owner='substrate', text='Eligible RNA 3′ hydroxyl')
+    ready.ligation_end('3′ adapter', adapter.name, kind='single-strand', polarity='5-prime',
+                       owner='adapter', text='Activated adapter 5′ end inferred from ligase chemistry')
+    joined = Scene()
+    joined.strand('3′ adapted RNA', [fragment, adapter])
+    joined.junction('3′ adapted RNA', fragment.name, adapter.name, 'sealed RNA–adapter junction')
+    workflow = Workflow(MolecularState('Candidate guide’s local ligation-ready ends',
+                                       tuple(ready.rows())), track_graph=False)
+    workflow.react('INFERRED — conditional 3′ adapter ligation', joined.rows(),
+                   name='Candidate guide’s locally sealed 3′ junction',
+                   note='Guide pp. 19–20 uses truncated T4 RNA ligase 2 in the first ligation. '
+                        'The historical Aza-IP adapter and actual RNA termini remain unassigned.')
+    return workflow_panel(workflow, caption='Illumina Directional mRNA-Seq 15018460 Rev. A reference')
+
 
 def protocol_graph():
     g=ProtocolGraph('Aza-IP — RNA recovery and directional library preparation',authority=SOURCE,representation='published_instance')
@@ -95,7 +120,8 @@ def protocol_graph():
             S.LIGATION, ((rna, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
             (adapted,), geometry=AdapterLigationGeometry.unavailable(
                 'The published Online Methods name the directional protocol. '
-                'The historical card gives a candidate 3′-then-5′ route. Actual adapter '
+                'Illumina 15018460 Rev. A describes a candidate 3′-then-5′ route with '
+                'the v1.5 small RNA 3′ adapter and the SRA 5′ adapter. Actual adapter '
                 'ends, stock revision and occupied junctions remain unresolved.'))
 
     rt_primer = g.input('rt_primer', 'Directional reverse-transcription primer; identity unassigned',
@@ -155,6 +181,8 @@ def render_page():
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        directional_reference(),
+        f'<p><a href="{VENDOR_GUIDE}">Illumina Directional mRNA-Seq 15018460 Rev. A, pp. 19–20</a></p>',
         '</main>',
     ))
 

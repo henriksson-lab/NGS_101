@@ -49,3 +49,15 @@ These declarations are version-scoped comparisons, not inputs to the original 20
 Original SOM analysis uses the 5′ ends of **non-reverse-complemented** reads for initiation mapping, unlike PRO-seq. The source names GenomeAnalyzer 2/HiSeq 2000; the exact original loaded run primers and acquired cycles are not declared here. PCR-site architecture is not a loaded-primer assignment.
 
 The audit remains in progress. Remaining original SOM figure/table/script scope and named precursor/source links are recorded in the review. An unassigned historical reagent choice is not an invented unavailable manual, and no publication-wide missing-information claim is accepted.
+
+## Candidate 3′ adapter contact
+
+The original SOM first-ligation passage names a standard Illumina 3′
+adapter and T4 RNA ligase I. The vendor table separately names the
+Small RNA v1.5 3′ adapter and gives its oligo as
+`/5rApp/{{= pro_cap.il.P7_RC }}/3ddC/`.
+The conditional view shows the eligible nascent RNA 3′ hydroxyl, the
+candidate adapter 5′ rApp, and the sealed local junction with its distal
+3′ ddC retained. GSM1032759's shared extraction field permits both Small
+RNA v1.5 and TruSeq, so the exact historical donor remains unresolved.
+[Illumina document 1000000002694 v22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)

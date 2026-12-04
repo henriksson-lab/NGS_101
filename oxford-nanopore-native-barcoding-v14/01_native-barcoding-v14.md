@@ -93,3 +93,11 @@ is carried through quenching, pooling and the downstream reactions.
 The insert-to-barcode spacing, complete strands, and the number of occupied
 ends remain unassigned. The analysis-context sequences are listed in the
 source notes above. [SQK-NBD114.24 protocol, Native barcode sequences and Barcode ligation](https://nanoporetech.com/document/ligation-sequencing-gdna-native-barcoding-v14-sqk-nbd114-24)
+
+The motor-adapter ligation panel now marks the six-base 3′ overhang on
+the Native Adapter. It is the unpaired suffix left when the two physical
+strands published in Chemistry Technical Document §15 are aligned.
+The product guide identifies a cohesive hook on the barcode adapter.
+The barcode adapter's partner strand, occupied register and exact sealed
+junction remain open.
+[Oxford Nanopore Chemistry Technical Document, §15](https://nanoporetech.com/document/chemistry-technical-document)

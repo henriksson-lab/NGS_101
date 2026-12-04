@@ -61,3 +61,12 @@ Re-read the defining PMC3435875 JATS main text (`science.1181421_PMC3435875.xml.
 independently lists the same 5′ RNA adapter body used in the model.
 It lists a different 3′ adapter for each kit revision, so the common
 5′ sequence leaves the study-specific 3′ stock unassigned.
+
+The standard 5′-read preparation (GSM463298 extraction protocol) assigns
+the first ligation to the Illumina small-RNA 3′ linker. Illumina’s historical
+v1/v1.5 oligo reference documents a 5′ phosphate for v1 and 5′ adenylation
+for v1.5. Both are consistent with attachment at the RNA 3′ hydroxyl.
+The workflow now marks this single-strand junction while leaving the exact
+kit and linker activation unassigned. The custom branch retains its own
+unresolved linker stocks.
+[Original sample methods](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM463298) · [Illumina v1 and v1.5 oligo reference](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)

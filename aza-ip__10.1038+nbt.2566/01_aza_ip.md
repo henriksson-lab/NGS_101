@@ -78,3 +78,14 @@ PCR, AMPure cleanup and 50-cycle single-end HiSeq 2000 acquisition. The
 The 2013 article names the historical Illumina preparation. Its exact revision,
 the installed oligos and their contacts remain unresolved. The 2014 detailed
 protocol remains unread. No public sequencing reads were sampled.
+
+## Candidate 2010 Illumina ligation boundary
+
+The [Illumina Directional mRNA-Seq Sample Preparation guide, 15018460 Rev. A, October 2010, pp. 19–20](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=19)
+names the v1.5 small RNA 3′ adapter and truncated T4 RNA ligase 2 for the
+first ligation. The preview illustrates the inferred activated adapter 5′
+end and eligible RNA 3′ hydroxyl, then the locally sealed junction. The
+guide subsequently uses the SRA 5′ adapter with ATP and T4 RNA ligase.
+The 2013 Aza-IP article names the directional procedure without specifying
+the guide revision. The study's occupied ends, adapter sequences and
+upstream end-healing steps remain unresolved.

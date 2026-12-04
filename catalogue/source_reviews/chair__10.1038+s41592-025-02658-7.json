@@ -111,6 +111,21 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "suite 3/3 (bridge transcription + computed ends); page builds; pairing 0 problems; chemistry 0 established/0 conditional/26 unresolved/0 contradictory with gem_barcoding and gex_library MAGIC warnings; source guard 1 exact checked (bridge bottom), 0 failed, 1 declared exception (bridge top biotin-dT), 10 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1580",
+      "reviewer": "post_1580_reader",
+      "date": "2026-12-04",
+      "documents": 3,
+      "scope": "Selected GEX library adapter ligation and molecular handoff into sample indexing. No public sequencing reads sampled.",
+      "locations": "Published PMC12955729 Methods 179, published MOESM1 Supplementary Information steps 78–81, 10x CG000338 Rev G §§7.1–7.3.",
+      "findings": "Rev G identifies the Adaptor Oligos stock. The diagram retains the end-prepared cDNA and tracks the pre-indexing product through SPRI cleanup.",
+      "deferred": [
+        "Historical study guide revision and exact ordered adapter ends",
+        "Sealed junctions and occupied primer sites"
+      ],
+      "oligo_scraper": "Ran the original study and vendor-guide bundle scrapers.",
+      "verification": "Three protocol checks, two source oligo matches, page build and pairing lint passed."
     }
   ]
 }

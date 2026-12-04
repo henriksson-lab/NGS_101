@@ -1527,3 +1527,12 @@ reference supports a candidate contact, keep the reference tied to its
 own revision and carry the native material into the next documented step.
 Use any newly recovered original to update both the schematic and the
 current source-review record.
+
+Checkpoint 1600 records twenty post-1580 reviews. The
+[post-1600 round](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1600.tsv)
+continues with named ends and stocks that can be checked against an
+original. Track recovered material and its modifications through
+cleanup into ligation and the next library step. If a guide gives a
+different revision or describes a different branch, keep the resulting
+geometry in a qualified reference view. Record which part of the actual
+ligation remains open and why.

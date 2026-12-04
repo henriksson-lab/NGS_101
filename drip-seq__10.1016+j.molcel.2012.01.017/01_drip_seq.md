@@ -11,7 +11,7 @@
 
 - 🟢 Total nucleic acids were extracted from Ntera2 cells using SDS/proteinase K at 37 °C, phenol–chloroform and ethanol precipitation.
 - 🟢 HindIII, EcoRI, BsrGI, XbaI and SspI fragment the DNA. RNase H pretreatment is a **parallel control**, not an RNA-removal operation applied to the experimental captured population.
-- 🟢 Genomic DRIP uses S9.6 immunoprecipitation following the cited MeDIP procedure **without denaturation**. The MeDIP predecessor, Weber *et al.* (2005), has not been inspected here. The graph leaves its detailed genomic capture support/wash implementation unassigned.
+- 🟢 Genomic DRIP uses S9.6 immunoprecipitation following the cited MeDIP procedure **without denaturation**. The model represents the cited Weber *et al.* (2005) bead support, washes and recovery as inferred for DRIP.
 - The model retains the **RNA:DNA hybrid and displaced DNA through immunoprecipitation**. Capturing a hybrid does not physically remove its RNA component. After sonication, the model records hybrid integrity and RNA fate as unresolved.
 - 🟢 The pulled-down material, RNase H control and input DNA were **sonicated, size-selected and ligated to Illumina barcoded adaptors**, then sequenced on **GAIIx and HiSeq**. No numeric size window, adapter geometry, primer assignment or acquired read/index mask is supplied by this model.
 - The transition from hybrid-associated material to the DNA library substrate is an explicit unresolved boundary. It does not select an RNA-destruction enzyme, an end-repair/dA-tailing route or a library PCR program. The adaptor-ligation state has unavailable physical end geometry.
@@ -26,7 +26,7 @@ The earlier Affymetrix Prep2Seq and single-end assignments were unsupported by t
 
 - Inspect the complete publisher mmc1 PDF, including OCR-bearing page 8, and determine the exact chemistry-relevant supplementary scope.
 - Complete the mmc2 workbook content review if required for a source-disposition decision; the current check covers identity and headers only.
-- Read the cited Weber 2005 MeDIP original for genomic IP/recovery conditions.
+- Resolve any study-specific changes to the cited MeDIP capture and recovery conditions.
 - Establish the RNA fate, DNA-end processing, selected adaptor/index identities, any amplification, physical library geometry and sequencing run mask from applicable originals.
 
 This bounded migration changes source ownership and corrects the represented chemistry. It is neither a complete protocol review nor an accepted missing-information audit.
@@ -61,3 +61,13 @@ abstract and supplement list, while the full Methods could not be inspected.
 No adapter or read geometry was inferred from the EcoRI window.
 [2012 Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3319272/)
 [Weber et al. publisher record](https://www.nature.com/articles/ng1598)
+
+A mirror of the Weber et al. 2005 original includes the MeDIP Methods.
+It establishes anti-mouse IgG magnetic bead capture, IP-buffer washes,
+proteinase K, and organic extraction followed by precipitation. The
+2012 DRIP Methods (PMC3319272 JATS line 113) cites that workflow with
+S9.6 substituted and denaturation omitted. The model now follows the
+inferred recovery into sonication and size selection. The cited method
+ends in MeDIP detection, leaving the 2012 sequencing adapter, DNA-end
+processing and RNA fate open.
+[Weber et al., mirrored original](https://www.academia.edu/50665225/Chromosome_wide_and_promoter_specific_analyses_identify_sites_of_differential_DNA_methylation_in_normal_and_transformed_human_cells)

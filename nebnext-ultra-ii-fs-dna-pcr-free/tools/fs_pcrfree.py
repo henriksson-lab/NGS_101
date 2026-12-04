@@ -45,9 +45,9 @@ TITLE='NEBNext Ultra II FS DNA PCR-free'
 NOTES='01_nebnext-ultra-ii-fs-pcr-free.html'
 SOURCE='<a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale7430_e7435.pdf">NEB E7430/E7435 original v2.0_6/25</a>, selected high-input350bp route; <a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale7395_e7874_e7876_e7878.pdf">UDI-UMI original v4.0_6/26</a> is a later dated reference.'
 SUMMARY='Selected100–500ng/350bp route: coupled FS fragmentation/endprep, native full-length indexed-UMI adapter ligation and two source bead recoveries. No preparation PCR closes the forked ends.'
-CAVEAT+=' The2025 source positively states retained single-stranded adapter regions. Later2026 UDI-UMI8/12/20 reference does not identify a2025 lot or native arrangement. The physical library retains forked platform tails. INFERRED — the 2025 manual’s trimming motifs constrain local product sequences. Their placement within paired stems or unpaired arms remains open.'
+CAVEAT+=' The 2025 source reports retained single-stranded adapter regions. INFERRED — the named adapter family’s single-base TA ligation defines a local contact, and the 2025 trimming motifs constrain product sequences. The full stems, placement of the trimming intervals, and lot-specific arrangement remain open.'
 FINAL_LIBRARY=None
-FINAL_CAPTION='Source PCR-free forked library; full platform arms, exact stem/junction and identifier positions remain unassigned.'
+FINAL_CAPTION='Source PCR-free forked library with local paired junction bases. Distal platform arms, full stems and identifier positions remain unassigned.'
 SOURCE_LIMITATION='Native forked library is the graph endpoint. Sequencing-primer landing and executed read/index acquisition are not assigned; later2026 UDI-UMI settings are explicitly reference scope.'
 SEQUENCING_UNAVAILABLE=''
 SEQUENCING_ENDING=SOURCE_LIMITATION
@@ -58,13 +58,23 @@ SIZE_SELECT_BEADS_UL={350:65,450:58}
 
 def forked_state():
  core=Segment('genomic insert','X'*36,placeholder=True,note='schematic drawing width; source target350bp is not a fixed molecule length')
+ left_t=Segment('left adapter ligating dT','T',inferred=True)
+ right_t=Segment('right adapter ligating dT','T',inferred=True)
+ top_a=Segment('retained insert 3′ dA','A')
+ bottom_a=Segment('opposed insert 3′ dA','A')
  sc=Scene()
- sc.strand('top',[role('native unpaired left adapter arm; i5 context/position unassigned',molecular_feature=I5),core,Segment('retained insert3-primeA','A'),role('native unpaired right adapter arm; i7 context/position unassigned',molecular_feature=I7),role('native UMI-associated context; placement/multiplicity unassigned',molecular_feature=UMI)],label='sealed PCR-free strand; platform tails remain unpaired')
- bottom=[role('opposed native unpaired arm; exact stem unassigned'),*complement_segments((core,)),Segment('opposed insert3-primeA','A'),role('other opposed native unpaired arm; exact stem unassigned')]
- sc.anneal('bottom',bottom,'top',pair=(core.name+"'",core.name),unpaired=tuple(s.name for s in bottom if s.name!=core.name+"'"),label='opposed sealed strand; native adapter junctions/stems unassigned')
- sc.junction('top','native unpaired left adapter arm; i5 context/position unassigned',core.name,'native ligation junction; adapter-side bases unassigned')
- sc.junction('top','retained insert3-primeA','native unpaired right adapter arm; i7 context/position unassigned','native ligation junction; adapter-side bases unassigned')
- sc.note('top','Only genomic core pairing is drawn. Source-known single-strand adapter regions stay forks; native paired adapter stems and exact ligation bases remain unassigned.')
+ left_arm=role('left fork; i5 context/position unassigned',molecular_feature=I5)
+ right_arm=role('right fork; i7 context/position unassigned',molecular_feature=I7)
+ sc.strand('top',[left_arm,left_t,core,top_a,right_arm,role('native UMI-associated context; placement/multiplicity unassigned',molecular_feature=UMI)],label='sealed PCR-free strand; platform tails remain unpaired')
+ bottom_right=role('opposed right fork; exact stem unassigned')
+ bottom_left=role('opposed left fork; exact stem unassigned')
+ bottom=[bottom_right,right_t,*complement_segments((core,)),bottom_a,bottom_left]
+ sc.anneal('bottom',bottom,'top',pair=(core.name+"'",core.name),unpaired=(bottom_right.name,bottom_left.name),label='opposed sealed strand')
+ sc.junction('top',left_t.name,core.name,'local adapter–insert junction')
+ sc.junction('top',top_a.name,right_arm.name,'local insert–adapter junction')
+ sc.junction('bottom',right_t.name,core.name+"'",'local adapter–insert junction')
+ sc.junction('bottom',bottom_a.name,bottom_left.name,'local insert–adapter junction')
+ sc.note('top','The insert and paired dA/dT junction bases are shown. Distal adapter stem extent and fork sequences remain unresolved.')
  # Read 1 records the forward copy. The Read 2 motif lies in the reverse copy,
  # so represent its reverse complement when displaying this same forward strand.
  # The initial trim A is omitted because its position at the physical seam is open.
@@ -74,6 +84,16 @@ def forked_state():
   Segment('internal Read 1 trim interval',TRIM_SEEN_IN_READ1[1:],inferred=True),
  ],label='Local sequence view of the forward copy')
  sc.note('read-through regions','Source v2.0_6/25 p. 1. Schematic spacing; stem, index and UMI positions unassigned.')
+ return sc
+
+def adaptor_end():
+ sc=Scene()
+ stem=Segment('adapter stem interval','XXXXX',placeholder=True,inferred=True)
+ dt=Segment('ligating dT','T',inferred=True)
+ sc.strand('adapter',[stem,dt],label='Local single-base 3′ dT end; distal arms omitted')
+ partner,=complement_segments((stem,))
+ sc.anneal('opposing adapter strand',[partner],to='adapter',pair=(partner.name,stem.name))
+ sc.ligation_end('adapter',dt.name,kind='cohesive',polarity='3-prime')
  return sc
 
 def protocol_graph():
@@ -87,17 +107,17 @@ def protocol_graph():
  prep=EndPreparedDuplex(Construct((role('native end-prepared fragment'),)),five_prime_phosphate=False,three_prime_overhang='A',overhang_inferred=False)
  tailed=g.product('tailed','source opposed3-primeA substrate',M.MOLECULAR,state=dA_tailed_scene(prep,label='source3-primeA; native5-prime chemistry unassigned'))
  g.react('tail','Add3-prime dA in same FS reaction',K.TAILING,((repaired,I.TEMPLATE),(enzyme,I.CATALYST)),(tailed,))
- adapter_view = Scene()
- adapter_view.strand('UDI–UMI adapter stock', [role('native strands and ends unassigned')])
- adapter = g.input('adapter', 'full-length UDI-UMI adapter; 2025 native strands/end/index arrangement unassigned',
-                   M.ADAPTER, state=adapter_view)
+ adapter = g.input('adapter', 'Full-length UDI-UMI adapter; distal strands and index arrangement unassigned',
+                   M.ADAPTER, state=adaptor_end())
  ligase=g.input('ligase','UltraII LigationMasterMix/enhancer;20C15min',M.CATALYST)
  ligated=g.product('ligated','native sealed forked PCR-free DNA',M.MOLECULAR,state=forked_state())
  other=g.product('other_ligation','other/nonlibrary ligation products',M.MOLECULAR)
- g.react('ligate','INFERRED read-through intervals — ligate full-length UDI–UMI adapters',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.unavailable(
-     'The 2025 manual establishes the dA-tailed substrate and adapter stock. '
-     'The 2026 compatible-kit manual leaves the earlier stock geometry unresolved.',
-     tailed.state, adapter.state))
+ g.react('ligate','INFERRED local contact — ligate full-length UDI–UMI adapters',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.known(
+     'cohesive', tailed.state, adapter.state, statement=
+     'The 2025 preparation manual specifies the dA-tailed substrate and delegates to the named '
+     'UDI–UMI adapter sets. Their Rev. 3.0 and 4.0 workflow sections document single-base TA '
+     'ligation. Opposing 3′ dA and 3′ dT establish the local cohesive contact. Complete adapter '
+     'strands and lot-specific index/UMI arrangement remain unresolved.'))
  g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Nonproductive molecules are not removed merely by failing cluster/PCR eligibility. Actual recovery through the two source beads remains unassigned.'))
  first=recover(g,'cleanup',ligated,'§1.3.1–13 add40µl0.1XTE then50µlbeads; discard supernatant/washes; elute102µl and transfer100µl')
  final=recover(g,'size_select',first,'selected350bp §1.3.14–24 add65µlbeads to100µl; discard supernatant/washes; elute22µl and transfer20µl')

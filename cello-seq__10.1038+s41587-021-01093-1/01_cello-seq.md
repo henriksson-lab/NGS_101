@@ -39,3 +39,14 @@ The ONT ligation view shows the purified amplicon at entry to the delegated work
 and the stock named for the selected sample. The study guide revisions, end
 preparation, stock strands and sealed junction remain open, along with the native
 primer assignment and splint nick template.
+
+The study’s Long reads Methods identify kit families by sample type. The
+corresponding ONT LSK109 amplicon and LSK110 genomic-DNA guides both
+describe a dA-tailing module before adapter ligation. The model shows a
+representative end-prepared CELLO-seq amplicon and a separate Quick T4
+DNA ligase role for the ONT adapter. The guides support those kit-family
+inferences. The study does not identify its guide revisions, terminal
+phosphate assignment or exact adapter bond. The LSK110 genomic-DNA
+guide’s other repair operations are outside the assigned cDNA geometry.
+[ONT LSK109 amplicon guide](https://nanoporetech.com/document/amplicon-sqk-lsk109)
+[ONT LSK110 guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)

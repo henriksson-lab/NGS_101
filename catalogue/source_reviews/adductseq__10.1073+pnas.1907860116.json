@@ -30,6 +30,21 @@
       "relevance": "relevant",
       "reason": "Exact PDF named in PMC supplement listing; publisher supplement route could not be opened.",
       "discovered_from": "published_yale_pdf"
+    },
+    {
+      "id": "yale_publisher_pdf",
+      "role": "defining",
+      "locator": "https://news.yale.edu/sites/default/files/files/1907860116_full.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published PNAS final PDF, Yale-hosted mirror",
+      "pass_1": {
+        "reviewer": "post_1600_reader",
+        "date": "2026-12-04",
+        "locations": "Page 2, Fig. 1B–E caption and Methods",
+        "finding": "The UV-induced cyclobutane pyrimidine dimer route separates primer extension from A-extension, followed by adaptor tagging before shearing."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -41,7 +56,7 @@
     "Published full article needed before any chemistry-supplement locator is asserted."
   ],
   "missing_claims": [],
-  "conclusion": "Source retrieval blocked; identity-only, uncollected and no fake graph.",
+  "conclusion": "Published Figure 1 and Methods support the selected lesion-tagging workflow. The exact linker, sealed junction and downstream preparation remain blocked by the inaccessible Supplementary Methods.",
   "bounded_checks": [
     {
       "round": "2026-10-30-ngs-expansion-27",
@@ -70,6 +85,20 @@
       "scope": "Bounded conventional human lesion-mapping library handoff.",
       "verification": "3 focused checks, private build and pairing passed",
       "oligo_scraper": "Cached bundle returned zero hits in zero files. No oligo declarations or accepted absence claim."
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1600",
+      "reviewer": "post_1600_reader",
+      "date": "2026-12-04",
+      "documents": 1,
+      "scope": "Selected published lesion-tagging route and ligation-ready termini; no reads sampled.",
+      "locations": "Published PNAS final PDF p. 2 Fig. 1B–E and Methods.",
+      "findings": "Native lesion-derived 5′ phosphate remains opposite the copied 3′ dA on the substrate entering ligation.",
+      "deferred": [
+        "Exact linker strands and seal, semirandom primer orders and downstream preparation in the unread SI"
+      ],
+      "oligo_scraper": "Ran mandatory scraper on the manifest-only cache. No absence conclusion.",
+      "verification": "Three protocol checks, private page build and pairing lint passed."
     }
   ]
 }

@@ -151,6 +151,19 @@ def capture_oligo():
                      name="Short phosphorylated capture oligo; not the full CID construct")
 
 
+def capture_surface_product():
+    """Product layout from the MOSTA full probe; retain the Cell short input."""
+    cid = Segment("25-nt CID", "N" * 25, "cbc", placeholder=True, feature=SPATIAL)
+    prefix = Segment("CID sequencing-primer interval", CID_SEQ_PRIMER, inferred=True)
+    capture_parts = list(capture_oligo())
+    view = Scene()
+    view.strand("selected capture probe", (prefix, cid, *capture_parts),
+                label="INFERRED — CID-to-capture ligation product")
+    view.junction("selected capture probe", cid.name, capture_parts[0].name,
+                  "INFERRED — selected CID–capture junction")
+    return view
+
+
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     oligo1 = g.input("dnb_oligo1", "DNB library oligo1 (25-nt random CID)", MaterialKind.OLIGO,
@@ -201,11 +214,12 @@ def protocol_graph():
             reason="Methods: single-end SE25 on DNBSEQ-Tx with the CID sequencing primer, whose 3′ end abuts the 25-nt CID in oligo1; duplicated CIDs at non-adjacent spots are filtered computationally.")
     capture_view = Scene()
     capture_view.strand("short capture oligo", list(capture_oligo()), mod5="p")
+    capture_view.mark("short capture oligo", "capture handle", "Capture oligo 5′ phosphate")
     capture = g.input("capture_extension", "Short phosphorylated capture oligo", MaterialKind.ADAPTER,
                       state=capture_view)
     ligase = g.input("surface_ligase", "T4 DNA ligase", MaterialKind.CATALYST)
     surface = g.product("capture_surface", "CID–MID–poly(dT) capture array", MaterialKind.MOLECULAR,
-                        state=roles("CID-bearing surface with ligated capture oligo"))
+                        state=capture_surface_product(), inferred=True, source=SOURCE)
     g.react("extend_surface", "Ligate capture oligo to decoded DNB", StepKind.LIGATION,
             ((dnb, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
             (surface,), geometry=AdapterLigationGeometry.unavailable(

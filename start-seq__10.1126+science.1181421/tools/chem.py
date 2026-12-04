@@ -106,20 +106,31 @@ def protocol_graph():
               ((treated,InputRole.TEMPLATE),(terminator,InputRole.CATALYST)),(enriched,digested))
         g.mark_terminal(Terminal(digested.id,Disposition.UNRESOLVED,'These are a logical class of enzymatic degradation products. Their downstream recovery/removal and degradation efficiency are unassigned; no immediate physical discard is asserted.'))
         linker3 = role(kind + " 3′ linker")
-        adapter3_view = molecule(kind + " 3′ linker stock", (role("ordered strand and ends unassigned"),))
-        adapter3=reagent('adapter3',kind+' 3-prime small-RNA linker; actual ordered strand unassigned',
-                         MaterialKind.ADAPTER,scene=adapter3_view)
-        ligase3=reagent('ligase3','source kit 3-prime-linker ligase; actual formulation unassigned',MaterialKind.CATALYST)
+        adapter3_view = Scene()
+        adapter3_view.strand("adapter", [linker3], label=kind + " 3′ linker stock")
+        if prefix == "five":
+            enriched_view.ligation_end("substrate", "cap-enriched short RNA", kind="single-strand",
+                                       polarity="3-prime", owner="substrate", text="RNA 3′ hydroxyl")
+            adapter3_view.ligation_end("adapter", linker3.name, kind="single-strand",
+                                       polarity="5-prime", text="5′ phosphate or 5′ rApp, depending on kit")
+            geometry3 = AdapterLigationGeometry.known(
+                "single-strand", enriched_view, adapter3_view,
+                statement="Both historical Illumina small-RNA 3′ linkers join at their 5′ termini "
+                          "to the RNA 3′ hydroxyl. The study stock and 5′ activation remain unassigned.")
+        else:
+            geometry3 = AdapterLigationGeometry.unavailable(
+                "The custom 3′ linker is assigned to this sample. Its ordered strand and "
+                "modified ends remain open pending the supplement.", enriched_view, adapter3_view)
+        adapter3 = reagent('adapter3', kind + ' 3′ small-RNA linker; ordered strand unassigned',
+                           MaterialKind.ADAPTER, scene=adapter3_view)
+        ligase3 = reagent('ligase3', '3′-linker ligase; actual formulation unassigned', MaterialKind.CATALYST)
         insert = role("Variable source RNA")
         linked3_view = molecule(kind + " 3′-linked RNA", (insert, linker3),
-                                junctions=((insert.name, linker3.name, "ligation"),))
-        linked3=product('linked3','3-prime-linker-bearing RNA',scene=linked3_view)
-        react('ligate3','Ligate the branch-specific 3′ linker',StepKind.LIGATION,
-              ((enriched,InputRole.TEMPLATE),(adapter3,InputRole.STRUCTURAL),(ligase3,InputRole.CATALYST)),(linked3,),
-              geometry=AdapterLigationGeometry.unavailable(
-                  "The original deposit identifies this branch’s 3′ linker. The historical "
-                  "stock strand and modified ends remain open pending the supplement.",
-                  enriched.state, adapter3.state))
+                                junctions=((insert.name, linker3.name, "RNA 3′–linker 5′ junction"),))
+        linked3 = product('linked3', '3′-linker-bearing RNA', scene=linked3_view)
+        react('ligate3', 'Ligate the branch-specific 3′ linker', StepKind.LIGATION,
+              ((enriched, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL),
+               (ligase3, InputRole.CATALYST)), (linked3,), geometry=geometry3)
         cleanup=reagent('post_ligation_gel','gel purification after 3-prime ligation',MaterialKind.SELECTION)
         clean=product('clean_linked3','gel-purified 3-prime-linked RNA',scene=linked3.state)
         gel_waste=product('post_ligation_excluded','gel-excluded material; composition unassigned',MaterialKind.WASTE)

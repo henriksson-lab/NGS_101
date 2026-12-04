@@ -68,3 +68,11 @@ Rev B's appendix (`CG000731_RevB.pdf.txt` lines 5060–5067) prints the same seq
 - Still open: TSO B and Ligation Mix structures, physical TT index oligos and the
   current-kit identity of PN-2000089 (catalog-linked only). Not inspected this pass:
   CG000396, CG000479, CG00053, CG000748, CG000791, Rev B body text.
+
+CG000731 Rev A §3.1 carries 10 µl of the purified cDNA into one
+fragmentation, end-repair and A-tailing reaction. The remaining cDNA
+can be stored for additional libraries. The workflow now follows both
+physical fractions. Rev A and Rev B §§3.3–3.4 identify Ligation Mix
+PN-2001109 and the post-ligation cleanup. The pre-index-PCR view
+preserves the cDNA duplex interval while leaving adapter strands and
+sealed junction geometry unassigned.

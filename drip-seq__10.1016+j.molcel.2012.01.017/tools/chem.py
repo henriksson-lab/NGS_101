@@ -15,6 +15,9 @@ NOTES="01_drip_seq.html"
 SOURCE=('Defining source: <a href="https://doi.org/10.1016/j.molcel.2012.01.017">'
         'Ginno et al., Molecular Cell (2012)</a>; Experimental Procedures, '
         'Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq.')
+MEDIP_REFERENCE = ("Ginno et al. 2012, Genome-wide R-loop profiling, citing "
+                   "Weber et al. 2005, doi:10.1038/ng1598, Methods: MeDIP. "
+                   "DRIP substitutes S9.6 and omits denaturation.")
 SUMMARY=("Gentle nucleic-acid extraction and restriction digestion preserve RNA:DNA hybrids "
          "for S9.6 immunoprecipitation. The captured material is sonicated, size-selected "
          "and ligated to barcoded Illumina adaptors for DNA-fragment sequencing.")
@@ -66,11 +69,11 @@ def rloop_scene(*, ecori_uncut=False, ecori_cut=False):
     return sc
 
 
-def sonicated_material():
+def sonicated_material(*, fragmented=True):
     sc=Scene()
-    sc.strand("DNA population",[role("sonicated hybrid-associated DNA fragments")],
+    sc.strand("DNA population",[role("sonicated hybrid-associated DNA fragments" if fragmented else "recovered hybrid-associated DNA")],
               label="DNA fragments; lengths and ends unassigned")
-    sc.strand("RNA component",[role("co-captured RNA; post-sonication hybrid integrity unresolved")],
+    sc.strand("RNA component",[role("co-captured RNA; physical persistence and hybrid integrity unresolved")],
               label="RNA component retained in model scope; subsequent fate unresolved")
     return sc
 
@@ -109,9 +112,8 @@ def protocol_graph():
     g.react("restriction_digest","Restriction-fragment genomic DNA while preserving hybrid capture substrate",
         StepKind.DIGESTION,((extracted,InputRole.TEMPLATE),(enzymes,InputRole.CATALYST)),(digest,))
     antibody=g.input("s96_antibody","S9.6 antibody",MaterialKind.SELECTION)
-    capture_support=g.input("capture_beads","MeDIP-style capture support (genomic IP implementation unassigned)",
-        MaterialKind.SELECTION,inferred=True,
-        source="2012 Methods cite Weber2005 MeDIP without denaturation; that predecessor remains uninspected")
+    capture_support = g.input("capture_beads", "MeDIP anti-mouse IgG magnetic bead support",
+                              MaterialKind.SELECTION, inferred=True, source=MEDIP_REFERENCE)
     captured=g.product("captured_rloops","S9.6-captured RNA:DNA hybrids with displaced DNA",
         MaterialKind.MOLECULAR,state=digest.state)
     rejected=g.product("uncaptured_nucleic_acid","nucleic acid not retained by S9.6 immunoprecipitation",
@@ -120,11 +122,39 @@ def protocol_graph():
         StepKind.AFFINITY_CAPTURE,((digest,InputRole.TEMPLATE),(antibody,InputRole.SELECTION),
         (capture_support,InputRole.SELECTION)),(captured,rejected))
     g.discard(rejected,"non-retained material is excluded by the immunoprecipitation separation; detailed genomic-IP washes remain unassigned")
+    wash_buffer = g.input("capture_wash_buffer", "MeDIP IP wash buffer",
+                           MaterialKind.SELECTION, inferred=True, source=MEDIP_REFERENCE)
+    washed = g.product("washed_rloops", "Washed S9.6 capture fraction", MaterialKind.MOLECULAR,
+                       state=captured.state, inferred=True, source=MEDIP_REFERENCE)
+    washes = g.product("capture_washes", "Removed IP washes", MaterialKind.WASTE)
+    g.react("wash_capture", "INFERRED — wash the retained capture fraction",
+            StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (wash_buffer, InputRole.SELECTION)),
+            (washed, washes), changes_molecule=False, source=MEDIP_REFERENCE)
+    g.discard(washes, "Physical wash fraction separated from the bead-associated material.")
+
+    protease = g.input("recovery_protease", "Proteinase K for post-IP recovery",
+                         MaterialKind.CATALYST, inferred=True, source=MEDIP_REFERENCE)
+    digested = g.product("digested_capture", "Deproteinized captured nucleic acids",
+                         MaterialKind.MOLECULAR, state=sonicated_material(fragmented=False),
+                         inferred=True, source=MEDIP_REFERENCE)
+    g.react("deproteinize_capture", "INFERRED — digest capture-associated protein",
+            StepKind.DEPROTEINIZATION, ((washed, InputRole.TEMPLATE), (protease, InputRole.CATALYST)),
+            (digested,), source=MEDIP_REFERENCE)
+    extraction = g.input("recovery_workup", "Phenol–chloroform extraction and ethanol precipitation",
+                         MaterialKind.SELECTION, inferred=True, source=MEDIP_REFERENCE)
+    recovered = g.product("recovered_capture", "Recovered captured nucleic acids",
+                          MaterialKind.MOLECULAR, state=digested.state,
+                          inferred=True, source=MEDIP_REFERENCE)
+    recovery_waste = g.product("recovery_waste", "Removed workup fractions", MaterialKind.WASTE)
+    g.react("recover_capture", "INFERRED — recover the captured nucleic acid fraction",
+            StepKind.CLEANUP, ((digested, InputRole.TEMPLATE), (extraction, InputRole.SELECTION)),
+            (recovered, recovery_waste), changes_molecule=False, source=MEDIP_REFERENCE)
+    g.discard(recovery_waste, "Physical workup fractions; RNA carryover remains unassigned.")
     sonication=g.input("sonication","post-pull-down sonication condition (settings unassigned)",MaterialKind.CONDITION)
     fragmented=g.product("captured_dna_fragments","sonicated captured material; RNA fate unresolved",
         MaterialKind.MOLECULAR,state=sonicated_material())
     g.react("fragment_captured_dna","Sonicate the pulled-down material",StepKind.FRAGMENTATION,
-        ((captured,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),(fragmented,))
+        ((recovered,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),(fragmented,))
     size_rule=g.input("size_selection","physical size selection; numeric window unassigned",MaterialKind.SELECTION)
     selected=g.product("size_selected_dna","size-selected hybrid-associated material",
         MaterialKind.MOLECULAR,state=fragmented.state)
@@ -157,7 +187,9 @@ def protocol_graph():
     g.annotate(Highlight("library_substrate_boundary","RNA fate is an unresolved boundary",
         "Capture preserves the hybrid in this graph. Subsequent RNA fate, DNA-end processing and complete library structure remain unassigned; the2019 protocol is not represented as2012 chemistry."))
     g.declare_reviewed_scope(("rloop_chromatin","gentle_extraction","extract","restriction_cocktail",
-        "restriction_digest","s96_antibody","capture_beads","immunoprecipitate","sonication",
+        "restriction_digest","s96_antibody","capture_beads","immunoprecipitate",
+        "capture_wash_buffer","wash_capture","recovery_protease","deproteinize_capture",
+        "recovery_workup","recover_capture","sonication",
         "fragment_captured_dna","size_selection","select_size","library_substrate_boundary",
         "library_adapters","dna_ligase","adapter_ligation","sequencing_library"),SOURCE)
     return g.require_publishable()

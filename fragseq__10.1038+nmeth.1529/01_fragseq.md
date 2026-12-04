@@ -35,6 +35,16 @@ subsequent RNase H treatment before PCR. The exact adapter and priming
 strand sequences, their pairing registers, and the study’s actual
 PCR primer-to-sample assignments remain open.
 
+The workflow on printed p. 6 shows separate splints at both RNA ends
+with five degenerate bases drawn at each RNA-pairing footprint. Page 9
+adds the ligation reagents after hybridization. FragSeq follows that order
+for P1-treated, untreated and PNK-treated RNA. The model shows both
+splinted nicks in the same ligation-ready assembly, then seals both
+junctions and retains the 3′-side splint as the priming component. This
+represents the compatible RNA class from each sample. It leaves the
+physical oligo orders, complete stems and occupied bases unresolved.
+[ABI 4399434 Rev. C, pp. 6 and 9](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/cms_054973.pdf#page=12)
+
 ### Kit P1 and FragSeq filter differ
 
 ABI Appendix A p. 21 gives `{{= chem.P1_KIT }}`. FragSeq Supplementary

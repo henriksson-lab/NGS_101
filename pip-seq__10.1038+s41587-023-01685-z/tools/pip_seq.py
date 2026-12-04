@@ -168,19 +168,37 @@ def protocol_graph() -> ProtocolGraph:
                                     MaterialKind.ADAPTER, state=barcode_view, source=unresolved)
     splints = graph.input("barcode_splints", "complementary oligos for successive rounds",
                          MaterialKind.OLIGO, state=splint_view, source=unresolved)
-    ligase = graph.input("ligase", "bead barcode ligase", MaterialKind.CATALYST)
-    bead = graph.product("barcoded_bead", bead_oligo().name, MaterialKind.MOLECULAR,
-                         state=bead_oligo(), inferred=True, source=unresolved)
-    graph.react("bead_ligation", "Build split-pool-barcoded hydrogel beads",
+    ligase = graph.input("ligase", "T4 DNA ligase for bead barcoding", MaterialKind.CATALYST)
+    annealed_seed = graph.product("annealed_bead_seed", "Prototype bead seed after first splint annealing",
+                                 MaterialKind.MOLECULAR, state=seed_view)
+    graph.react("bead_splint_annealing", "Anneal the complementary oligo to the bead seed",
+                StepKind.BINDING, ((bead_seed, InputRole.TEMPLATE), (splints, InputRole.STRUCTURAL)),
+                (annealed_seed,), source=unresolved)
+    ligation_mix = graph.product(
+        "barcoded_bead_ligation_mix", "Barcoded prototype beads in the last ligation mixture",
+        MaterialKind.MOLECULAR, state=bead_oligo(), inferred=True, source=unresolved,
+    )
+    graph.react("bead_ligation", "Build the bead barcode by repeated split-pool ligations",
                 StepKind.LIGATION,
-                ((bead_seed, InputRole.TEMPLATE), (barcode_cassettes, InputRole.STRUCTURAL),
-                 (splints, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (bead,),
+                ((annealed_seed, InputRole.TEMPLATE), (barcode_cassettes, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (ligation_mix,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The prototype Methods name these inputs. Delley and Abate establish "
-                    "the earlier splinted-ligation method; PIP-seq uses a different primer seed. "
-                    "The exact prototype contacts and junctions remain unassigned.",
-                    bead_seed.state, barcode_cassettes.state, splints.state),
+                    "The first splint is annealed before barcode ligation. Subsequent rounds "
+                    "repeat the annealing and ligation with the next donor. Delley and Abate "
+                    "used a different seed. The exact prototype contacts and junctions "
+                    "remain unassigned.",
+                    annealed_seed.state, barcode_cassettes.state, splints.state),
                 source=unresolved)
+    wash = graph.input("barcode_workup", "TET bead washes after heat inactivation and pooling",
+                       MaterialKind.CONDITION)
+    bead = graph.product("barcoded_bead", bead_oligo().name, MaterialKind.MOLECULAR,
+                         state=ligation_mix.state, inferred=True, source=unresolved)
+    bead_waste = graph.product("barcode_wash_liquids", "Separated bead wash liquids",
+                             MaterialKind.WASTE)
+    graph.react("barcode_cleanup", "Pool and wash the completed prototype beads",
+                StepKind.CLEANUP, ((ligation_mix, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+                (bead, bead_waste), source=source + "; Synthesis of barcoded bead templates")
+    graph.discard(bead_waste, "Removed during recovery of the pooled bead preparation.")
     cells = graph.input("cells", "single-cell suspension", MaterialKind.BIOLOGICAL,
                         primary=True)
     loaded = graph.product("loaded_droplets", "cell-and-bead particle-templated droplets",
@@ -321,7 +339,8 @@ def protocol_graph() -> ProtocolGraph:
                    "Read 2": "include"},
         limitation="Exact cell-barcode cycle boundaries remain unavailable while the prototype barcode blocks and splints remain unassigned."))
     graph.declare_reviewed_scope((
-        "bead_seed", "barcode_cassettes", "barcode_splints", "ligase", "bead_ligation", "cells",
+        "bead_seed", "barcode_cassettes", "barcode_splints", "ligase",
+        "bead_splint_annealing", "bead_ligation", "barcode_workup", "barcode_cleanup", "cells",
         "partition", "lysis_condition", "lysis", "reverse_transcriptase",
         "reverse_transcription", "tso", "template_switch", "wta_primer",
         "polymerase", "wta_primer_allocation", "wta_first_copy", "wta_pcr",

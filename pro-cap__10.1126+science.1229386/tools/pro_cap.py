@@ -3,7 +3,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 import illumina as il
 from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 import seqprimers as sp
 
@@ -18,6 +18,7 @@ CAVEAT = ('The original 2013 branch omits fragmentation and PNK; Antarctic phosp
            'The <a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm">'
            'Illumina sequence table</a> supplies the 5-prime adapter shared by v1.5 and TruSeq Small RNA. '
            'The 3-prime reagent, full RT/PCR oligos, index configuration and loaded run primers remain unassigned. '
+           'INFERRED — the Small RNA v1.5 3-prime adapter is shown as a candidate, with its documented 5-prime rApp and 3-prime ddC. '
           'INFERRED — possible uncapped, biotin-labelled 5-prime-OH RNA is a logical outcome class, not a physically separated fraction. Its later fate is unresolved; streptavidin selects biotin rather than cap status.')
 FINAL_LIBRARY = Construct((role('original Illumina library end; architecture unassigned'),
                            role('nascent-RNA-derived cDNA; unknown length'),
@@ -46,6 +47,25 @@ ADAPTER_5_SOURCE = (
 ADAPTER_5 = Segment('standard Illumina 5′ RNA adapter', il.TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), 'r1')
 NAS_CAPPED = role('nascent RNA after decapping')
 ADAPTER_3_REGION = role('3′ RNA adapter; selected reagent unassigned')
+
+
+def _three_prime_reference():
+    """Local reference for the historically plausible Small RNA v1.5 stock."""
+    fragment = role('eligible nascent RNA')
+    # Illumina Small RNA v1.5 vendor table gives the same core as P7_RC.
+    adapter = Segment('Small RNA v1.5 adapter body', il.P7_RC, inferred=True)
+    ready = Scene()
+    ready.strand('nascent RNA', (fragment,), mod3='OH')
+    ready.strand('candidate adapter', (adapter,), mod5='rApp', mod3='ddC')
+    ready.ligation_end('nascent RNA', fragment.name, kind='single-strand',
+                       polarity='3-prime', owner='substrate', text='Eligible RNA 3′ hydroxyl')
+    ready.ligation_end('candidate adapter', adapter.name, kind='single-strand',
+                       polarity='5-prime', text='Candidate adapter 5′ rApp')
+    joined = Scene()
+    joined.strand('candidate ligated RNA', (fragment, adapter), mod3='ddC')
+    joined.junction('candidate ligated RNA', fragment.name, adapter.name,
+                    'sealed local 3′ adapter junction')
+    return ready, joined
 
 
 def _cap_ligation_product():
@@ -121,9 +141,22 @@ def protocol_graph():
                               'standard Illumina 3-prime RNA adapter (SOM; sequence/modifications unassigned)',
                               'T4 RNA ligase I (NEB), 6 h 20C in the SOM first-ligation passage; PRO-cap changes only the adapter',
                               AdapterLigationGeometry.unavailable(
-                                  'The supplement names the standard Illumina 3′ adapter. '
-                                  'The historical stock and sealed junction bases remain open.',
+                                  'The eligible run-on RNA contributes a 3′ hydroxyl to this ligation. '
+                                  'The original supplement names a standard Illumina 3′ adapter, and '
+                                  'GSM1032759 supports Small RNA v1.5 as a candidate. The historical '
+                                  'donor stock and occupied junction remain unresolved.',
                                   enriched.state, stock3), adapter_state=stock3)
+    ready3, joined3 = _three_prime_reference()
+    graph.annotate(DetailView('three_prime_ligation',
+        'INFERRED — Small RNA v1.5 candidate ligation-ready ends',
+        'Illumina document 1000000002694 v22 specifies a 5′-preadenylated adapter with a '
+        '3′ ddC block. The GEO sample refers to both versions in its shared extraction field.',
+        state=ready3))
+    graph.annotate(DetailView('three_prime_ligation',
+        'INFERRED — Small RNA v1.5 candidate sealed junction',
+        'In this candidate reaction the nascent RNA 3′ hydroxyl is joined to the adapter '
+        'and the distal 3′ block remains. The historical occupied donor is unresolved.',
+        state=joined3))
     enriched3 = graph.product('enriched_three_prime_ligated_rna', 'biotin-enriched 3-prime-adapter-ligated RNA', MaterialKind.MOLECULAR, state=ligated3.state)
     rejected3 = graph.product('rejected_three_prime_ligated_rna', 'unlabelled RNA removed after 3-prime ligation', MaterialKind.WASTE)
     graph.react('enrich_three_prime_ligated_rna', 'Re-enrich biotin-labelled RNA after 3-prime ligation', StepKind.AFFINITY_CAPTURE, ((ligated3, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched3, rejected3))

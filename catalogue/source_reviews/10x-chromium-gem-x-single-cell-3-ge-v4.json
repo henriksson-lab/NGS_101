@@ -267,6 +267,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 4/4 pass (bead oligo + final library vs CG000731 Rev A appendix; PN-2000089 primers vs predecessor); page builds; pairing 0 problems; chemistry 0 established/0 conditional/16 unresolved/0 contradictory; source guard 2 exact checked (PN-2000089 fwd/rev), 0 failed, 4 inputs without exact states (rt_primer placeholder, read2_adapter, index_forward, index_reverse); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1600",
+      "reviewer": "post_1600_reader",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Manual gene-expression cDNA allocation and combined end preparation through adaptor ligation. No reads sampled.",
+      "locations": "CG000731 Rev. A §3.1 lines 3293–3318 and Rev. A/B §§3.3–3.4.",
+      "findings": "The model tracks the selected cDNA and stored reserve separately. One supplied mix feeds the combined end-preparation operation; the cDNA duplex is tracked through ligation and cleanup.",
+      "deferred": [
+        "Ordered PN-2001109 adaptor ends and sealed junction"
+      ],
+      "oligo_scraper": "Ran mandatory original-bundle scraper.",
+      "verification": "Four checks, two source oligos, page build and pairing lint passed."
     }
   ]
 }

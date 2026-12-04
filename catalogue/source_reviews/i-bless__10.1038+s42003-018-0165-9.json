@@ -292,7 +292,9 @@
       "scope": "Bounded repair of visible PCR, digestion, and retained sequence regions.",
       "locations": "Defining Supplementary Table 4 and Primary i-BLESS data analysis; NEB R0146 specificity.",
       "findings": "Shows the published primer-defined PCR ends, both derived XhoI overhangs, and the two retained 11-base tags in their actual workflow.",
-      "deferred": ["Exact ThruPLEX outer adapters, study kit revision, sample indexes, and acquired read orientation."],
+      "deferred": [
+        "Exact ThruPLEX outer adapters, study kit revision, sample indexes, and acquired read orientation."
+      ],
       "verification": "Normal page build, all eight local checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -312,6 +314,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 7/7 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/18 unresolved/0 contradictory; source guard 4 exact checked, 0 failed, 0 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1600",
+      "reviewer": "post_1600_reader",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Selected ThruPLEX adapter contact and nicked product. No public sequencing reads sampled.",
+      "locations": "Published Library preparation and sequencing line 135; ThruPLEX QAM-108-003 September 2016 Principle and Fig. 3.",
+      "findings": "The named-kit reference supports a blunt, 5′-blocked stock and a nick remaining at the genomic 3′ end following ligation.",
+      "deferred": [
+        "Exact historical kit revision, ordered adapter bases and nick register"
+      ],
+      "oligo_scraper": "Ran mandatory original-bundle scraper.",
+      "verification": "Eight checks, page build and pairing lint passed."
     }
   ]
 }

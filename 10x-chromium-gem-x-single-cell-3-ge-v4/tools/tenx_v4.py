@@ -2,14 +2,14 @@
 from __future__ import annotations
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct,Scene,Segment,feature,revcomp
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
 import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 PARTIAL_R1=il.TRUSEQ_READ1[11:]
@@ -119,20 +119,25 @@ def protocol_graph():
     cleaned = cleanup(graph, amplified, "cdna_cleanup", "SPRIselect 0.6X cDNA cleanup (§2.3)",
                       "cleaned_cdna", "SPRIselect-purified amplified cDNA",
                       "unbound short products and PCR reagents in the 0.6X supernatant")
+    aliquot = graph.product("fragmentation_aliquot", "10 µl of purified cDNA for fragmentation",
+                            MaterialKind.MOLECULAR, state=cleaned.state)
+    reserve = graph.product("cdna_reserve", "Remaining purified cDNA for additional GEX libraries",
+                            MaterialKind.MOLECULAR, state=cleaned.state)
+    graph.react("allocate_cdna", "Transfer 10 µl (25%) to library preparation (§3.1)", StepKind.SPLIT,
+                ((cleaned, InputRole.TEMPLATE),), (aliquot, reserve), changes_molecule=False)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.STORED,
+                                 "The guide allows the remaining cDNA to be stored for additional libraries."))
     fragmentation = graph.input("fragmentase", "Fragmentation Mix: Fragmentation Enzyme PN-2000090 + Buffer PN-2000091", MaterialKind.CATALYST)
-    fragments = graph.product("fragments", "fragmented cDNA", MaterialKind.MOLECULAR)
-    graph.react("fragment", "Fragment 10 µl (25%) of purified cDNA at 32 °C, 5 min (§3.1)", StepKind.FRAGMENTATION,
-                ((cleaned, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST)), (fragments,))
-    end_mix = graph.input("end_mix", "same Fragmentation Mix, no reagent added", MaterialKind.CATALYST)
     insert = Construct([Segment("cDNA fragment", "XXXX", placeholder=True,
                                 note="Representative region; sequence and length unassigned")])
     prepared = dA_tailed_scene(EndPreparedDuplex(
-        insert, five_prime_phosphate=False, three_prime_overhang="A"),
+        insert, five_prime_phosphate=False, three_prime_overhang="A", overhang_inferred=True),
         label="End-repaired, dA-tailed cDNA")
     tailed = graph.product("tailed", "end-repaired A-tailed cDNA",
                            MaterialKind.MOLECULAR, state=prepared)
-    graph.react("end_prep", "End-repair and A-tail in the same tube at 65 °C, 30 min (§3.1)", StepKind.END_REPAIR,
-                ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,))
+    graph.react("end_prep", "INFERRED end geometry — fragment (32 °C), repair and A-tail (65 °C) in one reaction (§3.1)",
+                StepKind.END_REPAIR,
+                ((aliquot, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST)), (tailed,))
     sized = double_sided(graph, tailed, "fragment_size_selection",
                          "Double-sided SPRIselect 0.6X/0.8X (§3.2)", "sized_fragments",
                          "size-selected A-tailed fragments")
@@ -140,10 +145,16 @@ def protocol_graph():
     adapter = graph.input("read2_adapter", "Ligation Mix PN-2001109",
                           MaterialKind.ADAPTER, state=adapter_view)
     ligase = graph.input("ligase", "DNA Ligase PN-220110/220131", MaterialKind.CATALYST)
-    adapted = graph.product(
-        "adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
-        state=molecule("adapter-ligated precursor", (
-            role("barcoded cDNA"), role("attached adapter; strand ends unresolved"))))
+    fragment = insert.segments[0]
+    opposite = complement_segments([fragment])[0]
+    joined = Scene()
+    joined.strand("representative adapted strand",
+                  (fragment, role("Attached adapter region; exact junction unassigned")),
+                  label="INFERRED — pre-indexing cDNA duplex interval")
+    joined.anneal("retained opposite cDNA interval", (opposite,),
+                  to="representative adapted strand", pair=(opposite.name, fragment.name))
+    adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
+                            state=joined, inferred=True, source=authority)
     graph.react("ligate", "Ligate adapters at 20 °C, 15 min (§3.3)", StepKind.LIGATION,
                 ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
@@ -169,7 +180,7 @@ def protocol_graph():
                    read_lengths={"Read 1":28,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}))
     graph.declare_reviewed_scope(["cells", "gems", "partition", "rt_primer", "rt", "reverse_transcribe",
         "tso", "template_switch", "gem_recovery", "recover", "dynabeads_cleanup", "dynabeads_cleanup_beads", "preamp_forward", "preamp_reverse",
-        "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "fragmentase", "fragment", "end_mix", "end_prep",
+        "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "allocate_cdna", "fragmentase", "end_prep",
         "fragment_size_selection", "fragment_size_selection_beads", "read2_adapter", "ligase", "ligate", "ligation_cleanup", "ligation_cleanup_beads",
         "index_forward", "index_reverse", "index_polymerase", "index_pcr", "library_size_selection", "library_size_selection_beads", "library"], authority)
     return graph.require_publishable()

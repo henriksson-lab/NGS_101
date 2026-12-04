@@ -61,3 +61,10 @@ Guo's protocol uses 25 cycles in each round and two AMPure cleanups between
 rounds. Hu et al. specify 20 and 12 cycles and do not describe the inter-round
 workup. The graph follows Hu's cycle counts and leaves the transfer conditions
 open. [Full copy of the cited Guo protocol](https://www.researchgate.net/publication/274395574_Profiling_DNA_methylome_landscapes_of_mammalian_cells_with_single-cell_reduced-representation_bisulfite_sequencing)
+
+The methylome graph now follows the cited scRRBS handoff from T4 DNA
+ligase to heat inactivation and direct bisulfite treatment of the
+ligation mixture. An inset pairs the local Table 1 adapter arms and
+shows the candidate 3′ dT opposite the recessed, phosphorylated 5′ end.
+The study’s selected stock and sealed junction remain open.
+[Cited Guo protocol, Table 1 and steps 16–20](https://www.researchgate.net/publication/274395574_Profiling_DNA_methylome_landscapes_of_mammalian_cells_with_single-cell_reduced-representation_bisulfite_sequencing)

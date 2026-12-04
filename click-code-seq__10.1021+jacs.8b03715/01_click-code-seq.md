@@ -10,7 +10,7 @@ The defining study's GEO sample GSM3061025 identifies the specimen as *Saccharom
 
 ## Adapter and indexing contacts
 
-The 12 written bases of the L-P7-c arm pair to the end of L-P7, leaving the five random bases on the L-P7-c 5′ end. The preview has a local adapter-pair view. The complete ligation-ready genomic contact remains open. [Supporting Information, Table S1](https://www.academia.edu/50081376/Nucleotide_Resolution_Genome_Wide_Mapping_of_Oxidative_DNA_Damage_by_Click_Code_Seq)
+The 12 written bases of the L-P7-c arm pair to the end of L-P7, leaving the five random bases on the L-P7-c 5′ end. The preview shows the local adapter pair and marks the phosphorylated genomic end. The occupied genomic bases and splint member remain open. [Supporting Information, Table S1](https://www.academia.edu/50081376/Nucleotide_Resolution_Genome_Wide_Mapping_of_Oxidative_DNA_Damage_by_Click_Code_Seq)
 
 ```
 {{scene: chem.lp7_adapter_scene()}}
@@ -41,4 +41,13 @@ post-PNK wash into the adapter ligation. The unbound DNA and washes
 are separate physical fractions. The local genomic–adapter alignment,
 earlier lesion-marking reactions, sample index and exact sequencing
 primer remain open. No reads were sampled.
+[Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)
+
+Figure S7 (p. S16, steps 7–9) places the attached adapter upstream of the
+tagged genomic strand and depicts the opposite strand as a separate splint.
+Table S1 and the yeast Methods (pp. S5–S7) identify the pre-annealed L-P7 /
+L-P7-c reagent and place T4 PNK before ligation. The preview marks the
+inferred L-P7 3′ hydroxyl to genomic 5′ phosphate seal on the selected
+bead-associated product. Heat release retains the seam on the selected
+library strand while leaving splint carryover and other products unassigned.
 [Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)

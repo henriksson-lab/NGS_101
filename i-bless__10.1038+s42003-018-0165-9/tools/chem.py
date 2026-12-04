@@ -206,20 +206,34 @@ def protocol_graph():
                               MaterialKind.MOLECULAR, state=repair_view, inferred=True)
     graph.react("kit_repair", "INFERRED — dated guide reference: template repair", StepKind.END_REPAIR,
                 ((trimmed, InputRole.TEMPLATE), (kit_repair, InputRole.CATALYST)), (kit_ready,))
-    stock_view = Scene()
-    stock_view.strand("dated guide stem-loop stock", [role("stem-loop body unassigned", inferred=True)],
-                      mod5="blocked")
-    kit_adapter = graph.input("kit_adapter", "dated guide 5′-blocked stem-loop adapter; exact study mapping unassigned",
+    stem = Segment("ThruPLEX stem window", "XXXX", placeholder=True)
+    genomic = Segment("Repaired DNA end window", "XXXX", placeholder=True)
+    stock_view = Scene.duplex([stem], label="Guide reference: blunt stem-loop adapter end",
+                              mod5="blocked")
+    stock_view.ligation_end("top", stem.name, kind="blunt", owner="adapter")
+    kit_adapter = graph.input("kit_adapter", "Guide reference: 5′-blocked stem-loop adapter",
                               MaterialKind.ADAPTER, state=stock_view, inferred=True)
-    kit_ligase = graph.input("kit_ligase", "ThruPLEX Library Synthesis enzyme reference", MaterialKind.CATALYST, inferred=True)
-    kit_ligated = graph.product("kit_ligated", "conditional nicked adapter-ligated DNA", MaterialKind.MOLECULAR,
-                               state=Construct([role("unassembled nicked ThruPLEX intermediate", inferred=True)]), inferred=True)
+    kit_ligase = graph.input("kit_ligase", "ThruPLEX Library Synthesis enzyme reference",
+                              MaterialKind.CATALYST, inferred=True)
+    nicked = Scene()
+    joined_stem = Segment("Adapter stem window", "xxxx", placeholder=True)
+    joined_dna = Segment("Repaired DNA window", "xxxx", placeholder=True)
+    nicked.strand("joined", [joined_stem, joined_dna], label="Joined genomic 5′ end")
+    nicked.anneal("DNA", [genomic], to="joined", pair=(genomic.name, joined_dna.name),
+                  label="Genomic strand ends at the 3′ nick")
+    nicked.anneal("blocked adapter", [stem], to="joined", pair=(stem.name, joined_stem.name),
+                  mod5="blocked", label="Blocked adapter 5′ end at the nick")
+    nicked.junction("joined", joined_stem.name, joined_dna.name, "Genomic 5′ end sealed")
+    kit_ligated = graph.product("kit_ligated", "Conditional nicked adapter-ligated DNA",
+                               MaterialKind.MOLECULAR, state=nicked, inferred=True)
     graph.react("kit_ligate", "INFERRED — dated guide reference: stem-loop ligation", StepKind.LIGATION,
-                ((kit_ready, InputRole.TEMPLATE), (kit_adapter, InputRole.STRUCTURAL), (kit_ligase, InputRole.CATALYST)), (kit_ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The dated guide describes blunt stem-loop ligation with a blocked 5′ end "
-                    "and a remaining nick at the genomic 3′ end. Study-specific adapter "
-                    "strands and contact register remain open.", kit_ready.state, kit_adapter.state))
+                ((kit_ready, InputRole.TEMPLATE), (kit_adapter, InputRole.STRUCTURAL),
+                 (kit_ligase, InputRole.CATALYST)), (kit_ligated,),
+                geometry=AdapterLigationGeometry.known(
+                    "blunt", kit_ready.state, stock_view,
+                    statement="The dated guide specifies blunt stem-loop ligation to the genomic "
+                              "5′ end and a remaining nick at the genomic 3′ end. These local "
+                              "windows are conditional on that kit-family reconstruction."))
     kit_mix = graph.input("kit_amplification", "ThruPLEX extension/cleavage/index-amplification reagents reference", MaterialKind.CATALYST, inferred=True)
     kit_fwd = graph.input("kit_forward", "conditional kit forward primer reference", MaterialKind.OLIGO, state=Construct([role("unassigned kit forward primer", inferred=True)]), inferred=True)
     kit_rev = graph.input("kit_reverse", "conditional kit reverse/index primer reference", MaterialKind.OLIGO, state=Construct([role("unassigned kit reverse primer", inferred=True)]), inferred=True)

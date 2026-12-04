@@ -4,7 +4,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 from illumina import TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry
-from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
 from protocol_model import molecule, role
 import seqprimers as sp
@@ -27,7 +27,8 @@ CAVEAT = (
     "The 5′ RNA adapter body is inferred from the 2007 Illumina guide and a "
     "contemporaneous implementation that prints its sequence. The GRO-seq paper "
     "identifies the historical kit by name. Its exact revision, adapter terminal "
-    "modifications, 3′ adapter and primer assignments remain open."
+    "modifications, 3′ adapter and primer assignments remain open. INFERRED — the "
+    "period Small RNA v1 adapter provides a conditional 3′ ligation reference."
 )
 # Historical sequence evidence is the miRNA Methods, not the name of the shared constant.
 ADAPTER_5_RNA = Segment(
@@ -38,6 +39,8 @@ ADAPTER_5_CDNA = Segment(
 )
 RNA_INSERT = role("BrU-containing RNA")
 ADAPTER_3_RNA = role("3′ RNA adapter")
+V1_ADAPTER_3 = Segment("candidate Illumina Small RNA v1 3′ adapter RNA body",
+                       "UCGUAUGCCGUCUUCUGCUUGU", inferred=True)
 FINAL_LIBRARY = Construct(
     [Segment("5′ adapter-derived DNA", TRUSEQ_SMALL_RNA_RA5, inferred=True),
      role("nascent-RNA-derived insert"),
@@ -65,6 +68,22 @@ SEQUENCING_UNAVAILABLE = ""
 
 def oligos():
     return ()
+
+
+def _three_prime_reference():
+    ready = Scene()
+    ready.strand("recaptured RNA", (ADAPTER_5_RNA, RNA_INSERT), mod3="OH")
+    ready.strand("candidate adapter", (V1_ADAPTER_3,), mod5="P", mod3="inverted dT")
+    ready.ligation_end("recaptured RNA", RNA_INSERT.name, kind="single-strand",
+                       polarity="3-prime", owner="substrate", text="Repaired RNA 3′ hydroxyl")
+    ready.ligation_end("candidate adapter", V1_ADAPTER_3.name, kind="single-strand",
+                       polarity="5-prime", text="Candidate adapter 5′ phosphate")
+    sealed = Scene()
+    sealed.strand("candidate doubly adapted RNA", (ADAPTER_5_RNA, RNA_INSERT, V1_ADAPTER_3),
+                  mod3="inverted dT")
+    sealed.junction("candidate doubly adapted RNA", RNA_INSERT.name, V1_ADAPTER_3.name,
+                    "sealed local 3′ adapter junction")
+    return ready, sealed
 
 
 def _state(label, *parts):
@@ -191,8 +210,18 @@ def protocol_graph():
     graph.react("ligate3", "INFERRED 5′ adapter body — ligate the 3′ RNA adapter second", StepKind.LIGATION,
                 ((second, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL), (ligase3, InputRole.CATALYST)),
                 (ligated3,), geometry=AdapterLigationGeometry.unavailable(
-                    "The recaptured RNA retains its 3′ hydroxyl. The historical 3′ adapter "
-                    "sequence and terminal modifications remain open.", second.state, adapter3.state))
+                    "The recaptured RNA retains its repaired 3′ hydroxyl. The 2007 Illumina "
+                    "5′-first guide and period usage support a Small RNA v1 reference, while "
+                    "the exact GRO-seq donor stock remains open.", second.state, adapter3.state))
+    ready3, sealed3 = _three_prime_reference()
+    graph.annotate(DetailView("ligate3", "INFERRED — Small RNA v1 reference ends",
+        "Illumina's component table specifies a phosphorylated 5′ end and an inverted dT block "
+        "on the reference adapter. The GRO-seq study does not specify the kit revision.",
+        state=ready3))
+    graph.annotate(DetailView("ligate3", "INFERRED — Small RNA v1 reference junction",
+        "When this donor is used, the repaired RNA's 3′ hydroxyl forms the local sealed junction "
+        "with its 5′ phosphate. The distal inverted dT remains.",
+        state=sealed3))
     third = _capture_elute(graph, "third", ligated3)
     rt_primer = graph.input("rt_primer", "RT primer, historical Illumina Small RNA Isolation Kit", MaterialKind.OLIGO)
     rtase = graph.input("rtase", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)

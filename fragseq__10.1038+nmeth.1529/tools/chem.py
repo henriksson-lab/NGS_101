@@ -1,6 +1,6 @@
 """FragSeq owns its three RNA-end branches and historical SOLiD boundary."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry
 from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Disposition, Terminal
 from protocol_model import molecule, role
@@ -22,7 +22,8 @@ CAVEAT = (
     "The study's computational P1 filter differs by one C, and its P2 filter has "
     "distinct fixed regions and 16 barcode masks. The physical product ends shown "
     "are inferred from the kit. Sample assignments, complete ligation oligos, "
-    "and SOLiD sequencing cycles remain open."
+    "and SOLiD sequencing cycles remain open. The ligation view follows the kit's "
+    "schematic five-base degenerate splints with symbolic stem boundaries."
 )
 SAMPLE = feature("fragseq_sample_index", "sample_index", "unknown")
 P1_KIT = "CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT"
@@ -57,6 +58,44 @@ def rna_ends(label, *, ready, selected=True):
     if not ready: sc.note('RNA','End classes remain mixed; ligation requires5′P/3′OH and does not repair incompatible ends.')
     return sc
 
+
+def splinted_adapter_views():
+    """Derive the two local nick arrangements from the ABI p. 6 workflow."""
+    left = Segment("5′ adapter stem window", "XXXXX", placeholder=True)
+    right = Segment("3′ adapter stem window", "XXXXX", placeholder=True)
+    start = Segment("RNA 5′ terminal window", "NNNNN", placeholder=True)
+    end = Segment("RNA 3′ terminal window", "NNNNN", placeholder=True)
+    body = Segment("RNA interior", "XXXXXXXX", placeholder=True)
+    left_pair, right_pair = complement_segments((left, right))
+    left_five = Segment("left splint degenerate footprint", "NNNNN", placeholder=True)
+    right_five = Segment("right splint degenerate footprint", "NNNNN", placeholder=True)
+
+    ready = Scene()
+    ready.strand("RNA", (start, body, end), mod5="P", mod3="OH",
+                 label="Representative end-compatible RNA")
+    ready.anneal("5′ splint", (left_five, left_pair), to="RNA",
+                 pair=(left_five.name, start.name))
+    ready.anneal("3′ splint and primer", (right_pair, right_five), to="RNA",
+                 pair=(right_five.name, end.name))
+    ready.anneal("5′ adapter", (left,), to="5′ splint", pair=(left.name, left_pair.name), above=True)
+    ready.anneal("3′ adapter", (right,), to="3′ splint and primer",
+                 pair=(right.name, right_pair.name), above=True)
+    ready.ligation_end("RNA", start.name, kind="splinted", polarity="5-prime", owner="substrate")
+    ready.ligation_end("RNA", end.name, kind="splinted", polarity="3-prime", owner="substrate")
+    ready.ligation_end("5′ adapter", left.name, kind="splinted", polarity="3-prime")
+    ready.ligation_end("3′ adapter", right.name, kind="splinted", polarity="5-prime")
+
+    sealed = Scene()
+    sealed.strand("adapter-ligated RNA", (left, start, body, end, right))
+    sealed.anneal("5′ splint", (left_five, left_pair), to="adapter-ligated RNA",
+                  pair=(left_five.name, start.name))
+    sealed.anneal("3′ splint and primer", (right_pair, right_five), to="adapter-ligated RNA",
+                  pair=(right_five.name, end.name))
+    sealed.junction("adapter-ligated RNA", left.name, start.name, "sealed 5′ ligation")
+    sealed.junction("adapter-ligated RNA", end.name, right.name, "sealed 3′ ligation")
+    return ready, sealed
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     rna=g.input('input','purified refolded mouse nuclear RNA',MaterialKind.BIOLOGICAL,state=molecule('nuclear RNA',(role('folded nuclear RNA; heterogeneous ends'),)),primary=True)
@@ -87,25 +126,27 @@ def protocol_graph():
                                  label="ABI hybridizing adapter mix")
         adapter = g.input(prefix + "_adapters", "Historical SOLiD small-RNA hybridizing adapter mix",
                           MaterialKind.ADAPTER, state=adapter_stock)
+        hybridization = g.input(prefix + "_hybridization_solution", "ABI adapter Hybridization Solution",
+                                MaterialKind.CONDITION, source=KIT_MANUAL)
+        ready, assembly = splinted_adapter_views()
+        annealed = g.product(prefix + "_annealed_adapters", label + " RNA with adapter mix hybridized",
+                             MaterialKind.MOLECULAR, state=ready, source=KIT_MANUAL)
+        g.react(prefix + "_hybridize_adapters", "Hybridize the SOLiD adapter mix before adding ligase",
+                StepKind.HYBRIDIZATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                                         (hybridization, InputRole.CONDITION)), (annealed,), source=KIT_MANUAL)
         ligase=g.input(prefix+'_ligase','small-RNA library ligation reagents; identities unassigned',MaterialKind.CATALYST)
-        assembly = Scene()
         rna_parts = (role("ABI 5′ adapter"), role("Compatible 5′P/3′OH RNA fragment"), role("ABI 3′ adapter"))
-        assembly.strand("ligated RNA", rna_parts, label="Adapter-ligated RNA")
-        assembly.junction("ligated RNA", rna_parts[0].name, rna_parts[1].name, "5′ ligation")
-        assembly.junction("ligated RNA", rna_parts[1].name, rna_parts[2].name, "3′ ligation")
-        assembly.strand("retained primer", [role("Adapter-mix priming strand")],
-                        label="Priming component carried from ligation")
         ligated = g.product(prefix + "_ligated", label + " adapter-ligated RNA assembly",
                             MaterialKind.MOLECULAR, state=assembly)
         not_ligated = g.product(prefix + "_unligated", label + " molecules not entering adapter-positive library",
                                 MaterialKind.MOLECULAR)
         g.react(prefix + "_ligate", "Ligate adapters to end-compatible " + label + " RNA",
-                StepKind.LIGATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                StepKind.LIGATION, ((annealed, InputRole.TEMPLATE), (annealed, InputRole.STRUCTURAL),
                                     (ligase, InputRole.CATALYST)), (ligated, not_ligated),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The manual specifies hybridizing adapter pairs with degenerate ends "
-                    "for 5′P/3′OH RNA. Ordered strands and occupied registers remain open.",
-                    selected.state, adapter.state))
+                geometry=AdapterLigationGeometry.known("splinted", ready, statement=
+                    "The ABI p. 6 workflow shows two splinted junctions and five degenerate "
+                    "bases at each paired RNA footprint. The adapter allocation is carried from "
+                    "hybridization in the same tube. Actual strand orders and occupied bases remain open."))
         g.mark_terminal(Terminal(not_ligated.id, Disposition.UNRESOLVED,
                                  "End incompatibility or failed ligation precludes library entry. "
                                  "Physical recovery is open."))
@@ -146,7 +187,7 @@ def protocol_graph():
         g.discard(gel_waste,'published SupplementaryMethods selects25–100nt inserts afterPCR; excluded gel material is not sequenced')
         library_species.append((prefix,gel_library))
         reviewed.extend((prefix+'_pcr_gel',prefix+'_pcr_gel_select'))
-        reviewed.extend((prefix+'_adapters',prefix+'_ligase',prefix+'_ligate',prefix+'_rt_enzyme',prefix+'_rt',prefix+'_rnase_h',prefix+'_digest_rt_rna',prefix+'_forward',prefix+'_reverse',prefix+'_polymerase',prefix+'_pcr',prefix+'_library'))
+        reviewed.extend((prefix+'_adapters',prefix+'_hybridization_solution',prefix+'_hybridize_adapters',prefix+'_ligase',prefix+'_ligate',prefix+'_rt_enzyme',prefix+'_rt',prefix+'_rnase_h',prefix+'_digest_rt_rna',prefix+'_forward',prefix+'_reverse',prefix+'_polymerase',prefix+'_pcr',prefix+'_library'))
     pooling=g.input('equimolar_pooling','equimolar pooling of separately barcoded libraries',MaterialKind.CONDITION)
     pooled_scene=Scene()
     for prefix,library in library_species:

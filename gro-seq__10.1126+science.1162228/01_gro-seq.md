@@ -121,3 +121,11 @@ claim is accepted at this checkpoint.
 independently lists the same 5′ RNA adapter body used in the model.
 It lists a different 3′ adapter for each kit revision, so the common
 5′ sequence leaves the study-specific 3′ stock unassigned.
+
+The period 5′-first workflow supports a conditional Small RNA v1
+reference for the second ligation. Illumina's component table specifies
+`5′-P-{{= chem.V1_ADAPTER_3.top }}-idT-3′`, matching the RNA body and
+block printed in the independent 2008-era implementation. The diagram
+shows the recaptured RNA's repaired 3′ hydroxyl, the candidate adapter's
+5′ phosphate, and the sealed local product with its distal inverted dT.
+The exact GRO-seq kit revision and occupied 3′ adapter remain unresolved.

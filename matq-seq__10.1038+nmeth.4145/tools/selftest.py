@@ -12,7 +12,7 @@ if have(c,src,label='published MATQ oligos'):
  text=re.sub(r'\s+','',src.path.read_text())
  for label,seq in (('GAT27dT',P.GAT27_DT),('GAT27-5N3G',P.GAT27_5N3G),('GAT27-5N3T',P.GAT27_5N3T),('GAT21-6N3G',P.GAT21_6N3G),('GAT27',P.GAT27),('3NGAT24',P.THREE_N_GAT24)):
   c(label+' source transcription',seq in text,True)
-for step,template in (('wta','duplex'),('conversion','wta_clean'),('library_pcr','ligated')):
+for step,template in (('wta','duplex'),('conversion','wta_clean'),('library_pcr','cleaned_ligation')):
  c(step+' uses its actual precursor',g.steps[step].geometry.template is g.materials[template].state,True)
 first_copy = g.steps["copy_gat27"].geometry
 second_copy = g.steps["copy_gat21"].geometry

@@ -136,6 +136,17 @@ def protocol_graph() -> ProtocolGraph:
     g.react("native_barcode","Native barcoding per EXP-NBD104 kit workflow",StepKind.MAGIC,
             ((large,InputRole.TEMPLATE),(barcodes,InputRole.STRUCTURAL)),(barcoded,),
             reason="The matching ONT NBE_9065_v109 2019 workflow describes DNA repair/end-prep, purification and native barcode ligation. Study-specific barcode assignment and exact recorded kit revision remain open.")
+    barcode_cleanup = g.input("barcode_cleanup", "AMPure XP cleanup, ethanol washes and water elution",
+                              MaterialKind.SELECTION)
+    barcode_pool = g.product("barcode_pool", "Recovered pooled native-barcoded tagged DNA",
+                             MaterialKind.MOLECULAR, state=barcoded.state)
+    barcode_waste = g.product("barcode_cleanup_waste", "Separated pre-AMII cleanup liquids",
+                              MaterialKind.WASTE)
+    g.react("clean_barcode_pool", "Recover and pool native-barcoded DNA before AMII",
+            StepKind.CLEANUP,
+            ((barcoded, InputRole.TEMPLATE), (barcode_cleanup, InputRole.SELECTION)),
+            (barcode_pool, barcode_waste), source="ONT NBE_9065_v109 revV, Native barcode ligation.")
+    g.discard(barcode_waste, "Removed from the pooled DNA by the kit cleanup.")
     motor_view = Scene()
     motor_view.strand("Adapter Mix II stock", [
         Segment("AMII reagent", "[stock strands and termini unassigned]", placeholder=True),
@@ -145,16 +156,28 @@ def protocol_graph() -> ProtocolGraph:
     motor_ligase=g.input("motor_ligase","SQK-LSK109 adapter ligation reagents",MaterialKind.CATALYST)
     library=g.product("library","barcoded TeloTag nanopore library",MaterialKind.LIBRARY,state=nanopore_library())
     g.react("ligate_motor","Attach the motor-loaded nanopore sequencing adapter",StepKind.LIGATION,
-            ((barcoded,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(motor_ligase,InputRole.CATALYST)),(library,),
+            ((barcode_pool,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(motor_ligase,InputRole.CATALYST)),(library,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The matching ONT workflow identifies AMII for the prepared barcoded DNA. "
                 "Historical stock termini, accepting strand and sealed junction remain open.",
-                barcoded.state, motor.state))
-    g.sequence(library,SequencingPlan(acquired_roles=("Sequencing output",),
+                barcode_pool.state, motor.state))
+    motor_cleanup = g.input("motor_cleanup", "AMPure XP cleanup with kit fragment buffer and EB elution",
+                             MaterialKind.SELECTION)
+    recovered = g.product("sequencing_library", "Recovered motor-adapted TeloTag library",
+                          MaterialKind.LIBRARY, state=library.state)
+    motor_waste = g.product("motor_cleanup_waste", "Separated post-AMII cleanup liquids",
+                             MaterialKind.WASTE)
+    g.react("clean_motor_library", "Recover the adapted library before nanopore loading",
+            StepKind.CLEANUP,
+            ((library, InputRole.TEMPLATE), (motor_cleanup, InputRole.SELECTION)),
+            (recovered, motor_waste), source="ONT NBE_9065_v109 revV, Adapter ligation and clean-up.")
+    g.discard(motor_waste, "Removed after motor ligation; short or long fragment wash choice unassigned.")
+    g.sequence(recovered,SequencingPlan(acquired_roles=("Sequencing output",),
         limitation="MinION/Flongle R9.4.1 nanopore reads; motor entry is platform-driven and no sequencing primer binds. Only reads with barcodes on both ends pass, and telomere/TeloTag reads are then selected computationally (TideHunter, SeqKit), not by a physical separation."))
     g.declare_reviewed_scope(("genomic_dna","tdt","datp","tail_buffer","polya_tail","terminal_tag","gap_fill_polymerase",
                               "gap_fill_dntps","tag_buffer",
                               "anneal_fill","nick_ligase","seal_nick","ampure","cleanup_tagged",
                               "short_read_eliminator","size_select","native_barcodes","native_barcode","motor_adapter","motor_ligase",
-                              "ligate_motor","library"),SOURCE)
+                              "barcode_cleanup","clean_barcode_pool","ligate_motor","library",
+                              "motor_cleanup","clean_motor_library","sequencing_library"),SOURCE)
     return g.require_publishable()

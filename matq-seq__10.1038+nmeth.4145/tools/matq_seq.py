@@ -1,7 +1,7 @@
 """MATQ-seq source-owned mixed priming, tailing, conversion and library graph."""
 from dataclasses import replace
 
-from chemdraw import Construct,Scene,Segment,oligo,revcomp,feature
+from chemdraw import Construct,Scene,Segment,complement_segments,oligo,revcomp,feature
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
@@ -209,7 +209,7 @@ def protocol_graph():
     er = g.input("end_repair_mix", "NEBNext End Repair Module", MaterialKind.CATALYST)
     insert = Segment("sheared MATQ cDNA", "XXXX", placeholder=True)
     repaired = g.product("repaired", "blunt, end-repaired fragments",
-                         MaterialKind.MOLECULAR, state=Scene.duplex((insert,)))
+                         MaterialKind.MOLECULAR, state=Scene.duplex((insert,), mod5="P", mod3="OH"))
     g.react("end_repair", "Repair fragment ends", StepKind.END_REPAIR,
             ((fragments, InputRole.TEMPLATE), (er, InputRole.CATALYST)), (repaired,))
     size_beads = g.input("fragment_size_beads", "AMPure beads", MaterialKind.SELECTION)
@@ -227,19 +227,38 @@ def protocol_graph():
                         state=dA_tailed_scene(repair_and_dA_tail(Construct((insert,)))))
     g.react("da_tail", "dA-tail the size-selected fragments", StepKind.TAILING,
             ((selected, InputRole.TEMPLATE), (k, InputRole.CATALYST)), (tailed2,))
-    adapter_view = molecule("historical TruSeq adapter stock", (role("selected strands and ends unassigned"),))
+    core = Segment("TruSeq adapter duplex window", "XXXX", placeholder=True)
+    opposite_core = complement_segments([core])[0]
+    dt = Segment("TruSeq 3′ dT", "T")
+    adapter_view = Scene()
+    adapter_view.strand("adapter strand", (core, dt), label="TruSeq ligating end")
+    adapter_view.anneal("opposite adapter strand", (opposite_core,), to="adapter strand",
+                        pair=(opposite_core.name, core.name))
+    adapter_view.overhang("adapter strand", dt.name, polarity="3-prime", owner="adapter")
     adapter = g.input("illumina_adapter", "historical TruSeq adapter; selected species unassigned",
                       MaterialKind.ADAPTER, state=adapter_view)
     ligase = g.input("adapter_ligase", "T4 DNA Quick Ligase", MaterialKind.CATALYST)
+
+    joined = Scene()
+    joined.strand("selected ligated strand", (core, dt, insert),
+                  label="INFERRED — selected adapter-to-cDNA seal")
+    joined.anneal("opposite adapter strand", (opposite_core,), to="selected ligated strand",
+                  pair=(opposite_core.name, core.name))
+    opposite_insert = complement_segments([insert])[0]
+    da = Segment("cDNA 3′ dA", "A")
+    joined.anneal("opposite cDNA strand", (opposite_insert, da), to="selected ligated strand",
+                  pair=(da.name, dt.name))
+    joined.junction("selected ligated strand", dt.name, insert.name,
+                    text="Selected adapter dT-to-cDNA junction")
     ligated = g.product("ligated", "adapter-ligated fragments", MaterialKind.MOLECULAR,
-                        state=molecule("adapter-ligated fragment", (
-                            role("TruSeq-adapter-bearing fragment; native strands and ends unassigned"),)))
+                        state=joined, inferred=True, source=SOURCE)
     g.react("ligate_adapter", "Ligate source-named TruSeq adapters", StepKind.LIGATION,
             ((tailed2, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.unavailable(
-                "The Online Methods establish the prepared cDNA and TruSeq adapter family. "
-                "The historical adapter strands, ligating ends and sealed junction remain open.",
-                tailed2.state, adapter.state))
+             (ligase, InputRole.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.known(
+                "cohesive", tailed2.state, adapter.state,
+                statement="The published Methods specify dA-tailing and TruSeq adapters. "
+                          "The period TruSeq guide documents the complementary adapter 3′ dT. "
+                          "The selected seal is inferred; the opposite backbone and full oligos remain open."))
     cleanup_beads = g.input("ligation_beads", "1× AMPure beads", MaterialKind.SELECTION)
     cleaned_ligation = g.product("cleaned_ligation", "purified adapter-ligated fragments",
                                  MaterialKind.MOLECULAR, state=ligated.state)

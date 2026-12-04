@@ -67,3 +67,19 @@ The exact CLASH supplementary PDF still returned a browser challenge on PMC.
 The cited CRAC SI PDF has a recorded HTTP 404 in its source manifest and
 remains unread. Both are needed to check the preparation in detail. No public
 reads were sampled.
+
+## Conditional RNA-arm topology
+
+The snR55–18S example in Fig. 2A distinguishes the paired guide–target
+region from flanking RNA at the candidate internal ligation site. The
+Results describe a loop spanning the join as a proposed explanation for
+the flanks observed between paired intervals. The model now shows one
+possible precursor arrangement with the guide-side 3′ flank and target-side
+5′ flank at the same end of the duplex. The joined RNA remains the separate
+product. Placeholder widths are schematic, and the sample's actual pairing
+register, termini and outer linker chemistry remain open.
+[Kudla et al., Results and Fig. 2A](https://pmc.ncbi.nlm.nih.gov/articles/PMC3116431/)
+
+```
+{{scene: clash.paired_arm_reference()}}
+```

@@ -26,17 +26,30 @@ CLICK_OLIGO = "TCGACGGCAGATCGGAAGAGCGTTT"
 LP7_SPLINT_ARM = "AGATCGGAAGAG"
 
 
-def lp7_adapter_scene():
-    """Local pairing from the two Table S1 adapter orders."""
+def lp7_adapter_scene(*, tagged_parts=()):
+    """Table S1 splint and the selected Fig. S7 junction when attached."""
     arm = revcomp(LP7_SPLINT_ARM)
     if not il.TRUSEQ_READ2.endswith(arm):
         raise ValueError("Source L-P7 splint no longer pairs at the L-P7 terminus")
+    outer = Segment("L-P7 outer arm", il.TRUSEQ_READ2[:-len(arm)])
+    lp7_end = Segment("L-P7 paired arm", arm)
+    splint_end = Segment("Random 5′ splint end", "NNNNN", placeholder=True)
+    genomic_end = Segment("Genomic 5′ contact window", splint_end.top.lower(), placeholder=True)
     scene = Scene()
-    scene.strand("long", [Segment("L-P7 outer arm", il.TRUSEQ_READ2[:-len(arm)]),
-                          Segment("L-P7 paired arm", arm)])
-    scene.anneal("splint", [Segment("Random 5′ splint end", "NNNNN", placeholder=True),
-                            Segment("L-P7-c paired arm", LP7_SPLINT_ARM)],
-                 to="long", pair=("L-P7-c paired arm", "L-P7 paired arm"), mod3="phosphate")
+    if tagged_parts:
+        scene.strand("long", (outer, lp7_end, genomic_end, *tagged_parts),
+                     mod3="TEG-biotin", label="INFERRED — selected bead-associated ligation product")
+    else:
+        scene.strand("long", (outer, lp7_end), mod3="OH")
+    scene.anneal("splint", (splint_end, Segment("L-P7-c paired arm", LP7_SPLINT_ARM)),
+                 to="long", pair=("L-P7-c paired arm", lp7_end.name), mod3="phosphate")
+    if tagged_parts:
+        scene.junction("long", lp7_end.name, genomic_end.name,
+                       "INFERRED — selected L-P7–genomic junction")
+        scene.junction("long", "Propargyl-dG", "L-P5-azido locator arm")
+    else:
+        scene.ligation_end("long", lp7_end.name, kind="splinted", polarity="3-prime",
+                           text="L-P7 3′ hydroxyl adjacent to the random splint arm")
     return scene
 
 
@@ -61,6 +74,8 @@ def protocol_graph():
     ], name="Reconstructed released single strand")
     native_view = Scene()
     native_view.strand("released", list(native), mod3="TEG-biotin")
+    native_view.junction("released", "L-P7 arm", "yeast genomic fragment",
+                         "INFERRED — retained L-P7–genomic junction")
     native_view.junction("released", "Propargyl-dG", "L-P5-azido locator arm",
                          "INFERRED — triazole junction at the attached locator")
     clicked = graph.input("clicked_yeast_dna",
@@ -113,6 +128,9 @@ def protocol_graph():
     phosphorylated_view.strand("tagged", tagged_parts, mod5="phosphate", mod3="TEG-biotin",
                                 label="Representative phosphorylated coded strand")
     phosphorylated_view.junction("tagged", "Propargyl-dG", "L-P5-azido locator arm")
+    phosphorylated_view.ligation_end("tagged", tagged_parts[0].name, kind="splinted",
+                                     polarity="5-prime", owner="substrate",
+                                     text="Genomic 5′ phosphate after T4 PNK")
     pnk_product = graph.product("pnk_reaction_product", "Phosphorylated bead-associated preparation",
                                 MaterialKind.MOLECULAR, state=phosphorylated_view, inferred=True)
     graph.react("phosphorylate_coded_dna", "Phosphorylate the captured strand's 5′ end",
@@ -129,13 +147,17 @@ def protocol_graph():
     adapter = graph.input("lp7_adapter", "Pre-annealed L-P7 and L-P7-c duplex",
                           MaterialKind.ADAPTER, state=lp7_adapter_scene(), source=SOURCE)
     ligase = graph.input("t4_ligase", "T4 DNA ligase", MaterialKind.CATALYST, source=SOURCE)
-    ligated = graph.product("bead_ligation", "Bead-associated ligation products", MaterialKind.MOLECULAR)
+    ligated = graph.product("bead_ligation", "Bead-associated ligation products", MaterialKind.MOLECULAR,
+                            state=lp7_adapter_scene(tagged_parts=tagged_parts),
+                            inferred=True, source=SOURCE)
     graph.react("attach_lp7", "Ligate the L-P7 adaptor to bead-associated DNA", StepKind.LIGATION,
                 ((phosphorylated, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The pre-annealed adaptor is defined. The exact joined genomic end is unresolved.",
-                    phosphorylated.state, adapter.state), source=SOURCE)
+                geometry=AdapterLigationGeometry.known(
+                    "splinted", phosphorylated.state, adapter.state,
+                    statement="Figure S7 locates the L-P7 attachment at the phosphorylated genomic 5′ end. "
+                              "Table S1 supports the L-P7 3′ hydroxyl and the adjacent randomizing splint arm. "
+                              "The occupied genomic bases and splint member remain unassigned."), source=SOURCE)
     workup = graph.input("release_conditions", "Wash, heat in water and use the magnetic rack",
                          MaterialKind.CONDITION, source=SOURCE)
     template = graph.product("released_strand", "Yeast supernatant after bead release",

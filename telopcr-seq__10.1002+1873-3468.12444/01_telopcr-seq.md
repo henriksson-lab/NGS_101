@@ -21,7 +21,7 @@ TeloPCR-seq attaches an anchor to native *S. pombe* chromosome termini, amplifie
 1. 🟢 CircLigase II ssDNA ligase (Epicentre) attaches the anchor to telomere ends: 20 µL with 10 µg phenol/chloroform genomic DNA, 0.25 picomoles anchor, kit buffers plus betaine; 60 °C 2 h, 80 °C 10 min (Methods line 48).
 2. 🟢 PCR from 2 µL ligation per 50 µL with subtelomeric primer 1 or 2 and the anchor reverse-complement primer: Taq (Roche, 5% DMSO; 95 °C 3 min, 45 × [95 °C 30 s, 52 °C 30 s, 65 °C 40 s], 65 °C 5 min) for primer 1, iProof GC buffer (98 °C 3 min, 45 × [98 °C 10 s, 60.5 °C 15 s, 72 °C 45 s], 72 °C 5 min) for primer 2; LongAmp Taq 2X is also named. Table 1 libraries used Taq/1 or iProof/2.
 3. 🟢 Six 50 µL PCRs are pooled, concentrated and buffer-exchanged on an Amicon Ultra 0.5 mL filter to remove free primers, diluted with 100 µL water and purified with the Qiagen PCR purification kit.
-4. 🟢 Libraries were generated and sequenced per the manufacturer's ~250 bp protocol (PacBio RS) at the Yale Center for Genome Analysis (line 56). 🔴 The kit revision, end processing and hairpin ligating ends are not stated; the model draws this as an unresolved boundary rather than assuming dA-tailing/T-overhang hairpins (round 2026-10-17-breadth-first-20 correction).
+4. 🟢 Libraries were generated and sequenced per the manufacturer's ~250 bp protocol (PacBio RS) at the Yale Center for Genome Analysis (line 56). The exact Yale kit revision and hairpin stock remain unassigned.
 5. 🟢 Circular consensus reads are filtered computationally: both amplifying primers present (≤2 mismatches) and at least one GGTTAC; the subtelomeric primer is trimmed before length measurement.
 
 The defining article gives these ordered oligos 🟢 (5′→3′):
@@ -38,3 +38,11 @@ The Methods call the anchor PCR primer "the reverse complement of the anchor seq
 ## 4. Final library and sequencing
 
 The selected telomere amplicon lies between two hairpin adapters. A PacBio sequencing primer binds a hairpin primer site and the polymerase makes repeated passes around the closed template.
+
+The PacBio 250 bp Amplicon Library checklist (001-214-501-06, pp. 6–8)
+describes end repair, A-tailing and ligation with the kit’s overhang
+adapter. The reference panel shows the dA-tailed duplex and a
+complementary 3′ dT inferred for this contact. The defining paper does
+not identify a revision or hairpin order, so the actual Yale end
+processing and sealed junctions remain unassigned.
+[Historical PacBio 250 bp amplicon checklist](https://www.pacb.com/wp-content/uploads/2015/09/Procedure-Checklist-250bp-Amplicon-Library-Preparation-and-Sequencing.pdf)

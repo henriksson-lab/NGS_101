@@ -46,3 +46,11 @@ The TeloTag is a terminal landmark in an otherwise long genomic molecule. Nanopo
 Figure 1A distinguishes terminal transferase addition, oligo(dT) annealing, polymerase fill to a blunt duplex, and nick sealing. These are rendered from the native graph's inputs and states. The first Table S5 primer supplies the displayed 35-T tract and concrete 20-base tag. Polymerase extends the tag strand toward the recessed chromosome 5′ end and copies the tag core on the opposite strand, accounting for the blunt end in Fig. 1A. T4 ligase then seals the nick where the extended tag meets the original recessed strand. The A tract shows the first primer's representative pairing extent. Individual telomere sequences and complete lengths remain open. [Published Figure 1A and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8997346/)
 
 The matching ONT genomic-DNA workflow for EXP-NBD104 and SQK-LSK109, NBE_9065_v109 revAP with revision-family date 14 August 2019, and the archived revV PDF describe FFPE repair and Ultra II end-preparation, cleanup, and Blunt/TA ligase-mediated barcode attachment. Adapter Mix II is attached after barcoding and cleanup. The online document also has a later addition describing V14 barcode sequences. That addition does not assign the barcode member or physical oligo order for this historical experiment. Exact study revision, sample assignment and motor-bearing geometry remain open. [ONT native barcoding workflow](https://nanoporetech.com/document/native-barcoding-genomic-dna) · [Archived ONT revV protocol](https://static.igem.org/mediawiki/2021/7/72/T--UPF_Barcelona--Protocol_nanopore_Seq.pdf)
+
+The archived revV guide, pp. 11–14, places AMPure recovery of the individual
+barcode reactions before pooling and AMII ligation. It then recovers the
+motor-adapted DNA with a second AMPure cleanup before loading. The schematic
+shows both handoffs and their separated liquid fractions. The study does
+not identify the post-ligation short- or long-fragment wash option or the
+exact AMII mating end.
+[Archived ONT revV guide, pp. 11–14](https://static.igem.org/mediawiki/2021/7/72/T--UPF_Barcelona--Protocol_nanopore_Seq.pdf#page=11)

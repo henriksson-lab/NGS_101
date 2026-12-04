@@ -68,3 +68,13 @@ now lists that reagent once and shows the Exonuclease-I-treated chip cDNA
 as its input. The first-copy path and occupied sites remain unresolved.
 The later library PCR uses the separately listed Library F and Library R
 primers.
+
+The published Cell STAR Methods (“Generation of Stereo-seq chips,” lines
+1675–1685) places hybridization of the short phosphorylated capture oligo
+before ligation. The published article’s linked MOSTA full capture-probe table
+(lines 1276–1279) places the capture handle immediately after the 25-nt CID.
+The selected product view marks this inferred junction and carries the MID
+and 21T–V tail from the Cell short oligo. The pre-ligation surface strand and
+occupied nick register remain unassigned, and the reported tail-length
+difference remains visible.
+[Author-linked MOSTA protocol](https://db.cngb.org/stomics/assets/html/stereo.seq.html)

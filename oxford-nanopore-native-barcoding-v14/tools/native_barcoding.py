@@ -31,8 +31,8 @@ CAVEAT = ("The selected genomic-DNA route is NBE_9169_v114_revX_15Jul2026. "
           "CHTD_500_v1_revAV_24July2026 publishes barcode analysis contexts and Native "
           "Adapter DNA strands. Analysis contexts do not establish a complete physical "
           "barcode adapter. The native graph retains the known dT-tail ligation and "
-          "cohesive-hook operation but leaves the complete assembly geometry and "
-          "motor association unassigned. The barcoded state shows the published NB01 core as one kit example, with its surrounding physical bases unassigned. Separate rows denote distinct populations or "
+          "cohesive-hook operation and shows the sequencer adapter’s computed 3′ overhang. The complete assembly geometry and "
+          "motor association remain unassigned. The barcoded state shows the published NB01 core as one kit example, with its surrounding physical bases unassigned. Separate rows denote distinct populations or "
           "unplaced components, never a covalent DNA–protein polymer.")
 
 NATIVE_BARCODES = {
@@ -88,11 +88,12 @@ def native_adapter_scene():
     if not LA_TOP.startswith(core):
         raise ValueError("source Native Adapter strands do not share an antiparallel core")
     sc = Scene()
-    sc.strand("NA top", [Segment("NA paired core", core),
-                        Segment("NA3′ unpaired extension", LA_TOP[len(core):])], label="NA top")
+    overhang = Segment("Native Adapter 3′ overhang", LA_TOP[len(core):])
+    sc.strand("NA top", [Segment("NA paired core", core), overhang], label="NA top")
     sc.anneal("NA bottom", [Segment("NA bottom", NATIVE_ADAPTER_BOTTOM)], to="NA top",
               pair=("NA bottom", "NA paired core"), label="NA bottom")
-    sc.note("NA top", "Disclosed DNA component; full native-barcode hook alignment unassigned")
+    sc.ligation_end("NA top", overhang.name, kind="cohesive", polarity="3-prime", owner="adapter")
+    sc.note("NA top", "Disclosed DNA component; the native-barcode hook register remains unassigned.")
     return sc
 
 
@@ -220,10 +221,12 @@ def protocol_graph():
             "(20 min, room temperature)", StepKind.LIGATION,
             ((pooled_clean, InputRole.TEMPLATE), (native, InputRole.STRUCTURAL),
              (ligase_2, InputRole.CATALYST)), (library,hook_residual),
-            geometry=AdapterLigationGeometry.unavailable(
-                "The product guide describes the cohesive hook and the chemistry document "
-                "prints the Native Adapter DNA strands. The complete barcode-adapter strands "
-                "and occupied hook register remain open.", pooled_clean.state, native.state))
+            geometry=AdapterLigationGeometry.known(
+                "cohesive", pooled_clean.state, native.state,
+                statement="The product guide specifies cohesive-hook ligation. Pairing the two "
+                          "published Native Adapter strands gives its 3′ overhang. The barcode "
+                          "adapter's physical strands, occupied hook register and sealed junction "
+                          "remain unassigned."))
     g.mark_terminal(Terminal(hook_residual.id, Disposition.UNRESOLVED,
         "Cohesive-hook ligation is not physical purification; later bead partition of unadapted classes is unassigned."))
     beads_3 = g.input("library_beads", "20 µl AMPure XP Beads, 125 µl LFB or SFB washes "

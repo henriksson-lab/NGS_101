@@ -6,7 +6,7 @@ The native graph selects **100–500ng input,350bp target** in E7430/E7435 manua
 
 🟢 Full-length UDI-UMI adapters named E7395/E7874/E7876/E7878 are ligated20°C15min. The selected high-input recovery adds40µl0.1XTE then50µl beads, discards supernatant, performs two ethanol washes, elutes102µl and transfers100µl. The selected350bp selection then adds65µl beads, discards supernatant/washes, elutes22µl and transfers20µl. The450bp58µl alternative and50–99ng route remain separate. There is no preparation PCR.
 
-🟢 Primary-manual Figures1/2 explicitly retain single-strand adapter regions. The physical endpoint is forked DNA. The drawing resolves pairing in the genomic core and retains the native unpaired arms. The native2025 adapter stem, exact ends and per-strand index/UMI arrangement remain unassigned. Native ligation geometry is unavailable rather than silently filled with a later adapter recipe. Other ligation products have unresolved actual recovery; analytical qPCR does not physically eliminate them.
+🟢 Primary-manual Figures 1 and 2 explicitly retain single-strand adapter regions. The physical endpoint is forked DNA. The drawing pairs the genomic core and the local dA/dT contact while retaining the unpaired arms. The native adapter stem extent and per-strand index/UMI arrangement remain unassigned. Other ligation products have unresolved actual recovery. Analytical qPCR does not physically eliminate them.
 
 🟢 The **2025 PCR-free kit manual itself**, p. 1 “Adaptor trimming sequences,” prints the 33-base Read 1 and Read 2 read-through motifs. The 2026 adaptor manual prints the same read-through references. 🟡 The regional product view uses the internal 32 bases from each motif. For one forward-oriented library strand, the Read 2 interval is shown as its reverse complement before the insert and the Read 1 interval follows the insert. The leading A of each motif is omitted from this view because its physical assignment at the insert–adaptor seam remains open. This provides local sequence evidence with unspecified stem extent, terminal placement, and index or UMI geometry.
 
@@ -15,3 +15,13 @@ The native graph selects **100–500ng input,350bp target** in E7430/E7435 manua
 🔴 Selected historical adapter-lot original, exact native fork/stem and UMI/index order remain deferred. The source-known logical UMI/index identities survive in the physical fork scene. No full duplex shell is generated for sequencing-primer landing, and no acquired run is assigned. Historical source-review status and absence gate are unchanged.
 
 The 2026-12-03 recheck used these two original manuals and the defining bundle scraper. Historical native adaptor-lot identity and the old complete sequence remain open. No public sequencing reads were analyzed.
+
+The [NEB E7395/E7874/E7876/E7878 companion manual, v3.0_9/25, p. 2](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7395_e7874_e7876_e7878.pdf#page=2)
+was recovered in an indexed vendor PDF copy that prints its September 2025
+revision. Its workflow describes single-base TA ligation for the same
+catalogue numbers named by the June 2025 E7430/E7435 manual. Version
+4.0_6/26 repeats that compatibility. The model derives the local 3′ dT
+adapter contact from the documented one-base TA system and the substrate's
+3′ dA tail. It carries the paired junction bases into the sealed product.
+The exact historical adapter lot, full stem and identifier placement remain
+unassigned.

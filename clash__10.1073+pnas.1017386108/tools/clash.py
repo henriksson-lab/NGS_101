@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment
+from chemdraw import Scene, Segment, complement_segments
 from pcr import PCRGeometry
 SOURCE = ('Kudla et al. 2011 doi:10.1073/pnas.1017386108, published PMC3116431 '
           'Figure 1, Results 1129–1151 and Methods 1218–1220. Cited CRAC main article checked.')
@@ -28,6 +28,23 @@ class SelectedJoin:
     def product(self):
         if not self.joined:raise ValueError('unjoined arms do not constitute a chimeric molecule')
         return self.first+self.second
+
+def paired_arm_reference():
+    """Possible arm topology supported by the source's snR55–18S example."""
+    guide = Segment("guide pairing interval", "XXXXXX", placeholder=True, inferred=True)
+    target, = complement_segments([guide])
+    target = replace(target, name="target pairing interval")
+    first_flank = Segment("guide-side 3′ flank", "XXX", placeholder=True, inferred=True)
+    second_flank = Segment("target-side 5′ flank", "XX", placeholder=True, inferred=True)
+    scene = Scene()
+    scene.strand("guide arm", [guide, first_flank], label="Representative guide-side RNA")
+    scene.anneal("target arm", [second_flank, target], to="guide arm",
+                 pair=(target.name, guide.name), unpaired=(second_flank.name,),
+                 label="Representative target-side RNA")
+    scene.note("guide arm", "The unpaired flanks illustrate how a loop can span the internal join. "
+               "The placeholder widths and strand termini are schematic.")
+    return scene
+
 
 def protocol_graph():
     g=ProtocolGraph('CLASH — nickel-immobilized hybrid ligation boundary',authority=SOURCE,representation='published_instance')
@@ -59,8 +76,9 @@ def protocol_graph():
             ((rna,R.TEMPLATE),(linkers,R.STRUCTURAL),(condition,R.CONDITION),(ligase,R.CATALYST)),
             (hybrid,other), geometry=AdapterLigationGeometry.unavailable(
                 'The defining article supports direct RNA joining and library linker attachment. '
-                'Individual strand contacts, end preparation, event order and retained species '
-                'remain unresolved.', rna.state))
+                'The conditional snR55–18S view illustrates the paired region and flanks described '
+                'in Results and Fig. 2A. Exact register at ligation, chemical ends, order and '
+                'retained species remain unresolved.', rna.state, paired_arm_reference()))
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                              'Selected-hybrid projection does not establish recovery or disposal of companions.'))
     rt_primer = g.input('rt_primer', 'RT primer for the linker-bearing RNA; order unresolved',

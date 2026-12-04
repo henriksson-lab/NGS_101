@@ -19,11 +19,11 @@ SUMMARY = ('Physically pipetted nucleus and cytosol enter separate scRRBS and Sm
            '20 then 12 cycles, followed by 180–500 bp PAGE.')
 SMART_SOURCE = ('Hu et al. Methods, Smart2-seq with SuperScript III substitution; '
                 'cited Picelli et al. 2014 doi:10.1038/nprot.2014.006, Reagent Setup and steps 12–14.')
-RRBS_SOURCE = "Guo et al. 2015, doi:10.1038/nprot.2015.039, Materials, Table 1 and steps 24–31"
+RRBS_SOURCE = "Guo et al. 2015, doi:10.1038/nprot.2015.039, Materials, Table 1 and steps 16–20 and 24–31"
 CAVEAT = ('INFERRED — the representative cDNA amplification reference follows the Smart2-seq '
           'oligo architecture from the cited Picelli 2014 protocol. The SuperScript III substitution '
           'and native product variation remain explicit. The methylome reference shows computed '
-          'PCR contacts from the cited Guo 2015 recipe. Study-specific adapter and primer assignments, '
+          'PCR contacts and a candidate adapter end from the cited Guo 2015 recipe. Study-specific adapter and primer assignments, '
           'Nextera index primers and inter-round methylome handling remain unresolved.')
 
 RNA = Construct([role('native RNA-library end A'), role('transcript/ERCC-derived cDNA insert'),
@@ -256,7 +256,8 @@ def protocol_graph():
     adapter_view.strand('native scRRBS adapter stock', [role('adapter strands, indexes and ends unassigned')])
     adapters = g.input('adapters', 'native scRRBS adaptors; strands/index/terminal geometry unassigned',
                        MaterialKind.ADAPTER, state=adapter_view)
-    ligase = g.input('ligase', 'adapter ligation enzyme', MaterialKind.CATALYST)
+    ligase = g.input('ligase', 'T4 DNA ligase in the cited scRRBS procedure',
+                     MaterialKind.CATALYST, source=RRBS_SOURCE)
     ligated = g.product('ligated', 'adapter-ligated genomic/lambda fragments', MaterialKind.MOLECULAR,
                         state=dna_population('native adapter end A–DNA insert–native adapter end B'))
     g.react('ligate', 'Ligate native scRRBS adaptors', StepKind.LIGATION,
@@ -266,11 +267,36 @@ def protocol_graph():
                 'The scMT-seq Methods establish dA-tailed genomic and lambda DNA as substrates. '
                 'Native adapter strands and ligation-facing ends remain unassigned.',
                 *prepared_scenes, adapter_view))
+    rrbs_end = Scene()
+    indexed = Segment("Indexed 5′ end", "GATCGGAAGAGC", inferred=True)
+    universal = Segment("Universal paired end", revcomp(indexed.top), inferred=True)
+    d_t = Segment("Universal adapter 3′ dT", "T", inferred=True,
+                  note="Table 1 specifies a terminal phosphorothioate bond.")
+    rrbs_end.strand("indexed", [indexed], mod5="p", label="Indexed adapter window")
+    rrbs_end.anneal("universal", [universal, d_t], to="indexed",
+                     pair=(universal.name, indexed.name), unpaired=(d_t.name,),
+                     label="Universal adapter window")
+    rrbs_end.ligation_end("universal", d_t.name, kind="cohesive", polarity="3-prime",
+                          owner="adapter")
+    g.annotate(DetailView(
+        ligated.id, "INFERRED — Cited scRRBS adapter end reference",
+        RRBS_SOURCE + ". The strands show the local end of the Table 1 methylated "
+        "adapter design. The selected Hu adapter stock and exact junction remain open.",
+        state=rrbs_end.rows(),
+    ))
+    heat = g.input('ligation_inactivation_heat', 'Heat inactivation in cited scRRBS step 19',
+                   MaterialKind.CONDITION, source=RRBS_SOURCE)
+    inactivated = g.product('ligation_inactivated', 'Adapter ligation mixture after enzyme inactivation',
+                            MaterialKind.MOLECULAR, state=ligated.state)
+    g.react('inactivate_ligase', 'Heat-inactivate ligase before bisulfite conversion',
+            StepKind.THERMAL_TREATMENT,
+            ((ligated, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (inactivated,),
+            source='Hu et al., single-nucleus RRBS Methods; Guo et al. 2015 steps 19–20.')
     bs = g.input('bisulfite', 'bisulfite conversion conditions', MaterialKind.CONDITION)
     converted = g.product('converted', 'physical bisulfite-converted single strands', MaterialKind.MOLECULAR,
                           state=converted_dna())
     g.react('convert', 'Bisulfite convert adapted DNA; unprotected C→U before PCR', StepKind.CHEMICAL_CONVERSION,
-            ((ligated, InputRole.TEMPLATE), (bs, InputRole.CONDITION)), (converted,))
+            ((inactivated, InputRole.TEMPLATE), (bs, InputRole.CONDITION)), (converted,))
     bs_recovery = g.input('bs_recovery', 'converted-DNA purification conditions', MaterialKind.CONDITION)
     recovered = g.product('recovered_bs', 'purified converted DNA', MaterialKind.MOLECULAR, state=converted.state)
     waste = g.product('bs_waste', 'conversion purification non-retained fraction', MaterialKind.WASTE)
@@ -320,7 +346,7 @@ def protocol_graph():
         'transposome','tn5','tagment','tagged','rna_f','rna_r','rna_pol','rna_pcr','rna_pcr_product',
         'rna_bioanalyzer','rna_library_qc','rna_qc','rna_library',
         'rrbs_lysis','release_dna','genome','lambda','mspi','digest','fragments','endprep',
-        'prepare_ends','prepared','adapters','ligase','ligate','ligated','bisulfite','convert',
+        'prepare_ends','prepared','adapters','ligase','ligate','ligated','ligation_inactivation_heat','inactivate_ligase','bisulfite','convert',
         'converted','bs_recovery','purify_bs','recovered_bs','dna_f','dna_r','dna_pol',
         'dna_pcr1','round1','second_f','second_r','dna_pcr2','round2','page','page_select','dna_library'), SOURCE)
     return g.require_publishable()
