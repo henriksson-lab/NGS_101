@@ -1517,3 +1517,13 @@ where an identified source can resolve the native end or junction.
 Record each candidate's source and step in the ledger before deciding
 whether the fallback is still warranted. A line count is a cue for
 inspection and can include a helper used by more than one reaction.
+
+Checkpoint 1580 records twenty reviews in the post-1560 ledger.
+For the [post-1580 round](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1580.tsv),
+continue from the remaining adapter-ligation fallbacks and check the
+handoff into each ligation. Show the source-supported precursor and
+the end of the actual adapter stock when identified. When a vendor
+reference supports a candidate contact, keep the reference tied to its
+own revision and carry the native material into the next documented step.
+Use any newly recovered original to update both the schematic and the
+current source-review record.

@@ -12,7 +12,7 @@ import seqprimers as sp
 from page import head,info
 PAGE_FILE='catch_nanopore.html'
 TITLE='CATCH nanopore — illustrative native-DNA branch (2018)'
-SOURCE='Gabrieli et al.2018 doi10.1093/nar/gky411; Methods Cas9 digestion, Separation by PFGE and Nanopore sequencing; Figure1. Native unamplified branch only.'
+SOURCE='Gabrieli et al.2018 doi10.1093/nar/gky411; Methods Cas9 digestion, Separation by PFGE and Nanopore sequencing; Figure1. Source unamplified branch only; the neutral example does not model the human library.'
 EXAMPLE='Invented short neutral reference window; not a complete source chromosome, published genomic target, guide design, functional construct or validated library. Flank intervals account for reference bases without predicting detached chromosome topology.'
 
 def dna(name,bases):return Construct((Segment(name,bases,inferred=True),),name)
@@ -64,7 +64,7 @@ def finish_graph(g,native):
 def render_page():
     graph=protocol_graph()  # require_publishable precedes the completion marker.
     plan=graph.sequencing['library']
-    return assemble_page(graph,(head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>','<p class="research-notes"><a href="01_catch_nanopore.html">Research notes</a></p>',info('<a href="https://doi.org/10.1093/nar/gky411">Gabrieli et al.2018</a>. INFERRED — neutral DNA and reference boundaries. Historical kit internals remain unresolved. The amplified human-target branch uses a different preparation.'),WorkflowSection('Delimitation → band isolation → recovery → historical kit → nanopore'),PlanLimitationSection('library'),sp.read_spec_table([sp.read_spec(role,None,'Native target DNA; historical-kit strand classes and adapter geometry remain unassigned.',plan.read_uses[role]) for role in plan.acquired_roles],'Source native-DNA branch, R9.4 nanopore readout; no synthesis sequencing primer or fixed cycle count.'),'</div>'))
+    return assemble_page(graph,(head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>','<p class="research-notes"><a href="01_catch_nanopore.html">Research notes</a></p>',info('<a href="https://doi.org/10.1093/nar/gky411">Gabrieli et al.2018</a>. INFERRED — neutral DNA and reference boundaries. Historical kit internals remain unresolved. The source assigns the illustrated kit to its unamplified bacterial sample. The human locus branch uses amplified DNA and a separate SQK-LSK308 preparation.'),WorkflowSection('Delimitation → band isolation → recovery → historical kit → nanopore'),PlanLimitationSection('library'),sp.read_spec_table([sp.read_spec(role,None,'Native target DNA; historical-kit strand classes and adapter geometry remain unassigned.',plan.read_uses[role]) for role in plan.acquired_roles],'Source native-DNA branch, R9.4 nanopore readout; no synthesis sequencing primer or fixed cycle count.'),'</div>'))
 
 def selftest():
     from checks import Check

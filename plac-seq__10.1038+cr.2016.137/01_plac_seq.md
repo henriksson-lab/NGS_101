@@ -97,3 +97,13 @@ ends. The next step draws the representative derived `GATCGATC` junction
 and marks the biotin-dA on opposite strands around the seal. The genomic
 flanks are paired placeholders. These are restriction-derived bases rather
 than an assigned library adapter sequence.
+
+The delegated [Rao procedure, section I.a.1 steps 55–60](https://web.stanford.edu/class/gene211/pdfs/Rao-3D-map-human-genome-cell-2014-extended.pdf)
+recovers the adapter-ligated contacts on T1 beads, washes them, and
+resuspends the beads in Tris before direct PCR. The schematic now shows
+that physical handoff and carries the internal biotinylated contact mark
+into the dA-tailed state. Rao also describes an optional heat release
+after step 59 for interfering bead lots. Fang's Data S1 reports a changed
+bead volume and a qPCR-selected PCR cycle count, and gives no reason to
+assign that optional release to these samples. The exact adapter ends
+and sealed adapter–contact junction remain open.

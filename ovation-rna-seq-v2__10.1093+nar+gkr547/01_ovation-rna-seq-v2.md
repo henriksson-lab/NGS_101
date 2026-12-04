@@ -105,6 +105,6 @@ also identifies an end-user-supplied oligo option for that kit.
 🟡 The conditional reference view pairs the study's dA tail with the
 3′ dT overhang described in the “A-tailing and adapter ligation” section
 of [Quail et al., Improved Protocols for Illumina Sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3849550/).
-This shows how the reported dA-tailed substrate could engage a compatible
-adapter. The study's adapter ends and orders, PCR contacts and exact
+The reference shows the paired adapter end, its 3′ dT contact and the opposing
+5′ phosphate on the other adapter strand. The study's adapter ends and orders, PCR contacts and exact
 selected kit remain open.

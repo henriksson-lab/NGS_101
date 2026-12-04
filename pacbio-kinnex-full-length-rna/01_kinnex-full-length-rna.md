@@ -48,7 +48,7 @@ The array-formation reaction shows these cores as four alternatives. Rev09 step 
 🟢 The SMRT Link guide p. 101 and the linked [Iso-Seq v2 primer FASTA](https://downloads.pacbcloud.com/public/dataset/Kinnex-full-length-RNA/REF-primers/IsoSeq_v2_primers_12.fasta) print twelve barcoded 5′ trimming references and a 3′ trimming reference. For example, the bc01 5′ reference is `CTACACGACGCTCTTCCGATCTACTACACGCAATGAAGTCGCAGGGTTGGG`; the 3′ reference is `AAGCAGTGGTATCAACGCAGAGTAC`. SMRT Link p. 100 requires the 3′ reference to exclude poly(T) and be reverse-complemented. The selected bc01–bc12 depends on the sample. These positive read-trimming sequences do not establish the complete supplied cDNA amplification or RT oligos.
 
 The declaration does not assign complete physical Kinnex orientation-PCR oligos,
-segmentation-junction geometry, terminal-adapter arms/end geometry or a loaded
+base-level segmentation-junction geometry, terminal-adapter arms or a loaded
 sequencing-primer binding sequence. The short analysis references above are retained
 as positive source information without substituting them for ordering specifications.
 The closed-array model explicitly leaves its insert–adapter junction unresolved; empty
@@ -118,3 +118,5 @@ the closed array repeatedly to produce HiFi sequence; ordered segmentation junct
 that consensus molecule back into its eight full-length cDNA segments.
 
 The 2026-12-03 recheck compared the original cached Rev09 step 5.1, the PacBio 103-343-700 Rev02 figure on p. 27, and the official index FASTA. The source-qualified index cores are shown in the visible ligation workflow. No public sequencing reads were analyzed.
+
+🟢 The [PacBio Kinnex technical overview, 103-343-700 Rev02, pp. 18–21](https://www.pacb.com/wp-content/uploads/Technical-overview-Kinnex-kits-for-single-cell-RNA-full-length-RNA-and-16S-rRNA-sequencing.pdf#page=18) shows how the ends become ligation-ready. Kinnex enzyme makes a one-nucleotide gap at a dU within each segmentation adapter, exposing a single-stranded overhang. Complementary ends on adjacent cDNA copies (illustrated as B and B′) determine their order. The two terminal adapters then join the corresponding outer overhangs. Page 19 applies the combined digest and ligation to the full-length RNA kit, matching Rev09 step 5.1. The one-nucleotide measurement describes the gap. Overhang polarity, length and bases, and the exact sealed junctions, remain unresolved in the model.

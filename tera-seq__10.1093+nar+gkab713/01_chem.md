@@ -53,7 +53,15 @@ branches, the private model now shows the free adapter 3′ hydroxyl adjacent to
 the eligible native RNA 5′ monophosphate and the sealed RNA junction. The
 adapter retains its distal 5′ photocleavable biotin. This local reference
 leaves transcript identity, other end classes and ligation occupancy open.
-The 5′ hydroxyl branch uses the separate 3′ phosphorylated adapter and RtcB.
+For the 5′ hydroxyl branch, the model shows RtcB joining the adapter’s 3′
+phosphate to the eligible native RNA’s 5′ hydroxyl on the poly(A) beads.
+The sealed RNA junction retains the adapter’s distal 5′ photocleavable biotin.
+The study Methods and Results specify the on-bead reaction and Supplementary
+Table S1 gives the adapter modification. Step 2 of the
+[NEB M0458 RNA ligation protocol](https://www.neb.com/en/protocols/2016/10/13/typical-protocol-for-rna-ligation-m0458)
+confirms the donor and acceptor chemistry. The exact study-era instructions
+are unverified, so the model keeps the study’s on-bead handling without
+assigning vendor reaction settings to the experiment.
 
 
 ## RTA-primed hybrid at sequencing-adapter ligation

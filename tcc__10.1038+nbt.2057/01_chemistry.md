@@ -52,3 +52,14 @@ ligation. The unknown genomic sequence is paired in the diagram.
 This defines the substrate ends. The native adapter strands and the
 exact TCC ligation junction remain open.
 [Corrected publisher supplement, pp. 43–44](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2057/MediaObjects/41587_2012_BFnbt2057_MOESM22_ESM.pdf)
+
+The corrected Supplementary Methods, p. 44, keep the contact DNA on C1
+beads during adapter ligation and EDTA quenching. The model now separates
+the ligation mixture from the washed bead fraction and carries that bead
+fraction into both allocations of the resuspended stock. PCR takes the
+20 µL bead fraction. Its unresolved geometry uses the actual bead-bound
+input, with the compatible legacy Illumina candidate retained in the
+independent reference computation. Quail’s Supplementary Protocol 4 uses
+a column after ligation. TCC specifies magnetic bead washes for this handoff.
+[Corrected TCC supplement, p. 44](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2057/MediaObjects/41587_2012_BFnbt2057_MOESM22_ESM.pdf)
+[Quail et al., Supplementary Protocol 4](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/sanger_improvements_suppl.pdf)

@@ -180,11 +180,14 @@ def add_library_boundary(graph, arm, recovered):
         product = graph.product(arm + '_' + name + '_joined', end + '-adapted RNA preparation',
                                 K.MOLECULAR, inferred=True)
         operation = arm + '_ligate_' + name
+        limitation = 'Exact study adapter chemistry and occupied junction remain open.'
+        if end == '3′':
+            limitation += (' The Version 7.1 reference uses preadenylated RL3 at an eligible '
+                           'RNA 3′ hydroxyl. The historical reagent and occupied contact are unverified.')
         graph.react(operation, 'INFERRED — attach the ' + end + ' RNA adapter', S.LIGATION,
                     ((current, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-                    (product,), geometry=AdapterLigationGeometry.unavailable(
-                        'Exact study adapter chemistry and occupied junction remain open.',
-                        adapter_view), source=guide)
+                    (product,), geometry=AdapterLigationGeometry.unavailable(limitation, adapter_view),
+                    source=guide)
         inventory.extend((adapter.id, ligase.id, operation))
         current = product
         if end == '3′':
@@ -269,6 +272,29 @@ def pnk_reference_panel():
                         'supply and exact enzyme stock are unresolved.')
     return workflow_panel(workflow, caption='Conditional T4 PNK reference')
 
+def nr801_rl3_reference_panel():
+    """Local positive end chemistry in the candidate guide's section 7."""
+    insert = role('Guide RNA with an eligible 3′ hydroxyl')
+    adapter = role('RL3 order unresolved')
+    before = Scene()
+    before.strand('RNA', [insert], mod3='OH')
+    before.strand('RL3', [adapter], mod5='App')
+    before.ligation_end('RNA', insert.name, kind='single-strand', polarity='3-prime',
+                        owner='substrate', text='Eligible RNA 3′ hydroxyl')
+    before.ligation_end('RL3', adapter.name, kind='single-strand', polarity='5-prime',
+                        owner='adapter', text='Preadenylated RL3 5′ end')
+    after = Scene()
+    after.strand('3′ adapted RNA', [insert, adapter])
+    after.junction('3′ adapted RNA', insert.name, adapter.name, 'sealed RNA–RL3 junction')
+    workflow = Workflow(MolecularState('Candidate guide’s ligation-ready strands',
+                                       tuple(before.rows())), track_graph=False)
+    workflow.react('INFERRED — conditional ligation to preadenylated RL3', after.rows(),
+                   name='Candidate guide’s 3′ adapted RNA',
+                   note='Section 7 depicts App on RL3. The study kit revision, actual post-PNK '
+                        'ends, occupied junction and complete RL3 order remain unresolved.')
+    return workflow_panel(workflow, caption='NR801 Version 7.1 RL3 reference')
+
+
 def nr801_library_reference():
     """Library architecture printed in the NR801 v7.1 FAQ, outside the study graph."""
     parts = [
@@ -303,6 +329,7 @@ def render_page():
             '<h2>Conditional T4 PNK reference</h2>' + pnk_reference_panel() +
             f'<p><a href="{PNK_SHEET}">Vazyme N102 v21.1 sheet</a> · '
             f'<a href="{PNK_MECHANISM}">T4 PNK cyclic phosphate mechanism</a></p>' +
+            '<h2>NR801 Version 7.1 reference ligation</h2>' + nr801_rl3_reference_panel() +
             '<h2>NR801 Version 7.1 reference library</h2>' +
             panel(nr801_library_reference().rows(),
                   caption='Manufacturer FAQ 1, rendered as a duplex. The study index member and '

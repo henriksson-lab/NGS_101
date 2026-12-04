@@ -147,3 +147,15 @@ ordering strands, sealed junction and library PCR sites remain open.
 ## PCR contact on the inherited DPM reference
 
 The scSPRITE library Methods names indexed Illumina primers. The original SPRITE design guide (§3.1 and §3.4) identifies its first primer's site on the DPM adapter. The companion diagram checks the 21-base pairing of that primer on the DPM Plate 6 A1 top strand printed in original SPRITE Table S5 and shows the strand's terminal C3 spacer. It represents the inherited DPM reference. The physical scSPRITE PCR pair, initial copies, final Y-even ordering strand and sequencing landings remain unresolved.
+
+The final ligation now shows the exposed 5′-phosphorylated distal tip of
+the representative Even2Bo1 strand from SPRITE Table S5. The 2018 SPRITE
+guide §3.2 establishes the overhang orientation. Its §3.3 describes
+separate terminal tags that accept Odd and Even, and the drawing shows
+the Odd-compatible version. The Y-even ordering strands and sealed
+junction remain open. After the final round, the scSPRITE Methods
+specify stopping and pooling the reactions, washing the beads, and
+resuspending the tagged complexes in MyK before reversing crosslinks.
+The schematic shows that physical handoff.
+[Published scSPRITE Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11588347/)
+[Original SPRITE protocol](https://doi.org/10.1016/j.cell.2018.05.024)

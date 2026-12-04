@@ -1,11 +1,11 @@
-"""Source-owned CUT&RUN2017 soluble-yeast branch; unresolved library ends stay unassembled."""
+"""Source-owned CUT&RUN 2017 soluble-yeast branch."""
 from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, complement_segments
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import TRUSEQ_READ1
 from pcr import PCRGeometry
@@ -138,37 +138,58 @@ def protocol_graph() -> ProtocolGraph:
                 ((pellet,InputRole.TEMPLATE),(pk,InputRole.CATALYST),
                  (pellet_conditions,InputRole.CONDITION)),(qc,))
     graph.mark_terminal(Terminal(qc.id,Disposition.QC,"Appendix 2 explicitly offers pellet-fraction gel analysis: the bead pellet is taken up in 1XSTOP without RNase or glycogen, extracted, dissolved in 0.1xTE8 and spun 10 min to pellet insoluble bead material. This optional branch is not mandatory physical discard."))
-    repair=graph.input("end_repair_enzymes","source-referenced library end-repair enzymes",MaterialKind.CATALYST)
-    repaired=graph.product("end_repaired_dna","blunt end-repaired DNA; terminal modifications unassigned",
-                           MaterialKind.MOLECULAR,state=Scene.duplex((FRAGMENT,)))
-    graph.react("end_repair","Perform source-referenced library end repair",StepKind.END_REPAIR,
-                ((recovered,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(repaired,))
-    tailing=graph.input("a_tailing_enzyme","source-referenced library A-addition enzyme",MaterialKind.CATALYST)
-    tailed_view = dA_tailed_scene(EndPreparedDuplex(
-        Construct((FRAGMENT,)), five_prime_phosphate=False, three_prime_overhang="A"),
-        label="Representative dA-tailed DNA; 5′ modifications unassigned")
-    tailed=graph.product("da_tailed_dna","dA-tailed CUT&RUN DNA",
-                         MaterialKind.MOLECULAR,state=tailed_view)
-    graph.react("a_tail","Perform source-referenced A-addition",StepKind.TAILING,
-                ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,))
+    end_prep = graph.input("end_prep_mix", "KAPA Hyper Prep End Repair & A-Tailing mix",
+                           MaterialKind.CATALYST)
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct((FRAGMENT,))),
+                                  label="5′-phosphorylated CUT&RUN DNA with 3′ dA ends")
+    tailed = graph.product("da_tailed_dna", "End-repaired and dA-tailed CUT&RUN DNA",
+                           MaterialKind.MOLECULAR, state=tailed_view)
+    graph.react("end_prep", "Repair the DNA ends and add 3′ dA in one kit reaction",
+                StepKind.END_REPAIR,
+                ((recovered, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)), (tailed,))
+
     adapter_view = Scene()
-    adapter_view.strand("library adapter stock", [role("ordered strands and ligating ends unassigned")])
-    adapters=graph.input("library_adapters","2017 library adapters — ordered strands unassigned",
-                         MaterialKind.ADAPTER,state=adapter_view)
-    ligase=graph.input("dna_ligase","library DNA ligase",MaterialKind.CATALYST)
-    ligated=graph.product("adapter_ligated_dna",LIGATED_LIBRARY.name,MaterialKind.MOLECULAR,state=LIGATED_LIBRARY)
-    graph.react("adapter_ligation","Ligate library adapters; exact ends remain unassembled",StepKind.LIGATION,
-                ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The cited preparation establishes the dA-tailed substrate. The 2017 adapter stock "
-                    "strands, ligating ends and sealed junction remain open.", tailed.state, adapters.state))
+    core = Segment("unassigned library adapter duplex window", "X" * 8, placeholder=True)
+    opposite = complement_segments([core])[0]
+    dt = Segment("adapter 3′ dT", "T")
+    adapter_view.strand("adapter strand", (core, dt), label="KAPA-compatible adapter end")
+    adapter_view.anneal("opposite adapter strand", (opposite,), to="adapter strand",
+                        pair=(opposite.name, core.name))
+    adapter_view.overhang("adapter strand", dt.name, polarity="3-prime", owner="adapter")
+    adapters = graph.input("library_adapters", "Library adapter stock with a 3′ dT ligating end",
+                           MaterialKind.ADAPTER, state=adapter_view)
+    ligase = graph.input("dna_ligase", "KAPA Hyper Prep DNA ligase", MaterialKind.CATALYST)
+    # At the selected end the adapter 3′ dT can seal to the insert 5′ P.
+    # The other backbone depends on the unassigned adapter strand chemistry.
+    sealed = Scene()
+    sealed.strand("selected ligated strand", (core, dt, FRAGMENT),
+                  label="INFERRED — selected adapter-to-insert seal")
+    sealed.anneal("opposite adapter strand", (opposite,), to="selected ligated strand",
+                  pair=(opposite.name, core.name))
+    insert_da = Segment("insert 3′ dA", "A")
+    fragment_complement = complement_segments([FRAGMENT])[0]
+    sealed.anneal("opposite insert strand", (fragment_complement, insert_da),
+                  to="selected ligated strand", pair=(insert_da.name, dt.name))
+    sealed.junction("selected ligated strand", dt.name, FRAGMENT.name,
+                    text="Selected dT-to-insert junction")
+    ligated = graph.product("adapter_ligated_dna", LIGATED_LIBRARY.name,
+                            MaterialKind.MOLECULAR, state=sealed, inferred=True, source=SOURCE)
+    graph.react("adapter_ligation", "Ligate adapters to the dA-tailed fragments",
+                StepKind.LIGATION,
+                ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (ligated,),
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", tailed.state, adapters.state,
+                    statement="The cited KAPA Hyper Prep protocol specifies a duplex adapter "
+                              "with a 3′ dT overhang complementary to the insert 3′ dA. "
+                              "The inferred product shows one seal. The full stock and opposite backbone remain open."))
     forward=graph.input("library_forward_primer","forward library-PCR reagent — ordered strand unassigned",MaterialKind.OLIGO)
     reverse=graph.input("library_reverse_primer","reverse library-PCR reagent — ordered strand unassigned",MaterialKind.OLIGO)
     polymerase=graph.input("library_polymerase","KAPA DNA polymerase library preparation kit",MaterialKind.CATALYST)
     library=graph.product("cut_run_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     graph.react("library_pcr",f"INFERRED Read 1 interval — amplify the soluble-branch library ({LIBRARY_MIN_PCR_CYCLES} or more cycles; no size-selection)",StepKind.PCR,
                 ((ligated,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-                geometry=PCRGeometry.unavailable(LIGATED_LIBRARY,
+                geometry=PCRGeometry.unavailable(ligated.state,
                     reason="The cited adapter families share the depicted interval in their amplified library products. The exact ordered PCR primers and first-copy pairing remain open."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
                    read_lengths=READ_LENGTHS,limitation=SEQUENCING_UNAVAILABLE))
@@ -193,7 +214,7 @@ def protocol_graph() -> ProtocolGraph:
         "fractionate","proteinase_k","extraction_sds","extraction_conditions","recover_dna",
         "precipitation_ethanol","precipitation_glycogen","precipitation_resuspend","precipitate",
         "pellet_conditions","pellet_qc_extraction",
-        "end_repair_enzymes","end_repair","a_tailing_enzyme","a_tail","library_adapters",
+        "end_prep_mix","end_prep","library_adapters",
         "dna_ligase","adapter_ligation","library_forward_primer","library_reverse_primer",
         "library_polymerase","library_pcr","cut_run_library"),SOURCE)
     return graph.require_publishable()

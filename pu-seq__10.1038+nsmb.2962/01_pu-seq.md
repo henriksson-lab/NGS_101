@@ -57,3 +57,11 @@ chemistry confirmation, the study-era NEBNext Ultra kit manual, the exact adapte
 and USER opening geometry, indexed primer members and the later Pu-seq protocol's
 applicability remain open. No reads were sampled while the procedural source
 review is open. The random pool does not supply a fixed sequence for publication.
+
+The original NEBNext Ultra kit family’s E7370 manual, Figure 1 and §1,
+describes end repair, 5′ phosphorylation and opposed 3′ dA tails.
+The private schematic uses that family-level evidence for an inferred
+selected duplex of original DNA and dU-bearing copy entering ligation.
+The study’s historical revision and exact adapter strands remain open.
+The study’s insert selection still precedes USER, as its Methods specify.
+[NEBNext Ultra E7370 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf?rev=4d4a0afe71a14d33a4ca5457312493ae#page=2)

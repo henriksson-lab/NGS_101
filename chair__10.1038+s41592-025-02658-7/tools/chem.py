@@ -12,7 +12,7 @@ The bioRxiv preprint (10.1101/2024.05.03.592322) is superseded and not used.
 """
 import illumina as il
 import nextera as nx
-from chemdraw import Construct, Segment, complement, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement, complement_segments, feature, revcomp
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from pcr import PCRGeometry
@@ -304,7 +304,9 @@ def protocol_graph():
                    MaterialKind.CATALYST, source=gex_source)
     cdna_insert = Construct([Segment("Fragmented cDNA insert", "X" * 24, placeholder=True)])
     ready = g.product("gex_end_prepared", "Representative fragmented and end-prepared cDNA", M,
-                      state=dA_tailed_scene(EndPreparedDuplex(cdna_insert, None, "A")),
+                      state=dA_tailed_scene(EndPreparedDuplex(
+                          cdna_insert, five_prime_phosphate=False, overhang_inferred=True),
+                          label="Representative GEX cDNA ends; 5′ modifications unassigned"),
                       inferred=True)
     g.react("gex_end_prep", "INFERRED end geometry — fragment, end-repair and dA-tail the GEX cDNA",
             StepKind.END_REPAIR, ((cdna_full, R), (prep, C)), (ready,), source=gex_source)
@@ -320,16 +322,28 @@ def protocol_graph():
         return retained
 
     selected = gex_cleanup("gex_end_prep_cleanup", "Select end-prepared cDNA by 0.6×/0.8× SPRI", ready)
-    adapter = g.input("gex_adapter", "GEX adapter oligo stock", MaterialKind.ADAPTER)
-    ligase = g.input("gex_ligase", "GEX DNA ligase", MaterialKind.CATALYST)
+    adapter_stock = Scene()
+    adapter_stock.strand("Rev G adapter stock", (role("Stock strands and ends unassigned"),),
+                         label="Adaptor Oligos, PN-2000094 in the guide")
+    adapter = g.input("gex_adapter", "GEX adaptor oligo stock", MaterialKind.ADAPTER,
+                      state=adapter_stock, source=gex_source)
+    ligase = g.input("gex_ligase", "GEX DNA ligase", MaterialKind.CATALYST, source=gex_source)
+    insert = cdna_insert.segments[0]
+    opposite_insert = complement_segments([insert])[0]
+    adapted_view = Scene()
+    adapted_view.strand("adapter-bearing cDNA reference",
+                        (role("GEX adapter end"), insert, role("opposite GEX adapter end")),
+                        label="INFERRED — pre-indexing cDNA; adapter connectivity unassigned")
+    adapted_view.anneal("retained cDNA complementary region", (opposite_insert,),
+                        to="adapter-bearing cDNA reference", pair=(opposite_insert.name, insert.name))
     adapted = g.product("gex_adapted", "Adapter-ligated cDNA preparation", M,
-                        state=molecule("Indexed-PCR precursor", (role("GEX adapter end"),
-                                       role("cDNA insert"), role("opposite GEX adapter end"))))
+                        state=adapted_view, inferred=True, source=gex_source)
     g.react("gex_ligation", "Ligate GEX adapters", StepKind.LIGATION,
             ((selected, R), (adapter, InputRole.STRUCTURAL), (ligase, C)), (adapted,),
             geometry=AdapterLigationGeometry.unavailable(
-                "The dA-tailed substrate is shown. Exact study adapter strands and "
-                "sealed junctions remain open.", selected.state), source=gex_source)
+                "The dA-tailed substrate and named adaptor stock are shown. "
+                "Exact study adapter strands, receiving ends and sealed junctions remain open.",
+                selected.state, adapter_stock), source=gex_source)
     recovered = gex_cleanup("gex_ligation_cleanup", "Recover ligated cDNA by 0.8× SPRI", adapted)
     indexed = g.product("gex_indexed", "ChAIR-RNA indexed PCR product", M, state=RNA_LIBRARY)
     gex_polymerase = g.input("gex_index_polymerase", "GEX index-PCR mix", MaterialKind.CATALYST)

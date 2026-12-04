@@ -175,9 +175,12 @@ def _local_graph(d, final, primers):
                 ((enriched, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)), (repaired,))
     tail_polymerase = graph.input("tail_polymerase", "Klenow exo-minus", MaterialKind.CATALYST)
     datp = graph.input("datp", "dATP", MaterialKind.OLIGO)
+    tailed_scene = dA_tailed_scene(repair_and_dA_tail(CONTACT), label=CONTACT.name)
+    tailed_scene.junction("top", "left fill suffix", "right fill prefix", "proximity ligation")
+    tailed_scene.mark("top", "top biotin-dA", "biotin-dA")
+    tailed_scene.mark("bottom", "opposite bottom biotin-dA'", "biotin-dA")
     tailed = graph.product("a_tailed", "contact DNA bearing opposed 3′ dA overhangs",
-                           MaterialKind.MOLECULAR,
-                           state=dA_tailed_scene(repair_and_dA_tail(CONTACT), label=CONTACT.name))
+                           MaterialKind.MOLECULAR, state=tailed_scene)
     graph.react("a_tail", "Add 3′ dA to repaired contact DNA", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
                  (tail_polymerase, InputRole.CATALYST)), (tailed,))
@@ -196,12 +199,32 @@ def _local_graph(d, final, primers):
                 geometry=AdapterLigationGeometry.unavailable(
                     "Rao 2014 steps 48–54 establish the dA-tailed contact DNA and name the indexed adapter. "
                     "The stock strands and sealed junction remain open.", tailed.state, adapter.state))
+    wash_buffer = graph.input(
+        "post_ligation_buffers", "TWB washes and final Tris resuspension",
+        MaterialKind.CONDITION,
+    )
+    washed_contacts = graph.product(
+        "washed_contacts", "Washed T1 beads bearing adapter-ligated contacts",
+        MaterialKind.MOLECULAR, state=adapted.state,
+    )
+    post_ligation_liquid = graph.product(
+        "post_ligation_liquid", "Separated ligation supernatant and bead washes",
+        MaterialKind.WASTE,
+    )
+    graph.react("post_ligation_wash", "Recover T1 beads, wash and resuspend in Tris",
+                StepKind.CLEANUP,
+                ((adapted, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)),
+                (washed_contacts, post_ligation_liquid),
+                source="Fang Data S1, lines 57–61; Rao 2014 Extended Experimental "
+                       "Procedures I.a.1 steps 55–60, standard direct-on-bead route.")
+    graph.discard(post_ligation_liquid, "Rao steps 55–58 discard these liquids after magnetic separation.")
     reviewed = ["nuclei", "restriction_enzyme", "digest", "biotin_nucleotides",
                 "fill_polymerase", "fill", "proximity_ligase", "proximity_ligation",
                 "shear_condition", "shear", "antibody", "chip_capture",
                 "reverse_crosslinking", "reverse_crosslink", "streptavidin",
                 "junction_capture", "end_repair_enzymes", "end_repair", "tail_polymerase",
-                "datp", "a_tail", "indexed_adapter", "quick_ligase", "adapter_ligation"]
+                "datp", "a_tail", "indexed_adapter", "quick_ligase", "adapter_ligation",
+                "post_ligation_buffers", "post_ligation_wash"]
     # Data S1 lines 57–61 establishes amplification and qPCR cycle selection,
     # without assigning the delegated primer/enzyme choices in this review.
     forward = graph.input("library_forward", "delegated in situ Hi-C forward PCR primer (identity unresolved)", MaterialKind.OLIGO)
@@ -209,10 +232,10 @@ def _local_graph(d, final, primers):
     polymerase = graph.input("library_polymerase", "library PCR polymerase (identity unresolved in inspected Data S1)", MaterialKind.CATALYST)
     library = graph.product("library_library", "PLAC-seq contact sequencing library", MaterialKind.LIBRARY, state=final)
     graph.react("library_pcr", "Amplify PLAC-seq contacts with a qPCR-chosen minimal cycle number", StepKind.PCR,
-                ((adapted, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((washed_contacts, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=PCRGeometry.unavailable(
-                    adapted.state, reason="Data S1 lines 57–61 delegates library construction to Rao 2014 and specifies qPCR cycle selection; exact primer sites on this pre-PCR substrate remain unresolved in Rao 2014 step 60, which refers to Illumina 2007 (1003492 Rev. A)."))
+                    washed_contacts.state, reason="Data S1 lines 57–61 delegates library construction to Rao 2014 and specifies qPCR cycle selection; exact primer sites on this pre-PCR substrate remain unresolved in Rao 2014 step 60, which refers to Illumina 2007 (1003492 Rev. A)."))
     graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
         limitation=SPEC.SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "library_pcr", "library_library"))

@@ -84,3 +84,14 @@ unresolved. Its native post-PNK states therefore still carry that uncertainty.
 
 The historical NR801 revision, ordered oligos and occupied library sites
 remain publication blockers. No public sequencing reads were sampled.
+
+## Candidate RL3 ligation
+
+The Version 7.1 workflow in section 7 marks the 3′ adapter with App, and
+section 8-1 identifies that stock as RL3. The conditional reference shows
+the 5′-preadenylated RL3 end, the eligible RNA 3′ hydroxyl and the locally
+sealed RNA–RL3 junction. The RNA and RL3 sequences remain symbolic in that
+view. The study’s 10 ng input and 8% urea gel differ from the manual's
+generic conditions. The study revision and actual post-PNK termini remain
+unresolved, so the two study arms retain their ligation fallback.
+[Vazyme NR801 Version 7.1, §§7–8.1](https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf#page=2)

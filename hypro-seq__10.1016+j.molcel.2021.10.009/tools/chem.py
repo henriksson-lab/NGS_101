@@ -4,11 +4,11 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene,Segment,revcomp,feature
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from protocol_model import molecule, role
-from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
+from illumina import NEBNEXT_HAIRPIN_MODEL, P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -58,6 +58,7 @@ def local_repeat_pair():
     s.anneal('rna',[Segment('conditionalRNArepeatwindow','UC'*10,inferred=True,note='Conditional20ntwindowclasswithinlargerPNCTRUCnrepeat; fullRNAregister/occupancyunassembled')],to='probe',pair=('conditionalRNArepeatwindow','sourceGA10probe'));return s
 
 KIT_REFERENCE = "NEBNext Ultra II Directional RNA E7760/E7765 manual, Version 7.0_4/25, overview and §§4.1–4.9"
+OLIGO_REFERENCE = "NEBNext Multiplex Oligos E7335 manual, Version 8.0_6/24, p. 5"
 
 
 def kit_precursor_states():
@@ -79,18 +80,43 @@ def kit_precursor_states():
     return first, second, tailed
 
 
+def kit_ligation_views(tailed):
+    """Local contacts for one separately sold oligo option in the kit reference."""
+    insert, dA = tailed.strands["top"].segs
+    hairpin = NEBNEXT_HAIRPIN_MODEL
+    dT = Segment("adapter 3′ dT", hairpin.overhang_3, inferred=True)
+    stem = Segment("adapter stem at its 3′ arm", hairpin.right_stem, inferred=True)
+    contact = Scene()
+    contact.strand("cDNA", [insert, dA])
+    contact.anneal("E7335 adapter end", [stem, dT], to="cDNA",
+                   pair=(dT.name, dA.name))
+    contact.ligation_end("cDNA", dA.name, kind="cohesive", polarity="3-prime", owner="substrate")
+    contact.ligation_end("E7335 adapter end", dT.name, kind="cohesive", polarity="3-prime")
+
+    product = Construct([stem, dT, insert, dA,
+                         Segment("adapter stem at its 5′ arm", hairpin.left_stem, inferred=True)])
+    joined = ligation_product_scene(product, insert.name, dA.name,
+                                   label="Conditional sealed cDNA junctions; distal loops omitted")
+    return contact, joined
+
+
 def extend_kit_reference(b, tailed):
     """Continue the named current-kit route without assigning the study oligo set."""
     limit = ("Conditional 2025 kit workflow. The 2021 adapter stock, exact adapter "
              "ends, ligation junctions and primer contacts remain unassigned.")
-    adapter = b.stock("kit_adapter", "NEBNext adapter from a separately purchased oligo kit",
-                      K.OLIGO, source=KIT_REFERENCE, inferred=True)
+    contact, joined = kit_ligation_views(tailed)
+    adapter = b.stock("kit_adapter", "Conditional E7335 option for the separately supplied NEBNext adapter",
+                      K.OLIGO, source=OLIGO_REFERENCE, inferred=True)
     b.op("kit_ligate", "INFERRED kit reference — ligate adapters to end-prepared cDNA",
          S.LIGATION, (adapter,
                      b.cat("kit_ligase", "NEBNext Ultra II Ligation Master Mix"),
                      b.stock("kit_ligation_enhancer", "NEBNext Ligation Enhancer")),
-         product="Conditional adapter-ligated cDNA; junctions unassigned",
-         geometry=AdapterLigationGeometry.unavailable(limit, tailed), source=KIT_REFERENCE)
+         product="Conditional adapter-ligated cDNA with E7335 junction windows", state=joined,
+         geometry=AdapterLigationGeometry.known(
+             "cohesive", tailed, contact,
+             statement="The E7335 reference 3′ dT pairs with cDNA 3′ dA. The historical "
+                       "HyPro-seq adapter stock and exact occupied junctions remain unresolved."),
+         source=f"{KIT_REFERENCE}; {OLIGO_REFERENCE}")
     opened = molecule("Conditional PCR substrate",
                       (role("USER-treated adapter-ligated cDNA; junctions unassigned",
                             inferred=True),))

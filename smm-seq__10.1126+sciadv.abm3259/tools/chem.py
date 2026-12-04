@@ -3,16 +3,16 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment,bases_pair,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import closed_circle, role
 
 TITLE='SMM-seq selected pulse-RCA route'
-AUTHORITY='PublishedPMC8993124 main76/82/134–140;originalPDFp4verified;publishedSI tablesS1–S3/FigS1–S4captions.2originals;historicalkits/predecessorsdeferred.'
+AUTHORITY='PublishedPMC8993124 main76/82/134–140;originalPDFp4verified; the local adapter end is inferred from the filled hairpin and the NEB HpyCH4III cut rule; publishedSI tablesS1–S3/FigS1–S4captions.2originals;historicalkits/predecessorsdeferred.'
 INITIAL='Source QuickgDNA-extracted human genomicDNA; sourcecell/treatmentidentityunassigned, not a synthetic calibration molecule'
 READOUT='SourceNovaSeqPE150. SourceUID/strand-family consensus and>=7-readfiltersarecomputational, not physical DNA removal or guaranteed independent error-free copies. SeparateundilutedUSER-conventionalcontrolis not thisselectedpulseRCAroute.'
-DEFERRED='HistoricalNEB/Bioroncomponentoriginals;fullHpyCH4IIIadaptercut/ligation/dumbbell/RCA/PCRgeometry; sourcepulsegoto3vsnarrativedenaturationdifference preserved, notsilentlyfixed.'
+DEFERRED='HistoricalNEB/Bioroncomponentoriginals;full hairpin cleavage population, dumbbell junctions and RCA/PCR geometry; sourcepulsegoto3vsnarrativedenaturationdifference preserved, notsilentlyfixed.'
 
 def inventory_state(label):return None
 def inventory_chemistry(label):return None
@@ -34,6 +34,26 @@ SOURCE_ORDERINGS={'hairpin_oligo':{'source':'sciadv.abm3259_PMC8993124.xml.txt:1
 SOURCE_OLIGO_EXCEPTIONS={'hairpin_oligo':'Published main136/originalPDFp4 verified whole hairpin; text matcher splits spaced TC /ideoxyU/ into separate hits. Local source-backed whole-ordering check retains DNAU.'}
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
+
+def cut_hairpin_end(genomic_tail):
+    """The ligating window of the filled hairpin cut at its fixed prefix site."""
+    prefix = hairpin_sequence()[:11]
+    if prefix[-5:-3] != "AC" or prefix[-2:] != "GT":
+        raise ValueError("the P5_HP6N prefix must end in the fixed HpyCH4III site")
+    # ACN|GT on the ordered strand leaves the loop-bearing GT fragment.
+    # The copied arm retains the complement of N as its terminal 3′ base.
+    recessed = Segment("recessed ordered arm", prefix[-2:], inferred=True)
+    copied = Segment("paired copied arm", revcomp(recessed.top), inferred=True)
+    tip = Segment("copied arm 3′ overhang", revcomp(prefix[-3]), inferred=True)
+    if not bases_pair(tip.top, genomic_tail.top):
+        raise ValueError("the cut hairpin and dA-tailed genomic end must pair")
+    result = Scene()
+    result.strand("ordered arm", [recessed], label="Selected HpyCH4III-cut hairpin end")
+    result.anneal("copied arm", [copied, tip], to="ordered arm",
+                  pair=(copied.name, recessed.name), unpaired=(tip.name,))
+    result.ligation_end("copied arm", tip.name, kind="cohesive", polarity="3-prime", owner="adapter")
+    return result
+
 
 def concatemer_scene():
     """Representative interval of one single-stranded RCA product (Fig. 1A)."""
@@ -81,10 +101,13 @@ def protocol_graph():
     tailed.strand("genomic strand", [insert, tail])
     tailed.anneal("reciprocal genomic strand", [insert, tail], to="genomic strand",
                   pair=(insert.name, insert.name), unpaired=(tail.name,))
+    for strand in ("genomic strand", "reciprocal genomic strand"):
+        tailed.overhang(strand, tail.name, polarity="3-prime", owner="substrate")
     op('endprep','SourceFig1A/main82 endrepair/dAtail; historicalkitinternalsunassembled',S.END_REPAIR,'SourceNEBNextUltraII;internalconditionsunreviewed','Sourceend-conditionedDNA plusunprocessedmolecules/reagents',state=tailed)
+    cut_end = cut_hairpin_end(tail)
     hp=g.input('hairpin_oligo','P5_HP6N source ordering inventory',K.OLIGO,state=inventory_state('P5_HP6N'),chemical_state=inventory_chemistry('P5_HP6N'));cond=g.input('fold_conditions','Source86ul10uMhairpin0.1xTE;95C5min37C5min',K.CONDITION);fold=g.product('folded_hp','Source self-annealedhairpin preparation; exactfoldgeometryunassembled',K.MOLECULAR);g.react('hairpin_fold','Sourceintramolecularannealing',S.FOLDING,((hp,R.TEMPLATE),(cond,R.CONDITION)),(fold,))
     k=g.input('hp_klenow','SourceKlenowexo-minus10U/10ulCutSmart/2ul10mMdNTP37C30min',K.CATALYST);filled=g.product('filled_hp','Source5primeextension-filledhairpinmixture; random6copiedstem/fullgeometryunassembled',K.MOLECULAR);g.react('hairpin_fill','Sourcefillinhairpin',S.EXTENSION,((fold,R.TEMPLATE),(k,R.CATALYST)),(filled,))
-    c=g.input('hp_workup','SourceQIAquickNucleotideRemoval workup; finalelute100ulEB',K.CONDITION);pre=g.product('hp_preclean','Sourcephysicallyrecoveredfilledhairpin',K.MOLECULAR);firstw=g.product('hp_first_waste','FirstNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_first_cleanup','SourcecleanupbeforeHpyCH4III',S.CLEANUP,((filled,R.TEMPLATE),(c,R.CONDITION)),(pre,firstw));g.discard(firstw,'Actualfirstadapterworkup.');e=g.input('hp_hpy','SourceHpyCH4III10U',K.CATALYST);cut=g.product('cut_hp_mix','SourcecutadapterandDNAcleavageproducts; no inventedprecisecutjunction',K.MOLECULAR);g.react('hairpin_cut','SourceHpyCH4IIIafteractualfirstcleanup',S.DIGESTION,((pre,R.TEMPLATE),(e,R.CATALYST)),(cut,));ready=g.product('ready_hp','Sourcephysicallyrecoveredadapterpreparation',K.ADAPTER);w=g.product('hp_waste','SourceNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_workup','SourceNucleotideRemovalfinalcleanup',S.CLEANUP,((cut,R.TEMPLATE),(c,R.CONDITION)),(ready,w));g.discard(w,'Actualphysicalworkup; no perfectadapterpurityasserted.')
+    c=g.input('hp_workup','SourceQIAquickNucleotideRemoval workup; finalelute100ulEB',K.CONDITION);pre=g.product('hp_preclean','Sourcephysicallyrecoveredfilledhairpin',K.MOLECULAR);firstw=g.product('hp_first_waste','FirstNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_first_cleanup','SourcecleanupbeforeHpyCH4III',S.CLEANUP,((filled,R.TEMPLATE),(c,R.CONDITION)),(pre,firstw));g.discard(firstw,'Actualfirstadapterworkup.');e=g.input('hp_hpy','SourceHpyCH4III10U',K.CATALYST);cut=g.product('cut_hp_mix','Source cut adapter mixture, with selected fixed-site end shown',K.MOLECULAR,state=cut_end);g.react('hairpin_cut','INFERRED end — cut the filled hairpin with HpyCH4III',S.DIGESTION,((pre,R.TEMPLATE),(e,R.CATALYST)),(cut,));ready=g.product('ready_hp','Source recovered adapter preparation',K.ADAPTER,state=cut_end);w=g.product('hp_waste','SourceNucleotideRemovalphysicalfractions',K.WASTE);g.react('hairpin_workup','INFERRED end — recover the cut hairpin preparation',S.CLEANUP,((cut,R.TEMPLATE),(c,R.CONDITION)),(ready,w));g.discard(w,'Actualphysicalworkup; no perfectadapterpurityasserted.')
     dumbbell = closed_circle(
         'Selected SMM-seq dumbbell backbone (Fig. 1A)',
         (role('first hairpin with intact dU'), role('one original insert strand'),
@@ -93,11 +116,14 @@ def protocol_graph():
     enzyme=g.input('ligation_enzyme','HistoricalNEBNextUltraIIligase',K.CATALYST)
     y=g.product('ligated','Source dumbbell-like constructs with intact dU, plus partial and unligated products',
                 K.MOLECULAR,state=dumbbell)
-    g.react('ligation','Ligate the prepared P5_HP6N hairpins to genomic DNA',S.LIGATION,
+    g.react('ligation','INFERRED ends — ligate P5_HP6N hairpins to genomic DNA',S.LIGATION,
             ((x,R.TEMPLATE),(ready,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'The representative genomic duplex has reciprocal 3′ dA ends. Occupied hairpin '
-                'cleavage products and exact dumbbell junctions remain unresolved.', x.state))
+            geometry=AdapterLigationGeometry.known(
+                'cohesive', x.state, cut_end,
+                statement='Cleavage at the fixed 5′ ACAGT site on the filled hairpin '
+                          'leaves a 3′ dT on the copied arm of the retained loop-bearing fragment. '
+                          'The scene shows that local end and the genomic 3′ dA ends. '
+                          'Individual cut and ligation products are unassigned.'))
     x=y
     clean('size','SourceAMPuredouble-sidedsize selection; ratiosunassigned')
     qc('qubit','SourceQubitdumbbellquantification')

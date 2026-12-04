@@ -233,22 +233,42 @@ def protocol_graph():
      "[Y-even stock; physical strands and ends unassigned]", placeholder=True)])
  terminal_tag=graph.input("y_even_tag","Y-even terminal tag plate (2.4 µl of 4.5 µM per well)",
                           MaterialKind.ADAPTER,state=terminal_tag_view)
+ final_even_end = Scene()
+ even_tip = Segment("Even 5′ tip", _EVEN_OUT)
+ final_even_end.strand("even bottom", [even_tip, Segment("Even tag body", "[Even tag]",
+                      placeholder=True)], label="Selected Even2Bo1 distal end", mod5="phosphate")
+ final_even_end.ligation_end("even bottom", even_tip.name, kind="cohesive", polarity="5-prime",
+                             owner="substrate")
+ six_tag_view = Scene()
+ six_tag_view.strand("six-tag DNA", [Segment("six-tag DNA",
+     "[six-tag DNA; exact Y-even junction unresolved]", placeholder=True)])
  six_tagged=graph.product("six_tagged_complexes","six-part cell and spatial tagged complexes",
-                          MaterialKind.MOLECULAR)
- graph.react("terminal_tag_ligation","INFERRED local input — add Y-even in the final on-bead split-pool ligation (60 min; stop, pool, wash)",
+                          MaterialKind.MOLECULAR,state=six_tag_view)
+ graph.react("terminal_tag_ligation","Add Y-even in the final on-bead split-pool ligation (60 min)",
              StepKind.LIGATION,
              ((internal_tagged,InputRole.TEMPLATE),(terminal_tag,InputRole.STRUCTURAL),
               (ligase,InputRole.CATALYST)),(six_tagged,),
              geometry=AdapterLigationGeometry.unavailable(
-                 "The representative Even-ended substrate shows the preceding internal join. "
-                 "The named Y-even stock is shown independently. Its physical strands, ends "
-                 "and sealed junction remain open.", internal_tagged.state, terminal_tag.state))
+                 "Table S5 and SPRITE guide §3.2 identify the outgoing 5′-phosphorylated "
+                 "tip of the representative Even tag. The Y-even ordering strands "
+                 "and sealed junction remain open.", final_even_end, terminal_tag.state))
+ final_wash = graph.input("final_tag_workup", "RLT2+ stop and rinse, M2 washes and MyK resuspension",
+                         MaterialKind.CONDITION)
+ washed_six_tagged = graph.product("washed_six_tagged", "Washed six-tag complexes on beads in MyK",
+                                   MaterialKind.MOLECULAR, state=six_tag_view)
+ tag_waste = graph.product("final_tag_waste", "Magnetically separated final wash liquids",
+                          MaterialKind.WASTE)
+ graph.react("final_tag_cleanup", "Stop, pool and wash the final ligation, then resuspend beads in MyK",
+             StepKind.CLEANUP,
+             ((six_tagged, InputRole.TEMPLATE), (final_wash, InputRole.CONDITION)),
+             (washed_six_tagged, tag_waste), source=PUBLISHED + ", Spatial barcoding.")
+ graph.discard(tag_waste, "Removed while the tagged complexes remain on beads.")
  reversal=graph.input("crosslink_reversal","proteinase K in MyK buffer, 60 °C overnight (ten tubes)",
                       MaterialKind.CONDITION)
- released=graph.product("released_tagged_dna","de-crosslinked six-tag DNA released from beads",MaterialKind.MOLECULAR)
+ released=graph.product("released_tagged_dna","de-crosslinked six-tag DNA released from beads",MaterialKind.MOLECULAR,state=six_tag_view)
  graph.react("reverse_crosslinks","Reverse crosslinks and release tagged DNA",
              StepKind.DEPROTEINIZATION,
-             ((six_tagged,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))
+             ((washed_six_tagged,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))
  column=graph.input("zymo_column","Zymo Clean & Concentrator-5 (5× binding buffer), elute 12 µl",MaterialKind.SELECTION)
  precursor = Scene()
  precursor.strand("six-tag DNA", [Segment("six-tag DNA", "[native strand and terminal order unresolved]", placeholder=True)])

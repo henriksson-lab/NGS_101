@@ -1,11 +1,11 @@
 """Yu2012 TAB-seq: source-owned protection/oxidation and native WGBS boundary."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, complement_segments
 from protocol_model import role
 from base_conversion import BasePath
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
 
 def tab_path(base):
@@ -19,7 +19,7 @@ TITLE='TAB-seq — TET-assisted bisulfite sequencing'
 NOTES='01_tab_seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.cell.2012.04.027">Yu et al., Cell2012</a>, ExperimentalProcedures144–146; authors\' later published2012 detailed protocol PMC3641661 is a separately scoped companion reference.'
 SUMMARY='βGT protects5hmC as5gmC; mTet1 oxidizes5mC to5caC. After bisulfite conversion and DNA copying, original5hmC positions preferentially reportC while C/5mC positions reportT.'
-CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native WGBS adapter/index/primer assembly and acquisition remain unassigned; the2012 whole-genome protocol points to Illumina guide15021861A, which was not inspected in this capped pass. No canonical TruSeq shell or fixed index width is substituted. The2012 locus-specific PfuTurboCx assay is not silently assigned to whole-genome libraries.'
+CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native WGBS adapter/index/primer assembly and acquisition remain unassigned; The authors’ whole-genome protocol cites Illumina guide 15021861 Rev A, which remains inaccessible. A separate reference shows the geometry in Rev B. No canonical TruSeq shell or fixed index width is substituted. The2012 locus-specific PfuTurboCx assay is not silently assigned to whole-genome libraries.'
 FINAL_LIBRARY=Construct([role('native WGBS endA; sequence/geometry unassigned'),role('daughter DNA:original5hmC can readC; originalC/5mC can readT'),role('native opposite/index end; identity/count/width unassigned')],name='TAB native WGBS readout reference')
 FINAL_CAPTION='Native endpoint roles; original modification is not copied as a glucose group onto daughter DNA.'
 SEQ_PRIMERS=()
@@ -47,6 +47,29 @@ def sites(stage, context=False, include_controls=True):
             name = f"{population}, original {origin}"
             scene.strand(name, parts, label=f"{name} → {state}")
     return scene
+
+def wgbs_rev_b_contact():
+    """Regional guide view with no study adapter or methylation-site assignment."""
+    insert = Segment("genomic duplex window", "X" * 12, placeholder=True)
+    genomic_opp = complement_segments([insert])[0]
+    da = Segment("Rev B genomic 3′ dA", "A", inferred=True)
+    opposite_da = Segment("Rev B opposite genomic 3′ dA", "A", inferred=True)
+    dt = Segment("Rev B methylated adapter 3′ dT", "T", inferred=True)
+    adapter = Segment("methylated adapter duplex window", "X" * 8, placeholder=True)
+    adapter_opp = complement_segments([adapter])[0]
+    scene = Scene()
+    scene.strand("genomic strand", (insert, da), mod5="P",
+                 label="INFERRED — Rev B genomic end geometry")
+    scene.anneal("opposite genomic strand", (genomic_opp, opposite_da), to="genomic strand",
+                 pair=(genomic_opp.name, insert.name), mod5="P")
+    scene.anneal("methylated adapter strand", (adapter, dt), to="genomic strand",
+                 pair=(dt.name, da.name), label="INFERRED — Rev B methylated adapter end")
+    scene.anneal("opposite adapter strand", (adapter_opp,), to="methylated adapter strand",
+                 pair=(adapter_opp.name, adapter.name))
+    scene.overhang("methylated adapter strand", dt.name, polarity="3-prime", owner="adapter",
+                   text="Rev B adapter dT paired to fragment dA")
+    return scene
+
 
 def clean(g,key,template,label):
  reagent=g.input(key+'_reagent',label,MaterialKind.SELECTION)
@@ -105,8 +128,13 @@ def protocol_graph():
                             (ligase,InputRole.CATALYST)),(ligated,),
          geometry=AdapterLigationGeometry.unavailable(
              'The H1 library example names the methylated adapter class. Exact adapter '
-             'strands, mating ends and protected methylcytosine positions remain open.'),
+             'strands, mating ends and protected methylcytosine positions remain open.', tailed.state),
          source=H1_LIBRARY_SOURCE)
+ g.annotate(DetailView(
+     'wgbs_ligate', 'INFERRED — Illumina WGBS Rev B reference contact',
+     'Rev B describes the paired 3′ dA and 3′ dT for a methylated adapter. '
+     'The companion study protocol cites Rev A, and the original H1 stock is unassigned.',
+     wgbs_rev_b_contact()))
  prepared=clean(g,'wgbs_gel',ligated,
                 'INFERRED — gel-purify adapter-ligated molecules before bisulfite')
  g.declare_reviewed_scope(('wgbs_repair_mix','wgbs_repair','wgbs_tail_mix','wgbs_tail',

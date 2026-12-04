@@ -10,7 +10,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Row, Scene, Segment, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -66,6 +66,7 @@ def _s1_annealed_end():
     scene.strand("tagged chromosome", (core, native_end), label="C-rich strand")
     scene.anneal("S1", (paired_s1, s1_extension), to="tagged chromosome",
                  pair=(paired_s1.name, core.name), unpaired=(s1_extension.name,))
+    _draw_distal_end(scene, tailed=True)
     return scene
 
 
@@ -92,6 +93,19 @@ def _ligated_telorette_end(geometry):
 
 def _amii_stock():
     return molecule("AMII motor-adapter stock", (role("kit strands and reactive ends unassigned"),))
+
+
+def _draw_distal_end(scene, *, tailed):
+    """Local reference on the opposite end of the telomere-bearing fragment."""
+    half_site = ECORV.site[:ECORV.top_cut]
+    insert = Segment("intervening distal genomic DNA", "NNNNNN", placeholder=True,
+                     note="Schematic width; local genomic sequence varies.")
+    site = Segment("representative retained EcoRV half-site", half_site)
+    paired_site = Segment("EcoRV half-site complement", revcomp(half_site))
+    tail = (Segment("3′ dA tail", "A"),) if tailed else ()
+    scene.strand("distal top", (insert, site, *tail), label="Distal EcoRV end, separate local view")
+    scene.anneal("distal bottom", (paired_site, *complement_segments((insert,))), to="distal top",
+                 pair=(paired_site.name, site.name), mod5="phosphate")
 
 
 def _ont_geometry(prepared, motor):
@@ -125,11 +139,15 @@ def protocol_graph() -> ProtocolGraph:
             ((gdna,InputRole.TEMPLATE),(telorettes,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(tagged,),
             geometry=telorette_geometry)
     ecorv=g.input("ecorv","80 U EcoRV-HF (NEB R3195)",MaterialKind.CATALYST)
-    cut=g.product("ecorv_cut","telorette-tagged DNA with distal blunt EcoRV ends",MaterialKind.MOLECULAR,state=tagged.state)
+    cut_state = _ligated_telorette_end(telorette_geometry)
+    _draw_distal_end(cut_state, tailed=False)
+    cut=g.product("ecorv_cut","telorette-tagged DNA with distal blunt EcoRV ends",MaterialKind.MOLECULAR,state=cut_state)
     g.react("digest_ecorv","Cut genomic DNA with EcoRV-HF (37 °C 30 min; 65 °C 20 min)",StepKind.DIGESTION,
             ((tagged,InputRole.TEMPLATE),(ecorv,InputRole.CATALYST)),(cut,))
     klenow=g.input("klenow","45 U Klenow Fragment (3′→5′ exo−) (NEB E6053) in 1x NEBNext dA-tailing buffer, 250 µL as 5 × 50 µL",MaterialKind.CATALYST)
-    tailed=g.product("distal_tailed","dA-tailed blunt EcoRV ends (reduces concatemer ligation)",MaterialKind.MOLECULAR,state=cut.state)
+    tailed_state = _ligated_telorette_end(telorette_geometry)
+    _draw_distal_end(tailed_state, tailed=True)
+    tailed=g.product("distal_tailed","EcoRV-cut ends with a 3′ dA overhang (reduces concatemer ligation)",MaterialKind.MOLECULAR,state=tailed_state)
     g.react("tail_distal","dA-tail the blunt EcoRV ends (37 °C 30 min)",StepKind.TAILING,
             ((cut,InputRole.TEMPLATE),(klenow,InputRole.CATALYST)),(tailed,))
     clean1=_cleanup(g,tailed,"ampure_1x","Purify with 1x AMPure XP; elute in 190 µL water (37 °C 15 min)",
@@ -163,8 +181,5 @@ def panels():
     motor = _ont_geometry(_s1_annealed_end(), _amii_stock())
     return [
         ("Representative annealed telorette", telorette.rows(), telorette.statement),
-        ("EcoRV cuts distal genomic DNA; Klenow exo− dA-tails those ends",
-         [Row(chunks=[(f"telorette — telomere — subtelomere — {ECORV.name}|A", None, False)])],
-         "The telorette end is retained while internal EcoRV ends receive dA."),
         ("S1-annealed telorette and AMII stock", motor.rows(), motor.statement),
     ]

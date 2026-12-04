@@ -38,6 +38,21 @@
       "reason": "Publisher supplemental routing did not return article supplement through available web route.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "illumina_b_rna_guide_rev_a",
+      "role": "vendor",
+      "locator": "https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/truseq_rna_sampleprep_guide_15008136_a.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina 15008136 Rev. A, university-hosted manufacturer original",
+      "pass_1": {
+        "reviewer": "post_1580_reader",
+        "date": "2026-12-04",
+        "locations": "Page 25 adenylation and AR001–AR012 component inventory",
+        "finding": "Supports the B-RNA 3′ dA/dT adapter contact. The study-selected AR member and complete adapter are unassigned."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -69,6 +84,21 @@
         "Exact historical manuals RS-200-0012 and FC-122-1001",
         "Study adapter and PCR geometry; actual I-RNA size selection"
       ]
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1580",
+      "reviewer": "post_1580_reader",
+      "date": "2026-12-04",
+      "documents": 2,
+      "scope": "Compare the B-RNA source kit and the applicable historical manual. No public sequencing reads sampled.",
+      "locations": "Published Methods lines 373–384 and Illumina 15008136 Rev. A p. 25 and adapter inventory.",
+      "findings": "Paired blunt cDNA and preserved phosphates precede dA tailing; the guide establishes the adapter terminal dT.",
+      "deferred": [
+        "Historical AR member/body, exact sealed construct and PCR placements",
+        "Supplemental Protocol and I-RNA size-selection discrepancy"
+      ],
+      "oligo_scraper": "Ran mandatory scraper on the manifest-only cache. No absence conclusion.",
+      "verification": "Five checks, private page build and pairing lint passed."
     }
   ],
   "linked_information": {
@@ -81,7 +111,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Published PDF supports the two host-RNA library handoffs. Procedural supplement and exact kit originals remain open.",
+  "conclusion": "Published Methods and Illumina 15008136 Rev. A support the B-RNA library end interface. The cited supplement, exact adapter and PCR placements remain open.",
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round38",
     "date": "2026-10-30",

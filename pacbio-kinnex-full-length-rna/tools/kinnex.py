@@ -25,6 +25,9 @@ SOURCE = ('Commercial defining source: PacBio <a href="https://www.pacb.com/wp-c
           'uploads/Procedure-checklist-Preparing-Kinnex-libraries-using-the-Kinnex-full-'
           'length-RNA-kit.pdf">Preparing Kinnex libraries using the Kinnex full-length '
           'RNA kit, 103-238-700 Rev09</a>.')
+ARRAY_SOURCE = ('PacBio <a href="https://www.pacb.com/wp-content/uploads/Technical-overview-'
+                'Kinnex-kits-for-single-cell-RNA-full-length-RNA-and-16S-rRNA-sequencing.pdf#page=18">'
+                'Kinnex technical overview, 103-343-700 Rev02, pp. 18–21</a>.')
 SUMMARY = ("Full-length cDNA is copied in eight parallel orientation-specific PCRs; the "
            "products assemble into ordered eight-insert arrays whose terminal adapters "
            "form nuclease-resistant SMRTbell templates for HiFi sequencing.")
@@ -32,7 +35,9 @@ CAVEAT = ("PacBio's Kinnex index FASTA confirms the four six-base terminal-adapt
           "The official MAS8 reference FASTA gives nine short segmentation motifs (A–H and Q), "
           "and the SMRT Link guide prints Iso-Seq v2 cDNA primer-trimming references. "
           "These analysis references do not establish complete Kinnex PCR primer constructs, "
-          "ligation-junction geometry or terminal-adapter arms. Their order and topology remain "
+          "the sequence, length or strand polarity of the ligating overhangs, or complete "
+          "terminal-adapter arms. The kit's complementary overhangs direct array assembly. "
+          "The array order and topology remain "
           "shown as named unknown DNA where the physical construct is unresolved. "
           "The 3-prime trimming reference excludes poly(T) and is reverse-complemented; "
           "it is not an oligo ordering sequence. Placeholder widths are schematic, not physical lengths.")
@@ -262,14 +267,20 @@ def protocol_graph():
         MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)), inferred=True,
         source=SOURCE + " (kit-defined index alternatives; whole adapter arms and junctions unresolved)")
     graph.react(
-        "assemble_array", "INFERRED — 'Kinnex primer digestion/ligation' (45 °C 60 min) assembles the ordered array and ligates terminal adapters",
+        "assemble_array", "INFERRED — 'Kinnex primer digestion/ligation' (45 °C 60 min) exposes "
+        "complementary overhangs, joins the ordered array and attaches terminal adapters",
         StepKind.LIGATION,
         ((pooled_clean, InputRole.TEMPLATE), (assembly_components, InputRole.STRUCTURAL),
          (assembly_enzyme, InputRole.CATALYST), (ligase, InputRole.CATALYST)), (closed,),
+        source=SOURCE + " (step 5.1) " + ARRAY_SOURCE,
         geometry=AdapterLigationGeometry.unavailable(
-            "Rev09 step 5.1 assembles the purified cDNA pool with one barcoded terminal-adapter stock. "
-            "The index cores represent stock alternatives. The enzyme activity, ligating ends and "
-            "occupied junctions remain open.", pooled_clean.state, assembly_components.state))
+            "Kinnex enzyme generates a one-nucleotide gap at dU within the segmentation adapter "
+            "to expose a single-stranded overhang. Neighboring cDNA copies present complementary "
+            "ends (illustrated as B and B′), and the forward and reverse terminal adapters join "
+            "their corresponding outer overhangs. Each library receives one pre-mixed adapter pair. "
+            "The index cores represent stock alternatives. The overhang sequences, lengths, "
+            "strand polarity and exact sealed junctions remain unresolved.",
+            pooled_clean.state, assembly_components.state))
     repair = graph.input("repair", "DNA repair mix", MaterialKind.CATALYST)
     repaired = graph.product("repaired", "repaired Kinnex arrays",
                              MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)),

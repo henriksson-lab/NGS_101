@@ -3,11 +3,11 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 AUTHORITY='PublishedPMC7596052 Methods164–176/Introduction/Results/Fig3actualPDFp5 and modifiedordersPDFp11; publishedMOESM6notesmethodologyp1/FigS1p2. SelectedCGNday2eTIPb default; complementaryeTIPa separate actual preparation, one method.'
 TRUSEQ_LT_GUIDE = (
     'Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, July 2012, '
@@ -49,6 +49,22 @@ def adapter_bearing_fragment(label):
                  to='fragment', pair=('captured DNA complement', 'captured DNA'),
                  label='Captured DNA duplex portion')
     return scene
+
+def etipb_reference_adapter_contact(insert):
+    """TruSeq LT reference contact on the eTIPb dA geometry."""
+    scene = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                           label='eTIPb DNA, fragment 5′ modifications unassigned')
+    dt = Segment('TruSeq reference 3′ dT', 'T', inferred=True)
+    adapter = Segment('unassigned adapter arm', 'XXXX', placeholder=True)
+    scene.anneal('reference adapter', (adapter, dt), to='top',
+                 pair=(dt.name, 'top 3-prime dA'), label='INFERRED — TruSeq LT reference')
+    partner = complement_segments([adapter])[0]
+    scene.anneal('opposite reference adapter strand', (partner,), to='reference adapter',
+                 pair=(partner.name, adapter.name))
+    scene.overhang('reference adapter', dt.name, polarity='3-prime', owner='adapter',
+                   text='TruSeq reference dT pairs to the eTIPb dA')
+    return scene
+
 
 class Builder:
     def __init__(self,g,x):self.g=g;self.x=x
@@ -155,6 +171,12 @@ def preparation_graph(branch='b'):
                  geometry=AdapterLigationGeometry.unavailable(
                      'The captured duplex has source-specified 3′ dA tails. The sequencing adaptor '
                      'strands and exact sealed junctions remain unresolved.', tailed))
+            g.annotate(DetailView(
+                prefix + '_library_adapter', 'INFERRED — period TruSeq LT dA/dT contact',
+                'The eTIPa kit guide describes a compatible 3′ dT end. '
+                'The eTIPb Methods leave the later sequencing adapter stock unassigned.',
+                etipb_reference_adapter_contact(insert),
+            ))
             master=b.components(prefix+'_pcr_master','ONEactualIlluminaPCRmastermix; sourcevolumeunassigned',[
                 ('enzyme',K.CATALYST,R.CATALYST,'PCRenzymecomponentofsameactualmaster'),('nts',K.MOLECULAR,R.STRUCTURAL,'PCRnucleotidecomponentofsameactualmaster'),('buffer',K.CONDITION,R.CONDITION,'PCRbuffercomponentofsameactualmaster')])
             primers=b.components(prefix+'_primer_cocktail','ONEactualIlluminaPCRprimercocktail; volumeunassigned',[

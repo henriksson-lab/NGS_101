@@ -16,7 +16,7 @@ All in `/husky/henriksson/NGS101_papers/sources/chair__10.1038+s41592-025-02658-
 |---|---|---|
 | `s41592-025-02658-7_PMC12955729.xml.txt` | published article (author manuscript JATS) | Methods "ChAIR" line 179; "ChAIR data processing" line 187 |
 | `s41592-025-02658-7_41592_2025_2658_MOESM1_ESM.pdf.txt` | Springer Supplementary Information, "A step-by-step ChAIR protocol" (dated 9.30.2024; fetched 2026-10-17) | Materials list; steps 1–82; Addendum "Bridge linker preparation" |
-| `10x-chromium-single-cell-multiome-atac-gene-expression/10x_CG000338_…_RevG.pdf.pdf.txt` | the 10x guide ChAIR names (no revision cited) | Appendix "Sequences", p. 80 (ATAC and GEX library structures) |
+| `10x-chromium-single-cell-multiome-atac-gene-expression/10x_CG000338_…_RevG.pdf.pdf.txt` | the 10x guide ChAIR names (no revision cited) | Section 7.1–7.3 (cDNA fragmentation, end preparation, SPRI and adapter ligation) and Appendix "Sequences", p. 80 (library structures) |
 
 The PMC NIHMS supplement rows in `MANIFEST.tsv` remain behind the PMC download gate; the
 Springer Supplementary Information was read instead, and their identity with it was not
@@ -113,4 +113,4 @@ pre-amplified preparations, before sample indexing and GEX library
 construction. Exact primer landing sites and the historical GEX kit
 geometry remain open.
 
-The ChAIR-RNA workflow follows Supplementary Information steps 78–81 through combined fragmentation and end preparation, SPRI size selection, adapter ligation, cleanup, sample-index PCR and final recovery. The dA-tailed duplex shows the expected local end class. The exact study kit revision, ordered oligos, complete sealed junction and primer occupancy remain open. [10x CG000338 Rev G, section 7](https://cdn.10xgenomics.com/image/upload/v1728078404/support-documents/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevG.pdf.pdf)
+The ChAIR-RNA workflow follows Supplementary Information steps 78–81 through combined fragmentation and end preparation, SPRI size selection, adapter ligation, cleanup, sample-index PCR and final recovery. The dA-tailed duplex shows the expected local end class. The ligation panel shows the Adaptor Oligos stock (PN-2000094 in Rev G) and retains the cDNA duplex in the representative pre-indexing product. The exact study kit revision, ordered oligos, sealed junctions and primer occupancy remain open. [10x CG000338 Rev G, section 7](https://cdn.10xgenomics.com/image/upload/v1728078404/support-documents/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevG.pdf.pdf)

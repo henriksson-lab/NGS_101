@@ -65,3 +65,11 @@ and methylated positions require the original Extended Experimental
 Procedures and the cited Illumina Rev A guide. No public sequencing reads
 were sampled.
 [Source-author patent, H1 controls and Library Generation](https://patents.google.com/patent/US9611510B2/en)
+
+Illumina WGBS guide 15021861 Rev B (pp. 10–12) specifies phosphorylated,
+blunt repair products, opposed fragment 3′ dA tails and the methylated
+adapter’s complementary 3′ dT. The private ligation view shows that
+contact as a reference. Rev A remains the cited revision and its URL
+did not return the document. The actual study adapter order, methylated
+positions and sealed junctions remain unassigned.
+[Illumina WGBS guide, Rev B](https://sapac.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf)

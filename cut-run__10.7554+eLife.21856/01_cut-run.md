@@ -24,10 +24,15 @@ and *TruSeq Universal Adapter*) shows the same 33-base interval in both
 families. The June 2016 KAPA Hyper Prep data sheet (KR0961 v5.16), checked
 at *Adapter Design*, *Library Amplification* and the kit workflow, supports
 the A-tailing/ligation and amplification route and permits user-selected
-adapters. The ligation view shows a representative dA-tailed duplex and the
-adapter stock separately. The complete ordered stock strands, adapter ligating
-ends, sealed junction, PCR primer binding geometry and index acquisition
-remain open.
+adapters. The December 2015 KAPA technical data sheet (KR0961 v4.15,
+pp. 1–2 and 11) establishes the combined end repair and A-tailing
+reaction, 5′-phosphorylated and 3′ dA-tailed duplex substrate, and
+compatible double-stranded adapter with a 3′ dT overhang. The ligation
+view marks the two types of ends. The selected product shows the
+inferred seal from the adapter 3′ dT to the insert 5′ phosphate.
+The full ordered adapters, opposite backbone, PCR primer binding geometry
+and index acquisition remain open.
+[KAPA Hyper Prep technical data sheet, December 2015](https://digitalassets.avantorsciences.com/adaptivemedia/rendition/id_070b5510524af241f00747a33af5b5d8fad650fe/vid_070b5510524af241f00747a33af5b5d8fad650fe/prid_original/clid_SAPDAM)
 [Illumina Adapter Sequences, v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
 [KAPA Hyper Prep technical data sheet, June 2016](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)
 

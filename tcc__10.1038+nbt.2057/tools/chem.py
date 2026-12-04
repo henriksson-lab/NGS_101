@@ -45,17 +45,6 @@ def historical_pe_parts(insert_marker):
     ]
 
 
-def historical_pe_duplex():
-    """Vendor reference only. The defining TCC supplement does not identify a kit revision."""
-    template = Scene()
-    template.strand("strand", historical_pe_parts("X"),
-                    label="INFERRED — candidate legacy PE adapter-ligated TCC fragment")
-    template.anneal("complement", historical_pe_parts("x"), to="strand",
-                    pair=("sheared TCC DNA", "sheared TCC DNA"),
-                    unpaired=("PE Read 1 fork", "PE Read 2 fork"))
-    return template
-
-
 def historical_pe_copying():
     """Compute copying on a physical vendor-reference strand and its first copy."""
     template = Construct(historical_pe_parts("X"), name="candidate PE-ligated TCC strand")
@@ -77,9 +66,9 @@ def preparative_pcr(g, template):
     enzyme = g.input("pcr_enzyme", "Platinum Pfx with dNTPs and MgSO4", K.CATALYST)
     out = g.product("pcr_product", "PCR copies and template/reagent carryover", K.MOLECULAR)
     geometry = PCRGeometry.unavailable(
-        historical_pe_duplex(),
+        template.state,
         reason="The corrected TCC methods do not name a kit number or primer revision. "
-               "The diagram shows a compatible candidate from " + PE_REFERENCE + ".")
+               "A separate compatible candidate is available from " + PE_REFERENCE + ".")
     g.react("pcr", "Platinum Pfx amplification with both Illumina PE primers (printed 15-cycle profile)",
             S.PCR, ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (enzyme, R.CATALYST)), (out,), geometry=geometry)
@@ -165,12 +154,35 @@ def protocol_graph():
     bound=g.product('junction_bound','SourceDNA-nucleotide-biotinassociatedC1complexespluspossiblebackground',K.MOLECULAR,state=x.state);no=g.product('junction_unbound','Sourceexcludedunboundcapturefraction',K.WASTE)
     g.react('capture_junction','SourceC1DNA-biotinbindingRT30minandmagnetcollection',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,no));g.discard(no,'Sourcephysicalboundfractionselection,notperfectjunctionclassification.')
     x=cleanup(g,'wash_junction',bound,'SourceB&W/TritonthenTriswash',state=bound.state)
-    adapter=g.input('adapter','SourcehistoricalIlluminapaired-endadapters3uM;exactmember/endgeometryunreviewed',K.OLIGO);lig=g.input('adapter_ligase','SourceT4ligase/rapidbufferRT20min',K.CATALYST);y=g.product('adapter_product','Sourceadapter-bearingbeadboundDNAplusfreeadapters/unligatedDNA/reagents',K.MOLECULAR)
-    g.react('adapter_ligate','SourceadapterligationonC1beads',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
-                'The substrate has source-known 3′ dA overhangs. The actual TCC adapter strands remain unassigned.',
-                x.state))
-    x=op(g,'stop_adapter',y,'SourceEDTAquench',S.QUENCHING,reagent='SourceEDTA');x=cleanup(g,'wash_adapter',x,'SourceB&Wtwice/TEtwice,resuspend30ul')
-    chosen=g.product('pcr_input','Source20ulbeadsuspensionforprepPCR',K.MOLECULAR);rest=g.product('bead_remainder','Sourceother10ulbeadsuspension;optionalpilot/laterfateunassigned',K.MOLECULAR);g.react('allocate_pcr','Source30ulpreparation20ulPCRallocation',S.SPLIT,((x,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Optionalpilot12/15/18cyclecomparisonoutsidechosenprinted15cycleprofile;notinferredconsumed.'))
+    adapter_view = scene("Historical Illumina PE adapter stock; native strands unassigned")
+    adapter = g.input("adapter", "Historical Illumina paired-end adapters",
+                      K.ADAPTER, state=adapter_view)
+    ligase = g.input("adapter_ligase", "T4 ligase in rapid ligation buffer", K.CATALYST)
+    bead_contacts = scene("C1-bound contact DNA after ligation; adapter occupancy unassigned")
+    reaction_mix = Scene()
+    reaction_mix.strand("bead_contacts", [Segment("C1-bound fraction",
+                        "[C1-bound contact DNA after adapter ligation]", placeholder=True)])
+    reaction_mix.strand("liquid", [Segment("Liquid fraction",
+                        "[Ligation buffer and possible free adapter]", placeholder=True)])
+    ligated = g.product("adapter_product", "C1-bound contact DNA in the ligation mixture",
+                        K.MOLECULAR, state=reaction_mix)
+    g.react("adapter_ligate", "Ligate adapters on C1 beads", S.LIGATION,
+            ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
+            geometry=AdapterLigationGeometry.unavailable(
+                "The substrate has source-known 3′ dA overhangs. The actual TCC adapter strands remain unassigned.",
+                x.state, adapter_view))
+    quenched = op(g, "stop_adapter", ligated, "Quench ligation with EDTA", S.QUENCHING,
+                  reagent="EDTA", state=reaction_mix)
+    x = cleanup(g, "wash_adapter", quenched, "Wash C1 beads twice in B&W and twice in TE; resuspend",
+                state=bead_contacts)
+    chosen = g.product("pcr_input", "20 µL bead suspension for preparative PCR",
+                       K.MOLECULAR, state=bead_contacts)
+    rest = g.product("bead_remainder", "Remaining 10 µL bead suspension",
+                     K.MOLECULAR, state=bead_contacts)
+    g.react("allocate_pcr", "Allocate 20 µL of the 30 µL bead suspension to PCR", S.SPLIT,
+            ((x, R.TEMPLATE),), (chosen, rest))
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                             "Optional pilot and later fate are unassigned."))
     x = preparative_pcr(g, chosen)
     x=cleanup(g,'gel',x,'Source2%gel350–550bpband/QIAgel/elute50ulEB')
     x=qc(g,'library_qpcr',x,'SourceqPCRquantificationaliquotandretainedlibrary')

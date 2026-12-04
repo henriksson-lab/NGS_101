@@ -90,6 +90,21 @@
       "reason": "Paper does not identify exact kit version, adapter/index member or manual; a matching historical guide has not been located.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "quail_illumina_reference",
+      "role": "detailed_protocol",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3849550/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Associated Quail et al. protocol article used as a conditional comparator",
+      "pass_1": {
+        "reviewer": "post_1580_reader",
+        "date": "2026-12-04",
+        "locations": "A-tailing and adapter ligation, lines 951–955",
+        "finding": "Supports the conditional adapter reference. Does not identify the kit code or stock used in the Ovation study."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -124,7 +139,9 @@
       "scope": "Bounded repair of visible first-strand priming for the mouse RNA route.",
       "locations": "Defining Tariq Methods, Ovation RNA-Seq V2 manual M01206 Appendix VI.A, and cited Kurn 2005 primary method.",
       "findings": "Shows the regional poly(dT) pairing interval on the poly(A) RNA branch and clarifies the role of the second-strand enzyme. Exact primer and tract lengths remain unassigned.",
-      "deferred": ["Historical kit revision, ordered primers, library adapters, PCR and read geometry."],
+      "deferred": [
+        "Historical kit revision, ordered primers, library adapters, PCR and read geometry."
+      ],
       "verification": "Normal page build, local self-check, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -175,6 +192,21 @@
         "Manual gel/PCR experimental relative order; unsheared/mixed/SOLiD branches"
       ],
       "verification": "Peer re-inspected corrected implementation, 0 additional originals. No further critical issue found in this scope; parent focused suite/page/chemistry/sourceguard/schema and pairing pass."
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1580",
+      "reviewer": "post_1580_reader",
+      "date": "2026-12-04",
+      "documents": 3,
+      "scope": "Blunt cDNA and adapter-end evidence in the selected Illumina branch. No public sequencing reads sampled.",
+      "locations": "Published PMC3185437 Library Preparation XML line 60 and supplement kit locators; Quail PMC3849550 lines 951–955.",
+      "findings": "Draws blunt end-repaired cDNA and a conditional paired adapter end with dT and 5′ phosphate.",
+      "deferred": [
+        "Historical NEB kit and stock identity",
+        "Actual sealed junction and primer footprint"
+      ],
+      "oligo_scraper": "Ran mandatory local bundle scraper. No verified study-specific sequence in this pass.",
+      "verification": "Protocol check, page build, pairing lint and source guard passed."
     }
   ]
 }

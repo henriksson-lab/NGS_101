@@ -53,10 +53,19 @@ def _tailed():
 def _conditional_adapter_contact():
     scene = _tailed()
     adapter = Segment("representative adapter dT", "T", inferred=True)
-    body = role("adapter arm of unspecified sequence")
-    scene.anneal("reference adapter", [body, adapter], to="top",
-                 pair=(adapter.name, "top 3-prime dA"), unpaired=(body.name,),
+    core = Segment("unassigned adapter duplex window", "X" * 8, placeholder=True)
+    opposite_core = complement_segments([core])[0]
+    arm = role("conditional adapter arm")
+    opposite_arm = role("conditional opposite adapter arm")
+    scene.anneal("reference adapter", [arm, core, adapter], to="top",
+                 pair=(adapter.name, "top 3-prime dA"), unpaired=(arm.name,),
                  label="Conditional 3′ dT adapter contact")
+    scene.anneal("reference adapter donor", [opposite_core, opposite_arm],
+                 to="reference adapter", pair=(opposite_core.name, core.name),
+                 unpaired=(opposite_arm.name,), mod5="P",
+                 label="Conditional phosphorylated donor")
+    scene.overhang("reference adapter", adapter.name, polarity="3-prime", owner="adapter",
+                   text="Reference 3′ dT pairs to cDNA 3′ dA")
     return scene
 
 
@@ -155,7 +164,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     end_repair = g.input("end_repair_enzymes", "NEB library-kit end-repair enzymes",
                          MaterialKind.CATALYST, source=source + " (kit and enzyme mix not named)")
     blunt = g.product("blunt_cdna", "blunt-ended cDNA fragments", MaterialKind.MOLECULAR,
-                      state=sized.state)
+                      state=_duplex("blunt-ended transcript-derived cDNA"))
     g.react("end_repair", "Blunt the fragments by end repair", StepKind.END_REPAIR,
             ((sized, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)), (blunt,))
     tailing = g.input("da_tailing_enzyme", "NEB library-kit dA-tailing enzyme",
@@ -183,7 +192,8 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     g.annotate(DetailView(
         tailed.id, "INFERRED — conditional dA/dT adapter contact",
         "This reference view illustrates the cohesive contact in Quail et al., "
-        "Improved Protocols for Illumina Sequencing. The Ovation study does not identify "
+        "Improved Protocols for Illumina Sequencing, including the paired adapter end and "
+        "the opposing 5′ phosphate. The Ovation study does not identify "
         "its adapter stock or demonstrate this specific contact.",
         state=_conditional_adapter_contact()))
     purification = g.input("ligation_purification", "automated post-reaction purification (method not named)",

@@ -41,3 +41,10 @@ There is no sequencing primer. The telomere-side motor controls entry of the C-r
 - The ONT TELO-seq requirements page is a later commercial implementation, not the defining protocol.
 
 The ligation drawings show one compatible representative G-overhang phase and its sealed telorette-to-chromosome nick. The later ligation view shows the S1–telorette duplex and the named AMII stock separately. The occupied AMII register and exact sealed junction remain open.
+
+The workflow shows the distal end separately from the telorette end. The
+representative EcoRV half-site ends in a blunt duplex. After Klenow adds
+terminal 3′ dA, the opposite 5′ end is recessed by one base. That local opposite-end view is
+carried through S1 annealing to the AMII ligation input. This represents one
+retained distal end, with variable genomic sequence beyond the EcoRV
+half-site. [Schmidt et al., Fig. 1a and Telo-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11189484/)

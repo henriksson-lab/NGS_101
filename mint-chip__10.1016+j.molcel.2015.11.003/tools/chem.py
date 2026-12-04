@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene,Segment,complement_segments,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -25,7 +25,7 @@ class B:
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
 
 AUTHORITY = ('Associated author manuscript PMC4707994 main 70–86 and 134–170; '
-             'published Supplemental Information Table S2.')
+             'published Supplemental Information Table S2; Epicentre DNA End-Repair Kit ER81050.')
 T7_ADAPTER_CORE = 'GAATTTAATACGACTCACTATAGGGTACACGACGCTCTTCCGATCT'
 T7_ADAPTER_ANTISENSE = 'ACATCGAGATCGGAAGAGCGTCGTGTACCCTATAGTGAGTCGTATTAAATTC'
 SAMPLE_INDEX_1 = feature('mint.sample','sample_index','whitelist',
@@ -33,19 +33,34 @@ SAMPLE_INDEX_1 = feature('mint.sample','sample_index','whitelist',
 RT_PRIMER_ARM = 'AGACGTGTGCTCTTCCGATCT'
 
 
-def adapter_scene():
-    # Table S2 prints both strands for CGATGT, one member of the index family.
+def adapter_scene(*, mark_end=False, sealed=False):
+    """Table S2 example and the productive end next to its sample index."""
     index = 'CGATGT'
-    sc = Scene()
-    sc.strand('T7 sense', [
+    sense = [
         Segment('T7 promoter and partial SBS3 core', T7_ADAPTER_CORE),
         Segment('Index 1', index, feature=SAMPLE_INDEX_1),
-    ], label='Table S2 example, T7-adapter_s', mod5='C3 spacer')
-    sc.anneal('T7 antisense', [
+    ]
+    antisense = [
         Segment('Index 1 complement', T7_ADAPTER_ANTISENSE[:len(index)], feature=SAMPLE_INDEX_1),
         Segment('T7 adapter antisense core', T7_ADAPTER_ANTISENSE[len(index):]),
-    ], to='T7 sense', pair=('T7 adapter antisense core','T7 promoter and partial SBS3 core'),
-        label='Table S2 example, T7-adapter_as')
+    ]
+    sc = Scene()
+    chromatin = Segment('chromatin DNA window', 'X' * 12, placeholder=True)
+    label = ('INFERRED — productive selected junction; opposite backbone unassigned'
+             if sealed else 'Table S2 example, T7-adapter_s')
+    sc.strand('T7 sense', (*sense, chromatin) if sealed else sense,
+              label=label, mod5='C3 spacer')
+    sc.anneal('T7 antisense', antisense, to='T7 sense',
+              pair=('T7 adapter antisense core', 'T7 promoter and partial SBS3 core'),
+              label='Table S2 example, T7-adapter_as')
+    if mark_end:
+        sc.ligation_end('T7 sense', 'Index 1', kind='blunt', polarity='3-prime',
+                        text='Blunt end next to the index; sense 3′ hydroxyl')
+    if sealed:
+        opposite = complement_segments([chromatin])[0]
+        sc.anneal('paired chromatin window', (opposite,), to='T7 sense',
+                  pair=(opposite.name, chromatin.name))
+        sc.junction('T7 sense', 'Index 1', chromatin.name, 'Selected adapter–chromatin seal')
     return sc
 
 
@@ -95,10 +110,26 @@ def protocol_graph():
                         'sample_index_1':SAMPLE_INDEX_1,
                         'five_prime_block':'Source5primeC3 spacer, non-nucleotide',
                     })
-    geometry=AdapterLigationGeometry.unavailable(
-        'Table S2 defines the full paired adapter stock. The exact repaired chromatin ends, '
-        'installed adapter orientation and sealed junction remain open.', b.x.state, adapter.state)
-    b.op('ligation','40ul ligationmix/80ul total; RT2h',S.LIGATION,((adapter,R.STRUCTURAL),b.stock('repair_ligase','ActualEndIt1.6ul+FastLink1.6ul enzyme mixes'),b.stock('ligation_nt','Actual1.5mMATP/1xNTPmix source wording; sugar composition unassigned',K.MOLECULAR,R.STRUCTURAL),b.cond('ligation_buffer','1xkitbuffer/30mMEGTA/5mMbutyrate')),geometry=geometry)
+    # End-It and Fast-Link act in the same source reaction. This represents
+    # a ligation-ready intermediate, with no separate physical workup implied.
+    repaired = Scene.duplex(
+        (Segment('end-repaired chromatin DNA', 'XXXX', placeholder=True),),
+        label='Representative blunt, 5′-phosphorylated chromatin DNA', mod5='P', mod3='OH')
+    repaired.ligation_end('top', 'end-repaired chromatin DNA',
+                          kind='blunt', polarity='5-prime', owner='substrate',
+                          text='Blunt chromatin 5′ phosphate')
+    geometry = AdapterLigationGeometry.known(
+        'blunt', repaired, adapter_scene(mark_end=True),
+        statement='The named End-It mix supplies blunt, phosphorylated chromatin ends. '
+                  'Table S2 supports the productive adapter end next to the index. '
+                  'The status of the opposing backbone is unassigned.')
+    b.op('ligation', 'Repair chromatin ends and ligate the T7 adapter in one reaction (80 µL, 2 h)',
+         S.LIGATION, ((adapter, R.STRUCTURAL),
+                      b.stock('repair_ligase', 'Source End-It and Fast-Link enzyme mixes (1.6 µL each)'),
+                      b.stock('ligation_nt', 'Source 1.5 mM ATP and 1× NTP mix; sugar composition unassigned',
+                              K.MOLECULAR, R.STRUCTURAL),
+                      b.cond('ligation_buffer', 'Source 1× kit buffer, 30 mM EGTA and 5 mM sodium butyrate')),
+         geometry=geometry, state=adapter_scene(sealed=True))
     sample=b.op('sample_dilute','Add80ul dilutionbuffer +5mMbutyrate',S.GENERIC,(b.cond('sample_dilution','50mMTris8/150mMNaCl/1percentTriton/50mMEGTA/50mMEDTA/.1percentdeoxycholate'),))
     carrier=g.input('carrier_cells','Actual independent unlabeled carrier cells up to400000 perChIP',K.BIOLOGICAL);b.x=carrier
     b.op('carrier_digest','Carrier lysed/digested concurrently at selected MNase condition',S.FRAGMENTATION,(b.stock('carrier_mnase','Actual separately allocated MNase'),b.cond('carrier_lysis','Source same lysis/ice20min/37C10min')))

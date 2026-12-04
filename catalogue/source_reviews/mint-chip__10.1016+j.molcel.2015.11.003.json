@@ -22,6 +22,21 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Standard declaredPMC supplementary route blocked by sourcehost challenge/cooldown; no original downloaded or table read."
+    },
+    {
+      "id": "epicentre_er81050_catalogue",
+      "role": "vendor",
+      "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2014/06/Epicentre-Enzymes-and-Kits-for-Molecular-Biology.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Epicentre manufacturer catalogue, historical ER81050 listing",
+      "pass_1": {
+        "reviewer": "post_1580_reader",
+        "date": "2026-12-04",
+        "locations": "Page 46, End-It DNA End-Repair Kit",
+        "finding": "Supports the repaired blunt 5′ phosphate and 3′ hydroxyl termini for the named kit."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -37,6 +52,20 @@
         "Historical EndIt/FastLink/HiScribe/SSIII/PfuUltra original vendor recipes unread at bounded limit; kit names do not authorize whole component inheritance."
       ],
       "oligo_scraper": "Mandatory wholebundle scraper; Mint/CUT0hits notabsence. ChIPselectedhit verified actualSIp26 and originalworkbookZIP/XML, nonselectedSI2 unopened."
+    },
+    {
+      "round": "2026-12-04-molecular-transition-post-1580",
+      "reviewer": "post_1580_reader",
+      "date": "2026-12-04",
+      "documents": 3,
+      "scope": "Blunt adapter contact in the combined repair and ligation reaction. No public sequencing reads sampled.",
+      "locations": "Table S2 lines 383–402, associated PMC4707994 Methods 146–148 and Fig. 1A, Epicentre catalogue p. 46.",
+      "findings": "Paired blocked adapter contacts the repaired blunt chromatin ends. The selected sense-strand seal follows the published adapter orientation.",
+      "deferred": [
+        "Opposing strand seal and broader library geometry"
+      ],
+      "oligo_scraper": "Ran mandatory original-bundle scraper.",
+      "verification": "Eleven checks, 12 source matches and graph and scene checks passed."
     }
   ],
   "linked_information": {

@@ -43,7 +43,15 @@ used in the 2016 paper without evidence connecting the versions.
 
 The journal-hosted Molecular Cell Volume 61 supplement for *A Multiplexed System for Quantitative Comparisons of Chromatin Landscapes* was recovered. Table S2 lists the actual Mint-ChIP stock sequences and index families (external text twin lines 386–428). Earlier download failures in this note describe the associated manuscript mirror. Table S3 lists genomic variant validation primers for Figure S3 and supplies no library primers. [Published Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)
 
-🟢 Table S2 prints the 5′→3′ adapter example as `/5SpC3/GAATTTAATACGACTCACTATAGGGTACACGACGCTCTTCCGATCTCGATGT` and `ACATCGAGATCGGAAGAGCGTCGTGTACCCTATAGTGAGTCGTATTAAATTC`. The two 52-base stocks pair throughout, with a non-nucleotide C3 spacer on the sense strand's 5′ end. The final six sense bases are the documented CGATGT index example. The example verifies the adapter stock pairing and preserves the sample-index identity. The chromatin-side end, installed orientation and sealed junction remain open.
+🟢 Table S2 prints the 5′→3′ adapter example as `/5SpC3/GAATTTAATACGACTCACTATAGGGTACACGACGCTCTTCCGATCTCGATGT` and `ACATCGAGATCGGAAGAGCGTCGTGTACCCTATAGTGAGTCGTATTAAATTC`. The two 52-base stocks pair throughout, with a non-nucleotide C3 spacer on the sense strand's 5′ end. The final six sense bases are the documented CGATGT index example. The example verifies the adapter stock pairing and preserves the sample-index identity. The named End-It kit (ER81050) produces blunt chromatin ends with a 5′
+phosphate. Figure 1A and the “T7-adapter ligation” Methods put end repair and
+ligation in the same reaction. The ligation view shows the blunt, repaired
+intermediate with the Table S2 adapter end adjacent to the index. The selected
+product follows the orientation that places genomic sequence downstream of
+the T7 promoter and marks the inferred sense-strand seal between the adapter
+3′ hydroxyl and chromatin 5′ phosphate. The opposite backbone and the prevalence
+of this product remain unassigned.
+[Epicentre End-It and Fast-Link kit catalogue, DNA End Repair and Ligation](https://www.genetargetsolutions.com.au/wp-content/uploads/2014/06/Epicentre-Enzymes-and-Kits-for-Molecular-Biology.pdf)
 
 🟢 The published RT stock is `AGACGTGTGCTCTTCCGATCTNNNNNN`. Its terminal N6 is a random priming tract. The two PCR primer pairs are listed in Table S2, with a separate 8-base PCR2 index family for the ChIP assays. Their complete binding geometry, the captured chromatin junction and the exact run mask remain open. No public sequencing reads were sampled.
 

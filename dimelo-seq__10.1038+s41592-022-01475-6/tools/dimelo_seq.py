@@ -5,7 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chromatin_epigenetics import dimelo_mark_rows
 from chemdraw import Construct, Scene, Segment
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_model import role
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
@@ -26,6 +26,7 @@ SEQUENCING_ENDING = "Extract high-molecular-weight native DNA, attach the chosen
 
 METHODS = "Altemose et al. 2022 Methods (PMC9189060 JATS 'DiMeLo-seq', 'Nanopore library preparation and sequencing')"
 PROTOCOLSIO = "author protocols.io DiMeLo-seq v2 (dx.doi.org/10.17504/protocols.io.b2u8qezw) materials list and steps 10-14"
+END_PREP_SOURCE = "NEB E7546S/L manual v4.0 (September 2022), p. 1, Applications"
 
 
 ADAPTER_SOURCE = ("ONT LSK110 guide, Adapter ligation; ONT Chemistry Technical Document "
@@ -89,19 +90,20 @@ def protocol_graph():
                          MaterialKind.CATALYST,source=PROTOCOLSIO+"; "+METHODS)
     insert = Construct([Segment("marked genomic duplex", "XXXX", placeholder=True,
                                 note="Representative region; sequence, length and marks unassigned")])
-    prepared_view = dA_tailed_scene(EndPreparedDuplex(
-        insert, five_prime_phosphate=False, three_prime_overhang="A"),
-        label="Representative dA-tailed native DNA")
+    prepared_view = dA_tailed_scene(
+        repair_and_dA_tail(insert),
+        label="Representative native duplex with 5′ phosphates and 3′ dA tails",
+    )
     prepared=graph.product("end_prepared","end-prepared native DNA",
                            MaterialKind.MOLECULAR,state=prepared_view)
     graph.react("end_prep","End-prepare DNA (LSK110 branch: 1 h plus 30 min deactivation)",StepKind.END_REPAIR,
                 ((native_dna,InputRole.TEMPLATE),(end_prep,InputRole.CATALYST)),(prepared,),
-                source=METHODS+"; "+PROTOCOLSIO)
+                source=METHODS+"; "+PROTOCOLSIO+"; "+END_PREP_SOURCE)
     sre=graph.input("sre_buffer","Circulomics SRE buffer pelleting, 70% ethanol washes",MaterialKind.SELECTION,source=METHODS)
-    prepared_clean=graph.product("end_prepared_clean","pelleted end-prepared DNA",
+    prepared_clean=graph.product("end_prepared_clean","pelleted end-prepared DNA resuspended in elution buffer",
                                  MaterialKind.MOLECULAR,state=prepared.state)
     sre_waste=graph.product("end_prep_supernatant","end-prep reaction supernatant and ethanol washes",MaterialKind.WASTE)
-    graph.react("end_prep_cleanup","Pellet DNA with SRE buffer (LSK110 branch)",StepKind.CLEANUP,
+    graph.react("end_prep_cleanup","Pellet DNA with SRE buffer and resuspend in elution buffer (LSK110 branch)",StepKind.CLEANUP,
                 ((prepared,InputRole.TEMPLATE),(sre,InputRole.SELECTION)),(prepared_clean,sre_waste),source=METHODS)
     graph.discard(sre_waste,"supernatant after centrifugation at 10,000 g")
     adapter_view = Scene()

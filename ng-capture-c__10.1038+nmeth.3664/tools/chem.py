@@ -1,7 +1,7 @@
 """NG Capture-C native source-owned graph; accepted-manuscript Methods and published probe workbook."""
 from types import SimpleNamespace
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, oligo
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
@@ -29,6 +29,29 @@ def contact_scene():
  sc=Scene.duplex(parts,unpaired=tuple(x.name+"'" for x in parts if x.is_role_token()))
  sc.junction("top",parts[0].name,parts[1].name,"proximity ligation; DpnII GATC junction")
  return sc
+
+def truseq_end(*, sealed=False):
+    """Local TruSeq ligating end, without assigning the full indexed stock."""
+    core = Segment("TruSeq paired adapter window", "X" * 8, placeholder=True)
+    opposite = complement_segments([core])[0]
+    dt = Segment("TruSeq 3′ dT", "T")
+    insert = Segment("3C fragment end window", "X" * 12, placeholder=True)
+    scene = Scene()
+    scene.strand("adapter strand", (core, dt, insert) if sealed else (core, dt),
+                 label="INFERRED — selected local seal" if sealed else "TruSeq ligation end")
+    scene.anneal("opposite adapter strand", (opposite,), to="adapter strand",
+                 pair=(opposite.name, core.name))
+    if sealed:
+        insert_da = Segment("3C fragment 3′ dA", "A")
+        opposite_insert = complement_segments([insert])[0]
+        scene.anneal("opposite 3C fragment strand", (opposite_insert, insert_da),
+                     to="adapter strand", pair=(insert_da.name, dt.name))
+        scene.junction("adapter strand", dt.name, insert.name,
+                       text="Selected adapter dT-to-fragment seal")
+    else:
+        scene.overhang("adapter strand", dt.name, polarity="3-prime", owner="adapter")
+    return scene
+
 
 def independent_regions(label):
  sc=Scene()
@@ -110,8 +133,11 @@ def protocol_graph() -> ProtocolGraph:
                  (sonication, InputRole.CONDITION)), (sonicated,))
     repair = graph.input("end_repair_enzymes", "NEBNext end-repair reagents",
                          MaterialKind.CATALYST)
+    parts = contact_parts()
+    blunt = Scene.duplex(parts, unpaired=tuple(x.name + "'" for x in parts if x.is_role_token()),
+                         label="Blunt fragment ends", mod5="P", mod3="OH")
     repaired = graph.product("end_repaired_dna", "end-repaired sonicated 3C DNA",
-                             MaterialKind.MOLECULAR, state=sonicated.state)
+                             MaterialKind.MOLECULAR, state=blunt)
     graph.react("end_repair", "End-repair sonicated 3C DNA", StepKind.END_REPAIR,
                 ((sonicated, InputRole.TEMPLATE),
                  (repair, InputRole.CATALYST)), (repaired,))
@@ -123,8 +149,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("da_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE),
                  (tailing, InputRole.CATALYST)), (tailed,))
-    adapter_stock = molecule("Illumina TruSeq adapter stock",
-                             (role("study-specific adapter strands and ends unassigned"),))
+    adapter_stock = truseq_end()
     adapters = graph.input("illumina_adapters", "Illumina TruSeq sequencing adapters",
                            MaterialKind.ADAPTER, state=adapter_stock)
     adapter_ligase = graph.input("adapter_ligase", "NEBNext adapter-ligation reagents",
@@ -136,11 +161,16 @@ def protocol_graph() -> ProtocolGraph:
                 ((tailed, InputRole.TEMPLATE),
                  (adapters, InputRole.STRUCTURAL),
                  (adapter_ligase, InputRole.CATALYST)), (adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The Online Methods name Illumina TruSeq indexed adapters ligated with NEBnext "
-                    "reagents (E6000/E6040/E7335/E7500; E7370 for low cell numbers). "
-                    "The prepared DNA is shown. Study-specific adapter ends and sealed junctions remain open.",
-                    tailed.state, adapters.state))
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", tailed.state, adapters.state,
+                    statement="The named TruSeq adapter’s 3′ dT pairs with the NEBNext-prepared 3′ dA. "
+                              "Full stock strands and the opposing backbone remain unassigned."))
+    graph.annotate(DetailView(
+        "adapter_ligation", "INFERRED — selected adapter-to-fragment seal",
+        "This local view joins the adapter 3′ dT to the fragment 5′ phosphate. "
+        "The opposite backbone, index identity and full adapter strands remain unassigned.",
+        truseq_end(sealed=True),
+    ))
     polymerase = graph.input("pcr_polymerase", "Herculase II PCR kit (Agilent), 6–8 cycles",
                              MaterialKind.CATALYST)
     forward = graph.input("index_forward_primer", "library PCR primer 1 (sequence not printed)",

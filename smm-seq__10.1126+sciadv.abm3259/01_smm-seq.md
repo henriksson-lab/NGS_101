@@ -26,3 +26,18 @@ Whole hairpin text matching is exempted narrowly because the shared parser split
 ## PCR substrate after pulse-RCA
 
 Figure 1A shows a single strand with alternating copies of the original strands separated by adapter spacers. The model carries this topology through cleanup into PCR. The adapter spacers contain the PCR priming sites. The exact dual-index primer registers and full library remain open.
+
+## Derived P5_HP6N ligating end
+
+The published ordering contains a fixed HpyCH4III site, `ACAGT`, at
+the end of the prefix before the six random positions. The Methods
+fill the 5′ extension before digestion. At that site, cleavage after
+the central base on the ordered strand leaves the loop-bearing arm
+starting at `GT`. The filled complementary arm retains a single 3′ dT.
+The schematic follows that selected cut end through cleanup and checks
+its compatibility with the genomic 3′ dA. The cut mixture may also
+contain other products, including products from additional sites in
+some random-sequence members. Complete occupancy and the exact sealed
+dumbbell junctions remain open.
+[Published Methods, SMM library preparation and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC8993124/)
+[NEB HpyCH4III cut site and Product Notes](https://www.neb.com/en-gb/products/r0618-hpych4iii)

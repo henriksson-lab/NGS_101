@@ -23,7 +23,7 @@ Online Methods (author manuscript supplement-01) unless stated.
 3. 🟢 Heat-inactivate at 65 °C, then ligate overnight at 16 °C with high-concentration T4 DNA ligase (Thermo Scientific) (lines 46–49).
 4. 🟢 Proteinase K de-crosslinking at 65 °C overnight, RNase, phenol-chloroform and ethanol precipitation give the "3C library" (lines 50–59).
 5. 🟢 Sonicate 5 µg to 200 bp on a Covaris S220 (lines 80–83).
-6. 🟢 NEBNext reagents (E6000/E6040/E7335/E7500; E7370 Ultra for low cell numbers) for end repair, dA-tailing, adaptor ligation and PCR indexing with Illumina TruSeq indexed adapters; AMPure XP 1:1.8 cleanups; 6–8 Herculase II cycles "when adding the Truseq indices"; libraries prepared in duplicate and pooled after indexing (lines 83–94, 204–207). 🟡 The ligation view shows the prepared 3C duplex with reciprocal 3′ dA overhangs and the named TruSeq adapter stock. The study-specific adapter strands, ligating ends and PCR primer sequences remain open. 🟡 The indexed PCR product appears after Herculase cycling and before pooling. The catalog-linked NEB workflow supports a primer-borne index, with the physical study oligos still unassigned.
+6. 🟢 NEBNext reagents (E6000/E6040/E7335/E7500; E7370 Ultra for low cell numbers) for end repair, dA-tailing, adaptor ligation and PCR indexing with Illumina TruSeq indexed adapters; AMPure XP 1:1.8 cleanups; 6–8 Herculase II cycles "when adding the Truseq indices"; libraries prepared in duplicate and pooled after indexing (lines 83–94, 204–207). 🟡 The ligation view shows the prepared 3C duplex with reciprocal 3′ dA overhangs and the named TruSeq adapter stock. The study-specific adapter strands and PCR primer sequences remain open. 🟡 The indexed PCR product appears after Herculase cycling and before pooling. The catalog-linked NEB workflow supports a primer-borne index, with the physical study oligos still unassigned.
 7. 🟢 Capture round 1: 1.5–2 µg library (or 1–2 µg each of exactly equimolar pooled indexed libraries) with 5 µg COT DNA and 1,000 pmol each NimbleGen HE universal and index-specific blocking oligo, dried, resuspended in NimbleGen hybridization buffer/component A, denatured 95 °C, hybridized with 13 pmol biotinylated oligo pool at 47 °C for 64–72 h (lines 95–116, 161–172).
 8. 🟢 Bind to M270 streptavidin beads (47 °C, 45 min); SeqCap EZ Wash Buffer I, two stringent washes at 47 °C, Wash Buffers I–III (lines 120–140). The uncaptured library is discarded in the supernatants.
 9. 🟢 PCR directly from the beads with SeqCap EZ Post-Capture LM-PCR master mix and Post LM-PCR oligos (18 cycles) or the KAPA mix of SeqCap EZ accessory kit v2 (14 cycles), in two reactions; AMPure XP cleanup (lines 141–146). Fig. 1a legend: "PCR from beads using adapter P5&7 sequences". 🔴 Those oligo sequences are vendor reagents not printed here.
@@ -94,3 +94,15 @@ adaptation scope, the historical SeqCap EZ and Illumina source details and
 sample-specific index acquisition remain open.
 [Hughes et al. 2014](https://doi.org/10.1038/ng.2871)
 [Oxford repository record](https://ora.ox.ac.uk/objects/uuid:70c4e8bd-b9fb-40a2-a40c-4052d65a48f7)
+
+## Library ligation ends
+
+The Online Methods (NIHMS65861 supplement 01, lines 83–94) name
+Illumina TruSeq indexed adapters and NEBNext reagents. The E6000 vendor
+protocol (§§1.1 and 1.3) uses a phosphorylation and end-repair reaction
+before adding 3′ dA to blunt DNA. The TruSeq DNA Sample Prep HS card
+(15026488 Rev. C, pp. 9 and 11) places a single complementary 3′ dT on
+the indexed adapter. The preview shows the cohesive ends and one inferred
+regional seal from adapter 3′ dT to fragment 5′ phosphate. The opposite
+backbone and the study’s exact adapter and PCR primer orders remain open.
+[NEBNext E6000 protocol](https://www.neb.com/en/protocols/protocol-for-use-with-nebnext-dna-library-prep-reagent-set-for-illumina-e60001?pdf=true) · [Illumina TruSeq DNA HS card](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/truseq-dna-sample-prep-hs-euc-15026488-c.pdf)

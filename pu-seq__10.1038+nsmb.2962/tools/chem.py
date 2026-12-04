@@ -8,6 +8,7 @@ from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, 
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from page import head, info
 
@@ -66,7 +67,7 @@ PAGE_FILE='pu-seq.html'
 TITLE='Pu-seq'
 NOTES='01_pu-seq.html'
 SOURCE='Associated manuscript EMS61634 Methods115 Libraryproductionandsequencing/Fig1d–e; publishedSI MOESM16 identity/captions scope; DOI10.1038/nsmb.2962.'
-CAVEAT='Original Pu-seq alkali-fragmentation plus dUTP-complement/delayedUSER route. Full final-VOR applicability, Historical NEBNext Ultra polymers and ends remain unresolved. The inferred BioPrime priming and enzyme follow the catalog-matched Invitrogen guide. Source native rNMP boundary differs from canonical readout; no perfect selection/strand erasure/copying or biological polymerase assignment guaranteed.'
+CAVEAT='Original Pu-seq alkali-fragmentation plus dUTP-complement/delayedUSER route. Full final-VOR applicability, Historical NEBNext Ultra adapter and primer strands remain unresolved. The E7370 manual supports the inferred ligation-ready DNA ends for the named kit family. The inferred BioPrime priming and enzyme follow the catalog-matched Invitrogen guide. Source native rNMP boundary differs from canonical readout; no perfect selection/strand erasure/copying or biological polymerase assignment guaranteed.'
 READOUT='Source100bp paired-end HiSeq2500 or150bp paired-end NextSeq500. Source mapsR1 start to downstream5′end generatedbyalkali; the embedded upstream rNMP and polymerase usage are computationally assigned, not first sequenced nucleotide identity. No read length/priming geometry fabricated beyond these source acquisition branches.'
 PREVIEWS=(('Original alkaline cleavage/dUTPcopy route','library'),)
 @dataclass(frozen=True)
@@ -127,7 +128,22 @@ def protocol_graph():
     g.mark_terminal(Terminal(pico.id,Disposition.QC,'Analytical material is not production library input.'))
     g.mark_terminal(Terminal(bio.id,Disposition.QC,'Analytical material is not production library input.'))
     x=all_dna
-    x=op(g,'end_clean','Source20–60ng NEBNextUltra DNA endcleaning, historicalexactreaction unreviewed',S.MAGIC,x,x.state,'source historicalNEBNextUltra; no modernkitmodule default')
+    prepared_view = dA_tailed_scene(
+        EndPreparedDuplex(Construct([copy_body]), five_prime_phosphate=True,
+                          overhang_inferred=True),
+        label='Representative original DNA paired with a dU-bearing copy',
+    )
+    prepared_view.note('bottom', 'The copied strand contains dU at unassigned positions.')
+    end_prep = g.input('end_prep_mix', 'NEBNext Ultra End Prep Enzyme Mix', K.CATALYST)
+    end_buffer = g.input('end_repair_buffer', 'NEBNext Ultra End Repair Reaction Buffer', K.CONDITION)
+    prepared = g.product('end_clean_product', 'Selected end-prepared duplex',
+                         K.MOLECULAR, state=prepared_view)
+    g.react('end_clean', 'INFERRED — polish, phosphorylate and dA-tail duplex DNA',
+            S.END_REPAIR,
+            ((x, R.TEMPLATE), (end_prep, R.CATALYST), (end_buffer, R.CONDITION)),
+            (prepared,), source='Pu-seq Methods: Library production and sequencing; '
+                                'NEBNext Ultra E7370 manual, Fig. 1 stage 2 and §1.')
+    x = prepared
     ds=mixture(('sourceadapter',(role('originalNEBNextUltra adapterpolymers/end modifications unreviewed'),)))
     donor=g.input('adapter','sourceNEBNextUltra adapter',K.ADAPTER,state=ds);ligase=g.input('ligase','sourcekitligationreagents',K.CATALYST)
     ligated=g.product('ligated','source adapter-ligatedduplexDNA preparation beforeUSER',K.MOLECULAR,state=pop('source adapter-linked originaltemplate/dUcopy DNA and unligatedspecies/reagentremnants'))

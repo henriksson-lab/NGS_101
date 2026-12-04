@@ -45,3 +45,12 @@ classes. The study's exact guide revision, adapter/index member, cleanup
 variant and occupied PCR contacts remain open. No public sequencing reads
 were sampled.
 [Illumina TruSeq DNA LT guide, Rev. C](https://support.illumina.com/downloads/truseq_dna_sample_preparation_guide_15026486.html)
+
+The eTIPb Methods (PMC7596052 JATS line 176) names the paired-end
+sequencing adapter separately from the Illumina PCR mix and primer
+cocktail. The eTIPa Methods (line 170) explicitly names TruSeq DNA LT.
+The eTIPb private graph shows a conditional pairing of its reported
+fragment 3′ dA with the TruSeq LT guide’s adapter 3′ dT, using only
+a regional window of the adapter duplex. The actual eTIPb sequencing
+adapter stock and sealed termini remain unassigned.
+[Illumina TruSeq DNA Sample Preparation Guide, 15026486 Rev. C, pp. 67 and 103](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf)

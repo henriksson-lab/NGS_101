@@ -76,3 +76,13 @@ No DiMeLo-seq or comparator read files were sampled.
 [ONT legacy LSK110 guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
 [ONT Chemistry Technical Document](https://nanoporetech.com/document/chemistry-technical-document)
 [Bonenfant et al., Table 1 and Fig. 2](https://doi.org/10.1093/bioadv/vbac085)
+
+The selected LSK110 substrate now shows the two 5′ phosphates alongside
+the opposed 3′ dA tails. The author’s December 2021 protocol names
+E7546S, and the same catalogue item’s v4.0 manual describes that end
+chemistry. The schematic uses it for the representative repaired duplex
+with the study’s own incubation and pelleting conditions. Author protocol
+steps 14.2–14.7 place resuspension of the pellet in elution buffer before
+ligation. The AMX-F mating end and sealed junction remain open.
+[Author’s December 2021 protocol](https://doi.org/10.17504/protocols.io.b2u8qezw)
+[NEB E7546S/L v4.0, p. 1, Applications](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7546.pdf?rev=20a490890ea84bd5b3d856ffb237ba8d#page=1)

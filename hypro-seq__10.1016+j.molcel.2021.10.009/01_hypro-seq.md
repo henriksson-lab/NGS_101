@@ -40,3 +40,15 @@ The [NEB E7760/E7765 manual, Version 7.0_4/25, §§4.6–4.9](https://www.neb.co
 continues the same depleted-RNA workflow through adapter ligation, separate USER treatment, bead cleanup, PCR enrichment and a second cleanup. The graph shows the USER-treated ligation product as the material entering PCR after its first cleanup. Section 4.8 lists both separate and combined primer stock formats. The graph identifies the two primer contributions without assigning a stock format or index combination.
 
 The STAR Methods identify E7765 and barcoded primers for the study. The dated kit reference establishes the order of its own operations. It leaves the experiment’s historical oligo set, adapter and junction bases, and primer contacts open. The rRNA depletion and actual index-read configuration still require historical source verification before any public read analysis.
+
+The [NEB E7335 oligo manual, Version 8.0_6/24, p. 5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf#page=5)
+prints a separately sold hairpin adapter with a 5′ phosphate, an internal dU
+and a phosphorothioate bond preceding its 3′ dT. The conditional kit workflow
+shows the end-prepared cDNA's 3′ dA pairing to that adapter's 3′ dT, followed
+by the local sealed junctions at the two cDNA ends. The distal hairpin loops
+are outside these junction views. E7765 §4.6 allows multiple oligo kits. The
+study's historical oligo kit, indexes and occupied junctions remain open.
+
+```
+{{scene: chem.kit_ligation_views(chem.kit_precursor_states()[2])[1]}}
+```

@@ -28,3 +28,11 @@ The contemporaneous TruSeq RNA guide (15008136 Rev. A, pp. 36–38, 44–51 and 
 The graph starts with the published 30 µg mouse brain RNA input and traces separate material outputs from RNase T1 cleavage. The released I-RNA receives TAP and PNK before RA3 and RA5 ligation, RTP copying and RP1/RPI amplification. A distinct aliquot of the bead-retained B-RNA receives the TruSeq RNA fragmentation, duplex cDNA synthesis, end preparation and indexed ligation workflow. The B-RNA adapter family is assigned from the named kit documentation. Its selected duplex and exact junction remain open.
 
 The two outputs end at the published paired 65-nt acquisition. Index acquisition, actual library PCR binding geometry and exact physical size-selection paths are unresolved. The publication gate requires the detailed Supplemental Protocol and resolution of the conflicting I-RNA size-selection descriptions.
+
+The B-RNA end-preparation panels distinguish the kit’s blunt, 5′-phosphorylated
+cDNA from its dA-tailed product. The ligation panel also shows the kit-defined
+single 3′ dT on the adapter facing a substrate 3′ dA. These features come from
+the end-repair control description and the adenylation section of guide 15008136
+Rev. A. The exact AR member used by GeneWorks and the complete sealed construct
+remain open. The I-RNA ligation uses a separate kit and reaction path.
+[Illumina TruSeq RNA guide, Rev. A, p. 25](https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/truseq_rna_sampleprep_guide_15008136_a.pdf#page=25)

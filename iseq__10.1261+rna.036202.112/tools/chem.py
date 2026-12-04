@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'lib'))
 
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import reported_adapter_end
 from chemdraw import (
     Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel,
 )
@@ -150,20 +150,33 @@ def protocol_graph():
     b_duplex = operation('b_second', 'Make second-strand cDNA', K.EXTENSION, b_copy, second,
                          source=TRUSEQ_RNA, state=duplex)
     end_mix = reagent('end_mix', 'End repair mix', M.CATALYST, R.CATALYST, source=TRUSEQ_RNA)
-    repaired = operation('b_repair', 'Repair duplex cDNA ends', K.END_REPAIR, b_duplex, end_mix,
-                         source=TRUSEQ_RNA, state=duplex)
+    repaired_ends = Scene()
+    repaired_ends.strand('top', [insert_b], label='Blunt end-repaired cDNA', mod5='p')
+    repaired_ends.anneal(
+        'bottom', [Segment('Complementary cDNA', 'X' * len(insert_b.top), placeholder=True)],
+        to='top', pair=('Complementary cDNA', insert_b.name), label='Blunt end-repaired cDNA',
+        mod5='p',
+    )
+    repaired = operation('b_repair', 'Repair and phosphorylate duplex cDNA ends',
+                         K.END_REPAIR, b_duplex, end_mix,
+                         source=TRUSEQ_RNA, state=repaired_ends)
     tail_mix = reagent('tail_mix', 'A-tailing mix', M.CATALYST, R.CATALYST, source=TRUSEQ_RNA)
     tailed = operation('b_tail', 'Add 3′ dA to the repaired duplex', K.TAILING, repaired, tail_mix,
                        source=TRUSEQ_RNA, state=dA_tailed_scene(
-                           EndPreparedDuplex(Construct([insert_b]), five_prime_phosphate=False)))
+                           EndPreparedDuplex(Construct([insert_b]), five_prime_phosphate=True)))
+    adapter_geometry = reported_adapter_end(
+        'TruSeq RNA indexed adapter', kind='cohesive', polarity='3-prime',
+        terminal_sequence='T', substrate_scenes=(tailed.state,),
+        statement='Rev. A describes one adapter 3′ dT complementary to the substrate 3′ dA. '
+                  'The sample index, adapter body and full sealed construct remain unassigned.',
+    )
     adapter = reagent('b_adapter', 'TruSeq RNA AR001–AR012 indexed adapter family',
-                      M.ADAPTER, R.STRUCTURAL, source=TRUSEQ_RNA)
+                      M.ADAPTER, R.STRUCTURAL, state=adapter_geometry.scenes[0],
+                      source=TRUSEQ_RNA)
     ligase = reagent('b_ligase', 'TruSeq RNA DNA ligase mix', M.CATALYST, R.CATALYST, source=TRUSEQ_RNA)
     b_adapted = operation('b_ligate', 'Ligate a TruSeq RNA indexed adapter to dA-tailed cDNA',
                           K.LIGATION, tailed, adapter, ligase, source=TRUSEQ_RNA,
-                          geometry=AdapterLigationGeometry.unavailable(
-                              'The selected adapter and original native product geometry remain unassigned.',
-                              tailed.state))
+                          geometry=adapter_geometry)
     b_lib = amplify(operation, reagent, 'b', b_adapted, TRUSEQ_RNA,
                     'Enrich the already indexed cDNA by PCR',
                     'TruSeq RNA forward', 'TruSeq RNA reverse')
