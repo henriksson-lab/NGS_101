@@ -26,8 +26,7 @@ def oligos() -> str:
         oligo("PIPS WTA primer", [P.seg("SMART handle", P.rt.SMART_HANDLE, "tso")]),
         oligo("PIPs P5 library primer", [P.seg("P5", P.il.P5, "p5"),
                                           P.seg("spacer", P.P5_SPACER),
-                                          P.seg("SMART handle", P.rt.SMART_HANDLE, "tso"),
-                                          P.seg("AC", "AC")], three="-*A*C-3'"),
+                                          P.seg("SMART handle", P.rt.SMART_HANDLE, "tso")], three="*A*C-3'"),
         oligo("N7xx library-PCR primer", [P.seg("P7", P.il.P7, "p7"),
                                            P.seg("i7", "N" * 8, "cbc", placeholder=True),
                                            P.seg("s7", nx.S7, "s7")]),
@@ -76,8 +75,8 @@ def main() -> None:
     page = "\n".join([head("PIP-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>PIP-seq &mdash; particle-templated single-cell RNA sequencing</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-023-01685-z">Clark et al., <i>Nature Biotechnology</i> (2023)</a>.'),
-        '<div class="caveat"><b>Barcode boundary.</b> The prototype split-pool barcode and splint sequences are unassigned, so the barcode region is shown with placeholders.</div>',
-        oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
+        '<div class="caveat"><b>Barcode boundary.</b> The prototype split-pool barcode and splint sequences are unassigned, so the barcode region is shown with placeholders. The PCR detail uses a conditional copied fragment and the vendor N701 example.</div>',
+        oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long", annotations=True),
         sequencing(), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")

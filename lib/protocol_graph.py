@@ -601,12 +601,16 @@ class ProtocolGraph:
             need(InputRole.TEMPLATE, "needs a substrate")
         elif step.kind is StepKind.PCR:
             need(InputRole.TEMPLATE, "needs a template")
-            primer_inputs = roles.count(InputRole.STRUCTURAL)
-            symmetric = getattr(step.geometry,"symmetric_species",False)
+            primer_inputs = len({
+                port.material for port in step.inputs
+                if port.role is InputRole.STRUCTURAL
+                and self.materials[port.material].kind is MaterialKind.OLIGO
+            })
+            symmetric = getattr(step.geometry, "symmetric_species", False)
             if primer_inputs < 1 or (primer_inputs < 2 and not symmetric):
                 raise ValueError(
-                    f"PCR step {step.id!r} needs both primer inputs, or one exact "
-                    "primer species with symmetric inward sites (lib/pcr.py: "
+                    f"PCR step {step.id!r} needs two distinct structural oligo inputs, "
+                    "or one oligo declared as a symmetric primer species (lib/pcr.py: "
                     "PCRGeometry.symmetric(...), or PCRGeometry.unavailable(..., "
                     "symmetric_species=True) when the sites are not reported)")
             if getattr(step.geometry, "availability", None) not in {

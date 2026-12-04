@@ -8,11 +8,12 @@ TITLE='LiMCA — source-separated cytoplasm and nuclear contacts'
 NOTES='01_limca.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-024-02239-0">Wu et al., Nature Methods2024</a>; directly cited pex2423v1 protocol and its original attachedLiMCAOligos workbook.'
 SUMMARY='Physical5µl cytoplasmic supernatant and nuclear pellet from one cell follow distinct Smart-seq2/TruePrep and NlaIII/META20 routes. Matching uses experimental tube labels, not a shared molecular cell barcode.'
-CAVEAT='Version scope: primary2024Methods oligo-dT preheat72°C5min and RNA0.6×/0.2×selection are selected; citedauthorprotocolv1 says70°C5min and0.55×/0.25×. These ordinary source-version differences are not silently merged. The v1 workbook supplies native Smartseq2/META/UDP components. Printed META20transfer strands end in13ntME sequence while the companion ME is19nt; the drawing preserves13bppairing and6ntcompanion overhang, without appending missing bases or proving loaded transposase geometry. Native META insertion/PCRfirstcycle/DM5xx-DM7xx indexassembly and selectedcellmembers remain bounded. Molecularindex widths are separate from acquisition; no generic8nt shell.'
+CAVEAT='Version scope: primary2024Methods oligo-dT preheat72°C5min and RNA0.6×/0.2×selection are selected; citedauthorprotocolv1 says70°C5min and0.55×/0.25×. These ordinary source-version differences are not silently merged. The v1 workbook supplies native Smartseq2/META/UDP components. Printed META20transfer strands end in13ntME sequence while the companion ME is19nt; the drawing preserves13bppairing and6ntcompanion overhang, without appending missing bases or proving loaded transposase geometry. The nuclear preamplification accounts for two opposing primer roles from one 20-member META20 pool. Native insertion, occupied PCR sites and DM5xx/DM7xx index assembly remain unassigned. Molecularindex widths are separate from acquisition; no generic8nt shell.'
 RT_HANDLE='AAGCAGTGGTATCAACGCAGAGTAC'
 TSO_DNA='AAGCAGTGGTATCAACGCAGAGTACAT'
 ISPCR='AAGCAGTGGTATCAACGCAGAGT'
 META20_1='AGAAGCCGTGTGCCGGTCTAAGATGTGTATAAG'
+META20_2='ATCGTGCGGACGAGACAGCAAGATGTGTATAAG'
 ME19='CTGTCTCTTATACACATCT'
 META40_1='ACACTCTTTCCCTACACGACGCTCTTCCGATCT'+META20_1
 META40_2='GACTGGAGTTCAGACGTGTGCTCTTCCGATCT'+META20_1
@@ -92,8 +93,13 @@ def protocol_graph():
  def clean(i,l,x):
   sel=inp(i+'_selection',l,M.SELECTION);y=g.product(i+'_out',l+'recovered',x.kind,state=x.state);w=g.product(i+'_waste','physical nonretainedfraction',M.WASTE)
   g.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w));g.discard(w,'Source physical fraction; class purity/recovery not presumed.');return y
- def pcr(i,l,x,f,r,pol,state,symmetric=False):
-  y=g.product(i+'_out',l,M.MOLECULAR,state=state);g.react(i,l,K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),*(((r,I.STRUCTURAL),) if r else ()),(pol,I.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='Actual incoming native '+i+' precursor; full strand/primer geometry bounded, not finalendpoint substituted.',symmetric_species=symmetric));return y
+ def pcr(i,l,x,f,r,pol,state,*,reason=None):
+  y=g.product(i+'_out',l,M.MOLECULAR,state=state)
+  geometry=PCRGeometry.unavailable(
+      x.state, reason=reason or 'The native precursor is shown. Full strand paths and primer sites remain open.')
+  g.react(i,l,K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),
+          (y,),geometry=geometry)
+  return y
  cell=g.input('cell','one picked viable cell',M.BIOLOGICAL,state=cell_scene(),primary=True)
  soft=inp('soft_lysis','7µl0.45%IGEPAL30minice;vortex;500g5min4°C')
  cyt=g.product('cytoplasm','5µlsupernatant fraction; RNAenriched not provenpure',M.MOLECULAR,state=fraction_scene(True));nuc=g.product('nucleus','remaining2µlnuclearpellet; possibleRNAcarryover',M.MOLECULAR,state=fraction_scene(False))
@@ -148,9 +154,27 @@ def protocol_graph():
  meta=inp('meta_adapter','equal20sourceMETAtransferoligos annealedwithME19; example13bpoverlap',M.ADAPTER,meta_adapter());tn=inp('meta_tn5','VazymeTn5assembledRT30min;transposition55°C10min',M.CATALYST)
  nuc=op('meta_tag','Tagment source3Clysate withMETA20',K.TAGMENTATION,nuc,((meta,I.STRUCTURAL),(tn,I.CATALYST)),native_state('nuclear','META tagged'))
  remove=inp('meta_protease','NaCl/EDTA/QIAGENprotease50°C30min70°C15min',M.CATALYST);nuc=op('meta_remove','RemoveTn5protein byprotease',K.DEPROTEINIZATION,nuc,((remove,I.CATALYST),),nuc.state)
- m20=inp('meta20_primers','sourceMETA20 primerpool; exampleMETA20-1',M.OLIGO,META20_1);q=inp('meta_q5','Q5/MgCl2amplificationmix',M.CATALYST)
- nuc=op('meta_extend','72°C5min precycleextension',K.EXTENSION,nuc,((m20,I.STRUCTURAL),(q,I.CATALYST)),native_state('nuclear','META extended'))
- nuc=pcr('meta_pcr','META20preamp13cycles',nuc,m20,None,q,native_state('nuclear','META preamp'),True)
+ meta20_examples=Scene()
+ for name, sequence in (('META20-1', META20_1), ('META20-2', META20_2)):
+  meta20_examples.strand(name, [Segment(name+' amplification tag', sequence[:-13], feature=META_FEATURE),
+                                Segment(name+' common 3′ arm', sequence[-13:])],
+                         label='Representative oligo in the META20 pool')
+ m20=inp('meta20_primers','One source 20-member META20 primer pool',M.OLIGO,meta20_examples)
+ q=inp('meta_q5','Q5/MgCl2 amplification mix',M.CATALYST)
+ forward=g.product('meta20_forward','Forward-side primer contribution from the META20 pool',
+                   M.OLIGO,state=m20.state)
+ reverse=g.product('meta20_reverse','Reverse-side primer contribution from the META20 pool',
+                   M.OLIGO,state=m20.state)
+ g.react('meta20_roles','Show the two primer roles available from the same META20 addition',
+         K.GENERIC,((m20,I.TEMPLATE),),(forward,reverse),changes_molecule=False)
+ nuc=op('meta_extend','72°C5min precycle extension',K.EXTENSION,nuc,
+        ((forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(q,I.CATALYST)),
+        native_state('nuclear','META extended'))
+ nuc=pcr('meta_pcr','META20 preamplification, 13 cycles',nuc,forward,reverse,q,
+         native_state('nuclear','META preamp'),
+         reason='The two primer contributions come from the same twenty-member pool. '
+                'Which members contact the individual tagged ends and which copies enter these '
+                'cycles remain unresolved.')
  for n in (1,2):
   ex=inp('exo'+str(n),'ExoI37°C30min80°C20min',M.CATALYST);nuc=op('exo_step'+str(n),'Digest excessprimers; productsnotphysicaldiscard',K.DIGESTION,nuc,((ex,I.CATALYST),),nuc.state)
   if n==1:
@@ -162,5 +186,5 @@ def protocol_graph():
  for x,lib in ((rf,RNA_LIB),(df,DNA_LIB)):g.sequence(x,SequencingPlan(library=lib,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('cell','soft_lysis','separate','rt_primer','ssii','rt','tso','switch','ispcr','ispcr_allocation','kapa','rna_preamp_first','rna_preamp','rna_pre_cleanup','rna_pre_cleanup_selection','rna_loaded','rna_tn5','rna_tag','rna_stop','rna_stop_step','rna_i5','rna_i7','rna_q5','rna_extend','rna_index','rna_others','rna_pooling','rna_dcc','rna_dcc_selection','rna_size1','rna_size1_selection','rna_size2','rna_size2_selection','rna_retain','rna_library','pfa','fix','nuc_wash','nuc_wash_selection','nuc_permeabilization','permeabilize','nlaiii','digest','digest_wash','digest_wash_selection','ligase','ligate','ligate_wash','ligate_wash_selection','qp','lyse','meta_adapter','meta_tn5','meta_tag','meta_protease','meta_remove','meta20_primers','meta_q5','meta_extend','meta_pcr','exo1','exo_step1','meta40_f','meta40_r','meta40_pcr','exo2','exo_step2','dm5','dm7','dna_index','dna_dcc','dna_dcc_selection','dna_others','dna_pooling','dna_cleanup','dna_cleanup_selection','dna_retain','dna_library')
+REVIEWED=('cell','soft_lysis','separate','rt_primer','ssii','rt','tso','switch','ispcr','ispcr_allocation','kapa','rna_preamp_first','rna_preamp','rna_pre_cleanup','rna_pre_cleanup_selection','rna_loaded','rna_tn5','rna_tag','rna_stop','rna_stop_step','rna_i5','rna_i7','rna_q5','rna_extend','rna_index','rna_others','rna_pooling','rna_dcc','rna_dcc_selection','rna_size1','rna_size1_selection','rna_size2','rna_size2_selection','rna_retain','rna_library','pfa','fix','nuc_wash','nuc_wash_selection','nuc_permeabilization','permeabilize','nlaiii','digest','digest_wash','digest_wash_selection','ligase','ligate','ligate_wash','ligate_wash_selection','qp','lyse','meta_adapter','meta_tn5','meta_tag','meta_protease','meta_remove','meta20_primers','meta20_roles','meta_q5','meta_extend','meta_pcr','exo1','exo_step1','meta40_f','meta40_r','meta40_pcr','exo2','exo_step2','dm5','dm7','dna_index','dna_dcc','dna_dcc_selection','dna_others','dna_pooling','dna_cleanup','dna_cleanup_selection','dna_retain','dna_library')
 def oligos():return ('oligo-dT—5′-'+RT_HANDLE+'T30VN-3′','TSO-LNA—5′-'+TSO_DNA+'rGrG+G-3′','ISPCR—5′-'+ISPCR+'-3′','META20-1—5′-'+META20_1+'-3′','19bpME—5′-'+ME19+'-3′','META40-1—5′-'+META40_1+'-3′','META40-2—5′-'+META40_2+'-3′','UDP0001i5—5′-'+UDP5+'-3′','UDP0001i7—5′-'+UDP7+'-3′')

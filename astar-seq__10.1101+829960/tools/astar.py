@@ -29,7 +29,7 @@ import nextera as nx
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
 from end_combinations import EndCombinationGeometry, EndProductGroup, LoadedEnd, LoadedEndPool
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             MolecularRelation, StepKind, Terminal)
 
 TITLE = "ASTAR-seq — chromatin accessibility and transcriptome from one cell"
@@ -227,8 +227,8 @@ def protocol_graph():
                  (rt,InputRole.CATALYST)),(first,))
     tso=graph.input("tso","all-RNA C1 template-switch oligo",MaterialKind.OLIGO,
                     state=tuple(c1_tso_oligo()))
-    switched=graph.product("switched_cdna","template-switched full-length cDNA",
-                           MaterialKind.MOLECULAR)
+    switched=graph.product("switched_cdna","representative switched duplex cDNA",
+                           MaterialKind.MOLECULAR,state=c1_cdna(),inferred=True)
     graph.react("template_switch","Install the second C1 handle",StepKind.TEMPLATE_SWITCHING,
                 ((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(switched,))
@@ -241,8 +241,9 @@ def protocol_graph():
                 ((switched,InputRole.TEMPLATE),(c1_primer,InputRole.STRUCTURAL),
                  (pre_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.symmetric(
-                    c1_cdna(),PCRPrimer("C1-P2-PCR-2",C1_PCR),
-                    statement="The one published C1 handle primer binds the shared handle at both cDNA ends."))
+                    switched.state,PCRPrimer("C1-P2-PCR-2",C1_PCR),
+                    statement="The published overview describes duplex cDNA. Both ends of the "
+                              "representative switched duplex can bind the single Table 5 primer."))
     mixed=graph.product("mixed_modalities","mixed tagmented DNA and biotinylated cDNA",
                         MaterialKind.MOLECULAR)
     graph.react("combine_modalities","Retain both products in the same chamber output",
@@ -279,9 +280,13 @@ def protocol_graph():
         read_lengths={"Read 1":50,"Index 1 (i7)":8,"Index 2 (i5)":8,"Read 2":50}))
     heat=graph.input("heat_release","nuclease-free water, 90 °C for 10 min (preprint)",
                      MaterialKind.CONDITION)
-    released_state = Construct(
-        [replace(segment, inferred=True) for segment in c1_cdna()],
-        name="heat-eluted cDNA (released form not stated)")
+    released_state = Scene()
+    released_state.strand(
+        "eluate sequence reference", [replace(segment, inferred=True) for segment in c1_cdna()],
+        label="INFERRED — sequence reference for released cDNA",
+    )
+    released_state.note("eluate sequence reference",
+                        "One sequence orientation is displayed. The physical strand form and biotin retention are unresolved.")
     released=graph.product("released_cdna","heat-eluted cDNA; released strand form not stated",
                            MaterialKind.MOLECULAR,state=released_state,inferred=True)
     spent=graph.product("spent_beads","streptavidin beads left after elution transfer",
@@ -299,9 +304,19 @@ def protocol_graph():
     graph.react("cdna_pcr2","Re-amplify eluted cDNA off chip, 9 + 11 cycles",StepKind.PCR,
                 ((released,InputRole.TEMPLATE),(c1_primer2,InputRole.STRUCTURAL),
                  (q5,InputRole.CATALYST)),(reamp,),
-                geometry=PCRGeometry.symmetric(
-                    c1_cdna(),PCRPrimer("C1-P2-PCR2",C1_PCR),
-                    statement="Preprint media-6 lines 1622-1628: 1.6 µM C1-P2-PCR2, 9 cycles (64 °C 30 s, 68 °C 6 min) then 11 cycles (68 °C 7 min); the handle primer binds both cDNA ends."))
+                geometry=PCRGeometry.unavailable(
+                    released.state, symmetric_species=True,
+                    reason="The source names one primer. The physical eluate strand form and "
+                           "occupied sites at the start of re-amplification remain unresolved."))
+    reference = PCRGeometry.symmetric(
+        c1_cdna(), PCRPrimer("C1-P2-PCR2", C1_PCR),
+        statement="Both C1 sites pair on this reference if the eluate retains or "
+                  "regenerates the duplex with both handles.",
+    )
+    graph.annotate(DetailView(
+        "cdna_pcr2", "INFERRED — C1 contacts on the re-amplification duplex reference",
+        reference.statement, state=reference.rows()[:-1],
+    ))
     ampure=graph.input("cdna_ampure","20 µL AMPure XP per 25 µL reaction",MaterialKind.SELECTION)
     clean_cdna=graph.product("clean_cdna","AMPure-purified cDNA",MaterialKind.MOLECULAR,
                              state=c1_cdna())

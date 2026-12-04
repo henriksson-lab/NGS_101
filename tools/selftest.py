@@ -815,6 +815,15 @@ end_pcr_template = Construct([
     Segment("body", "X" * 30, placeholder=True),
     Segment("me2", nx.ME_RC), Segment("s7", nx.S7_RC)])
 end_f = end_graph.input("forward", "N5xx", MaterialKind.OLIGO)
+end_nucleotides = end_graph.input("nucleotides", "PCR nucleotides", MaterialKind.MOLECULAR)
+for label, nonprimer in (("a repeated primer", end_f), ("a nucleotide stock", end_nucleotides)):
+    invalid_product = end_graph.product("invalid_pcr_output", "invalid PCR product",
+                                        MaterialKind.MOLECULAR)
+    check.raises(f"PCR cannot count {label} as a second primer", lambda: end_graph.react(
+        "invalid_pcr", "Invalid PCR", StepKind.PCR,
+        ((end_kept, InputRole.TEMPLATE), (end_f, InputRole.STRUCTURAL),
+         (nonprimer, InputRole.STRUCTURAL)), (invalid_product,),
+        geometry=PCRGeometry.unavailable(end_pcr_template, reason="test missing primer")))
 end_r = end_graph.input("reverse", "N7xx", MaterialKind.OLIGO)
 end_pol = end_graph.input("polymerase", "PCR polymerase", MaterialKind.CATALYST)
 end_library = end_graph.product("library", "library", MaterialKind.LIBRARY)

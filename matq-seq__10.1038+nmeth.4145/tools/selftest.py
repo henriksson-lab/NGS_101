@@ -24,6 +24,11 @@ c("second-strand UMI persists in the WTA reference",
   [(s.feature.id, len(s.top)) for s in g.materials["wta_product"].state if s.feature],
   [("matq_amplicon_umi", 6)])
 conversion = g.steps["conversion"].geometry
+c("conversion roles share one pool with unassigned member identity",
+  (conversion.symmetric_species,
+   tuple(g.producer_of(p.material).inputs[0].material
+         for p in g.steps["conversion"].inputs[1:3])),
+  (False, ("gat24_primer", "gat24_primer")))
 c("conversion windows reserve the degenerate 5′ bases at both ends",
   [(hit.end - hit.start, hit.free5) for hit in (conversion.forward_hit, conversion.reverse_hit)],
   [(24, 3), (24, 3)])

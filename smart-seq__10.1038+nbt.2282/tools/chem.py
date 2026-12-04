@@ -1,7 +1,7 @@
 """Protocol-owned molecular declarations; source scope is deliberately bounded."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Terminal, Disposition
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 import seqprimers as sp
 import nextera as nx
@@ -68,7 +68,11 @@ def protocol_graph():
     initial_landing.anneal('is_primer', list(PREAMP_PRIMERS),
                            to=next(iter(initial_landing.strands)),
                            pair=('IS PCR primer', 'copied IS primer site'))
-    g.react('preamp','PCR preamplification: 12 cycles at 1 ng, 15 at 100 pg, 18 at 10 pg or single-cell input',K.PCR,((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(pol,I.CATALYST)),(amp,residual_rna),geometry=PCRGeometry.unavailable(initial_landing,reason='The cited follow-on guide supports the inferred first IS primer landing. Native stock and complete subsequent duplex geometry remain unverified.',symmetric_species=True))
+    g.react('preamp','PCR preamplification: 12 cycles at 1 ng, 15 at 100 pg, 18 at 10 pg or single-cell input',K.PCR,((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(pol,I.CATALYST)),(amp,residual_rna),geometry=PCRGeometry.unavailable(switched.state,reason='The actual switched cDNA enters PCR. Native primer occupancy and the geometry of subsequent copies remain unresolved.',symmetric_species=True))
+    g.annotate(DetailView('preamp', 'INFERRED — IS primer on a complete copied kit handle',
+                          'The follow-on guide supplies the primer and kit-handle reference. '
+                          'This match depends on retaining the copied interval in the switched strand.',
+                          state=initial_landing))
     g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,'RNA is not converted into cDNA or physically discarded by PCR. Native thermal fate and carryover through subsequent bead cleanups remain unassigned.'))
     clean=amp
     tn=g.input('transposome','Original Epicentre Nextera transposase and 5x HMW buffer; native oligos unassigned',M.ADAPTER)

@@ -219,3 +219,15 @@ cut by `--max-hits`. The methods themselves had to be **read**, not scraped — 
 scraper finds oligos, not reaction order.
 
 The ATAC branch now uses the published v2 Ad1/Ad2 primer families, whose binding arms extend from S5/S7 into the mosaic ends. The separate RNA branch keeps its Nextera indexing primers. The physical recovery of same-end fragments is unresolved.
+
+## C1 cDNA PCR inputs
+
+The published overview describes double-stranded cDNA before biotin
+labeling and Supplemental Table 5 gives one biotinylated C1-P2-PCR-2
+sequence. The on-chip PCR uses a representative switched duplex with
+inward contacts for that primer. The off-chip description in the
+preprint supplement names one C1-P2-PCR2 primer but gives no strand
+form for the heated eluate. The off-chip step therefore uses the eluate
+as its input. The separate duplex panel shows both contacts if that
+duplex is retained or regenerated. The released strand form, retained
+biotin and off-chip primer modification remain unresolved.

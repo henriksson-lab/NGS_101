@@ -59,3 +59,12 @@ The MDA primer is same-sense with the R-derived terminal sequence of
 this inferred circle. That observation leaves the native pairing
 partner and initiation order open. The separate chip CID DNB preparation
 continues to cite the MGI DNBSEQ-Tx manual without a specified revision.
+
+## cDNA amplification primer
+
+The published STAR Methods list a single cDNA PCR primer, with its sequence
+in the Key Resources Table and the linked MOSTA oligo table. The cDNA PCR
+now lists that reagent once and shows the Exonuclease-I-treated chip cDNA
+as its input. The first-copy path and occupied sites remain unresolved.
+The later library PCR uses the separately listed Library F and Library R
+primers.

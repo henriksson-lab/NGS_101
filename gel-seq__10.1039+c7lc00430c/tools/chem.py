@@ -3,9 +3,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass
-from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from pcr import PCRGeometry, PCRPrimer
+from protocol_views import render_annotations
 from page import head,info
 PAGE_FILE='chem.html'
 
@@ -32,7 +33,8 @@ def render_page():
         info('Private incomplete source model. '+LIMIT),
         info(f'<a href="{ESI}">Published supplementary sequencing methods</a> report MiSeq v3, at least 50 Read 1 cycles and two 8-cycle index reads.'),detail(),
         ''.join(f'<h2>{label}</h2>' + workflow_panel(workflow_from_protocol_graph(g, endpoint))
-                for label, endpoint in ENDPOINTS), '</main>'])
+                for label, endpoint in ENDPOINTS),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</main>'])
 
 def selftest():
     from checks import Check
@@ -54,7 +56,8 @@ NOTE='01_gel_seq.html'
 SOURCE='Published LabChip2017 VOR DOI10.1039/c7lc00430c; institutional qt4120h56x.pdf pp2620–2624'
 LIMIT = ('The two fractions generate independent libraries. The RT diagram shows an '
          'inferred primer-derived cDNA interval. The historical Nextera XT Rev E chemistry, '
-         'exact SMART-Seq reagent sequences and full library geometry remain open.')
+         'exact historical SMART-Seq reagent sequences and full library geometry remain open. '
+         'The primer companion view shows a conditional copied SMART duplex.')
 ESI = 'https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf'
 SOURCE_FILE='qt4120h56x.pdf.txt'
 RANDOM_PRIMER=rt.SMART_HANDLE+'AC'+'N'*6
@@ -65,6 +68,23 @@ ENDPOINTS = (('Genomic DNA library', 'genomic_loading'), ('Transcript-derived li
 def random_primer_segments():
     return [Segment('Source SMART priming handle', RANDOM_PRIMER[:-6]),
             Segment('Random priming hexamer', 'N' * 6, placeholder=True)]
+
+def primer_iia_reference():
+    """Compute local matches for the published substitute on a copied SMART duplex."""
+    template = Construct([
+        *random_primer_segments(),
+        Segment('Transcript and switch junction', 'X' * 24, placeholder=True),
+        Segment('Assumed copied SMART switch window', revcomp(rt.SMART_HANDLE), inferred=True),
+    ], name='Conditional duplex of a random-primed switched cDNA')
+    primer = PCRPrimer('Published custom Primer II A reference', rt.SMART_HANDLE,
+                       len(rt.SMART_HANDLE))
+    return PCRGeometry.symmetric(
+        template, primer,
+        statement='The named reference primer binds the shared SMART ends if the switched '
+                  'cDNA has already been copied. The 2017 kit oligo and first copying '
+                  'events in the recovered hybrid preparation remain unresolved.')
+
+
 
 @dataclass(frozen=True)
 class GelFraction:
@@ -136,7 +156,12 @@ def protocol_graph():
     water = g.input('qpcr_water', 'Water added to the qPCR reaction', K.CONDITION)
     amplified=g.product('amplified_cdna','Amplified cDNA plus unassigned original RNA and reaction-material fractions',K.MOLECULAR)
     g.react('cdna_pcr','Amplify cDNA for 20–30 cycles before Nextera XT',S.PCR,((tcon,R.TEMPLATE),(single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),(dye,R.STRUCTURAL),(mix_buffer,R.CONDITION),(water,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(tcon.state,symmetric_species=True,reason='Source specifies one PCRPrimerIIA species; exact full historical cDNA handles/primer polymer are unassembled, not supplied by platform name.'))
+        geometry=PCRGeometry.unavailable(tcon.state,symmetric_species=True,reason='The recovered input is a hybrid preparation. The actual Primer II A '
+                        'ordering and first-cycle copying are unresolved. The companion view '
+                        'checks both contacts on a conditional copied SMART duplex.'))
+    reference = primer_iia_reference()
+    g.annotate(DetailView(tcon.id, 'INFERRED — Primer II A contacts on a copied SMART reference',
+                          reference.statement, state=reference.rows()))
     clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered amplified cDNA; carryover unquantified','SMART-Seq v4 manual section V.C: AMPure XP retention, ethanol washes and elution; exact scaled allocations unassigned')
     for branch, material in (('genomic', gcon), ('transcript', clean)):
         kit = g.input(branch + '_xt_kit', 'Nextera XT library kit for half-volume reactions',

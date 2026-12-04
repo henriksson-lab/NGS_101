@@ -77,7 +77,9 @@ handle. GAT27 then binds that 27-base site. A second copy uses the same
 primer's 21-base 3′ end at the copied GAT21 site, leaving a six-base
 5′ tail. The derived duplex carries the UMI and supports two complete
 GAT27 sites. The conversion view aligns the common 24-base 3′ region of
-3NGAT24 at both ends of that duplex. Its 5′ degenerate bases, final
+3NGAT24 at both ends of that duplex. The supplementary protocol gives
+one 3NGAT24 pool. The graph shows forward and reverse roles of that
+pool. Members at the two ends can have different 5′ N3 bases. The final
 conversion ends, tail length, and other priming outcomes remain unassigned.
 
 The defining Online Methods list eight WTA tubes and 60 °C annealing.

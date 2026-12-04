@@ -78,3 +78,7 @@ The POINT-seq article specifies its own downstream NUN/Empigen treatment,
 DNase solubilization and directional library. The mNET-seq adapter and
 PCR choices from steps 69–95 do not apply to POINT-seq.
 [Nojima et al. mNET-seq protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC5152764/)
+
+## Local primer contacts on the vendor reference
+
+The separately sold NEBNext E7335 oligo manual, pages 4–5 and the supplied-oligo tables, provides the hairpin, example Index 1 and universal PCR primer sequences. The reference checks the initial index-primer contact across the USER-opened arm and ligation-derived dA, then the universal primer contact on a complementary copy. Both panels describe a conditional vendor-compatible route. The POINT-seq study's adapter set, sample index, occupied first-cycle sites and complete physical product remain unresolved.

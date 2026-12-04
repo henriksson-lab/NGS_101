@@ -98,13 +98,21 @@ def protocol_graph():
                               'Local A1 windows check adjacent reporter and barcode termini on the blocked linker. This is a representative product conditional on ligation.',
                               state=[*ready.rows(), *joined.rows()]))
         # These are real pool-wide operations; individual96well/remainingstock fractions are unassembled, not falsely one-input POOL claims.
-    round3_pool = inp('round3_stock','Source KAPA ReadyMix and forward primer preparation',
-                      K.MOLECULAR,R.STRUCTURAL)
+    round3_stock = g.input('round3_stock', 'Source KAPA ReadyMix and forward primer preparation',
+                           K.MOLECULAR)
+    round3_forward = g.product('round3_forward', 'Forward primer in the same round 3 preparation',
+                               K.OLIGO)
+    round3_readymix = g.product('round3_readymix', 'KAPA ReadyMix in the same round 3 preparation',
+                                K.CATALYST)
+    g.react('round3_components', 'Identify the co-present round 3 primer and ReadyMix',
+            S.GENERIC, ((round3_stock, R.TEMPLATE),), (round3_forward, round3_readymix),
+            changes_molecule=False)
     round3_reverse = inp('round3_reverse','Well-specific round 3 reverse primer family',
                          K.OLIGO,R.STRUCTURAL, chemical_state={'representative_A1_reverse':BC3})
     landing = round3_landing()
     op('round3','Round 3 PCR in the normalized well preparations (20 cycles)',S.PCR,
-       (round3_pool,round3_reverse),PCRGeometry.unavailable(
+       ((round3_forward, R.STRUCTURAL), (round3_readymix, R.CATALYST), round3_reverse),
+       PCRGeometry.unavailable(
            x.state,reason='The A1 reverse-primer footprint is checked locally. Complete forward geometry and occupied reporters remain unassembled.'))
     g.annotate(DetailView(x.id,'INFERRED — round 3 A1 primer footprint',
                           'The last 15 bases of the reverse primer pair with the distal round 2 barcode arm.',

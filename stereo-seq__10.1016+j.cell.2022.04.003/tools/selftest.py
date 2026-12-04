@@ -46,4 +46,13 @@ if have(check, source, label='Original MOSTA protocol and primer table'):
     flat=re.sub(r'\s+', '', source.path.read_text())
     check('short ligation input is the source phosphorylated capture oligo',
           '/5phos/'+model.CAPTURE_OLIGO in flat)
+graph = model.protocol_graph()
+amplification = graph.steps["amplify"]
+check("cDNA amplification declares one shared primer stock",
+      [port.material for port in amplification.inputs if port.role is model.InputRole.STRUCTURAL],
+      ["cdna_primer"])
+check("cDNA amplification retains unresolved single-species geometry on the actual input",
+      (amplification.geometry.availability, amplification.geometry.symmetric_species,
+       amplification.geometry.template is graph.materials["processed"].state),
+      ("unavailable", True, True))
 check.report()

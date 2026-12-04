@@ -92,3 +92,16 @@ Both RT panels now show the published primer on the 5′ end of the nascent
 cDNA. The dT variant shows all 30 thymidines and leaves the VN anchor
 degenerate. The random-primed variant retains the six unassigned primer
 positions. Transcript sequence remains sample-dependent.
+
+## cDNA amplification reference
+
+The switched first strands retain the source RT-primer end. The
+preprint names one kit primer mix, so the graph represents the two
+inferred primer roles as components of that mix. The Rev K Appendix
+prints both PN-220106 primer sequences and shows the kit's first-strand
+and amplified products. Both sc-end5 variants can use the same local
+reference alignments. The bead-end primer matches a copied bead
+handle, and the RT-end primer matches a subsequent complementary copy
+of the shared RT-primer handle. The study guide revision, exact
+occupied contacts, and downstream library geometry remain open.
+[10x CG000086 Rev K, p. 76](https://assets.ctfassets.net/an68im79xiti/2uz9Jsci2JnTXvaG4YuFms/3fa3d26184cadc7222ff5d3122a0d60b/CG000086_ChromiumSingleCellV_D_J_ReagentKits_UG_RevK.pdf#page=76)

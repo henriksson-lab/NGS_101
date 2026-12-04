@@ -44,3 +44,9 @@ The private preview now follows both gel fractions through independent half-volu
 The published supporting information was accessible through the publisher's PDF indexing route. Its sequencing section specifies MiSeq v3, loading at 27–30 pM, at least 50 cycles for Read 1 and two 8-cycle index reads. Exact Read 1 length, additional acquired read layout and selected oligo/index members are unassigned. The tube-based controls appear as separate preparations in the supplement and are not used to reconstruct the gel fractions. [Published supporting information](https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf)
 
 Publication remains on hold while the cited Nextera XT DNA Library Preparation Guide 15031942 Rev E remains unread. Its historical reaction implementation and the exact positions of library adapters and sequencing primers stay open.
+
+## Single-primer SMART amplification reference
+
+The 2016 Clontech SMART-Seq v4 manual 012516, Figure 2 and §V.B, identifies the shared SMART sequence introduced by the CDS and template-switch reagents as the basis for PCR with one Primer II A species. A later published SMART-Seq v4 application gives an explicit custom Primer II A sequence. The companion panel checks this reference sequence on both ends of a conditional duplex copied from Gel-seq's random-primed and template-switched cDNA class. Gel-seq's actual PCR still receives the gel-recovered hybrid preparation. Its kit primer sequence, first-copy geometry and native amplification products remain open.
+[Clontech SMART-Seq v4 manual](https://bpb-us-e1.wpmucdn.com/websites.uta.edu/dist/4/4833/files/2023/10/SMART-Seq_v4-Ultra-Low-Input-RNA-Kit-for-Sequencing-User-Manual_012516.pdf)
+[Published custom Primer II A, long-read cDNA sequencing methods](https://doi.org/10.1371/journal.pbio.3003897)

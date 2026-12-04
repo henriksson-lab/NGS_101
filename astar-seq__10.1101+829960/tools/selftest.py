@@ -27,5 +27,12 @@ check("C1-P2-RNA-TSO (bases; all are ribonucleotides)", A.C1_TSO,
 check("C1-P2-PCR-2", A.C1_PCR, "GGCGACAACACCGATTGATCA")
 check("the two ATAC qPCR oligos",
       (A.ATAC_QPCR_S5, A.ATAC_QPCR_S7), (nx.ADAPTOR_S5, nx.ADAPTOR_S7))
+graph = A.protocol_graph()
+check("on-chip PCR uses its representative switched duplex",
+      graph.steps["cdna_preamp"].geometry.template is graph.materials["switched_cdna"].state)
+off_chip = graph.steps["cdna_pcr2"].geometry
+check("off-chip PCR uses the actual eluate view with unresolved contacts",
+      (off_chip.template is graph.materials["released_cdna"].state,
+       off_chip.availability), (True, "unavailable"))
 
 check.report()

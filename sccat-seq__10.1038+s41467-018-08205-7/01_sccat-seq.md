@@ -71,3 +71,22 @@ Cycling uses the same primer and polymerase inputs. The recovered
 preamplification products enter the final universal/barcode PCR.
 The exact near-end geometry in the native carrier-containing mixture
 and the final PCR primer landings remain unassigned.
+
+## Primer stock and cited RNA library PCR
+
+The study's cDNA preamplification uses one ISPCR oligo. The PCR graph
+lists that stock once and starts from representative switched first-strand
+cDNA. Opposing sites on a later duplex are shown in a separate reference.
+
+The cited [Picelli et al. 2013 Smart-seq2 article](https://doi.org/10.1038/nmeth.2639)
+names N5xx and N7xx for PCR of Nextera-tagmented cDNA in Online Methods,
+“Tagmentation reaction and final PCR amplification.” The reference shows
+the associated contacts on a representative unlike-ended cDNA. The
+study's in-house Tn5 loading stock, selected primers, occupied sites and
+BGISEQ conversion remain unresolved.
+
+The cited [Buenrostro et al. 2013 ATAC-seq article](https://doi.org/10.1038/nmeth.2688)
+describes qPCR-based cycle selection and its own custom Nextera primers.
+For the single-cell final chromatin PCR, Liu et al. cite it for cycle
+selection and separately name universal and barcode reagents. Their
+experimental sequences remain unresolved.

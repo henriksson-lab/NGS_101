@@ -365,3 +365,9 @@ with a different seed and three barcode rounds. Their sequences do not
 establish the four-round PIP-seq prototype's ends. A follow-up should match
 GEO GSE202919 sample preparations and raw read layouts to the prototype
 before attempting to infer any sequenced barcode interval.
+
+## Nextera XT library-PCR contacts
+
+The published standard small-format protocol removes hydrogel particles with a Spin-X filter and purifies amplified cDNA with 0.6× AMPure XP before Nextera XT. The graph now shows those recoveries. It uses a separate catalyst contribution for the Nextera library PCR.
+
+Supplementary Table 1 prints the custom PIPs_P5library primer, including its terminal T*A*C notation. A separate reference diagram checks its contact on the bead SMART handle and the first two junction bases, and the N70x primer arm on the copied s7 end. The diagram uses vendor N701 as an example. The exact study index, native tagmentation junction and first-copy occupancy remain open.

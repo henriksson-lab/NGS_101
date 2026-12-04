@@ -28,6 +28,13 @@ Clark et al., Methods (PMC5823944 § scNMT-seq library preparation), identify be
 
 Earlier model notes compared the AC linker in Picelli2013 SupplementaryTable2, rGrG+G row, with ACAT in Picelli2014 ReagentSetup. The study cites both sources, which does not choose its ordered TSO. The current model retains an unassigned native TSO role and inherits neither sequence. This removes the previous guessed ACAT declaration; historical source-review records are retained without upgrading their scope.
 
+The scNMT-seq Methods name ISPCR and cite both Picelli originals. Their
+Online Methods and Reagent Setup print the same ISPCR sequence. The
+page checks its pairing to a copy of the common Smart-seq2 TSO handle.
+This alignment depends on RT reaching that handle. The actual
+switched product, native linker choice, and occupied sites remain open.
+[2013 Online Methods](https://doi.org/10.1038/nmeth.2639) · [2014 Reagent Setup](https://doi.org/10.1038/nprot.2014.006)
+
 ## Cohorts and interpretation
 
 🟢 The graph selects EL16 RNA and DNA libraries sequenced on HiSeq2500 with paired125-base reads. The initial20-library DNA QC cohort, including3controls, used MiSeq single-end50. The separate E14 embryoid-body cohort used NextSeq paired75 for DNA and single-end75 for RNA. Its RNA run has no acquired Read2. Index acquisition remains unassigned for all these recipes; separate runs are not merged into one cycle mask.

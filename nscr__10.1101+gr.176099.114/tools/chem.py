@@ -83,8 +83,15 @@ def seqplex(g, template, experiment):
     g.react('wga', f'{kit} primer extension and displacement', S.EXTENSION,
             ((template, R.TEMPLATE), (primers, R.STRUCTURAL), (catalyst, R.CATALYST)), (primed,))
 
-    primer = g.input('wga_pcr_primer', 'single universal amplification primer in kit amplification reagent',
-                     K.MOLECULAR)
+    mix_name = 'SP200 Amplification Buffer' if standard else 'A5112 Amplification Mix'
+    mix = g.input('wga_pcr_mix', f'SeqPlex {mix_name}', K.MOLECULAR, source=source)
+    primer = g.product('wga_pcr_primer', 'Universal amplification primer in the kit amplification reagent',
+                       K.OLIGO)
+    buffer = g.product('wga_pcr_buffer', 'Other formulation components of the same reagent',
+                       K.CONDITION)
+    g.react('wga_pcr_components', 'Identify the universal primer in the amplification reagent',
+            S.GENERIC, ((mix, R.TEMPLATE),), (primer, buffer), changes_molecule=False,
+            source=source)
     polymerase = g.input('wga_pcr_enzyme', 'SeqPlex DNA polymerase SP300', K.CATALYST)
     amplified = g.product('wga_amplified', 'amplified SeqPlex DNA', K.MOLECULAR,
                           state=pop('amplified DNA with universal ends'))
@@ -92,7 +99,8 @@ def seqplex(g, template, experiment):
         primed.state, reason='The bulletin identifies a single primer species and universal landing regions. Exact bases and binding spans remain unresolved.',
         symmetric_species=True)
     g.react('wga_amplify', f'{kit} universal single-primer PCR', S.PCR,
-            ((primed, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST)),
+            ((primed, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST),
+             (buffer, R.CONDITION)),
             (amplified,), geometry=geometry)
     recovered = cleanup(g, 'wga_pcr_clean', 'SeqPlex GenElute cleanup after amplification',
                         amplified, amplified.state)
@@ -118,7 +126,8 @@ def seqplex(g, template, experiment):
     cleaned = cleanup(g, 'wga_trim_clean', 'SeqPlex GenElute cleanup after primer removal',
                       trimmed, state)
     g.declare_reviewed_scope((
-        'wga_stock', 'wga_synthesis_enzyme', 'wga', 'wga_pcr_primer', 'wga_pcr_enzyme',
+        'wga_stock', 'wga_synthesis_enzyme', 'wga', 'wga_pcr_mix', 'wga_pcr_components',
+        'wga_pcr_primer', 'wga_pcr_enzyme',
         'wga_amplify', 'wga_pcr_clean_condition', 'wga_pcr_clean_step',
         'wga_removal_enzyme', 'wga_trim', 'wga_trim_clean_condition', 'wga_trim_clean_step',
     ), source)

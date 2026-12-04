@@ -3,10 +3,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
-from chemdraw import Construct, Scene, Segment
-from illumina import NEBNEXT_ARM_READ1
-from pcr import PCRGeometry
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
+from chemdraw import Construct, Scene, Segment, feature
+from illumina import NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 SOURCE='Sousa-Luís et al.2021 doi:10.1016/j.molcel.2021.02.034, VOR STAR Methods JATS487–503'
 VENDOR = 'NEB E7760S Instruction Manual v1.0, April 2017, §§ 4.3–4.8 and FAQ; NEB E7335 oligo table p. 5'
@@ -81,6 +81,37 @@ def graph_for_branch(branch):
     return seq_graph() if branch=='seq' else prefix_graph_for_branch(branch)
 
 def protocol_graph():return seq_graph()
+
+def e7335_reference_contacts():
+    """Check sequential local contacts for one vendor oligo choice."""
+    template = Construct([
+        READ1_INTERVAL,
+        role("nascent RNA-derived cDNA and junctions", inferred=True),
+        Segment("Ligation-derived dA", "A", inferred=True),
+        Segment("USER-opened opposite adapter arm", NEBNEXT_ARM_READ2, inferred=True),
+    ], name="Conditional E7335 first-strand DNA after USER opening")
+    reverse = Construct([
+        Segment("P7", P7),
+        Segment("Index 1 in the oligo", "CGTGAT",
+                feature=feature("point.vendor_reference_i7", "sample_index", "fixed")),
+        Segment("NEBNext index primer arm", TRUSEQ_READ2),
+    ], name="Vendor E7335 Index 1 PCR primer")
+    first = PrimerExtension(
+        template, reverse, len(NEBNEXT_ARM_READ2) + 1,
+        "This reference checks the Index 1 primer on the 3′ arm of USER-opened first-strand DNA. "
+        "The footprint includes the ligation-derived dA. The study's adapter set and initial "
+        "primer occupancy remain unresolved.")
+    second = PrimerExtension(
+        first.product("Conditional first PCR copy"),
+        Construct([Segment("NEBNext universal PCR primer", NEBNEXT_UNIVERSAL_PRIMER)],
+                  name="Vendor E7335 universal PCR primer"),
+        len(NEBNEXT_ARM_READ1),
+        "The universal primer matches the opposite contact after copying. These two contacts "
+        "belong to the E7335 reference path. The POINT-seq Methods leaves the actual ordered "
+        "primer set and sample index open.")
+    return first, second
+
+
 
 def seq_graph():
     from protocol_graph import (MaterialKind as K,InputRole as R,StepKind as S,
@@ -158,6 +189,11 @@ def seq_graph():
             geometry=PCRGeometry.unavailable(
                 precursor_region, reason="The indicated strand is a regional view of the PCR precursor. "
                                          "Ordered primer stocks, binding geometry and exact indexes remain open."))
+    first_contact, second_contact = e7335_reference_contacts()
+    g.annotate(DetailView(precursor.id, "INFERRED — E7335 index-primer contact after USER",
+                          first_contact.statement, state=first_contact.rows()))
+    g.annotate(DetailView(precursor.id, "INFERRED — E7335 universal-primer contact on a copy",
+                          second_contact.statement, state=second_contact.rows()))
     load = g.product("loaded_library", "Selected NovaSeq 6000 DNA-library contribution",
                      K.LIBRARY, state=library.state)
     remainder = g.product("library_stock", "Untransferred prepared-library stock class", K.LIBRARY)
@@ -172,7 +208,7 @@ def render_page():
     from page import head,info
     from protocol_views import assemble_page,WorkflowSection
     g=protocol_graph()
-    return assemble_page(g,(head('POINT-seq'),'<main class="wrap" data-protocol-complete="true"><h1>POINT-seq</h1><p>Pol-II affinity capture enriches nascent RNA from source-prepared nuclear/chromatin material. The selected POINT-seq branch fragments that RNA and produces a directional PCR DNA library for NovaSeq6000.</p><p><a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a> · <a href="01_point.html">Research note</a></p>',info('Published POINT-seq preparation from the nuclear/chromatin pellet boundary. Initial crude-nuclear isolation follows the cited mNET-seq protocol and is not reconstructed here. The source reports fragmented RNA entering the E7760S workflow and a directional PCR DNA library leaving it. The April 2017 vendor manual supports the preparation and PCR stages shown. The standard NEBNext adapter interval is inferred. The study-specific adapter set, index and native pairing remain open.'),'<p>Fresh intervening DNase is distinct from the initial chromatin-digestion enzyme. Physical purification rejects, TapeStation analytical material and unassigned RNA/library stocks remain separate. Small-RNA loss is reported during library preparation, rather than declared to occur by RNA fragmentation alone.</p>','<h2>Other POINT branches</h2><p>The defining article also reports unfragmented template-switch POINT-5 and polyadenylated direct-cDNA POINT-nano. Their source-local RNA prefixes remain separate, unresolved models; this schematic completes only POINT-seq. It does not assign direct RNA sequencing or transfer either alternative kit recipe into this branch.</p>','<h2>Source preparation and library handoff</h2>',WorkflowSection('POINT-seq source-selected preparation'),'</main>'))
+    return assemble_page(g,(head('POINT-seq'),'<main class="wrap" data-protocol-complete="true"><h1>POINT-seq</h1><p>Pol-II affinity capture enriches nascent RNA from source-prepared nuclear/chromatin material. The selected POINT-seq branch fragments that RNA and produces a directional PCR DNA library for NovaSeq6000.</p><p><a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a> · <a href="01_point.html">Research note</a></p>',info('Published POINT-seq preparation from the nuclear/chromatin pellet boundary. Initial crude-nuclear isolation follows the cited mNET-seq protocol and is not reconstructed here. The source reports fragmented RNA entering the E7760S workflow and a directional PCR DNA library leaving it. The April 2017 vendor manual supports the preparation and PCR stages shown. The standard NEBNext adapter interval is inferred. Companion diagrams check primer contacts in sequence on an E7335 reference. The study-specific adapter set, index and native pairing remain open.'),'<p>Fresh intervening DNase is distinct from the initial chromatin-digestion enzyme. Physical purification rejects, TapeStation analytical material and unassigned RNA/library stocks remain separate. Small-RNA loss is reported during library preparation, rather than declared to occur by RNA fragmentation alone.</p>','<h2>Other POINT branches</h2><p>The defining article also reports unfragmented template-switch POINT-5 and polyadenylated direct-cDNA POINT-nano. Their source-local RNA prefixes remain separate, unresolved models; this schematic completes only POINT-seq. It does not assign direct RNA sequencing or transfer either alternative kit recipe into this branch.</p>','<h2>Source preparation and library handoff</h2>',WorkflowSection('POINT-seq source-selected preparation'),AnnotationSlot.AFTER_WORKFLOW,'</main>'))
 
 def selftest():
     from checks import Check,Source,have

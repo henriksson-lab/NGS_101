@@ -1279,3 +1279,12 @@ These two states must stay distinct: a reviewed source-limited preparation can b
 useful publicly, while an identity-only registration remains unfinished. A generic
 profile must not supply unsupported indexing, amplification or identifier choices
 merely to make a source-qualified page linkable.
+
+## 2026-12-04 — Count PCR primer contributions by material type
+
+A graph PCR declares two distinct structural oligo inputs, or one when the
+geometry identifies a single primer species used for both ends. Molecular
+reagents such as dNTPs and adapter stocks cannot satisfy the primer count.
+For an actual mixed stock, declare the co-present oligo contributions in
+an unchanged component view of that stock. The input check does not
+establish primer sequence, occupancy or the resulting product.

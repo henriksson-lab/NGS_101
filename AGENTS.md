@@ -340,6 +340,9 @@ distinction does not waive source checks or establish that information is absent
   dA-tailed duplex has one 3′ dA overhang on each strand at opposite ends.
 - **PCR geometry must match the evidence for the incoming material.** Use exact
   or regional geometry when their contact and precursor requirements are met.
+  Declare two distinct structural oligo inputs, or one when the geometry
+  identifies a single primer species used for both ends. For a supplied
+  primer mix, declare its oligo contributions as components of the same stock.
   Use `PCRGeometry.single_contact` for one verified site on a specified strand
   of a source-qualified duplex, with the opposite site unresolved. A footprint on
   a representative sequence belongs in a conditional reference view when the

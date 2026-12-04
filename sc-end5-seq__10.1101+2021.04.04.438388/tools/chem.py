@@ -1,8 +1,8 @@
 """Protocol-owned source, molecular workflow and reaction graph."""
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 DEFINITION = SimpleNamespace(
@@ -26,6 +26,8 @@ NOTES = DEFINITION.notes
 SOURCE = f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.citation}</a>.'
 SUMMARY = DEFINITION.summary
 RT_HANDLE = "AAGCAGTGGTATCAACGCAGAGTAC"
+REV_K_BEAD_HANDLE = "CTACACGACGCTCTTCCGATCT"
+REV_K_RT_END_PRIMER = "AAGCAGTGGTATCAACGCAGAG"
 DT_RT_PRIMER = RT_HANDLE + "T" * 30 + "VN"
 RANDOM_RT_PRIMER = RT_HANDLE + "N" * 6
 # Preprint Methods (v2 PDF text line ~1810): the 13-nt TS-oligo sequence aligned
@@ -40,6 +42,7 @@ CAVEAT = ("The preprint prints both sc-end5 RT primers. Its nearby ACATrGrGrG "
           "3′ sequence TTTCTTATATGGG (as DNA). Library steps after cDNA PCR are "
           "delegated to the kit guide and drawn as an unresolved boundary. A later 10x CG000086 Rev K guide gives same-kit bead architecture, "
           "but the experiment's exact kit revision and chosen i7 well are unresolved. "
+          "The local PCR reference matches depend on the indicated handle copies. "
           "The reported run used 75-base paired reads on a HiSeq 2500.")
 FINAL_LIBRARY = Construct([role("5′ kit library end; implementation unassigned"), *PAYLOAD,
                            SAMPLE, role("i7-primer-derived opposite library end")],
@@ -58,6 +61,16 @@ def oligos():
         "TS-oligo 3′ sequence used for strand-invader filtering, 5′-…" + TS_OLIGO_ANALYSIS_3PRIME
         + "-3′ (printed as DNA read sequence; full bead oligo and ribonucleotides not printed)",
     )
+
+
+def primer_reference(primer_bases, copied_handle, label):
+    template = Segment(label, copied_handle, inferred=True)
+    primer = Segment("Rev K cDNA PCR primer", primer_bases)
+    view = Scene()
+    view.strand("copy reference", [template])
+    view.anneal("guide primer", [primer], to="copy reference",
+                pair=(primer.name, template.name))
+    return view
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -106,8 +119,9 @@ def protocol_graph() -> ProtocolGraph:
         switched = graph.product(
             prefix + "_switched", label + " 5-prime-end cDNA",
             MaterialKind.MOLECULAR,
-            state=molecule("5-prime-end cDNA", (
-                CELL, UMI, role("template-switch junction"), role("transcript cDNA"))))
+            state=molecule("INFERRED — switched first-strand cDNA", (
+                *primer_parts, role("transcript cDNA"), role("template-switch junction"),
+                UMI, CELL, role("copied bead handle; sequence unassigned")),))
         graph.react(prefix + "_template_switch", "Template-switch at the RNA 5-prime end",
                     StepKind.TEMPLATE_SWITCHING,
                     ((first, InputRole.TEMPLATE), (bead_tso, InputRole.STRUCTURAL),
@@ -115,12 +129,17 @@ def protocol_graph() -> ProtocolGraph:
         reviewed.extend((prefix + "_primer", prefix + "_rt_enzyme", prefix + "_rt",
                          prefix + "_bead_tso", prefix + "_template_switch"))
         cycles = CDNA_PCR_CYCLES[label]
-        # The preprint names one "cDNA primer mix"; splitting it into a primer for
-        # each cDNA end is an inference required by exponential PCR, not a source fact.
-        cdna_primers = graph.input(prefix + "_cdna_primers", "kit cDNA primer mix: bead-oligo-end primer (inferred component; bases not printed)",
-                                   MaterialKind.OLIGO, inferred=True)
-        cdna_primers_rt = graph.input(prefix + "_cdna_primers_rt_end", "kit cDNA primer mix: RT-primer-end primer (inferred component; bases not printed)",
-                                      MaterialKind.OLIGO, inferred=True)
+        primer_mix = graph.input(prefix + "_primer_mix", "kit cDNA primer mix",
+                                 MaterialKind.MOLECULAR)
+        cdna_primers = graph.product(prefix + "_cdna_primers",
+                                     "bead-oligo-end primer class", MaterialKind.OLIGO,
+                                     inferred=True)
+        cdna_primers_rt = graph.product(prefix + "_cdna_primers_rt_end",
+                                        "RT-primer-end primer class", MaterialKind.OLIGO,
+                                        inferred=True)
+        graph.react(prefix + "_primer_inventory", "INFERRED — primer roles within the kit mix",
+                    StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),),
+                    (cdna_primers, cdna_primers_rt), changes_molecule=False)
         cdna_polymerase = graph.input(prefix + "_cdna_polymerase", "kit cDNA amplification polymerase",
                                       MaterialKind.CATALYST)
         amplified = graph.product(
@@ -145,10 +164,26 @@ def protocol_graph() -> ProtocolGraph:
         graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
             read_lengths={"Read 1": 75, "Read 2": 75},
             limitation=label + ": HiSeq 2500 paired 75-base reads are source-stated; original primer sites, i7 well and acquired index cycles remain unassigned in this model."))
-        reviewed.extend((prefix + "_cdna_primers", prefix + "_cdna_primers_rt_end", prefix + "_cdna_polymerase",
+        reviewed.extend((prefix + "_primer_mix", prefix + "_primer_inventory",
+                         prefix + "_cdna_primers", prefix + "_cdna_primers_rt_end", prefix + "_cdna_polymerase",
                          prefix + "_cdna_pcr", prefix + "_kit_steps", prefix + "_library"))
 
     branch("dt", dt_rna, "oligo(dT) RT primer", DT_RT_PRIMER, "sc-end5-dT")
     branch("random", random_rna, "random-hexamer RT primer", RANDOM_RT_PRIMER, "sc-end5-rand")
+    graph.annotate(DetailView(
+        "dt_cdna_pcr", "INFERRED — Rev K primer on the copied bead handle",
+        "This reference applies to either branch if RT copies the same bead handle "
+        "shown in the later guide. The study's exact kit revision remains open.",
+        primer_reference(REV_K_BEAD_HANDLE, revcomp(REV_K_BEAD_HANDLE), "copied bead handle"),
+    ))
+    graph.annotate(DetailView(
+        "dt_cdna_pcr", "INFERRED — Rev K primer on the copied RT-primer handle",
+        "This contact requires a complementary strand that reaches the shared "
+        "RT-primer handle. That copy and its occupied site remain unresolved in both branches.",
+        primer_reference(
+            REV_K_RT_END_PRIMER, revcomp(RT_HANDLE[:len(REV_K_RT_END_PRIMER)]),
+            "copied RT-primer interval",
+        ),
+    ))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

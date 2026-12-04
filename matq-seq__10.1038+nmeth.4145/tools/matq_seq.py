@@ -1,4 +1,6 @@
 """MATQ-seq source-owned mixed priming, tailing, conversion and library graph."""
+from dataclasses import replace
+
 from chemdraw import Construct,Scene,Segment,oligo,revcomp,feature
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -34,7 +36,7 @@ SUMMARY="Mixed oligo-dT/random RT primers repeatedly sample total RNA; variable 
 CAVEAT = (
     "INFERRED — the displayed copies track one successfully extended oligo(dT)-primed class. "
     "Transcript length, dC tail length, folding, and other outcomes of repeated priming remain unassigned. "
-    "The 3NGAT24 view checks the common 24-base footprint. "
+    "The 3NGAT24 view checks the common 24-base footprint for both roles of one primer pool. "
     "The degenerate 5′ bases and the native TruSeq adapter/index species remain unassigned."
 )
 FINAL_LIBRARY=Construct([role("TruSeq-family left end; physical species unassigned",inferred=True),role("sheared MATQ amplified cDNA"),role("TruSeq-family opposite end/index architecture unassigned",inferred=True,molecular_feature=feature("matq_sample_index","sample_index","unknown"))],name="MATQ source-limited TruSeq endpoint")
@@ -171,20 +173,31 @@ def protocol_graph():
     cw=g.product("wta_column_waste","column flowthrough/washes",MaterialKind.WASTE)
     g.react("wta_cleanup","Purify WTA product",StepKind.CLEANUP,((wta,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(cleanw,cw),changes_molecule=False);g.discard(cw,"source column exclusion")
 
-    conv = g.input("gat24_primer", "3NGAT24 conversion primer pool", MaterialKind.OLIGO,
-                   state=CONVERSION_PRIMER)
-    conversion_geometry = PCRGeometry.symmetric(
+    conv = g.input("gat24_primer", "3NGAT24 conversion primer pool",
+                   MaterialKind.OLIGO, state=CONVERSION_PRIMER)
+    forward_role = g.product("gat24_forward", "Forward-facing role of the 3NGAT24 pool",
+                             MaterialKind.OLIGO, state=conv.state)
+    reverse_role = g.product("gat24_reverse", "Reverse-facing role of the same 3NGAT24 pool",
+                             MaterialKind.OLIGO, state=conv.state)
+    g.react("conversion_primer_roles", "Show two facing roles within one 3NGAT24 pool",
+            StepKind.GENERIC, ((conv, InputRole.TEMPLATE),),
+            (forward_role, reverse_role), changes_molecule=False)
+    shared_footprints = PCRGeometry.symmetric(
         duplex_ref, PCRPrimer("3NGAT24", THREE_N_GAT24, len(THREE_N_GAT24) - 3),
         statement="Both common 24-base 3′ footprints face inward on the WTA duplex. "
-                  "The degenerate 5′ N3 bases and the conversion product ends remain unassigned."
+                  "Either role can use a member of the same pool. The N3 choices at "
+                  "the two ends and the conversion product ends remain unassigned."
     )
+    # The helper locates the common tract on each strand; N3 members can differ.
+    conversion_geometry = replace(shared_footprints, symmetric_species=False)
     # The final PCR row marks amplicon boundaries. Only show the binding footprint here.
     g.annotate(DetailView(cleanw.id, "INFERRED — 3NGAT24 binding windows on the WTA duplex",
                           conversion_geometry.statement, state=conversion_geometry.rows()[:-1]))
     converted = g.product("converted", "3NGAT24 converted duplex target population",
                           MaterialKind.MOLECULAR, state=duplex_products("post-3NGAT24 conversion"))
     g.react("conversion", "3NGAT24 conversion in two 20-cycle blocks with intervening denaturation",
-            StepKind.PCR, ((cleanw, InputRole.TEMPLATE), (conv, InputRole.STRUCTURAL),
+            StepKind.PCR, ((cleanw, InputRole.TEMPLATE), (forward_role, InputRole.STRUCTURAL),
+                           (reverse_role, InputRole.STRUCTURAL),
                            (vent, InputRole.CATALYST)), (converted,), geometry=conversion_geometry)
     cb=g.input("conversion_beads","1.2×AMPureXP",MaterialKind.SELECTION)
     amplified=g.product("amplified","purified converted MATQ cDNA",MaterialKind.MOLECULAR,state=converted.state)
@@ -252,5 +265,5 @@ def protocol_graph():
         "Both versions use the printed GAT27 sequence and 24 cycles.",
         "The study-wide assignment of these program variants remains unassigned."
     ))
-    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tdt","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","gat24_primer","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
+    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tdt","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","gat24_primer","conversion_primer_roles","gat24_forward","gat24_reverse","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
     return g.require_publishable()

@@ -281,17 +281,26 @@ def protocol_graph() -> ProtocolGraph:
     final_paci = graph.product("final_paci", "adapter-ligated DNA after repeat PacI treatment", MaterialKind.MOLECULAR, state=precursor.state, inferred=True, source=inferred_source)
     graph.react("repeat_paci", "Repeat PacI digestion after Illumina adapter ligation", StepKind.DIGESTION,
                 ((precursor, InputRole.TEMPLATE), (paci, InputRole.CATALYST)), (final_paci,))
-    library_primers = graph.input("library_primers", "unresolved library PCR-primer pair",
-                                  MaterialKind.OLIGO, inferred=True, source=inferred_source)
+    library_primers = graph.input("library_primers", "Illumina primers supplied to the library PCR",
+                                  MaterialKind.MOLECULAR, source=source)
+    library_forward = graph.product("library_forward", "Inferred forward primer contribution",
+                                    MaterialKind.OLIGO, inferred=True, source=inferred_source)
+    library_reverse = graph.product("library_reverse", "Inferred reverse primer contribution",
+                                    MaterialKind.OLIGO, inferred=True, source=inferred_source)
+    graph.react("library_primer_components", "Identify two inferred primer roles in the supplied preparation",
+                StepKind.GENERIC, ((library_primers, InputRole.TEMPLATE),),
+                (library_forward, library_reverse), changes_molecule=False, source=inferred_source)
+    library_pol = graph.input("library_polymerase", "PfuUltra II Hotstart PCR Master Mix for library PCR",
+                              MaterialKind.CATALYST, source=source)
     final = inferred_final_library()
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True, source=inferred_source)
     graph.react("library_pcr", "PCR-complete the Illumina library: 14 cycles", StepKind.PCR,
-                ((final_paci, InputRole.TEMPLATE), (library_primers, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (library,),
+                ((final_paci, InputRole.TEMPLATE), (library_forward, InputRole.STRUCTURAL),
+                 (library_reverse, InputRole.STRUCTURAL), (library_pol, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    final_paci.state, reason="Known local adapter junctions are shown; the selected library PCR primer sequences and sites remain unresolved.",
-                    symmetric_species=True), source=inferred_source)
+                    final_paci.state, reason="Known local adapter junctions are shown; the selected library PCR primer sequences and sites remain unresolved."),
+                source=inferred_source)
     graph.sequence(library, SequencingPlan(
         limitation="The paper publishes barcode coordinates but not the Illumina adapter or sequencing-primer sequences.",
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":60,"Read 2":60},
@@ -301,6 +310,7 @@ def protocol_graph() -> ProtocolGraph:
         "proteinase_k", "deproteinize", "phosphatase", "dephosphorylate", "repeat_paci", "nucleosomal_dna", "repair_enzymes", "end_repair", "barcode_adapter",
         "ligase", "barcode_ligation", "paci", "paci_digest", "sc_pcr1",
         "sc_pcr2", "polymerase", "sc_pcr", "bcivi", "bcivi_digest",
-        "illumina_adapter", "illumina_ligation", "library_primers", "library_pcr",
+        "illumina_adapter", "illumina_ligation", "library_primers", "library_primer_components",
+        "library_forward", "library_reverse", "library_polymerase", "library_pcr",
         "library"), source)
     return graph.require_publishable()

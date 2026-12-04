@@ -9,11 +9,10 @@ Provenance of the bases drawn here, none of which comes from the scg_lib_structs
   (Vogel et al., 2007) and uses largely the same reagents", and that the pre-amplification
   primer carries an "NNNN: random nucleotide tail added at the 5' end" producing a 51-nt
   read (Fig. S1E legend, both in the accessible text).
-* The conventional-DamID oligos it reuses -- AdRt, AdRb and AdR_PCR -- are published, and
-  are held in this repository's fetched sources as an oligo table that prints them
-  verbatim and credits Vogel et al. 2007 (EpiDamID, Mol Cell 2022, supplement mmc4 and
-  the article XML).  They enter the model through ``predecessor()``, which forces inferred
-  styling: the reuse is stated, the identity of each oligo in *this* paper is not.
+* Vogel et al. 2007 print AdRt, AdRb and AdR_PCR. The later EpiDamID table
+  agrees on AdRt and AdR_PCR and attributes a longer AdRb to Vogel. The reference
+  follows the cited primary protocol, using ``predecessor()`` to mark inferred
+  assignment to the scDamID stocks.
 * The outer Illumina arms are canonical ``illumina`` constants, also inferred, because
   Table S2 is unavailable and the paper names no kit.
 """
@@ -24,16 +23,15 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, StepKind)
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
-# Conventional-DamID oligos, as published and as reprinted with their Vogel et al. 2007
-# attribution in the EpiDamID oligo table.  The paper under study says it reuses these
-# reagents but prints nothing itself, so every segment built from them is inferred.
+# Conventional-DamID oligos as published by Vogel et al. 2007. Kind et al.
+# report broad reagent reuse, so assignment of these bodies remains inferred.
 ADRT = "CTAATACGACTCACTATAGGGCAGCGTGGTCGCGGCCGAGGA"   # "AdRt", 42 nt
-ADRB = "TCCTCGGCCGCG"                                  # "AdRb", 12 nt
+ADRB = "TCCTCGGCCG"                                    # "AdRb", 10 nt
 ADR_PCR = "GGTCGCGGCCGAGGATC"                          # "AdR_PCR", 17 nt
 # The PCR primer spans the adaptor/GATC junction: its last two bases are the restored
 # half-site a DpnI end supplies, so it extends only from a ligated fragment.
@@ -103,6 +101,24 @@ def dpni_ready_scene() -> Scene:
                        owner="substrate", text="DpnI blunt end")
     return scene
 
+
+
+def preamp_primer_stock() -> Construct:
+    return Construct([
+        seg("Source N4 tail", "N" * RANDOM_NT, placeholder=True),
+        predecessor("Conventional DamID stub", PREAMP_STUB),
+        predecessor("Primer junction bases", JUNCTION),
+    ], name="N4-tailed conventional DamID primer reference")
+
+
+def filled_end_contact() -> PrimerExtension:
+    top = [predecessor("AdRt", ADRT), *dpni_fragment()]
+    template = Construct(complement_segments(top), name="AdRt-complementary filled end")
+    return PrimerExtension(
+        template, preamp_primer_stock(), len(ADR_PCR),
+        "Vogel et al. describe copying AdRt after release of AdRb. The candidate "
+        "primer pairs across the copied adaptor–genomic junction and carries an "
+        "unpaired source-stated N4 tail. Native first-copy occupancy remains unresolved.")
 
 
 def preamp_product(insert_nt: int = 28) -> Construct:
@@ -188,8 +204,9 @@ def protocol_graph() -> ProtocolGraph:
                     "blunt", damid_adaptor_scene(), fragments.state,
                     statement="INFERRED — the conventional AdRt/AdRb pair gives a blunt "
                               "ligating end, consistent with the DpnI digest and reported adaptor ligation."))
-    preamp_primer = graph.input("preamp_primer", "single N4-tailed pre-amplification primer",
-                                MaterialKind.OLIGO, inferred=True, source=secondary_source)
+    preamp_primer = graph.input("preamp_primer", "N4-tailed pre-amplification primer pool",
+                                MaterialKind.OLIGO, state=preamp_primer_stock(),
+                                inferred=True, source=secondary_source)
     polymerase = graph.input("polymerase", "DamID pre-amplification polymerase, identity unresolved",
                              MaterialKind.CATALYST)
     preamp = graph.product("preamp_product", "single-primer DamID pre-amplification product",
@@ -200,7 +217,20 @@ def protocol_graph() -> ProtocolGraph:
                  (polymerase, InputRole.CATALYST)), (preamp,),
                 geometry=PCRGeometry.unavailable(
                     adapted.state, symmetric_species=True,
-                    reason="The source states the N4 tail; the conventional oligo gives a junction-spanning candidate. The selected initial template and opposite-strand copying path remain unresolved."))
+                    reason="The source states the N4 tail. The conventional oligo gives a "
+                           "junction-spanning candidate after fill-in, shown in a separate reference. "
+                           "The selected initial template and opposite-strand copying path remain unresolved."))
+    contact = filled_end_contact()
+    graph.annotate(DetailView(adapted.id, "INFERRED — N4-tailed primer contact after adaptor fill-in",
+                              contact.statement, state=contact.rows()))
+    graph.annotate(SourceDiscrepancy(
+        adaptor.id, "A shorter AdRb in the cited DamID protocol",
+        (SourceClaim("Vogel et al. 2007, Materials", "AdRb is TCCTCGGCCG (10 bases)."),
+         SourceClaim("Markodimitraki et al. 2022, EpiDamID Key Resources Table",
+                     "AdRb is TCCTCGGCCGCG (12 bases), attributed to Vogel et al.")),
+        "The reference uses the 10-base adaptor strand printed in the protocol cited by Kind et al.",
+        "Vogel's 10-base AdRb pairs with the 42-base AdRt, leaving the reported 32-base overhang.",
+        "The original scDamID Figure S1E has yet to establish the strand used by Kind et al."))
     end_repair = graph.input("end_repair_enzymes", "end-repair enzymes",
                              MaterialKind.CATALYST)
     repaired = graph.product("repaired_product", "end-repaired DamID amplicon",

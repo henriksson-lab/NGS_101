@@ -77,3 +77,7 @@ Verification: 7 original-workbook transcription checks;34graphsteps;43unresolved
 ## Cytoplasmic ISPCR handoff
 
 The 2024 Methods report cytoplasmic cDNA preamplification using KAPA HiFi and ISPCR. The cited v1 oligo workbook gives the oligo-dT, TSO-LNA and exact ISPCR primer orders. The graph computes first extension on the single switched strand at its copied TSO end, then passes the resulting paired intermediate to symmetric PCR. Both contributions use a single ISPCR stock within the reported 21-cycle program. The exact transcript, switched junction and residual mixture remain open. Nuclear META and post-tagmentation indexing are separate source obligations.
+
+## META20 preamplification primer pool
+
+The cited v1 protocol's preamplification section adds each META20 primer in one amplification mix. Its workbook prints 20 distinct tag-bearing oligos that share a terminal arm. The nuclear PCR graph now accounts for two opposing primer roles from that one addition. The examples identify the pool and leave the occupied member at either end, native strand paths and first-copy geometry unresolved.

@@ -11,7 +11,7 @@ import seqprimers as sp
 
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Input, InputRole, Material, MaterialKind,
+from protocol_graph import (DetailView, Disposition, Input, InputRole, Material, MaterialKind,
                             ProtocolGraph, SequencingPlan, Step, StepKind, Terminal)
 
 TITLE = "SNARE-seq — transcriptome and chromatin accessibility"
@@ -26,7 +26,7 @@ CAVEAT = ('<b>Published table cross-reference error:</b> The <a href="https://do
           'The actual /5Phos/ Nextera-R1-rc-polyA sequence is in the “Oligonucleotide sequences” sheet of '
           '<a href="https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-019-0290-0/MediaObjects/41587_2019_290_MOESM6_ESM.xlsx">Table S4</a>; this model uses that printed strand. The source does not identify a particular library’s index-primer member. '
           '<br><b>Inferred RNA-library ends:</b> the cDNA library is made “with Nextera XT kit as described previously” (Drop-seq); its P5-side primer, '
-          'the bases joining P5 to the Read1CustSeqB site, and the i7 adapter are not printed in the SNARE-seq sources, so those regions are drawn as inferred. '
+          'the bases joining P5 to the Read1CustSeqB site, and the i7 adapter are inferred from the cited Drop-seq route. The companion view checks local primer contacts on that reference; the exact study choices remain open. '
           'HP10/HP11 are Illumina reagent primer mixes named, not printed, by the paper; their Nextera Read 1/Read 2 sites are inferred.')
 
 BEAD_SMART = "AAGCAGTGGTATCAACGCAGAGTAC"
@@ -187,6 +187,35 @@ def rna_library():
                 feature=feature("sample_index_i7", "sample_index", "unknown")),
         Segment("P7 reverse complement (inferred)", il.P7_RC, "p7", inferred=True),
     ], name="SNARE-seq RNA library")
+
+
+def tagged_rna_precursor():
+    scene = Scene()
+    scene.strand("retained bead end", [
+        Segment("Bead SMART handle", BEAD_SMART, inferred=True),
+        _cell_segment(), _umi_segment(),
+        Segment("Fragment and tag intervals", "[cDNA and partial Nextera end]", placeholder=True),
+    ], label="Representative bead-end contribution of tagmented cDNA")
+    scene.note("retained bead end", "The view follows a retained bead end. The opposite tag "
+               "and gap-fill state, and other recovered fragment classes, remain unassigned.")
+    return scene
+
+
+def dropseq_rna_contact_reference():
+    template = Construct([
+        Segment("Bead SMART handle", BEAD_SMART, inferred=True),
+        _cell_segment(), _umi_segment(),
+        Segment("Transcript cDNA", "X" * 24, placeholder=True),
+        Segment("Copied Nextera XT terminal assembly", nx.ME_RC + nx.S7_RC, inferred=True),
+    ], name="Conditional bead-end cDNA copy from the cited Drop-seq route")
+    forward = PCRPrimer("Drop-seq P5-TSO Hybrid", il.P5 + READ1_CUSTOM, len(BEAD_SMART))
+    reverse = PCRPrimer("Drop-seq N701 example", nx.n7xx_primer("TCGCCTTA"), len(nx.S7))
+    return PCRGeometry.exact(
+        template, forward, reverse,
+        statement="The published Drop-seq supplement names these primers for retaining the "
+                  "cDNA 3′ end. This contact view shows the paired sites if the bead and "
+                  "tagmentation ends have both been copied. The exact SNARE-seq primer "
+                  "orders, occupied sites and sample index remain open.")
 
 
 _SRC = "Chen et al. 2019 Methods (NGS sequencing) and Supplementary Table 4"
@@ -370,20 +399,41 @@ def protocol_graph() -> ProtocolGraph:
              (Input(rna_amp.id, InputRole.TEMPLATE), Input("spri_06x_second", InputRole.SELECTION)),
              (rna_enriched, rna_small))
     graph.discard(rna_small, "Physical second bead-selection rejects.")
-    add_input("nextera_xt", "Nextera XT kit (tagmentation + index PCR; primers not printed)",
-              MaterialKind.ADAPTER)
-    add_input("rna_finish_primers", "Nextera XT PCR primers (P5-side primer and i7 not printed)",
-              MaterialKind.OLIGO)
-    rna_library = mol("rna_library", "SNARE-seq RNA library", RNA, MaterialKind.LIBRARY)
-    add_step("finish_rna", "Nextera XT library “as described previously” (Drop-seq)",
-             StepKind.PCR,
+    add_input("nextera_xt", "Nextera XT tagmentation supply", MaterialKind.MOLECULAR)
+    loaded_ends = mol("rna_loaded_adapters", "Loaded partial Nextera XT adapters",
+                      kind=MaterialKind.ADAPTER)
+    transposase = mol("rna_xt_transposase", "Nextera XT transposase component",
+                      kind=MaterialKind.CATALYST)
+    graph.react("rna_xt_inventory", "Identify components of the same tagmentation supply",
+                StepKind.GENERIC, (("nextera_xt", InputRole.TEMPLATE),),
+                (loaded_ends, transposase), changes_molecule=False)
+    tagged = mol("rna_tagged", "Tagmented RNA-derived cDNA with possible bead-end fragments",
+                 tagged_rna_precursor())
+    add_step("rna_xt_tagment", "Tagment the selected cDNA with Nextera XT",
+             StepKind.TAGMENTATION,
              (Input(rna_enriched.id, InputRole.TEMPLATE),
-              Input("nextera_xt", InputRole.STRUCTURAL),
-              Input("rna_finish_primers", InputRole.STRUCTURAL),
-              Input("pcr_polymerase", InputRole.CATALYST)), (rna_library,),
+              Input(loaded_ends.id, InputRole.STRUCTURAL),
+              Input(transposase.id, InputRole.CATALYST)), (tagged,))
+    add_input("rna_finish_p5", "Bead-end PCR primer contribution; study order unassigned",
+              MaterialKind.OLIGO)
+    add_input("rna_finish_p7", "Kit-side indexed PCR primer contribution; study member unassigned",
+              MaterialKind.OLIGO)
+    add_input("rna_xt_pcr_mix", "Nextera XT library PCR reagent contribution",
+              MaterialKind.CATALYST)
+    rna_library = mol("rna_library", "SNARE-seq RNA library", RNA, MaterialKind.LIBRARY)
+    add_step("finish_rna", "Amplify eligible tagmented bead-end cDNA",
+             StepKind.PCR,
+             (Input(tagged.id, InputRole.TEMPLATE),
+              Input("rna_finish_p5", InputRole.STRUCTURAL),
+              Input("rna_finish_p7", InputRole.STRUCTURAL),
+              Input("rna_xt_pcr_mix", InputRole.CATALYST)), (rna_library,),
              geometry=PCRGeometry.unavailable(
-                 RNA, reason="The SNARE-seq sources do not print the Nextera XT P5-side primer "
-                 "or i7 adapter used for cDNA."))
+                 tagged.state, reason="The companion view uses the cited Drop-seq reference. "
+                 "The actual incoming fragment ends, first copies and study primer members "
+                 "remain unresolved."))
+    contact = dropseq_rna_contact_reference()
+    graph.annotate(DetailView(tagged.id, "INFERRED — Primer contacts in the cited Drop-seq route",
+                              contact.statement, state=contact.rows()))
 
     add_input("p5xx_tso", "P50x-Tso index primer family", MaterialKind.OLIGO, state=P501_TSO)
     add_input("ad2x", "Ad2.x index primer family", MaterialKind.OLIGO, state=AD2_1)
@@ -426,8 +476,8 @@ def protocol_graph() -> ProtocolGraph:
         "tso", "reverse_transcriptase", "gap_fill_polymerase", "t7_ligase", "rt_ligation",
         "exonuclease_i", "exo_i", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
         "split_halves", "spri_06x", "rna_pre_selection", "rna_enrich",
-        "spri_06x_second", "rna_post_selection", "nextera_xt", "rna_finish_primers",
-        "finish_rna", "p5xx_tso", "ad2x", "finish_atac", "page_gel", "size_atac",
+        "spri_06x_second", "rna_post_selection", "nextera_xt", "rna_xt_inventory",
+        "rna_xt_tagment", "rna_finish_p5", "rna_finish_p7", "rna_xt_pcr_mix", "finish_rna", "p5xx_tso", "ad2x", "finish_atac", "page_gel", "size_atac",
         "rna_library", "atac_library",
     )
     graph.declare_reviewed_scope(reviewed_targets, source)

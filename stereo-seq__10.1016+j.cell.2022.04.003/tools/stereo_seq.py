@@ -235,7 +235,12 @@ def protocol_graph():
             ((switched, InputRole.TEMPLATE), (removal, InputRole.CONDITION)), (cleaned, tissue_waste))
     g.discard(tissue_waste, "Reported tissue-removal and wash steps.")
     exo = g.input("exo1", "Exonuclease I", MaterialKind.CATALYST)
-    processed = g.product("processed", "Exonuclease-I-treated cDNA chip", MaterialKind.MOLECULAR)
+    pcr_input = Scene()
+    pcr_input.strand("chip cDNA", [Segment("Chip-associated cDNA", "[chip-associated cDNA]",
+                                          placeholder=True)],
+                     label="Representative template-switched cDNA on the washed chip")
+    processed = g.product("processed", "Exonuclease-I-treated cDNA chip", MaterialKind.MOLECULAR,
+                          state=pcr_input)
     digest = g.product("digest", "Exonuclease-sensitive material", MaterialKind.WASTE)
     g.react("exo_treatment", "Treat the chip with Exonuclease I", StepKind.DIGESTION,
             ((cleaned, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (processed, digest))
@@ -246,9 +251,11 @@ def protocol_graph():
     amplified = g.product("amplified", "Amplified spatial cDNA", MaterialKind.MOLECULAR)
     g.react("amplify", "Amplify with the cDNA PCR primer", StepKind.PCR,
             ((processed, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
-             (primer, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)),
-            (amplified,), geometry=PCRGeometry.unavailable(roles("spatial cDNA duplex"),
-                reason="The source primer is known; its complete duplex binding state remains unconstructed."))
+             (kapa, InputRole.CATALYST)),
+            (amplified,), geometry=PCRGeometry.unavailable(
+                processed.state, symmetric_species=True,
+                reason="The source reports one cDNA PCR primer species. Its complete binding "
+                       "geometry on the chip-derived cDNA and subsequent copies remains unresolved."))
     tn5 = g.input("tn5", "In-house Tn5 transposase", MaterialKind.CATALYST)
     loaded = g.input("loaded_adapter", "Source-matched Tn5 loading adapter; identity unassigned", MaterialKind.ADAPTER,
                      inferred=True)

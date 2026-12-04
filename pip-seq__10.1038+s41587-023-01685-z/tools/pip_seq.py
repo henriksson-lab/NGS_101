@@ -8,13 +8,14 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
 CELL_CASSETTE = feature("cell_barcode_cassette", "cell_barcode", "combinatorial",
                         note="four barcode blocks; internal boundaries unassigned")
 UMI_FEATURE = feature("umi", "umi", "random")
-I7_FEATURE = feature("sample_index_i7", "sample_index", "fixed")
+I7_FEATURE = feature("sample_index_i7", "sample_index", "fixed",
+                     note="Vendor N701 reference; study member unassigned")
 FEATURES = {"ligated barcode/linker cassette": CELL_CASSETTE, "UMI": UMI_FEATURE,
             "i7 index read": I7_FEATURE}
 
@@ -89,6 +90,30 @@ def wta_template() -> Construct:
         seg("Template-switch junction", "X" * 8, placeholder=True),
         seg("Copied SMART handle", revcomp(rt.SMART_HANDLE), "tso"),
     ], name="PIP-seq handle-flanked cDNA")
+
+
+def p5_library_primer():
+    return Construct([
+        seg("P5", il.P5, "p5"), seg("P5 custom spacer", P5_SPACER),
+        seg("SMART handle", rt.SMART_HANDLE, "tso"),
+        seg("Terminal AC", "AC", note="Table 1 prints the two terminal phosphorothioate bonds as T*A*C."),
+    ], name="Supplementary Table 1 PIPs_P5library")
+
+
+def tagged_pcr_reference():
+    template = Construct([
+        *list(bead_oligo())[1:],
+        seg("Transcript-derived sequence", "X" * 24, placeholder=True),
+        seg("Copied Nextera XT terminal window", nx.ME_RC + nx.S7_RC, inferred=True),
+    ], name="Conditional bead-end duplex carrying a copied s7 end")
+    return PCRGeometry.exact(
+        template, PCRPrimer("PIPs_P5library", P5_LIBRARY, len(rt.SMART_HANDLE) + 2),
+        PCRPrimer("Vendor N701 reference", nx.n7xx_primer(revcomp(I7_INDEX_READ)), len(nx.S7)),
+        statement="The published P5 primer lands across the SMART handle and the first "
+                  "two junction bases. The standard N701 annealing arm binds the copied "
+                  "s7 end. Study-specific N70x member, gap fill and first-copy occupancy "
+                  "remain unresolved.")
+
 
 
 def rt_scene(insert_nt: int = 28) -> Scene:
@@ -208,7 +233,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("wta_primer_allocation", "Account for primer consumption within one WTA reaction",
                 StepKind.SPLIT, ((wta_primer, InputRole.TEMPLATE),),
                 (initial_primer, later_primer))
-    polymerase = graph.input("polymerase", "WTA and library PCR polymerase",
+    polymerase = graph.input("polymerase", "Source KAPA HiFi WTA master mix",
                              MaterialKind.CATALYST)
     first_copy = PrimerExtension(
         native_strand, wta_primer_body, len(rt.SMART_HANDLE),
@@ -236,8 +261,27 @@ def protocol_graph() -> ProtocolGraph:
                     statement="The same source primer binds opposite SMART sites on the "
                     "first paired WTA intermediate. The 5′ bead spacer lies outside "
                     "the amplified interval."))
-    tn5_adapter = graph.input("tn5_adapter", "s7 tagmentation adapter", MaterialKind.ADAPTER)
-    tn5 = graph.input("tn5", "Tn5 transposase", MaterialKind.CATALYST)
+    filter_stock = graph.input("wta_filter", "Source Spin-X filter", MaterialKind.SELECTION)
+    filtered = graph.product("filtered_cdna", "Amplified cDNA after Spin-X filtration",
+                             MaterialKind.MOLECULAR, state=wta.state)
+    hydrogels = graph.product("retained_hydrogels", "Filter-retained hydrogel particles",
+                              MaterialKind.WASTE)
+    graph.react("filter_wta", "Remove barcoded hydrogel particles by Spin-X filtration",
+                StepKind.CLEANUP, ((wta, InputRole.TEMPLATE), (filter_stock, InputRole.SELECTION)),
+                (filtered, hydrogels))
+    graph.discard(hydrogels, "Filter-retained material lies outside the cDNA preparation.")
+    beads = graph.input("ampure_wta", "Source 0.6× AMPure XP purification", MaterialKind.SELECTION)
+    purified = graph.product("purified_wta", "Purified amplified cDNA for Nextera XT",
+                             MaterialKind.MOLECULAR, state=filtered.state)
+    rejected = graph.product("ampure_rejects", "AMPure cleanup excluded material",
+                             MaterialKind.WASTE)
+    graph.react("clean_wta", "Recover amplified cDNA from 0.6× AMPure XP cleanup",
+                StepKind.CLEANUP, ((filtered, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (purified, rejected))
+    graph.discard(rejected, "Physical cleanup fractions outside recovered cDNA.")
+    tn5_adapter = graph.input("tn5_adapter", "Nextera XT loaded adapter contribution",
+                              MaterialKind.ADAPTER)
+    tn5 = graph.input("tn5", "Nextera XT transposase contribution", MaterialKind.CATALYST)
     tagged_preview = Scene()
     tagged_preview.strand("bead-end fragment", [
         *list(bead_oligo())[1:],
@@ -249,20 +293,28 @@ def protocol_graph() -> ProtocolGraph:
         "tagged_cdna", "Tagmented WTA mixture, including fragments lacking the selected end pair",
         MaterialKind.MOLECULAR, state=tagged_preview)
     graph.react("tagmentation", "Tagment the amplified cDNA", StepKind.TAGMENTATION,
-                ((wta, InputRole.TEMPLATE), (tn5_adapter, InputRole.STRUCTURAL),
+                ((purified, InputRole.TEMPLATE), (tn5_adapter, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagged,))
-    p5 = graph.input("p5_primer", "published bead-end-selective P5 primer", MaterialKind.OLIGO)
-    p7 = graph.input("p7_primer", "named N7xx indexed P7 primer", MaterialKind.OLIGO)
+    p5 = graph.input("p5_primer", "Published bead-end-selective P5 primer",
+                     MaterialKind.OLIGO, state=p5_library_primer())
+    p7 = graph.input("p7_primer", "N7xx indexed P7 primer; study member unassigned",
+                     MaterialKind.OLIGO)
+    xt_pcr_mix = graph.input("xt_pcr_mix", "Nextera XT library PCR catalyst contribution",
+                             MaterialKind.CATALYST)
     final = final_library()
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True, source=unresolved)
     graph.react("library_pcr", "Select the bead end and PCR-complete the library", StepKind.PCR,
                 ((tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
+                 (p7, InputRole.STRUCTURAL), (xt_pcr_mix, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
                     tagged.state, reason="The selected bead-end interval is shown. The native s7 junction, "
-                                         "opposing strand and complete primer footprints remain unresolved."),
+                                         "opposing strand and occupied primer sites remain unresolved. The "
+                                         "conditional companion view checks both local contacts."),
                 source=unresolved)
+    reference = tagged_pcr_reference()
+    graph.annotate(DetailView(tagged.id, "INFERRED — P5/N7xx contacts on a copied bead-end fragment",
+                              reference.statement, state=reference.rows()))
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex",
@@ -272,6 +324,7 @@ def protocol_graph() -> ProtocolGraph:
         "bead_seed", "barcode_cassettes", "barcode_splints", "ligase", "bead_ligation", "cells",
         "partition", "lysis_condition", "lysis", "reverse_transcriptase",
         "reverse_transcription", "tso", "template_switch", "wta_primer",
-        "polymerase", "wta_primer_allocation", "wta_first_copy", "wta_pcr", "tn5_adapter", "tn5", "tagmentation",
-        "p5_primer", "p7_primer", "library_pcr", "library"), source)
+        "polymerase", "wta_primer_allocation", "wta_first_copy", "wta_pcr",
+        "wta_filter", "filter_wta", "ampure_wta", "clean_wta", "tn5_adapter", "tn5", "tagmentation",
+        "p5_primer", "p7_primer", "xt_pcr_mix", "library_pcr", "library"), source)
     return graph.require_publishable()

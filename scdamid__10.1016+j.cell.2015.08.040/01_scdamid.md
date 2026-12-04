@@ -98,13 +98,13 @@ S2, not fetched). There is **no UMI**. Duplicates are collapsed by mapping posit
 ## 2. Oligos
 
 The DamID half 🟡 — the **published conventional-DamID oligos the paper says it reuses**,
-read in the EpiDamID key-resources table (each row credited to Vogel et al. 2007), not in
-any scDamID document:
+read in the cited Vogel et al. 2007 protocol. The EpiDamID Key Resources Table
+agrees on AdRt and AdR_PCR and lists a longer AdRb:
 
 ```
 DamID adaptor (annealed AdRt + AdRb):
 AdRt     CTAATACGACTCACTATAGGGCAGCGTGGTCGCGGCCGAGGA                42 nt
-AdRb     TCCTCGGCCGCG                                              12 nt
+AdRb     TCCTCGGCCG                                                10 nt
 AdR_PCR  GGTCGCGGCCGAGGATC                                         17 nt
 
 scDamID pre-amplification primer = NNNN + AdR_PCR:
@@ -128,10 +128,12 @@ gone.
 
 **DamID adaptor**
 
-- AdRb is the reverse complement of the **last 12 nt of AdRt** (`CGCGGCCGAGGA`). The
+- AdRb is the reverse complement of the **last 10 nt of AdRt** (`CGGCCGAGGA`). The
   annealed adaptor is therefore **blunt** at the end that ligates to the DpnI fragment,
-  with a 30-nt single-stranded 5' tail on AdRt. (The drawn page's AdRb is two bases
-  shorter than the published oligo; the model now uses the published 12-mer.)
+  with a 32-nt single-stranded 5′ tail on AdRt. The directly cited Vogel method
+  prints the 10-mer, while the EpiDamID Key Resources Table prints a 12-mer and
+  attributes it to Vogel. The reference follows Vogel. The exact scDamID AdRb
+  assignment remains open. [Vogel et al. 2007, Materials and PCR](https://go.gale.com/ps/i.do?asid=3133629e&id=GALE%7CA181960533&it=r&p=AONE&u=googlescholar&v=2.1)
 - AdRt ends in `…GAGGA`. When it is ligated to a DpnI end (which starts `TC…`), the
   junction reads `GAGGA|TC…` and **rebuilds the GATC**. So every genomic fragment in the
   read starts with `GATC`. That is the motif the read filter checks: on average 92 % of
@@ -188,6 +190,9 @@ reused DamID oligos)*.
    same well. 🟢 (cycle count). About half of the wells give a visible smear 🟢. Product
    (🟡): `NNNN · GGTCGCGGCCGAGGATC · <gDNA> · GATCCTCGGCCGCGACC · NNNN`.
    The T7 part of AdRt is lost because the primer starts inside AdRt.
+   The conditional contact view follows Vogel's description of AdRb release
+   and AdRt fill-in. It checks the fixed primer footprint on the copied
+   junction and leaves the source-stated 5′ random tail unpaired.
 5. **Illumina library prep from the PCR product**: purify, end-repair, A-tail, ligate an
    indexed Illumina adaptor, PCR. 🟢 (steps, Results + Experimental Procedures) / 🔴 (every
    reagent: no kit, adaptor or primer is named, and the paper's "ligation of indexed

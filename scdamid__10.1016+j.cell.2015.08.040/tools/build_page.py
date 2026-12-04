@@ -18,9 +18,6 @@ OUT = HERE.parent / "scdamid.html"
 
 
 def oligos() -> str:
-    preamp = [D.predecessor("N4", "N" * D.RANDOM_NT, placeholder=True),
-              D.predecessor("DamID stub", D.PREAMP_STUB),
-              D.predecessor("restored junction", D.JUNCTION)]
     pairs = len(D.ADRB)
     return ("<h2>Key oligos</h2>"
             "<p><info>INFERRED — the paper's own oligo figure (S1E) is unavailable. These "
@@ -29,7 +26,7 @@ def oligos() -> str:
             "does state.</info></p><seq>"
             + oligo("DamID AdRt", [D.predecessor("", D.ADRT)])
             + oligo("DamID AdRb", [D.predecessor("", D.ADRB)])
-            + oligo("single pre-amplification primer", preamp)
+            + oligo("pre-amplification primer pool", D.preamp_primer_stock())
             + "</seq>"
             + panel(D.damid_adaptor_scene().rows(), cls="small",
                     caption="INFERRED — AdRb pairs only the "
@@ -68,7 +65,7 @@ def render() -> str:
              'unavailable in the located bundle. The exact DamID oligos, library PCR '
              'catalyst, end preparation and index cycle count remain unresolved; inferred '
              'steps are a reconstruction, not a verified detailed protocol. The junction view shows one strand and leaves reciprocal sealing and initial primer copying open.'),
-        oligos(), '<h2>Reaction workflow</h2>' , protocol_graph_panels(graph, cls="long"),
+        oligos(), '<h2>Reaction workflow</h2>' , protocol_graph_panels(graph, cls="long", annotations=True),
         sequencing(), '</div>',
     ])
 

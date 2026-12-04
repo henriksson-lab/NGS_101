@@ -195,17 +195,29 @@ def protocol_graph():
                 ((droplet,InputRole.TEMPLATE),),(recovered,gem_waste),changes_molecule=False,
                 source=f"{m}, GEM generation")
     graph.discard(gem_waste,"oil phase removed after recovery reagent; Silane/SPRI supernatants discarded")
-    pre_primers=graph.input("preamp_primers","Partial-P5-PTO + TruseqR2 + ATAC-spacer (500 nM each)",
-                            MaterialKind.OLIGO,state=(_bases(PARTIAL_P5_PTO),TRUSEQ_R2,ATAC_SPACER))
-    pcr=graph.input("pcr_polymerase","NEBNext HF 2× PCR Master Mix",MaterialKind.CATALYST)
+    preamp_mix = graph.input("preamp_mix", "Prepared preamplification master mix",
+                             MaterialKind.MOLECULAR)
+    preamp_forward = graph.product("preamp_forward", "Partial-P5-PTO common forward primer",
+                                   MaterialKind.OLIGO, state=_bases(PARTIAL_P5_PTO))
+    preamp_rna = graph.product("preamp_rna", "TruseqR2 RNA reverse primer",
+                               MaterialKind.OLIGO, state=TRUSEQ_R2)
+    preamp_atac = graph.product("preamp_atac", "ATAC-spacer reverse primer",
+                                MaterialKind.OLIGO, state=ATAC_SPACER)
+    pcr = graph.product("pcr_polymerase", "NEBNext HF polymerase mix contribution",
+                        MaterialKind.CATALYST)
+    graph.react("preamp_components", "Identify the three primers and polymerase in the same mix",
+                StepKind.GENERIC, ((preamp_mix, InputRole.TEMPLATE),),
+                (preamp_forward, preamp_rna, preamp_atac, pcr), changes_molecule=False,
+                source=f"{m}, Pre- and final library amplification")
     preamp=graph.product("preamplified","pre-amplified RNA and ATAC fragments",MaterialKind.MOLECULAR)
     graph.react("preamp","Pre-amplify both modalities (5 cycles), 1.2× SPRI",StepKind.PCR,
-                ((recovered,InputRole.TEMPLATE),(pre_primers,InputRole.STRUCTURAL),(pcr,InputRole.CATALYST)),
+                ((recovered, InputRole.TEMPLATE), (preamp_forward, InputRole.STRUCTURAL),
+                 (preamp_rna, InputRole.STRUCTURAL), (preamp_atac, InputRole.STRUCTURAL),
+                 (pcr, InputRole.CATALYST)),
                 (preamp,),source=f"{m}, Pre- and final library amplification",
                 geometry=PCRGeometry.unavailable(
                     recovered.state,
-                    reason="The recovered pool contains both modalities. The three primer landings remain unresolved.",
-                    symmetric_species=True))
+                    reason="The recovered pool contains both modalities. The three primer landings remain unresolved."))
     rna_template = Construct([
         *list(RNA)[:-3],
         seg("Copied RNA preamplification arm", revcomp(TRUSEQ_R2), "r2", inferred=True),
@@ -265,7 +277,8 @@ def protocol_graph():
         "indexed_rt_primer","reverse_transcriptase","indexed_rt","other_sample_nuclei","pool_samples",
         "rna_transposome","rna_tagmentation","gap_fill_rt","exonuclease_i","gap_fill_exo",
         "droplet_bead_oligo","barcoding_enzyme","hopping_blocker","droplet_barcoding",
-        "gem_cleanup","preamp_primers","pcr_polymerase","preamp","library_split",
+        "gem_cleanup","preamp_mix","preamp_components","preamp_forward","preamp_rna","preamp_atac",
+        "pcr_polymerase","preamp","library_split",
         "final_p5","rna_pcr_primers","atac_pcr_primers","rna_pcr","atac_pcr","rna_cleanup","atac_cleanup",
         "rna_library","atac_library"),source)
     return graph.require_publishable()

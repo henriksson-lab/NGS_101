@@ -313,17 +313,24 @@ def protocol_graph() -> ProtocolGraph:
     original_beads = graph.product(
         "original_cdna_beads", "bead-bound original cDNA retained in the same PCR tube",
         MaterialKind.MOLECULAR, state=eluted.state, source=proto)
+    remaining_smart = graph.product(
+        "remaining_smart_primer", "SMART PCR primer carried in the same reaction",
+        MaterialKind.OLIGO, state=smart.state, source=proto)
+    remaining_readymix = graph.product(
+        "remaining_kapa_readymix", "KAPA polymerase contribution carried in the same reaction",
+        MaterialKind.CATALYST, source=proto)
     graph.react("first_smart_copy", "First SMART extension within the cDNA PCR",
                 StepKind.EXTENSION,
                 ((eluted, InputRole.TEMPLATE), (smart, InputRole.STRUCTURAL),
-                 (kapa_rm, InputRole.CATALYST)), (first_pcr_copy, original_beads),
+                 (kapa_rm, InputRole.CATALYST)),
+                (first_pcr_copy, original_beads, remaining_smart, remaining_readymix),
                 geometry=FIRST_SMART_COPY, source=PUBLISHED_METHODS)
     amplified = graph.product("amplified_cdna", "SMART-amplified cDNA with beads", MaterialKind.MOLECULAR, source=proto,
                               state=molecule("amplified cDNA", (role("bead PCR handle (SMART-primed; inferred)", inferred=True), role("cell barcode"), role("UMI"),
                                                                 role("poly(T)"), role("cDNA"), role("SMART handle"))))
     graph.react("cdna_pcr", "Continue the same SMART PCR (total: 4 cycles at 65 °C anneal + 15–19 cycles at 67 °C)", StepKind.PCR,
                 ((first_pcr_copy, InputRole.TEMPLATE), (original_beads, InputRole.TEMPLATE),
-                 (smart, InputRole.STRUCTURAL), (kapa_rm, InputRole.CATALYST)),
+                 (remaining_smart, InputRole.STRUCTURAL), (remaining_readymix, InputRole.CATALYST)),
                 (amplified,), source=proto,
                 geometry=PCRGeometry.unavailable(
                     first_pcr_copy.state, symmetric_species=True,

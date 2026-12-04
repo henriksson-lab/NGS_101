@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "smart-seq2__10.1038+nmeth.2639" / "tools"))
 import smartseq2 as ss2
-from chemdraw import Construct, Row, Segment
+from chemdraw import Construct, Row, Scene, Segment, complement_segments
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_extensions import analyte_split
@@ -17,8 +17,8 @@ CAVEAT=("The defining paper publishes the complete SMART-seq2 RT, template-switc
         "cDNA-preamp oligos and both ATAC preamplification primers. It names, but does "
         "not sequence, the final ATAC universal and barcode primers, refers the RNA-branch "
         "PCR to Smart-seq2, and then converts all libraries into BGISEQ-500 ssDNA circles "
-        "and DNA nanoballs for paired-end 50-bp reads. The endpoint primers, any platform "
-        "adapter tails and the circle/DNB oligos are therefore not drawn: each final panel "
+        "and DNA nanoballs for paired-end 50-bp reads. The primer contacts from the cited "
+        "Smart-seq2 protocol are shown as a reference. Each final panel "
         "shows only the Tn5-adapter-flanked core that the published preamp primers (ATAC) "
         "or the shared Tn5 adapter design (RNA, inferred) imply, not an Illumina library.")
 SOURCE_METHODS=SOURCE+" Methods, scCAT-seq library preparation and sequencing (PMC6349937 JATS paragraphs 219–229)"
@@ -36,9 +36,7 @@ RNA=_core("scCAT-seq RNA adapter-flanked core (endpoint tails and BGISEQ circle 
 ENDPOINT_LIMITATION=("All scCAT-seq libraries were converted into BGISEQ-500 ssDNA circles and "
     "DNA nanoballs and sequenced paired-end 50 bp (Methods). The circle/DNB oligos, the "
     "endpoint primers and the BGISEQ sequencing-primer sites are not given in the defining "
-    "paper, so no primer landing is computed; Illumina Nextera read primers are not claimed. "
-    "This is a model limitation pending the named BGISEQ and Smart-seq2 originals, not an "
-    "accepted publication-absence claim.")
+    "paper. The study's BGISEQ primer landing and adapter junction remain unresolved.")
 _PE50=(sp.read_spec("Sequencing output",50,"BGISEQ-500 read 1 of a 50-bp pair; read entry point on the converted circle not modelled","include"),
        sp.read_spec("Sequencing output",50,"BGISEQ-500 read 2 of a 50-bp pair; read entry point on the converted circle not modelled","include"))
 FINAL_LIBRARIES=(("Transcriptome library",RNA,(),"Inferred Tn5-adapter-flanked tagmented cDNA core. The Smart-seq2 PCR primers, any BGISEQ adapter tails and the ssDNA circle that is actually sequenced are not drawn.","BGISEQ-500 paired-end 50 bp."),
@@ -81,15 +79,28 @@ def protocol_graph():
                 state=Construct((Segment("scCAT template-switch oligo",
                                          ss2.ISPCR+ss2.TSO_LINKER+"GGG",
                                          placeholder=True),)))
-    switched=g.product("switched","template-switched full-length cDNA",MaterialKind.MOLECULAR,state=ss2.preamp_template(linker_inferred=False))
-    g.react("template_switch","Template-switch at the cDNA 5-prime end",StepKind.TEMPLATE_SWITCHING,((first_strand,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,))
-    preamp_f=g.input("preamp_forward","published SMART/ISPCR primer, forward-facing copy",MaterialKind.OLIGO,
-                     state=Construct((Segment("ISPCR",ss2.ISPCR),)))
-    preamp_r=g.input("preamp_reverse","published SMART/ISPCR primer, reverse-facing copy",MaterialKind.OLIGO,
-                     state=Construct((Segment("ISPCR",ss2.ISPCR),)))
-    preamp_pol=g.input("preamp_polymerase","Smart-seq2 cDNA PCR polymerase",MaterialKind.CATALYST)
-    amplified=g.product("amplified_cdna","amplified full-length transcript cDNA",MaterialKind.MOLECULAR,state=ss2.preamp_template(linker_inferred=False))
-    g.react("preamp","Preamplify the Smart-seq2 cDNA",StepKind.PCR,((switched,InputRole.TEMPLATE),(preamp_f,InputRole.STRUCTURAL),(preamp_r,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),(amplified,),geometry=ss2.ispcr_geometry(switched.state))
+    duplex_reference = ss2.preamp_template(linker_inferred=False)
+    switched_view = Scene()
+    switched_view.strand("first-strand cDNA", complement_segments(tuple(duplex_reference)),
+                         label="INFERRED representative switched first-strand cDNA")
+    switched=g.product("switched","template-switched first-strand cDNA",MaterialKind.MOLECULAR,
+                       state=switched_view,inferred=True)
+    g.react("template_switch","Copy the template-switch oligo onto the first-strand cDNA 3′ end",StepKind.TEMPLATE_SWITCHING,((first_strand,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,))
+    ispcr=g.input("ispcr","Published SMART/ISPCR primer",MaterialKind.OLIGO,
+                  state=Construct((Segment("ISPCR",ss2.ISPCR),)))
+    preamp_pol=g.input("preamp_polymerase","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
+    amplified=g.product("amplified_cdna","amplified full-length transcript cDNA",MaterialKind.MOLECULAR,
+                        state=duplex_reference,inferred=True)
+    g.react("preamp","Preamplify the Smart-seq2 cDNA",StepKind.PCR,
+            ((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),
+             (preamp_pol,InputRole.CATALYST)),(amplified,),
+            geometry=PCRGeometry.unavailable(
+                switched.state, symmetric_species=True,
+                reason="The published reaction consumes switched first-strand cDNA and one "
+                       "ISPCR species. Later duplex primer sites are shown on a reference copy."))
+    ispcr_reference = ss2.ispcr_geometry(duplex_reference)
+    g.annotate(DetailView(amplified.id, "INFERRED — opposing ISPCR sites on a copied duplex",
+                          ispcr_reference.statement, state=ispcr_reference.rows()))
 
     rna_adapter=g.input("rna_transposome","in-house Tn5 transposome for 2 ng amplified cDNA (loaded adapters not stated for this branch)",MaterialKind.ADAPTER,inferred=True,source=SOURCE_METHODS)
     rna_tn5=g.input("rna_tn5","in-house Tn5 transposase, 0.3 µl in 1x TAG buffer",MaterialKind.CATALYST)
@@ -142,28 +153,34 @@ def protocol_graph():
             (atac_pre, waste), changes_molecule=False, source=SOURCE_METHODS)
     g.discard(waste, "Nonretained cleanup material; native molecular partition remains unassigned")
 
-    reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","preamp_forward","preamp_reverse","preamp_polymerase","preamp","rna_transposome","rna_tn5","tagment_rna","atac_transposome","atac_tn5","tagment_atac","carrier_plasmid","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_initial_hold","atac_preamp","xp_beads_10","cleanup_atac_preamp","atac_preamplified"]
+    reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","ispcr","preamp_polymerase","preamp","rna_transposome","rna_tn5","tagment_rna","atac_transposome","atac_tn5","tagment_atac","carrier_plasmid","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_initial_hold","atac_preamp","xp_beads_10","cleanup_atac_preamp","atac_preamplified"]
     endpoint_src=SOURCE_METHODS+" (endpoint primer sequence not published in the defining paper)"
     def endpoint(prefix,template,state,label,pcr_label,pcr_reason,polymerase_label):
         f=g.input(prefix+"_forward",label+" forward endpoint primer",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
         r=g.input(prefix+"_reverse",label+" reverse endpoint primer",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
         pol=g.input(prefix+"_polymerase",polymerase_label,MaterialKind.CATALYST)
         linear=g.product(prefix+"_linear",label+" linear double-stranded library before BGISEQ conversion",MaterialKind.MOLECULAR,state=state,inferred=True,source=endpoint_src)
-        g.react(prefix+"_pcr",pcr_label,StepKind.PCR,((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(linear,),geometry=PCRGeometry.unavailable(state,reason=pcr_reason))
+        g.react(prefix+"_pcr",pcr_label,StepKind.PCR,((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(linear,),geometry=PCRGeometry.unavailable(template.state,reason=pcr_reason))
         library=g.product(prefix+"_library",label+" BGISEQ-500 DNA-nanoball library",MaterialKind.LIBRARY,state=state,inferred=True,source=SOURCE_METHODS)
         g.react(prefix+"_bgiseq","Pool 2 pmol, make ssDNA circles and roll them into DNA nanoballs (BGISEQ-500)",StepKind.MAGIC,((linear,InputRole.TEMPLATE),),(library,),
                 reason="Methods report ssDNA-circle formation, rolling-circle DNB generation and BGISEQ-500 PE50 sequencing, citing the BGISEQ-500 reference-dataset paper; circle/DNB oligos and the platform adapter junction are not given there and are not modelled. Model gap, not a publication-absence claim.")
         g.sequence(library,SequencingPlan(library=state,read_lengths={},limitation=ENDPOINT_LIMITATION))
         reviewed.extend((f.id,r.id,pol.id,prefix+"_pcr",linear.id,prefix+"_bgiseq",library.id))
-    endpoint("rna",rna_template,RNA,"scCAT-seq transcriptome","PCR-amplify tagmented cDNA as in Smart-seq2 (primers not printed by scCAT-seq)",
-             "The defining paper defers this PCR to the Smart-seq2 method and does not print its primers or any BGISEQ tails.","RNA-branch library PCR polymerase (not named)")
+    endpoint("rna",rna_template,RNA,"scCAT-seq transcriptome","PCR-amplify tagmented cDNA as in Smart-seq2",
+             "The cited Smart-seq2 protocol specifies N5xx/N7xx. The scCAT-seq RNA-branch Tn5 "
+             "adapter stock, selected primers and occupied sites remain unresolved.",
+             "RNA-branch library PCR polymerase (not named)")
+    rna_reference = ss2.nextera_index_geometry(RNA)
+    g.annotate(DetailView(rna_template.id, "INFERRED — RNA-library primer contacts from cited Smart-seq2",
+                          rna_reference.statement, state=rna_reference.rows()))
     sel=g.input("xp_size_select","AMPure XP size selection for 150–700 bp fragments",MaterialKind.SELECTION)
     atac_amp=g.product("atac_amplified","10–16-cycle universal/barcode-primer PCR product",MaterialKind.MOLECULAR,state=ATAC,inferred=True,source=endpoint_src)
-    u=g.input("atac_universal","ATAC universal primer (bases not published)",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
-    b=g.input("atac_barcode","ATAC barcode primer (bases not published)",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
+    u=g.input("atac_universal","ATAC universal primer, sequence unresolved",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
+    b=g.input("atac_barcode","ATAC barcode primer, sequence unresolved",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
     neb2=g.input("atac_final_polymerase","NEBNext High-Fidelity 2x PCR Master Mix",MaterialKind.CATALYST)
     g.react("atac_final_pcr","Amplify 10–16 more cycles with 20 µM universal and barcode primers (15 for one cell)",StepKind.PCR,((atac_pre,InputRole.TEMPLATE),(u,InputRole.STRUCTURAL),(b,InputRole.STRUCTURAL),(neb2,InputRole.CATALYST)),(atac_amp,),
-            geometry=PCRGeometry.unavailable(ATAC,reason="The universal and barcode primers are named without bases, so their landing sites and added tails cannot be computed."))
+            geometry=PCRGeometry.unavailable(atac_pre.state,reason="The source names the universal "
+                "and barcode primers. Exact primers, occupied sites and added tails remain unresolved."))
     atac_linear=g.product("atac_linear","size-selected ATAC library before BGISEQ conversion",MaterialKind.MOLECULAR,state=ATAC,inferred=True,source=endpoint_src)
     atac_sel_waste=g.product("atac_size_waste","fragments outside 150–700 bp",MaterialKind.WASTE)
     g.react("atac_size_select","Size-select 150–700 bp with XP beads; elute in TE",StepKind.SELECTION,((atac_amp,InputRole.TEMPLATE),(sel,InputRole.SELECTION)),(atac_linear,atac_sel_waste));g.discard(atac_sel_waste,"removed by bead size selection")

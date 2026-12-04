@@ -9,7 +9,7 @@ import strt as S
 import illumina as il
 from chemdraw import Construct, Scene, complement_segments
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
 from page_parts import _front, _pool, _tagment, seg
@@ -36,29 +36,41 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.OLIGO,
                           state=Construct([seg("DI-P1A-index-P1B",
                                                S.TWO_I_WELL_PRIMER,
-                                               placeholder=True)]))
+                                               placeholder=True)]),
+                          chemical_state={"5prime": "biotin"})
     polymerase = graph.input("indexed_pcr_polymerase", "KAPA HiFi polymerase",
                              MaterialKind.CATALYST)
     indexed_state = S.two_i_preamp_product()
     grafted = graph.product("well_indexed_cdna", "well-index-grafted cDNA",
                             MaterialKind.MOLECULAR, state=indexed_state)
+    remaining_indexed = graph.product("remaining_indexed_p1b", "Co-present well-indexed primer",
+                                      MaterialKind.OLIGO, state=indexed.state,
+                                      chemical_state=indexed.chemical_state)
     graph.react("graft_well_index", "Graft P5 and the well index at the TSO end",
                 StepKind.EXTENSION,
                 ((switched, InputRole.TEMPLATE),
                  (indexed, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (grafted,))
+                 (polymerase, InputRole.CATALYST)), (grafted, remaining_indexed))
     p1a_primer = PCRPrimer("DI-PCR-P1A", il.P5[:20])
     p1a = graph.input("p1a_primer", "DI-PCR-P1A", MaterialKind.OLIGO,
-                      state=Construct([seg("DI-PCR-P1A", il.P5[:20])]))
+                      state=Construct([seg("DI-PCR-P1A", il.P5[:20])]),
+                      chemical_state={"5prime": "biotin"})
     amplified = graph.product("amplified_cdna", "well-indexed amplified cDNA",
                               MaterialKind.MOLECULAR, state=indexed_state)
-    graph.react("indexed_pcr", "Amplify the well-indexed cDNA with P1A",
+    graph.react("indexed_pcr", "Amplify with P1A in the well-indexed primer mixture",
                 StepKind.PCR,
                 ((grafted, InputRole.TEMPLATE), (p1a, InputRole.STRUCTURAL),
+                 (remaining_indexed, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.symmetric(
-                    indexed_state, p1a_primer,
-                    statement="After index grafting, P1A has inward sites at both ends."))
+                geometry=PCRGeometry.unavailable(
+                    indexed_state, reason="P1A contacts are checked on the well-index-grafted "
+                                          "reference. Occupancy in the two-primer reaction remains open."))
+    graph.annotate(DetailView("indexed_pcr", "INFERRED — P1A contacts after well-index grafting",
+                              "P1A can pair at both ends of this grafted cDNA reference. The "
+                              "well-index primer also remains in the reaction.",
+                              state=PCRGeometry.symmetric(
+                                  indexed_state, p1a_primer,
+                                  statement="After index grafting, P1A has inward sites at both ends.").rows()))
     pooled, pool_reviewed = _pool(
         graph, amplified, indexed_state, identifier="subarray_pool",
         label="other well-indexed cDNA from the subarray")

@@ -31,7 +31,7 @@ def preamble() -> str:
 {info(A.SOURCE)}
 {info('Tagment genomic DNA first, then reverse-transcribe RNA in the same Fluidigm C1 chamber. Biotin separates the two products before their final library reactions.')}
 {info(f'Unverified source-version difference: the <a href="https://www.biorxiv.org/content/10.1101/829960v1">bioRxiv v1 supplement</a>, Supplementary Experimental Procedures (media-6 lines 1603–1615), prints a total of {A.HARVEST_UL_PREPRINT:g} µL C1 Harvest Reagent and mixes {A.HARVEST_UL_PREPRINT:g} µL sample with {A.HARVEST_UL_PREPRINT:g} µL beads. An earlier audit recorded approximately {A.HARVEST_UL_PUBLISHED:g} µL from a search-index snippet of the later <a href="https://genome.cshlp.org/content/suppl/2020/07/22/gr.257840.119.DC1/Supplemental_Material.pdf">Genome Research Supplemental Methods</a>; that PDF could not be retrieved (HTTP 404/403, 2026-10-17), so the published value is not verified. No modelled molecule depends on either volume.')}
-{info('The preprint Supplementary Experimental Procedures (media-6 lines 1618–1655) give heat elution (water, 90 °C, 10 min), the 9 + 11-cycle cDNA re-amplification and the library PCRs. Both cDNA strands carry 5\' biotin after on-chip PCR, and the source does not state the release mechanism or the strand form of the eluate; the eluted cDNA is drawn as inferred.')}
+{info('The preprint Supplementary Experimental Procedures (media-6 lines 1618–1655) give heat elution (water, 90 °C, 10 min), the 9 + 11-cycle cDNA re-amplification and the library PCRs. The eluate strand form is unresolved. The off-chip PCR contact diagram shows a conditional duplex reference.')}
 '''
 
 
@@ -191,7 +191,7 @@ def main() -> None:
     graph = A.protocol_graph()
     OUT.write_text("\n".join([head("ASTAR-seq library chemistry"), preamble(), oligos(),
                               "<h2>Reaction workflow</h2>",
-                              protocol_graph_panels(graph, cls="long"),
+                              protocol_graph_panels(graph, cls="long", annotations=True),
                               sequencing()]), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

@@ -11,8 +11,8 @@
   Reporting Summary (MOESM2, image PDF, inspected rendered). There is no separate
   Supplementary Protocol; an earlier version of this note wrongly listed one.
 - Drop-seq (Macosko et al. 2015, PMC4481139) is the cited predecessor for droplets, beads
-  and the Nextera XT cDNA library; only its main text is on disk (Extended Experimental
-  Procedures and Table S6 are `(manual)` in the manifest).
+  and the Nextera XT cDNA library. The cached original Cell supplementary PDF supplies
+  Extended Experimental Procedures and Table S6.
 - The Teichlab SNARE-seq construct page was used for orientation only; it is not source evidence.
 
 🟢 **Published table cross-reference error:** Chen et al. Methods (original PMC
@@ -82,3 +82,7 @@ stated; P501-Tso and Ad2.1 are shown as representatives.
 ## RNA enrichment after the common PCR
 
 The published Methods place one Tso-PCR-only enrichment between two separate 0.6X selections after splitting the common PCR product. The common output view now shows the two independent amplified molecular classes. The paired transcript cDNA has the bead SMART handle and the complementary copied template-switch handle. The graph computes both inward sites for the one primer from published Table S4, using the representative cDNA duplex carried through the split and first selection. Macosko Table S6 corroborates the bead and TSO handle choices. Exact transcript and copied switch sequence, unamplified material recovery, and subsequent Nextera XT primer members remain open.
+
+## Nextera XT tagmentation and cDNA index PCR
+
+The defining library Methods cites Drop-seq for making the RNA-derived sequencing library with Nextera XT. The cited Cell supplement, “Preparation of Drop-Seq cDNA Library for Sequencing” and Table S6, identifies tagmentation and an ensuing PCR with P5-TSO Hybrid and Nextera N701 for its reported route. The graph now shows the two operations separately. The PCR consumes tagmented cDNA and has two oligo contributions with study-specific orders unassigned. Its separate contact view uses the cited primer pair on a conditional duplex that retains the bead handle and carries the copied Nextera end. The exact SNARE-seq fragment-end mixture and native first copies remain open.

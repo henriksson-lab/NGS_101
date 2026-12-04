@@ -3,10 +3,10 @@ from pathlib import Path
 import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'lib')]
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
 from pcr import PCRGeometry
-from protocol_graph import (ProtocolGraph, MaterialKind, InputRole, StepKind,
+from protocol_graph import (DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind,
                             SequencingPlan, Terminal, Disposition)
 import seqprimers as sp
 
@@ -24,7 +24,8 @@ CAVEAT = ('The capture panel shows a representative paired oligo-dT/poly(A) inte
           'Smart-seq2 TSO identity also remains unassigned: Picelli2013 SupplementaryTable2 '
           '(rGrG+G row) prints AC, while Picelli2014 ReagentSetup prints ACAT. These are '
           'different published options; citing both does not choose '
-          'the study oligo. No chosen linker is inherited here. Native index members, cycle '
+          'the study oligo. The ISPCR panel checks a match conditional on copying the '
+          'shared TSO handle. Native index members, cycle '
           'allocation and PCR geometry remain unassigned. GCG ambiguity and CCG off-target '
           'marking are computational interpretation exclusions, not DNA purification fractions.')
 
@@ -32,6 +33,8 @@ RNA_INDEX = feature('scnmt_rna_index', 'sample_index', 'unknown', group='plate_w
                     note='Sample/plate-well identity; native index member, count and width unassigned.')
 DNA_INDEX = feature('scnmt_dna_itag', 'sample_index', 'unknown', group='plate_well',
                     note='iTAG-associated sample/plate-well identity; member and width unassigned.')
+ISPCR = 'AAGCAGTGGTATCAACGCAGAGT'
+SMART_TSO_COMMON_REGION = 'AAGCAGTGGTATCAACGCAGAGTAC'
 RNA_LIBRARY = Construct([role('native RNA end A'), role('transcript-derived DNA insert'),
                          role('native indexed RNA end region; geometry/count unassigned',
                               molecular_feature=RNA_INDEX)], name='scNMT EL16 RNA endpoint')
@@ -98,6 +101,17 @@ def rna_state(stage):
             parts.append(role('native TSO-derived end; exact linker/modifications unassigned'))
         sc.strand('cDNA', parts, label='single-strand cDNA; RNA is a separate molecule')
     return sc
+
+
+def ispcr_reference():
+    copied = Segment('copied common TSO handle',
+                     revcomp(SMART_TSO_COMMON_REGION[:len(ISPCR)]), inferred=True)
+    primer = Segment('ISPCR', ISPCR)
+    view = Scene()
+    view.strand('conditional cDNA', [copied])
+    view.anneal('ISPCR', [primer], to='conditional cDNA',
+                pair=(primer.name, copied.name))
+    return view
 
 
 def converted_state():
@@ -177,7 +191,9 @@ def protocol_graph():
                          state=rna_state('switched'))
     g.react('template_switch', 'Template switch during RT; native linker unassigned', StepKind.TEMPLATE_SWITCHING,
             ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (switched,))
-    ispcr = g.input('ispcr', 'ISPCR primer; native strand unassigned', MaterialKind.OLIGO)
+    ispcr = g.input('ispcr', 'ISPCR primer from the cited Smart-seq2 methods',
+                    MaterialKind.OLIGO, state=Construct([Segment('ISPCR', ISPCR)]),
+                    source='Picelli 2013 Online Methods and Picelli 2014 Reagent Setup')
     kapa = g.input('kapa', 'KAPA PCR reagents', MaterialKind.CATALYST)
     cdna_state = duplex([role('native ISPCR end A'), role('transcript-derived cDNA'),
                         role('native ISPCR end B')], 'cDNA PCR product')
@@ -187,6 +203,13 @@ def protocol_graph():
             ((switched, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)),
             (amplified, rna_residual), geometry=PCRGeometry.unavailable(switched.state,
                reason='Actual switched single-strand cDNA mixture; native ISPCR binding geometry unassigned.', symmetric_species=True))
+    g.annotate(DetailView(
+        'preamp_rna', 'INFERRED — ISPCR contact on a copied Smart-seq2 handle',
+        'Both cited Picelli methods give the same ISPCR primer. The displayed '
+        'contact requires copying the shared TSO handle. The study-specific '
+        'TSO linker, copied extent and native PCR sites remain unresolved.',
+        ispcr_reference(),
+    ))
     g.mark_terminal(Terminal(rna_residual.id, Disposition.UNRESOLVED, reason='Nonamplification does not establish physical RNA removal.'))
     ampure = g.input('ampure', 'AMPure beads', MaterialKind.SELECTION)
     cdna_clean = g.product('cdna_clean', 'cDNA recovered in20µl water', MaterialKind.MOLECULAR, state=cdna_state)

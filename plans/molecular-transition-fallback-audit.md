@@ -1186,3 +1186,40 @@ and checks PCR handoffs alongside the primer-stock inventory. Carry the least
 specific molecular state supported by the defining recipe and record
 conditional contacts independently when they require copied regions or
 historical stock assignments.
+
+The [post-1180 batch](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1180.tsv)
+starts with POINT and reviews primer ports. A runtime inventory constructed 811
+default protocol graphs and saw 1,385 PCR steps. Four reactions would fall
+below a count of distinct structural oligo inputs. Review Stereo-seq,
+SNARE-seq, nscR and HybriSeq for the role of each stock. The inventory excludes
+28 entries without a uniquely discovered graph and does not cover alternate
+branches that their default builders do not instantiate.
+
+The shared constructor now counts distinct structural oligo inputs. The
+repeat inventory after the four stock corrections constructed all 811
+discovered default graphs and their 1,385 PCR steps without a primer-port
+failure. The shared regression covers repeated oligo ports and non-oligo
+structural reagents. Continue checking alternate entry points through the
+regular site build and protocol suites.
+
+Review the single-species declarations as well as the port count. The
+default-graph inventory found 64 such reactions after the SUM-seq fix.
+Start with declarations labelled as primer pairs or pools. Check the
+source before deciding whether a degenerate family uses one symmetric
+primer role or whether the reported reaction combines multiple primer roles.
+
+The full local site build with the stricter primer-port check built all 595
+diagram pages and published 503 schematics. The 466 typed NGS pages passed
+their publication contract, and all relative links resolved. Protocol edits
+made after their page builder finished were checked with targeted builds.
+
+For the next checkpoint, return to disabled and notes-only entries with
+concrete source prerequisites. Prioritize a verified reference or kit
+document that can close a visible workflow gap or make a normal page
+eligible for publication. Rerun the publication gate before changing
+catalogue status. Keep the primer-port verifier in the regular test path.
+
+Checkpoint 1200 records twenty reviews. The final default-graph inventory
+again constructed 811 graphs and 1,385 PCR steps under the new primer-port
+rule. The source checks distinguish a single fixed primer, multiple
+directional roles from one variable pool, and mixtures of distinct primers.
