@@ -77,7 +77,7 @@ Data 8 (MOESM9) and the 2024 Supplementary Tables 1–2 (MOESM3 XLSX, in
   matches the read primed from the Read 2 site of the DNA adaptor in the model. Whether
   a Read 1 was also sequenced but not deposited was open before the 2023 Methods were read:
   they state 2 × 150 paired-end runs with only R2 analysed.
-- 🔴 (not printed in the inspected texts; not confirmed absent) the bases of the 2023 "P5 and Illumina-indexed P7 primers" and the 2024 NEBNext Universal/Index primers, and the sequencing primers. The final outer arms and sample index remain inferred placeholders; the NEBNext E7335 vendor oligo document was not read.
+- 🔴 (not printed in the inspected texts; not confirmed absent) the bases of the 2023 "P5 and Illumina-indexed P7 primers" and the 2024 NEBNext Universal/Index primers, and the sequencing primers. The final outer arms and index of the 2023 preparation remain inferred placeholders. The E7335 guide supplies a reference architecture for the 2024 procedure.
 
 ## Oligo source boundary
 
@@ -167,3 +167,5 @@ The [E7780 oligo guide](https://www.neb.com/en-us/-/media/nebus/files/manuals/ma
 comparison. The listed family’s 3′ suffix pairs to the published cDNA
 adapter on the tagged single strand. The specific 2023 primer and later
 paired PCR geometry remain unresolved.
+
+The [E7335 manufacturer guide](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf), Set 1 primer table, and Shen 2024 step 92 support a conditional example of the first PCR extension. The selected complete copy retains the indexed-primer 5′ tail and generates the P5 template by copying through the UMI, insert and printed RT primer. The six-base index window describes the vendor family. The 2023 primer member and full paired PCR relation remain open.

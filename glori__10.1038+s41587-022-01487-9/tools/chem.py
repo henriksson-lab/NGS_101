@@ -1,6 +1,6 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
+from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, revcomp
 import illumina as il
 from pcr import PCRGeometry
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
@@ -93,6 +93,23 @@ def _conditional_p7_footprint(template_parts):
                  pair=(footprint.name, DNA_ADAPTER_ARM.name),
                  label="Conditional compatible indexed-primer footprint")
     return scene
+
+def _conditional_first_copy():
+    insert = Segment("Converted-RNA cDNA insert", "XXX...XXX", placeholder=True)
+    template = (*tuple(RT_PRIMER), insert, UMI, DNA_ADAPTER_ARM)
+    footprint, *extension = complement_segments(template, " copy")
+    index = Segment("E7335 sample index", "NNNNNN", placeholder=True, inferred=True,
+                    feature=feature("e7335_reference_index", "sample_index", "unknown"))
+    tail = (Segment("P7 arm", il.P7, inferred=True), index,
+            Segment("Unpaired proximal primer sequence",
+                    il.TRUSEQ_READ2[:-len(DNA_ADAPTER_ARM)], inferred=True))
+    view = Scene()
+    view.strand("ligated cDNA", template, mod3="SpC3")
+    view.anneal("conditional first copy", (*tail, footprint, *extension), to="ligated cDNA",
+                pair=(footprint.name, DNA_ADAPTER_ARM.name),
+                unpaired=tuple(segment.name for segment in tail))
+    return view
+
 
 def _conditional_p5_footprint():
     rt_region = RT_PRIMER.top()
@@ -231,8 +248,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Amplify with the named P5/indexed-P7 primers", StepKind.PCR,
                 ((adapted, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state,
-                    reason="The local reference views check both conditional primer contacts. Study primer members and exact amplicon ends remain unresolved. "
-                           "the actual single-strand UMI-tagged cDNA is the template, not the expected final library."))
+                    reason="The input is single-stranded UMI-tagged cDNA. Reference views show the conditional first copy and later P5 contact. "
+                           "Study primer members and exact amplicon ends remain unresolved."))
     cleaned = _purify(graph, "library_cleanup", amplified, "1.8× XP bead cleanup")
     gel = graph.input("library_gel", "8% TBE gel, recover 165–250-bp products (2023 setting)", MaterialKind.SELECTION, source=M23)
     library = graph.product("library_library", "GLORI modified-eCLIP library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
@@ -257,6 +274,11 @@ def protocol_graph() -> ProtocolGraph:
         "The 3′ suffix of the vendor E7780 i7 family pairs to the published cDNA adapter arm. "
         "This reference does not assign the primer lot or selected index in the 2023 preparation.",
         state=_conditional_p7_footprint(tagged_cdna_parts)))
+    graph.annotate(DetailView("library_pcr", "INFERRED — first copy creates the P5 template",
+        "In a selected complete extension with the E7335 index-primer architecture, polymerase "
+        "copies through the UMI, unknown cDNA insert and printed RT primer. The six-base index "
+        "window belongs to the vendor reference. The 2023 study primer remains unassigned.",
+        state=_conditional_first_copy()))
     graph.annotate(DetailView("library_pcr", "INFERRED — P5 primer on the copied RT-primer region",
         "Shen 2024 step 92 names the NEBNext universal primer from the E7335 kit family. "
         "Its 3′ end matches a complementary copy of the printed RT primer. The copy must "

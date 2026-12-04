@@ -94,12 +94,24 @@ def protocol_graph():
     current=product
     current=cleanup(g,'endrepair_wash','Actual source sequential bead washes after endrepair',current,current.state)
     reagent=g.input('pnk_reagent','T4PNK37C30min then source bead washes',K.CATALYST)
-    product=g.product('pnk_product','T4PNK37C30min then source bead washes',K.MOLECULAR,state=molecule('source product classes',(role('phosphorylated captured DNA class'),)))
+    reverse_substrate = Scene.duplex(
+        [Segment('Genomic duplex', 'N' * 12, placeholder=True, note='Schematic width')],
+        label='Selected blunt, phosphorylated genomic fragment', mod5='p')
+    reverse_substrate.ligation_end('top', 'Genomic duplex', kind='blunt',
+                                  polarity='5-prime', owner='substrate')
+    product=g.product('pnk_product','T4PNK37C30min then source bead washes',K.MOLECULAR,state=reverse_substrate)
     g.react('pnk','T4PNK37C30min',S.PHOSPHORYLATION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     current=cleanup(g,'pnk_wash','Actual source sequential bead washes after pnk',current,current.state)
-    current=source_ligation(g,'reverse','PG160/PG161 T4DNA ligation25C2h',
-                            current, adapter_duplex("PG160", "PG161"))
+    reverse_adapter = adapter_duplex("PG160", "PG161")
+    reverse_adapter.ligation_end('PG161', 'paired interval', kind='blunt',
+                                polarity='3-prime', owner='adapter')
+    reverse_geometry = AdapterLigationGeometry.known(
+        'blunt', reverse_substrate, reverse_adapter,
+        statement='Published Methods and Table S1 support a selected 3′ PG161 end facing '
+                  'a phosphorylated genomic 5′ end. The distal PG161 overhang remains visible.')
+    current=source_ligation(g,'reverse','INFERRED — PG160/PG161 T4 DNA ligation at 25 °C for 2 h',
+                            current, reverse_adapter, geometry=reverse_geometry)
     current=cleanup(g,'reverse_wash','Actual source sequential bead washes after reverse',current,current.state)
     reagent=g.input('fill_reagent','Phi29 fill and source bead washes',K.CATALYST)
     product=g.product('fill_product','Phi29 fill and source bead washes',K.MOLECULAR,state=molecule('source product classes',(role('Phi29 fill products on captured DNA; no exact end product inferred'),)))
@@ -218,14 +230,15 @@ def adapter_duplex(short_name, long_name):
     return adapter
 
 
-def source_ligation(g,ident,label,template,adapter):
+def source_ligation(g,ident,label,template,adapter,*,geometry=None):
     donor=g.input(ident+'_adapter','source adapter duplex and source-written end modifications',K.ADAPTER,state=adapter)
     ligase=g.input(ident+'_ligase',label,K.CATALYST)
     out=g.product(ident+'_product',label,K.MOLECULAR,state=downstream_state('source adapter-ligated DNA roles; exact junction assembly unreviewed'))
     available_views = (template.state, adapter) if isinstance(template.state, Scene) else (adapter,)
-    geometry = AdapterLigationGeometry.unavailable(
-        'Table S1 establishes the paired adapter strands. The occupied substrate register '
-        'and sealed junction remain unresolved.', *available_views)
+    if geometry is None:
+        geometry = AdapterLigationGeometry.unavailable(
+            'Table S1 establishes the paired adapter strands. The occupied substrate register '
+            'and sealed junction remain unresolved.', *available_views)
     g.react(ident,label,S.LIGATION,((template,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(out,),geometry=geometry)
     return out
 

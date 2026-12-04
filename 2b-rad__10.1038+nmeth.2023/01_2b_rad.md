@@ -45,3 +45,14 @@ It keeps the genomic bases at those overhangs symbolic and shows the
 paired adapter stocks with their source-defined 3′ cohesive pools.
 Actual sealed products and inverted cap chemistry remain open.
 [Thermo Scientific AlfI cleavage diagram](https://tools.thermofisher.com/content/sfs/manuals/MAN0012346_AlfI_2_UuL_50U_UG.pdf#page=1)
+## sld-3 register on the reported adapter 1 short core
+
+The published oligo appendix and detailed SOLiD PCR protocol
+identify sld-3 as a member of the four-primer pool. Its terminal
+15 bases pair to the entire ordinary DNA core of anti-sld-ada1.
+The isolated adapter-core view places the primer’s 3′ end at
+the template’s 5′ terminus. That short core ends at the contact
+and supplies no subsequent bases for extension. The productive
+PCR precursor still requires the source-supported sealed or copied
+template, including the genomic insert and opposite primer contact.
+[Published supplement, detailed protocol and oligo appendix](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2023/MediaObjects/41592_2012_BFnmeth2023_MOESM591_ESM.pdf)

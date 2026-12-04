@@ -120,6 +120,21 @@ def selected_two_sided_cut(top,bottom,top_left,top_right,bottom_left,bottom_righ
     return TwoSidedCutReference((top[:top_left],top[top_left:top_right],top[top_right:]),(bottom[:bottom_left],bottom[bottom_left:bottom_right],bottom[bottom_right:]),(top_left,top_right,bottom_left,bottom_right),inferred)
 def oligo(body):return Construct([Segment('source oligo',body)])
 def p4_family():return Construct([Segment('source p4 prefix',P4_PREFIX),Segment('source study sample barcode','N'*6,feature=BC),Segment('source p4 tail',P4_TAIL)])
+
+
+def sld3_short_adapter_contact():
+    """Local pairing to the isolated adapter core, before any copied extension exists."""
+    footprint_size = len(SHORT1.core)
+    template = Segment('Adapter 1 short ordinary core', SHORT1.core)
+    tail = Segment('Unpaired sld-3 5′ region', P3[:-footprint_size])
+    footprint = Segment('sld-3 3′ contact', P3[-footprint_size:])
+    scene = Scene()
+    scene.strand('short', [template], mod3='inverted dT follows the core')
+    scene.anneal('sld3', [tail, footprint], to='short', pair=(footprint.name, template.name),
+                 unpaired=(tail.name,))
+    return scene
+
+
 def protocol_graph():
     g=ProtocolGraph('2b-RAD — publishedSOLiDAlfIdetailedprotocol',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','Source1ugintactgenomicDNAin4ul;sourcequality/dry-resuspensionworkupbeforeentry',K.MOLECULAR,primary=True)
@@ -159,6 +174,8 @@ def protocol_graph():
 PAGE_FILE = '2b-rad.html'
 
 def render_page():
+    from chemdraw import panel
+
     graph = protocol_graph()
     title = '2b-RAD'
     return "\n".join((
@@ -168,6 +185,8 @@ def render_page():
              'enzyme cleavage diagram to define its two opposing dinucleotide overhangs. '
              'Actual genomic sites and inverted cap geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'eluate')),
+        panel(sld3_short_adapter_contact().rows(),
+              caption='INFERRED — sld-3 contact on the isolated adapter 1 short core. The primer reaches the core’s 5′ end.'),
         '</main></body></html>',
     ))
 

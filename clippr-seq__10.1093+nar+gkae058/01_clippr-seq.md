@@ -42,3 +42,13 @@ The source-qualified page now has a validated protocol graph with explicit sourc
 🟡 Circular RNA is shown as a pre-existing closed backbone, not a circle made by AMT. Crosslinking preserves candidate RNA duplex associations; poly(A) capture uses the mRNA as the capture handle. Unknown tail and capture-oligo lengths remain role tokens. No complete occupied duplex, literal RNA body or phosphodiester partner ligation is manufactured. Photoreversal separates the associated molecules rather than concatenating their sequences. RNaseR enriches the treated branch without a claim of perfect circular specificity or absent digestion products.
 
 The actual sequenced output is a cDNA library, not RNA directly fed into Illumina. Complete Collibri adapter/strand-marking/index structures and kit-internal reaction order remain unresolved. The untreated CLiPP comparison remains a separate preparation and computational partner-candidate analysis, not a physically joined paired-RNA read. Source graph and validation-completeness status remain unchanged.
+
+## Release from the mRNA capture support
+
+The published sequencing Methods places poly(A) RNA isolation before
+RNA QC and UV photoreversal. The [NEB E7490 manual, sections 1.25–1.28](https://www.neb.com/-/media/nebus/files/manuals/manuale7490.pdf#page=3)
+describes releasing RNA from the bead-linked oligo-dT and transferring
+the eluate. The workflow now represents this inferred separation of the
+capture duplex and follows its recovered RNA into QC. The study's
+manual revision, production elution conditions and residual bead-bound
+RNA remain open.

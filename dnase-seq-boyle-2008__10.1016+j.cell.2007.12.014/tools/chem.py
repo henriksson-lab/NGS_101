@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
 from protocol_model import role, molecule
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 import seqprimers as sp
 
@@ -96,9 +96,11 @@ def linker_ii():
     sc = Scene()
     sc.strand('top', [Segment('linker II core', LINKER_II_TOP)], label='Linker II top', mod5='phosphate')
     sc.anneal('bottom', [Segment('linker II core complement', core), Segment('degenerate ligation end', LINKER_II_BOTTOM[len(core):])], to='top', pair=('linker II core complement','linker II core'), label='Linker II bottom')
-    sc.note('bottom', 'NN retains source degeneracy; no identifier meaning asserted. Full MmeI substrate geometry remains unreviewed.')
+    sc.ligation_end('bottom', 'degenerate ligation end', kind='cohesive',
+                    polarity='3-prime', owner='adapter')
+    sc.note('bottom', 'NN is source degeneracy across the linker pool.')
     return sc
-def mmei_cut_reference():
+def mmei_cut_reference(*, captured=False):
     """Local reference for the linker-anchored cut using vendor offsets."""
     motif = LINKER_I_TOP[-6:]
     if motif not in ('TCCAAC', 'TCCGAC'):
@@ -116,7 +118,10 @@ def mmei_cut_reference():
                  pair=(opposite_site.name, site.name))
     scene.overhang('linker-directed strand', overhang.name, polarity='3-prime',
                    owner='substrate', text='3′ overhang')
-    scene.note('linker-directed strand', 'Expected stagger if the terminal site abuts the genomic insert.')
+    note = 'Nominal 20/18 cut if the terminal site abuts the genomic insert.'
+    if captured:
+        note += ' Selected biotin-bearing species retained on streptavidin.'
+    scene.note('linker-directed strand', note)
     return scene
 
 
@@ -169,14 +174,18 @@ def protocol_graph():
     cleaved = g.product('cleaved', 'MmeI cleavage mixture retains tagged DNA and untagged genomic products', K.MOLECULAR, state=mixture(('biotin-tagged DNase-adjacent DNA', (role('linker-I-bearing genomic tag; exact offsets/ends unreviewed'),)), ('other cleavage products', (role('untagged genomic DNA cleavage products still in tube'),))))
     g.react('mmei_digest', 'Digest with MmeI without premature physical removal', S.DIGESTION, ((tagged,R.TEMPLATE),(mme,R.CATALYST)), (cleaved,))
     streptavidin = g.input('streptavidin', 'Invitrogen streptavidin beads', K.SELECTION)
-    retained = g.product('retained', 'bead-enriched DNase tag population', K.MOLECULAR, state=molecule('retained DNase tag', (role('biotin-linker-I-bearing genomic tag; noncovalently bead-bound'),)))
+    retained = g.product('retained', 'bead-enriched DNase tag population', K.MOLECULAR, state=mmei_cut_reference(captured=True), inferred=True)
     wash = g.product('wash', 'physically separated affinity flowthrough/wash fractions', K.WASTE)
     g.react('capture', 'Enrich DNase ends on streptavidin beads', S.AFFINITY_CAPTURE, ((cleaved,R.TEMPLATE),(streptavidin,R.SELECTION)), (retained,wash))
     g.discard(wash, 'Physical affinity separation of unretained cleavage products; digestion alone did not remove these DNA molecules.')
     linker2 = g.input('linker2', 'phosphorylated/NN linker II oligos as printed', K.OLIGO, state=linker_ii())
     ligation2 = g.input('ligation2_condition', 'source linker II ligation; exact conditions/workup deferred', K.CONDITION)
     adapted = g.product('adapted', 'source linker-I/tag/linker-II product roles', K.MOLECULAR, state=molecule('adapter-bearing genomic tag', (role('source linker I'),role('DNase-adjacent genomic tag'),role('source linker II'))))
-    g.react('ligate_linker2', 'Ligate linker II after streptavidin enrichment', S.LIGATION, ((retained,R.TEMPLATE),(linker2,R.STRUCTURAL),(ligation2,R.CONDITION)), (adapted,), geometry=boundary_geometry(linker_ii(), 'Printed adapter core and NN end retained; exact MmeI cleavage-end geometry and full junction unreviewed. Pairing is not an enzyme-product claim.'))
+    g.react('ligate_linker2', 'INFERRED — linker II and nominal MmeI ends after streptavidin enrichment', S.LIGATION, ((retained,R.TEMPLATE),(linker2,R.STRUCTURAL),(ligation2,R.CONDITION)), (adapted,), geometry=AdapterLigationGeometry.known(
+        'cohesive', linker2.state, retained.state,
+        statement='The printed linker II has a degenerate 3′ dinucleotide end compatible with the nominal '
+                  'MmeI two-base 3′ stagger. The later DNase protocol corroborates this local end class. '
+                  'Exact original tag bases and bonds sealed in this preparation remain open.'))
     forward = g.input('forward', 'printed linker-specific forward PCR primer', K.OLIGO, state=molecule('PCR forward primer',(Segment('PCR forward',PCR_FORWARD),)))
     reverse = g.input('reverse', 'printed linker-specific reverse PCR primer', K.OLIGO, state=molecule('PCR reverse primer',(Segment('PCR reverse',PCR_REVERSE),)))
     pcr = g.input('pcr_condition', 'source PCR; exact program/polymerase source supplement deferred', K.CONDITION)

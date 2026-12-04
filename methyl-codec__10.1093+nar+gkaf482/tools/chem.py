@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from illumina import P5, P5_RC, P7, P7_RC
 from page import head, info
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -45,8 +46,8 @@ def render_page():
     return "\n".join((
         head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
         '<p><a href="01_methyl-codec.html">Research notes</a></p>',
-        info("Private preview. INFERRED — the two representative product classes show U before PCR and copied T afterward. The full "
-             "quadruplex fold, USER cleavage and final library geometry remain unresolved."),
+        info("Private preview. INFERRED — the two representative product classes show U before PCR and copied T afterward. The "
+             "converted strands carry the Figure S1A flow-cell arms. The full quadruplex fold, USER cleavage and final library geometry remain unresolved."),
         markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")), "</main>",
     ))
 
@@ -55,14 +56,26 @@ def inventory_state(label):return None
 
 def conversion_products(base):
     scene = Scene()
-    for native, protected in (('first', 'second'), ('second', 'first')):
-        scene.strand(native, (
+    for native, protected, prefix, suffix in (
+        ('first', 'second', P5, P7_RC), ('second', 'first', P7, P5_RC),
+    ):
+        regions = (
             role('native ' + native + ' strand fragment'),
             Segment('representative deamination-derived base', base, inferred=True),
             role('remaining native strand interval'),
             role('adapter linking native and copied intervals'),
             role('protected reverse copy of the ' + protected + ' strand'),
-        ), label='INFERRED representative product containing the ' + native + ' native strand')
+        )
+        if base == 'U':
+            regions = (
+                Segment('native adapter flow-cell arm', prefix, inferred=True),
+                role('native-side adapter interval'),
+                *regions,
+                role('copied-side adapter interval'),
+                Segment('copied opposite flow-cell arm', suffix, inferred=True),
+            )
+        scene.strand(native, regions,
+                     label='INFERRED representative product containing the ' + native + ' native strand')
     return scene
 
 
@@ -120,8 +133,10 @@ def protocol_graph():
             ((x, R.TEMPLATE), (polymerase, R.CATALYST), (p5, R.STRUCTURAL), (p7, R.STRUCTURAL)),
             (amplified,),
             geometry=PCRGeometry.unavailable(
-                x.state, reason='The KK2623 primers target P5 and P7 regions. Exact primer '
-                                'sequences and occupied contacts on the converted DNA remain unresolved.'))
+                x.state, reason='Figure S1A and Table S1 locate the P5 and P7-derived regions on the '
+                                'selected converted single strands. The Roche KK2623 data sheet '
+                                'names those targets. Exact primer lengths, sequences and occupied '
+                                'first-copy contacts remain unresolved.'))
     x = amplified
     clean('pcr_clean','Sourceconsecutive0.65xAMPuretwice/final20uleluate')
     qc('qubit','SourceQubitdsDNAHSQC')

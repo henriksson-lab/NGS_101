@@ -35,3 +35,14 @@ The associated manuscript prints both unbarcoded PCR oligos and places barcoding
 The inferred cDNA has the reverse-primer site on its template-switch side. A first copying cycle creates the complementary RT-side site for the forward primer. The displayed duplex computes both primer sites within the 13–15-cycle source PCR. The generic PCR assembly uses only the library preparation sources.
 
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC8148648/) · [PacBio Iso-Seq Express guide, pp. 2, 4–5 and appendix 2](https://pacbio.cn/wp-content/uploads/Procedure-Checklist-Iso-Seq-Express-Template-Preparation-for-Sequel-and-Sequel-II-Systems.pdf)
+
+### PacBio end preparation and adapter entry
+
+The manuscript’s PacBio Methods names SMRTbell Express Template Prep 2.0
+and a separate barcoded overhang adapter for each sample. The historical
+Iso-Seq Express guide PN 101-763-800 v02, pp. 8–10, supplies a reference
+for damage repair, end repair/A-tailing, ligation and bead recovery.
+The private model uses that reference to show a local dA-tailed duplex
+entering ligation and takes the barcoded adapter from the study-named
+kit. The exact study barcode members, hairpin polymers and sealed
+junctions remain open.

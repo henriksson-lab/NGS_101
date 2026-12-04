@@ -112,3 +112,14 @@ the separately paired PG163/PG164 stock. PG162's remaining 5′
 contact, the actual termini presented to the ligase, the sealed junction
 and exact TruSeq PCR geometry remain unresolved. No public sequencing
 reads were examined in this pass.
+## Reverse adapter contact before exonuclease treatment
+
+The published Methods place T4 DNA polymerase end repair and T4 PNK
+phosphorylation before PG160/PG161 ligation. The published Table S1
+orders form a paired adapter with a blunt end facing the fragment
+and a distal 5′ PG161 overhang. The private model pairs the source
+oligos and shows the selected genomic 5′ phosphate facing the
+PG161 3′ hydroxyl. It preserves the PG161 phosphate at the distal
+end and leaves complete sealed products and the downstream fill-in
+distribution open.
+[Published article and Supplementary Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)

@@ -28,3 +28,5 @@
 - 10x scATAC gel-bead oligo and kit revision (10x user guide not inspected in this pass).
 - `[library_index]` sequences/length and ATAC library-index readout.
 - Datlinger 2021 (ref. 6) two-stage indexing and Hennig 2018 (ref. 84) Tn5 preparation, and the author SUMseq repository (manual; git.embl.org), were not followed.
+
+The mixed preamplification stays together through its separate 1.2× SPRI cleanup and recovery in 42 µL EB. The Methods then divide the recovered material into two fractions for modality-specific PCR. The graph leaves their individual volumes and composition open. [Defining Methods, Pre- and final library amplification](https://pmc.ncbi.nlm.nih.gov/articles/PMC12165849/)

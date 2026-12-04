@@ -67,3 +67,16 @@ exception for the STOP buffer. The modeled release therefore preserves
 the RNA-containing state through collection, with no RNase A in that
 mixture. The later library second-strand reaction retains its own
 reported RNase H contribution. [Cited MapR procedure](https://pmc.ncbi.nlm.nih.gov/articles/PMC6870988/)
+## Ligation-ready BisMapR DNA
+
+The published “Library preparation and sequencing” Methods place
+Klenow exonuclease-minus A-tailing and MinElute purification
+before ligation to the named E7600 adapter. The private model
+carries a selected paired duplex with an opposing 3′ dA overhang
+at each end into this ligation. The current E7600 guide confirms
+the dA-tailed substrate requirement for its hairpin adapter.
+The historical adapter strand, genomic sequence, uracil positions,
+sealed junction, and subsequent cleavage and primer geometry
+remain open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7901872/)
+[NEB E7600 manual, Figure 1](https://www.neb.com/en/en/-/media/nebus/files/manuals/manuale7600)

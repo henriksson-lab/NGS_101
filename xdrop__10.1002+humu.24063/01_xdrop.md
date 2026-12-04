@@ -18,7 +18,7 @@ The model chooses TP53 in Jurkat cells. Its short PCR amplicon identifies a drop
 
 ## Sequencing boundary
 
-🟢 TP53 material was used for a5kb SMRTbellTemplatePrepKit1.0 library from1µg enrichedDNA, sequenced on PacBioRSII with C4 chemistry/P6polymerase and240min movie. CCS computation follows sequencing; it does not physically ligate fragments or preserve their input modifications. This kit preparation/adapter topology is not assembled in the graph, which stops at enriched amplifiedDNA.
+🟢 TP53 material was used for a5kb SMRTbellTemplatePrepKit1.0 library from1µg enrichedDNA, sequenced on PacBioRSII with C4 chemistry/P6polymerase and240min movie. CCS computation follows sequencing; it does not physically ligate fragments or preserve their input modifications. The graph follows the selected enriched DNA into the kit input. The separate topology reference leaves exact adapter and end geometry open.
 
 Separate source HPV18 routes use PacBio, Eurofins Illumina2×150, or ONT SQK-RAD003/MIN106R9.4; these are not interleaved into the TP53 recipe. Superseded preprint10.1101/409086 was not used.
 
@@ -53,3 +53,12 @@ The bounded recheck used the published article's Methods 2.1, 2.5–2.9 and Resu
 ```
 
 Coalescence and aliquot transfer now carry the known long-template and short-detector population roles into droplet MDA. The source lists sequencing data under PRJNA596918, but the contact check used only the public reference record. No study reads were sampled. The study's exact SMRTbell 5 kb kit procedure revision and sequencing primer geometry still require original-source review. [Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA596918)
+
+## Enriched DNA allocation to library preparation
+
+The published Methods §2.9 reports a 1 µg contribution of enriched Jurkat
+DNA for its nominal 5 kb SMRTbell Template Prep Kit 1.0 library. The
+private graph now allocates that input from the final recovered aqueous
+dMDA preparation and keeps the untransferred stock separate. Both branches
+preserve the possible co-carried DNA species. The study's exact library
+construction and loading steps remain open.

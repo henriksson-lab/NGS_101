@@ -9,6 +9,7 @@ from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 
 def mixture(*species):
@@ -71,7 +72,9 @@ def ligate(g,ident,label,x,adapter_label):
     adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
     enzyme=g.input(ident+'_enzyme','source T4DNA ligase',K.CATALYST)
     out=g.product(ident+'_product',label,K.MOLECULAR,state=unassembled('source adapter-ligated product roles; no exact sealed junction claimed'))
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter_scene,), 'Historical exact end/junction assembly remains unreviewed; no source-absence claim.')
+    geometry=AdapterLigationGeometry.unavailable(
+        'The source establishes the dA-tailed substrate. The historical E7600 adapter end and sealed junction remain open.',
+        x.state, adapter_scene)
     g.react(ident,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=geometry)
     return out
 
@@ -160,7 +163,13 @@ def protocol_graph():
     current = second_strand
     current=cleanup(g,'second_cleanup','Source1.8xAMPure cleanup after second-strand synthesis',current,current.state)
     current=operation(g,'end_repair','Source Enzymatics End-Repair Mix',S.END_REPAIR,current,current.state,'source Enzymatics End-Repair enzyme mix; exact constituent identities and end transitions unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
-    current=operation(g,'a_tail','Source Klenow exonuclease-minus A-tailing',S.TAILING,current,current.state,'source Klenow exonuclease-minus catalyst; A-tailing nucleotide stock assignment remains unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
+    genomic_duplex = Construct([
+        Segment('Selected converted and copied DNA duplex', 'N' * 12, placeholder=True,
+                note='Schematic width; sequence and uracil positions unassigned'),
+    ])
+    tailed = dA_tailed_scene(EndPreparedDuplex(genomic_duplex, five_prime_phosphate=None),
+                             label='Selected ligation-ready DNA after A-tailing')
+    current=operation(g,'a_tail','Source Klenow exonuclease-minus A-tailing',S.TAILING,current,tailed,'source Klenow exonuclease-minus catalyst; A-tailing nucleotide stock assignment remains unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=cleanup(g,'preligation','Source MinElute purification before ligation',current,current.state)
     current=ligate(g,'adapter_ligation','Source NEBE7600 Illumina adapters/T4DNA ligation',current,'source NEBE7600 adapter; historical hairpin/ends unassembled')
     current=cleanup(g,'size_select','SourceAMPure fragments greater150bp',current,current.state)

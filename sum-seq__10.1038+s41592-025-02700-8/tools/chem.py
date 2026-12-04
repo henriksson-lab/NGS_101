@@ -210,7 +210,7 @@ def protocol_graph():
                 (preamp_forward, preamp_rna, preamp_atac, pcr), changes_molecule=False,
                 source=f"{m}, Pre- and final library amplification")
     preamp=graph.product("preamplified","pre-amplified RNA and ATAC fragments",MaterialKind.MOLECULAR)
-    graph.react("preamp","Pre-amplify both modalities (5 cycles), 1.2× SPRI",StepKind.PCR,
+    graph.react("preamp","Pre-amplify both modalities (5 cycles)",StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (preamp_forward, InputRole.STRUCTURAL),
                  (preamp_rna, InputRole.STRUCTURAL), (preamp_atac, InputRole.STRUCTURAL),
                  (pcr, InputRole.CATALYST)),
@@ -218,6 +218,16 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     recovered.state,
                     reason="The recovered pool contains both modalities. The three primer landings remain unresolved."))
+    preamp_beads = graph.input("preamp_beads", "1.2× SPRI beads", MaterialKind.SELECTION)
+    preamp_eluate = graph.product("preamp_eluate", "Recovered mixed preamplification in 42 µL EB",
+                                  MaterialKind.MOLECULAR)
+    preamp_waste = graph.product("preamp_waste", "Physically separated SPRI fractions",
+                                 MaterialKind.WASTE)
+    graph.react("preamp_cleanup", "Recover both preamplified modalities by 1.2× SPRI",
+                StepKind.CLEANUP, ((preamp, InputRole.TEMPLATE), (preamp_beads, InputRole.SELECTION)),
+                (preamp_eluate, preamp_waste), changes_molecule=False,
+                source=f"{m}, Pre- and final library amplification")
+    graph.discard(preamp_waste, "SPRI separation removes physical fractions with unassigned composition.")
     rna_template = Construct([
         *list(RNA)[:-3],
         seg("Copied RNA preamplification arm", revcomp(TRUSEQ_R2), "r2", inferred=True),
@@ -227,8 +237,8 @@ def protocol_graph():
                                   MaterialKind.MOLECULAR, state=rna_template, inferred=True)
     atac_precursor = graph.product("atac_precursor", "Mixed aliquot used for ATAC PCR",
                                    MaterialKind.MOLECULAR, state=atac_template, inferred=True)
-    graph.react("library_split", "Split the mixed preamplification into two equal fractions",
-                StepKind.SPLIT, ((preamp, InputRole.TEMPLATE),), (rna_precursor, atac_precursor),
+    graph.react("library_split", "Split the recovered mixed preamplification into two fractions",
+                StepKind.SPLIT, ((preamp_eluate, InputRole.TEMPLATE),), (rna_precursor, atac_precursor),
                 changes_molecule=False, source=f"{m}, Pre- and final library amplification")
     p5 = _bases(PARTIAL_P5_PTO)
     final_forward = graph.input("final_p5", "Partial-P5-PTO", MaterialKind.OLIGO, state=p5)
@@ -278,7 +288,7 @@ def protocol_graph():
         "rna_transposome","rna_tagmentation","gap_fill_rt","exonuclease_i","gap_fill_exo",
         "droplet_bead_oligo","barcoding_enzyme","hopping_blocker","droplet_barcoding",
         "gem_cleanup","preamp_mix","preamp_components","preamp_forward","preamp_rna","preamp_atac",
-        "pcr_polymerase","preamp","library_split",
+        "pcr_polymerase","preamp","preamp_beads","preamp_cleanup","library_split",
         "final_p5","rna_pcr_primers","atac_pcr_primers","rna_pcr","atac_pcr","rna_cleanup","atac_cleanup",
         "rna_library","atac_library"),source)
     return graph.require_publishable()

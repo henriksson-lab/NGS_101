@@ -8,9 +8,10 @@ DEFERRED='Exact study TruSeq Nano adapter/primer orders and GenElute/QIAquick ki
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+import illumina as il
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_model import role
@@ -27,6 +28,32 @@ def adapted_duplex(label):
                'The exact adapter strand paths and junction bases remain unassigned.')
     return state
 
+
+
+def lt_adapter_junction():
+    """One local seal in an explicitly conditional TruSeq Nano LT example."""
+    universal = il.NEBNEXT_UNIVERSAL_PRIMER
+    indexed = (il.CANONICAL_ARM_READ2,
+               Segment("Example adapter index 1", "ATCACG", inferred=True,
+                       feature=feature("nano_lt_index_1", "sample_index", "fixed")),
+               Segment("Index 1 distal adapter arm", revcomp(il.P7), inferred=True))
+    stem_width = len(il.STEM)
+    top_arm = Segment("Universal fork arm", universal[:-(stem_width + 1)], inferred=True)
+    top_stem = Segment("Universal paired arm", universal[-(stem_width + 1):-1], inferred=True)
+    top_tail = Segment("Adapter-derived T", universal[-1], inferred=True)
+    insert = Segment("Genomic insert", "X" * 24, placeholder=True)
+    other_insert = Segment("Opposite genomic insert", "x" * 24, placeholder=True)
+    added_a = Segment("Insert-derived A", "A", inferred=True)
+    opposite_stem = Segment("Indexed paired arm", indexed[0][:stem_width], inferred=True)
+    opposite_arm = Segment("Indexed fork arm", indexed[0][stem_width:], inferred=True)
+    scene = Scene()
+    scene.strand("universal strand", [top_arm, top_stem, top_tail, insert])
+    scene.anneal("indexed strand", [other_insert, added_a, opposite_stem, opposite_arm, *indexed[1:]],
+                 to="universal strand", pair=(opposite_stem.name, top_stem.name),
+                 unpaired=(top_arm.name, opposite_arm.name, *(segment.name for segment in indexed[1:])))
+    scene.junction("universal strand", top_tail.name, insert.name)
+    scene.junction("indexed strand", added_a.name, opposite_stem.name)
+    return scene
 
 
 def protocol_graph():
@@ -112,6 +139,11 @@ def protocol_graph():
                 'cohesive',tail_state,adapter,
                 statement='The named kit guide gives opposed 3′ dA tails and adapter 3′ dT. '
                           'The actual indexed oligo members and whole product occupancy remain unassigned.'))
+    g.annotate(DetailView('nano_ligate', 'INFERRED — local ligated end for a TruSeq Nano LT example',
+                          'Illumina 15041110 Rev. D lists an LT set containing adapter 1. Its printed '
+                          'strands give this representative junction after A:T pairing and sealing. '
+                          'The RADD-seq study did not designate that adapter member or kit format.',
+                          state=lt_adapter_junction()))
     recovery=g.input('nano_recovery_beads','TruSeq Nano post-ligation purification beads',
                      K.SELECTION,source=KIT_GUIDE)
     recovered=g.product('nano_recovered','Recovered adapter-bearing preparation',

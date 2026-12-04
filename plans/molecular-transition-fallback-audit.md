@@ -1375,3 +1375,18 @@ restriction diagram or directly cited procedure can establish a concrete
 molecular boundary. Check whether the repaired state survives the next
 operation in the rendered graph. Record unresolved downstream boundaries
 and check their cited originals before considering public reads.
+
+Checkpoint 1400 records local molecular and physical repairs in the
+[post-1380 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1380.tsv).
+The first PCR cycle can expose a newly created primer site even when the
+whole amplification remains unresolved. Verify the starting strand,
+extension direction and copied region before adding that view. Preserve
+physical cleanup, quenching and aliquot handoffs as distinct operations
+when the same source supports them.
+
+In the next batch, prefer protocols without a recent bounded repair when
+their original source can plausibly settle a specific fallback. Revisit
+an earlier repair when a newly checked original or an unmodeled source
+step changes a concrete molecular or physical claim. Record which
+missing source, occupied site or acquisition assignment still gates
+publication.

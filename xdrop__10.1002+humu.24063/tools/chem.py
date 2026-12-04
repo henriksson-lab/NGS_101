@@ -59,7 +59,7 @@ def selftest():
 TITLE='Xdrop — TP53 detection, sorting and droplet MDA'
 NOTE='01_xdrop.html'
 SOURCE='Published DOI10.1002/humu.24063; canonical PMCCloudPDF, Methods2.1,2.5–2.9,Results3.2/3.4; original renderedp1672 verified'
-LIMIT='Source-local TP53 branch stops at amplified enriched DNA. The separate kit-family diagram projects the compatible blunt-hairpin topology for the reported Jurkat library. Exact 5 kb procedure revision, oligo and loading details, and full dMDA formulation remain open. The TP53 detector contact drawing uses the reference sequence; the study-sample template remains unresolved.'
+LIMIT='The TP53 workflow follows enriched Jurkat DNA into the reported 1 µg SMRTbell preparation input. The kit-family diagram shows a compatible blunt-hairpin topology for the reported library. Exact 5 kb procedure revision, oligo and loading details, and full dMDA formulation remain open. The TP53 detector contact drawing uses the reference sequence; the study-sample template remains unresolved.'
 SOURCE_FILE='humu.24063_PMC7496172.pdf.txt'
 FORWARD='GGTGTGATGGGATGGATAAA'
 REVERSE='CCCTGCATTTCTTTTGTTTG'
@@ -73,7 +73,7 @@ TP53_DETECTOR_REFERENCE = (
     "AACAAAAGAAATGCAGGG"
 )
 TRANSCRIBED=('GGTGTGAT','GGGATGGATAAA','CCCTGCATTTCTT','TTGTTTG')
-ENDPOINTS=('second_release_kept',)
+ENDPOINTS=('smrtbell_input_chosen',)
 
 
 def detector_reference():
@@ -140,7 +140,9 @@ def protocol_graph():
         g.react('amplify_'+str(n),'Emulsify on source dMDA cartridge;30°C16h then65°C10min',S.EXTENSION,((prior,R.TEMPLATE),(mix,R.CATALYST)),(product,))
         prior=cleanup(g,'first_mda_release' if n==1 else 'second_release',product,'Coalesced dMDA aqueous product','20µl PicoBreak and source phase recovery',state.scene())
         if n==1:prior=aliquot(g,'second_transfer',prior,'About6µl first dMDA template for second round')
-    return limit(g,prior)
+    library_input = aliquot(g, 'smrtbell_input', prior,
+                            'Select 1 µg of enriched Jurkat DNA for the nominal 5 kb SMRTbell 1.0 library')
+    return limit(g,library_input)
 
 def smrtbell_topology():
     """Compatible Kit 1.0 architecture, independent of exact oligo identity."""
@@ -158,6 +160,11 @@ def source_checks(c,g):
     p=DetectionMixture().detect().sort_positive().amplify().amplify()
     c('Two MDA rounds do not erase the detector population',(p.mda_rounds,p.detector_products,p.long_genomic_population),(2,True,True))
     c('Positive sorting does not convert amplicon into genomic DNA',len(p.scene().strands),2)
+    c('The SMRTbell input is sampled from the final aqueous dMDA preparation',
+      g.steps['smrtbell_input'].inputs[0].material, 'second_release_kept')
+    c('The selected library input and residual stock keep separate fates',
+      tuple(g.steps['smrtbell_input'].outputs),
+      ('smrtbell_input_chosen', 'smrtbell_input_remainder'))
     c('Phase recovery follows detection and physical sorting',g.steps['first_release'].inputs[0].material,'selected')
 
-REVIEWED=('dna', 'forward', 'reverse', 'detector_mix', 'detected', 'stain', 'stained', 'sorter', 'selected', 'sort_reject', 'first_release_selection', 'first_release_kept', 'first_release_waste', 'first_transfer_chosen', 'first_transfer_remainder', 'mda_mix_1', 'mda_1', 'first_mda_release_selection', 'first_mda_release_kept', 'first_mda_release_waste', 'second_transfer_chosen', 'second_transfer_remainder', 'mda_mix_2', 'mda_2', 'second_release_selection', 'second_release_kept', 'second_release_waste', 'detect', 'stain_drops', 'sort', 'first_release', 'first_transfer', 'amplify_1', 'first_mda_release', 'second_transfer', 'amplify_2', 'second_release')
+REVIEWED=('dna', 'forward', 'reverse', 'detector_mix', 'detected', 'stain', 'stained', 'sorter', 'selected', 'sort_reject', 'first_release_selection', 'first_release_kept', 'first_release_waste', 'first_transfer_chosen', 'first_transfer_remainder', 'mda_mix_1', 'mda_1', 'first_mda_release_selection', 'first_mda_release_kept', 'first_mda_release_waste', 'second_transfer_chosen', 'second_transfer_remainder', 'mda_mix_2', 'mda_2', 'second_release_selection', 'second_release_kept', 'second_release_waste', 'detect', 'stain_drops', 'sort', 'first_release', 'first_transfer', 'amplify_1', 'first_mda_release', 'second_transfer', 'amplify_2', 'second_release', 'smrtbell_input')

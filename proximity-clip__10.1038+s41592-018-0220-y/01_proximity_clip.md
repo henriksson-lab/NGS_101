@@ -50,3 +50,14 @@ computed local adapter–primer contact as a conditional reference. The
 sample-specific adapter variant, terminal block, RPI identity and full
 occupancy remain unassigned. The associated table does not resolve the
 historical intact-RNA kit or demonstrate equivalence of the full versions.
+
+## Diagnostic gel and preparative DNA workup
+
+The published Supplementary Protocol (steps 104–109) assays each whole
+diagnostic PCR tube on an agarose gel to determine the cycle count for the
+separate preparative reactions. The private model assigns those diagnostic
+products to analytical gel lanes and carries the three independent
+preparative products into a separate Zymo purification and concentration.
+The 70 µL recovered preparation supplies the Pippin allocation. The source
+sequence leaves the timing of tube combination versus column purification
+unresolved.

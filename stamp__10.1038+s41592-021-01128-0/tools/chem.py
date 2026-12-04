@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from adapter_ligation import AdapterLigationGeometry
 
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -75,6 +76,45 @@ def bulk_rna_allocation(g, rna):
     g.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, 'No source-supported amount or disposition assigned.'))
     return selected
 
+def smrtbell_ligation(graph, amplified):
+    guide_scope = 'PMC8148648 PacBio Methods and PN 101-763-800 v02, End Repair/A-Tailing and Ligation'
+    state = Scene()
+    interior = Segment('cDNA duplex extent unassigned', 'N' * 24, placeholder=True)
+    tail = Segment('Local terminal dA', 'A', inferred=True)
+    state.strand('parent strand', [interior, tail], label='INFERRED dA-tailed cDNA reference')
+    state.anneal('partner strand', [interior, tail], to='parent strand',
+                 pair=(interior.name, interior.name), unpaired=(tail.name,))
+    damage_repair = graph.input('smrtbell_damage_repair_mix', 'Guide DNA Damage Repair Mix v2',
+                                K.CATALYST)
+    repaired = graph.product('smrtbell_damage_repaired', 'Damage-repair-treated cDNA preparation',
+                             K.MOLECULAR)
+    graph.react('smrtbell_damage_repair', 'INFERRED — prepare cDNA with the guide damage-repair mix',
+                S.END_REPAIR, ((amplified, R.TEMPLATE), (damage_repair, R.CATALYST)), (repaired,),
+                source=guide_scope)
+    prep = graph.input('smrtbell_end_prep', 'SMRTbell Express Template Prep 2.0 End Prep Mix',
+                       K.CATALYST)
+    prepared = graph.product('smrtbell_end_prepared', 'End-prepared and A-tailed cDNA class',
+                             K.MOLECULAR, state=state, inferred=True)
+    graph.react('smrtbell_end_repair', 'INFERRED — end-repair and A-tail cDNA for SMRTbell ligation',
+                S.END_REPAIR, ((repaired, R.TEMPLATE), (prep, R.CATALYST)), (prepared,),
+                source=guide_scope)
+    adapter_state = Scene()
+    adapter_state.strand('adapter', [Segment('Source barcoded overhang adapter',
+                                            '[member and ends unresolved]', placeholder=True)])
+    adapter = graph.input('smrtbell_adapter', 'Separate PacBio Barcoded Overhang Adapter Kit member',
+                          K.ADAPTER, state=adapter_state)
+    ligase = graph.input('smrtbell_ligase', 'SMRTbell Template Prep 2.0 Ligation Mix', K.CATALYST)
+    result = graph.product('smrtbell_product', 'Barcoded SMRTbell preparation and companion material',
+                           K.MOLECULAR)
+    graph.react('smrtbell', 'Ligate a sample-specific barcoded overhang adapter',
+                S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                (result,), source=guide_scope,
+                geometry=AdapterLigationGeometry.unavailable(
+                    'Historical barcoded adapter member, polymer and exact junction remain open.',
+                    state, adapter_state))
+    return clean(graph, 'smrtbell_cleanup', result, 'INFERRED — recover the ligated SMRTbell preparation by bead cleanup')
+
+
 def graph_for_branch(branch='bulk_kapa'):
     if branch not in {'bulk_kapa','bulk_truseq','nanopore_cdna','pacbio_cdna','single_cell'}:raise ValueError('source-defined library branch required')
     g=ProtocolGraph('STAMP — '+branch,authority=SOURCE,representation='published_instance')
@@ -129,7 +169,7 @@ def graph_for_branch(branch='bulk_kapa'):
                 'a 22-base constant region ending in T in its barcoded reverse examples. The model '
                 'uses the study oligo and leaves adjacent template context unresolved.',
             ))
-            x=handoff(g,'smrtbell',amp,'Source SMRTbellExpressTemplatePrep2.0 and separate BarcodedOverhangAdapterKit, per-sample barcoding')
+            x=smrtbell_ligation(g,amp)
             x=handoff(g,'pool',x,'Source equimolar pooling; initial barcode counts used to rebalance later pooled sequencing')
             acquire(g,x,'AssociatedAMMethods188–192:SequelII, SMRTcell8M,2.0chemistry/2.1polymerase,2hpre-extension/30hmovie; circular consensus is DNA sequencing, not directRNA.')
     g.add_source_item(SourceItem('pending','Actual historical library originals and main final-VOR reconciliation','Named TruSeq,KAPARiboErase,Chromiumv3,SQK-DCS109 and SMRTbell2.0 vendor procedures unreviewed; Iso-Seq Express checked at the PCR boundary; eCLIP comparator not imported into STAMP.'))

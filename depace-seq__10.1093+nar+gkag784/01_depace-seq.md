@@ -74,3 +74,7 @@ with an unpaired terminal dT on rhP5. The local view retains the ribo-G and
 terminal block. The actual R-eluate strand and activation products remain
 unassigned. The graph records the reported paired-end 150 bp acquisition for
 the L and R libraries without assigning a platform to either library.
+
+## Conditional rhP5 activation, 2026-12-04
+
+The defining R-library Methods print the 5′ amino/3′ C3-blocked rhP5 order and combine the R eluate with thermostable RNase H2 and Q5. Applying the RNase H2 cleavage relation documented in the original rhPCR study to a compatible, annealed local primer puts the cut immediately 5′ of the embedded rG. The private page now shows the resulting 5′ C6-amino DNA prefix ending in 3′-OH and the separate 5′-phosphorylated rG–ATCT fragment carrying its 3′ C3 blocker. This is a conditional calculation for a compatible duplex. The actual R-eluate strand, occupied footprint, cleavage and complete Q5 extension product remain unresolved. The HaiGene C5051A manufacturer instructions, VAHTS kit revision and exact L/R indexing primers remain open. No reads were sampled. [Defining R-library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13443447/) · [Dobosy et al., Figure 1](https://doi.org/10.1186/1472-6750-11-80)

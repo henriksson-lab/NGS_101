@@ -97,3 +97,5 @@ site and MmeI's nominal 20/18 offsets. It leaves tag bases and the actual
 genomic junction unassigned.
 [MPSS predecessor](https://doi.org/10.1101/gr.4074106)
 [MmeI recognition and cut positions](https://www.neb.com/en/products/r0637-mmei)
+
+The captured tag now carries the nominal 20/18 MmeI stagger into linker II ligation. The published linker II has a 3′ NN on its opposite strand, compatible with the selected two-base genomic overhang. The later DNase protocol corroborates this end class in Figure 2 and steps 29–34. Its linker I bottom-strand modifications differ, so its workup does not establish which bonds were sealed in the 2008 experiment. [Later DNase protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC3627383/)

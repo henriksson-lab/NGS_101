@@ -4,7 +4,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
 from chemdraw import Scene, Segment, feature, revcomp
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import (DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition)
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -57,6 +58,16 @@ def p7_ligation():
                   "the dA preparation and P7_T1_Mpx_01 3′ dT adapter end."
     )
     return stock, geometry, sealed
+
+
+def pe2_contact(sealed_end):
+    """Local annealing register on one denatured, covalently joined strand."""
+    scene = Scene()
+    scene.strand('joined', list(sealed_end.strands['joined'].segs),
+                 label='Selected cDNA–P7 joined strand after denaturation')
+    primer = Segment('PE PCR Primer 2.0', il.PE_PCR_PRIMER_2)
+    scene.anneal('pe2', [primer], to='joined', pair=(primer.name, 'opposite P7 PE arm'))
+    return scene
 
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
@@ -127,6 +138,11 @@ def protocol_graph():
                      'representative retained P7 junction shown', K.MOLECULAR, state=sealed_end)
     left = g.product('bead_remainder', '26 µL beads; fate unassigned', K.MOLECULAR)
     g.react('pcr_aliquot','Actual24of50ulPCRinput',S.SPLIT,((x,R.TEMPLATE),),(prod,left));g.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Unassignedremainder'))
+    g.annotate(DetailView(
+        prod.id, 'PE Primer 2.0 contact on the selected P7-ligated strand',
+        'The full primer pairs to the P7-derived region on the selected strand after denaturation. '
+        'This local view does not assign both occupied contacts or the complete PCR product.',
+        state=pe2_contact(sealed_end)))
     # Illumina PE DNA (Obsolete), document 1000000002694 v22.
     primers = []
     for key, name, sequence in (
@@ -142,8 +158,8 @@ def protocol_graph():
             ((prod, R.TEMPLATE), (phusion, R.CATALYST),
              (primers[0], R.STRUCTURAL), (primers[1], R.STRUCTURAL)), (x,),
             geometry=PCRGeometry.unavailable(
-                prod.state, reason='The representative P7 junction is shown. The full '
-                'bead-bound duplex, occupied contacts and amplicon are unresolved.'))
+                prod.state, reason='The local PE2 contact is checked separately. The complete bead-bound '
+                'duplex, PE1 register and PCR product remain unresolved.'))
     x=clean(g,'pcr_clean',x,'1.8xAMPurefollowedbyeGel2percentSizeSelect300bp')
     x=op(g,'cluster',x,'LoadfinallibrariesontocBot;clusterpreparationinternalsunassembled',reagent='SourcecBotflowcell/clusterreagents',product='Surface-boundclustertemplatesplusphysicalcompanions;no liquidlibraryidentitysubstitution')
     x=op(g,'t_fill',x,'Replaceprimingbuffer;genomicV2primerannealanddT-onlyextension60C5min',S.EXTENSION,reagent='SourceunlabeleddTTP/nonhotstartPhusion/TaqE/HFbuffer',structural=(g.input('seq_primer','GenomicDNASequencingprimerV2;historicalwholesequenceunassembled',K.OLIGO,state=scene('seq_primer','[source genomic V2]')),),product='OnclusterprimerextendedthroughpolyAstretch;remainingtemplates/reagentsretained;stop/slippageefficiencynotpredicted')

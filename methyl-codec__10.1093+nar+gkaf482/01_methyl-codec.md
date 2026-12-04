@@ -26,3 +26,9 @@ KK2623. Roche identifies P5 and P7 as its target regions. The model represents
 both primer components as part of the same stock. Exact primer sequences and
 occupied contacts on the converted DNA remain unresolved.
 [Vendor technical data sheet](https://rochesequencingstore.com/wp-content/uploads/2017/10/KR0408_KAPA-Library-Amplification-Kit-V.-8.17_KK2610-11-12-20-21-23.pdf)
+
+## PCR-template ends, 2026-12-04
+
+Published Supplementary Figure S1A (PDF p. 2) gives the opposed strand orientations and shows two converted single-strand products before PCR. Supplementary Table S1 (PDF p. 9) prints the methylated adapter stock orders, including P5 in adap5 and P7 in adap7. The private preparation now shows the corresponding base-letter intervals before PCR. In each selected product the original adapter arm lies 5′ of the converted native segment. The protected copied segment is followed by the reverse complement of the opposing arm. The display tracks these defined intervals and leaves the complete adapter assembly and native versus copied cytosine chemistry beyond the pictured representative site open. [Published Supplementary Information](https://pmc-oa-opendata.s3.amazonaws.com/PMC12135180.1/gkaf482_supplemental_file.pdf)
+
+The Roche data sheet for the exact KK2623 stock identifies P5 and P7 targeting. The complete oligo orders and occupied contacts remain open, so the two-site PCR geometry remains unresolved on the two incoming single strands. The separate KAPA quantitative primer kit does not establish the KK2623 sequences. This pass did not sample public reads. [Roche technical data sheet](https://elabdoc-prod.roche.com/eLD/api/downloads/13ad78d2-bc2e-f011-2f91-005056a71a5d?countryIsoCode=XG)

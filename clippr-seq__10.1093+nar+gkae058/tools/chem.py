@@ -67,8 +67,16 @@ def protocol_graph():
  g.react('capture_inventory','Actual module component inventory, not independent fresh additions',S.GENERIC,((module,R.TEMPLATE),),(cap,ol,work),changes_molecule=False)
  selected=g.product('captured_rna','Actual source polyA/crosslinked-associated RNA capture preparation',K.MOLECULAR,state=polya_capture_scene(),inferred=True);unbound=g.product('capture_unbound','Actual unbound capture fraction',K.WASTE)
  g.react('polya_capture','Source10ugRNA oligo-dT magnetic isolation; exact whole duplex/end geometry unassembled',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(cap,R.SELECTION),(ol,R.STRUCTURAL),(work,R.STRUCTURAL)),(selected,unbound));g.discard(unbound,'Actual nonselected fraction, no perfect polyA or partner-specificity claim');b.x=selected
- elu=g.product('polya_eluate','Actual captured RNA eluate; volume unassigned for NGS branch',K.MOLECULAR);res=g.product('polya_residual','Residual support/material after actual isolation',K.MOLECULAR)
- g.react('polya_elution','Source recovered mRNA/associatedRNA for QC and photoreversal; exact kit operations unassembled',S.MAGIC,((b.x,R.TEMPLATE),),(elu,res),reason='Positive RNA recovery; validation20ulelution/12ulRT aliquot not imported into production.');g.mark_terminal(Terminal(res.id,Disposition.UNRESOLVED,'Residual support fate unassigned'));b.x=elu
+ elu=g.product('polya_eluate','Recovered mRNA and associated RNA; sequencing-route elution volume open',K.MOLECULAR)
+ res=g.product('polya_residual','Capture support and residual material after RNA recovery',K.MOLECULAR)
+ elution=g.input('polya_elution_conditions','Heat-elution and magnetic separation reference from E7490',
+                 K.CONDITION)
+ g.react('polya_elution','INFERRED — release recovered RNA from bead-bound oligo-dT and transfer the eluate',
+         S.STRAND_SEPARATION,((b.x,R.TEMPLATE),(elution,R.CONDITION)),(elu,res),
+         source='Published Methods, Next generation sequencing experiment; NEB E7490 manual v11.0_2/24 §1.25–1.28',
+         reason='The named module identifies the RNA–oligo-dT release mechanism. Exact study settings and revision remain open.')
+ g.mark_terminal(Terminal(res.id,Disposition.UNRESOLVED,'Residual support fate and RNA carryover unresolved.'))
+ b.x=elu
  b.aliquot('polya_qc','Actual capturedRNA quantity/quality assay allocations; amounts unassigned',True)
  b.op('photoreverse','Actual5min254nmUV photoreversal; source Methods literal254nM preserved',ports=(b.inp('photoreversal_conditions','SourceFigure1/Results254nmUV5min'),),chemical_state={'RNA':'Intended photoreversed crosslinked RNA classes; damage/unreversed species/yield unassembled'})
  treated=g.product('clippr_half','Actual one-half de-crosslinked RNA allocation for RNaseR',K.MOLECULAR);control=g.product('clipp_half','Actual other-half untreated CLiPP control',K.MOLECULAR)
@@ -86,6 +94,7 @@ def selftest():
  c('DNase applies to isolated RNA',g.steps['dnase'].inputs[0].material,'rna_isolation_kept')
  c('Capture uses actual10ug allocation',g.steps['polya_capture'].inputs[0].material,'capture_rna_input_selected')
  c('Attached oligo is produced not fresh', 'polya_oligo' in g.steps['capture_inventory'].outputs,True)
+ c('RNA QC takes the released RNA rather than the retained support',g.steps['polya_qc'].inputs[0].material,'polya_eluate')
  c('Photoreversal follows captureQC stock',g.steps['photoreverse'].inputs[0].material,'polya_qc_remainder')
  c('RNaseR only treated half',g.steps['rnase_r'].inputs[0].material,'clippr_half')
  c('Control independently takes untreated half',g.steps['clipp_rna_input'].inputs[0].material,'clipp_half')
@@ -116,6 +125,8 @@ PAGE_FILE='clippr-seq.html'
 SOURCE_TARGETS=(
  ('Printed published OUP/NAR2024 Methods77–108: selected betaTC6 AMT/TRIzol/DNase and10ugpolyA isolation/QC; inventory views are bookkeeping, not separate fresh doses.',
   ('cells','amt','uv_conditions','crosslink','trizol_supplies','rna_isolation_condition','rna_isolation','dnase_enzyme','dnase','total_rna_qc','capture_rna_input','polya_module','capture_inventory','polya_capture','polya_elution','polya_qc')),
+ ('NEB E7490 manual v11.0_2/24, §1.25–1.28; heat release and eluate collection as a named-module reference, study revision open.',
+  ('polya_elution_conditions',)),
  ('Same published Methods109–114 and Results methodologyPDFp4/Fig1p5: photoreversal, physicalhalves andRNaseR enrichment; detailed ref20 conditions not inherited.',
   ('photoreversal_conditions','photoreverse','branch_halves','rnase_r_enzyme','rnase_r')),
  ('Same published Methods115–122/Fig1:10ngtreated and25nguntreatedCollibrilibraries/DNAScreenTapeQC/NextSeq550SE150. Componentviews are class-level inventories; wholekitrecipe/bodies unassembled.',

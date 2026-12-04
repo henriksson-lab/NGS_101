@@ -73,3 +73,18 @@ substrate through a marked cDNA–adapter junction. The ligated strand retains
 the adapter 3′ C3 blocker and becomes the displayed PCR precursor. The exact
 native RT-stop sequence, other ligation products, primer members, pairing and
 occupied PCR products remain open. The bundle primer scraper was rerun.
+## Conditional RP1 contact on Method 1 cDNA
+
+The published Method 1 uses standard TruSeq primers after direct
+attachment of the reverse-RA5 adapter. The vendor's TruSeq Small RNA
+oligo list identifies RP1. Its 21-base 3′ end pairs with the reverse-RA5
+end of the selected single-stranded cDNA. The diagram shows that
+conditional contact, the unpaired P5 tail and the native 3′ C3 spacer.
+The exact study primer order, indexed partner and complete product
+remain open. [Illumina TruSeq Small RNA oligo list](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+The cited CIRS-seq Additional file 1, “CIRS-seq library preparation,”
+uses the corresponding reverse-RA5 ligation and standard TruSeq PCR.
+It installs its opposite adapter by a separate ligation. Method 1
+already carries the opposite handle from its RT primer.
+[CIRS-seq Additional file 1, pp. 3–4 of the PDF](https://media.springernature.com/original/springer-static/esm/art%3A10.1186%2Fs13059-014-0491-2/MediaObjects/13059_2014_491_MOESM1_ESM.pdf)

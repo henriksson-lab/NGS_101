@@ -19,3 +19,14 @@ Wilkening et al. (2013), An efficient method for genome-wide polyadenylation sit
 The published Library preparation section names Illumina PE1.0 and PE2.0. Both primer orders are documented in Illumina’s historical PE DNA table (document 1000000002694 v22). The PCR step carries forward the representative ligated P7 region from Supplementary Table 3 into the bead aliquot. The full bead-bound duplex, occupied primer sites and complete amplicon remain unresolved. [Illumina paired-end oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
 
 Historical cBot cluster-generation internals, the exact genomic DNA sequencing primer V2 identity and run geometry remain open. The detailed Methods supplement covers comparison pathways outside this bounded pass.
+## PE2 binding register on the ligated P7 region
+
+The Library preparation Methods name PE PCR Primer 2.0. Its
+vendor-listed sequence pairs along the whole opposite P7 PE arm of
+the selected Mpx_01 strand in Supplementary Table 3. The local
+annealing view uses that same covalently joined strand from the
+bead aliquot and shows the register after denaturation. The primer
+points toward the barcode and cDNA. Whole-template occupancy, the
+opposite PE1 register, and the final amplicon remain open.
+[Published article and Supplementary Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
+[Illumina historical PE primer table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)

@@ -41,3 +41,7 @@ The1µl Experion aliquot is separated from the30µl PCR eluate. A later loading 
 ## PCR contacts after end filling
 
 Published Methods 105–107 prints PCRA and PCRB and describes the initial extension. Discussion 197 describes filling after displacement or dissociation of the unligated adapter strands. The private page shows both inward primer contacts on a derived barcode/common duplex with an unspecified genomic interior, separate from the incoming nicked population. The illustrated copy leaves the genomic junction sequences and the individual filled or displaced species unresolved. Original nicked molecules remain distinct from the filled copies.
+
+## The common-adapter junction, 2026-12-04
+
+Methods and Figure 1 print the two common-adapter orders, and the Discussion specifies that the adapters lack 5′ phosphates. For the selected CAG adapter stock, ApeKI cleavage at `G/CWGC` leaves the compatible CTG genomic overhang and the adjacent genomic C:G pair. Both local postligation views now preserve that pair, the sealed adapter 3′-OH–genomic 5′-phosphate junction, and the separate genomic 3′-OH and adapter 5′-OH ends at the nick. The common stock has the cohesive end on its opposite ordering strand from the barcode stock. These component views leave actual fragment identities, end-class frequencies and first-copy timing open. No reads were sampled. [Elshire et al., Methods and Figure 1](https://doi.org/10.1371/journal.pone.0019379) · [NEB ApeKI cut site](https://www.neb.com/en-ca/products/r0643-apeki)

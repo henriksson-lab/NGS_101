@@ -44,3 +44,13 @@ the adapter tail on the second strand. The common 3′ arm of the indexed
 reverse primer pairs with that copied tract. Each illustrated PCR aliquot
 receives the same precursor class. The randomer register, selected index
 and complete later PCR geometry remain open.
+
+## RP1 contact on the first PCR copy
+
+The associated manuscript’s second-strand synthesis and PCR sections
+(Methods 161–167) specify the adapter-tailed Klenow primer and RP1.
+The conditional reference derives a copy from the common indexed
+reverse-primer arm and checks RP1’s terminal 20 bases on the resulting
+complement of the installed adapter tail. The model omits the
+unassigned reverse index tail from this local reference. Actual randomer
+registers, occupied contacts and full amplicon geometry remain open.

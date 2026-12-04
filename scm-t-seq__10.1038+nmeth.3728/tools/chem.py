@@ -140,11 +140,21 @@ def protocol_graph():
     other=g.product('rna_other_ends','other XT insertion/end classes',MaterialKind.MOLECULAR)
     g.react('rna_tagment','Tagment recovered cDNA',StepKind.TAGMENTATION,((preamp,InputRole.TEMPLATE),(trans,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,other))
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Nonamplification does not prove physical removal; source cleanup recovery unassigned.'))
+    xt_guide = 'Illumina Nextera XT 15031942 Rev. C, Neutralize NTA, PCR Amplification and PCR Clean-Up'
+    nt = g.input('xt_neutralizer', 'Guide Neutralize Tagment Buffer', MaterialKind.CONDITION,
+                 source=xt_guide, inferred=True)
+    quenched = g.product('rna_neutralized', 'Neutralized tagged cDNA preparation',
+                         MaterialKind.MOLECULAR, state=tagged.state, inferred=True)
+    g.react('rna_xt_quench', 'INFERRED — neutralize the Nextera XT reaction', StepKind.QUENCHING,
+            ((tagged, InputRole.TEMPLATE), (nt, InputRole.CONDITION)), (quenched,),
+            changes_molecule=False, source=xt_guide)
     xf=g.input('xt_forward','native XT forward indexing primer; selected species unassigned',MaterialKind.OLIGO)
     xr=g.input('xt_reverse','native XT reverse indexing primer; selected species unassigned',MaterialKind.OLIGO)
     xp=g.input('xt_polymerase','XT PCR polymerase/cycle choice unassigned',MaterialKind.CATALYST)
     rna_lib=g.product('rna_library','scM&T RNA library',MaterialKind.LIBRARY,state=RNA,inferred=True)
-    g.react('rna_index_pcr','Complete source XT RNA library',StepKind.PCR,((tagged,InputRole.TEMPLATE),(xf,InputRole.STRUCTURAL),(xr,InputRole.STRUCTURAL),(xp,InputRole.CATALYST)),(rna_lib,),geometry=PCRGeometry.unavailable(tagged.state,reason='Actual transferred/gapped native input retained. No final XT duplex, default index width or kit primer geometry supplies the precursor.'))
+    g.react('rna_index_pcr','Complete source XT RNA library',StepKind.PCR,((quenched,InputRole.TEMPLATE),(xf,InputRole.STRUCTURAL),(xr,InputRole.STRUCTURAL),(xp,InputRole.CATALYST)),(rna_lib,),geometry=PCRGeometry.unavailable(quenched.state,reason='Actual transferred/gapped native input retained. No final XT duplex, default index width or kit primer geometry supplies the precursor.'))
+    rna_lib = cleanup(g, 'rna_xt_cleanup', rna_lib,
+                      'INFERRED — AMPure XP PCR Clean-Up, ' + xt_guide, library=True)
     g.sequence(rna_lib,SequencingPlan(library=RNA,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':125,'Read 2':125},limitation=SEQUENCING_UNAVAILABLE))
     dna=cleanup(g,'dna_recovery',dna,'G&T-style AMPure recovery; defining2016 DNA elution10µlH2O')
     reagent=g.input('bisulfite','EZMethylationDirect reagent with AMPureXP present; magnetic desulphonation/purification',MaterialKind.CONDITION)
@@ -191,6 +201,10 @@ def protocol_graph():
     g.annotate(Highlight('rna_switch','Source/version scope for inherited RNA oligos','The cited2015G&T original prints the AC+rGrG+G form and biotin-triethyleneglycol capture primer. Its common sequences are retained locally; native2016 linker assignment remains inferred. A laterACAT reference does not override this selected cited reference.'))
     g.annotate(Highlight('dna_first_synthesis','scBS inheritance and local changes','The2016 method explicitly inherits Smallwood2014 with N6 in both primers, no first-strand biotin capture, and extra0.8×cleanup. The original5′biotin primer modification is not assumed removed merely because capture was omitted. The named iPCRTag family is not replaced by a guessed8nt canonical index.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
+    g.declare_reviewed_scope(('xt_neutralizer', 'rna_xt_quench', 'rna_xt_cleanup_selection',
+                              'rna_xt_cleanup', 'rna_xt_cleanup_retained'),
+                             xt_guide + '; kit-family workflow applicable by reference. '
+                             'Exact study revision and scaled reagent quantities remain open.')
     return g.require_publishable()
 
 REVIEWED=('lysate','bead_capture','separate','rt_primer','rt','rna_rt','tso','rna_switch','ispcr','rna_preamplification_polymerase','rna_preamp_pcr','rna_preamp_cleanup_selection','rna_preamp_cleanup','xt_transposome','xt_tn5','rna_tagment','xt_forward','xt_reverse','xt_polymerase','rna_index_pcr','rna_library','dna_recovery_selection','dna_recovery','bisulfite','dna_bisulfite','dna_oligo1','dna_klenow','dna_first_synthesis','dna_exoi','dna_exonuclease','dna_first_cleanup_selection','dna_first_cleanup','dna_oligo2','dna_second_synthesis','dna_extra_cleanup_selection','dna_extra_cleanup','dna_pe1','dna_ipcrtag','dna_pcr_polymerase','dna_pcr','dna_library','primer_derived_library','dna_final_beads','dna_final_cleanup','dna_final_library','dna_final_contamination')

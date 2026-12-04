@@ -36,3 +36,5 @@ revision does not identify the study lot.
 ## Kit PCR and library recovery
 
 Revision D, pages 21–23, identifies the primer cocktail and its two-adapter substrate class. The PCR now draws the representative paired insert and records both adapter-bearing ends. Exact strand paths, occupied contacts and study index assignments remain unresolved, as does the recovery of partially ligated species. The successful product class passes through the kit's separate post-PCR bead cleanup before sequencing. The graph follows the article's exception for additional fragmentation and size selection.
+
+The private graph includes a conditional TruSeq Nano LT adapter 1 junction. Rev. D lists adapter 1 in an LT set. The manufacturer oligo table supplies its six-base index and both ligating strands. The model pairs the 12-base stem and shows both bonds at one selected dA/dT junction. The study does not identify this kit format, adapter member or occupied PCR sites. [Illumina Adapter Sequences, v22, p. 80](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)

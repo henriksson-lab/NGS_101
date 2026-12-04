@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,MolecularState,Workflow,workflow_panel
 from protocol_model import role
-from illumina import TRUSEQ_SMALL_RNA_RA3,TRUSEQ_SMALL_RNA_RA5
+from illumina import P5,TRUSEQ_SMALL_RNA_RA3,TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -51,6 +51,22 @@ def library_class():
         role('copied RNA-derived interval',inferred=True),Segment('reverse-RA5-derived handle',ADAPTER,'r1',inferred=True),
         role('opposite PCR contribution',inferred=True)],label='INFERRED — adapter-derived library core; PCR endpoints unassembled')
     return sc
+
+
+def rp1_reference():
+    """Check the supplier RP1 contact on the source's selected single-stranded precursor."""
+    footprint = TRUSEQ_SMALL_RNA_RA5[:21]
+    parts = list(cdna_class(adapted=True).strands['cdna'].segs[:-1])
+    remainder = Segment('Reverse-RA5 junction flank', ADAPTER[:-len(footprint)], inferred=True)
+    site = Segment('Reverse-RA5 primer contact', ADAPTER[-len(footprint):], inferred=True)
+    scene = Scene()
+    scene.strand('cdna', [*parts, remainder, site], mod3='C3 spacer',
+                 label='Selected adapter-ligated single-stranded cDNA')
+    primer = Segment('RP1 3′ contact', footprint, inferred=True)
+    tail = Segment('RP1 P5 tail', P5, inferred=True)
+    scene.anneal('rp1', [tail, primer], to='cdna', pair=(primer.name, site.name),
+                 unpaired=(tail.name,), label='Compatible supplier RP1 reference')
+    return scene
 
 
 def walkthrough(arm):
@@ -105,7 +121,7 @@ def protocol_graph():
         adapter=g.input(key('adapter'),'Source5P/3C3reverseRA5DNAadapter',K.ADAPTER,state=inventory('adapter'),chemical_state={'five_prime':'P','three_prime':'C3 spacer','polymer':'DNA'})
         circ=g.input(key('circligase'),'Source200UCircLigaseII65C6h;othercofactoramountsunassembled',K.CATALYST);y=g.product(key('adapted'),'Adapter-ligated and unligated cDNA classes; selected sealed strand shown',K.MOLECULAR,state=cdna_class(adapted=True));g.react(key('ligate'),'Sourceintermolecularadapter5PtocDNA3OHligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(circ,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',known_ends(),statement='Published Methods 70 gives the full 5′-phosphorylated, 3′-blocked donor and the cDNA 3′ hydroxyl. Native cDNA varies with the RT stop.'));x=y
         mix=g.input(key('pcr_mix'),'Aggregate actual source PCR supplies with standardTruSeq primerpair; packaging/stockcount/wholeorders/enzyme identity unassigned',K.MOLECULAR);f=g.product(key('pcr_f'),'Forward primer component of aggregate PCR supplies; packaging/ordering unassigned',K.OLIGO);r=g.product(key('pcr_r'),'Reverse primer component of aggregate PCR supplies; packaging/ordering unassigned',K.OLIGO);e=g.product(key('pcr_e'),'Catalyst component of aggregate PCR supplies; identity/packaging unassigned',K.CATALYST);b=g.product(key('pcr_b'),'Buffer component of aggregate PCR supplies; packaging unassigned',K.CONDITION);pn=g.product(key('pcr_n'),'Required nucleotide contribution from aggregate PCR supplies; formulation/packaging unassigned',K.MOLECULAR);g.react(key('pcr_components'),'Expose aggregate actual PCR supplies; packaging and stockcount unassigned, not an asserted bulk premix',S.GENERIC,((mix,R.TEMPLATE),),(f,r,e,b,pn),changes_molecule=False)
-        y=g.product(key('pcr_product'),'Source15cycleindexedampliconmixture;fullprimer/strandgeometryunassembled',K.MOLECULAR);g.react(key('pcr'),'SourceMethod1exact15cycles,notMethod2eighteen',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION),(pn,R.STRUCTURAL)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='Methods 70 identifies standard TruSeq primers but does not assign the primer members or their landing on this selected adapter-ligated ssDNA precursor.'));x=y;clean('pcr_clean','SourceAMPureXPexcessprimerremoval')
+        y=g.product(key('pcr_product'),'Source15cycleindexedampliconmixture;fullprimer/strandgeometryunassembled',K.MOLECULAR);g.react(key('pcr'),'SourceMethod1exact15cycles,notMethod2eighteen',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION),(pn,R.STRUCTURAL)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='The separate RP1 reference checks a plausible first contact. The study-selected indexed member and complete occupied products remain unresolved.'));x=y;clean('pcr_clean','SourceAMPureXPexcessprimerremoval')
         selected=g.product(key('pool_aliquot'),'Sourcecontributionnormalizedforequimolarpool;volumeunassigned',K.MOLECULAR);remaining=g.product(key('pool_remainder'),'UntransferredpurifiedPCRstockifany;volume/lateruseunassigned',K.MOLECULAR);g.react(key('pool_allocate'),'Sourceequimolarpoolstockallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Normalizationvolumeanduntransferredstockfateunassembled'));arms[arm]=selected
     pool=g.product('equimolar_pool','Sourceequimolarhigh/lowlibrarypool;normalization/volumesunassigned',K.MOLECULAR);g.react('pool','Sourceequimolarlibrarypool',S.POOL,tuple((x,R.TEMPLATE)for x in arms.values()),(pool,));selected=g.product('load_selected','Selected source pooled-library loading contribution; amountunassigned',K.MOLECULAR);remainder=g.product('load_remainder','Untransferred prepared pool; amountunassigned',K.MOLECULAR);g.react('load_allocate','Select loading aliquot from actualequimolarpool',S.SPLIT,((pool,R.TEMPLATE),),(selected,remainder),changes_molecule=False);g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred pool, notsilentlydiscarded'));lib=g.product('library','SourceMethod1pooledNGSlibrary;fullreadgeometryunassembled',K.LIBRARY);g.react('identity','PhysicalNGSlibraryidentity',S.GENERIC,((selected,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceNextSeq500. Exactrun/indexmasksunassigned. RandomRT6NisnotUMI. SourceMethod2fragmentation/50–150ntcDNA/18PCRcyclesremainsaseparatealternative,notmixed.'));g.add_source_item(SourceItem('selected',SOURCE,'Known single-strand ligation ends and a scoped sealed junction; native RT products remain variable.'));return _publication_scope(g)
 
@@ -152,6 +168,7 @@ def render_page():
       '<h2>High-dNTP preparation</h2>',workflow_panel(walkthrough('high')),
       '<h2>Low-dNTP preparation</h2>',workflow_panel(walkthrough('low')),
       '<h2>Known molecular parts</h2>',panel(inventory('rt').rows(),caption='Whole source RT primer: constant handle and random priming hexamer, not a UMI'),panel(inventory('adapter').rows(),caption='Whole source DNA adapter;5′ phosphate and3′ C3 block'),
+      panel(rp1_reference().rows(), caption='INFERRED — conditional RP1 contact on the single-stranded PCR input'),
       '<h2>Read setup and limits</h2><p>Source acquisition uses NextSeq500. Complete run/index masks and primer landing remain unassembled. The source states that reads begin one nucleotide downstream of the RT stop; stop enrichment and site inference are computational comparisons, not physical removal of every unrelated molecule.</p><p>Fragmented Method2 uses different RNA/cDNA selections and18PCRcycles. It is a separate source alternative and is not merged into this unfragmented15-cycle preparation.</p>',
       '<details><summary>Complete preparation, stocks and unresolved chemistry</summary>',WorkflowSection('High/low physical preparations'),PlanLimitationSection('library'),'</details></main>'])
 

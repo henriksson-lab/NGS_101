@@ -70,8 +70,8 @@ def selftest():
 PAGE_FILE='depace-seq.html'
 TITLE='DEPACE-seq'
 NOTES='01_depace-seq.html'
-SOURCE='<a href="https://doi.org/10.1093/nar/gkag784">Defining article</a>; Published main Methods94–120; SI Adapter preparationp7, genomic control validationpp13–14, rendered TableS1pp17–18'
-CAVEAT='INFERRED — the local rhP5 alignment shows sequence compatibility; actual occupation and activation remain open. Selected published main genomic route. PAB conjugates AP sites; cleavage does not remove fragments from the tube. SI control experiments use NEB/NextSeq conditions and do not replace main VAHTS/HiSeq-or-DNBSEQ recipe. Left/right release identity and exact adduct-bearing end geometry require further assembly; no ideal molecular partition assumed.'
+SOURCE='<a href="https://doi.org/10.1093/nar/gkag784">Defining article</a>; Published main Methods94–120; SI Adapter preparationp7, genomic control validationpp13–14, rendered TableS1pp17–18. Conditional cleavage chemistry from <a href="https://doi.org/10.1186/1472-6750-11-80">Dobosy et al., Figure 1</a>.'
+CAVEAT='INFERRED — the local rhP5 alignment and products after a compatible RNase H2 cut are shown. Actual occupancy and cleavage on the R-library preparation remain open. Selected published main genomic route. PAB conjugates AP sites; cleavage does not remove fragments from the tube. SI control experiments use NEB/NextSeq conditions and do not replace main VAHTS/HiSeq-or-DNBSEQ recipe. Left/right release identity and exact adduct-bearing end geometry require further assembly; no ideal molecular partition assumed.'
 READOUT='Main HiSeq2000 or DNBSEQ-T7 PE150. Left/right libraries are physically separate; their mapped coordinate intersection is computational. One-library putative AP calls are a separate analysis branch.'
 PREVIEWS=(("L-library route","l_library"),("Sequential residual-pellet R-library route","r_library"))
 
@@ -128,7 +128,7 @@ def protocol_graph():
     enzyme=g.input('r_extension_enzymes','ThermostableRNaseH2 and Q5; main temperature program',K.CATALYST)
     extension_nt=g.input('r_extension_dntps','Source Rextension1ul dNTPs,300uMfinal; per-base/total conventionunassigned',K.MOLECULAR)
     extension=g.product('r_extended','rhP5/RNaseH2/Q5 products and cleaved primer remnants',K.MOLECULAR,state=mixture(('extension products',(role('source R-primer extension DNA; activated primer-end identity unassembled'),)),('reaction remnants',(role('RNaseH2-cleaved blocked-primer remnants and residual templates; retained until column workup'),))))
-    g.react('r_activation_extension','rhP5 RNaseH2 activation and Q5 primer extension; cleavage-product geometry unreviewed',S.MAGIC,((right,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST),(extension_nt,R.STRUCTURAL)),(extension,),reason='Source reaction/modified primer established; exact RNaseH2 cut and extension end geometry not yet assembled.')
+    g.react('r_activation_extension','rhP5 RNase H2 activation and Q5 primer extension',S.MAGIC,((right,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST),(extension_nt,R.STRUCTURAL)),(extension,),reason='Main Methods specify a combined RNase H2 and Q5 reaction. The local activation products are conditional on a compatible bound duplex, and actual R-extension end geometry remains unresolved.')
     right=cleanup(g,'r_extension_cleanup','R-source Zymo column after primer extension',extension,downstream_state('recovered R-extension DNA; remnant carryover unquantified'))
     right=source_ligation(g,'r_p7','R-P7 Instant Sticky-End ligase25Covernight',right,p7_scene())
     right=cleanup(g,'r_ligation_cleanup','Main1xVAHTS DNA Clean Beads after R ligation',right,right.state)
@@ -218,6 +218,19 @@ def rhp5_contact_scene():
     return scene
 
 
+def rhp5_activation_products():
+    """Conditional RNase H2 cut 5′ of the embedded rG on a compatible duplex."""
+    sc=Scene()
+    sc.strand('activated primer',[
+        Segment('rhP5 DNA prefix', RHP5_SEQUENCE[:-5], inferred=True),
+    ], label='Activated primer', mod5='C6 amino', mod3='OH')
+    sc.strand('released tail',[
+        Segment('riboguanosine', RHP5_SEQUENCE[-5], note='RNA sugar', inferred=True),
+        Segment('blocked DNA tail', RHP5_SEQUENCE[-4:], inferred=True),
+    ], label='Separate released tail', mod5='phosphate', mod3='C3 spacer')
+    return sc
+
+
 def p5_scene():
     sc = Scene()
     sc.strand("top", [Segment("P5 paired stem", RHP5_SEQUENCE[:-1]),
@@ -234,7 +247,9 @@ def oligos():
     return [panel(p5_scene().rows(), caption="Source P5 duplex and computed 3′ dT overhang"),
             panel(p7_scene().rows(), caption="Source P7 inventory; degenerate window not assigned UMI"),
             panel(rhp5_scene().rows(), caption="Source blocked rhP5 inventory"),
-            panel(rhp5_contact_scene().rows(), caption="INFERRED — local rhP5–P5 bottom alignment")]
+            panel(rhp5_contact_scene().rows(), caption="INFERRED — local rhP5–P5 bottom alignment"),
+            panel(rhp5_activation_products().rows(),
+                  caption="INFERRED — cleavage products after activation on a compatible duplex")]
 
 
 def rhp5_chemistry():

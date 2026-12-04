@@ -241,14 +241,23 @@ def protocol_graph():
             outputs.append(product)
         return outputs
     diag_products=pcr_array('diagnostic',diagnostic,6,60,(9,11,13,15,17,19))
-    for i,product in enumerate(diag_products):
-        qa=g.product('diagnostic_qa_'+str(i),'Entire10uldiagnosticPCR usedfor2.5percentagarosecyclechoice, notreusedaspreparativeDNA',K.QC)
-        g.react('diagnostic_gel_'+str(i),'Sourcewhole-tubeanalyticalgelinspection',S.MAGIC,((product,R.TEMPLATE),),(qa,),reason='Actualsourceanalyticalgel; assayreagents/wholeDNAgeometryunassembled.');g.mark_terminal(Terminal(qa.id,Disposition.QC,'Spentdiagnosticreaction'))
-    prep_products=pcr_array('preparative',prep,3,300,(None,)*3)
-    zymo=g.input('zymo_supplies','ActualsourceZymoPCRpurification/concentration supplies',K.SELECTION)
-    recovered=g.product('zymo_kept','SourcePCR-arraylibraryrecoveredto70ul; orderofcombination/cleanupunassembled',K.LIBRARY)
-    rejects=g.product('zymo_rejects','ActualsourceZymoworkuprejects',K.WASTE)
-    g.react('zymo','SourceparallelPCRproductworkup/concentration, notanassertedone-tubeprecleanuppool',S.MAGIC,tuple((p,R.TEMPLATE) for p in prep_products)+((zymo,R.SELECTION),),(recovered,rejects),reason='Source108concentratesPCRproductto70ul; exactpool/cleanup scheduling ofthreePCRtubesunassembled.');g.discard(rejects,'Actualsourcecolumnworkupfractions')
+    gel = g.input('diagnostic_gel', '2.5% agarose for the analytical gel', K.CONDITION)
+    for i, product in enumerate(diag_products):
+        qa = g.product('diagnostic_qa_'+str(i), 'Whole diagnostic PCR lane for cycle selection', K.QC)
+        g.react('diagnostic_gel_'+str(i), 'Analyze the entire diagnostic tube by agarose electrophoresis',
+                S.GENERIC, ((product, R.TEMPLATE), (gel, R.CONDITION)), (qa,),
+                changes_molecule=False, source='Published Supplementary Protocol, step 106')
+        g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Supports cycle choice for the separate preparative array.'))
+    prep_products = pcr_array('preparative', prep, 3, 300, (None,)*3)
+    zymo = g.input('zymo_supplies', 'Zymo DNA Clean & Concentrator kit (D4014)', K.SELECTION)
+    recovered = g.product('zymo_kept', 'Recovered preparative PCR library, concentrated to 70 µL',
+                          K.LIBRARY)
+    rejects = g.product('zymo_rejects', 'Physically removed column workup fractions', K.WASTE)
+    g.react('zymo', 'Purify and concentrate the preparative PCR products',
+            S.CLEANUP, tuple((p, R.TEMPLATE) for p in prep_products)+((zymo, R.SELECTION),),
+            (recovered, rejects), source='Published Supplementary Protocol, steps 107–108',
+            reason='Aggregate workup. The order of tube combination and column cleanup remains open.')
+    g.discard(rejects, 'Separated column workup fractions.')
     take=g.product('pippin_input','Source30ul of70ulrecoveredlibrary forPippin',K.LIBRARY);remain=g.product('library_remainder','Untransferredlibrary after30of70ulselection; nominal40ul, recoveryunassigned',K.LIBRARY)
     g.react('pippin_allocate','AllocateactualPippinlibrarycontribution',S.SPLIT,((recovered,R.TEMPLATE),),(take,remain));g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'Untransferredsourcepreparation'))
     x=clean(g,'pippin',take,'SourcePippinsize-selection windows; fullproduct/adapterlengthassemblyunreviewed',kind=K.LIBRARY)
@@ -270,6 +279,9 @@ def selftest():
     g=protocol_graph();c('preparativePCR preparation uses separate unamplified aliquot',g.steps['preparative_prepare'].inputs[0].material,'preparative_cdna')
     c('six diagnostic reactions derive from actual source split',len(g.steps['diagnostic_split'].outputs),6)
     c('three preparative reactions derive from actual source split',len(g.steps['preparative_split'].outputs),3)
+    c('All diagnostic gel products remain analytical',
+      tuple(g.terminals['diagnostic_qa_'+str(i)].disposition for i in range(6)),
+      (Disposition.QC,)*6)
     c('compound workup preserves all distinct preparative products',tuple(p.material for p in g.steps['zymo'].inputs if p.role==R.TEMPLATE),tuple('preparative_amp_'+str(i) for i in range(3)))
     c('coldATP uses produced retainedPNK, no second fresh stock',g.steps['pnk'].inputs[1].material,'retained_pnk')
     c('ligation uses adapter already carried through heating',g.steps['ligate3'].inputs[1].material,'ligate3_heated_adapter')

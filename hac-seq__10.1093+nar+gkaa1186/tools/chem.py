@@ -2,10 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from chemdraw import Scene,Segment,feature
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from illumina import P5, P7, TRUSEQ_READ2
 
 def unknown(label):
  s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
@@ -26,7 +27,7 @@ def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
 def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(x.state or unknown('Whole operational PCR geometry not assembled'),reason='Historical primer sequences and binding sites on this recovered preparation remain unassigned.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+ ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(x.state or unknown('Whole operational PCR geometry not assembled'),reason='Historical E7300 v5.0 stock orders are shown conditionally. The study kit revision, index and actual PCR binding sites remain unassigned.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def finish(g,x,limitation):
  lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
@@ -79,6 +80,32 @@ def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
  return output,joined_parts
 
 
+def vendor_rt_contact(*, linked):
+ """Historical E7300 v5.0 reference. The study kit SKU and revision are open."""
+ sc=Scene()
+ adaptor=Segment('3′ SR adapter','AGATCGGAAGAGCACACGTCT',inferred=True)
+ primer=Segment('SR RT primer','AGACGTGTGCTCTTCCGATCT',inferred=True)
+ parts=[Segment('RNA insert','[RNA]',placeholder=True),adaptor] if linked else [adaptor]
+ sc.strand('adapter',parts,label='RNA-linked adapter' if linked else 'Excess free adapter',
+           mod5='' if linked else 'rApp',mod3='NH₂')
+ if linked:
+  sc.junction('adapter',parts[0].name,adaptor.name,'RNA–adapter bond')
+ sc.anneal('primer',[primer],to='adapter',pair=(primer.name,adaptor.name),label='SR RT primer')
+ return sc
+
+def vendor_pcr_stocks():
+ sc=Scene()
+ sc.strand('SR primer',[Segment('SR primer',P5+'GTTCAGAGTTCTACAGTCCGA',inferred=True)],
+           label='E7300 v5.0 SR primer; terminal phosphorothioate bond')
+ sc.strand('index primer',[
+     Segment('P7',P7,inferred=True),
+     Segment('Index Primer 1 example','CGTGAT',inferred=True,
+             feature=feature('hac.vendor_index_1','sample_index','fixed',
+                             note='NEB E7300 v5.0 p. 18 example; study member unassigned.')),
+     Segment('Reverse primer arm',TRUSEQ_READ2,inferred=True),
+ ],label='E7300 v5.0 Index Primer 1; terminal phosphorothioate bond')
+ return sc
+
 def graph_for_group(group):
  if group not in GROUPS:raise ValueError('Explicit source Ctrl/HAC/DM-HAC group required')
  g=ProtocolGraph('HAC-seq — source '+group+' library arm',authority=SOURCE,representation='published_instance')
@@ -105,6 +132,12 @@ def graph_for_group(group):
                   K.MOLECULAR,state=ligated3.state,inferred=True)
  g.react('kit_anneal','Hybridize the RT primer to the 3′ adapter',S.HYBRIDIZATION,
          ((ligated3,R.TEMPLATE),(rt,R.STRUCTURAL)),(primed,))
+ g.annotate(DetailView('kit_anneal','INFERRED — E7300 v5.0 RT contact on RNA-linked adapter',
+     'The historical vendor reference draws the paired RNA-linked adapter and RT primer. The study kit SKU and revision are open.',
+     state=vendor_rt_contact(linked=True)))
+ g.annotate(DetailView('kit_anneal','INFERRED — E7300 v5.0 RT contact on free adapter',
+     'The historical vendor reaction also pairs excess free adapter, forming a duplex that is outside the intended subsequent 5′ RNA ligation.',
+     state=vendor_rt_contact(linked=False)))
  ligated5,_=ligate_library_adapter(g,primed,group,parts,add_five_prime=True)
  reverse_transcriptase=g.input('kit_rt_enzyme','Historical kit reverse transcriptase',K.CATALYST)
  cdna = Scene()
@@ -122,6 +155,9 @@ def graph_for_group(group):
                                  (reverse_transcriptase,R.CATALYST)),(copied,))
  x=pcr(g,'kit_pcr',copied,'Amplify library cDNA',
        (('Source kit forward primer',None),('Source kit reverse primer',None)))
+ g.annotate(DetailView('kit_pcr','INFERRED — E7300 v5.0 reference PCR stocks',
+     'The 2018 manual lists an SR primer and a choice of index primers. This vendor example does not identify the study kit revision, actual index or covalent amplicon.',
+     state=vendor_pcr_stocks()))
  return finish(g,x,'SourceIlluminaNextSeq500;exactrunlength/indexcycles/wholeoligosandprimerlandinggeometryunassembled. Authors report3primecleaved/full-lengthRNAendscompatiblewithlibraryligationand5primecleaved3endblocked. Failedligationdoesnotphysicallydestroyall5primefragments; sourcekit workupandactualoffproducts notmolecularlyassembled. RNAcleavage ratio/sitecalling iscomputational,notliteralRNAremoval. AlkBnotassumedperfect; sourceAlkB-resistanttRNA sites andfalsepositiveslimitquantitation.')
 def protocol_graph():return graph_for_group('HAC')
 def selftest():

@@ -126,3 +126,7 @@ read slot. The page shows both statements; the model keeps one 75-nt Read 1 for
 GSM5452295 and treats 5′/3′ ends as computed from alignments. Whether the phrase means
 paired-end acquisition of other, undeposited runs or end recovery after adapter trimming
 remains open.
+
+## Indexed first-copy detail, 2026-12-04
+
+The supplement names E7300S. Its dated reference manual v9.0_07/25 (PCR workflow and Set 1 primer table, p. 16) supplies the common reverse-primer arm and the indexed family. The inferred view now follows the indexed primer’s extension on the SR-primer-derived strand. The selected copy starts with its P7 and six-base index interval, carries the RNA-derived sequence, and ends with the copied complement of the SR primer’s P5 region. The actual index member, acquired index cycles, later-cycle occupancy and adapter-dimer fate remain open. No reads were sampled in this pass. [Defining article](https://doi.org/10.1093/nar/gkag652) · [Dated NEB kit manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?hash=5B733FC9B41103A865143C75D0F3FC5D&rev=d0964a2e637843b1afcb9f7d666d07b2)

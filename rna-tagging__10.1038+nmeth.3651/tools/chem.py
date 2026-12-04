@@ -3,9 +3,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, revcomp, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 
 def clean(g,key,x,label,*, drawing=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -71,6 +71,21 @@ def first_reverse_site(precursor):
                  to="copied U-select tract", pair=("printed common 3′ arm", "copied primer footprint"),
                  label="indexed PCR primer, common 3′ arm")
     return scene
+
+
+def later_rp1_contact(precursor):
+    """The first PCR copy supplies the complement of the Klenow adapter tail."""
+    reversed_arm = revcomp(TRUSEQ_SMALL_RNA_RA3)
+    second = Construct(list(precursor.strands["second cDNA"].segs),
+                       name="Representative second-strand cDNA")
+    first = PrimerExtension(
+        second, Construct([Segment("Reverse primer local arm", reversed_arm)]), len(reversed_arm),
+        "Conditional extension from the common reverse primer arm; index tail omitted.")
+    forward_arm = TRUSEQ_SMALL_RNA_RA5[:20]
+    return PrimerExtension(
+        first.product("Representative first PCR copy"),
+        Construct([Segment("Source RP1", RP1)]), len(forward_arm),
+        "The RP1 terminal 20 bases bind the complement of the installed adapter tail.")
 
 
 @dataclass(frozen=True)
@@ -154,6 +169,10 @@ def graph_for_reaction_count(reaction_count=9):
     g.annotate(DetailView("pcr_1", "INFERRED — reverse-primer footprint on the first PCR substrate",
         "The printed common 3′ arm pairs with the copied U-select tract. The selected index is unassigned.",
         state=first_reverse_site(paired)))
+    rp1 = later_rp1_contact(paired)
+    g.annotate(DetailView("pcr_1", "INFERRED — RP1 on the subsequent PCR copy",
+                          rp1.statement + " The actual contact population and full amplicon remain open.",
+                          state=rp1.rows()))
     amp=g.product('amp','Physically pooled independently amplified reactions and remnants; exact library geometry unassembled',K.MOLECULAR)
     g.react('pcr_pool','Source pools individual PCR reactions before cleanup',S.POOL,tuple((p,R.TEMPLATE)for p in products),(amp,))
     amp=clean(g,'size',amp,'Source twice0.8:1RNA CleanXP size selection; synthetic-standard gel route not substituted')

@@ -59,24 +59,26 @@ def common_adapter(overhang='CAG'):
     sc.anneal('bottom',[Segment('source common adapter body',COMMON)],to='top',pair=('source common adapter body','common adapter complementary body'),mod5='OH',label='Unmodified complementary strand')
     sc.ligation_end('top','ApeKI5prime cohesive end',kind='cohesive',polarity='5-prime',owner='adapter');return sc
 
-def nicked_barcode_junction():
-    """One local barcode-side junction for the selected CAG adapter member."""
-    overhang = "CAG"
+def nicked_adapter_junction(adapter_kind):
+    """One local ligated junction for the selected CAG adapter stock."""
+    adapter_factories = {'barcode': barcode_adapter, 'common': common_adapter}
+    stock = adapter_factories[adapter_kind]()
+    continuous_name, nicked_name = ('top', 'bottom') if adapter_kind == 'barcode' else ('bottom', 'top')
+    continuous = stock.strands[continuous_name]
+    nicked = stock.strands[nicked_name]
     core = Segment("genomic interior", "X" * 24, placeholder=True)
-    tag = Segment("source sample index", BARCODE, feature=INDEX)
-    arm = Segment("Read 1 adapter arm", il.TRUSEQ_READ1)
-    cohesive = Segment("genomic cohesive end", revcomp(overhang), inferred=True)
+    overhang = nicked.segs[0]
+    cohesive = Segment("genomic cohesive end", revcomp(overhang.top), inferred=True)
+    boundary = Segment("adjacent ApeKI site base", "C", inferred=True)
+
     scene = Scene()
-    scene.strand("continuous", [arm, tag, cohesive, core],
-                 label="Barcode strand ligated to genomic 5′ P")
-    scene.anneal("adapter", [Segment("adapter cohesive end", overhang),
-                             Segment("tag complement", revcomp(BARCODE), feature=INDEX),
-                             Segment("arm complement", revcomp(arm.top))],
-                 to="continuous", pair=("adapter cohesive end", cohesive.name),
-                 label="Unsealed adapter 5′ OH", mod5="OH")
-    scene.anneal("genomic", [core], to="continuous", pair=(core.name, core.name),
-                 label="Separate genomic strand", mod3="OH")
-    scene.junction("continuous", tag.name, cohesive.name, "Sealed junction")
+    scene.strand("continuous", [*continuous.segs, cohesive, boundary, core],
+                 label=adapter_kind.capitalize() + " strand ligated to genomic 5′ P", mod5="OH")
+    scene.anneal("adapter", nicked.segs, to="continuous",
+                 pair=(overhang.name, cohesive.name), label="Unsealed adapter 5′ OH", mod5="OH")
+    scene.anneal("genomic", [core, Segment("genomic 3′ terminal base", revcomp(boundary.top), inferred=True)],
+                 to="continuous", pair=(core.name, core.name), label="Separate genomic strand", mod3="OH")
+    scene.junction("continuous", continuous.segs[-1].name, cohesive.name, "Sealed junction")
     scene.note("adapter", "The adjacent genomic 3′ OH and adapter 5′ OH remain unsealed.")
     return scene
 
@@ -141,11 +143,16 @@ def protocol_graph():
     atp=g.product('ligation_atp','ATP component of same source ligase buffer; exact concentration unassigned',K.MOLECULAR)
     ligation_buffer=g.product('ligation_buffer','Other copresent ligation-buffer constituents; exact formulation unreviewed',K.MOLECULAR)
     g.react('ligation_components','Expose copresent components of actual added ligation solution; no extra doses',S.GENERIC,((ligation_supply,R.STRUCTURAL),),(ligase,atp,ligation_buffer),changes_molecule=False)
-    nicked=g.product('nicked','Source mixture:heterotypic and both homotypic partially ligated classes,free adapters/ligase/unligated DNA retained',K.MOLECULAR,state=nicked_barcode_junction(),inferred=True)
+    nicked=g.product('nicked','Source mixture:heterotypic and both homotypic partially ligated classes,free adapters/ligase/unligated DNA retained',K.MOLECULAR,state=nicked_adapter_junction('barcode'),inferred=True)
     geometry=AdapterLigationGeometry.known('cohesive',barcode_adapter(),common_adapter(),molecule('Genomic fragment boundary',(role('Source ApeKI target sequence/end/junction geometry unassembled'),)),statement='Source5primeCWG cohesive ends;all adapter5prime ends areOH. Selected ligation joins genomic5P to adapter3OH and leaves opposite adapter5OH junction unsealed;this is not a fully sealed duplex product.')
     # One physical mixture supplies substrate and already-present structural adapters.
     # Reusing its identifier in two roles does not introduce a second copy or aliquot.
     g.react('ligate','INFERRED — representative barcode junction of the source single-well ligation',S.LIGATION,((cut,R.TEMPLATE),(cut,R.STRUCTURAL),(ligase,R.CATALYST),(atp,R.STRUCTURAL),(ligation_buffer,R.STRUCTURAL)),(nicked,),geometry=geometry)
+    g.annotate(DetailView('ligate', 'INFERRED — common-adapter junction after ligation',
+                          'The common stock has the cohesive end on the opposite ordering strand '
+                          'from the barcode stock. The diagram shows the locally sealed strand and '
+                          'the remaining genomic 3′ OH–adapter 5′ OH nick.',
+                          state=nicked_adapter_junction('common')))
     nicked=op('inactivate','Source65°C30min ligase inactivation;not physical removal',S.THERMAL_TREATMENT,nicked,'Source heat treatment',condition=True)
     selected=allocate('pool_aliquot',nicked,'Source remainder of each50µl well after5µl pooled aliquot;later fate unassigned')
     other=g.input('other_samples','Other independently prepared sample aliquots;48or96plex source sets',K.MOLECULAR)
