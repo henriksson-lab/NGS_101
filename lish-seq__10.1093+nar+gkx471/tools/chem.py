@@ -115,10 +115,17 @@ def protocol_graph():
     split('index_input','Source2ulpreampselectedinto20ulindexPCR','Actual2ulpreampaliquot','Remainingnominal18ulpreampstock; exactfateunassigned')
     pcr('index','Source20uldual8merindexPCR10cycles',P5_ORDERING,P7_ORDERING,
         'Whole effective preamplification substrate unresolved. Source indexed primer orderings retained; B8 is unassigned sample index, not IUPAC degeneracy.')
-    op('indexed_pool','Sourcepools indexedPCR products; actualotherpreparations/membership/quantitiesunassembled',S.MAGIC,
-       (inp('other_indexed_products','ActualotherindexedPCRproductcontributions; upstream separatepreparationsunassembled',K.MOLECULAR,R.STRUCTURAL),),reason='Positive source physical pool; complete panel/preparation aliquots and quantities unassembled, not complete single-input pool.')
-    wash('qiaquick1','SourcepooledproductsQIAquickPCRpurification firstcolumn')
-    wash('qiaquick2','SourcepooledproductsQIAquickPCRpurification secondcolumn')
+    op('indexed_pool','Pool indexed PCR products',S.POOL,
+       (inp('other_indexed_products','Other indexed preparations in the source pool',
+            K.MOLECULAR,R.TEMPLATE),),
+       product='Pooled indexed products; membership and contributions unassigned',
+       changes_molecule=False)
+    for pass_number in (1, 2):
+        key = f'qiaquick{pass_number}'
+        matrix = inp(key+'_matrix','QIAquick PCR Purification silica membrane',
+                     K.SELECTION,R.SELECTION)
+        wash(key, f'QIAquick cleanup {pass_number}: bind, wash and recover the eluate',
+             (matrix,))
     split('load_aliquot','Actualsequencerloadingallocation; volumeunassigned','SourceNextSeq500loadingaliquot','Untransferredpooledlibrarystock; fateunassigned')
     lib=g.product('library','SelectedPlus-slideLISHIlluminapreparation',K.LIBRARY);g.react('load','SourceNextSeq500single-end50cycles/customR1/customi5',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='SourceNextSeq500SE50/dual8mer; customR1 '+CUSTOM_R1+' andcustomi5 '+CUSTOM_I5+'. Full primerlanding/runmask/preampgeometry unresolved. Source40nttarget-derivedreporters/trim3prime10 readbases; mismatchedligation~5percent filtering is computational, not physical purification. HiSeq2500/LCM/ONTalternatives not merged.'))

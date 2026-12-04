@@ -59,3 +59,23 @@ block publication.
 The published Methods name the stand-alone Illumina Ribo-Zero rRNA Removal Kit after DNase treatment and thermal RNA fragmentation. The matching family’s August 2016 reference guide (15066012 v02, printed pp. 11–14) describes hybridizing removal probes to rRNA, capturing the probes and hybrids on magnetic beads, and transferring the depleted supernatant. The graph now shows those as distinct molecular and physical events. The bead fraction is excluded from the library, with its eventual fate unassigned. The study-selected probe formulation, cleanup method and compatibility with the actual fragment distribution remain open. The guide covers more than one kit variant and offers several cleanup methods. [Illumina Ribo-Zero 15066012 v02](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf)
 
 The publication’s Library Preparation and Analysis paragraph was checked in the published PDF and JATS. MOESM2 is a peer-review record, and MOESM3 describes the transcript-count and enrichment tables. The precise TruSeq preparation is still a source obligation. Reads from the published GSE112898 deposit were not sampled. [G4RP-seq article](https://doi.org/10.1038/s41467-018-07224-8)
+
+## Conditional TruSeq end preparation
+
+The published Results and “G4RP sequencing (G4RP-seq) and analysis” Methods
+name separate Ribo-Zero depletion and TruSeq RNA Library Prep. The Results
+explicitly distinguish this sample preparation from poly(A) selection. The
+article does not give a TruSeq revision. Supplementary Table 4 is for the
+separate RT-qPCR experiment. [Published article](https://www.nature.com/articles/s41467-018-07224-8)
+
+🟢 Two period vendor originals show the same ligation-ready boundary. The blunt
+cDNA duplex receives one dA on each 3′ end, and the ligating adapters carry
+complementary 3′ dT overhangs.
+[TruSeq RNA Sample Preparation v2, 15026495 F, p. 31](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=47)
+[TruSeq Stranded Total RNA, 15031048 E, p. 70](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqstrandedtotalrna/truseq-stranded-total-rna-sample-prep-guide-15031048-e.pdf#page=83)
+
+🟡 The private schematic places this reference beside the unresolved library
+step. The study-selected kit, strand chemistry, adapter bodies and exact
+junctions, index assignment, and PCR remain open. The drawing leaves the
+duplex insert sequence and 5′ end groups unspecified. No sequencing reads
+were sampled.

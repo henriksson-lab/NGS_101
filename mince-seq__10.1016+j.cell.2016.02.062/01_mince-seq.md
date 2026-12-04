@@ -70,3 +70,9 @@ checked routes. Their study-specific primer and index assignments
 remain open. No reads were sampled.
 [Cited predecessor](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/)
 [Illumina paired-end sample preparation guide](https://mmjggl.caltech.edu/sequencing/Paired-End_SamplePrep_Guide_1005063_B.pdf)
+
+## Published sequencing supplement recovered, 2026-12-04
+
+The journal-hosted Cell Volume 165 supplement is now archived. Its independent “Sequencing” subsection reports FHCRC cluster generation and 25 cycles per end on an Illumina HiSeq 2500. The private S2 pulse graph declares the two 25-base genomic reads for its independent input and streptavidin pull-down library contributions. This source gives the study sequencing configuration directly. The earlier GSE76120 chase-sample check remains specific to that chase sample. [Published Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S0092867416302124-mmc1.pdf)
+
+The published supplement also contains a separate tandem H3-MINCE-ChIP procedure and Tables S1–S2 for spike-in and qPCR primers. Those sequences do not establish the pulse library adapter and primer orders. The cited Henikoff 2011 main paper identifies its Illumina kit and short-fragment modifications. Its detailed SI Experimental Procedures, the selected study adapters and primer contacts, index acquisition and sample-to-lane assignments remain open. No reads were sampled.

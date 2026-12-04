@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -61,7 +61,7 @@ def render_page():
         info(f'<a href="{ILLUMINA_GUIDE}">Illumina genomic DNA prep Rev. A</a> and '
              f'<a href="{ILLUMINA_OLIGOS}">Illumina oligonucleotide letter, p. 10</a>. '
              'Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved.'),
-        '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>',
+        '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>', AnnotationSlot.AFTER_WORKFLOW,
         '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
 
 def selftest():
@@ -236,6 +236,24 @@ def protocol_graph():
     pcr_nt=g.input('pcr_nucleotides','Aggregate source preparative-PCR nucleotide supplies; formulation/amount/packaging unassigned',K.MOLECULAR)
     amplified = g.product('amplified', 'copied RRBS library', K.MOLECULAR, state=BisulfiteState('copied', adapters=True, debris=True))
     g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((pcr_ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION),(pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
+    junction = Segment('Selected dA and protected adapter donor', 'A' + ADAPTER_PHOSPHORYLATED,
+                       inferred=True, note='C in the adapter denotes source 5mC')
+    reverse_reference = Segment('Kit-family PCR Primer 2.1', PCR_REVERSE, inferred=True)
+    reference = Scene()
+    reference.strand('Selected converted strand',
+                     [Segment('Genomic flank', 'XXXX', placeholder=True),
+                      Segment('Representative converted genomic U', 'U'),
+                      Segment('Unknown adjacent genomic bases', 'XXX', placeholder=True), junction])
+    reference.anneal('PCR Primer 2.1', [reverse_reference], to='Selected converted strand',
+                     pair=(reverse_reference.name, junction.name))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — primer 2.1 on a retained methylated adapter junction',
+        'The study substitutes 5mC for adapter C. If the historical donor arm '
+        'and insert-derived dA are retained after bisulfite workup, the kit-family '
+        'reverse primer pairs across that junction. The representative genomic U '
+        'lies outside the contact. Native primer 1.1 occupancy and full products remain open.',
+        reference,
+    ))
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, BisulfiteState('copied', adapters=True))
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
     stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied',adapters=True,debris=True))

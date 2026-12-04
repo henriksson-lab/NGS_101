@@ -18,8 +18,6 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     kwargs = {}
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
-    if kind == S.REVERSE_TRANSCRIPTION and not structural:
-        inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
     if kind == S.LIGATION:
         kwargs['geometry'] = geometry or AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
         if not structural:
@@ -43,7 +41,7 @@ def qc(g, key, x, label):
 from dataclasses import dataclass
 from illumina import P5, TRUSEQ_READ1
 
-SOURCE='Published PMC8599856 Methods59–73/Results147/163; publishedTableS1 XLSXwholeadapterrows/underlinedRTAarm; supplementaryPDFidentity/Note1–2 only. HistoricalRNA001/002internalsunreviewed.'
+SOURCE='Published PMC8599856 Methods59–73/Results147/163; publishedTableS1 XLSXwholeadapterrows/underlinedRTAarm; supplementaryPDFidentity/Note1–2 only. Historical RNA002 revR overview read; actual study kit assignment open.'
 # Source TableS1 has this canonical base order, but it is an RNA adapter for ONT,
 # not an Illumina primer or sample/cell identifier.
 ADAPTER5=(P5+TRUSEQ_READ1[4:]).replace('T','U')
@@ -137,17 +135,25 @@ def three_ligation_geometry():
                   'RNA 5′ end to an eligible native RNA 3′ end.')
 
 
-def splinted_rta_scene(*, sealed=False):
+def splinted_rta_scene(*, sealed=False, copied=False):
     sc=Scene()
     native=native_three_parts()
     top=rta_top_parts()
     bottom=rta_bottom_parts()
-    sc.strand('native strand',[*native,*top] if sealed else native,
-              label='one sealed native RNA–RTA molecule' if sealed else 'native RNA with mixed 3′ adapter',
+    displayed_top = top[:1] if copied else top
+    sc.strand('native strand',[*native,*displayed_top] if sealed else native,
+              label=('local native RNA–RTA hybrid window' if copied else
+                     'one sealed native RNA–RTA molecule' if sealed else 'native RNA with mixed 3′ adapter'),
               mod3='' if sealed else 'OH')
+    unpaired = ['Source bottom5primeextension']
+    if copied:
+        extension = role('copied cDNA extent unassigned')
+        bottom.append(extension)
+        unpaired.append(extension.name)
     sc.anneal('splint',bottom,to='native strand',
               pair=('Underlined adapter-binding3primearm','Source RNA block'),
-              unpaired=('Source bottom5primeextension',), label='custom RTA bottom strand')
+              unpaired=unpaired,
+              label='RTA-primed cDNA on the native RNA' if copied else 'custom RTA bottom strand')
     if sealed:
         sc.junction('native strand','Source last two DNA bases','Known duplex core',
                     'sealed DNA–DNA junction')
@@ -218,15 +224,37 @@ def protocol_graph_for(mode='both'):
          reagent='T4DNAligase/Quickligationbuffer',structural=(rta,),
          product='RTA-associated RNA classes plus other RNA, adapters and reagents',
          geometry=geometry,state=splinted_rta_scene(sealed=True) if custom_rta else None)
-    x=op(g,'rt',x,'SourceSSIIIreverse transcription; noPCR',S.REVERSE_TRANSCRIPTION,reagent='SSIII/historicalRNA001/002reactionconditionsunreviewed',product='NativeRNAwithcDNAcompanionclasses;RNAremainssequencedmolecule,notreplacementbyDNA')
+    # RTA supplies the RT primer in the same ligation preparation.
+    rt_template = g.product('rt_template', 'RTA-associated RNA in the prepared mixture',
+                            K.MOLECULAR, state=x.state)
+    rt_primer = g.product('rt_primer', 'Co-present RTA priming strand; same supplied adapter',
+                          K.OLIGO)
+    g.react('rt_components', 'Use the RNA template and RTA primer from the same preparation',
+            S.GENERIC, ((x,R.TEMPLATE),), (rt_template,rt_primer), changes_molecule=False)
+    hybrid = splinted_rta_scene(sealed=True, copied=True) if custom_rta else None
+    x = op(g, 'rt', rt_template, 'Extend the RTA primer on the native RNA',
+           S.REVERSE_TRANSCRIPTION, reagent='Source SuperScript III',
+           structural=(rt_primer,), state=hybrid,
+           product='Native RNA with companion cDNA and other reaction components')
     x=clean(g,'rt_clean',x,'RNACleanXPrecovery/20ulelution')
-    x=op(g,'motor_adapter',x,'T4DNAligase30C15minsequencingadapterligation',S.LIGATION,reagent='T4DNAligase/Quickligationbuffer',product='Motor-adapter-associatedRNA/cDNAclasses plusresidualsubstrates/adapters/reagents')
+    motor = g.input('sequencing_adapter', 'Source nanopore sequencing adapter; RNA002 guide calls it RMX',
+                    K.ADAPTER, state=scene('sequencing adapter', '[native motor adapter strands unresolved]'))
+    views = (x.state, motor.state) if custom_rta else (motor.state,)
+    geometry = AdapterLigationGeometry.unavailable(
+        'The study describes ligating a sequencing adapter to the RTA-bearing RNA/cDNA hybrid. '
+        'The historical RNA002 guide confirms the hybrid before adapter attachment. '
+        'The junction and motor strand architecture remain open.',
+        *views)
+    x = op(g, 'motor_adapter', x, 'Attach sequencing adapter to the RTA-bearing hybrid (30 °C, 15 min)',
+           S.LIGATION, reagent='T4 DNA ligase and Quick ligation buffer', structural=(motor,),
+           geometry=geometry, state=x.state,
+           product='Motor-adapter-associated native RNA/cDNA and reaction companions')
     x=clean(g,'final_clean',x,'RNACleanXPrecovery/21ulElutionBuffer')
     x=qc(g,'qubit',x,'Separate1ulQubitDNAHSassay;retainedlibraryfornativeRNAacquisition')
     lib=g.product('library','PhysicalnativeRNA-containingTERAlibrary;completeONTmotorgeometryunassembled',K.LIBRARY)
     g.react('identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='PublishedMinION/R9.4FLO-MIN10648or72h;directRNA3prime-to5primereadout,notIllumina/PCR. AdapterdetectionandRNAselectioninsoftware occurafteracquisition.'))
-    g.add_source_item(SourceItem('pending','HistoricalRNA001/RNA002/Dynabeads/predecessorprobeoriginals andfullmixedend/motorgeometry','Selectedpublishedmain/TableS1;fullsource/linkedreviewincomplete,noabsenceclaim.'));return g
+    g.add_source_item(SourceItem('pending','Historical RNA001, actual kit assignment, Dynabeads and predecessor probe originals, full motor geometry','Selectedpublishedmain/TableS1;fullsource/linkedreviewincomplete,noabsenceclaim.'));return g
 
 def protocol_graph():return protocol_graph_for()
 def selftest():
@@ -239,6 +267,10 @@ def selftest():
     c('BothroutehasnoinventedCIP','cip'in g.steps,False)
     c('5OHroutehasnoinventeddecapping','decap'in h.steps,False)
     c('RNAretainedafterRT',g.steps['rt_clean'].inputs[0].material,'rt_product')
+    c('RT primer is allocated from the RTA ligation, not a fresh stock',
+      g.steps['rt_components'].inputs[0].material, 'rta_ligation_product')
+    c('Motor ligation receives the recovered RTA-primed hybrid',
+      g.materials['rt_clean_kept'].state is g.materials['rt_product'].state, True)
     try:MixedAdapter().flatten_as_dna();bad=False
     except ValueError:bad=True
     c('MixedadapterrejectsordinaryDNAcollapse',bad,True)

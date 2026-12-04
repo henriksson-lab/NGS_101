@@ -46,7 +46,27 @@ def protocol_graph():
             b.op('dark'+str(j)+'_'+str(i),'Sourcealternating5mindarkincubationonice/water',S.THERMAL_TREATMENT,(b.cond('dark_conditions'+str(j)+'_'+str(i),'Sourcedark/icewater5min'),))
         b.op('well_recovery'+str(j),'SourcesamewellrecoverywithicecoldTMSorbitol100ulwashdescriptor; perwellallocationunassembled',S.GENERIC,(b.cond('recovery_buffer'+str(j),'Sourcewashrecoverybuffer; exactdistributedvolumeunassembled'),));recovered.append(b.x)
     pooled=g.product('irradiated_pool','Actualpooled3wellcontents+sourcewashrecovery',K.MOLECULAR);g.react('pool_wells','Sourcepoolallirradiatedwellsinto1.5mllowadhesiontube',S.POOL,tuple((x,R.TEMPLATE)for x in recovered),(pooled,));b.x=pooled
-    b.clean('hmw_extract','SourceMonarchHMWTissueT3060Lextraction/wideboretips; retainHMWDNA, exactinternalstocks/physicalsubfractionsunassembled')
+    b.op('hmw_lysate','Release genomic DNA before Monarch T3060L capture',
+         S.EXTRACTION,
+         (b.cond('hmw_extraction_conditions', 'Study-specific T3060L lysis and clarification settings unassigned'),),
+         product='Extracted preparation for capture; study-specific lysis and clarification unassigned')
+    capture = g.product('hmw_captured', 'Washed bead-associated genomic DNA fraction',
+                        K.MOLECULAR)
+    flowthrough = g.product('hmw_flowthrough', 'Nonretained capture and wash fractions', K.WASTE)
+    g.react('hmw_capture', 'INFERRED — capture and wash HMW DNA on Monarch glass beads',
+            S.CLEANUP, ((b.x, R.TEMPLATE),
+                        b.stock('hmw_beads', 'Monarch DNA Capture Beads', K.SELECTION, R.SELECTION),
+                        b.cond('hmw_capture_conditions', 'T3060 glass-bead capture and wash; study settings unassigned')),
+            (capture, flowthrough), changes_molecule=False)
+    g.discard(flowthrough, 'Removed from the library path; recovery and carryover unassigned')
+    eluate = g.product('hmw_extract_kept', 'Recovered HMW genomic DNA eluate', K.MOLECULAR)
+    residual = g.product('hmw_extract_waste', 'Separated capture beads and residual material', K.WASTE)
+    g.react('hmw_extract', 'INFERRED — elute HMW DNA and separate it from the capture beads',
+            S.CLEANUP, ((capture, R.TEMPLATE),
+                        b.cond('hmw_elution', 'T3060 eluate recovery; study buffer and settings unassigned')),
+            (eluate, residual), changes_molecule=False)
+    g.discard(residual, 'Excluded capture matrix and residual material')
+    b.x = eluate
     b.split('dna_qc','ActualQubitBroadRange/TapeStationQC aliquotsseparatefromDNAproductionstock',[('production','RemainingHMWDNAstock',None),('qubit','SourceQubitBroadRangeQCaliquot; volumeunassigned',Disposition.QC),('tapestation','SourcegenomicDNAQCaliquot; volumeunassigned',Disposition.QC)])
     b.split('library_input','Source3–4ugHMWDNAselectedforONTkit; otherstockretained',[('selected','Source3–4ugselectedDNA',None),('remainder','UntransferredHMWDNAstock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
     insert=Segment('unknown genomic insert','N'*20,placeholder=True,inferred=True)

@@ -6,14 +6,17 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
-from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
 from protocol_model import molecule, role
+from protocol_views import render_annotations
 
 PAGE_FILE = "fclip-seq.html"
-SOURCE = "Kim, Jeong and Kim, doi:10.1016/j.molcel.2017.03.013; reported procedure for GEO GSM2459873"
+SOURCE = "Kim, Jeong and Kim, doi:10.1016/j.molcel.2017.03.013; reported procedure for GEO GSM2459873 and published Table S5."
+TABLE_S5 = "https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx"
 
 
 def protocol_graph():
@@ -24,22 +27,30 @@ def protocol_graph():
         MaterialKind.MOLECULAR, primary=True,
         state=molecule("Selected input RNA", (role("25–160 nt RNA population"),)),
     )
-    adapter3 = graph.input("three_prime_adapter", "Study 3′ adapter", MaterialKind.ADAPTER)
+    transcript = role("Selected RNA fragment")
+    random3 = Segment("3′ adapter four random bases","NNNN",placeholder=True)
+    fixed3 = Segment("Published 3′ adapter body",TRUSEQ_SMALL_RNA_RA3)
+    random5 = Segment("5′ adapter four random bases","NNNN",placeholder=True)
+    fixed5 = Segment("Published RNA 5′ adapter body",TRUSEQ_SMALL_RNA_RA5.replace("T","U"))
+    donor3 = Scene()
+    donor3.strand("3′ adapter",[random3,fixed3],mod5="rApp",mod3="ddC")
+    adapter3 = graph.input("three_prime_adapter", "Table S5 3′ adapter",
+                           MaterialKind.ADAPTER,state=donor3)
     ligase3 = graph.input("truncated_kq", "NEB T4 RNA ligase 2 truncated KQ",
                           MaterialKind.CATALYST)
     ends3 = Scene()
     acceptor = role("RNA acceptor end")
-    donor = role("3′ adapter donor end")
+    donor = random3
     ends3.strand("rna", [acceptor], mod3="OH", label="Compatible RNA acceptor")
-    ends3.strand("adapter", [donor], mod5="App", label="Compatible preadenylated donor")
+    ends3.strand("adapter", [donor,fixed3], mod5="rApp", mod3="ddC", label="Preadenylated Table S5 donor")
     ends3.ligation_end("rna", acceptor.name, kind="single-strand", polarity="3-prime",
                        owner="substrate")
     ends3.ligation_end("adapter", donor.name, kind="single-strand", polarity="5-prime",
                        owner="adapter")
     mixture = Scene()
-    mixture.strand("ligated RNA", [role("RNA"), role("attached 3′ adapter")])
-    mixture.junction("ligated RNA", "RNA", "attached 3′ adapter", "3′ adapter ligation")
-    mixture.strand("free adapter", [role("unreacted 3′ adapter")])
+    mixture.strand("ligated RNA", [transcript,random3,fixed3],mod3="ddC")
+    mixture.junction("ligated RNA", transcript.name, random3.name, "3′ adapter ligation")
+    mixture.strand("free adapter", [random3,fixed3],mod5="rApp",mod3="ddC")
     ligated = graph.product("three_prime_mix", "3′ adapter ligation products",
                             MaterialKind.MOLECULAR, state=mixture)
     graph.react("attach_three_prime", "INFERRED — donor and acceptor ends for reported 3′ adapter ligation",
@@ -48,43 +59,73 @@ def protocol_graph():
                  (ligase3, InputRole.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.known(
                     "single-strand", ends3, statement="NEB M0373 identifies 5′ preadenylated "
-                    "donor and RNA 3′ hydroxyl requirements. Exact oligo order and "
+                    "donor and RNA 3′ hydroxyl requirements. Table S5 gives the donor order. The "
                     "heterogeneity of the input RNA remain open."))
     gel = graph.input("urea_page", "Denaturing urea-PAGE selection", MaterialKind.SELECTION)
-    recovered = graph.product("three_prime_eluate", "Recovered 3′-adapter-bearing RNA", MaterialKind.MOLECULAR,
-                              state=molecule("First ligation product", (role("3′-adapter-bearing RNA"),)))
+    recovered_view = molecule("First ligation product",(transcript,random3,fixed3),
+                              junctions=((transcript.name,random3.name,"3′ adapter ligation"),))
+    recovered_view.strands["molecule"].mod3 = "ddC"
+    recovered = graph.product("three_prime_eluate", "Recovered 3′-adapter-bearing RNA",
+                              MaterialKind.MOLECULAR,state=recovered_view)
     other = graph.product("nonselected_gel", "Separated nonselected gel fractions", MaterialKind.WASTE)
     graph.react("recover_three_prime", "Recover the 3′-ligated RNA from the excised gel", StepKind.SELECTION,
                 ((ligated, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (recovered, other))
     graph.discard(other, "Outside the excised fraction; free-adapter carryover is unquantified.")
 
-    adapter = graph.input("five_prime_adapter", "Study 5′ adapter", MaterialKind.ADAPTER)
+    donor5 = molecule("Table S5 RNA 5′ adapter", (fixed5,random5))
+    adapter = graph.input("five_prime_adapter", "Table S5 5′ adapter", MaterialKind.ADAPTER,state=donor5)
     ligase = graph.input("ligase", "T4 RNA ligase 1", MaterialKind.CATALYST)
     ends = Scene()
     substrate_end = role("5′ end of the recovered RNA")
-    adapter_end = role("3′ end of the 5′ adapter")
-    ends.strand("substrate", [substrate_end], label="3′-adapter-bearing RNA")
-    ends.strand("adapter", [adapter_end], label="Incoming 5′ adapter")
+    adapter_end = random5
+    ends.strand("substrate", [substrate_end], label="3′-adapter-bearing RNA",mod5="P")
+    ends.strand("adapter", [fixed5,adapter_end], label="Incoming Table S5 5′ adapter",mod3="OH")
     ends.ligation_end("substrate", substrate_end.name, kind="single-strand", polarity="5-prime", owner="substrate")
     ends.ligation_end("adapter", adapter_end.name, kind="single-strand", polarity="3-prime", owner="adapter")
     geometry = AdapterLigationGeometry.known(
-        "single-strand", ends, statement="Show only the polarity of the compatible ends. Oligo bodies and modifications remain open.")
-    tagged = graph.product("dual_adapter_rna", "RNA reported with both adapters attached", MaterialKind.MOLECULAR,
-                           state=molecule("Second ligation product", (role("RNA bearing the 5′ and 3′ adapters"),)))
+        "single-strand", ends, statement="The Table S5 5′ stock supplies the RNA donor end. The selected RNA is a compatible acceptor.")
+    adapted = Construct([fixed5,random5,transcript,random3,fixed3],name="Selected adapted RNA")
+    adapted_view = molecule("Second ligation product",tuple(adapted),junctions=(
+        (random5.name,transcript.name,"5′ adapter ligation"),
+        (transcript.name,random3.name,"3′ adapter ligation"),
+    ))
+    adapted_view.strands["molecule"].mod3 = "ddC"
+    tagged = graph.product("dual_adapter_rna", "RNA reported with both adapters attached",
+                           MaterialKind.MOLECULAR,state=adapted_view)
     graph.react("attach_five_prime", "Attach the 5′ adapter to the recovered RNA", StepKind.LIGATION,
                 ((recovered, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
                 (tagged,), geometry=geometry)
 
-    primer = graph.input("rt_primer", "Study reverse-transcription primer", MaterialKind.OLIGO)
+    rtp = Construct([Segment("Table S5 RT primer","G"+revcomp(TRUSEQ_SMALL_RNA_RA3))])
+    primer = graph.input("rt_primer", "Table S5 RT primer", MaterialKind.OLIGO,state=rtp)
     rt = graph.input("reverse_transcriptase", "SuperScript III", MaterialKind.CATALYST)
+    rt_copy = PrimerExtension(adapted,rtp,len(fixed3.top),template_mod3="ddC",
+                              statement="The RT primer's 3′ end pairs to the published 3′ adapter body.")
+    first_strand = rt_copy.product("INFERRED — selected fully copied first strand")
+    cdna_view = Scene()
+    cdna_view.strand("cDNA",list(first_strand),label=first_strand.name)
+    cdna_view.strand("original RNA",list(adapted),label="Original adapted RNA",mod3="ddC")
     cdna = graph.product("cdna", "First-strand cDNA from the doubly adapted RNA", MaterialKind.MOLECULAR,
-                         state=molecule("First-strand preparation", (role("cDNA for library PCR"),)))
+                         state=cdna_view,inferred=True)
     graph.react("reverse_transcribe", "Reverse-transcribe the RNA after both adapter attachments",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((tagged, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
                 (cdna,))
-    forward = graph.input("pcr_forward", "Study 5′ PCR primer", MaterialKind.OLIGO)
-    reverse = graph.input("pcr_reverse", "Study 3′ PCR primer", MaterialKind.OLIGO)
+    rp1_contact = TRUSEQ_SMALL_RNA_RA5[:-5]
+    rp1 = Construct([Segment("Table S5 5′ PCR primer",P5+rp1_contact)])
+    rpix = Construct([
+        Segment("P7",P7),
+        Segment("source six-base sample index","NNNNNN",placeholder=True,
+                feature=feature("fclip.sample_index","sample_index","whitelist",
+                                whitelist="Published Table S5 TGGTCA and AAGCTA")),
+        Segment("common 3′ PCR arm",TRUSEQ_SMALL_RNA_PCR_ARM),
+    ],name="Table S5 indexed 3′ PCR primer family")
+    forward = graph.input("pcr_forward", "Table S5 5′ PCR primer", MaterialKind.OLIGO,state=rp1)
+    reverse = graph.input("pcr_reverse", rpix.name, MaterialKind.OLIGO,state=rpix)
+    first_pcr = PrimerExtension(first_strand,rp1,len(rp1_contact),
+                                statement="The 5′ PCR primer pairs to the copied RA5 interval.")
+    reverse_pcr = PrimerExtension(first_pcr.product("Selected first PCR copy"),rpix,len(fixed3.top),
+                                  statement="A complete first PCR copy creates the common indexed-primer site.")
     phusion = graph.input("phusion", "Phusion HF polymerase", MaterialKind.CATALYST)
     amplified = graph.product("amplified_cdna", "Amplified cDNA library", MaterialKind.MOLECULAR,
                               state=molecule("Amplified library", (role("Library strands and ends unassigned"),)))
@@ -92,7 +133,14 @@ def protocol_graph():
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(cdna.state,
-                    reason="The sample record names both primers by role. Their sequences and occupied sites remain open."))
+                    reason="Table S5 defines both stocks. The conditional contacts track consecutive copying. Actual occupied sites remain open."))
+    for target, title, geometry in (
+        ("reverse_transcribe","RT contact on the 3′ adapter",rt_copy),
+        ("amplify_library","5′ PCR primer contact on first-strand DNA",first_pcr),
+        ("amplify_library","Indexed primer contact created after copying",reverse_pcr),
+    ):
+        graph.annotate(DetailView(target,"INFERRED — "+title,geometry.statement,
+                                  state=geometry.rows()))
     library_gel = graph.input("library_gel", "6% acrylamide gel", MaterialKind.SELECTION)
     library = graph.product("library_eluate", "Gel-purified cDNA library", MaterialKind.LIBRARY,
                             state=amplified.state)
@@ -113,7 +161,7 @@ def protocol_graph():
         SOURCE,
     )
     graph.add_source_item(SourceItem("defining_methods", "Complete oligo and library layout",
-                                     "Defining publication Methods and actual chemistry supplements"))
+                                     "Defining publication Methods, occupied product geometry and study index assignments"))
     return graph
 
 
@@ -123,8 +171,10 @@ def render_page():
         head("fCLIP-seq"), '<main class="wrap"><h1>fCLIP-seq</h1>',
         '<p><a href="01_fclip-seq.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of HEK293T fCLIP-seq using the matched sample record. "
-             "The 3′ ligation-ready ends are inferred from the reported ligase requirements."),
+             "Table S5 supplies the ordered stocks. The inferred primer contacts describe selected template copies."),
+        f'<p><a href="{TABLE_S5}">Published Table S5</a></p>',
         workflow_panel(workflow_from_protocol_graph(graph, "library_eluate")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info("The sample record reports paired-end HiSeq 2500 sequencing. "
              "Read lengths and primer placement remain open."),
         "</main>",

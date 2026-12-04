@@ -37,3 +37,18 @@ The PCR-copied DNA sequence and original chimeric probe class must be distinguis
 ## Limits and linked sources
 
 🟡 The bounded follow-up checked the [cited RASL precursor](https://doi.org/10.1093/nar/gku636), pp. 9147 and 9149 and Fig. 2D, for its design of adjacent 20-base arms and 3′-diribo/5′-phospho nick chemistry. The LISH-specific probe orderings come from Table S1. The predecessor uses its own amplification system and does not resolve the LISH OF orientation. Its linked Primer3 settings supplement and historical manufacturer column/polymerase instructions remain deferred. Main's ONTNSK-007 hairpin/leader fungal adaptation, LCM alternative and qPCR validation were inspected as boundaries but not modeled or split into extra protocols. Effective preamp primer, index landing, complete panel and other library allocations, and manufacturer internals remain unassembled. No missing-information claim has passed an absence audit.
+
+### Indexed product pooling and serial column cleanup
+
+The published Illumina sequencing Methods specify a physical pool of
+the separately indexed PCR products followed by two QIAquick PCR
+Purification Kit passes. The graph now identifies the preparations as
+pool contributions, sends the first eluate to the second pass and
+preserves the removed fractions for each pass. The April 2015 QIAquick
+Spin Handbook (pp. 10–11, 18–19) supports the named kit family's
+silica binding, wash and elution mechanism. The study-selected revision,
+buffer choices, pool membership and molecular recovery remain open.
+The outside-primer orientation discrepancy still limits the indexed
+product structure.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5737328/)
+[QIAquick Spin Handbook](https://manualzilla.com/doc/5682845/qiaquick%C2%AE-spin-handbook)

@@ -17,3 +17,18 @@
 ## SQK-LSK110 library handoff, 3 December 2026
 
 The named genomic DNA kit guide supports a representative end-prepared dA-tailed duplex followed by Adapter Mix F ligation and bead cleanup. The graphic footprints are inferred for the study’s selected DNA aliquot. The exact study revision, optional preligation cleanup, wash-buffer choice and adapter junction remain open. No vendor example loading amount is assigned to the study. [Oxford Nanopore genomic DNA guide](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/)
+
+## HMW extraction-to-QC handoff
+
+The published Methods identify Monarch T3060L for extracting DNA from
+irradiated yeast spheroplasts and report wide-bore handling before Qubit
+and TapeStation sampling. The T3060 vendor manual's yeast workflow,
+“Part 3 HMW gDNA Binding and Elution,” supports a representative
+capture-and-wash step on glass beads and a separate eluate recovery.
+The model carries the eluate into QC and separately tracks removed
+capture, wash and bead material. The paper does not identify the manual
+revision or the upstream lysis and clarification settings. The model
+starts with the paper's irradiated spheroplasts and leaves the exact
+extraction settings, recovery and nanopore adapter geometry open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12276009/)
+[Monarch T3060 manual, yeast route](https://www.neb.com/en-us/-/media/nebus/files/manuals/manualt3060.pdf?rev=667e1391e07b4684a8ca19682aac7c5d#page=25)

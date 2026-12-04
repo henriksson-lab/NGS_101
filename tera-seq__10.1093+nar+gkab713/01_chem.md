@@ -54,3 +54,24 @@ the eligible native RNA 5′ monophosphate and the sealed RNA junction. The
 adapter retains its distal 5′ photocleavable biotin. This local reference
 leaves transcript identity, other end classes and ligation occupancy open.
 The 5′ hydroxyl branch uses the separate 3′ phosphorylated adapter and RtcB.
+
+
+## RTA-primed hybrid at sequencing-adapter ligation
+
+Main text describes first-strand synthesis after RTA ligation, cleanup of
+the RNA/cDNA hybrid, and sequencing-adapter ligation. The historical
+[ONT SQK-RNA002 guide, DRS_9080_v2_revR_14Aug2019](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/direct-rna-sequencing-sqk-rna002-DRS_9080_v2_revR_14Aug2019-minion.pdf.pdf)
+shows these steps in its overview and identifies RMX as the sequencing
+adapter supplied with that kit. TERA-seq used RNA001 and RNA002 and keeps
+its custom RTA for TERA3 and 5TERA3. The graph uses the co-present RTA
+priming strand and carries the native RNA and its cDNA through cleanup
+into sequencing-adapter ligation. The study's time and temperature differ
+from the kit guide, so the model retains the study's settings.
+
+```
+{{scene: chem.splinted_rta_scene(sealed=True, copied=True)}}
+```
+
+Full motor-adapter order, physical
+junction and allocation of kit versions to individual libraries remain
+open.

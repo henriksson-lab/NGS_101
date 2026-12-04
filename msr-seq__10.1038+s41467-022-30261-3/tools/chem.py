@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
@@ -100,6 +100,37 @@ def selected_pcr_template():
     scene.junction('cDNA template', copied.name, l2[0].name, 'cDNA–L2 attachment')
     return scene
 
+def initial_multiplex_contact():
+    sc = selected_pcr_template()
+    paired_length = len(tokens('l2')) - 6
+    primer = SOURCE_ORDERS['pcr_f']
+    tail = Segment('multiplex primer 5′ tail', primer[:-paired_length])
+    footprint = Segment('multiplex primer 3′ footprint', primer[-paired_length:])
+    sc.anneal('multiplex primer', [tail, footprint], to='cDNA template',
+              pair=(footprint.name, 'sourceL2fixedDNA'), unpaired=(tail.name,))
+    return sc
+
+
+def conditional_indexed_contact():
+    sc = Scene()
+    primer = oligo_scene('pcr_r').strands['oligo'].segs
+    constant = primer[-1].top
+    copied_cho = revcomp(tokens('cho'))
+    # The productive indexed site lies in the copy of the CHO at
+    # the end opposite the copied L2 region.
+    site = Segment('copied CHO contact region', copied_cho[7:28], inferred=True)
+    size = len(site.top)
+    tail = Segment('indexed primer fixed 5′ tail', constant[:-size])
+    footprint = Segment('indexed primer 3′ footprint', constant[-size:])
+    sc.strand('CHO-derived PCR copy', [site, role('remaining PCR copy span')],
+              label='Local contact if the first PCR copy reaches the CHO arm')
+    unpaired = (*primer[:-1], tail)
+    sc.anneal('indexed primer', [*unpaired, footprint], to='CHO-derived PCR copy',
+              pair=(footprint.name, site.name),
+              unpaired=tuple(segment.name for segment in unpaired))
+    return sc
+
+
 def source_oligo(b,key,name):
     chem={'source_ordering':SOURCE_ORDERS[name]}
     if name=='cho':chem.update({'sugar_blocks':[{'start':0,'end':1,'sugar':'RNA'},{'start':1,'end':55,'sugar':'DNA'},{'start':55,'end':56,'sugar':'RNA'}],'modified_bases':[{'index':27,'base':'T','modification':'biotin'}],'five_prime':'P','three_prime':'P','hairpin_core_candidate':{'inferred':True,'five_prime_overhang':7,'stem':18,'loop':6,'three_prime_overhang':7}})
@@ -133,7 +164,7 @@ def protocol_graph():
     b.op('second_dilute','Sourceadd50ulwater',S.GENERIC,(b.cond('second_water','Actualsourcewateraddition'),),state=b.x.state);b.clean('second_wash','Sourcehighsalt/lowsaltwash,resuspend6ulperoriginalsample; samplecountunassigned')
     b.aliquot('pcr_template','Actual5–10percentbeadslurryPCRallocation','Actualselected5–10percentbeadslurry','Actualuntransferredbarcodedbeadstock')
     pf=source_oligo(b,'pcr_f','pcr_f');pr=source_oligo(b,'pcr_r','pcr_r')
-    b.op('pcr','Source50ulQ5PCR9–15cycles98C10s55C15s72C20s',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Sourceoff-beadPCRamplicons/beads/unreactedclasses; wholePCRproductsunassembled',geometry=PCRGeometry.unavailable(b.x.state,reason='The ordered primers and selected on-bead cDNA are shown. Occupied primer registers and complete products remain open.'))
+    b.op('pcr','Source50ulQ5PCR9–15cycles98C10s55C15s72C20s',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Sourceoff-beadPCRamplicons/beads/unreactedclasses; wholePCRproductsunassembled',geometry=PCRGeometry.unavailable(b.x.state,reason='The selected on-bead construct supports the L2 contact. The indexed site uses a complementary CHO copy. Occupancy and complete products remain open.'))
     libstock=g.product('off_bead_dna','SourceZymoDNAcleanedoff-beadPCRproduct',K.MOLECULAR);beadremain=g.product('post_pcr_beads','Residualbeads/otherclasses duringoff-beadDNAworkup; exactseparationscheduleunassembled',K.MOLECULAR);waste=g.product('column_waste','Actualexcludedcolumnworkupfractions',K.WASTE)
     g.react('pcr_cleanup','SourceDNAcleanconcentratorafterPCR, productoffbead; exactbeadseparationunassembled',S.MAGIC,((b.x,R.TEMPLATE),b.cond('pcr_cleanup_condition','ActualZymoDNAcleancolumn')),(libstock,beadremain,waste),reason='Sourceoff-beadPCRendpoint/columncleanup, no extra magneticrelease timing invented.');g.discard(waste,'Actualsourcecolumnworkupfractions.');g.mark_terminal(Terminal(beadremain.id,Disposition.UNRESOLVED,'Actualresidualbeadfate outsidepartialtrace.'));b.x=libstock
     b.op('gel','Source10percentnativeTBEdesiredproductsizecut/crush/500mMNaOAc5/overnightextract',inputs=(b.cond('gel_conditions','Actualsourcegel/extractionconditions'),),product='Sourcegel-selectedPCRproducts; exactsizewindowunassigned, TdT/offproductrejectionnotperfectlyvalidated');b.clean('gel_precip','Sourceethanolprecipitationofgel-extractedDNA')
@@ -150,13 +181,17 @@ def render_page():
         info('Private partial preview of published Figure 1 and Supplementary Data 5. '
              'The extended strand is a selected outcome. The reference capture barcode '
              'comes from the Read2 four-base family. The variable RNA, inferred copy '
-             'length and occupied hairpin fold remain unresolved.'),
+             'length and occupied hairpin fold remain unresolved. The PCR views show local inferred contacts.'),
         info('The Results description says that second ligation requires 2′ and 3′ '
              'hydroxyls. Figure 1d reports ligation with DNA-ended test substrates, and '
              'the subsequent Results text describes an extended DNA 3′ end as eligible. '
              'The model follows those experiments and reserves the requirement for '
              'a ribose 2′,3′ diol for the oxidation step.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product')),
+        panel(initial_multiplex_contact().rows(),
+              caption='INFERRED — multiplex PCR primer on L2, including its terminal ddC'),
+        panel(conditional_indexed_contact().rows(),
+              caption='INFERRED — indexed primer contact on a complementary CHO copy'),
         '<p><a href="01_msr-seq.html">Research notes and remaining source review</a></p></main>',
     ))
 

@@ -11,6 +11,9 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, feature, oligo, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7_RC, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
+from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
+from protocol_model import molecule, role
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
 
@@ -162,11 +165,63 @@ def add_library_boundary(graph, arm, recovered):
                 S.SPLIT, ((measured, R.TEMPLATE),), (kit_rna, remainder), changes_molecule=False)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))
 
-    kit = graph.input(arm + '_nr801', 'Study-specific VAHTS NR801 kit reagents', K.MOLECULAR)
+    guide = 'Vazyme NR801 Version 7.1 §§8-1–8-5; historical comparator'
+    current = kit_rna
+    inventory = []
+    for end, name in (('3′', 'rl3'), ('5′', 'rl5')):
+        adapter_view = molecule(end + ' adapter stock', (role('commercial oligo order unresolved'),))
+        adapter = graph.input(arm + '_' + name, 'Guide ' + name.upper() + ' adapter',
+                              K.ADAPTER, state=adapter_view, inferred=True, source=guide)
+        ligase = graph.input(arm + '_' + name + '_ligase', 'Guide ' + name.upper() + ' enzyme mix',
+                             K.CATALYST, inferred=True, source=guide)
+        product = graph.product(arm + '_' + name + '_joined', end + '-adapted RNA preparation',
+                                K.MOLECULAR, inferred=True)
+        operation = arm + '_ligate_' + name
+        graph.react(operation, 'INFERRED — attach the ' + end + ' RNA adapter', S.LIGATION,
+                    ((current, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                    (product,), geometry=AdapterLigationGeometry.unavailable(
+                        'Exact study adapter chemistry and occupied junction remain open.',
+                        adapter_view), source=guide)
+        inventory.extend((adapter.id, ligase.id, operation))
+        current = product
+        if end == '3′':
+            rt_primer = graph.input(arm + '_rt_primer', 'Guide RT primer',
+                                    K.OLIGO, inferred=True, source=guide)
+            primed = graph.product(arm + '_primed_rna', 'RNA and the retained RT primer',
+                                   K.MOLECULAR, inferred=True)
+            retained_primer = graph.product(arm + '_retained_rt_primer',
+                                            'Previously added RT primer in the same tube',
+                                            K.OLIGO, inferred=True)
+            operation = arm + '_bind_rt_primer'
+            graph.react(operation, 'INFERRED — add RT primer before 5′ adapter ligation',
+                        S.HYBRIDIZATION, ((current, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
+                        (primed, retained_primer), source=guide)
+            inventory.extend((rt_primer.id, operation))
+            current = primed
+    rt = graph.input(arm + '_rt_mix', 'Guide reverse transcription enzyme mix',
+                     K.CATALYST, inferred=True, source=guide)
+    cdna_view = molecule('Selected first-strand cDNA', (role('RT-derived region'),
+                          role('copied RNA fragment'), role('opposite adapter-derived region')))
+    cdna = graph.product(arm + '_cdna', 'cDNA with companion RNA and reagents',
+                         K.MOLECULAR, state=cdna_view, inferred=True)
+    graph.react(arm + '_rt', 'INFERRED — copy adapter-bearing RNA from its retained primer',
+                S.REVERSE_TRANSCRIPTION, ((current, R.TEMPLATE), (retained_primer, R.STRUCTURAL), (rt, R.CATALYST)),
+                (cdna,), source=guide)
+    forward = graph.input(arm + '_pcr_forward', 'Guide universal PCR primer', K.OLIGO,
+                          inferred=True, source=guide)
+    reverse = graph.input(arm + '_pcr_index', 'Guide indexed PCR primer', K.OLIGO,
+                          inferred=True, source=guide)
+    mix = graph.input(arm + '_pcr_mix', 'Guide amplification mix', K.CATALYST,
+                      inferred=True, source=guide)
     library = graph.product(arm + '_amplified', 'Source amplified DNA library', K.LIBRARY)
-    graph.react(arm + '_library_prep', f'NR801 library construction and {PCR_CYCLES} PCR cycles',
-                S.MAGIC, ((kit_rna, R.TEMPLATE), (kit, R.STRUCTURAL)), (library,),
-                reason='The study reports the kit and endpoint. The exact kit revision and oligos are unresolved.')
+    graph.react(arm + '_library_prep', f'Amplify the library for {PCR_CYCLES} cycles', S.PCR,
+                ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                 (mix, R.CATALYST)), (library,), geometry=PCRGeometry.unavailable(
+                    cdna.state, reason='The selected cDNA is the PCR substrate. Exact study kit '
+                                      'primer orders and occupied contacts remain open.'), source=guide)
+    graph.declare_reviewed_scope(
+        [*inventory, rt.id, arm + '_rt', forward.id, reverse.id, mix.id, arm + '_library_prep'],
+        guide)
 
     retained = graph.product(arm + '_library', 'Gel-purified DNA library', K.LIBRARY)
     rejected = graph.product(arm + '_excluded', 'Material excluded by gel purification', K.WASTE)
@@ -185,7 +240,7 @@ def add_library_boundary(graph, arm, recovered):
     ))
     graph.declare_reviewed_scope(
         [arm + '_' + suffix for suffix in (
-            'qubit_allocation', 'kit_allocation', 'nr801', 'library_prep', 'gel',
+            'qubit_allocation', 'kit_allocation', 'gel',
             'purify_library', 'load_allocation',
         )], SOURCE,
     )

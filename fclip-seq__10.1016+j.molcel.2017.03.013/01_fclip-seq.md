@@ -57,3 +57,9 @@ The defining full methods and the exact modified oligo orders remain open.
 [Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)
 [NEB M0373](https://www.neb.com/en/products/m0373-t4-rna-ligase-2-truncated-kq)
 [Later fCLIP-seq methods article](https://doi.org/10.1016/j.ymeth.2018.06.004)
+
+## Published fCLIP library oligo orders, 2026-12-04
+
+The journal-hosted Molecular Cell Volume 66 supplement identifies Table S5 as the study oligo list. Table S5 has a dedicated fCLIP library-preparation section. Its ordered 3′ adapter carries 5′ rApp, an N4 ligation-proximal window and a terminal ddC. The RNA 5′ adapter carries a separate N4 window beside its ligation junction. The model preserves those random windows without assigning an identifier role and retains ddC through denaturing gel recovery and the second ligation. Study-wide Methods access remains open. [Published Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc1.pdf) · [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.xlsx)
+
+The selected RNA uses its 3′ adapter as the RT primer contact. If copying reaches through the 5′ adapter, it creates the 21-base terminal contact for the printed 5′ PCR primer. A full opposite copy then supplies the shared indexed-primer footprint. Table S5 prints TGGTCA and AAGCTA as the two index sequences. The graph preserves that family without assigning either member to the selected library. The preparation order and gel steps remain those documented for GSM2459873. Native occupancy, complete PCR products, read cycles and the full primary Methods remain open. No reads were sampled. [Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)

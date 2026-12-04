@@ -66,3 +66,22 @@ the main article as the accepted manuscript, and its available bundle returned
 zero oligo-scraper hits. The full AlkB front end and older cleavage sources
 remain to be checked. The private page builds locally. The protocol is still
 disabled and no sequencing reads were sampled.
+
+## Published supplement and PCR contact
+
+The [published Volume 71 Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S109727651830443X-mmc1.pdf)
+is now available through the publisher. Figure S2B describes the separate 18S
+rRNA cleavage-site assay, Figure S3 reports tRNA cleavage scores, and Table S5
+covers assay probes, cloning and qRT-PCR. Those sections do not assign primers
+to the mESC TRAC sequencing library. The main version of record and linked
+AlkB and cleavage methods remain open.
+
+🟢 The dated NEB reference lists the SR PCR primer as
+`5′-AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCG-s-A-3′`
+on p. 18, where the terminal bond is phosphorothioate. The manual's PCR
+instructions specify one of the twelve Set 1 index primers.
+
+🟡 The private graph checks the 21-base 3′ arm of the SR primer against the
+copy of the 5′ RNA adapter on selected fully extended cDNA. This kit-reference
+contact leaves actual study primer occupancy, complete PCR geometry, and the
+specific 2018 index assignment open. No public sequencing reads were sampled.

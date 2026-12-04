@@ -73,3 +73,5 @@ selected daughter fragment, with unknown genomic flanks. Neither the old
 primer set nor a genomic coordinate is assigned to this digest.
 [2005 Methods and Figure 1](https://doi.org/10.1093/nar/gki901)
 [NEB MspI cleavage specification](https://www.neb.com/products/r0106-mspi)
+
+The private PCR view checks the historical primer 2.1 match across the selected insert-derived dA and retained methylated donor arm. Adapter C denotes 5mC in this conditional view. The genomic U illustrates a separate converted base outside the primer contact. The actual study strands, opposite contact and full amplification remain unresolved. [Illumina Adapter Sequences, v22, p. 99](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)

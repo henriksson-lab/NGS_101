@@ -30,18 +30,16 @@ class B:
     def pcr(self,key,label,forward,reverse,**kw):
         # Source one bulk preparation: produced components are copresent, not physical fractions.
         chemicals=kw.pop('primer_chemicals',{})
+        geometry=kw.pop('geometry')
         stock=self.g.input(key+'_stock','Actual source prepared PCR reagent stock; quantitative internal recipe specified in step, components same tube',K.MOLECULAR)
         specs=[('f',K.OLIGO,forward,R.STRUCTURAL),('r',K.OLIGO,reverse,R.STRUCTURAL),('enzyme',K.CATALYST,None,R.CATALYST),('nt',K.MOLECULAR,None,R.STRUCTURAL),('buffer',K.CONDITION,None,R.CONDITION)]
         out=[];ins=[]
         for suffix,kind,state,role in specs:
             z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
-        return self.op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(self.x.state if isinstance(self.x.state,Scene) else unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.'),**kw)
+        return self.op(key,label,S.PCR,ins,geometry=geometry,**kw)
     def finish(self,key,label,plan):
         y=self.g.product(key,label,K.LIBRARY);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(limitation=plan));return y
-
-def unknown_scene():
-    s=Scene();s.strand('unassembled',[Segment('whole source preparation unassembled','[unassembled]',placeholder=True)]);return s
 
 def oligo(seq,name='whole source oligo',mod5=None,mod3=None):
     import re
@@ -72,6 +70,16 @@ class SourceRTPrimer:
     def parts(self):return (('DNA',self.left),('source_linker','Ø','chemicalidentity/cleavagebondunassigned'),('DNA',self.right))
     @property
     def known_nucleotide_count(self):return len(self.left)+len(self.right)
+
+def conditional_first_copy_contact():
+    """Find the longest qNTI201 3′ match common to all printed left blocks."""
+    blocks = [SourceRTPrimer(choice).left for choice in BC]
+    for width in range(len(PCR_F), 0, -1):
+        site = revcomp(PCR_F[-width:])
+        if all(site in block for block in blocks):
+            return site
+    raise ValueError('qNTI201 lacks a shared 3′ match in the source RT primer blocks')
+
 
 def primer_left_scene():
     p=SourceRTPrimer();s=Scene();s.strand('left',[Segment('source leftDNAblock',p.left)],mod5='P',label='PartialleftDNAblockofoneprimer; Ølinker/rightblock retainedinchemical_state, not silentlyjoined');return s
@@ -120,7 +128,15 @@ def protocol_graph():
          (b.cat('ape1','Source APE1'),b.cond('ape_buffer','Source acetate, magnesium and DTT buffer')),
          product='APE1-processed linear and co-carried circular cDNA classes',state=linear)
     b.clean('linear_band','Source10percentdenaturingPAGE~100ntlinearproduct/recovery')
-    b.pcr('pcr','SourcePhusion.5U/HF/.2mMdNTP/.5uMeachprimer12cycles98C10/60C20/72C10s',oligo(PCR_F),oligo(PCR_R))
+    first_site = conditional_first_copy_contact()
+    b.pcr('pcr','SourcePhusion.5U/HF/.2mMdNTP/.5uMeachprimer12cycles98C10/60C20/72C10s',
+          oligo(PCR_F, 'qNTI201'), oligo(PCR_R, 'qNTI200'),
+          geometry=PCRGeometry.unavailable(
+              b.x.state,
+              reason=f'If APE1 reopening preserves the printed arm, qNTI201 has a {len(first_site)}-nt '
+                     f'3′ match to {first_site} on the single-stranded cDNA. Extension must copy '
+                     'the opposite RT-primer arm before qNTI200 can bind its complementary '
+                     'strand. The exact cleavage bond and full products remain unassigned.'))
     b.clean('pcr_band','Source8percentnativePAGE~120bpband/recovery')
     b.aliquot('bioanalyzer','SourceBioanalyzerDNA1000analyticalquantification amountunassigned',qc=True)
     own=b.aliquot('pool_input','Actualequal-amountbarcodedpool contribution, quantityunassigned')
@@ -139,6 +155,8 @@ def selftest():
     c('PAPnotfreshATPinthePNKstep',any(x.material=='pap_atp'for x in g.steps['dephos'].inputs),False)
     c('ExternalRTprimerretainednotreadmitted',g.steps['rt'].inputs[1].material,'retained_rt_primer')
     c('APE1followsactualcirclemixture',g.steps['linearize'].inputs[0].material,'circle_product')
+    c('PCR uses the selected reopened single strand',g.steps['pcr'].inputs[0].material,'linear_band_kept')
+    c('Conditional first-contact match across all source orderings',conditional_first_copy_contact(),'CGTCGGACTGTAGAACTCT')
     c('SourceØnotordinarybase',SourceRTPrimer().parts[1][0],'source_linker')
     c('DistinctprimerDNAblocksnotjoined',len(SourceRTPrimer().parts),3)
     c('Actualbarcodedpoolhastwocontributions',len(g.steps['pool'].inputs),2)

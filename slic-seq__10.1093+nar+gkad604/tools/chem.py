@@ -126,8 +126,16 @@ def si_geometry(which):
     return AdapterLigationGeometry.known('single-strand',sc,intended_acceptor_scene('RNA' if which=='RNA3' else 'cDNA'),
         statement='Explicit SI-qualified donor geometry only. Main prints different RNA3 arm and appendedddC blockers. Actual-usedvariant/whole substrate/junction unresolved; intendedacceptor inferred by construction.')
 
-def unavailable_scene():
-    sc=Scene();sc.strand('unknown',[Segment('whole products','[unassembled products]',placeholder=True)]);return sc
+def si_ligated_cdna():
+    scene = Scene()
+    cdna = si_rt_product().strands['cDNA'].segs
+    adapter = adapter_scene('si', 'DNA5').strands['adapter'].segs
+    scene.strand('ligated cDNA', [*cdna, *adapter],
+                 label='INFERRED representative Table S1 cDNA–adapter product',
+                 mod3='SpC3 non-nucleotide blocker')
+    scene.junction('ligated cDNA', cdna[-1].name, adapter[0].name, 'cDNA-to-adapter bond')
+    return scene
+
 
 def protocol_graph():
     g=ProtocolGraph('Slic-seq treatedHEK293T, explicitSI-qualifiedpartialgeometry',authority=AUTHORITY,representation='published_instance')
@@ -138,9 +146,9 @@ def protocol_graph():
         y=g.product(key+'_product',product,K.MOLECULAR,chemical_state=chemical_state,state=state)
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
-    def clean(key,label):
+    def clean(key,label,*,state=None):
         nonlocal x
-        y=g.product(key+'_kept','Actual retainedfraction, imperfect molecular recovery/carryover unassigned',K.MOLECULAR)
+        y=g.product(key+'_kept','Actual retainedfraction, imperfect molecular recovery/carryover unassigned',K.MOLECULAR,state=state)
         w=g.product(key+'_waste','Actual discardedworkup fractions; notideal specificity',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),reagent(key+'_conditions',label)),(y,w));g.discard(w,'Physical workup');x=y
     op('extract','SourceTRIzol totalRNAisolation',S.MAGIC,
@@ -186,10 +194,10 @@ def protocol_graph():
     b=g.input('si_dna5','ExplicitSI-qualifiedDNA5adapterN10+22ntarm/5P/3SpC3; actualusedvariantunresolved',K.ADAPTER,state=adapter_scene('si','DNA5'),chemical_state={'five_prime':'P','three_prime':'SpC3','backbone_length':adapter_length('si','DNA5')})
     op('dna5_ligate','SourceDNA5adapterligation aftercDNAsynthesis, SI-qualifiedlocalgeometry',S.LIGATION,
        ((b,R.STRUCTURAL),reagent('dna5_ligase','SourceDNA5ligationcatalystunassembled; identitynotinherited',K.CATALYST,R.CATALYST),reagent('dna5_conditions','SourceDNA5ligationconditionsunassembled; noATPvolumeinvented')),
-       geometry=si_geometry('DNA5'),product='IntendedcDNA3OH-to-adapter5Pclasses plusnativeRNA/cDNA/freeadaptor/offproducts; wholeproductsunassembled')
-    clean('dna5_clean','Sourcepurification afterDNA5ligation; exacthistoricalworkupunassembled')
-    prod=g.product('post_qpcr_stock','Actualremainingproductionstock after qPCR sampling, amountunassigned',K.MOLECULAR)
-    qa=g.product('qpcr_aliquot','ActualsourceqPCRaliquot, amount/reagentmixunassigned',K.MOLECULAR)
+       geometry=si_geometry('DNA5'),state=si_ligated_cdna(),product='IntendedcDNA3OH-to-adapter5Pclasses plusnativeRNA/cDNA/freeadaptor/offproducts; wholeproductsunassembled')
+    clean('dna5_clean','Purify after DNA5 adapter ligation; exact workup unassigned',state=x.state)
+    prod=g.product('post_qpcr_stock','Actualremainingproductionstock after qPCR sampling, amountunassigned',K.MOLECULAR,state=x.state)
+    qa=g.product('qpcr_aliquot','ActualsourceqPCRaliquot, amount/reagentmixunassigned',K.MOLECULAR,state=x.state)
     g.react('qpcr_split','SourceqPCRtoassesscycles takesactualQCaliquot',S.SPLIT,((x,R.TEMPLATE),),(prod,qa))
     g.mark_terminal(Terminal(qa.id,Disposition.QC,'SourceqPCRsample; wholeassay/reagentcomponentsunassembled, notproductionlibrary'));x=prod
     pf=g.input('neb_forward','SourceNEBprimercomponent, wholebody/indexidentityunassembled',K.OLIGO)
@@ -201,7 +209,7 @@ def protocol_graph():
     g.react('pcr_components','Represent copresent PCR supply components without asserting a premix or separate additions',S.GENERIC,((stock,R.TEMPLATE),),(pe,pn,pc),changes_molecule=False)
     op('pcr','SourceNEBprimerPCR, cycleschosenbyqPCR; conditionsunassigned',S.PCR,
        ((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pc,R.CONDITION)),
-       geometry=PCRGeometry.unavailable(unavailable_scene(),reason='FullNEBprimerbodies/index/occupiedtemplate/wholecopiedproductsunassembled; nativeblockersnotassignedtonewDNAcopies.'))
+       geometry=PCRGeometry.unavailable(x.state,reason='The representative Table S1 precursor has two known arm sequences on one strand. Exact NEB primer stocks, landing sites and full amplification products remain unassigned.'))
     clean('library_clean','SelectedsourceNEBNextSamplePurificationBeads; lowmeltingagarosealternativeexcluded')
     loaded=g.product('loading_fraction','Actualsequencerloadingfraction; amountunassigned',K.MOLECULAR)
     rest=g.product('retained_stock','Untransferredlibrarystock; fateunassigned',K.MOLECULAR)
@@ -212,7 +220,7 @@ def protocol_graph():
     g.sequence(lib,SequencingPlan(limitation='SourcePE150 and randombarcodeprocessing; exactNEBprimers/index/readlanding/cyclewindowmappingunassembled. N10versusrandomhexamerwordingandRNA3N6diversityroleretained; computationalfiltersnotphysicalcleanup.'))
     g.add_source_item(SourceItem('adapter_discrepancy','Main119/PDFp2 RNA3N6+smallRNAarm/3ddC andDNA5N10+22ntarm/3ddC; SIoriginalp13TableS1 insteadRNA3N6+19ntarm/3SpC3 andDNA5samebody/3SpC3. BothgiveRT20.','LocalgeometryexplicitlySI-qualified; noactual-usedvariantclaim, sourceerrorassignment or main/SI merging. Mainalternativespreservedaswholemodifiedcomponents.'))
     g.add_source_item(SourceItem('barcode_discrepancy','Main127/PDFp3 says randomhexamer(N10), describesduplicate-discriminatingbarcodes; ResultsPDFp4 separatelysaysRNA3N6 improvessequencequality.','RetainphysicalN10andN6; N10inlinefeaturehasduplicate-discriminationpurposewithprocessing-mappinglimit, noRNA3N6UMI/cell/sampleassignment or target-ampliconinheritance.'))
-    g.add_source_item(SourceItem('predecessor_limit','Main119citesreference29asmodifiedlibrarypredecessor.','No reference29reactionvolumes/ligaseidentities/PNKATP/RTprogram/hydrolysis/PCRrecipeinherited. Onlylocallyreadmain/SIfactsused; closedtwo-originalpass.'))
+    g.add_source_item(SourceItem('predecessor_limit','Main119citesreference29asmodifiedlibrarypredecessor.','Reference 29 associated manuscript, biological RNA library Methods, reviewed. Extended Protocols and m1A-Map dependency remain open.'))
     return g
 
 def selftest():

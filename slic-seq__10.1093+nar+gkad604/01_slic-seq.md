@@ -40,7 +40,7 @@ The model retains all four whole modified orderings as separate source-qualified
 
 🟡 Whole RNA/cDNA sequences, end heterogeneity, both adapter variants' actual experimental use, complete ligation/PCR products, primer/index identities, processing-window interpretation and reagent/kit details remain open. Reference29 is explicitly cited as a modified predecessor but its recipe is not inherited. Vendor/predecessor originals remain ordinary unread targets, not confirmed missing disclosures. No absence claim or second absence-review pass is accepted.
 
-The defining article's bibliography identifies reference29 as Zhou et al., *Evolution of a reverse transcriptase to map N1-methyladenosine in human messenger RNA*, [10.1038/s41592-019-0550-4](https://doi.org/10.1038/s41592-019-0550-4). This is a source-qualified library-preparation attribution, not evidence that Slic-seq inherits that paper's modified reverse transcriptase, reaction conditions or complete chemistry. That original was not opened.
+The defining article's bibliography identifies reference29 as Zhou et al., *Evolution of a reverse transcriptase to map N1-methyladenosine in human messenger RNA*, [10.1038/s41592-019-0550-4](https://doi.org/10.1038/s41592-019-0550-4). This is a source-qualified library-preparation attribution, not evidence that Slic-seq inherits that paper's modified reverse transcriptase, reaction conditions or complete chemistry. The associated author manuscript was reviewed in the follow-up below.
 
 ## RNA3 adapter processing and first-strand copying
 
@@ -53,3 +53,23 @@ representative views use the supplementary Table S1 adapter with its
 the copied diversity region and a variable RNA-derived extension. Exact
 reaction recovery, the working adapter variant and the downstream PCR
 primer landings remain unassigned.
+
+### Adapter-joined cDNA at the qPCR split
+
+The published “Slic-seq library preparation” Methods put DNA5 adapter
+ligation and purification before qPCR and PCR. Table S1 supplies the
+representative DNA5 donor with a 5′ phosphate, random N10, a fixed arm
+and a 3′ SpC3 blocker. The private model retains that representative
+single-stranded junction and both fixed arms through purification and
+the qPCR aliquot split. The retained stock is the production PCR input.
+The Methods print a ddC-blocked donor, so the Table S1 representation
+does not assign the actual lot or blocker. The NEB primer stock identities,
+first-copy contacts and complete amplification products remain open.
+
+Zhou et al.'s reference 29 author manuscript, NIHMS1536713, was checked
+at “Library Preparations for Next-generation Sequencing,” pp. 14–15,
+for the biological RNA branch. It delegates to its Extended Protocols
+and m¹A-Map. The Slic-seq Methods supply the local SuperScript III and
+post-RT adapter workflow. The predecessor’s extended recipe and
+publication-version comparison remain deferred, along with exact NEB
+stock identification. [Reference 29 author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC6884687/pdf/#page=14)

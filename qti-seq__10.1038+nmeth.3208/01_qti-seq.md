@@ -29,3 +29,17 @@ phosphate-bearing primer order, including its non-nucleotide Ø linker,
 and shows the inferred terminal bond to the representative extension.
 The reopened strand enters PCR, with exact APE1 cleavage chemistry and
 primer landings still open.
+
+### Conditional contact on the reopened strand
+
+The associated manuscript's “cDNA library construction of ribosome-protected mRNA fragments” and “Deep sequencing”
+methods describe APE1 reopening, gel recovery of single-stranded cDNA and
+PCR with qNTI201 and qNTI200. All four printed RT-primer orders contain
+`CGTCGGACTGTAGAACTCT` in the DNA arm before Ø. If reopening leaves this
+interval intact, qNTI201's 3′ end is complementary across that interval.
+qNTI200 matches the sequence orientation of the opposite RT-primer arm.
+It needs the complementary strand produced by extension through that arm.
+The PCR takes the recovered linear band as its input. The match is a
+conditional reference because the exact APE1 cleavage bond, termini and
+full amplification products remain unresolved.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4344187/)

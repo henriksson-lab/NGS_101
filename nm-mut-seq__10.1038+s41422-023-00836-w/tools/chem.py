@@ -2,9 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
-from illumina import TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
+from illumina import P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -67,6 +67,26 @@ def sr_pcr_extension_view():
         Construct((Segment('Source SR PCR primer', SR_PCR),)),
         anneal_nt=21,
         statement='The 3′ end of the Table S11 SR primer is complementary to the copied 5′ adapter.')
+
+def conditional_indexed_contact():
+    """Vendor-family reference on the RT-primer region after an SR copy."""
+    sc = Scene()
+    site = Segment('copied SR-RT site', revcomp(SR_RT), inferred=True)
+    sc.strand('SR-derived DNA', (
+        role('previously copied cDNA; extent unassigned'),
+        site,
+    ), label="Selected first PCR copy if SR extension reaches the RT-primer end")
+    tail = Segment('vendor P7 arm', P7)
+    index = Segment('unassigned vendor-family index', 'N' * 6, placeholder=True,
+                    feature=feature('nmmut.reference.index', 'sample_index', 'unknown'))
+    upstream = Segment('unpaired constant arm', TRUSEQ_READ2[:-len(SR_RT)])
+    footprint = Segment('indexed primer 3′ footprint', TRUSEQ_READ2[-len(SR_RT):],
+                        note='Vendor guide marks a terminal phosphorothioate bond')
+    sc.anneal('reference index primer', (tail, index, upstream, footprint), to='SR-derived DNA',
+              pair=(footprint.name, site.name),
+              unpaired=(tail.name, index.name, upstream.name))
+    return sc
+
 
 def adapter(which):
     s=Scene();parts=([Segment('random5','N'*5,placeholder=True),Segment('fixed',A3_FIXED)]if which==3 else[Segment('fixed',A5_FIXED),Segment('random5','N'*5,placeholder=True)])
@@ -139,7 +159,7 @@ def render_page():
         info('Private partial preview of the Extended poly(A) RNA preparation. '
              'Adapter joins and full-length cDNA are selected inferred products. '
              'The cDNA diagram shows adapter-derived sequence and leaves sample '
-             'sequence and individual misincorporation outcomes open.'),
+             'sequence and individual misincorporation outcomes open. The indexed PCR contact is conditional on the vendor reference and a first PCR copy.'),
         info('The Extended protocol says to halve a 21 µL eluate, while its RT table '
              'specifies 10 µL per arm. The graph follows the two table allocations. '
              'PCR prose gives 15 and 21 cycles, while the nearby chart gives 12–15. '
@@ -150,6 +170,8 @@ def render_page():
           for arm in ('permissive', 'restrictive')),
         panel(sr_pcr_extension_view().rows(),
               caption='INFERRED — SR forward primer on the copied 5′ adapter of a representative full-length cDNA'),
+        panel(conditional_indexed_contact().rows(),
+              caption='INFERRED — conditional indexed-primer contact on an SR PCR copy'),
         '<p><a href="01_chem.html">Research notes and remaining source review</a></p></main>',
     ))
 

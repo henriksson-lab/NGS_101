@@ -25,10 +25,31 @@ Bodies, complements and historical PE-PCR primers are computed from `illumina`; 
 
 🟡 The local repair helper preserves source adapter identities/native marks across a conditional selected repair event. It does not simulate complete strand chemistry or conversion probabilities. All new workup boundaries are explicitly unreviewed rather than invented purification procedures.
 
-The standard source tool obtained published SI and result workbooks, but returned no open full defining article. Direct predecessor GBS original, generator documentation, complete main Methods and run/library originals remain ordinary deferred targets. No absent-sequence, absent-condition or publication-error conclusion is accepted. See the source checklist; neither a capped pass nor independent implementation review supplies the two-reader absence gate.
+The standard source tool obtained published SI and result workbooks, but returned no open full defining article. Generator documentation, complete main Methods and run/library originals remain ordinary deferred targets. No absent-sequence, absent-condition or publication-error conclusion is accepted. See the source checklist; neither a capped pass nor independent implementation review supplies the two-reader absence gate.
 
 Independent critical review re-rendered FigS1 from the original at2600pixels, checked all six full ordering/PCR rows and FigS9 chemistry, and approved only the two B-adapter text-match exemptions. Four A/PCR strands remain source-guard checked. This selected transcription/implementation review is not an absence audit.
 
 ## Figure S9 ligated and nick-translated contact, 2026-12-04
 
 Published Supplementary Figure S9a–c (p. 11) shows the local PstI-derived overlap on a continuous ligated strand and two separate strands at the nick. The graph now draws this source example at the ligation output, with adjacent genomic 3′-OH and adapter 5′-OH ends, and draws one continuous replacement strand after completed nick translation. The replacement interval follows the same template and carries the source-defined 5-methylcytosines at cytosine positions. These views describe the printed local example within the existing mixture states. Whole genomic sequence, adapter pair assignments, repair extent for individual fragments, workup, and acquisition geometry remain open. No reads were sampled. [Published Supplementary Information](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3763/MediaObjects/41592_2016_BFnmeth3763_MOESM158_ESM.pdf)
+
+
+## Elshire predecessor and first PCR contact
+
+Figure S1 attributes the adapter design to [Elshire et al.
+2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3087801/). Elshire
+Figure 1, Methods and the Discussion describe two unphosphorylated
+adapters and ligation of only one strand at each end. The predecessor
+uses ApeKI ends, a barcode and a common adapter, and polymerase fill-in
+during PCR. epiGBS Figure S1 specifies PstI ends, barcodes on both
+adapter types and methylated cytosines. Figure S9 places nick
+translation before bisulfite conversion.
+
+The following derived view pairs PE-PCR 2 with the B-side arm of a
+selected repaired and converted A-to-B strand. The forward primer
+requires a complementary strand. The insert conversion pattern and
+actual population of complete amplicons remain open.
+
+```
+{{scene: chem.first_pcr_contact()}}
+```

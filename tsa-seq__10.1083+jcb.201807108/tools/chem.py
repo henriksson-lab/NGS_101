@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
@@ -139,6 +139,7 @@ def protocol_graph():
   if is_carrier:tail_state.strand('glycogen',[role('independent glycogen carrier; retention through endprep/ligation unassigned')],label='carbohydrate polymer; never a DNA segment')
   tailed=g.product(key+'_tailed','3′A-tailed '+key+' DNA;5′chemistry unassigned',MaterialKind.MOLECULAR,state=tail_state)
   g.react(key+'_a_tail','Add source3′A tails',StepKind.TAILING,((repaired,InputRole.TEMPLATE),(erat,InputRole.CATALYST)),(tailed,))
+  guide = "KAPA Hyper Prep KR0961 v2.15, workflow and §§2–4"
   stock=Scene()
   stock.strand('indexed adapter stock',[role('6-nt index and unresolved adapter ends',
                                             molecular_feature=SAMPLE_INDEX)])
@@ -146,15 +147,31 @@ def protocol_graph():
                    MaterialKind.ADAPTER,state=stock)
   ligase=g.input(key+'_ligase','KAPA HyperPrep ligation enzymes',MaterialKind.CATALYST)
   adapted=g.product(key+'_adapted','native adapted '+key+' precursor',MaterialKind.MOLECULAR,state=dna_state(key+' adapted',is_carrier,True))
-  g.react(key+'_ligate','Ligate source indexed adapters',StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable(
-      'The study reports dA-tailed DNA and indexed adapter stock. '
-      'Native stock strands and sealed junctions remain open.', tailed.state,adapters.state))
+  end_reference = reported_adapter_end(
+      'Indexed adapter compatible end', kind='cohesive', polarity='3-prime',
+      terminal_sequence='T', inferred=True, substrate_scenes=(tailed.state,),
+      statement='The named kit guide specifies an adapter 3′ dTMP overhang for dA-tailed '
+                'duplexes. Actual adapter strands and the sealed junction remain open.')
+  g.react(key+'_ligate','INFERRED — ligate indexed adapters with compatible dT ends',StepKind.LIGATION,
+          ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+          (adapted,),geometry=end_reference,source=guide)
+  cleanup_beads = g.input(key+'_ligation_beads','Guide post-ligation SPRI cleanup',
+                          MaterialKind.SELECTION, inferred=True, source=guide)
+  ligation_eluate = g.product(key+'_ligation_eluate','Recovered adapter-ligated '+key+' DNA',
+                             MaterialKind.MOLECULAR,state=adapted.state,inferred=True)
+  ligation_waste = g.product(key+'_ligation_waste','Physical post-ligation cleanup fractions',
+                            MaterialKind.WASTE)
+  g.react(key+'_ligation_cleanup','INFERRED — recover the ligated DNA before PCR',StepKind.CLEANUP,
+          ((adapted,InputRole.TEMPLATE),(cleanup_beads,InputRole.SELECTION)),
+          (ligation_eluate,ligation_waste),changes_molecule=False,source=guide)
+  g.discard(ligation_waste,'Guide workup physically removes the supernatant and washes.')
+  g.declare_reviewed_scope((cleanup_beads.id,key+'_ligation_cleanup'),guide)
   f=g.input(key+'_forward','native KAPA-compatible PCR primerA',MaterialKind.OLIGO)
   r=g.input(key+'_reverse','native KAPA-compatible PCR primerB',MaterialKind.OLIGO)
   pol=g.input(key+'_polymerase','KAPA HiFi;8–16cycles',MaterialKind.CATALYST)
   lib=g.product(key+'_library',key+' TSA sequencing library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-  original=g.product(key+'_originals','original biotin-bearing DNA/carrier and nonamplified polymers; recovery unassigned',MaterialKind.MOLECULAR,state=adapted.state)
-  g.react(key+'_pcr','Amplify adapted '+key+' DNA8–16cycles',StepKind.PCR,((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,original),geometry=PCRGeometry.unavailable(adapted.state,reason='Actual native adapted precursor; final endpoint is not a template. Original covalent biotin is not automatically copied onto daughter DNA.'))
+  original=g.product(key+'_originals','original biotin-bearing DNA/carrier and nonamplified polymers; recovery unassigned',MaterialKind.MOLECULAR,state=ligation_eluate.state)
+  g.react(key+'_pcr','Amplify adapted '+key+' DNA8–16cycles',StepKind.PCR,((ligation_eluate,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,original),geometry=PCRGeometry.unavailable(ligation_eluate.state,reason='Actual native adapted precursor; final endpoint is not a template. Original covalent biotin is not automatically copied onto daughter DNA.'))
   g.mark_terminal(Terminal(original.id,Disposition.UNRESOLVED,'Nonamplification does not physically remove originals or carrier; native recovery unassigned.'))
   retained_libraries.append(allocate_library_qc(g, key, lib, size_assay, concentration_assay))
  pooled = g.product('pooled_library', 'Study sequencing pools containing independently prepared libraries; lane assignments open',

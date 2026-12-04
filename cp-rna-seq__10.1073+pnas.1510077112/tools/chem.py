@@ -152,7 +152,7 @@ def protocol_graph():
                           (rt_enzyme, R.CATALYST), (dntps, R.STRUCTURAL)),
             (cdna,), geometry=copying)
     x = cdna
-    rp1_contact = TRUSEQ_SMALL_RNA_RA5[:-3]
+    rp1_contact = TRUSEQ_SMALL_RNA_RA5[:-5]
     rp1 = Construct([Segment('P5',P5,inferred=True),
                      Segment('RP1 RA5-derived arm',rp1_contact,inferred=True)],
                     name='Illumina RP1 kit reference')
@@ -194,6 +194,9 @@ def selftest():
     c('RA5retainsstoppedRA3reaction',g.steps['ra5'].inputs[0].material,'stop_product')
     c('RTuses6ulphysicalaliquot',g.steps['rt'].inputs[0].material,'rt_input_used')
     c('PCRdirectlyreceivesRTreaction',g.steps['pcr'].inputs[0].material,'rt_product')
+    c('The printed TruSeq RP1 order includes the exact 21-base RA5 footprint',
+      g.materials['pcr_f'].state.top(),
+      P5+'GTTCAGAGTTCTACAGTCCGA')
     c('RemainingPNKRNAexplicit',g.terminals['ligation_input_remainder'].disposition,Disposition.UNRESOLVED)
     c('Incompletegraphnotpublishable',bool(g.publication_problems()),True)
     c.report()

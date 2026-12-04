@@ -21,3 +21,15 @@ Three published originals inspected: PMC9072684 main49–65/165–203/301 and ac
 The Results paragraph describing CHO features says that second ligation requires 2′ and 3′ hydroxyls. Figure 1d reports ligation with DNA-ended test substrates, and the later Results paragraph describing phase-specific terminal chemistry identifies the extended DNA-ended strand as an eligible second-ligation substrate. The model follows those experiments and applies the ribose 2′,3′ diol requirement to periodate oxidation. [Published Figure 1 and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC9072684/)
 
 The contemporary NEB M0491 PCR reference provides a check on the separate Q5 enzyme, buffer, nucleotide and primer inputs. Its generic cycling recommendations differ from the study's explicit program. The exact vendor revision cited by the paper remains open, and no new vendor-only values were adopted. Full second-ligation and PCR molecular products, sequence-primer landing, and the actual barcode and run pairing are still pending. [NEB Q5 PCR reference](https://www.neb.com/en-us/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491)
+
+
+## Contacts in library PCR
+
+Figure 1a and the PCR Methods place the twice-ligated bead-associated cDNA
+in PCR. Supplementary Data 5 supplies the selected Read2 four-base CHO, L2
+and custom PCR oligo orders. The multiplex primer’s 3′ span pairs across
+L2’s fixed DNA and terminal ddC. The ddC is on the template, while the
+primer supplies the extendable 3′ end. Copying toward the CHO can create
+a second site for the indexed primer. Both contacts are regional and
+leave actual CHO/index combinations, occupied sites and complete PCR
+products open.

@@ -49,7 +49,25 @@ its Method S1 still need to be checked against this manuscript.
 The NEB E7335 family manual gives a candidate indexed-primer contact. Its
 printed Index 2 primer ends in a 22-base tract complementary to the published
 cDNA-linker body. This establishes sequence compatibility for that tract. The
-study's NEB kit revision, actual index choice, and second primer contact remain
-open. The selected graph records the study's reported 80-base single-end
+study's NEB kit revision and actual index choice remain open. The selected graph records the study's reported 80-base single-end
 acquisition with the within-read feature layout unresolved.
 [NEB E7335 manual, p. 5](https://www.neb.com/-/media/nebus/files/manuals/manuale7335.pdf#page=5).
+
+
+## Conditional universal PCR contact
+
+The NEB E7335 oligo table (printed p. 5) also gives the universal primer.
+Its terminal segment has the same orientation as the RT primer already
+incorporated at the original cDNA 5′ end. If the indexed primer extends
+from the 3′ linker through the RT-primer-derived part, the resulting
+complement can accept the universal primer. These views use the vendor
+reference primers. The study's selected kit revision, index, exact
+extension endpoint and final amplicon remain unresolved.
+
+```
+{{scene: chem.candidate_indexed_contact()}}
+```
+
+```
+{{scene: chem.candidate_universal_contact()}}
+```

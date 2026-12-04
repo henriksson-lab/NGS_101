@@ -6,3 +6,5 @@ Re-obtain with `CHEM_DATA=/husky/henriksson/NGS101_papers python3 tools/get_sour
 - `https://pmc.ncbi.nlm.nih.gov/articles/instance/4855302/bin/NIHMS772603-supplement-Supp_Info_and_tables.docx`: unavailable; ActualchemistrySI and tables named by mainMethods. Standardfetcher returnedPMCdownloadgate; original notread. Otherfigure/legendfiles also gated, noabsenceaccepted.
 
 No supersededpreprint authority or kitrecipebyresemblance; source/version and actualdeferredtargets inresearchnote.
+
+- https://ars.els-cdn.com/content/image/1-s2.0-S0092867416302124-mmc1.pdf — Published Cell Volume 165 supplement. Original “Sequencing” section, external text twin lines 21–25. The tandem H3 method and assay primer tables belong to distinct scopes.

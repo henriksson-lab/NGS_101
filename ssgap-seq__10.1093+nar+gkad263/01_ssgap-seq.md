@@ -21,3 +21,17 @@
 ## Adaptase PCR substrate
 
 The Methods put bisulfite-treated single-stranded DNA into the xGen Methyl-Seq workflow. The private model follows the representative R2-adapted original and the complementary DNA copy with its R1 arm into indexing PCR. The vendor workflow supplies this regional orientation. Historical adapter and primer orders remain open. [IDT xGen Figure 1](https://ensemble.idtdna.com/pages/products/next-generation-sequencing/workflow/xgen-ngs-library-preparation/methyl-seq-dna-library-kit)
+
+### Monarch column handoff to Adaptase
+
+The published Methods, “Reverse crosslinking and purification of IP DNA”
+and “Illumina library preparation and genome sequencing,” recover the treated
+IP DNA in 20 µl EB and allocate 10 µl to Adaptase. The Monarch T1030
+manual supports the named kit family's silica capture, wash and separate
+eluate recovery in both DNA cleanup variants. The graph retains the
+eluate through the aliquot split and keeps the nonretained fractions
+separate. The exact kit lot, binding recipe and selected standard versus
+oligonucleotide workflow remain open. No vendor example setting is
+assigned to the study.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC10287960/)
+[Monarch T1030 manual, pp. 2 and 5–7](https://www.neb.com/en/-/media/nebus/files/manuals/manualt1030.pdf?rev=3a38f156896540df9191eef0f51eed72)

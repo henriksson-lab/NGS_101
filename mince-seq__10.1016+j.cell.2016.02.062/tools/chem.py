@@ -39,6 +39,7 @@ def render_page():
     parts.extend([info(READOUT),
                   f'<p>The local linker interval is supported by the <a href="{HENIKOFF}">cited Henikoff method</a> '
                   f'and the <a href="{ILLUMINA_LEGACY}">Illumina legacy oligo specification</a>.</p>',
+                  f'<p><a href="{SUPPLEMENT}">Published Supplemental Experimental Procedures</a></p>',
                   '</main>'])
     return '\n'.join(parts)
 
@@ -66,7 +67,9 @@ PAGE_FILE='mince-seq.html'
 TITLE='MINCE-seq'
 NOTES='01_mince-seq.html'
 SOURCE = ('MINCE-seq associated manuscript NIHMS772603, Fig. 1B and Methods; '
-          'the cited 2011 fragment-recovery library and October 2015 Illumina legacy oligo reference.')
+          'published Supplemental Experimental Procedures, Sequencing; cited 2011 fragment-recovery '
+          'library and October 2015 Illumina legacy oligo reference.')
+SUPPLEMENT = 'https://ars.els-cdn.com/content/image/1-s2.0-S0092867416302124-mmc1.pdf'
 HENIKOFF = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/'
 PE_GUIDE = 'Illumina Paired-End Sample Preparation Guide, PE-930-1001, 1005063 Rev. B, pp. 16–19'
 ILLUMINA_LEGACY = ('https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/'
@@ -85,11 +88,10 @@ REVIEWED_SCOPE = (
     'release_precip_condition',
 )
 CAVEAT = ('Selected S2 EdU-pulse route. The inferred local adapter interval follows '
-          'the linked fragment-recovery method. The complete MINCE-seq library and '
-          'its associated supplement remain unverified.')
+          'the linked fragment-recovery method. Complete study adapter and primer assignments remain open.')
 READOUT = ('The input and streptavidin-enriched libraries were sequenced independently. '
-           'The original describes recovery of fragments from 25 to 500 bp. Exact '
-           'run cycles, oligo choices and indexing remain open.')
+           'The published supplement reports 25 cycles per end on an Illumina HiSeq 2500. '
+           'Index assignments and exact primer landing remain open.')
 PREVIEWS = (('Pulse pull-down library', 'library_output'), ('Pulse input library', 'library_input'))
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
@@ -179,11 +181,14 @@ def protocol_graph():
         for workup in (clean,cleaned):
             reviewed.extend((workup.id+'_condition',workup.id+'_step'))
         g.sequence(library, SequencingPlan(
-            limitation='Illumina sequencing of the independent source libraries. Run '
-                       'cycles, read primer landing and index assignments remain open.',
-            acquisition='unspecified'))
+            acquired_roles=('Read 1','Read 2'), read_lengths={'Read 1':25,'Read 2':25},
+            limitation='Published Supplemental Experimental Procedures, Sequencing: HiSeq 2500 '
+                       'paired-end 25 cycles. Study-specific primer landing, index acquisition '
+                       'and sample-to-lane assignments remain open.'))
     g.declare_reviewed_scope(reviewed, SOURCE)
-    g.add_source_item(SourceItem('gated_si','OriginalSupp_Info_and_tables.docx','https://pmc.ncbi.nlm.nih.gov/articles/instance/4855302/bin/NIHMS772603-supplement-Supp_Info_and_tables.docx; PMCdownloadgate.'))
+    g.add_source_item(SourceItem('library_geometry','Exact source-specific library geometry',
+                                 'The 2011 Henikoff SI Experimental Procedures and study-specific '
+                                 'adapter, primer and index assignments remain open.'))
     return g
 
 def selftest():
@@ -192,12 +197,14 @@ def selftest():
     c('BSA wash consumes actual protein contribution',g.steps['bsa_wash_step'].inputs[2].material,'bsa')
     c('Click consumes three actual ordered additions, not a fictitious premix',tuple(i.material for i in g.steps['click'].inputs[1:4]),('click_tag','click_ascorbate','click_copper'))
     c('Pre-extraction proteolysis consumes actual PK contribution',g.steps['stop'].inputs[2].material,'stop_pk')
-    c('Original detailed sequencing source stays uncovered','gated_si' in g.source_coverage,False)
+    c('Both independent libraries retain the published paired read lengths',
+      [plan.read_lengths for plan in g.sequencing.values()],
+      [{'Read 1':25,'Read 2':25}]*2)
     c('Sourceinputreservedbeforecapture',g.steps['capture'].inputs[0].material,'capture_input')
     c('Inputandpulldownareseparatesequencinglibraries',set(g.sequencing),{'library_input','library_output'})
     c('RNAcleavageprecedessecondphysicalextraction',g.steps['organic_two_step'].inputs[0].material,'rnase_product')
     c('PKdoesnotitselfdisposeofcapturemixture',g.steps['release'].outputs,('release_product',))
-    c('The original sequencing supplement remains the required graph source',
-      g.publication_problems(), ["authoritative source item 'gated_si' is not accounted for"])
+    c('Predecessor library detail and study adapter geometry remain required',
+      g.publication_problems(), ["authoritative source item 'library_geometry' is not accounted for"])
     c('Privatepreviewhasnofinishedmarker','data-protocol-complete=' not in render_page())
     c.report()

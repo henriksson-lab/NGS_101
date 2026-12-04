@@ -3,9 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (MolecularState, Scene, Segment, Workflow,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 PAGE_FILE = 'g4rp-seq.html'
 TITLE = 'G4RP-seq'
@@ -111,6 +112,17 @@ def protocol_graph():
     kit=g.input('truseq','Source Illumina TruSeq RNA Library Prep kit; exact edition/strand/oligos/index member unreviewed',K.CONDITION)
     library=g.product('library','Source RNA-derived DNA library; exact physical template/remnant/end geometry unassembled',K.LIBRARY)
     g.react('library_prep','Source named TruSeq library preparation handoff',S.MAGIC,((depleted,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Historical kit internal transitions/read assembly unreviewed; no modern kit substitute.')
+    insert = Construct([Segment('Unknown cDNA duplex', 'XXX...XXX', placeholder=True)],
+                       name='Unknown cDNA duplex')
+    tailed = EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True)
+    g.annotate(DetailView(
+        'library_prep', 'INFERRED — conditional TruSeq cDNA end preparation',
+        'Illumina TruSeq RNA v2 15026495 F p. 31 and TruSeq Stranded Total RNA '
+        '15031048 E p. 70 show blunt ds cDNA receiving one A at each 3′ end '
+        'before ligation to 3′ T adapter ends. The 5′ end groups and the '
+        'G4RP-specific kit edition are unspecified in this view.',
+        state=dA_tailed_scene(tailed, label=insert.name),
+    ))
     input_library = g.product('input_library', 'Baseline input-control sequencing library', K.LIBRARY)
     g.react('input_library_prep', 'Prepare the independent input-control library',
             S.MAGIC, ((input_control, R.TEMPLATE),), (input_library,),
@@ -154,6 +166,7 @@ def qpcr_control_panel():
 
 def render_page():
     from page import head, info
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     parts = [head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
@@ -161,10 +174,12 @@ def render_page():
              info('Private preview of the untreated MCF7 pull-down and input control. '
                   'The pull-down path represents one of two sequenced replicates. '
                   'The Ribo-Zero steps show the 2016 kit-family mechanism. The study lot, '
-                  'cleanup, complete library construction and extraction details remain open.')]
+                  'cleanup, complete library construction and extraction details remain open. '
+                  'The TruSeq end-preparation drawing is a conditional vendor reference.')]
     for endpoint, label in (('library', 'Baseline pull-down library'),
                             ('input_library', 'Baseline input-control library')):
         parts.extend((f'<h2>{label}</h2>', workflow_panel(workflow_from_protocol_graph(graph, endpoint))))
+    parts.append(render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW))
     parts.extend((info('The aliquot diagram tracks each material’s destination. Exact '
                        'input-control timing and BioTASQ exposure are unassigned.'),
                   '<h2>Independent RT-qPCR validation</h2>', qpcr_control_panel(), '</main>'))

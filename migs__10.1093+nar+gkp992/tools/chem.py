@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -54,7 +54,7 @@ def render_page():
         '<h2>Source-supported preparation</h2><p>'+'A His-MBD2/anti-His/protein-G bead stock is physically washed before a selected capture aliquot contacts fragmented DNA. Possible independent blocking-vector DNA is retained as an unresolved carryover species, not a genomic insert or an index. Fragment enrichment is not a site-specific methylation base call.'+'</p>',
         '<h2>Readout and limits</h2><p>Published source GAII 36-base reads and BioAnalyzer insert-distribution observation near 120 bp. The study’s sequencing-primer site remains unassigned.</p>',
         info('Illumina ChIP-Seq guide 11257047 Rev. A supplies the modeled kit operations. The part-number match supports the historical adapter and primer orders. The ligated junction shows one inferred local product. The study revision, lot, and occupied primer sites remain open.'),
-        '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>',
+        '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>', AnnotationSlot.AFTER_WORKFLOW,
         '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
 
 def selftest():
@@ -205,8 +205,24 @@ def historical_kit(g, recovered):
     g.react('kit_pcr', 'Enrich adapter-modified fragments by Phusion PCR', S.PCR,
             ((ready, R.TEMPLATE), (primer_1, R.STRUCTURAL), (primer_2, R.STRUCTURAL),
              (phusion, R.CATALYST), (pcr_nt, R.STRUCTURAL)), (amplified,),
-            geometry=PCRGeometry.unavailable(ready.state, reason='Historical genomic PCR oligo orders are shown. First-cycle binding on the MiGS library remains open.'),
+            geometry=PCRGeometry.unavailable(ready.state, reason='A conditional primer 2.1 site is shown separately. Native occupied sites and complete amplification remain open.'),
             source=KIT_SOURCE)
+    donor = ready.state.strands['adapter donor'].segs
+    target = Segment('dA and covalently joined donor oligo',
+                     ''.join(part.top for part in donor[1:]), inferred=True)
+    genomic_21 = Segment('Genomic PCR Primer 2.1', GENOMIC_PRIMER_2)
+    contact = Scene()
+    contact.strand('Selected denatured donor strand', [donor[0], target])
+    contact.anneal('PCR Primer 2.1', [genomic_21], to='Selected denatured donor strand',
+                   pair=(genomic_21.name, target.name))
+    g.annotate(DetailView(
+        'kit_pcr', 'INFERRED — primer 2.1 pairs across the local dA junction',
+        'The matched legacy adapter and primer orders give this contact on the '
+        'selected denatured strand after ligation and gel recovery. The primer 3′ end '
+        'pairs to the insert-derived dA. The opposing genomic strand, primer 1.1 contact '
+        'and full study product remain open.',
+        contact,
+    ))
     return cleanup(g, 'pcr_cleanup', 'MinElute after kit PCR', amplified, amplified.state, library=True)
 
 

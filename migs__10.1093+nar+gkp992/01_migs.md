@@ -61,3 +61,5 @@ from fragment dA to the phosphorylated donor. The local view carries
 into PCR through ligation cleanup and gel selection. The complete
 study product, occupied primer sites and sequencing geometry remain
 open. [Illumina legacy genomic DNA oligos](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=29)
+
+The private kit PCR includes a conditional primer 2.1 contact on the selected ligated and gel-recovered strand. Its terminal T pairs to the insert-derived dA at the donor junction. The opposite strand and primer 1.1 contact remain open. [Illumina Adapter Sequences, v22, p. 99](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)

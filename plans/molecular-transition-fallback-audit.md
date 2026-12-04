@@ -1417,3 +1417,12 @@ the graph and visible workflow after each repair. A first-copy contact
 should point to the source-qualified input strand and state what must be
 copied before the next primer can bind. Cleanup and sampling should
 preserve the retained preparation and record the other physical fractions.
+
+Checkpoint 1460 records recovered defining supplements and conditional
+kit-family handoffs in the [post-1440 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1440.tsv).
+The catalogue currently has 200 disabled and 135 notes-only entries.
+Continue to prioritize disabled entries whose latest blocker names a
+specific original that can be retrieved. When exact chemistry remains
+proprietary, record which molecular boundaries the named kit and study
+actually establish. Keep any result from a vendor example scoped to the
+matching sample branch, stock and step.

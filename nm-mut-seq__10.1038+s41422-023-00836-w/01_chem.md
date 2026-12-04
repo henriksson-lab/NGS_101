@@ -48,3 +48,16 @@ The defining publisher page points to the GSE174518 deposition, and S10 identifi
 of the representative full-length first-strand cDNA. The private preview now
 shows the computed pairing and each RT branch through PCR. The actual
 first-cycle contacts and the original indexed primer remain open.
+
+
+## Conditional indexed-primer contact
+
+The Extended protocol names the NEBNext Multiplex Small RNA Library Prep
+Set for adaptor ligation and adds an indexed oligo in the later PCR.
+The [historical NEBNext E7300 Set 1 manual](https://paperzz.com/doc/7038866/manual-nebnext-multiplex-small-rna-library-prep-set-for-i...)
+gives a reference indexed-primer family on pp. 33–34. Its terminal fixed sequence has
+the same orientation as the incorporated SR-RT primer in Supplementary
+Table S11. Extension by the SR forward primer can create the complementary
+site. The private page shows only this local conditional match. The
+study's selected kit, index, physical occupancy and exact PCR copy ends
+remain open.

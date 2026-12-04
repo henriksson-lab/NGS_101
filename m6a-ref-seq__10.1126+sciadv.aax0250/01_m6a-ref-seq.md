@@ -65,3 +65,5 @@ reference. Its insert width is schematic. The study reports both
 paired biological reads, but its exact kit revision, index member,
 adapter oligos and sequence applicability remain open.
 [NR801 Version 7.1, FAQ 1](https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf#page=8)
+
+Both study arms now show the candidate NR801 reaction order through 3′ adapter ligation, RT-primer addition, 5′ adapter ligation, cDNA synthesis and PCR. The primer is carried into RT from its earlier addition. The study's cycle count and final urea PAGE remain specific to the study. Exact historical kit revision, ordered oligos and occupied sites remain open. [Vazyme NR801 Version 7.1, §§8-1–8-5](https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf)

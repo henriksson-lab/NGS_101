@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
 from chemdraw import Scene, Segment, revcomp, feature, Construct
-from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
+from protocol_graph import (DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, SequencingPlan, SourceItem)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -124,6 +124,19 @@ def selected_pcr_template():
     ])
     return sc
 
+def first_pcr_contact():
+    """PE-PCR 2 lands on the B-side arm of the selected converted strand."""
+    sc = selected_pcr_template()
+    template = 'selected A-to-B converted strand'
+    site = sc.strands[template].segs[-1]
+    primer = il.PE_PCR_PRIMER_2
+    footprint = Segment('PE-PCR 2 paired 3′ arm', primer[-len(site.top):])
+    tail = Segment('PE-PCR 2 unpaired 5′ tail', primer[:-len(site.top)])
+    sc.anneal('PE-PCR 2', [tail, footprint], to=template,
+              pair=(footprint.name, site.name), unpaired=(tail.name,))
+    return sc
+
+
 def opaque(g,key,x,label,kind=S.MAGIC,*,state=None):
     catalytic = kind == S.DIGESTION
     stock=g.input(key+'_condition','Source-defined operation; exact conditions in unreviewed main Methods',K.CATALYST if catalytic else K.CONDITION)
@@ -151,17 +164,22 @@ def protocol_graph():
     x=opaque(g,'pre_pcr_workup',x,
              'Converted preparation including a conditional repaired A/B strand; recovery and other classes unassigned',
              state=selected_pcr_template())
+    g.annotate(DetailView(
+        x.id, 'INFERRED — PE-PCR 2 contact on a selected converted strand',
+        'The B-side adapter body supplies the PE-PCR 2 site. The reciprocal primer needs a later copy.',
+        state=first_pcr_contact()))
     primers=[]
     for key,body in [('primer1',il.NEBNEXT_UNIVERSAL_PRIMER),('primer2',il.PE_PCR_PRIMER_2)]:
         primers.append(g.input(key,'FigS1b historical Illumina PE-PCR oligo; no modern index inferred',K.OLIGO,state=Construct([Segment('source PCR primer',body)])))
     enzyme=g.input('pcr_reagent','Source PCR; polymerase/cycles in unreviewed main',K.CATALYST)
     amplified=g.product('amplified','New PCR descendants, original converted molecules, unextended primers and other reaction companions; no faithful inheritance of synthetic methyl marks asserted',K.MOLECULAR)
     g.react('pcr','Source PE-PCR amplification; full copy/end geometry unresolved',S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in primers),(enzyme,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(
-        x.state, reason='The selected A-to-B strand carries the complement of the 33-base PE-PCR 2 arm. '
-        'PE-PCR 1 docks on the opposite orientation. The insert conversion pattern and complete PCR products remain unresolved.'))
+        x.state,
+        reason='The selected A-to-B strand carries the B-side PE-PCR 2 site. '
+        'The reciprocal primer needs a complementary copy. Insert conversion and complete products remain unresolved.'))
     x=opaque(g,'finish',amplified,'Unreviewed continuation to acquisition; cleanup/QC/pooling, if any, unassigned')
     g.sequence(x,SequencingPlan(limitation='PublishedSI establishes actual Illumina paired-end/inline barcodes, not complete run chemistry or cycle count. Native strand identity is inferred computationally; read merging/concatenating with10Ns does not create a physical DNA molecule.'))
-    g.add_source_item(SourceItem('pending','Defining published full Methods and directly cited GBS component originals','No GBS constructor imported; source SI explicitly attributes adapter design, with child B barcode/methylation/nick repair retained locally. All detailed allocation, formulation, full covalent products, QC and run originals remain unreviewed, not confirmed absent.'))
+    g.add_source_item(SourceItem('pending','Defining published full Methods and adapter generator original','No GBS constructor imported; source SI explicitly attributes adapter design, with child B barcode/methylation/nick repair retained locally. All detailed allocation, formulation, full covalent products, QC and run originals remain unreviewed, not confirmed absent.'))
     return g
 
 def selftest():

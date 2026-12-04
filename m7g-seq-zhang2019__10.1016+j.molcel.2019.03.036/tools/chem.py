@@ -2,9 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
-from illumina import TRUSEQ_READ1,TRUSEQ_READ2
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Scene, Segment, feature, revcomp
+from illumina import NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ1, TRUSEQ_READ2
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 TITLE='m7G-seq: Zhang2019 selected enriched mRNA branch'
@@ -45,6 +45,34 @@ def adapted_cdna():
                  mod3='SpC3', label='Representative adapter-ligated cDNA')
     scene.junction('cDNA', copied.name, linker[0].name, 'cDNA 3′ adapter attachment')
     return scene
+
+def candidate_indexed_contact():
+    sc = adapted_cdna()
+    tail = Segment('unpaired constant 5′ arm', P7)
+    index = Segment('unassigned kit index', 'N' * 6, placeholder=True,
+                    feature=feature('m7g.reference.index', 'sample_index', 'unknown'))
+    upstream = Segment('unpaired part of fixed kit arm', TRUSEQ_READ2[:-len(DNA_BODY)])
+    footprint = Segment('indexed primer 3′ contact', TRUSEQ_READ2[-len(DNA_BODY):],
+                        note='Vendor guide marks a terminal phosphorothioate bond')
+    sc.anneal('reference indexed primer', (tail, index, upstream, footprint), to='cDNA',
+              pair=(footprint.name, 'source_body'),
+              unpaired=(tail.name, index.name, upstream.name))
+    return sc
+
+
+def candidate_universal_contact():
+    sc = Scene()
+    site = Segment('inferred RT-primer copy', revcomp(RT_PRIMER), inferred=True)
+    sc.strand('first copy', (Segment('copied cDNA interval', '[copy extent unassigned]',
+                                    placeholder=True), site),
+              label='First copy if extension reaches the RT-primer-derived region')
+    tail = Segment('universal primer free 5′ tail', NEBNEXT_UNIVERSAL_PRIMER[:-len(RT_PRIMER)])
+    footprint = Segment('universal primer 3′ contact', NEBNEXT_UNIVERSAL_PRIMER[-len(RT_PRIMER):],
+                        note='Vendor guide marks a terminal phosphorothioate bond')
+    sc.anneal('reference universal primer', (tail, footprint), to='first copy',
+              pair=(footprint.name, site.name), unpaired=(tail.name,))
+    return sc
+
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('mrna','Source4–6ug human mRNA after two polyA purification rounds; cell line unassigned',K.MOLECULAR,primary=True)
@@ -95,13 +123,21 @@ def protocol_graph():
     op('dna_anneal','Source75C2min withcDNAlinker',S.HYBRIDIZATION,((ad,R.STRUCTURAL),))
     t=g.product('dna_template_component','Same-tube cDNA component',K.MOLECULAR);p=g.product('retained_dna_adapter','Same-tube retained cDNA adapter',K.ADAPTER,state=adapter('dna'));g.react('dna_components','Same-tube components not new stock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
     op('dna_ligate','Source2ulbuffer/10ul50percentPEG/2ul10mMATP/1ulRnl125C12h',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','SourceT4RNA ligase1 high concentration'),cond('atp','SourceATP/PEG/buffer')),AdapterLigationGeometry.known('single-strand',ends('dna'),statement='Known cDNA3OH/adapter5P local interface; exact junction sequence remains open.'),state=adapted_cdna())
+    g.annotate(DetailView(
+        x.id, 'Conditional indexed primer contact on the ligated cDNA',
+        'NEB E7335 oligo-family reference; actual kit and sample index unassigned.',
+        state=candidate_indexed_contact()))
+    g.annotate(DetailView(
+        x.id, 'INFERRED — conditional universal-primer contact on a first copy',
+        'A complementary copy of the RT-primer-derived region is required before this contact can form.',
+        state=candidate_universal_contact()))
     op('pcr', 'Amplify with the named NEBNext universal and indexed primers', S.PCR,
        (inp('pcr_universal', 'NEBNext universal primer; exact order open', K.OLIGO, R.STRUCTURAL),
         inp('pcr_indexed', 'NEBNext indexed primer; exact order and member open', K.OLIGO, R.STRUCTURAL),
         inp('pcr_polymerase', 'PCR polymerase; study stock unassigned')),
        geometry=PCRGeometry.unavailable(
            x.state, reason='The selected single-strand adapter-ligated cDNA enters PCR. '
-                           'The exact historical primer orders and first-cycle contacts remain open.'))
+                           'The candidate contacts use the NEB E7335 reference. Exact study stock and full products remain open.'))
     lib = g.product('library', 'Source enriched m7G-seq library', K.LIBRARY)
     g.react('load', 'Source sequencer loading', S.GENERIC, ((x, R.TEMPLATE),), (lib,),
             changes_molecule=False)

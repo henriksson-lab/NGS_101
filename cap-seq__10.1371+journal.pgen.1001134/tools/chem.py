@@ -33,6 +33,30 @@ FINAL_CAPTION="Native adapter roles; complete predecessor strand assembly unassi
 SEQUENCING_ENDING="Defining source specifies single-end Solexa; acquired read length and index acquisition unassigned. Mapping score≥30 is a computational filter."
 READ_SPECS=(sp.read_spec('Read 1','unassigned','genomicDNA; single-end Solexa','include'),sp.read_spec('Index 1 (i7)','unassigned','nativeindex identity/acquisition unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','nativeindex identity/acquisition unassigned','undetermined'))
 
+PE_DONOR = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
+
+
+def pe_ligated_reference():
+    """One local seal using the published obsolete PE DNA adapter orders."""
+    donor_core = Segment("PE donor paired core", PE_DONOR[:len(il.STEM)], inferred=True)
+    donor_arm = Segment("PE donor divergent arm", PE_DONOR[len(il.STEM):], inferred=True)
+    partner_core = Segment("PE partner paired core", revcomp(donor_core.top), inferred=True)
+    partner_arm = Segment("PE partner divergent arm", il.TRUSEQ_READ1[:-(len(il.STEM) + 1)],
+                          inferred=True)
+    dt = Segment("Adapter-derived dT", il.TRUSEQ_READ1[-1], inferred=True)
+    da = Segment("Insert-derived dA", "A", inferred=True)
+    body = Segment("Genomic insert", "X" * 24, placeholder=True)
+    opposite = Segment("Opposite genomic insert", "x" * 24, placeholder=True)
+    scene = Scene()
+    scene.strand("Selected donor strand", (body, da, donor_core, donor_arm))
+    scene.anneal("Selected opposite strand", (partner_arm, partner_core, dt, opposite),
+                 to="Selected donor strand", pair=(partner_core.name, donor_core.name),
+                 unpaired=(donor_arm.name, partner_arm.name))
+    scene.junction("Selected donor strand", da.name, donor_core.name)
+    scene.junction("Selected opposite strand", dt.name, opposite.name)
+    return scene
+
+
 def pe_primer_contact(name, primer, copied_interval):
     """Conditional contact on a copied legacy PE region, independently of the CAP template."""
     scene = Scene()
@@ -87,6 +111,13 @@ def protocol_graph():
          geometry=AdapterLigationGeometry.unavailable(
              "The cited MAP supplement identifies 3′ A tailing and the annealed Illumina adapter stock. "
              "Adapter strands, ligating ends and sealed junctions remain open.", tailed.state, adapters.state))
+ g.annotate(DetailView(
+     "ligate", "INFERRED — one sealed end using a legacy PE DNA adapter reference",
+     "The cited MAP procedure uses adenylated DNA and annealed Illumina PE adapters. "
+     "The vendor's obsolete PE DNA orders support this selected local junction. "
+     "The exact CAP stock and its native junctions remain open.",
+     pe_ligated_reference(),
+ ))
  protein_state=Scene();protein_state.strand('protein',[role('purified recombinantCXXC protein')]);protein_state.strand('bacterialDNA',[role('possible contaminatingbacterialDNA targetedbyDNaseI')])
  protein=g.input('cxxc_protein','CXXC reagentpreparation withpossiblebacterialDNA;100mg source amount',M.MOLECULAR,state=protein_state)
  dnase=g.input('dnase','DNaseI700U;roomtemperature90min; acts on CXXC preparation, not sampleDNA',M.CATALYST)
@@ -124,7 +155,7 @@ def protocol_graph():
              "This reference requires the vendor's phosphorylated PE adapter and the adjacent "
              "3′ dA from the ligated insert. Study primer occupancy remains unresolved.",
              state=pe_primer_contact("PE PCR Primer 2.0", il.PE_PCR_PRIMER_2,
-                                     "A" + "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG")))
+                                     "A" + PE_DONOR)))
  column = g.input("pcr_cleanup_column", "QIAquick PCR Purification column from the cited Solexa preparation",
                   M.SELECTION)
  purified = g.product("purified_pcr", "Column-purified PCR library", M.MOLECULAR, state=amplified.state)

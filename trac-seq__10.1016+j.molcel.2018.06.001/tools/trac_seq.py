@@ -4,15 +4,17 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
-from illumina import TRIM_SEEN_IN_READ1, TRUSEQ_SMALL_RNA_RA5
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import P5, TRIM_SEEN_IN_READ1, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
 from protocol_graph import (
-    ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
+    AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
     SequencingPlan, SourceItem,
 )
+from protocol_views import render_annotations
+
 SOURCE='Lin et al.2018 DOI10.1016/j.molcel.2018.06.001; accepted manuscript PMC6086580 Results101–103, Discussion137, Methods351–353; VOR/SI applicability unverified'
 
 @dataclass(frozen=True)
@@ -45,7 +47,7 @@ class SelectedSite:
 
 PAGE_FILE = 'trac-seq.html'
 TITLE = 'TRAC-seq — m7G-directed RNA cleavage'
-KIT_REFERENCE = 'NEB E7300S/L manual v5.0 (May 2018), pp. 5 and 18'
+KIT_REFERENCE = 'NEB E7300S/L manual v5.0 (May 2018), pp. 5, 7–8 and 18'
 ADAPTER_3 = Segment('3′ SR adapter', TRIM_SEEN_IN_READ1[:21], inferred=True)
 ADAPTER_5 = Segment('5′ SR RNA adapter', TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), inferred=True)
 RT_PRIMER = Segment('SR RT primer', revcomp(ADAPTER_3.top), inferred=True)
@@ -63,9 +65,11 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_trac_seq.html">Research notes</a></p>',
         info('Private schematic. INFERRED — the dataset-linked follow-up and '
-             'NEB E7300S/L manual v5.0 support the displayed adapter and RT-primer '
-             'sequences. The historical study lot and index assignment remain open.'),
+             'NEB E7300S/L manual v5.0 support the displayed adapters, RT primer and '
+             'conditional SR PCR primer contact. The study lot and index assignment remain open. '
+             'Published Supplemental Figure S2B applies to the separate 18S rRNA assay.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 
@@ -114,18 +118,29 @@ def inferred_library(g, rna):
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (hybrid,))
     ligated = ligand('ligate_5', hybrid, '5′')
     rt = g.input('rt_enzyme', 'ProtoScript II reverse transcriptase', K.CATALYST)
-    cDNA_view = molecule('Selected first-strand cDNA', (
+    cDNA_view = Construct([
         RT_PRIMER, role('Copy of the selected RNA'),
         Segment('Copy of the 5′ SR RNA adapter', revcomp(ADAPTER_5.top.replace('U', 'T')),
                 inferred=True),
-    ))
+    ], name='Selected first-strand cDNA')
     cdna = g.product('cdna', 'First-strand cDNA reaction preparation',
                      K.MOLECULAR, state=cDNA_view)
     # The primer port refers to the same annealed reagent, with no second addition.
     g.react('reverse_transcribe', 'INFERRED — reverse transcribe adaptor-bearing RNA at 60 °C',
             S.REVERSE_TRANSCRIPTION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)),
             (cdna,))
-    forward = g.input('sr_pcr_primer', 'SR PCR primer, historical exact bases unresolved', K.OLIGO)
+    sr_contact = ADAPTER_5.top.replace('U', 'T')[:-5]
+    sr_primer = Construct([
+        Segment('P5', P5, inferred=True),
+        Segment('SR primer contact arm', sr_contact, inferred=True),
+    ], name='NEBNext SR primer reference')
+    first_contact = PrimerExtension(
+        cDNA_view, sr_primer, len(sr_contact),
+        'The v5.0 SR primer can extend a selected fully copied first strand. '
+        'The primer has a terminal phosphorothioate bond.',
+    )
+    forward = g.input('sr_pcr_primer', sr_primer.name, K.OLIGO, state=sr_primer,
+                      source=KIT_REFERENCE, inferred=True)
     index = g.input('index_primer', 'One Set 1 index primer, study index identity unresolved', K.OLIGO)
     polymerase = g.input('pcr_enzyme', 'LongAmp Taq in amplification mix', K.CATALYST)
     amplified = g.product('amplified_library', 'Indexed double-stranded DNA library preparation', K.LIBRARY)
@@ -133,7 +148,12 @@ def inferred_library(g, rna):
             ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (index, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                cdna.state, reason='Exact historical primer and template binding spans remain unresolved.'))
+                cdna.state, reason='Kit lot, actual indexed primer and full PCR geometry remain unresolved.'))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — conditional SR primer contact on first-strand cDNA',
+        first_contact.statement + ' The 2018 study lot and index are unverified.',
+        state=first_contact.rows(),
+    ))
     purification = g.input('library_cleanup_reagent', 'QIAquick PCR purification workup', K.SELECTION)
     final = g.product('library', 'Purified DNA library preparation', K.LIBRARY)
     waste = g.product('library_cleanup_waste', 'Separated library workup fractions', K.WASTE)
