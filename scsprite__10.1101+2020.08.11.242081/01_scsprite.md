@@ -159,3 +159,18 @@ resuspending the tagged complexes in MyK before reversing crosslinks.
 The schematic shows that physical handoff.
 [Published scSPRITE Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11588347/)
 [Original SPRITE protocol](https://doi.org/10.1016/j.cell.2018.05.024)
+
+
+## Later SPRITE guide and the Y-even boundary
+
+The later SPRITE protocol describes separate terminal adaptors designed to
+pair with the bottom-strand 5′ overhang of either Odd or Even. This
+supports the design principle behind the representative distal Even end
+above. The guide illustrates a bulk SPRITE run that ends after Odd and
+describes length-variable terminal tags. Its bulk reaction does not
+identify the ordered Y-even strands used in the published six-round
+scSPRITE workflow. The scSPRITE author parser identifies read motifs,
+while the original study’s spatial-barcoding Methods identify the stock
+by name. The exact study stock and sealed junction remain open.
+[Later SPRITE protocol, adaptor design and Fig. 2](https://doi.org/10.1038/s41596-021-00633-y)
+[scSPRITE spatial-barcoding Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11588347/)

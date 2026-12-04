@@ -2,7 +2,7 @@
 from chemdraw import Construct, Scene, Segment, revcomp
 from protocol_model import molecule, role
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind,
                             SequencingPlan, Terminal, Disposition)
@@ -23,7 +23,7 @@ RRBS_SOURCE = "Guo et al. 2015, doi:10.1038/nprot.2015.039, Materials, Table 1 a
 CAVEAT = ('INFERRED — the representative cDNA amplification reference follows the Smart2-seq '
           'oligo architecture from the cited Picelli 2014 protocol. The SuperScript III substitution '
           'and native product variation remain explicit. The methylome reference shows computed '
-          'PCR contacts and a candidate adapter end from the cited Guo 2015 recipe. Study-specific adapter and primer assignments, '
+          'PCR contacts and the inferred common 3′ dT end from the cited Guo adapter options. Study-specific adapter and primer assignments, '
           'Nextera index primers and inter-round methylome handling remain unresolved.')
 
 RNA = Construct([role('native RNA-library end A'), role('transcript/ERCC-derived cDNA insert'),
@@ -252,21 +252,24 @@ def protocol_graph():
                          state=tuple(row for scene in prepared_scenes for row in scene.rows()))
     g.react('prepare_ends', 'End repair and dA tailing', StepKind.END_REPAIR,
             ((fragments, InputRole.TEMPLATE), (prep, InputRole.CATALYST)), (prepared,))
-    adapter_view = Scene()
-    adapter_view.strand('native scRRBS adapter stock', [role('adapter strands, indexes and ends unassigned')])
-    adapters = g.input('adapters', 'native scRRBS adaptors; strands/index/terminal geometry unassigned',
-                       MaterialKind.ADAPTER, state=adapter_view)
+    adapter_geometry = reported_adapter_end(
+        'scRRBS adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
+        substrate_scenes=prepared_scenes, inferred=True,
+        statement='Both adapter options in the cited scRRBS method use a 3′ dT for the '
+                  '3′ dA-tailed duplex. The study stock, physical adapter body, index and '
+                  'sealed junction remain open.',
+    )
+    adapters = g.input('adapters', 'scRRBS adaptor; study stock and index unassigned',
+                       MaterialKind.ADAPTER, state=adapter_geometry.scenes[0], inferred=True,
+                       source=RRBS_SOURCE + "; TruSeq DNA guide 15026486 Rev. C, pp. 27 and 67.")
     ligase = g.input('ligase', 'T4 DNA ligase in the cited scRRBS procedure',
                      MaterialKind.CATALYST, source=RRBS_SOURCE)
     ligated = g.product('ligated', 'adapter-ligated genomic/lambda fragments', MaterialKind.MOLECULAR,
                         state=dna_population('native adapter end A–DNA insert–native adapter end B'))
-    g.react('ligate', 'Ligate native scRRBS adaptors', StepKind.LIGATION,
+    g.react('ligate', 'INFERRED common adapter end — ligate scRRBS adaptors', StepKind.LIGATION,
             ((prepared, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (ligated,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'The scMT-seq Methods establish dA-tailed genomic and lambda DNA as substrates. '
-                'Native adapter strands and ligation-facing ends remain unassigned.',
-                *prepared_scenes, adapter_view))
+            geometry=adapter_geometry)
     rrbs_end = Scene()
     indexed = Segment("Indexed 5′ end", "GATCGGAAGAGC", inferred=True)
     universal = Segment("Universal paired end", revcomp(indexed.top), inferred=True)

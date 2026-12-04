@@ -7,7 +7,7 @@ from chemdraw import Scene,Segment,revcomp
 from restriction import ECORI
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (Highlight,InputRole,MaterialKind,ProtocolGraph,
-                            SequencingPlan,StepKind)
+                            Disposition,SequencingPlan,StepKind,Terminal)
 from protocol_model import role
 
 TITLE="DRIP-seq — DNA:RNA immunoprecipitation sequencing"
@@ -87,8 +87,10 @@ def unknown_dna_substrate():
 
 def unknown_library():
     sc=Scene()
-    sc.strand("sequencing library",[role("hybrid-associated DNA library; barcoded-adaptor layout unassigned")],
-              label="2012 sequencing library; no adapter, index or insert lengths assigned")
+    sc.strand("sequencing library DNA", [role("Hybrid-associated DNA with attached Illumina adaptor")],
+              label="Source-reported library product")
+    sc.note("sequencing library DNA",
+            "The adapter is reported as barcoded. Barcode site, insert ends and strand connectivity remain unassigned.")
     return sc
 
 
@@ -164,9 +166,15 @@ def protocol_graph():
     g.discard(off_size,"material outside the recovered size fraction is not retained; numeric cutoffs are unassigned")
     substrate=g.product("ligation_substrate","DNA component entering library-adaptor ligation",
         MaterialKind.MOLECULAR,state=unknown_dna_substrate())
-    g.react("library_substrate_boundary","Unresolved RNA fate and DNA-library substrate processing",
-        StepKind.MAGIC,((selected,InputRole.TEMPLATE),),(substrate,),
-        reason="The model reaches the reported DNA sequencing library from captured hybrid material, but has not reconstructed RNA recovery/removal, end processing or any amplification. No RNA-destruction enzyme, end repair, dA-tailing or PCR is imported from the separate2019 method.")
+    unassigned_rna = g.product("unassigned_capture_rna", "Co-captured RNA; physical fate unassigned",
+                               MaterialKind.MOLECULAR)
+    g.react("library_substrate_boundary", "Identify the DNA library component and unresolved RNA fate",
+        StepKind.MAGIC, ((selected, InputRole.TEMPLATE),), (substrate, unassigned_rna),
+        reason="These outputs track the DNA library substrate and the unresolved RNA contribution. "
+               "The source does not establish a physical RNA separation, degradation or carryover. "
+               "Preparation of the ends entering ligation remains unresolved.")
+    g.mark_terminal(Terminal(unassigned_rna.id, Disposition.UNRESOLVED,
+                             "RNA lineage is drawn separately without claiming a physical fraction or destruction."))
     adapter_view = Scene()
     adapter_view.strand("Illumina adaptor stock", [role("barcoded adaptor strands and ends unassigned")])
     adapters=g.input("library_adapters","2012 Illumina barcoded adaptors",

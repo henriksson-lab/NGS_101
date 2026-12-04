@@ -38,16 +38,18 @@ def adaptor_scene(end='insert'):
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return sc
 
-def adapter_bearing_fragment(label):
+def adapter_bearing_fragment(label, insert):
+    """Regional library duplex with unassigned sequencing adapters."""
     scene = Scene()
-    scene.strand('fragment', [
+    captured = tuple(insert)
+    scene.strand('fragment', (
         Segment('left sequencing adaptor region', '[adaptor]', placeholder=True),
-        Segment('captured DNA', 'N' * 24, placeholder=True),
+        *captured,
         Segment('right sequencing adaptor region', '[adaptor]', placeholder=True),
-    ], label=label)
-    scene.anneal('DNA complement', [Segment('captured DNA complement', 'n' * 24, placeholder=True)],
-                 to='fragment', pair=('captured DNA complement', 'captured DNA'),
-                 label='Captured DNA duplex portion')
+    ), label=label)
+    opposite = complement_segments(captured)
+    scene.anneal('DNA complement', opposite[::-1], to='fragment',
+                 pair=(opposite[0].name, captured[0].name), label='Captured DNA duplex portion')
     return scene
 
 def etipb_reference_adapter_contact(insert):
@@ -134,7 +136,7 @@ def preparation_graph(branch='b'):
             adapter = b.inp(prefix+'_sequencing_adaptor', 'TruSeq LT indexed adapter contribution',
                             K.ADAPTER, R.STRUCTURAL, state=geometry.scenes[0],
                             inferred=True, source=TRUSEQ_LT_GUIDE)
-            adapted_state = adapter_bearing_fragment('Representative adapter-bearing eTIPa duplex interval')
+            adapted_state = adapter_bearing_fragment('Representative adapter-bearing eTIPa duplex interval', insert)
             b.op(prefix+'_library_adapter', 'INFERRED — ligate the indexed sequencing adapters',
                  ports=(adapter, b.cat(prefix+'_ligase_mix', 'TruSeq LT Ligation Mix')),
                  kind=S.LIGATION, state=adapted_state, geometry=geometry, source=TRUSEQ_LT_GUIDE)
@@ -150,11 +152,12 @@ def preparation_graph(branch='b'):
                      b.x.state, reason='The study reports ten cycles. Exact adapter members, '
                                        'primer orders and native contacts remain unresolved.'))
         else:
-            insert = Construct([Segment('captured DNA', 'N' * 24, placeholder=True)])
-            blunt = Scene()
-            blunt.strand('fragment', list(insert), label='Blunt end-repaired DNA')
-            blunt.anneal('DNA complement', [Segment('complement', 'n' * 24, placeholder=True)],
-                         to='fragment', pair=('complement', 'captured DNA'))
+            insert = Construct((
+                Segment('first captured DNA arm', 'N' * 12, placeholder=True),
+                Segment('internal biotinylated joining adaptor window', 'X' * 8, placeholder=True),
+                Segment('second captured DNA arm', 'N' * 12, placeholder=True),
+            ), name='Selected captured eTIPb chimera')
+            blunt = Scene.duplex(insert.segments, label='INFERRED — blunt end-repaired chimera')
             b.op(prefix+'_library_repair', 'End-repair the bead-bound fragments',
                  ports=(b.cat(prefix+'_repair_enzymes', 'End-repair enzymes, identities unassigned'),),
                  kind=S.END_REPAIR, state=blunt)
@@ -167,9 +170,10 @@ def preparation_graph(branch='b'):
                             K.ADAPTER, R.STRUCTURAL)
             b.op(prefix+'_library_adapter', 'Ligate the paired-end sequencing adaptor',
                  ports=(adaptor, b.cat(prefix+'_library_ligase', 'Sequencing-adaptor ligase, identity unassigned')),
-                 kind=S.LIGATION, state=adapter_bearing_fragment('Representative adapter-bearing eTIPb fragment'),
+                 kind=S.LIGATION, state=adapter_bearing_fragment(
+                     'INFERRED — library adapter-bearing eTIPb chimera', insert),
                  geometry=AdapterLigationGeometry.unavailable(
-                     'The captured duplex has source-specified 3′ dA tails. The sequencing adaptor '
+                     'The captured duplex has source-specified 3′ dA tails. The internal joining adaptor does not identify the later sequencing stock. The sequencing adaptor '
                      'strands and exact sealed junctions remain unresolved.', tailed))
             g.annotate(DetailView(
                 prefix + '_library_adapter', 'INFERRED — period TruSeq LT dA/dT contact',

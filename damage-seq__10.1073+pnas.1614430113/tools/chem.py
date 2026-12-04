@@ -18,6 +18,23 @@ SUMMARY='Fragment genomic DNA, ligate an adapter and select Pt-adduct-bearing st
 CAVEAT='This is a source-limited partial model from full main text,not a complete chemistry review. SIAppendix download is blocked by the source gate; exact oligos,ligatingends/conditions,strand-separationdetails and runmask remain unassembled,not claimed unpublished. New primer-derived DNA does not contain the template Pt adduct. Antibody enrichment and polymerase stalling are not modeled as perfect or quantitative. Both stalled and unblocked classes remain sequenced; computational filtering is not molecular disposal.'
 
 
+GEO_METHOD = "GSM2186611, GM12878 cisplatin Damage-seq replicate 1, depositor Extraction protocol"
+AD2_DONOR = Segment("Ad2 donor body", "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT", inferred=True)
+AD2_SPLINT = Segment("Ad2 paired splint body", "ACACTCTTTCCCTACACGACGCTCTTCCGATCT", inferred=True)
+
+
+def ad2_stock():
+    view = Scene()
+    view.strand("Ad2 donor", (AD2_DONOR,), mod5="P", mod3="SpC3",
+                label="INFERRED — Ad2 order assigned from source study metadata")
+    random = Segment("Ad2 random splint end", "NNNNN", placeholder=True)
+    view.anneal("Ad2 splint", (AD2_SPLINT, random), to="Ad2 donor",
+                pair=(AD2_SPLINT.name, AD2_DONOR.name), mod3="SpC3")
+    view.ligation_end("Ad2 donor", AD2_DONOR.name, kind="splinted",
+                      polarity="5-prime", text="Ad2 5′ phosphate adjacent to the random splint arm")
+    return view
+
+
 def stalled_contact():
     """Selected lesion-side interval abstracted from the reported A–GG context."""
     adduct = Segment("Selected A–GG context", "AGG", inferred=True)
@@ -58,16 +75,16 @@ class DamageState:
      continue
     primer = role('Biotinylated primer; modification position unassigned')
     extension = role(description)
-    attached = role('Attached second adapter; junction bases unassigned')
+    attached = AD2_DONOR
     parts = (primer, extension, attached) if self.stage == 'tagged' else (primer, extension)
-    sc.strand(strand, parts, label=description, mod3='' if self.stage == 'tagged' else 'OH')
+    sc.strand(strand, parts, label=description, mod3='SpC3' if self.stage == 'tagged' else 'OH')
     if self.stage == 'associated':
      sc.ligation_end(strand, extension.name, kind='single-strand', polarity='3-prime',
                      owner='substrate', text='Nascent 3′ OH from polymerase extension')
      sc.note(strand, 'The terminal hydroxyl is shown for the polymerase product. '
-                     'Handling of the end before ligation remains unresolved.')
+                     'GSM2186611 assigns the Ad2 ligation to this end class. Occupied genomic bases remain unassigned.')
     elif self.stage == 'tagged':
-     sc.junction(strand, extension.name, attached.name, text='Inferred adapter attachment boundary')
+     sc.junction(strand, extension.name, attached.name, text='INFERRED — extension 3′ OH to Ad2 5′ phosphate')
   if self.stage=='library':
    sc.strand('stalled_library',[role('Adapter-2/index-PCR library from stalled extension')],label='Source-sequenced stalled class')
    sc.strand('unblocked_library',[role('Adapter-2/index-PCR library from unblocked extension')],label='Source-sequenced background class; filter reads after sequencing')
@@ -116,11 +133,20 @@ def protocol_graph():
  recovered=g.product('extension_products','Selected biotin-extension product pool; associated template/free-primer fates unassigned',K.MOLECULAR,state=DamageState('associated'))
  nonselected=g.product('extension_flowthrough','Nonretained capture fraction',K.MOLECULAR,state=molecule('unretainedfraction',(role('nonretainedmaterial;cannotassigneveryoriginaltemplatehere'),)))
  g.react('purify_extension','Purify biotin-bearing extension products',S.AFFINITY_CAPTURE,((stalled,R.TEMPLATE),(unblocked,R.TEMPLATE),(templates,R.TEMPLATE),(beads,R.SELECTION)),(recovered,nonselected));g.mark_terminal(Terminal(nonselected.id,Disposition.UNRESOLVED,'Sourceaffinityrecoverypositive;exactwash/template-separationfateawaitsSI.'))
- a2=g.input('adapter2','Source second adapter; exact polymer/ends await SI',K.ADAPTER,state=molecule('adapter2',(role('unassembledsecondadapter'),)))
- tagged=g.product('adapter2_ligated','Second-adapter-ligated pool with stalled/background classes',K.MOLECULAR,state=DamageState('tagged'))
- g.react('ligate_second','Ligate source second adapter; retain both product classes',S.LIGATION,((recovered,R.TEMPLATE),(a2,R.STRUCTURAL)),(tagged,),geometry=AdapterLigationGeometry.unavailable(
-     'Figure 1 identifies the recovered extension products and second adapter. Their polymerase-made '
-     '3′ hydroxyls are shown. Any intervening end treatment and the second adapter chemistry remain open.',recovered.state.scene(),a2.state))
+ a2 = g.input('adapter2', 'Ad2 duplex from original cisplatin sample metadata',
+              K.ADAPTER, state=ad2_stock(), source=GEO_METHOD)
+ a2_ligase = g.input('adapter2_ligase', 'T4 DNA ligase for Ad2',
+                    K.CATALYST, source=GEO_METHOD)
+ tagged = g.product('adapter2_ligated', 'Second-adapter-ligated stalled and background classes',
+                    K.MOLECULAR, state=DamageState('tagged'), inferred=True, source=GEO_METHOD)
+ g.react('ligate_second', 'INFERRED — ligate Ad2 to the extension products',
+         S.LIGATION, ((recovered, R.TEMPLATE), (a2, R.STRUCTURAL), (a2_ligase, R.CATALYST)),
+         (tagged,), geometry=AdapterLigationGeometry.known(
+             'splinted', recovered.state.scene(), a2.state,
+             statement='The original sample recipe names Ad2 and its 3′ attachment to the recovered '
+                       'strand. Ad2’s 5′ phosphate is adjacent to a random splint arm. The occupied '
+                       'genomic bases and particular splint member remain unassigned.'),
+         source=GEO_METHOD)
  qc_condition=g.input('qc_condition','Reserve 1% ligation products for two-primer-set QC',K.CONDITION)
  qc=g.product('qc','1% ligation-product QC aliquot',K.QC,state=tagged.state)
  retained=g.product('retained','Remaining library preparation material',K.MOLECULAR,state=tagged.state)
@@ -136,7 +162,8 @@ def protocol_graph():
  library=g.product('library','Indexed sequencing library with stalled and unblocked classes',K.LIBRARY,state=DamageState('library'))
  g.react('pcr','Source indexed PCR; both molecular classes proceed to sequencing',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(retained.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','immunoprecipitate','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','streptavidin','extension_products','extension_flowthrough','purify_extension','adapter2','adapter2_ligated','ligate_second','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
+ g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','immunoprecipitate','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','streptavidin','extension_products','extension_flowthrough','purify_extension','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
+ g.declare_reviewed_scope(('adapter2', 'adapter2_ligase', 'adapter2_ligated', 'ligate_second'), GEO_METHOD)
  return g.require_publishable()
 def render_page():
  g=protocol_graph()
@@ -148,8 +175,8 @@ def render_page():
   '<p>Genomic DNA is fragmented, end-repaired and given a first adapter. Anti-Pt enrichment selects damaged strands after denaturation. A biotinylated adapter-binding primer is extended with Q5; streptavidin recovery is followed by a second adapter and indexed PCR.</p>',
   caveat('The main article and Figure 1 establish the preparation order. INFERRED — the stall panel '
          'uses a representative A–GG context supported by Figure 2. The detailed SI Appendix remains '
-         'behind the recorded download gate. Exact oligo orders, end geometry, separation conditions, '
-         'sequencing platform and run mask remain open.'),
+         'behind the recorded download gate. The original cisplatin sample metadata specifies Ad2. Other oligo orders, '
+         'occupied genomic bases, separation details, sequencing platform and run mask remain open.'),
   '<h2>Keep molecular background separate from read filtering</h2>',
   table(('Material or output','Interpretation'),(
    ('Stalled extension','Primer-derived DNA ends near a blocking template lesion; exact molecular geometry remains unresolved.'),

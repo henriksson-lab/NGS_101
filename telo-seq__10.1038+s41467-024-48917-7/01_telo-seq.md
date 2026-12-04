@@ -17,7 +17,7 @@ Telo-seq selectively places an Oxford Nanopore motor adapter at the native human
 
 The published Supplementary Table 7 (`MOESM1_ESM.pdf.txt`, lines 1780–1796) labels its third and fourth distinct telorette sequences both `T3`, then continues with `T5` and `T6`; there is no `T4` row. The Methods (JATS `.xml.txt`, line 169) say six phased adapters. The model keeps the fourth printed sequence as the fourth member because it supplies a distinct phase; whether the authors intended the label `T4` is unconfirmed. 🟢 (printed labels and sequences) / 🟡 (ordinal assignment)
 
-🟡 Derived with the model: the first {{= len(teloseq.CORE) }} nt of S1 are the reverse complement of the telorette core (model check `S1 prefix == revcomp(core)`: {{= teloseq.S1_CORE_PAIRING }}), leaving a 3′ extension `{{= teloseq.S1_EXTENSION }}`. The Methods say S1 has complementarity to the AMII adapter; because the AMII sequence is not printed, whether this extension is the AMII-pairing region is not verified.
+🟡 Derived with the model: the first {{= len(teloseq.CORE) }} nt of S1 are the reverse complement of the telorette core (model check `S1 prefix == revcomp(core)`: {{= teloseq.S1_CORE_PAIRING }}), leaving a 3′ extension `{{= teloseq.S1_EXTENSION }}`. Figure 1A depicts this exposed part of S1 pairing to the complementary AMII cohesive end. The model derives the matching AMII tip from S1. The source does not print the complete AMII strand orders.
 
 Reaction order and conditions (🟢 Methods line 169):
 
@@ -27,7 +27,7 @@ Reaction order and conditions (🟢 Methods line 169):
 4. 🟢 1x v/v AMPure XP; elution in 190 µL water, 37 °C 15 min.
 5. 🟢 Anneal S1 (100 nM) in 50 mM NaCl, 50 °C 1 h. The reaction view shows the telorette-core region with S1 annealed and its 3′ extension unpaired before adding AMII.
 6. 🟢 0.5x v/v AMPure XP; elution in 30 µL water, 37 °C 15 min.
-7. 🟢 From the sequencing-adapter ligation step onward, follow the ONT Native Barcoding Kit (SQK-NBD111) instructions with the AMII adapter. The historical kit guide remains unread. Its revision, ligation reagents and AMII register remain open.
+7. 🟢 From the sequencing-adapter ligation step onward, follow the ONT Native Barcoding Kit (SQK-NBD111) instructions with the AMII adapter. The historical kit guide remains unread. Its revision and ligation reagents remain open.
 
 ## 4. Final library and sequencing
 
@@ -37,10 +37,10 @@ There is no sequencing primer. The telomere-side motor controls entry of the C-r
 
 - The fourth telorette's intended label (printed `T3`, no `T4`).
 - SQK-NBD111 kit document (AMII adapter assembly, ligation reagents and conditions): not inspected in round 2026-10-17-breadth-first-20.
-- Which bases of S1 pair with AMII.
+- Complete commercial AMII strands beyond the inferred cohesive tip.
 - The ONT TELO-seq requirements page is a later commercial implementation, not the defining protocol.
 
-The ligation drawings show one compatible representative G-overhang phase and its sealed telorette-to-chromosome nick. The later ligation view shows the S1–telorette duplex and the named AMII stock separately. The occupied AMII register and exact sealed junction remain open.
+The ligation drawings show one compatible representative G-overhang phase and its sealed telorette-to-chromosome nick. The later ligation view uses the two nicks shown in Figure 1A, with the AMII tip abutting the telorette 5′ phosphate on one strand and the S1 3′ end abutting the opposing AMII 5′ phosphate. The paired local product marks both sealed junctions. The full adapter and historical kit formulation remain unresolved. [Published Figure 1A](https://pmc.ncbi.nlm.nih.gov/articles/PMC11189484/)
 
 The workflow shows the distal end separately from the telorette end. The
 representative EcoRV half-site ends in a blunt duplex. After Klenow adds

@@ -104,3 +104,11 @@ The extension copies the opposite arm, which accepts PE 1.0. These
 checked views show a compatible primer pair. The exact study primer
 orders are still unassigned, and the 3′ C3 block remains on the original
 strand. [Illumina paired-end oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
+The published SI assigns CircLigase to intermolecular joining of the
+C3-blocked adapter to stop cDNA. The enzyme's documented end requirement
+supports the inferred 5′ monophosphate on the ligating adapter and the
+3′ hydroxyl on cDNA. The SI prints the adapter body and distal C3 block.
+The workflow now marks the two reactive ends and shows the sealed junction.
+The stock preparation route remains open.
+[Original Epicentre CircLigase manual, Introduction](https://biosearchtech.a.bigcontent.io/v1/static/manual_NXGENZ-002_circligase-ssdna-ligase#page=2)

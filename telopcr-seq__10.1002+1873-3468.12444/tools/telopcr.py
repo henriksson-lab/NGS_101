@@ -7,7 +7,7 @@ from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
                       smrtbell_sequencing_plan)
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from pcr import PCRGeometry
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SourceClaim,
                             SourceDiscrepancy, StepKind)
@@ -44,6 +44,19 @@ def historical_hairpin_contact():
     scene.overhang("reference hairpin arm", tail.name, polarity="3-prime", owner="adapter",
                    text="Reference hairpin dT pairs with insert dA")
     return scene
+
+
+def historical_hairpin_junctions():
+    """Local sealed seams for the vendor A/T reference, with loops outside the view."""
+    dt = Segment("reference adapter dT", "T", inferred=True)
+    da = Segment("reference insert dA", "A", inferred=True)
+    product = Construct((
+        Segment("left hairpin stem window", "XXXXXX", placeholder=True),
+        dt, *AMPLICON.segments, da,
+        Segment("right hairpin stem window", "XXXXXX", placeholder=True),
+    ))
+    return ligation_product_scene(product, AMPLICON.segments[0].name, da.name,
+                                  label="Conditional sealed PacBio A/T junctions")
 
 
 def oligos():
@@ -186,6 +199,12 @@ def protocol_graph():
         "The dT is inferred as the complementary base for the reported A-tailed substrate. "
         "The exact Yale protocol revision and complete hairpin remain unassigned.",
         historical_hairpin_contact(),
+    ))
+    graph.annotate(DetailView(
+        "ligate_hairpins", "INFERRED — period PacBio 250 bp A/T sealed junctions",
+        "The reference preserves the paired dA/dT at each sealed end. The locally shown stems "
+        "omit the distal loops. The original sequencing run's hairpin order remains unassigned.",
+        historical_hairpin_junctions(),
     ))
     graph.sequence(library, smrtbell_sequencing_plan(
         SMRTBELL, circuit,

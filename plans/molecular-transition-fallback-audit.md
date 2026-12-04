@@ -1559,3 +1559,12 @@ or the stock is split into views of the same reagent. Check the actual
 reaction order and library cleanup against the cited originals. Use a
 separate reference view for a later kit revision and keep unresolved
 historical ends or registers in the ledger.
+
+The post-1640 review leaves 67 direct adapter fallback calls in 55
+catalogue directories at the pre-push scan. For the next batch, give
+priority to fallbacks where a published figure or an exact kit manual
+can establish an end or contact. Inspect diagrams alongside text.
+Keep the scope of any inferred contact separate from the stock
+composition, exact occupied register and sealed product. Where a cited
+original is inaccessible, preserve its identity and recorded retrieval
+outcome so the later pass starts from the actual blocker.

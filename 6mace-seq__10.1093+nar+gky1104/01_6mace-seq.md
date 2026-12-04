@@ -142,3 +142,12 @@ identity, forward closure and TruSeq PCR geometry remain open.
 No public reads were sampled.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)
 [NEB M0269 Product Information](https://www.neb.com/en/products/m0269-phi29-dna-polymerase)
+
+## Forward-adapter end geometry
+
+🟡 Main Methods 84 places the forward T4 DNA ligation after PG162/Phi29
+extension. Pairing the published Table S1 oligos gives a blunt PG164 5′ /
+PG163 3′ end and an overhang at the distal PG164 3′ end. Table S1 gives
+no 5′ modification for PG164. The reacting Phi29 product terminus and
+the sealed junction remain open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)

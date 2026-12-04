@@ -179,10 +179,16 @@ def protocol_graph():
             ))
     x = ligated
     clean("first_ligation_cleanup", "Recover first-ligation material by the cited SPRI cleanup")
+    uid = next(part for part in donor.state.strands[donor_name].segs if part.feature is not None)
+    copied_uid = Scene.duplex(
+        [uid], label="INFERRED — paired UID interval after the coupled reaction",
+    )
+    copied_uid.note("top", "The complementary UID is synthesized from the original adapter barcode. "
+                    "The outer adapter and genomic seals are unresolved in this view.")
     op("base_finish_ligation", "Copy the UID and join the methylated 5′ adapter in the second ligation",
-       S.LIGATION, "Coupled extension and ligation in the cited base preparation",
+       S.LIGATION, "Coupled polymerase, cohesive-end ligase and uracil glycosylase activities",
        "Adapter-ligated originals among partially ligated and unligated material",
-       ("Source5primeadapter",))
+       ("Source5primeadapter",), state=copied_uid)
     g.annotate(DetailView(x.id,'INFERRED — biotin-dU copy-primer footprint',
                           'The 3′ arm pairs with the methylated adapter window. The primer '
                           'and the copied strand retain the source capture-side modifications.',

@@ -4,7 +4,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Row, Scene, Segment, feature, oligo, revcomp
+from chemdraw import Row, Scene, Segment, complement_segments, feature, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from telomere import TelomereEnd
@@ -81,7 +81,39 @@ def _telomere_capture(*, fill_gap=False):
     return sc
 
 
+def _amii_reference():
+    """Local R9 adapter contact inferred from the independently drawn AMII geometry."""
+    guide_arm = Segment("capture arm paired to seqTether", CAPTURE_TETHER_ARM)
+    tether_core = Segment("paired seqTether", SEQ_TETHER[:len(CAPTURE_TETHER_ARM)])
+    tether_tip = Segment("seqTether 3′ extension", SEQ_TETHER[len(CAPTURE_TETHER_ARM):])
+    motor_tip = Segment("candidate AMII 3′ tip", revcomp(tether_tip.top), inferred=True)
+    stem = Segment("AMII duplex window", "XXXXXX", placeholder=True)
+    paired_stem, = complement_segments((stem,))
+
+    ready = Scene()
+    ready.strand("capture", (guide_arm,), mod5="P", label="Local capture arm")
+    ready.anneal("seqTether", (tether_core, tether_tip), to="capture",
+                 pair=(tether_core.name, guide_arm.name), mod3="OH")
+    ready.anneal("AMII ligating strand", (stem, motor_tip), to="seqTether",
+                 pair=(motor_tip.name, tether_tip.name), above=True, mod3="OH")
+    ready.anneal("AMII opposing strand", (paired_stem,), to="AMII ligating strand",
+                 pair=(paired_stem.name, stem.name), mod5="P")
+    ready.ligation_end("seqTether", tether_tip.name, kind="cohesive", polarity="3-prime", owner="substrate")
+    ready.ligation_end("AMII ligating strand", motor_tip.name, kind="cohesive", polarity="3-prime")
+
+    joined = Scene()
+    joined.strand("capture with AMII", (stem, motor_tip, guide_arm))
+    joined.anneal("seqTether with AMII", (tether_core, tether_tip, paired_stem),
+                  to="capture with AMII", pair=(tether_core.name, guide_arm.name))
+    joined.junction("capture with AMII", motor_tip.name, guide_arm.name,
+                    "candidate sealed AMII–capture junction")
+    joined.junction("seqTether with AMII", tether_tip.name, paired_stem.name,
+                    "candidate sealed seqTether–AMII junction")
+    return ready, joined
+
+
 def panels():
+    amii_ready, amii_joined = _amii_reference()
     return [
         ("Anneal each barcoded capture oligo to seqTether",_duplex(),
          "The representative p-t3-nb01 sequence and seqTether are printed in Supplementary Data 3. The 22-nt tether-complementary arm, 24-nt barcode and 7-nt CCTAACC telomere arm are derived by comparing the printed canonical and variant capture oligos."),
@@ -91,9 +123,12 @@ def panels():
          "The selected copy extends the capture 3′ hydroxyl across the drawn gap using the G-rich "
          "strand as template. The printed Methods specify Pol IV after ligase heat inactivation. "
          "The sample-specific tract, native end modification and covalent closure remain unresolved."),
-        ("Ligate the Oxford Nanopore sequencing adapter",
-         [Row(chunks=[("[motor-loaded ONT adapter] ** [gap-filled captured chromosome end]",None,False)])],
-         "AMII (R9.4.1) or NA (R10.4) adapter with Quick T4 DNA ligase, 1 h at room temperature. The proprietary motor-adapter terminal bases are unavailable; the published capture and tether bases remain explicit."),
+        ("INFERRED — candidate R9 AMII contact", amii_ready,
+         "The printed seqTether extension matches the S1 cohesive end drawn with AMII "
+         "in the independent Telo-seq Figure 1a. The candidate AMII tip is its reverse complement."),
+        ("INFERRED — locally sealed R9 AMII reference", amii_joined,
+         "The reference preserves both local junctions. The native chromosome–capture junction, "
+         "historical AMII stock and R10 NA architecture remain unresolved."),
     ]
 
 TITLE = "Digital Telomere Measurement (DTM)"
@@ -235,7 +270,9 @@ def protocol_graph() -> ProtocolGraph:
     g.react("ligate_motor", "INFERRED — ligate ONT adapter; assembly unresolved (complete post-capture eluate, RT 1 h)", StepKind.LIGATION,
         ((post_capture, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL), (motor_ligase, InputRole.CATALYST)),
         (ligated,), source=METHODS, geometry=AdapterLigationGeometry.unavailable(
-            "The post-capture assembly and named adapter stock enter ligation. Historical AMII/NA ends and sealed junctions remain unassigned.",
+            "The post-capture assembly and named adapter stock enter ligation. The R9 reference "
+            "shows a compatible AMII contact inferred from the seqTether extension. The exact "
+            "historical AMII stock and the R10 NA end remain unresolved.",
             post_capture.state.assembly, motor.state))
     library = _cleanup(g, ligated, "motor_cleanup", "1.1×", "DTM nanopore sequencing library")
     g.sequence(library, SequencingPlan(acquired_roles=("Sequencing output",), limitation=

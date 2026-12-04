@@ -114,3 +114,9 @@ construction. Exact primer landing sites and the historical GEX kit
 geometry remain open.
 
 The ChAIR-RNA workflow follows Supplementary Information steps 78–81 through combined fragmentation and end preparation, SPRI size selection, adapter ligation, cleanup, sample-index PCR and final recovery. The dA-tailed duplex shows the expected local end class. The ligation panel shows the Adaptor Oligos stock (PN-2000094 in Rev G) and retains the cDNA duplex in the representative pre-indexing product. The exact study kit revision, ordered oligos, sealed junctions and primer occupancy remain open. [10x CG000338 Rev G, section 7](https://cdn.10xgenomics.com/image/upload/v1728078404/support-documents/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevG.pdf.pdf)
+
+The Rev G guide's p. 19 diagram places the Read 2-side tract on the
+GEX duplex before sample-index PCR. The representative ChAIR-RNA view
+uses the tract from the guide's final-library appendix, p. 80, with
+the intervening junction unassigned. This assignment remains inferred
+because the study cites CG000338 without a revision.

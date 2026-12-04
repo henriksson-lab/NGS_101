@@ -10,8 +10,10 @@ check = Check()
 graph = dimelo_seq.protocol_graph()
 ligation = graph.steps["attach_motor_adapter"]
 template, = (port.material for port in ligation.inputs if port.role is InputRole.TEMPLATE)
-check("motor adapter ligation uses the retained end-prepared DNA", template,
-      "end_prepared_clean")
+check("conditioning receives the retained end-prepared DNA",
+      graph.steps["condition_end_prep"].inputs[0].material, "end_prepared_clean")
+check("motor adapter ligation uses the conditioned end-prepared DNA", template,
+      "ligation_ready")
 prepared_duplex = graph.materials[template].state
 check("pelleting keeps the end-prepared duplex in the retained fraction",
       prepared_duplex is graph.materials["end_prepared"].state)

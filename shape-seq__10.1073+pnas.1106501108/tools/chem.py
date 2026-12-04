@@ -47,7 +47,7 @@ TITLE = 'SHAPE-Seq — multiplexed RNA flexibility probing'
 NOTES = '01_shape_seq.html'
 SOURCE = 'Lucks et al., PNAS (2011), <a href="https://doi.org/10.1073/pnas.1106501108">doi:10.1073/pnas.1106501108</a>.'
 SUMMARY = 'SHAPE chemistry acylates flexible riboses, reverse transcriptase stops at the adducts, and paired-end sequencing links each stop to a pre-attached RNA identity barcode.'
-CAVEAT = 'Selected 1M7-treated channel of the seven-RNA in-vitro pool. The separate larger RNaseP library includes an unbarcoded exception and is outside this seven-RNA selection. The physical solvent-control allocation is shown, with its downstream processing and eventual pooling timing outside this selected branch. RT enzyme and target-specific primer, adapter 5′ phosphorylation and PCR-primer identities remain unassigned. Native original RNA/adducts, RNA hydrolysates, blocked adapter and DNA daughters remain distinct populations.'
+CAVEAT = 'Selected 1M7-treated channel of the seven-RNA in-vitro pool. The separate larger RNaseP library includes an unbarcoded exception and is outside this seven-RNA selection. The physical solvent-control allocation is shown, with its downstream processing and eventual pooling timing outside this selected branch. The RT enzyme, target-specific primer and PCR-primer identities remain unassigned. The adapter 5′ phosphate is inferred from the ligase substrate requirement. Native original RNA/adducts, RNA hydrolysates, blocked adapter and DNA daughters remain distinct populations.'
 FINAL_LIBRARY = SHAPE_FINAL_LIBRARY
 FINAL_CAPTION = 'Source-exact v1 adapter arms flank a target-specific RT product. Read 1 begins with the four-base treatment handle, then the RT primer and the cDNA copy of the 3′-cassette RNA bar code; Read 2 starts at the A_adapter_b ligation junction and locates the SHAPE-dependent RT stop. Model correction (2026-10-17): an earlier version drew the RNA bar code beside A_adapter_b; SI Fig. S1/Table S1 place it between the 3′ linker and the RT-primer binding site. Target-specific RT-primer bases remain unassigned pending the cited Mortimer procedure. The final duplex is a component/read-site reference; first-cycle PCR assembly remains unresolved. Original adapter C3 is not copied into daughter DNA. The cited Kozarewa method prints its own adapter_b beginning GATC and a phosphorothioate-marked adapter_t; the defining SHAPE SI instead prints AGATC and leaves that RT-tail modification unmarked. This page uses SHAPE-specific oligos and does not transfer predecessor modifications.'
 SEQ_PRIMERS = (
@@ -76,7 +76,9 @@ def cdna_parts():
 
 
 def adapter_state():
-    sc=Scene();sc.strand('adapter',[Segment('A_adapter_b',SHAPE_A_B)],mod3='C3 spacer',label='native ssDNA adapter; 5′ phosphate unverified, terminal C3 is nonnucleotide')
+    sc=Scene();sc.strand('adapter',[Segment('A_adapter_b',SHAPE_A_B)],mod3='C3 spacer',label='native ssDNA adapter; terminal C3 is nonnucleotide')
+    sc.ligation_end('adapter', 'A_adapter_b', kind='single-strand', polarity='5-prime',
+                    owner='adapter', text='inferred 5′ phosphate')
     return sc
 
 
@@ -90,8 +92,11 @@ def native(stage):
         parts=cdna_parts()
         if stage in ('ligated','library'):parts += [Segment('ligated A_adapter_b',SHAPE_A_B)]
         sc.strand('native_cDNA',parts,mod3='C3 spacer on original adapter' if stage in ('ligated','library') else 'OH',label='actual native single-stranded DNA; RNA adducts not copied')
+        if stage == 'hydrolysed':
+            sc.ligation_end('native_cDNA', parts[-1].name, kind='single-strand',
+                            polarity='3-prime', owner='substrate', text='3′ hydroxyl')
         if stage in ('ligated','library'):
-            sc.junction('native_cDNA','DNA extension ending at RT stop; exact coordinate unassigned','ligated A_adapter_b','proposed 3′ DNA–5′ adapter junction; adapter 5′P unverified')
+            sc.junction('native_cDNA','DNA extension ending at RT stop; exact coordinate unassigned','ligated A_adapter_b','3′ DNA–5′ adapter junction with inferred reactive phosphate')
             sc.strand('unligated_DNA',cdna_parts(),label='possible original unligated stop cDNA; recovery unresolved')
             sc.strand('residual_adapter',[Segment('possible free native A_adapter_b',SHAPE_A_B)],mod3='C3 spacer',label='possible free blocked adapter and off-products; cleanup not class-pure')
         sc.strand('residual_RT_primer',rt_parts(),label='possible original unextended primer; recovery unresolved')
@@ -162,12 +167,12 @@ def protocol_graph():
     hydro=g.product('hydrolysed','native ssDNA plus original RNA hydrolysis products',M.MOLECULAR,state=native('hydrolysed'))
     g.react('hydrolyse','Chemically hydrolyse RNA without asserting physical removal',K.CHEMICAL_CONVERSION,((cdna,I.TEMPLATE),(naoh,I.CONDITION)),(hydro,))
     x=clean('cdna_precipitation','Ethanol precipitation after RNA hydrolysis',hydro)
-    ad=inp('adapter','source A_adapter_b with 3′ C3 spacer; 5′P unverified',M.ADAPTER,adapter_state())
+    ad=inp('adapter','source A_adapter_b with 3′ C3 spacer and inferred reactive 5′ phosphate',M.ADAPTER,adapter_state())
     lig=inp('circligase','CircLigase ssDNA ligase; source ligation condition',M.CATALYST)
     adapted=g.product('adapted','native adapter-ligated ssDNA mixture',M.MOLECULAR,state=native('ligated'))
-    g.react('ligate','Intermolecular ssDNA adapter ligation, not cDNA circularization',K.LIGATION,((x,I.TEMPLATE),(ad,I.STRUCTURAL),(lig,I.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.unavailable(
-        'The cDNA 3′ hydroxyl meets the adapter 5′ end. The source prints the adapter sequence and 3′ C3 spacer. Adapter 5′ phosphorylation remains unverified.',
-        x.state, ad.state))
+    g.react('ligate','Intermolecular ssDNA adapter ligation, not cDNA circularization',K.LIGATION,((x,I.TEMPLATE),(ad,I.STRUCTURAL),(lig,I.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.known(
+        'single-strand', x.state, ad.state,
+        statement='The cDNA 3′ hydroxyl joins the inferred adapter 5′ phosphate. The defining SI prints the adapter bases and distal 3′ C3 spacer.'))
     heat=inp('ligation_stop_condition','source heat stop')
     stopped=g.product('ligation_stopped','heat-stopped ligation mixture',M.MOLECULAR,state=adapted.state)
     g.react('stop_ligation','Stop ligation by heat',K.THERMAL_TREATMENT,((adapted,I.TEMPLATE),(heat,I.CONDITION)),(stopped,),changes_molecule=False)

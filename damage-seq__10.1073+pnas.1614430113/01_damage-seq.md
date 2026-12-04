@@ -93,3 +93,20 @@ sampled.
 ## Polymerase-made end before second-adapter ligation
 
 The defining Results and Fig. 1A carry the biotinylated Q5 extension products into streptavidin recovery and then second-adapter ligation. The recovered preparation now shows the stalled and unblocked products as separate primer-derived DNA strands, each with a polymerase-made terminal 3′ hydroxyl. Their paths continue into the corresponding adapter-bearing products. The drawing leaves the original Pt-bearing template as a separate molecular class. The sequence and modification state of adapter 2, any intervening handling of the DNA ends, and the occupied ligation geometry remain unresolved. The named SI Appendix remained inaccessible through the publisher, PMC and Europe PMC URLs in this pass. No reads were sampled. [Defining Results and Fig. 1A](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/)
+
+
+## Original cisplatin sample Ad2 record
+
+The original GM12878 cisplatin Damage-seq sample record (GSM2186611, GSE82213),
+Extraction protocol, specifies T4 DNA ligase for Ad2 attachment to the recovered
+strand’s 3′ end. It prints a 5′-phosphorylated
+`AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT` donor and a
+`ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNN` splint, each with a 3′ SpC3 block.
+The fixed sequences pair over the entire donor. The five randomized splint bases
+extend beyond the donor’s ligating 5′ phosphate and can align with the copied
+strand’s terminal bases. The schematic uses that geometry and shows the sealed
+donor on each primer-extension product class. The occupied genomic bases and the
+individual splint species remain unspecified. This resolves the Ad2 stock boundary
+left open above for this sample. The defining SI and complete run geometry remain
+open. No sequencing reads were sampled.
+[Original sample preparation record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)

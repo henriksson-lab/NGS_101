@@ -2,7 +2,7 @@
 from __future__ import annotations
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
@@ -128,8 +128,9 @@ def protocol_graph():
     graph.mark_terminal(Terminal(reserve.id, Disposition.STORED,
                                  "The guide allows the remaining cDNA to be stored for additional libraries."))
     fragmentation = graph.input("fragmentase", "Fragmentation Mix: Fragmentation Enzyme PN-2000090 + Buffer PN-2000091", MaterialKind.CATALYST)
-    insert = Construct([Segment("cDNA fragment", "XXXX", placeholder=True,
-                                note="Representative region; sequence and length unassigned")])
+    fragment = Segment("cDNA fragment", "XXXX", placeholder=True,
+                       note="Representative region; sequence and length unassigned")
+    insert = Construct([*bead_oligo(), fragment])
     prepared = dA_tailed_scene(EndPreparedDuplex(
         insert, five_prime_phosphate=False, three_prime_overhang="A", overhang_inferred=True),
         label="End-repaired, dA-tailed cDNA")
@@ -145,20 +146,20 @@ def protocol_graph():
     adapter = graph.input("read2_adapter", "Ligation Mix PN-2001109",
                           MaterialKind.ADAPTER, state=adapter_view)
     ligase = graph.input("ligase", "DNA Ligase PN-220110/220131", MaterialKind.CATALYST)
-    fragment = insert.segments[0]
-    opposite = complement_segments([fragment])[0]
-    joined = Scene()
-    joined.strand("representative adapted strand",
-                  (fragment, role("Attached adapter region; exact junction unassigned")),
-                  label="INFERRED — pre-indexing cDNA duplex interval")
-    joined.anneal("retained opposite cDNA interval", (opposite,),
-                  to="representative adapted strand", pair=(opposite.name, fragment.name))
+    # Rev A p. 16 places the Read 2 tract before sample-index PCR.
+    joined = Scene.duplex(
+        [*insert, Segment("unresolved junction", "X", placeholder=True,
+                          note="Schematic gap; length and chemistry unassigned"),
+         inferred("Read 2-side tract", il.INDEX1_PRIMER, "r2")],
+        label="INFERRED — barcode-bearing pre-index duplex (Rev A p. 16)",
+    )
     adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
                             state=joined, inferred=True, source=authority)
     graph.react("ligate", "Ligate adapters at 20 °C, 15 min (§3.3)", StepKind.LIGATION,
                 ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "CG000731 §§3.1–3.3 establish the prepared cDNA and named ligation mix. "
+                    "The p. 16 diagram places the Read 2 tract before sample-index PCR. "
                     "The stock strands and sealed junction remain open.", sized.state, adapter.state))
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§3.4)",
                       "ligated", "purified adapter-ligated cDNA",

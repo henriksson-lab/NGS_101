@@ -162,9 +162,12 @@ def native_rta_contact(*, copied=False, motor=False):
     if motor:
         sc.junction("padded RNA", rta_a[-1].name, motor_arm.name,
                     "INFERRED — RTA A 3′ end to RMX donor 5′ end")
+        sc.strand("RMX opposing arm", [role("opposing RMX arm; register unassigned", inferred=True)],
+                  label="Separate arm from Figure 1b")
         sc.note("padded RNA", "RMX pairing and motor structure remain open.")
     elif copied:
-        sc.mark("padded RNA", rta_a[-1].name, "Candidate RTA A 3′-OH receiver in Figure 1b")
+        sc.ligation_end("padded RNA", rta_a[-1].name, kind="single-strand", polarity="3-prime",
+                        owner="substrate", text="INFERRED — RTA A 3′-OH acceptor in Figure 1b")
     return sc
 
 
@@ -280,7 +283,8 @@ def protocol_graph():
     op('loading_mix', 'Source add17.5ulwater+37.5ulvortexedRRB; keepice',
        (inp('loading_supplies', 'Actual17.5ulwater/37.5ulRRB'),), kind=S.GENERIC, state=x.state)
     aliquot('loading_allocation', 'Actual MinION loading allocation; input volume unassigned')
-    lib = g.product('native_library', 'Nano-tRNAseq native RNA loading material; full molecules unassembled', K.LIBRARY)
+    lib = g.product('native_library', 'Nano-tRNAseq native RNA loading material; full molecules unassembled',
+                    K.LIBRARY, state=x.state)
     g.react('load', 'Source FLO-MIN106QC/priming/loading, historicalSQK-RNA002', S.GENERIC,
             ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(limitation='NativeRNA readout; protective cDNA is not read substrate. Whole tRNA/RMX/occupied primer landing/modified-base readout remains unassembled. No PCR or RNA004 inheritance.'))
@@ -376,6 +380,9 @@ def rmx_stock_scene():
     scene.strand("RNA002 RMX", [
         Segment("RMX stock", "[RMX donor strand; full order unresolved]", placeholder=True, inferred=True),
     ], mod5="P", label="INFERRED — ligation-active RMX donor")
+    scene.strand("RMX opposing arm", [
+        role("opposing RMX arm; sequence and end modifications unassigned", inferred=True),
+    ], label="Separate arm from Figure 1b")
     return scene
 
 

@@ -217,13 +217,23 @@ def protocol_graph():
     capture_view.mark("short capture oligo", "capture handle", "Capture oligo 5′ phosphate")
     capture = g.input("capture_extension", "Short phosphorylated capture oligo", MaterialKind.ADAPTER,
                       state=capture_view)
+    hybridized = g.product(
+        "hybridized_capture", "Capture oligo hybridized on the decoded DNB",
+        MaterialKind.MOLECULAR,
+        state=roles("Surface-associated capture oligo before sealing; pairing register unresolved"),
+    )
+    g.react("hybridize_capture", "Hybridize the capture oligo to decoded DNBs",
+            StepKind.HYBRIDIZATION,
+            ((dnb, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL)), (hybridized,),
+            reason="Cell STAR Methods specifies hybridization in 5× SSC before adding T4 ligase.")
     ligase = g.input("surface_ligase", "T4 DNA ligase", MaterialKind.CATALYST)
     surface = g.product("capture_surface", "CID–MID–poly(dT) capture array", MaterialKind.MOLECULAR,
                         state=capture_surface_product(), inferred=True, source=SOURCE)
     g.react("extend_surface", "Ligate capture oligo to decoded DNB", StepKind.LIGATION,
-            ((dnb, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+            ((hybridized, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL),
+             (ligase, InputRole.CATALYST)),
             (surface,), geometry=AdapterLigationGeometry.unavailable(
-                "The published Methods specify hybridization before sealing. The capture oligo "
+                "The template is the surface-associated hybrid before sealing. The capture oligo "
                 "is shown with its 5′ phosphate. The exposed surface strand and occupied nick "
                 "register remain open.", dnb.state, capture.state))
     rna = g.input("tissue_rna", "Polyadenylated RNA of a methanol-fixed 10-µm cryosection", MaterialKind.MOLECULAR)
@@ -333,7 +343,8 @@ def protocol_graph():
     g.declare_reviewed_scope((
         "dnb_oligo1", "dnb_oligo2", "dnb_splint", "chip_ligase", "ligate_cid_oligos", "chip_ampure", "purify_cid",
         "dnb_f", "dnb_r", "chip_pcr_polymerase", "amplify_cid", "make_chip_dnbs", "cid_seq_primer", "decode_cid",
-        "pepsin", "decoded_dnb", "capture_extension", "surface_ligase", "extend_surface",
+        "pepsin", "decoded_dnb", "capture_extension", "hybridize_capture",
+        "surface_ligase", "extend_surface",
         "tissue_rna", "capture_rna", "reverse_transcriptase", "reverse_transcribe",
         "tso", "template_switch", "tissue_removal", "remove_tissue", "exo1", "exo_treatment",
         "cdna_primer", "kapa", "amplify", "tn5", "loaded_adapter", "fragment", "sds", "stop",

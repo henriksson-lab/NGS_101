@@ -4,7 +4,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_model import role
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 import illumina as il
 import seqprimers as sp
 TITLE="CAP-seq — native CXXC affinity purification"
@@ -21,7 +21,8 @@ CAVEAT = (
     "Selected human 600 mM wash route. The defining Methods cites Skene 2010 for "
     "MAP-seq input and Solexa library preparation. The cited supplement supports "
     "end repair, 3′ dA tailing, paired-end adapter stock, and post-capture PCR and "
-    "gel selection. One dA per 3′ end is a representative ligation-ready geometry. "
+    "gel selection. The representative 3′ dA/dT ends follow the cited MAP preparation "
+    "and the vendor’s corresponding legacy PE family. "
     "CAP-specific fragment lengths and exact adapter and primer strands "
     "remain unassigned."
 )
@@ -110,18 +111,31 @@ def protocol_graph():
                     state=dA_tailed_scene(duplex), chemical_state=duplex)
  g.react("a_tail", "INFERRED — representative 3′ dA-tailed duplex before ligation", K.TAILING,
          ((blunt, I.TEMPLATE), (klenow, I.CATALYST)), (tailed,))
- adapter_view = Scene()
- adapter_view.strand("Illumina paired-end adapter stock", [role("annealed adapter strands and ends unresolved")])
- adapters = g.input("adapters", "Illumina paired-end adapters named in the cited MAP preparation",
-                    M.ADAPTER, state=adapter_view)
+ tail_workup = g.input("tail_workup", "Heat inactivation and ethanol precipitation from the cited MAP method",
+                       M.CONDITION)
+ clean_tail = g.product("clean_tail", "Recovered dA-tailed duplex", M.MOLECULAR,
+                        state=tailed.state, chemical_state=duplex)
+ removed_tail = g.product("tail_waste", "Removed dA-tailing workup fraction", M.WASTE)
+ g.react("recover_tailed", "Stop the tailing enzymes and recover the DNA",
+         K.CLEANUP, ((tailed, I.TEMPLATE), (tail_workup, I.CONDITION)),
+         (clean_tail, removed_tail), source=source)
+ g.discard(removed_tail, "Physically separated by the MAP preparation’s precipitation.")
+ end_geometry = reported_adapter_end(
+     "Legacy Illumina paired-end adapter", kind="cohesive", polarity="3-prime",
+     terminal_sequence=il.TRUSEQ_READ1[-1], inferred=True,
+     substrate_scenes=(clean_tail.state,),
+     statement="The cited MAP method names annealed Illumina PE adapters for its dA-tailed DNA. "
+               "The manufacturer's legacy PE orders support this 3′ dT. Complete CAP adapter "
+               "stock and occupied junctions remain open.",
+ )
+ adapters = g.input("adapters", "Illumina paired-end adapter family named in the cited MAP preparation",
+                    M.ADAPTER, state=end_geometry.scenes[0], inferred=True)
  ligase = g.input("ligase", "T4 DNA ligase named in the cited MAP preparation", M.CATALYST)
  adapted = g.product("adapted", "Adapter-ligated genomic DNA before CAP", M.MOLECULAR,
                      state=dna_state(True))
- g.react("ligate", "INFERRED — representative 3′ dA ends at adapter ligation", K.LIGATION,
-         ((tailed, I.TEMPLATE), (adapters, I.STRUCTURAL), (ligase, I.CATALYST)), (adapted,),
-         geometry=AdapterLigationGeometry.unavailable(
-             "The cited MAP supplement identifies 3′ A tailing and the annealed Illumina adapter stock. "
-             "Adapter strands, ligating ends and sealed junctions remain open.", tailed.state, adapters.state))
+ g.react("ligate", "INFERRED — representative 3′ dA/dT ends at adapter ligation", K.LIGATION,
+         ((clean_tail, I.TEMPLATE), (adapters, I.STRUCTURAL), (ligase, I.CATALYST)), (adapted,),
+         geometry=end_geometry)
  g.annotate(DetailView(
      "ligate", "INFERRED — ligating end of the legacy PE DNA adapter reference",
      "The vendor orders form a fork with a 5′-phosphorylated donor opposite a "
@@ -188,7 +202,7 @@ def protocol_graph():
  g.discard(excluded, "Only the selected gel fraction is carried into sequencing.")
  g.sequence(lib, SequencingPlan(acquired_roles=("Read 1",), limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope((
-     "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "klenow", "a_tail",
+     "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "klenow", "a_tail", "tail_workup", "recover_tailed",
      "adapters", "ligase", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",
      "immobilize", "binding_buffer", "bind", "wash_buffer", "wash", "elution", "elute",
      "concentration_precipitation", "precipitate", "primer_a", "primer_b", "polymerase",

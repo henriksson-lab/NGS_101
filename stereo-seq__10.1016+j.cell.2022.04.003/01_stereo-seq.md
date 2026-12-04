@@ -77,4 +77,12 @@ The selected product view marks this inferred junction and carries the MID
 and 21T–V tail from the Cell short oligo. The pre-ligation surface strand and
 occupied nick register remain unassigned, and the reported tail-length
 difference remains visible.
+
+The graph gives the 5× SSC hybridization its own reaction and routes
+the resulting surface-associated capture oligo into the T4 ligation.
+Cell STAR Methods lines 1681–1685 and MOSTA chip-preparation lines 53–61
+show that order. The short oligo and its 5′ phosphate are visible at the
+ligase handoff. The MGI manual governing preparation of the decoded
+surface has no identified cited revision, so the exact annealed register
+remains open.
 [Author-linked MOSTA protocol](https://db.cngb.org/stomics/assets/html/stereo.seq.html)

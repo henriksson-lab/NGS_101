@@ -5,12 +5,14 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature, oligo, revcomp)
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
 SOURCE=('Sholes et al. 2022, <a href="https://doi.org/10.1101/gr.275868.121">'
         'doi:10.1101/gr.275868.121</a>.')
 TITLE="Yeast TeloTag nanopore sequencing"
+KIT_SOURCE="ONT NBE_9065_v109 revV, pp. 8–14"
 
 # Supplemental Table S5 (the Methods text points to S6, which is the plasmid table).
 TELOTAG_CORE="CAGTCTACACATATTCTCTG"
@@ -123,8 +125,34 @@ def protocol_graph() -> ProtocolGraph:
     g.react("size_select","Size-select tagged gDNA with Short Read Eliminator XS",StepKind.SELECTION,
             ((cleaned,InputRole.TEMPLATE),(sre,InputRole.SELECTION)),(large,short),changes_molecule=False)
     g.discard(short,"removed by the size-selection kit")
+    repair = g.input("kit_repair", "RevV FFPE repair and Ultra II end-preparation mixture",
+                     MaterialKind.CATALYST, source=KIT_SOURCE)
+    genomic_window = Construct([Segment("tagged genomic fragment", "X" * 24, placeholder=True)])
+    end_prepared = dA_tailed_scene(
+        EndPreparedDuplex(genomic_window, overhang_inferred=True),
+        label="Representative kit-prepared tagged DNA with opposing 3′ dA")
+    prepared = g.product("kit_end_prepared", "End-prepared tagged genomic DNA",
+                         MaterialKind.MOLECULAR, state=end_prepared, inferred=True)
+    g.react("kit_endprep", "INFERRED RevV geometry — repair ends and add 3′ dA before barcoding",
+            StepKind.END_REPAIR, ((large, InputRole.TEMPLATE), (repair, InputRole.CATALYST)),
+            (prepared,), source=KIT_SOURCE)
+    prep_beads = g.input("endprep_beads", "AMPure XP recovery of end-prepared DNA",
+                         MaterialKind.SELECTION, source=KIT_SOURCE)
+    barcode_ready = g.product("barcode_ready", "Recovered end-prepared tagged DNA",
+                              MaterialKind.MOLECULAR, state=end_prepared, inferred=True)
+    prep_waste = g.product("endprep_waste", "Separated pre-barcode cleanup liquids", MaterialKind.WASTE)
+    g.react("clean_endprep", "Recover end-prepared DNA before barcode ligation", StepKind.CLEANUP,
+            ((prepared, InputRole.TEMPLATE), (prep_beads, InputRole.SELECTION)),
+            (barcode_ready, prep_waste), source=KIT_SOURCE)
+    g.discard(prep_waste, "Removed during recovery of end-prepared DNA.")
+
+    barcode_stock = Scene()
+    barcode_stock.strand("native barcode stock",
+                         [Segment("EXP-NBD104 donor", "[reactive ends unassigned]", placeholder=True)])
     barcodes=g.input("native_barcodes","Oxford Nanopore EXP-NBD104 native barcodes",MaterialKind.ADAPTER,
-                     inferred=True,source=SOURCE+" (barcode sequences and kit end-preparation reagents are not printed)")
+                     state=barcode_stock, inferred=True, source=KIT_SOURCE)
+    barcode_ligase = g.input("barcode_ligase", "RevV Blunt/TA Ligase Master Mix",
+                            MaterialKind.CATALYST, source=KIT_SOURCE)
     barcoded_view = Scene()
     barcoded_view.strand("native-barcoded gDNA", [
         Segment("left ONT native barcode", "[ONT barcode]", "cbc", placeholder=True, feature=SAMPLE_INDEX),
@@ -133,9 +161,14 @@ def protocol_graph() -> ProtocolGraph:
     ], label="Representative barcoded strand; ligation-facing ends unassigned")
     barcoded=g.product("barcoded","native-barcoded tagged gDNA (1 µg input)",MaterialKind.MOLECULAR,
                        state=barcoded_view)
-    g.react("native_barcode","Native barcoding per EXP-NBD104 kit workflow",StepKind.MAGIC,
-            ((large,InputRole.TEMPLATE),(barcodes,InputRole.STRUCTURAL)),(barcoded,),
-            reason="The matching ONT NBE_9065_v109 2019 workflow describes DNA repair/end-prep, purification and native barcode ligation. Study-specific barcode assignment and exact recorded kit revision remain open.")
+    g.react("native_barcode","Ligate native EXP-NBD104 barcodes to recovered end-prepared DNA",
+            StepKind.LIGATION, ((barcode_ready, InputRole.TEMPLATE), (barcodes, InputRole.STRUCTURAL),
+                                (barcode_ligase, InputRole.CATALYST)), (barcoded,),
+            geometry=AdapterLigationGeometry.unavailable(
+                "The matching RevV protocol identifies the recovered end-prepared DNA and "
+                "Blunt/TA Ligase Master Mix. The historical barcode donor's termini, member and "
+                "occupied junction remain unresolved.", barcode_ready.state, barcodes.state),
+            source=KIT_SOURCE)
     barcode_cleanup = g.input("barcode_cleanup", "AMPure XP cleanup, ethanol washes and water elution",
                               MaterialKind.SELECTION)
     barcode_pool = g.product("barcode_pool", "Recovered pooled native-barcoded tagged DNA",
@@ -153,10 +186,13 @@ def protocol_graph() -> ProtocolGraph:
     ])
     motor=g.input("motor_adapter","SQK-LSK109 Adapter Mix II",MaterialKind.ADAPTER,
                   state=motor_view, source=SOURCE+" (matching ONT workflow NBE_9065_v109)")
-    motor_ligase=g.input("motor_ligase","SQK-LSK109 adapter ligation reagents",MaterialKind.CATALYST)
+    motor_ligase=g.input("motor_ligase","RevV Quick T4 DNA ligase",MaterialKind.CATALYST,source=KIT_SOURCE)
+    motor_buffer=g.input("motor_buffer","RevV NEBNext Quick Ligation Reaction Buffer",MaterialKind.CONDITION,
+                        source=KIT_SOURCE)
     library=g.product("library","barcoded TeloTag nanopore library",MaterialKind.LIBRARY,state=nanopore_library())
     g.react("ligate_motor","Attach the motor-loaded nanopore sequencing adapter",StepKind.LIGATION,
-            ((barcode_pool,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(motor_ligase,InputRole.CATALYST)),(library,),
+            ((barcode_pool,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(motor_ligase,InputRole.CATALYST),
+             (motor_buffer,InputRole.CONDITION)),(library,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The matching ONT workflow identifies AMII for the prepared barcoded DNA. "
                 "Historical stock termini, accepting strand and sealed junction remain open.",
@@ -177,7 +213,8 @@ def protocol_graph() -> ProtocolGraph:
     g.declare_reviewed_scope(("genomic_dna","tdt","datp","tail_buffer","polya_tail","terminal_tag","gap_fill_polymerase",
                               "gap_fill_dntps","tag_buffer",
                               "anneal_fill","nick_ligase","seal_nick","ampure","cleanup_tagged",
-                              "short_read_eliminator","size_select","native_barcodes","native_barcode","motor_adapter","motor_ligase",
+                              "short_read_eliminator","size_select","kit_repair","kit_endprep","endprep_beads","clean_endprep",
+                              "native_barcodes","barcode_ligase","native_barcode","motor_adapter","motor_ligase","motor_buffer",
                               "barcode_cleanup","clean_barcode_pool","ligate_motor","library",
                               "motor_cleanup","clean_motor_library","sequencing_library"),SOURCE)
     return g.require_publishable()

@@ -77,7 +77,7 @@ def filled_ends_scene():
     return scene
 
 
-def contact_scene(*, repaired=False):
+def contact_scene(*, repaired=False, adapted=False):
     if repaired:
         top = list(CONTACT)
         scene = Scene()
@@ -86,6 +86,8 @@ def contact_scene(*, repaired=False):
                      pair=("locus A'", "locus A"), label=CONTACT.name, mod5="p")
     else:
         scene = Scene.duplex(list(CONTACT), label=CONTACT.name)
+    if adapted:
+        scene.note("top", "External indexed adapters are attached; their strands and sealed junctions remain unresolved.")
     scene.junction("top", "left fill suffix", "right fill prefix", "proximity ligation")
     scene.mark("top", "top biotin-dA", "biotin-dA")
     scene.mark("bottom", "opposite bottom biotin-dA'", "biotin-dA")
@@ -188,11 +190,8 @@ def _local_graph(d, final, primers):
     adapter = graph.input("indexed_adapter", "Illumina indexed adapter, exact stock unresolved",
                           MaterialKind.ADAPTER, state=adapter_view)
     quick_ligase = graph.input("quick_ligase", "NEB DNA Quick Ligase", MaterialKind.CATALYST)
-    adapted = graph.product("adapter_ready", "bead-bound PLAC-seq contacts with Illumina adapter ends",
-                            MaterialKind.MOLECULAR, state=Construct([
-                                role("left adapter-bearing end; unresolved"), *CONTACT,
-                                role("right adapter-bearing end; unresolved"),
-                            ], name="PLAC-seq pre-PCR substrate (unresolved adapter ends)"))
+    adapted = graph.product("adapter_ready", "bead-bound PLAC-seq contacts with unresolved Illumina adapter ends",
+                            MaterialKind.MOLECULAR, state=contact_scene(adapted=True))
     graph.react("adapter_ligation", "Ligate the indexed Illumina adapter", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (quick_ligase, InputRole.CATALYST)), (adapted,),

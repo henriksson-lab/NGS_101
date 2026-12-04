@@ -54,3 +54,11 @@ fragment 3′ dA with the TruSeq LT guide’s adapter 3′ dT, using only
 a regional window of the adapter duplex. The actual eTIPb sequencing
 adapter stock and sealed termini remain unassigned.
 [Illumina TruSeq DNA Sample Preparation Guide, 15026486 Rev. C, pp. 67 and 103](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf)
+
+Figure 3A (p. 5) shows a biotin-bearing internal joining adaptor between
+two retained DNA intervals after sonication and streptavidin capture.
+The selected eTIPb duplex now carries that internal region through
+on-bead end repair and sequencing-adapter ligation. The internal
+bridge and the later sequencing adapters are distinct reagents.
+The selected interval and internal adaptor backbone are schematic,
+and the later adapter stock remains unassigned.

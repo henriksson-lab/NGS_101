@@ -54,3 +54,13 @@ shows both handoffs and their separated liquid fractions. The study does
 not identify the post-ligation short- or long-fragment wash option or the
 exact AMII mating end.
 [Archived ONT revV guide, pp. 11–14](https://static.igem.org/mediawiki/2021/7/72/T--UPF_Barcelona--Protocol_nanopore_Seq.pdf#page=11)
+
+The same archived guide, pp. 8–11, places FFPE repair and Ultra II end
+preparation before a distinct AMPure recovery and native barcode ligation.
+The [NEB E7546 Applications section](https://www.neb.cn/en/-/media/nebus/files/manuals/manuale7546.pdf#page=1)
+specifies repaired duplexes with 5′ phosphates and 3′ dA tails. The model
+shows the representative kit-prepared end geometry and carries that
+state into ligation with the Blunt/TA Ligase Master Mix. For the later
+AMII attachment, RevV p. 14 separately names Quick T4 DNA ligase and
+Quick Ligation Reaction Buffer. The exact study revision, native barcode
+and AMII mating ends remain open.

@@ -10,7 +10,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Scene, Segment, complement_segments, oligo, revcomp
+from chemdraw import Scene, Segment, complement_segments, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -36,9 +36,8 @@ PRINTED_LABELS=("T1","T2","T3","T3","T5","T6")
 S1="ACTTCGTTCAGTTACGTATTGCTAGCAAT"
 ADAPTER=PhasedTelomereAdapter(CORE)
 REPRESENTATIVE_END=TelomereEnd(overhang_copies=ADAPTER.arm_copies)
-# Derived: the first 23 nt of S1 are the reverse complement of the telorette core;
-# the remaining 3' extension is what S1 offers the AMII adapter (not verifiable,
-# because the AMII sequence is not disclosed in the source).
+# The S1 prefix pairs to the telorette core. Fig. 1A shows the remaining
+# 3′ extension as the cohesive contact with the motor adapter.
 S1_CORE_PAIRING=S1[:len(CORE)]==revcomp(CORE)
 S1_EXTENSION=S1[len(CORE):]
 
@@ -63,9 +62,9 @@ def _s1_annealed_end():
     paired_s1 = Segment("S1 core complement", S1[:len(CORE)], "r2")
     s1_extension = Segment("S1 3′ extension", S1_EXTENSION, "r2")
     scene = Scene()
-    scene.strand("tagged chromosome", (core, native_end), label="C-rich strand")
+    scene.strand("tagged chromosome", (core, native_end), label="C-rich strand", mod5="P")
     scene.anneal("S1", (paired_s1, s1_extension), to="tagged chromosome",
-                 pair=(paired_s1.name, core.name), unpaired=(s1_extension.name,))
+                 pair=(paired_s1.name, core.name), mod3="OH")
     _draw_distal_end(scene, tailed=True)
     return scene
 
@@ -108,11 +107,39 @@ def _draw_distal_end(scene, *, tailed):
                  pair=(paired_site.name, site.name), mod5="phosphate")
 
 
-def _ont_geometry(prepared, motor):
-    return AdapterLigationGeometry.unavailable(
-        "The prepared S1–telorette duplex and the named AMII stock enter the delegated ligation. "
-        "The occupied AMII register, reactive ends and exact sealed junction remain open.",
-        prepared, motor)
+def _amii_contact_and_product():
+    """Source Fig. 1A geometry with symbolic distal motor domains."""
+    ready = _s1_annealed_end()
+    core, native = ready.strands["tagged chromosome"].segs
+    splint_core, splint_extension = ready.strands["S1"].segs
+    stem = Segment("AMII duplex window", "XXXXXX", placeholder=True)
+    opposite_stem, = complement_segments((stem,))
+    amii_tip = Segment("inferred AMII 3′ cohesive tip", revcomp(splint_extension.top),
+                       inferred=True)
+    ready.anneal("AMII ligating strand", (stem, amii_tip), to="S1", above=True,
+                 pair=(amii_tip.name, splint_extension.name), mod3="OH")
+    ready.anneal("AMII opposing strand", (opposite_stem,), to="AMII ligating strand",
+                 pair=(opposite_stem.name, stem.name), mod5="P")
+    ready.ligation_end("AMII ligating strand", amii_tip.name, kind="cohesive", polarity="3-prime")
+    ready.ligation_end("S1", splint_extension.name, kind="cohesive", polarity="3-prime",
+                       owner="substrate")
+
+    product = Scene()
+    product.strand("motor-adapted chromosome", (stem, amii_tip, core, native),
+                   label="AMII attached to telorette-bearing C-rich strand")
+    product.anneal("joined splint strand", (splint_core, splint_extension, opposite_stem),
+                   to="motor-adapted chromosome", pair=(splint_core.name, core.name))
+    product.junction("motor-adapted chromosome", amii_tip.name, core.name,
+                     "sealed AMII–telorette junction")
+    product.junction("joined splint strand", splint_extension.name, opposite_stem.name,
+                     "sealed S1–AMII junction")
+    _draw_distal_end(product, tailed=True)
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", ready, statement=
+        "Figure 1A depicts the S1 extension paired to the AMII cohesive end. The local AMII "
+        "tip is inferred as the reverse complement of the printed S1 extension. "
+        "Complete AMII strands and the historical ligation mix remain unresolved.")
+    return geometry, product
 
 
 def _cleanup(g, substrate, ident, label, beads_label, kept_label):
@@ -162,14 +189,11 @@ def protocol_graph() -> ProtocolGraph:
                   source=METHODS+" The kit- and revision-specific AMII assembly remains open.")
     kit_ligase=g.input("motor_ligase","SQK-NBD111 sequencing-adapter ligation reagents",MaterialKind.CATALYST,inferred=True,
                        source=METHODS+" Reagent identity follows the kit instructions, which were not inspected.")
-    library=g.product("library","Telo-seq nanopore library",MaterialKind.LIBRARY,state=Construct([
-        Segment("AMII motor adapter","[motor adapter]",placeholder=True,inferred=True),
-        Segment("S1:telorette core","[S1:telorette]",placeholder=True),
-        Segment("telomere to subtelomere","[telomere -- subtelomere -- EcoRV|A]",placeholder=True)],
-        name="Telo-seq nanopore library"))
-    g.react("ligate_motor","Ligate the AMII sequencing adapter via the S1 splint (SQK-NBD111 instructions)",StepKind.LIGATION,
+    motor_geometry, motor_product = _amii_contact_and_product()
+    library=g.product("library","Telo-seq nanopore library",MaterialKind.LIBRARY,state=motor_product)
+    g.react("ligate_motor","INFERRED contact bases — ligate AMII via the S1 splint",StepKind.LIGATION,
             ((clean2,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(kit_ligase,InputRole.CATALYST)),(library,),
-            geometry=_ont_geometry(clean2.state, motor.state))
+            geometry=motor_geometry, source=METHODS + " Figure 1A and Supplementary Table 7.")
     g.sequence(library,SequencingPlan(acquired_roles=("Sequencing output",),
         limitation="GridION, R9.4.1 flow cells, one flow cell per library; bases called with a customized Bonito telomere model. Motor entry is platform-driven; no sequencing primer binds the library."))
     g.declare_reviewed_scope(tuple(list(g.materials)+list(g.steps)),METHODS)
@@ -178,8 +202,8 @@ def protocol_graph() -> ProtocolGraph:
 
 def panels():
     telorette = _telorette_geometry()
-    motor = _ont_geometry(_s1_annealed_end(), _amii_stock())
+    motor, _ = _amii_contact_and_product()
     return [
         ("Representative annealed telorette", telorette.rows(), telorette.statement),
-        ("S1-annealed telorette and AMII stock", motor.rows(), motor.statement),
+        ("Inferred S1–AMII cohesive contact", motor.rows(), motor.statement),
     ]

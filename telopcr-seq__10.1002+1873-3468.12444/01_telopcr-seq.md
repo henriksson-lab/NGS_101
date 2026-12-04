@@ -42,7 +42,11 @@ The selected telomere amplicon lies between two hairpin adapters. A PacBio seque
 The PacBio 250 bp Amplicon Library checklist (001-214-501-06, pp. 6–8)
 describes end repair, A-tailing and ligation with the kit’s overhang
 adapter. The reference panel shows the dA-tailed duplex and a
-complementary 3′ dT inferred for this contact. The defining paper does
+complementary 3′ dT inferred for this contact. A second view shows the
+two local sealed junctions, retaining both dA/dT pairs with schematic
+hairpin stems. The separate [PacBio SampleNet 250 bp guide](https://www.pacb.com/wp-content/uploads/2015/09/Shared-Protocol-250-bp-Amplicon-Library-Preparation-and-Sequencing.pdf)
+also identifies the A/T route and names overhang adapter part 001-560-522
+for its own workflow. The defining paper does
 not identify a revision or hairpin order, so the actual Yale end
 processing and sealed junctions remain unassigned.
 [Historical PacBio 250 bp amplicon checklist](https://www.pacb.com/wp-content/uploads/2015/09/Procedure-Checklist-250bp-Amplicon-Library-Preparation-and-Sequencing.pdf)

@@ -196,8 +196,18 @@ def protocol_graph():
     g.react('extend', 'INFERRED — local PG162 contact during source Phi29 extension',
             S.EXTENSION, ((current, R.TEMPLATE), (primer, R.STRUCTURAL), (phi, R.CATALYST)),
             (extended,), geometry=extension)
-    ligated=source_ligation(g,'forward_ligation','Forward adapter T4DNA ligase25C2h',
-                            extended, adapter_duplex("PG163", "PG164"))
+    forward_adapter = adapter_duplex("PG163", "PG164")
+    forward_adapter.ligation_end('PG164', 'paired interval', kind='blunt',
+                                 polarity='5-prime', owner='adapter')
+    forward_geometry = AdapterLigationGeometry.known(
+        'blunt', extended.state, forward_adapter,
+        statement='Pairing the Table S1 oligos gives a blunt PG164 5′ / PG163 3′ '
+                  'adapter boundary and a distal PG164 3′ overhang. The reacting '
+                  'Phi29-product terminus, adapter 5′ chemistry and seal remain open.')
+    ligated = source_ligation(
+        g, 'forward_ligation', 'INFERRED — PG163/PG164 adapter end during T4 DNA ligation',
+        extended, forward_adapter, geometry=forward_geometry,
+    )
     purified=cleanup(g,'forward_cleanup','Source1.7xAMPure purification',ligated,ligated.state)
     amplified=source_pcr(g,'pcr','Source human Phusion/TruSeq PCR',purified)
     current=cleanup(g,'library','Source0.8xAMPure primer/adapter-dimer removal',amplified,amplified.state)
@@ -272,7 +282,7 @@ def reverse_product_view(genomic, *, filled=False):
     return scene
 
 
-def source_ligation(g, ident, label, template, adapter, *, geometry=None, state=None):
+def source_ligation(g, ident, label, template, adapter, *, geometry, state=None):
     donor = g.input(ident + '_adapter', 'Source adapter duplex and source-written end modifications',
                     K.ADAPTER, state=adapter)
     ligase = g.input(ident + '_ligase', label, K.CATALYST)
@@ -280,11 +290,6 @@ def source_ligation(g, ident, label, template, adapter, *, geometry=None, state=
                     state=state if state is not None else downstream_state(
                         'source adapter-ligated DNA roles; exact junction assembly unreviewed'),
                     inferred=state is not None)
-    available_views = (template.state, adapter) if isinstance(template.state, Scene) else (adapter,)
-    if geometry is None:
-        geometry = AdapterLigationGeometry.unavailable(
-            'Table S1 establishes the paired adapter strands. The occupied substrate register '
-            'and sealed junction remain unresolved.', *available_views)
     g.react(ident,label,S.LIGATION,((template,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(out,),geometry=geometry)
     return out
 

@@ -57,3 +57,13 @@ The same populations retain independent **possible residual classes**: unreacted
 The defining Methods place Pol IV extension after heat inactivation of the capture ligase. Fig. 1a places the capture arm on the terminal G-rich overhang. In the illustrated register, the capture 3′ hydroxyl faces a four-base template interval between the hybridized arm and the C-rich chromosome terminus. The reference panel computes the complementary extension to that terminus. It ends adjacent to the native C-rich 5′ end. The observed tract length, native 5′ modification, and covalent closure remain unresolved, so the reaction graph keeps the actual post-ligation pool structure open. The distal capture phosphate remains beside seqTether.
 
 The linked whole-genome SQK-LSK110 workflow uses end repair and dA-tailing before ligation of Adapter Mix F. The defining capture branch instead names AMII or NA and supplies its own post-capture ligation recipe. The generic whole-genome end treatment therefore does not determine the motor-adapter junction in the capture branch. No reads were sampled. [Defining Fig. 1a and Methods](https://doi.org/10.1038/s41467-024-49007-4) · [ONT SQK-LSK110 whole-genome protocol](https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110)
+
+## Candidate R9 adapter contact
+
+The six exposed 3′ bases of seqTether are identical to the S1 extension
+that the independent Telo-seq Figure 1a shows paired to AMII. Both
+preparations name AMII. The R9 reference derives the complementary tip
+from the printed DTM seqTether, pairs the two ends and marks the two
+local sealed junctions. This comparison leaves the study’s full AMII
+stock, R10 NA mating end and capture-to-chromosome bond unresolved.
+[Telo-seq Fig. 1a and Supplementary Table 7](https://pmc.ncbi.nlm.nih.gov/articles/PMC11189484/)

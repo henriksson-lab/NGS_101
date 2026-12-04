@@ -76,3 +76,10 @@ physical fractions. Rev A and Rev B §§3.3–3.4 identify Ligation Mix
 PN-2001109 and the post-ligation cleanup. The pre-index-PCR view
 preserves the cDNA duplex interval while leaving adapter strands and
 sealed junction geometry unassigned.
+
+The “Amplified cDNA Processing (dual index)” diagram in CG000731 Rev A
+p. 16 shows the barcode and UMI retained on the selected fragment. The
+diagram places the Read 2-side tract on the duplex before sample-index
+PCR. The workflow retains those identifiers during end preparation
+and adds an inferred TruSeq Read 2-side tract in the resulting duplex.
+The placeholder junction has unassigned length and chemistry.

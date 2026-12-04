@@ -86,3 +86,12 @@ steps 14.2–14.7 place resuspension of the pellet in elution buffer before
 ligation. The AMX-F mating end and sealed junction remain open.
 [Author’s December 2021 protocol](https://doi.org/10.17504/protocols.io.b2u8qezw)
 [NEB E7546S/L v4.0, p. 1, Applications](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7546.pdf?rev=20a490890ea84bd5b3d856ffb237ba8d#page=1)
+
+The published LSK110 Methods and author protocol steps 14.5–14.7 place
+a warm incubation and cold hold after the SRE pellet is resuspended in
+elution buffer and before AMX-F ligation. The graph now shows this
+conditioning of the actual end-prepared duplex as a separate transfer.
+The matching ONT workflow identifies AMX-F as the stock, while the
+historic adapter mating end and sealed junction remain open.
+[Published DiMeLo-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9189060/)
+[Author protocol](https://doi.org/10.17504/protocols.io.b2u8qezw)

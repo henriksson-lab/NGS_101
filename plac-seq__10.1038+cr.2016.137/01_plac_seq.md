@@ -107,3 +107,8 @@ after step 59 for interfering bead lots. Fang's Data S1 reports a changed
 bead volume and a qPCR-selected PCR cycle count, and gives no reason to
 assign that optional release to these samples. The exact adapter ends
 and sealed adapter–contact junction remain open.
+
+The bead-bound product of the delegated indexed-adapter ligation retains
+the paired contact DNA and its internal biotinylated junction. The
+workflow carries that contact through the washes to the PCR input.
+The adapter stock strands and the outer sealed junctions remain open.

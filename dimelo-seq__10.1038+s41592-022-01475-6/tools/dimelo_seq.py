@@ -106,6 +106,14 @@ def protocol_graph():
     graph.react("end_prep_cleanup","Pellet DNA with SRE buffer and resuspend in elution buffer (LSK110 branch)",StepKind.CLEANUP,
                 ((prepared,InputRole.TEMPLATE),(sre,InputRole.SELECTION)),(prepared_clean,sre_waste),source=METHODS)
     graph.discard(sre_waste,"supernatant after centrifugation at 10,000 g")
+    equilibrate=graph.input("end_prep_equilibration", "Elution-buffer warming and cold hold",
+                        MaterialKind.CONDITION, source=METHODS+"; "+PROTOCOLSIO)
+    ligation_ready=graph.product("ligation_ready", "Resuspended and conditioned end-prepared DNA",
+                                  MaterialKind.MOLECULAR, state=prepared_clean.state)
+    graph.react("condition_end_prep", "Warm the resuspended DNA and hold cold before ligation",
+                StepKind.THERMAL_TREATMENT,
+                ((prepared_clean,InputRole.TEMPLATE),(equilibrate,InputRole.CONDITION)),
+                (ligation_ready,), source=METHODS+"; "+PROTOCOLSIO)
     adapter_view = Scene()
     adapter_view.strand("AMX-F interval", [AMX_F_INTERVAL],
                         label="Inferred regional sequence; stock ends unresolved")
@@ -118,10 +126,10 @@ def protocol_graph():
                           MaterialKind.LIBRARY, state=adapted_library())
     geometry=AdapterLigationGeometry.unavailable(
         "The inferred interval is regional to the adapter. The exact termini, "
-        "sealed junction and motor-bearing strand remain open.", prepared_clean.state, adapter.state)
+        "sealed junction and motor-bearing strand remain open.", ligation_ready.state, adapter.state)
     graph.react("attach_motor_adapter","INFERRED adapter interval — ligate the SQK-LSK110 motor adapter",
                 StepKind.LIGATION,
-                ((prepared_clean,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
+                ((ligation_ready,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(library,),geometry=geometry)
     lfb=graph.input("lfb_wash","centrifugal pelleting with two LFB washes",MaterialKind.SELECTION,source=METHODS)
     library_clean=graph.product("library_clean","pelleted adapted library, resuspended in EB (48 h at 4 °C)",MaterialKind.LIBRARY,
@@ -141,6 +149,6 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "cells","dig_wash","permeabilize","primary_antibody","bind_antibody","pa_hia5",
         "target_hia5","sam","directed_methylation","extraction_condition","extract_dna",
-        "end_prep_module","end_prep","sre_buffer","end_prep_cleanup","ont_adapter",
-        "adapter_ligase","attach_motor_adapter","lfb_wash","library_cleanup","library_clean"),SOURCE)
+        "end_prep_module","end_prep","sre_buffer","end_prep_cleanup",
+        "end_prep_equilibration","condition_end_prep","ont_adapter","adapter_ligase","attach_motor_adapter","lfb_wash","library_cleanup","library_clean"),SOURCE)
     return graph.require_publishable()

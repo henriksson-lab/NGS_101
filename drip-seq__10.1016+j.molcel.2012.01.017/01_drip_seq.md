@@ -71,3 +71,14 @@ inferred recovery into sonication and size selection. The cited method
 ends in MeDIP detection, leaving the 2012 sequencing adapter, DNA-end
 processing and RNA fate open.
 [Weber et al., mirrored original](https://www.academia.edu/50665225/Chromosome_wide_and_promoter_specific_analyses_identify_sites_of_differential_DNA_methylation_in_normal_and_transformed_human_cells)
+
+The 2013 Ntera2 study refers back to the 2012 preparation and records
+a second restriction cocktail. Its Methods (“Genome-wide R-loop
+profiling using DRIP-seq”) leaves the earlier Illumina adapter
+unassigned. The defining paper points to SRA048940.1. Attempts to
+locate preparation metadata through that accession did not resolve
+the adapter. The later GSE45530 records have a different publication
+association and do not establish the 2012 sample identities.
+The graph now tracks co-captured RNA separately at the DNA library
+handoff, with physical separation, survival and degradation unresolved.
+[2013 study](https://doi.org/10.1101/gr.158436.113) · [Later GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE45530)

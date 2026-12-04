@@ -68,3 +68,11 @@ length and historical RNA002 RMX junction remain open.
 Figure 1b, steps 4–5, places the motor-bearing continuation at the distal end of the RTA A strand, which is already covalently attached to the padded tRNA. The historical [ONT SQK-RNA002 sequence-specific guide](https://nanoporetech.com/resources/research-area/human-genomics/document/ss-direct-rna-sequencing-sqk-rna002) names RMX as the adapter added to the recovered reverse-transcription preparation. The [NEB M0202 reference](https://www.neb.com/en-us/products/m0202-t4-dna-ligase) supports a 3′ hydroxyl–5′ phosphate joining reaction in a paired context.
 
 The model now marks the inferred RTA A 3′-OH and RMX 5′ donor and shows their selected sealed junction after protective RT. The complete RMX strand orders, paired register and motor assembly remain unresolved. The schematic retains protective cDNA alongside native RNA and uses the study's reported reaction and cleanup. No reads were sampled.
+
+Figure 1b shows an opposing RMX arm alongside the covalent continuation
+from RTA A. The ligation view now marks the RTA A 3′ acceptor and shows
+that opposing arm as an unplaced component before and after attachment.
+The loading state carries forward the recovered assembly, including the
+separate protective cDNA. The RMX pairing register and motor placement
+remain open.
+[Published Figure 1b](https://www.nature.com/articles/s41587-023-01743-6/figures/1)

@@ -12,7 +12,7 @@ The bioRxiv preprint (10.1101/2024.05.03.592322) is superseded and not used.
 """
 import illumina as il
 import nextera as nx
-from chemdraw import Construct, Scene, Segment, complement, complement_segments, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement, feature, revcomp
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from pcr import PCRGeometry
@@ -328,20 +328,17 @@ def protocol_graph():
     adapter = g.input("gex_adapter", "GEX adaptor oligo stock", MaterialKind.ADAPTER,
                       state=adapter_stock, source=gex_source)
     ligase = g.input("gex_ligase", "GEX DNA ligase", MaterialKind.CATALYST, source=gex_source)
-    insert = cdna_insert.segments[0]
-    opposite_insert = complement_segments([insert])[0]
-    adapted_view = Scene()
-    adapted_view.strand("adapter-bearing cDNA reference",
-                        (role("GEX adapter end"), insert, role("opposite GEX adapter end")),
-                        label="INFERRED — pre-indexing cDNA; adapter connectivity unassigned")
-    adapted_view.anneal("retained cDNA complementary region", (opposite_insert,),
-                        to="adapter-bearing cDNA reference", pair=(opposite_insert.name, insert.name))
+    adapted_view = Scene.duplex(
+        [*cdna_insert, Segment("unresolved junction", "XXXX", placeholder=True),
+         Segment("Read 2-side tract", il.INDEX1_PRIMER, "r2", inferred=True)],
+        label="INFERRED — pre-indexing cDNA in the CG000338 Rev G reference",
+    )
     adapted = g.product("gex_adapted", "Adapter-ligated cDNA preparation", M,
                         state=adapted_view, inferred=True, source=gex_source)
     g.react("gex_ligation", "Ligate GEX adapters", StepKind.LIGATION,
             ((selected, R), (adapter, InputRole.STRUCTURAL), (ligase, C)), (adapted,),
             geometry=AdapterLigationGeometry.unavailable(
-                "The dA-tailed substrate and named adaptor stock are shown. "
+                "The Rev G p. 19 diagram places the Read 2-side tract before sample-index PCR. "
                 "Exact study adapter strands, receiving ends and sealed junctions remain open.",
                 selected.state, adapter_stock), source=gex_source)
     recovered = gex_cleanup("gex_ligation_cleanup", "Recover ligated cDNA by 0.8× SPRI", adapted)

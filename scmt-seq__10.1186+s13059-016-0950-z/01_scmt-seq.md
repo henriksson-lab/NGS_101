@@ -68,3 +68,12 @@ ligation mixture. An inset pairs the local Table 1 adapter arms and
 shows the candidate 3′ dT opposite the recessed, phosphorylated 5′ end.
 The study’s selected stock and sealed junction remain open.
 [Cited Guo protocol, Table 1 and steps 16–20](https://www.researchgate.net/publication/274395574_Profiling_DNA_methylome_landscapes_of_mammalian_cells_with_single-cell_reduced-representation_bisulfite_sequencing)
+
+The historical Illumina guide identifies FC-121-2001 as TruSeq DNA LT
+Set A and specifies a single 3′ dT on its adapter. Guo’s separately
+ordered methylated alternative also carries a 3′ dT in Table 1.
+The ligation panel now marks that common end as an inference for the
+Hu workflow. The separate Table 1 inset retains the alternative
+design’s explicitly documented strand chemistry. The study’s actual
+stock and sealed junction remain open.
+[Illumina TruSeq DNA Guide 15026486 Rev. C, pp. 27 and 67](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf)

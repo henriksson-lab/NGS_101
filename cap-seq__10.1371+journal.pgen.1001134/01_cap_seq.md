@@ -69,3 +69,11 @@ GSE21442 is the defining paper’s public deposit (JATS line 252). The unresolve
 vendor procedure blocks sampling the reads in this pass.
 
 The ligation reference shows the published legacy Illumina PE DNA adapter before sealing, with the marked 3′ dT and phosphorylated donor. The separate sealed dA/dT reference preserves both strand orders and the divergent fork. The cited MAP method establishes the PE adapter family, but the CAP study does not assign the exact stocks or native junctions. [Illumina Adapter Sequences, v22, PE DNA](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
+
+The CAP-seq schematic now shows the cited MAP workup between
+dA-tailing and ligation. The recovered duplex enters the ligation
+with an inferred 3′ dT adapter end from Illumina’s legacy
+PE DNA ordering sheet. The sheet supports this kit-family feature.
+The CAP study’s exact adapter stock and sealed junction remain open.
+[Skene supplement, Methyl-Specific DNA Chromatography](https://ars.els-cdn.com/content/image/1-s2.0-S1097276510001103-mmc1.pdf)
+[Illumina legacy PE DNA oligo sheet](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
