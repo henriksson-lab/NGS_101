@@ -56,3 +56,11 @@ with unresolved D-Plex ends. The production library retains that class
 through Bioanalyzer allocation, pooling and the branch-specific size
 selection. The schematic leaves the physical UMI and index boundaries
 open.
+
+The PCR geometry uses the actual half-allocated cDNA preparation in
+every branch. The later C05030001 v2 guide specifies a forward primer
+and indexed reverse primer for single indexing, and a paired index
+primer preparation for unique dual indexing. The study does not assign
+the module for single-cell human samples. The guide supports the
+module-level distinction. Exact study stock revisions, index members,
+and primer contacts remain open. [D-Plex guide v2, Step 4](https://www.diagenode.com/files/products/kits/MA-D-Plex.pdf#page=22)

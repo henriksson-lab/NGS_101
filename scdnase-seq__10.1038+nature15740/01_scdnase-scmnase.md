@@ -101,8 +101,8 @@ nothing else on disk does either. Notation: `/Phos/` = 5' phosphate,
 Illumina adaptor top              /Phos/ GATCGGAAGAGCACACGTCT
 Illumina adaptor bottom           ACACTCTTTCCCTACACGACGCTCTTCCGATCT
 
-Illumina PCR Primer 1.0           AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T
-Illumina Multiplexing PCR Primer  CAAGCAGAAGACGGCATACGAGAT[i7]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC*T
+Illumina PCR Primer 1.0           AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT
+Illumina Multiplexing PCR Primer  CAAGCAGAAGACGGCATACGAGAT[i7]GTGACTGGAGTTC
 
 Illumina P5 adapter               AATGATACGGCGACCACCGAGATCTACAC
 Illumina P7 adapter               CAAGCAGAAGACGGCATACGAGAT
@@ -129,19 +129,24 @@ scMNase-seq index catalogue and length are not given. 🔴
   on the top (`ACACGTCT`). A **Y (forked) adaptor**; upstream draws it this way.
 - After T/A ligation each insert strand reads
   `5'- TRUSEQ_READ1 · insert(+A) · adaptor top -3'`. Its 3' end `A·GATCGGAAGAGCACACGTCT`
-  is complementary to the **last 21 nt of `TRUSEQ_READ2`** — that is where the
-  Multiplexing PCR Primer anneals.
+  is complementary to the **last 21 nt of `TRUSEQ_READ2`**. The vendor lists
+  that full Read 2 sequence for unindexed PCR Primer 2.0. The indexed vendor
+  oligos have a different 3′ arm.
 - **PCR Primer 1.0 = `illumina.P5` + `TRUSEQ_READ1[4:]`** (58 nt; P5 ends and Read 1
   starts with the same `ACAC`, so they overlap by 4) — identical to
-  `illumina.NEBNEXT_UNIVERSAL_PRIMER`. It is the **same sense** as the ligated strand's
-  5' end, so it cannot prime on the ligation product; it primes only on the strand made by
-  the Multiplexing primer. (Upstream says the same: "no place to anneal" in round 1.)
-- **Multiplexing PCR Primer = `illumina.P7` + i7 + `illumina.TRUSEQ_READ2`** — 58 nt plus
-  the index (64 nt with a 6-nt index).
+  `illumina.NEBNEXT_UNIVERSAL_PRIMER`. The primer shares the sense of the
+  long 5′ adapter arm. Its 3′ suffix also matches the opposite ligated dA/stem
+  junction on the denatured reference strand. This short local match leaves first-cycle
+  occupancy and extension unresolved.
+- **Indexed Multiplexing PCR primer = `illumina.P7` + i7 + the first
+  13 nt of `illumina.TRUSEQ_READ2`**. The native short adapter strand lacks this
+  complementary terminal window. The first-copy path and actual study primer mix
+  remain unresolved.
 - **Sample index sequencing primer = `illumina.INDEX1_PRIMER` = revcomp(`TRUSEQ_READ2`)
   without its 5' `A`**, and it begins with the 20-nt adaptor top.
-- **P5 / P7 adapter** = `illumina.P5` / `illumina.P7` — the second-round primers of
-  Pico-Seq's two-step PCR.
+- **P5 / P7 reference oligos** = `illumina.P5` / `illumina.P7`. The
+  second-round primer classes are stated by the paper. These fixed windows verify
+  the reference contacts on the first PCR product, with the exact ordered oligos unassigned.
 
 ## 3. Step by step
 
@@ -289,3 +294,7 @@ The ligation product now shows a representative genomic target bearing the vendo
 Multiplexing fork at both ends. The paired insert bases are unknown and the insert's
 opposing 3′ dA tails are inferred from the kit compatibility. The model keeps carrier
 products unresolved and leaves the first-PCR copying order and primer mixture open.
+
+## PCR geometry follow-up
+
+Rechecked the defining paper's DNase I digestion and Pico-Seq Methods, the delegated Hu et al. Total RNA-Seq Methods for kit identity, and the obsolete Multiplexing oligo section of Illumina document 1000000002694 v22. The actual input to the first PCR remains the fork-ligated population. One conditional view checks the local Primer 1.0 contact across the dA/stem junction on a denatured target strand. Another checks the short P5/P7 references on the index-bearing first-round duplex. Both retain the study-specific first-copy order, ordered primer identities and carrier-derived products as open.

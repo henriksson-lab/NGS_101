@@ -1,7 +1,7 @@
 """scM&T-seq: local source-qualified physical separation and native branch inputs."""
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
-from protocol_graph import (Disposition, Terminal, Highlight, InputRole, MaterialKind,
+from protocol_graph import (DetailView, Disposition, Terminal, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
 from pcr import PCRGeometry, PCRPrimer
 import illumina as il
@@ -53,14 +53,25 @@ def capture_primer():
 def rna_state(switched=False,amplified=False):
     sc=Scene()
     if amplified:
-        body=[role('amplified full-length cDNA; native end-copy extent unassigned',inferred=True)]
-        sc=Scene.duplex(body,unpaired=(body[0].name+"'",),label='amplified cDNA')
+        body = [Segment('amplified cDNA', 'N' * 26, placeholder=True,
+                        note='Schematic width; native end-copy extent remains unassigned')]
+        sc = Scene.duplex(body, label='INFERRED representative amplified cDNA duplex')
     else:
         parts=[Segment('capture-derived SMART handle',SMART_HANDLE),Segment('capture linker',CAPTURE_LINKER),Segment('dT30VN','T'*30+'VN',placeholder=True),role('antisense transcript cDNA')]
         if switched:parts.append(role('copied G&T TSO boundary; native extension extent unassigned',inferred=True))
         sc.strand('cDNA',parts,label='single-strand cDNA; complete first-copy geometry unassigned',mod5='biotin-triethyleneglycol')
     sc.strand('RNA',[role('independent RNA template population; later recovery/degradation unassigned')])
     return sc
+
+
+def ispcr_reference():
+    copied = Segment('copied TSO handle', revcomp(SMART_HANDLE), inferred=True)
+    primer = Segment('2015 ISPCR primer', ISPCR)
+    view = Scene()
+    view.strand('conditional cDNA', [copied])
+    view.anneal('ISPCR primer', [primer], to='conditional cDNA',
+                pair=(primer.name, copied.name))
+    return view
 
 
 def first_dna_copies():
@@ -114,7 +125,14 @@ def protocol_graph():
     ispcr=g.input('ispcr','G&T2015 ISPCR species; two complete native sites are not assumed on ss input',MaterialKind.OLIGO,state=ISPCR)
     pol=g.input('rna_preamplification_polymerase','G&T2015 KAPAHiFi reference; individual2016 cycle choice unassigned',MaterialKind.CATALYST)
     preamp=g.product('rna_preamp','amplified full-length cDNA mixture',MaterialKind.MOLECULAR,state=rna_state(True,True))
-    g.react('rna_preamp_pcr','Amplify native template-switched cDNA',StepKind.PCR,((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(switched.state,symmetric_species=True,reason='Actual ss cDNA mixture, not completed duplex, enters one-species ISPCR. Native first-copy/symmetric site geometry unassigned.'))
+    g.react('rna_preamp_pcr','Amplify native template-switched cDNA',StepKind.PCR,((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(switched.state,symmetric_species=True,reason='A single-stranded cDNA mixture enters one-species ISPCR. The copied TSO extent and native first-cycle sites remain unresolved.'))
+    g.annotate(DetailView(
+        'rna_preamp_pcr', 'INFERRED — ISPCR contact on the copied G&T TSO handle',
+        'The cited 2015 G&T oligos support this match if reverse transcriptase '
+        'copies the full TSO handle. The actual copied extent and native PCR '
+        'geometry remain unresolved.',
+        ispcr_reference(),
+    ))
     preamp=cleanup(g,'rna_preamp_cleanup',preamp,'G&T2015 reference1:1AMPure recovery; exact2016 elution choice unassigned')
     trans=g.input('xt_transposome','historical NexteraXT native loaded adapters; strands/gaps unassigned',MaterialKind.ADAPTER)
     tn5=g.input('xt_tn5','source NexteraXT one-fifth-volume preparation',MaterialKind.CATALYST)

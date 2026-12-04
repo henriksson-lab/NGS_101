@@ -40,6 +40,15 @@ CLAPS-seq labels genomic8-oxoG (OG) with an amine-biotin reagent and uses captur
 
 ## Remaining scope
 
+The named kit options differ: E7335L has a universal primer and an
+indexed primer, and E7600S has both i5 and i7 primers. The E7335
+universal primer's terminal region is complementary to AD2T. The graph
+checks that local match on a reference conditional on E7335L use and
+AD2T retention. The available manuals describe kit families. The
+study's choice, lot, index members and occupied sites remain open.
+[NEB E7335 manual, v8.0_6/24, p. 5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5)
+[NEB E7600 manual, v6.0_6/24, §1.1](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf)
+
 Whole end-prep/extension/PCR formulations, exact selectedN5 members, biological damage identities, complete sealed products, read masks and quantitative recovery remain open model questions. Control-OGT biochemical assays, input-kit libraries and computational duplicate/guanine-coordinate filters are separate scopes. They are not physical purification or validation of every modelled molecule. No additional disclosure document or confirmed absence is invented.
 
 ## Component ancestry and prepared inputs, 2 November 2026

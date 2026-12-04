@@ -83,24 +83,27 @@ ran the guide's post-ligation gel, and which PCR product was sequenced, is not s
 
 ## 5. Oligo bases
 
-🔴 (in the inspected originals) Neither the 2007 Illumina guide, the Robertson article
-Methods nor the Robertson supplement prints the Adapter Oligo Mix, PCR primer 1.1/2.1 or sequencing-primer bases.
-Schmidt et al. 2009 print reamplification primers, citing a UConn core-facility wiki:
+🟢 Illumina's legacy Genomic DNA oligo listing prints both adapter strands,
+both PCR primer bodies and the sequencing primer. Its separate kit contents
+page lists PCR primers 1.1 and 2.1 as parts 1000537 and 1000538, consistent
+with the 2007 guide. The sequence listing does not number its primers or
+identify the study's lots. [Illumina genomic DNA oligo sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+[Illumina kit contents](https://support.illumina.com/sequencing/sequencing_kits/genomic_dna_sample_prep_kit_oligo/contents_storage.html)
+
+Schmidt et al. 2009 print the same PCR primer bodies as reamplification
+primers 1.2 and 2.2, citing a UConn core-facility wiki:
 
 - Primer 1.2: `5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT`
 - Primer 2.2: `5′-CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT`
 
-🟡 The model reconstructs the library from these: primer 1.2 equals P5 followed by
-nt 5–33 of the Read 1 sequence used as the adapter's T-overhang strand, and primer 2.2
-supplies the PCR primer 2.1 bases from which the phosphorylated adapter oligo is derived
-(its reverse complement without the 3′ T junction base). Equality of 1.2/2.2 with
-1.1/2.1, and of the reconstructed oligos with part 1000521, is assumed; all these bases
-are drawn as inferred on the page.
-
+🟡 Assignment of the vendor sequences to the study stocks is inferred.
 The ligation panel shows the opposing 3′ dA ends paired to the adapter's 3′ dT
-ends and the two forked adapters on the sealed product. The Illumina guide
-describes the A/T end chemistry on p. 8. The fork sequences remain inferred
-from the comparison above. The exact 1.1 and 2.1 binding footprints remain open.
+ends and the two forked adapters on the sealed product. The 2007 guide
+describes the A/T end chemistry on p. 8. The reference contacts show that
+the reverse primer pairs across the phosphorylated adapter sequence and
+the insert's terminal dA. The forward primer pairs with the copied Read 1
+arm in the next extension. Computed extension reproduces the modelled
+library strand. The experimental primer footprints remain open.
 
 ## 6. Read layout
 

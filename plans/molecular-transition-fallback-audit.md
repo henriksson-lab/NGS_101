@@ -1167,3 +1167,22 @@ against defining and delegated originals. Compare the historically named kit
 and revision with the source recipe before assigning primer stock identity.
 When separate conditional contacts are supported, render each pair in its own
 panel and check the reaction input independently.
+
+The [post-1160 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1160.tsv)
+starts with protocols where printed primers establish a local contact on a
+conditional copied or adapted strand. Keep the actual precursor in the
+reaction and record which copied interval, adapter retention, or historical
+kit identity would establish that contact for the study.
+
+The post-1160 reviews also exposed an inventory gap in a continued PCR.
+The current port count can include nucleotides, so it does not by itself
+establish that two primer contributions are present. Check the actual
+molecular roles and stock lineage when reviewing compound or resumed PCR.
+Before tightening the shared verifier, inventory existing primer-mix and
+single-species callers and identify which need more precise declarations.
+
+Checkpoint 1180 records twenty reviews. The next batch starts with POINT
+and checks PCR handoffs alongside the primer-stock inventory. Carry the least
+specific molecular state supported by the defining recipe and record
+conditional contacts independently when they require copied regions or
+historical stock assignments.

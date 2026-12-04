@@ -30,3 +30,15 @@ washes and elutes nucleic acids with SILANE beads. The graph now shows
 those two cleanup phases before cDNA amplification. The recovered
 transcript- and zipcode-derived copies share the same PCR input, with
 molecular-class recovery and historical primer landings unassigned.
+
+## Zipcode finishing primer reference
+
+The published CITE-seq supplement (2017-07-11, pp. 5–6 and
+oligonucleotides) lists RPIx and, for the 10x route, PE1.0 P5.
+The RPI1 order also appears in the 2017-07-03 copy. Its terminal tract
+matches a complementary interval in the published Zipcode 1 order and
+includes the first two spatial-code bases. The page shows this local
+reference conditional on retention of the interval through amplification
+and recovery. The actual RPI member and physical PCR contacts still
+depend on the study-specific primer and recovered product.
+[CITE-seq published supplemental protocol](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fnmeth.4380/MediaObjects/41592_2017_BFnmeth4380_MOESM3_ESM.pdf)

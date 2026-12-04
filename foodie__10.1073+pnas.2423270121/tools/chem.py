@@ -6,7 +6,7 @@ Protein production and whole occupied chromatin geometry remain outside the grap
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene,Segment,complement_segments,revcomp,feature
 from nextera import ME
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
@@ -44,7 +44,11 @@ def bulk_pcr_precursor(*,preamplified=False):
             Segment('copied insert','[genomic copy]',placeholder=True),
             Segment('reverse primer-derived region','[opposite primer-derived end]',placeholder=True),
         )
-        sc.strand('daughter',daughter,label='Representative PCR daughter retained after aliquot sampling')
+        sc.strand('daughter', daughter, label='Representative amplified duplex')
+        complement = complement_segments(daughter)
+        sc.anneal('daughter complement', complement, to='daughter',
+                  pair=(complement[1].name, daughter[1].name),
+                  unpaired=tuple(segment.name for segment in complement))
     return sc
 
 def protocol_graph():
@@ -79,10 +83,24 @@ def protocol_graph():
     op('preamp','Source65C5min/80C12min/98C2min then5cycles98C15s/60C30s/72C1min',S.PCR,((e,R.CATALYST),(bs,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(rev,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='The cleaned original adapter-bearing DNA enters bulk PCR. Exact historical adapter arms and primer binding sites remain unresolved.'),state=bulk_pcr_precursor(preamplified=True),product='SourcepreamplifiedDNA/copyclasses andcopresentprimers/nucleotides/catalysts; originalU-containingtemplates mayremain')
     production=g.product('remaining_pcr','Actualremainingpreamplifiedreactionafteraliquotsampling; volumeunassigned',K.MOLECULAR,state=x.state);qc=g.product('qpcr_aliquot','ActualcollectedqPCRaliquot; volumeunassigned',K.MOLECULAR)
     g.react('qpcr_split','Sourcesamplesaliquotafter5cycles; remainingreactionretained',S.SPLIT,((x,R.TEMPLATE),),(production,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source20cycleqPCRmonitoring determinesadditionalcycles; wholeqPCRpreparationunassembled, notproductionlibrary.'));x=production
-    template=g.product('remaining_template','Templatecomponentofsamereactionremainder',K.MOLECULAR,state=production.state);ce=g.product('remaining_enzymes','Co-retainedQ5U/Bst3catalysts fromsamereaction, activityunassigned',K.CATALYST);cn=g.product('remaining_nts','Co-retainednucleotidesfromsamereaction, amountsunassigned',K.MOLECULAR);cf=g.product('remaining_primers','Co-retainedprimercomponentsofsamereaction',K.OLIGO);cb=g.product('remaining_buffer','Co-retainedconditioncomponentofsamereaction',K.CONDITION)
-    g.react('remaining_components','Representcopresentcomponentsofremainder, notnewstockadditionsorphysicalpurification',S.GENERIC,((production,R.TEMPLATE),),(template,ce,cn,cf,cb),changes_molecule=False);x=template
-    op('complete_pcr','SourceadditionalcyclesguidedbyqPCR; generally10–12TOTALnot10–12extra',S.PCR,((ce,R.CATALYST),(cn,R.STRUCTURAL),(cf,R.STRUCTURAL),(cb,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='The actual retained mixture supplies original templates and preamplified daughters. Historical primer sites and the sample-specific cycle count remain unresolved.'))
-    clean('size_select','SourceZymoSelectaSizeDNACleanConcentrator retainabove200bp; recovery/carryoverunassigned')
+    template=g.product('remaining_template','Templatecomponentofsamereactionremainder',K.MOLECULAR,state=production.state);ce=g.product('remaining_enzymes','Co-retainedQ5U/Bst3catalysts fromsamereaction, activityunassigned',K.CATALYST);cn=g.product('remaining_nts','Co-retainednucleotidesfromsamereaction, amountsunassigned',K.MOLECULAR);cb=g.product('remaining_buffer','Co-retainedconditioncomponentofsamereaction',K.CONDITION)
+    remaining_forward = g.product('remaining_forward', 'Forward primer in the same reaction remainder', K.OLIGO)
+    remaining_reverse = g.product('remaining_reverse', 'Reverse primer in the same reaction remainder', K.OLIGO)
+    g.react('remaining_components', 'Identify co-present contributions in the PCR remainder',
+            S.GENERIC, ((production, R.TEMPLATE),),
+            (template, ce, cn, remaining_forward, remaining_reverse, cb), changes_molecule=False)
+    x = template
+    op('complete_pcr', 'Continue amplification after removing the qPCR aliquot', S.PCR,
+       ((ce, R.CATALYST), (cn, R.STRUCTURAL), (remaining_forward, R.STRUCTURAL),
+        (remaining_reverse, R.STRUCTURAL), (cb, R.CONDITION)),
+       geometry=PCRGeometry.unavailable(
+           x.state, reason='The actual retained mixture supplies original templates and '
+                           'preamplified daughters. Historical primer sites and the '
+                           'sample-specific cycle count remain unresolved.'),
+       state=bulk_pcr_precursor(preamplified=True),
+       product='Amplified duplexes and other retained PCR material')
+    clean('size_select','SourceZymoSelectaSizeDNACleanConcentrator retainabove200bp; recovery/carryoverunassigned',
+          state=x.state)
     selected=g.product('loading_aliquot','Actualselectedloadingfraction; volumeunassigned',K.MOLECULAR);remaining=g.product('library_remainder','Untransferredpurifiedlibrarystock; actualfateunassigned',K.MOLECULAR)
     g.react('loading_split','Sourcephysicalsequencerloadingallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Sourceuntransferredstocknotautomaticallydiscardedorpooled.'));x=selected
     lib=g.product('library','SelectedfreshbulkFOODIEIlluminalibrary',K.LIBRARY);g.react('load','SourcebulkFOODIEordinary2x150PEreadout',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

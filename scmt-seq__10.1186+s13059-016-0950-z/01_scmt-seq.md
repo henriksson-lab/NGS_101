@@ -14,7 +14,12 @@ The 2026-10-18 bounded pass inspected three originals: published PMC4858893 Meth
 
 🟢 Released nuclear DNA is digested with MspI with a lambda-DNA spike-in. End repair/dA tailing precedes adapter ligation, bisulfite conversion and purification. Lambda DNA remains an independent population, first introduced at digestion. The ligation-ready drawing shows opposed3′ A ends derived from the supplied duplex, while5′ phosphorylation and adapter geometry remain unassigned. A canonical Y-adapter or TruSeq index length is not substituted.
 
-The ligation panel shows the dA-tailed genomic and lambda duplexes with the adapter stock drawn separately. The earlier scRRBS study ([Guo et al. 2013](https://doi.org/10.1101/gr.161679.113), Methods, “scRRBS library construction”) describes premethylated indexed adapters. The directly cited 2015 protocol is the outstanding source for establishing stock applicability to scMT-seq.
+The ligation panel shows the dA-tailed genomic and lambda duplexes with the
+adapter stock drawn separately. The 2015 protocol cited by the study
+specifies TruSeq DNA FC-121-2001 or separately ordered methylated adapters.
+Its Table 1 specifies a 3′ dT on the universal strand and 5′ phosphorylation
+of the indexed strand. The study's selected stock and occupied junctions
+remain unresolved. [Guo et al. 2015, Materials and Table 1](https://doi.org/10.1038/nprot.2015.039)
 
 🟢 Two methylome PCR rounds use20 then12 cycles, followed by180–500bp PAGE selection and HiSeq2500 sequencing. The first PCR receives actual purified converted strands, where converted unprotected cytosines are physical U. T/A pairs arise on copying; final sequencing signal is not substituted for that substrate. The second PCR receives the first-round product. Primer identity relations, nestedness, aliquot choice and any inter-round purification remain unassigned; two cycle counts do not establish those details.
 
@@ -24,7 +29,9 @@ The ligation panel shows the dA-tailed genomic and lambda duplexes with the adap
 
 The Methods cites Picelli2014, *Nature Protocols*, doi:10.1038/nprot.2014.006, and Guo2015, doi:10.1038/nprot.2015.039. The prior bounded pass deferred version-specific source verification of these inherited molecular components. The previous model selected a Smart-seq2 TSO linker through a shared constructor and used an older generic RRBS endpoint with inferred canonical TruSeq arms. Those choices have been removed. Earlier review records remain historical; they do not establish native oligo identity for this study.
 
-Deferred targets: the directly cited2014 Smart2-seq detailed original and2015 scRRBS detailed original, exact study adapter/primer members and modifications, native gap-fill/PCR geometry, inter-round methylome handling, and read/index acquisition. This capped pass does not close linked-source review or accept missing-information claims.
+Open targets include exact study adapter and primer assignments, native
+gap-fill and PCR geometry, inter-round methylome handling, and read and
+index acquisition.
 
 ## Inherited Smart2-seq preamplification
 
@@ -38,3 +45,17 @@ site for the same ISPCR oligo. The opposing sites on this representative
 duplex are distinct from the native Nextera indexing boundary. The
 exact switch junction, reaction population and physical recovery
 remain unassigned.
+
+## Cited RRBS primers and amplification
+
+The published Guo 2015 protocol was checked in the full article copy with
+matching DOI and journal pagination. Materials, Table 1 and steps 24–31
+specify QP1 and QP2 for both rounds. The page shows their computed contacts
+on a reference duplex carrying the cited adapter windows. The actual first
+PCR starts with converted single strands. The study's occupied primer sites
+and exact adapter and index assignments remain unresolved.
+
+Guo's protocol uses 25 cycles in each round and two AMPure cleanups between
+rounds. Hu et al. specify 20 and 12 cycles and do not describe the inter-round
+workup. The graph follows Hu's cycle counts and leaves the transfer conditions
+open. [Full copy of the cited Guo protocol](https://www.researchgate.net/publication/274395574_Profiling_DNA_methylome_landscapes_of_mammalian_cells_with_single-cell_reduced-representation_bisulfite_sequencing)

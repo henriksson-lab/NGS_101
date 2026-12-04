@@ -94,6 +94,20 @@ def _conditional_p7_footprint(template_parts):
                  label="Conditional compatible indexed-primer footprint")
     return scene
 
+def _conditional_p5_footprint():
+    rt_region = RT_PRIMER.top()
+    primer = il.NEBNEXT_UNIVERSAL_PRIMER
+    view = Scene()
+    view.strand("Reference second strand", [
+        Segment("Copy of the RT primer", revcomp(rt_region), inferred=True),
+    ])
+    view.anneal("Reference P5 primer", [
+        Segment("Unpaired 5′ primer arm", primer[:-len(rt_region)]),
+        Segment("P5 terminal contact", primer[-len(rt_region):],
+                note="The E7335 vendor guide marks the terminal C–T bond as phosphorothioate."),
+    ], to="Reference second strand", pair=("P5 terminal contact", "Copy of the RT primer"))
+    return view
+
 
 def _adapter(name, parts, *, mod5):
     sc = Scene(); sc.strand("adapter", list(parts), label=name, mod5=mod5, mod3="SpC3 (blocked)")
@@ -217,7 +231,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Amplify with the named P5/indexed-P7 primers", StepKind.PCR,
                 ((adapted, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state,
-                    reason="A conditional i7-family footprint is checked in the local view. Selected primer members and exact outer amplicon ends remain unresolved; "
+                    reason="The local reference views check both conditional primer contacts. Study primer members and exact amplicon ends remain unresolved. "
                            "the actual single-strand UMI-tagged cDNA is the template, not the expected final library."))
     cleaned = _purify(graph, "library_cleanup", amplified, "1.8× XP bead cleanup")
     gel = graph.input("library_gel", "8% TBE gel, recover 165–250-bp products (2023 setting)", MaterialKind.SELECTION, source=M23)
@@ -243,4 +257,9 @@ def protocol_graph() -> ProtocolGraph:
         "The 3′ suffix of the vendor E7780 i7 family pairs to the published cDNA adapter arm. "
         "This reference does not assign the primer lot or selected index in the 2023 preparation.",
         state=_conditional_p7_footprint(tagged_cdna_parts)))
+    graph.annotate(DetailView("library_pcr", "INFERRED — P5 primer on the copied RT-primer region",
+        "Shen 2024 step 92 names the NEBNext universal primer from the E7335 kit family. "
+        "Its 3′ end matches a complementary copy of the printed RT primer. The copy must "
+        "reach that region, and the 2023 study primer assignment remains open.",
+        state=_conditional_p5_footprint()))
     return graph.require_publishable()

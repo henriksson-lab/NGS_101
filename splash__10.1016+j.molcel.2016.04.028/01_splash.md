@@ -53,3 +53,17 @@ polymerase and gel-window differences are version choices, not asserted publicat
 errors. The internally conflicting2017 photoreversal wavelength notice remains.
 
 Native modified circle templates and off-target PCR species remain an explicit unresolved molecular class through final gel recovery. PCR amplification is not a physical removal mechanism for the original circles.
+
+## Period primer reference and conditional contacts
+
+The NEB E7335S/L manual version 3.1, dated April 2016, prints Set 1's
+universal and indexed primers in pp. 7–9. The Universal and Index 1 base
+sequences and phosphorothioate-linked terminal T agree with the later Rev
+8.0 reference. The study's selected index and experimental lot remain
+unresolved. [NEB E7335S/L v3.1 manual](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)
+
+The universal primer reference pairs on the RT primer's 49-base 5′ arm.
+If extension crosses the circle junction and reaches the RT primer's other
+arm, the indexed primer can pair with a 24-base interval on that copy.
+Both local contacts lie within uninterrupted DNA. The model leaves first-copy
+extent, spacer traversal, occupied sites and mature amplicon geometry unresolved.

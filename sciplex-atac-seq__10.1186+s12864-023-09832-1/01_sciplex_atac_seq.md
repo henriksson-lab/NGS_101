@@ -67,3 +67,7 @@ with printed ID87966 (created18Sep2023, modified4Oct2023; capture on pp3–4 and
 selection step8). The original has no printed DOI. It was not replaced by the
 superseded preprint. Linked predecessors, three-level chemistry and sample-specific
 PCR primer sequences remain follow-up targets; no publication-absence claim is accepted.
+
+## Common PCR handle references
+
+The defining Methods line 179 names indexed Nextera P5 and P7 primers for the two-level PCR. The linked two-level author protocol, ID 87966 step 7, says both library classes carry the corresponding Nextera handles. The companion views check their local S5 and S7 contacts on a copied hash and on a copied genomic fragment carrying opposite transferred adapter types from Table 4. The figures keep the hash and ATAC products separate. The actual first copies, 10-base PCR-well index members, complete physical primer orderings and occupied contacts remain unresolved. The separately printed three-level primers apply to a different route.

@@ -7,7 +7,7 @@ from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
 import seqprimers as sp
 from illumina import INDEX1_PRIMER, STEM_COMPLEMENT
 ZIP1="GTAGCAACCACAGATCGCACCCGAGAATTCCATGATGC"+"A"*28
@@ -16,7 +16,7 @@ TITLE="ZipSeq — sequential photo-uncaging of spatial zipcodes"
 NOTES="01_zipseq.html"
 SOURCE='<a href="https://doi.org/10.1038/s41592-020-0880-2">Hu et al., Nature Methods (2020)</a>'
 SUMMARY="Independent RNA and hybridized DNA zipcodes acquire the same GEM cell identifier. Physical SPRI fractionation separates transcript and zipcode products before native library construction and a 1:10 zipcode:RNA molar sequencing pool."
-CAVEAT="This is the tumor experiment's 10x 3-prime v3 branch, not the paper's v2 experiments. CG000183 Rev A supplies the represented 28/8/91 acquisition and 16-base cell barcode/12-base UMI; the actual experimental guide revision is unpinned. The transcript ligation view follows the PN-2000094 drawing in the v3 guide. Other native kit oligos, the additive-primer sequence and the CITE RPI member/index extent remain open. The published typeset oligo table was inspected: its text describes red NPOM-modified T positions, but those marks were not resolved; no preprint positions are substituted. Chemical uncaging and blocking do not themselves remove DNA. Computational RNA-cell whitelisting of zipcode counts does not physically discard GEM molecules."
+CAVEAT="This is the tumor experiment's 10x 3-prime v3 branch, not the paper's v2 experiments. CG000183 Rev A supplies the represented 28/8/91 acquisition and 16-base cell barcode/12-base UMI; the actual experimental guide revision is unpinned. The transcript ligation view follows the PN-2000094 drawing in the v3 guide. Other native kit oligos, the additive-primer sequence and the CITE RPI member/index extent remain open. The RPI1 diagram shows a conditional local match to copied Zipcode 1. The published typeset oligo table was inspected: its text describes red NPOM-modified T positions, but those marks were not resolved; no preprint positions are substituted. Chemical uncaging and blocking do not themselves remove DNA. Computational RNA-cell whitelisting of zipcode counts does not physically discard GEM molecules."
 CELL=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x Chromium v3")
 UMI=feature("umi","umi","random")
 INDEX=feature("sample_index_i7","sample_index","unknown")
@@ -27,6 +27,8 @@ O1_PRIME=revcomp(O1_BLOCK)
 ZIPCODE1=ZIP1[-36:-28]
 ZIP_HANDLE=ZIP1[len(O1_PRIME):-36]
 CITE_RPI1="CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCCTTGGCACCCGAGAATTCCA"
+RPI1_ZIP1_SITE = next(CITE_RPI1[start:] for start in range(len(CITE_RPI1))
+                     if CITE_RPI1[start:] in ZIP1[:-28])
 LIMIT="Native end/primer geometry and exact zipcode sequencing entry remain unassigned; 28/8/91 are guide acquisition cycles, not proof of the native RPI molecular index width."
 def cell_parts():
  return [role("native bead-derived handle"),Segment("cell barcode","B"*16,"cbc",placeholder=True,feature=CELL),Segment("UMI","N"*12,"umi",placeholder=True,feature=UMI),role("oligo(dT) priming tract; length unassigned")]
@@ -65,6 +67,23 @@ def copies(which="both",amp=False):
   else: sc.strand(key,parts,label="actual single-stranded "+key+" copy; native switched end bounded")
  sc.strand("residual",[role("possible original RNA, zipcode templates, anchor/blocker DNA and amplification precursors; partition/integrity unresolved")],label="independent possible co-carried lineages; no purity assumption")
  return sc
+
+
+def zipcode_rpi_reference():
+    landing_end = ZIP1.index(RPI1_ZIP1_SITE) + len(RPI1_ZIP1_SITE)
+    code_width = landing_end - (len(ZIP1) - 28 - len(ZIPCODE1))
+    handle, code = RPI1_ZIP1_SITE[:-code_width], RPI1_ZIP1_SITE[-code_width:]
+    template = Segment("copied Zipcode 1 flanking interval", revcomp(handle), inferred=True)
+    barcode = Segment("copied spatial-code bases", revcomp(code), "cbc",
+                      inferred=True, feature=REGION)
+    landing = Segment("RPI1 handle match", handle)
+    primer_tip = Segment("RPI1 terminal bases", code)
+    view = Scene()
+    view.strand("copy reference", [barcode, template])
+    view.anneal("RPI1 terminal tract", [landing, primer_tip], to="copy reference",
+                pair=(landing.name, template.name))
+    return view
+
 
 def v3_adapter_scene():
  sc=Scene()
@@ -176,6 +195,13 @@ def protocol_graph():
   g.react(prefix+"_index_pcr","Amplify actual native "+prefix+" precursor",StepKind.PCR,((x,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(out,),geometry=PCRGeometry.unavailable(x.state,reason="Native ordered primer/member geometry unassigned; no completed library used as input."))
   if not iszip: out=clean("rna_final_size","Final double-sided SPRI3.6",out)
   outputs.append(out)
+ g.annotate(DetailView(
+  "zip_index_pcr", "INFERRED — CITE RPI1 terminal match on copied Zipcode 1",
+  "The published CITE-seq protocol prints RPI1. This local match uses the complement "
+  "of the defining Zipcode 1 order and extends into the first two spatial barcode bases. "
+  "It depends on retention of the interval through amplification and cleanup. The actual "
+  "study primer member, amplified precursor ends and occupied sites remain unresolved.",
+  zipcode_rpi_reference()))
  poolstate=Scene()
  for name,lib in (("RNA",RNA_LIB),("zipcode",ZIP_LIB)):
   add_duplex(poolstate,name,list(lib),"independent "+name+" library molecules")

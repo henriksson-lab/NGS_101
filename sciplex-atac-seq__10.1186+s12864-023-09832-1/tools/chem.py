@@ -1,18 +1,19 @@
 """Native published two-level sciPlex-ATAC graph; independent hash/DNA classes."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
+from pcr import PCRGeometry, PCRPrimer
 import nextera as nx
 import seqprimers as sp
 TITLE='sciPlex-ATAC-seq — native two-level route'
 NOTES='01_sciplex_atac_seq.html'
 SOURCE='Booth et al., <a href="https://doi.org/10.1186/s12864-023-09832-1">BMCGenomics2023 Methods169–197/247–271 and published SupplementaryTable4</a>; linked author two-level protocol, printedID87966, modified4Oct2023.'
 SUMMARY='Sample hashes are independent DNA oligos retained in nuclei; extended capture molecules and tagmented genomic DNA receive independent first-well components before common PCR-well indexing and separate gel recovery.'
-CAVEAT=('Selected published two-level route; the three-level experiment is distinct and outside this graph. <b>Published/linked-source discrepancies:</b> published Methods179 prints TTT+TTT…TTTVN and defines + as LNA on the following base (nine modified Ts after the initial unmodified T3); linked author protocol ID87966 pp3–4 prints unmodified T30VN. The graph uses the published formulation; sample-specific choice is unassigned. Published Methods197 uses hash199bp/ATAC~200–3000bp; linked protocol step8 uses~200bp/300–1200bp. Published windows are modelled. Published sequencing Methods261 assigns hashRead1 toUMI+PCRP5index andIndex2 to capture-well index; the printed capture oligo instead places its own wellindex afterUMI at a compatibleR1 site, with PCRP5index atIndex2. The source run lengths are retained without assigning these disputed cycles to a molecular barcode. The illustrated hash extension retains the copied S7 handle and hash ID for a representative full copy. Native complete PCR-primer strands and first-cycle/gap/anchor geometry remain unassigned; canonical final-library shells are not supplied.')
+CAVEAT=('Selected published two-level route; the three-level experiment is distinct and outside this graph. <b>Published/linked-source discrepancies:</b> published Methods179 prints TTT+TTT…TTTVN and defines + as LNA on the following base (nine modified Ts after the initial unmodified T3); linked author protocol ID87966 pp3–4 prints unmodified T30VN. The graph uses the published formulation; sample-specific choice is unassigned. Published Methods197 uses hash199bp/ATAC~200–3000bp; linked protocol step8 uses~200bp/300–1200bp. Published windows are modelled. Published sequencing Methods261 assigns hashRead1 toUMI+PCRP5index andIndex2 to capture-well index; the printed capture oligo instead places its own wellindex afterUMI at a compatibleR1 site, with PCRP5index atIndex2. The source run lengths are retained without assigning these disputed cycles to a molecular barcode. The illustrated hash extension retains the copied S7 handle and hash ID for a representative full copy. Separate reference views show local Nextera handle contacts on copied hash and ATAC molecules. Native complete PCR-primer strands and first-cycle, gap and anchor geometry remain unassigned.')
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE=''
@@ -49,6 +50,14 @@ def extended_capture_parts():
         Segment("copied sample hash", barcode.top, placeholder=True, inferred=True, feature=barcode.feature),
         Segment("copied S7 hash handle", revcomp(handle.top), inferred=True),
     ]
+
+
+def nextera_handle_contacts(template, statement):
+    return PCRGeometry.exact(
+        template, PCRPrimer('Reference S5 annealing arm', nx.S5, len(nx.S5)),
+        PCRPrimer('Reference S7 annealing arm', nx.S7, len(nx.S7)),
+        statement=statement)
+
 
 
 def oligo_state(label,parts):
@@ -137,8 +146,30 @@ def protocol_graph():
  f=inp('pcr_p5','indexedNexteraP5PCRprimer;nativeorderedstrandunassigned',M.OLIGO);r=inp('pcr_p7','indexedNexteraP7PCRprimer;nativeorderedstrandunassigned',M.OLIGO);pcrmix=inp('pcr_mix','NEBNextHighFidelity2X+sourceTween20',M.CATALYST)
  initial=inp('initial_hold','72C5min beforecycling')
  x=op('initial_extension','Source72Cinitialextension withPCRprimers/mix',K.EXTENSION,x,x.state,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(pcrmix,I.CATALYST),(initial,I.CONDITION)))
+ # Step 7 of the linked two-level protocol names the shared Nextera handle classes.
+ # The exact indexed oligos and the capture or gap-fill intermediates remain open.
+ hash_contacts = nextera_handle_contacts(
+     Construct([replace(part, inferred=True, note='') for part in extended_capture_parts()],
+               name='Conditional ordinary DNA duplex copied from a full hash extension'),
+     'The printed capture and hash oligos supply the two local handles after copying. '
+     'The physical LNA capture strand and the unresolved VN junction remain outside this duplex contact check.')
+ atac_contacts = nextera_handle_contacts(
+     Construct([
+         Segment('Transferred N5 terminal window', P5_I5_1_TRANSFERRED[:len(nx.S5)], inferred=True),
+         role('Remaining tagged genomic fragment and adapter intervals', inferred=True),
+         Segment('Copied N7 terminal window', revcomp(P7_I7_1_TRANSFERRED[:len(nx.S7)]), inferred=True),
+     ], name='Conditional opposite-end ATAC duplex'),
+     'Table 4 supplies the terminal windows of the N5 and N7 transferred oligos. '
+     'The checked contacts require a copied duplex carrying both windows. The native gap '
+     'and exact gap-filling products remain unresolved.')
+ g.annotate(DetailView(x.id, 'INFERRED — Nextera arm contacts on a copied hash',
+                       hash_contacts.statement, state=hash_contacts.rows()))
+ g.annotate(DetailView(x.id, 'INFERRED — Nextera arm contacts on a copied ATAC fragment',
+                       atac_contacts.statement, state=atac_contacts.rows()))
  product=g.product('amplified','coamplifiedDNA/hashdaughterclasses',M.MOLECULAR,state=state(hashed=True,captured=True,extended=True,tagged=True,copied=True));original=g.product('pcr_originals','originalmodifiedcapture/hash/genomicDNA andnonselectedclasses',M.MOLECULAR,state=x.state)
- g.react('pcr','PCRsource22cycles plusfinal72C5min',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pcrmix,I.CATALYST)),(product,original),geometry=PCRGeometry.unavailable(x.state,reason='Actualmixednative gappedgenomicDNA andcapture-extendedhash DNA enterPCR. Fullorderedindexedprimers andnativefirst-cycle/anchorcompletionunassigned.'))
+ g.react('pcr','PCRsource22cycles plusfinal72C5min',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pcrmix,I.CATALYST)),(product,original),geometry=PCRGeometry.unavailable(x.state,reason='The initial extension receives mixed gapped genomic DNA and extended hashes. '
+                  'Formation of complete first copies and the full physical indexed primer contacts '
+                  'remain unresolved. The companion views check local contacts on copied references.'))
  unresolved(original,'PCR doesnot erase originalhash/captureLNA/genomicclasses; component-specificlaterrecoveryunassigned.')
  pcrpeers=inp('pcrwell_peers','independently PCR-indexed otherwell libraries',M.MOLECULAR,product.state)
  x=op('pool_pcr','Pool independentPCRwells',K.POOL,product,product.state,((pcrpeers,I.TEMPLATE),),changes_molecule=False)

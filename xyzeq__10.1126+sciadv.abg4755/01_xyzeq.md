@@ -29,6 +29,12 @@ Source scope: one published main original, JATS Results136, Methods210–222/238
 
 🟢 Main222 reports NovaSeq or HiSeq4000 acquisition: R1=26, R2=98, I1=8 and I2=8cycles. Fig1B places P7/i7/R2 toward transcript, followed by oligo(dT), spatial code, UMI, R1, PCR-well i5 and P5. That source schematic is not a complete constructed duplex or computed primer-binding validation. The private graph does not invent exact read-cycle feature spans.
 
+🟡 The graph follows the P5, PCR-well i5, R1, UMI and spatial-code end
+of a representative well-indexed duplex through pooling and recovery.
+The final PCR input shows that end on a representative tagmented
+strand. Its opposite strand, transferred oligo, gap positions and
+occupied Nextera primer contacts remain unresolved.
+
 Main136 credits sci-RNA-seq and SPLiT-seq for combinatorial indexing. This is a strategy-level development relationship; it does not establish matching RT cocktails, template-switch oligos, ligation steps or all library chemistry. Main238 delegates computational read processing to Cao2017; DecontX, UMI deduplication, barcode assignment and expression filtering are computational operations, not physical removal of DNA from this preparation.
 
 This is an incomplete private molecular graph with known oligo inventory and unresolved endpoints. Needed next: the actual published supplementary methods and relevant chemistry/oligo tables from the printed index, then directly cited original components where needed. No full source review, public schematic or accepted absence claim is asserted.

@@ -40,3 +40,10 @@ single-end 50-base HiSeq 2500 acquisition.
 ```
 {{scene: chem.rt_linker_contact()}}
 ```
+
+## Reverse primer on a conditional copy
+
+The Table S1 reverse primer family has a shared 20-base 3′ contact on the complement of the downstream oBZ192 DNA block. The computed reference copy starts at the oBZ287 contact, passes through the circularization junction and reaches that block before encountering the second C18 spacer. The graph shows the reverse-primer contact on this conditional copy, while actual PCR still receives the two-spacer circle. The study's index member, occupied sites, copy endpoints, polymerase behavior at either spacer and final sequencing primer positions remain open.
+
+The cited McGlincy and Ingolia ribosome-profiling protocol describes the purpose of its own spacer in limiting rolling-circle amplification. Its RT and PCR primers differ from LASER-Seq's Table S1. This reference supports the design context. The two other cited library procedures remain open.
+[McGlincy and Ingolia, Methods 2017, RT primer and library PCR sections](https://escholarship.org/content/qt3929m0fj/qt3929m0fj_noSplash_1b32fb59e52c2606d76060f8a72db3cf.pdf)

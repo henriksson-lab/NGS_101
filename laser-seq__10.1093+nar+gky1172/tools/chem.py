@@ -3,9 +3,9 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -32,6 +32,9 @@ from circular import CircularizationGeometry
 from illumina import P5,P7
 SOURCE='Zinshteyn et al. DOI10.1093/nar/gky1172; published PMC6326810 Methods58–80 and original SupplementaryTableS1; final issue2019/online2018.'
 LINKER_BODY='CACTCGGGCACCAAGGA'
+REVERSE_ARM = 'GTGACTGGAGTTCAGACGTGTGCTCTTCCG'
+INDEX = feature('laser.pcr_sample', 'sample_index', 'whitelist',
+                whitelist='Published Supplementary Table S1 reverse primer members')
 RT_WRITTEN='/5Phos/AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGC/iSP18/CACTCA/iSp18/TTCAGACGTGTGCTCTTCCGATCTGTCCTTGGTGCCCGAGTG'
 @dataclass(frozen=True)
 class DNA:
@@ -106,6 +109,35 @@ class RTMixture:
 def rt_primer():
     return PrimerBackbone((DNA('five','AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGC'),Spacer('spacer1','/iSP18/'),DNA('middle','CACTCA'),Spacer('spacer2','/iSp18/'),DNA('three','TTCAGACGTGTGCTCTTCCGATCTGTCCTTGGTGCCCGAGTG')))
 
+def reverse_primer_family():
+    return Construct([
+        Segment('P7', P7),
+        Segment('Sample index', 'N' * 6, placeholder=True, feature=INDEX),
+        Segment('Source reverse arm', REVERSE_ARM),
+    ], name='Table S1 barcoded reverse primer family')
+
+
+def reverse_contact_on_copy(circle):
+    """Project the 5′-ordered circle arc that a forward copy can reach without traversing C18."""
+    if not circle.circular:
+        raise ValueError('The copied arc must span the cDNA circularization junction')
+    singles = circle.scene().strands['backbone'].segs
+    left = circle.nodes.index(next(node for node in circle.nodes if node.name == 'spacer2')) + 1
+    right = circle.nodes.index(next(node for node in circle.nodes if node.name == 'spacer1'))
+    copy_arc = Construct([*singles[left:], *singles[:right]],
+                         name='Circle arc between the two spacers through the ligation junction')
+    forward = PrimerExtension(
+        copy_arc, Construct([Segment('oBZ287', P5)]), 20,
+        'Conditional copy through the circularization junction and along the downstream primer block.')
+    copied_window = forward.product('Conditional oBZ287 copy window')
+    return PrimerExtension(
+        copied_window, reverse_primer_family(), 20,
+        'The shared 3′ arm can dock if the forward copy reaches the downstream footprint. '
+        'That route crosses the circularization junction and requires no spacer traversal. '
+        'The study member, occupied sites and actual copy endpoints remain unresolved.')
+
+
+
 def linker_scene():
     # ddC is a cytidine nucleotide as well as a 3-prime block; it is not deleted from the template.
     sc=Scene();sc.strand('linker',[Segment('body',LINKER_BODY),Segment('terminal_ddc','C',note='source terminal dideoxycytidine nucleotide')],mod5='pre-adenylated',mod3='ddC: no3OH');sc.ligation_end('linker','body',through='terminal_ddc',kind='single-strand',owner='adapter',polarity='5-prime');return sc
@@ -177,18 +209,25 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     out=g.product('circle_material','Source circular cDNA class retaining BOTH source spacers; unclosed/reaction material not assumed absent',K.MOLECULAR,state=circle.scene(),chemical_state=circle)
     g.react('circle','Source cDNA intramolecular circularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST),(circle_atp,R.STRUCTURAL),(circle_conditions,R.CONDITION)),(out,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='MainMethods76 and source5phosphate RTprimer; complete circle-to-PCR path unassembled, spacer traversal not assumed.'))
     f=g.input('pcr_f','Source oBZ287 forward primer',K.OLIGO,state=oligo_scene('forward',P5))
-    r=g.input('pcr_r','Source barcoded reverse-primer family TableS1; selected member not assigned',K.OLIGO)
+    r=g.input('pcr_r','Source barcoded reverse-primer family Table S1; member unassigned',K.OLIGO,
+              state=reverse_primer_family())
     supplies=g.input('pcr_supplies','ActualsourcePCRpreparation supplies; dose/stockcount/freshversusretainedcatalyst provenance unassembled, no borrowedpolymeraseidentity',K.MOLECULAR)
     target=g.product('pcr_template','Same source circularcDNA/primer/reagentcontext; copresentfunctionsrepresentedseparately, notphysicalfractionation',K.MOLECULAR,state=out.state,chemical_state=circle)
-    f_retained=g.product('pcr_forward','Same sourceforwardprimer inactualPCRpreparation',K.OLIGO,state=oligo_scene('forward',P5));r_retained=g.product('pcr_reverse','Sameunknownmember ofsourcebarcodedreverseprimerfamily',K.OLIGO)
+    f_retained=g.product('pcr_forward','Same sourceforwardprimer inactualPCRpreparation',K.OLIGO,state=oligo_scene('forward',P5));r_retained=g.product('pcr_reverse','Same source reverse-primer family contribution',K.OLIGO,state=r.state)
     poly=g.product('pcr_enzyme','ActualPCRcatalyticfunction; identity/addedversuscarriedprovenanceunassembled',K.CATALYST);pcr_nt=g.product('pcr_nt','ActualPCRnucleotides; dose/sourceprovenanceunassembled',K.MOLECULAR)
     g.react('pcr_components','ActualsourcePCRpreparation inventory, notassertedcommercialpremixorfreshenzymedose',S.GENERIC,((out,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(supplies,R.STRUCTURAL)),(target,f_retained,r_retained,poly,pcr_nt),changes_molecule=False)
     amp=g.product('amp','Source PCR product mixture plus spacer-bearing circular templates/remnants; no spacer-erased ordinary DNA circle substituted',K.MOLECULAR)
-    g.react('pcr','Source8–12cycle PCR',S.PCR,((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(target.state, reason='The incoming circle retains both C18 spacers. Full two-primer geometry and polymerase traversal remain open.'))
+    g.react('pcr','Source8–12cycle PCR',S.PCR,((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(target.state, reason='The incoming circle retains both C18 spacers. The reverse primer matches '
+                  'a conditional forward copy. The actual first copies and occupied PCR '
+                  'geometry remain unresolved.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — oBZ287 contact on the circular template',
-        'The Table S1 forward primer pairs locally. The opposing footprint and copying path remain open.',
+        'The Table S1 forward primer pairs locally on the original circle. The separate reverse view is conditional on copying across the ligation junction.',
         state=circle.scene(forward_pcr=True)))
+    reverse_contact = reverse_contact_on_copy(circle)
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — Reverse primer on a conditional oBZ287 copy',
+        reverse_contact.statement, state=reverse_contact.rows()))
     amp=clean(g,'final_gel',amp,'Source finalPCR gel purification')
     loaded=g.product('loading_selected','Actualsource selectedsequencinglibrary contribution; amountunassigned',K.MOLECULAR);remaining=g.product('loading_remainder','UntransferredfinalDNAstock; amount/fateunassigned',K.MOLECULAR)
     g.react('loading','Source selectedlibrary contribution, noentirestockconsumptionassumption',S.SPLIT,((amp,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
@@ -223,6 +262,12 @@ def selftest():
     source=Source(sources_root()/'laser-seq__10.1093+nar+gky1172'/'nar_gky1172_supp_gky1172_supplemental_files_180423_LASERseq_SuppInfo_Table_S1_Oligos.xlsx.txt',"python3 tools/get_sources.py --slugs laser-seq__10.1093+nar+gky1172; inspected original selected chemistry sections")
     if have(c,source,label="local original transcription guard"):
         c('original TableS1 retains exact two-spacer RT primer',rt_primer().written() in source.path.read_text(),True)
+        table_rows = source.path.read_text().splitlines()
+        members = [line.split('\t')[1].upper() for line in table_rows if '_green_lab\t' in line]
+        c('Original reverse family members share the declared fixed regions',
+          len(members) == 24 and all(len(member) == len(reverse_primer_family())
+                                    and member.startswith(P7) and member.endswith(REVERSE_ARM)
+                                    for member in members),True)
         c('original TableS1 prints nucleotide ddC with preadenylated linker','/preA/'+LINKER_BODY+'/ddC/' in source.path.read_text(),True)
     c.report()
 if __name__=='__main__':selftest()

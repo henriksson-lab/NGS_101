@@ -5,9 +5,9 @@ Kit (ref. 1005709); Illumina publishes that obsolete single-index oligo set.
 """
 from __future__ import annotations
 
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import closed_circle, role
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 import illumina as il
 import seqprimers as sp
@@ -87,6 +87,26 @@ def indexed_p7_primer() -> list[Segment]:
             seg("i7", "N" * INDEX_NT, "cbc", placeholder=True,
                 feature=feature("cell_i7","cell_barcode","whitelist",whitelist="published indexed primer set")),
             seg("indexed primer 3-prime end", il.TRUSEQ_READ2[:13], "r2")]
+
+
+def native_primer_contact(ligated: Scene) -> PrimerExtension:
+    """One sequence-compatible footprint on a genomic strand before copying."""
+    strand = Construct(ligated.strands['top'].segs, name='Denatured adapter-ligated genomic strand')
+    primer = Construct(p5_primer(), name='Vendor Multiplexing PCR Primer 1.0')
+    return PrimerExtension(
+        strand, primer, len(il.STEM) + 1,
+        'The primer 3′ end matches the ligated dA and adjacent 12-base stem. '
+        'The projection checks only possible local pairing. Primer occupancy and '
+        'first-cycle extension at either end remain unverified.')
+
+
+def final_round_reference(template: Construct) -> PCRGeometry:
+    return PCRGeometry.exact(
+        template, PCRPrimer('Reference P5', il.P5, len(il.P5)),
+        PCRPrimer('Reference P7', il.P7, len(il.P7)),
+        statement='The short P5 and P7 reference oligos face inward on a completed '
+                  'first-round duplex. The study names these primer classes, with '
+                  'exact physical oligo lengths and bodies unresolved.')
 
 
 SEQ_PRIMERS = (
@@ -180,7 +200,12 @@ def protocol_graph():
         ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
          (polymerase,InputRole.CATALYST)),(amplified,),
         geometry=PCRGeometry.unavailable(ligated.state,
-            reason="The vendor index primer ends with13nt GTGACTGGAGTTC, not the full Read2 primer. The 20-nt adapter arm is drawn on the ligated target. Initial copying and the exact assay primer mixture remain unresolved."))
+            reason="The native adapter has the short 20-nt strand. The vendor index primer "
+                   "3′ arm belongs to the extended Read 2 side. The companion view checks "
+                   "one local Primer 1.0 match. Initial copying and the study mixture remain unresolved."))
+    contact = native_primer_contact(ligated.state)
+    g.annotate(DetailView(ligated.id, 'INFERRED — Candidate Primer 1.0 contact before copying',
+                          contact.statement, state=contact.rows()))
     selector=g.input("size_selection","2%E-gel,160–300bp",MaterialKind.SELECTION)
     selected=g.product("selected_amplicons","160–300bp first-PCR fraction",MaterialKind.MOLECULAR,state=amplified.state)
     rejected=g.product("rejected_sizes","first E-gel off-size DNA",MaterialKind.WASTE)
@@ -194,6 +219,9 @@ def protocol_graph():
         ((selected,InputRole.TEMPLATE),(final_p5,InputRole.STRUCTURAL),(final_p7,InputRole.STRUCTURAL),
          (polymerase,InputRole.CATALYST)),(final_product,),geometry=PCRGeometry.unavailable(selected.state,
             reason="Methods name P5 and P7 primers without assigning their exact physical sequences in this model. These are distinct from the first index-PCR kit-primer declarations."))
+    references = final_round_reference(selected.state)
+    g.annotate(DetailView(selected.id, 'INFERRED — P5/P7 reference on a first-round duplex',
+                          references.statement, state=references.rows()))
     final_selector=g.input("final_size_selection","second160–300bp E-gel selection",MaterialKind.SELECTION)
     library=g.product("library","twice E-gel-selected scDNase library",MaterialKind.LIBRARY,state=final_product.state)
     final_reject=g.product("final_rejected_sizes","second E-gel off-size DNA",MaterialKind.WASTE)

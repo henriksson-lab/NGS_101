@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, revcomp, feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import Highlight,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -22,7 +22,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(x.state or Scene(),reason='The incoming regional cDNA state is carried into PCR. Physical primer footprints and full kit geometry remain open.')
+    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(x.state,reason='The half-allocated cDNA mixture is the PCR input. Primer footprints, complete cDNA ends and study kit revision remain unresolved.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else (R.STRUCTURAL if molecular else R.CONDITION))]
     if molecular:
@@ -146,6 +146,16 @@ def graph_for_mode(mode='single_cell_mnase'):
     amplified_half=g.product('cdna_half','Sourcehalf-cDNAallocation for17cyclePCR',K.MOLECULAR,state=cdna.state);saved=g.product('cdna_remainder','Sourceotherhalf-cDNA reactionallocation, laterfateunassigned',K.MOLECULAR,state=cdna.state)
     g.react('halve_cdna','Sourcehalf-cDNAusedforPCR',S.SPLIT,((cdna,R.TEMPLATE),),(amplified_half,saved));g.mark_terminal(Terminal(saved.id,Disposition.UNRESOLVED,'IndependentremainderofphysicalcDNA/RNA/marker/reagentmixture; source laterfate/storageunassigned.'))
     x=op(g,'pcr',amplified_half,'SourceD-Plex17cyclePCR; modulechoice '+('singleindex' if single_index else ('uniquedualindex' if mode=='mouse_mnase_udi' else 'single-cellhumanindexmoduleunassigned')),S.PCR,reagent='SourceD-PlexPCRmix; exactindexmembers/primerendsunassembled',product='PCRDNAcopies plusoriginalRNA/cDNA/blockedmarkers/reagents; no perfectmarkerexclusionasserted',state=amplified_footprint())
+    if single_index:
+        module_scope = ('For single indexing, the later guide specifies separate additions of a '
+                        'forward primer and an indexed reverse primer.')
+    elif mode == 'mouse_mnase_udi':
+        module_scope = ('For unique dual indexing, the later guide specifies adding a paired '
+                        'index primer preparation.')
+    else:
+        module_scope = 'The study leaves the human single-cell index module unassigned.'
+    g.annotate(Highlight('pcr', 'D-Plex primer module scope',
+                         module_scope + ' The study-specific members and primer contacts remain open.'))
     assay=g.product('bioanalyzer_aliquot','Source1:4dilutedlibraryanalyticalaliquot; volumeunassigned',K.QC,state=x.state);xkeep=g.product('production_library','Retained production library separate from Bioanalyzer-assayed material',K.LIBRARY,state=x.state)
     g.react('assay_split','SourceBioanalyzerHSassessment ofdilutedlibrary',S.SPLIT,((x,R.TEMPLATE),),(assay,xkeep));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Analyticallyassayedfractionisnotproductionpool.'))
     other_libraries=g.input('other_libraries','Other source libraries selected for approximately equimolar pooling; actual membership and sequences unassigned',K.MOLECULAR)

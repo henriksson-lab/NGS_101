@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Scene, Segment, revcomp
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_views import render_annotations
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -43,7 +44,8 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
 
 def clean(g, key, x, label):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR,
+                     state=x.state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -119,23 +121,46 @@ def render_page():
     from page import head, info
 
     title = "TIF-seq — private original preparation preview"
+    graph = protocol_graph()
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
         info("The original mixed DNA/RNA capping oligo is shown at its sealed junction. "
              "Downstream historical kit and full library geometry remain unresolved."),
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</main>",
     ))
 
 
 def branch(g, key, x):
-    rt = oligo(g, 'rt_' + key, 'Published Table2 3cDNANotI_' + key + '; tube-specific inline-control feature spans unassembled', RT_A if key == 'a' else RT_B)
-    x = op(g, 'rt_' + key + '_copy', x, 'Associated AM oligo-dT SSIII RT42/50/55C', S.REVERSE_TRANSCRIPTION, reagent='SuperScriptIII/dNTPs/DTT/RNase inhibitor', structural=(rt,), product='First-strand DNA plus original RNA/capping DNA/RNA oligo and unextended primers')
-    x = op(g, 'rnase_' + key, x, 'RNase cocktail and RNaseH37C30min', S.DIGESTION, reagent='Source RNase cocktail/RNaseH', product='cDNA plus RNA hydrolysates and DNA oligo/primer/reagent remnants')
+    rt_bases = RT_A if key == 'a' else RT_B
+    rt = oligo(g, 'rt_' + key, 'Published Table2 3cDNANotI_' + key + '; tube-specific inline-control feature spans unassembled', rt_bases)
+    cdna = Scene()
+    cdna.strand('First-strand cDNA', [
+        Segment('Fixed part of the RT primer', rt_bases[:-2]),
+        Segment('RT primer anchor', rt_bases[-2:], placeholder=True),
+        Segment('Copied transcript and unassigned cap-side extent', '[cDNA]', placeholder=True),
+    ])
+    x = op(g, 'rt_' + key + '_copy', x, 'Associated AM oligo-dT SSIII RT42/50/55C', S.REVERSE_TRANSCRIPTION, reagent='SuperScriptIII/dNTPs/DTT/RNase inhibitor', structural=(rt,), product='First-strand DNA plus original RNA/capping DNA/RNA oligo and unextended primers', state=cdna)
+    x = op(g, 'rnase_' + key, x, 'RNase cocktail and RNaseH37C30min', S.DIGESTION, reagent='Source RNase cocktail/RNaseH', product='cDNA plus RNA hydrolysates and DNA oligo/primer/reagent remnants', state=cdna)
     x = clean(g, 'cdna_' + key, x, 'Source AMPure XP recovery')
     bi = oligo(g, 'bio_' + key, 'Published Table2 internally biotinylated 5BioNotI_' + key, BIO_A if key == 'a' else BIO_B)
     amp = oligo(g, 'amp_' + key, 'Published Table2 3AmpNotI_' + key, AMP_A if key == 'a' else AMP_B)
+    copied_cap = CappingOligo().dna_copy()
+    cap_contact = Scene()
+    cap_contact.strand('Reference cDNA end', [Segment('Capping oligo copy', copied_cap, inferred=True)])
+    biotin_primer = ''.join(seg.top for seg in bi.state.strands[bi.id].segs)
+    paired_length = len(copied_cap)
+    cap_contact.anneal('5BioNotI_' + key, [
+        Segment('Biotin-bearing primer extension', biotin_primer[:-paired_length],
+                note='Contains the internal biotin-dT shown in the primer stock.'),
+        Segment('Capping-sequence contact', biotin_primer[-paired_length:]),
+    ], to='Reference cDNA end', pair=('Capping-sequence contact', 'Capping oligo copy'))
+    g.annotate(DetailView(x.id, f'INFERRED — Tube {key.upper()} primer on a complete capping-oligo copy',
+                          'The 5BioNotI primer pairs at this end if reverse transcription reaches '
+                          'through the capping sequence. Occupancy in the actual pool remains unresolved.',
+                          state=cap_contact))
     x = op(g, 'pcr_' + key, x, 'Source Phusion10-cycle full-length cDNA PCR', S.PCR, reagent='Phusion HF mixture; paired tube-specific barcode primers', structural=(bi, amp), product='Barcoded biotinylated dsDNA PCR products plus original templates/primers/reagents')
     return clean(g, 'pcr_clean_' + key, x, 'Source AMPure XP recovery before aliquot pooling')
 

@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Construct, Scene,Segment,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
@@ -43,8 +43,15 @@ SOURCE_ORDERINGS={
 'SourceWGSprimer1':{'source':'pnas.2220704120_supp_pnas.2220704120.sapp.pdf p4; .txt142–144','raw':'AATGATACGGCGACCACCGAGATCTACACNNNNNNNNACACTCTTTCCCTACACGACGCTCTTCCGAT*C*T'},
 'SourceWGSprimer2':{'source':'pnas.2220704120_supp_pnas.2220704120.sapp.pdf p4; .txt145–147','raw':'CAAGCAGAAGACGGCATACGAGATNNNNNNNNGTGACTGGAGTTCAGACGTGTGCTCTTCCGAT*C*T'}}
 SOURCE_OLIGO_EXCEPTIONS={'base_ligate_oligo_0':'PublishedSIwholeTableS1originalp4 visually verified; mixed/iMe-dC/and/iMedC/andwrappedPS/blocker notation fragmentstextmatching. Local normalized-original wholeordering check retains all modifications separately.','lm_wgs_pcr_oligo_0':'PublishedSIoriginalTableS1p4 WGS1 fullrowverified; extraction interleaves purpose-column prose before wrapped C*T tail. Localwholeprimer fixture andstructuredPS/indexdata checked.','lm_wgs_pcr_oligo_1':'PublishedSIoriginalTableS1p4 WGS2fullrowverified; purpose-column prose interrupts wrapped terminal T. Localwholeprimer fixture/PS/indexdata checked.','la_wgs_pcr_oligo_0':'Same sourceTableS1p4 WGS1ordering asLM; separatephysicalPCR addition, locallychecked.','la_wgs_pcr_oligo_1':'Same sourceTableS1p4 WGS2ordering asLM; separatephysicalPCR addition, locallychecked.'}
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
+def library_amplicon(branch):
+    """Sequence intervals of a successful copy bracketed by the printed primers."""
+    forward = ordered_sequence(f'Source{branch}primer1')
+    reverse = ordered_sequence(f'Source{branch}primer2')
+    return Construct([
+        Segment('Forward primer-derived region', forward, inferred=True),
+        Segment('Library insert and unresolved junctions', '[DNA]', placeholder=True),
+        Segment('Copy of the reverse primer region', revcomp(reverse), inferred=True),
+    ], name=f'Representative {branch} duplex')
 
 def copy_primer_footprint():
     adapter = ordered_sequence('Source3primeadapter')
@@ -80,15 +87,18 @@ def protocol_graph():
                 'The incoming diagram shows the blunt precursor and both ordered methylated adapter stocks. '
                 'SaferSeqS specifies sequential 3′ ligation, extension and 5′ ligation; the occupied registers remain open.',
                 x.state, *(reagent.state for reagent, port in inputs if port==R.STRUCTURAL))
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source primer inventories/whole amplicon geometry not assembled in this selected model.')
+        if kind==S.PCR:
+            kw['geometry'] = PCRGeometry.unavailable(
+                x.state, reason='The incoming material is shown. Occupied primer contacts '
+                                'and complete amplicon geometry remain unresolved.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def aliquot(key,label):
         nonlocal x
-        y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest','Physicalsource remainder; mass/fateunassigned',K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Not implicitly discarded or counted as sequenced.'));x=y
+        y=g.product(key+'_used',label,K.MOLECULAR,state=x.state);r=g.product(key+'_rest','Physicalsource remainder; mass/fateunassigned',K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Not implicitly discarded or counted as sequenced.'));x=y
     def qc(key,label):
         nonlocal x
         y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
@@ -113,17 +123,25 @@ def protocol_graph():
     x=native
     op('bisulfite','SourceD5004:afterdenaturationadd100ulCTreagent;dark50C3h/4C10min',S.CHEMICAL_CONVERSION,'SourceEZDNAMethylationKitCTreagent','Sourcebisulfite-treatednativeDNAwithU/conversionintermediatesandprotectedmethylatedCs; exactconversionfractionunassigned')
     clean('bind_wash','SourceSiliconAbindingplate/600ulMbinding/2800g5min/500ulMwash;physicalwaste')
-    op('desulfonate','Source200ulMDesulphonationRT15min',S.CHEMICAL_CONVERSION,'Sourcekitdesulphonationbuffer','SourcechemicalU-containingnative-derivedDNA andunprocessedclasses')
+    lm_input = Scene()
+    lm_input.strand('Converted native strand', [
+        Segment('Original-strand region', '[DNA with chemical U; full ends unresolved]', placeholder=True),
+    ])
+    op('desulfonate','Source200ulMDesulphonationRT15min',S.CHEMICAL_CONVERSION,'Sourcekitdesulphonationbuffer','SourcechemicalU-containingnative-derivedDNA andunprocessedclasses',state=lm_input)
     clean('lm_wash','Source2800g5min/600ulthen400ulMwash;two21ulelutionscombined~42ul')
-    op('lm_pcr','Source100ulUracilPlus/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartUracilPlus7959052001','SourceLMlibraryPCRcopies;UreportedT,originalDNAmethylmarksnotchemicallycopied',('SourceLMprimer1','SourceLMprimer2'))
+    op('lm_pcr','Source100ulUracilPlus/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartUracilPlus7959052001','SourceLMlibraryPCRcopies;UreportedT,originalDNAmethylmarksnotchemicallycopied',('SourceLMprimer1','SourceLMprimer2'),state=library_amplicon('LM'))
     clean('lm_clean','Source180ulSPRISelect/elute100ulEB')
     aliquot('lm_wgs_input','Source100ngLMforWGS;remainingLMretainedoutsidechosenreaction')
     op('lm_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLMWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'))
     lm=x
     x=remain2
-    op('user','Source3ulUSER/37ulEB;40ul37C60min',S.DIGESTION,'USERM5505S','SourcecleavedcopiedDNAreleasedfromdualbiotin-dUprimerplusbead-boundprimerremnants/uncutclasses')
+    la_input = Scene()
+    la_input.strand('Released copy strand', [
+        Segment('USER-released DNA copy', '[DNA; full ends unresolved]', placeholder=True),
+    ])
+    op('user','Source3ulUSER/37ulEB;40ul37C60min',S.DIGESTION,'USERM5505S','SourcecleavedcopiedDNAreleasedfromdualbiotin-dUprimerplusbead-boundprimerremnants/uncutclasses',state=la_input)
     clean('la_release','Sourceactualmagneticseparation;40ulreleasedsupernatantretained')
-    op('la_pcr','Source100ulHiFiHotStartK2601/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartK2601 (notLMUracilPlus)','SourceLAgeneticlibraryPCRcopies andoriginalreactioncompanions',('SourceLAprimer1','SourceLAprimer2'))
+    op('la_pcr','Source100ulHiFiHotStartK2601/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartK2601 (notLMUracilPlus)','SourceLAgeneticlibraryPCRcopies andoriginalreactioncompanions',('SourceLAprimer1','SourceLAprimer2'),state=library_amplicon('LA'))
     clean('la_clean','Source180ulSPRISelect/elute100ulEB')
     aliquot('la_wgs_input','Source100ngLAforWGS;remainingLAretainedoutsidechosenreaction')
     op('la_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLAWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'))

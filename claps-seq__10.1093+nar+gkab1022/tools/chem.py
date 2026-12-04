@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp
-from illumina import NEBNEXT_ARM_READ2,TRUSEQ_READ1
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from illumina import NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 TITLE='CLAPS-seq selected genomic OG preparation'
@@ -58,6 +58,18 @@ def ad2_product():
     ], label='INFERRED Ad2-tagged DNA extension product', mod3='SpC3')
     s.junction('Ad2-tagged extension strand', 'Selected target end', 'AD2T')
     return s
+
+
+def universal_primer_reference():
+    """Conditional E7335L contact with the printed AD2T region."""
+    template = Segment('AD2T retained in ligated strand', AD2T, inferred=True)
+    landing = Segment('universal primer 3′ contact', NEBNEXT_UNIVERSAL_PRIMER[-len(AD2T):])
+    tail = Segment('universal primer 5′ tail', NEBNEXT_UNIVERSAL_PRIMER[:-len(AD2T)])
+    reference = Scene()
+    reference.strand('AD2T region', [template], mod3='SpC3')
+    reference.anneal('E7335 universal primer', [tail, landing], to='AD2T region',
+                     pair=(landing.name, template.name), mod3='terminal PS bond')
+    return reference
 
 
 def protocol_graph():
@@ -128,6 +140,13 @@ def protocol_graph():
         ),
         product='Amplified production library; whole indexed products and read masks unassembled',
     )
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — E7335 universal primer on an AD2T reference',
+        'NEB E7335 manual v8.0_6/24 p. 5 and published Table S1 support this local '
+        'match if E7335L was used and AD2T is retained in the ligated strand. '
+        'The study kit choice, selected index and occupied PCR sites remain open.',
+        universal_primer_reference(),
+    ))
     load_aliquot=g.product('loading_aliquot','Selected qualified library aliquot for pooling/loading; amount unassigned',K.MOLECULAR);load_rem=g.product('loading_remainder','Untransferred qualified library stock; later fate unassigned',K.MOLECULAR);g.react('loading_split','Source qualified libraries pooled; selected aliquot and remaining stock unquantified',S.SPLIT,((x,R.TEMPLATE),),(load_aliquot,load_rem));g.mark_terminal(Terminal(load_rem.id,Disposition.UNRESOLVED,'No whole-stock consumption inferred from pooling.'));x=load_aliquot
     others=g.input('other_qualified_aliquots','Source other qualified sequencing-library aliquots at pool boundary; their stock preparations, identities and volumes unassembled',K.MOLECULAR)
     lib=g.product('library','Source actual pool of qualified sequencing-library aliquots',K.LIBRARY);g.react('pool','Source actual qualified library pooling; no equimolar or volume claim',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(lib,));g.sequence(lib,SequencingPlan(limitation='SourceHiSeqXorNovaSeq pairedreads/main129; runlengths/wholePCRprimers/readlandingunassembled. N5purpose unassigned; computationaldedup/guaninecoordinatefiltersnotphysicalpurification.'))

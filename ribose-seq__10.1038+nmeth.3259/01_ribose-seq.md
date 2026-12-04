@@ -59,3 +59,14 @@ Mandatory bundle scrapers ran in the read-only preflight. The explicit source in
 was updated with literal curator-selected targets, not graph enumeration. Source and
 material-fate checks were added. This is not a full linked-source audit or acceptance
 of any missing-information claim. Earlier capped-review statements remain historical.
+
+## Primer contacts on the circle and its copy
+
+The study's library-construction Methods and corrected Supplementary Table 8
+identify PCR.2 and four indexed PCR.1 oligos. The first reference view checks
+the 30-base 3′ contact of PCR.2 on the circular Adaptor.L arc. Extension from
+this site crosses the UMI and captured-ribonucleotide junction. A second
+view checks a 19-base 3′ PCR.1 contact on the copied Adaptor.L interval
+outside the first primer's footprint, conditional on PCR.2 reaching that
+interval. Complete extension lengths, occupied sites and the mature
+library remain unresolved.

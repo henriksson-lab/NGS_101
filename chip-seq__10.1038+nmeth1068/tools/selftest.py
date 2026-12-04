@@ -6,9 +6,7 @@ import chip_seq
 from checks import Check, Source, have
 from storage import data_root
 c = Check()
-# No oligo transcription check: no inspected original prints PCR primer 2.1 or the
-# Adapter Oligo Mix bases (round-6 audit); the former constant-restating check was
-# removed rather than presented as source verification. Construction is the check.
+# Construction verifies both sequential extension contacts on the vendor reference.
 chip_seq.protocol_graph()
 # Source transcription: the read length is stated only in the authors' Supplementary
 # Data 1 README (Springer MOESM306), lines 18-21.

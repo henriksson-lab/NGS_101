@@ -36,4 +36,6 @@ if have(c, table, label="Table S5 representative ligating tips"):
         c("five 5′ cohesive tips follow Table S5",
           (M._DPM_OUT, M._ODD_IN, M._ODD_OUT, M._EVEN_IN, M._EVEN_OUT),
           tuple(oligos[name][:7] for name in expected))
+    c("DPM contact reference preserves the original 3′ spacer",
+      oligos.get("Plate6-A1"), M._DPM_TOP_A1 + "/3SpC3/")
 c.report()

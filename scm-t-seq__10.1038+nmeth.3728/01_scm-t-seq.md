@@ -42,7 +42,9 @@ cited AC form. The public page retains the caveat, inferred caption and inferred
 The graph shows first-strand cDNA beside the independent RNA template, followed by a
 switched single-strand precursor. That actual precursor enters one-species ISPCR;
 a completed duplex is not substituted for its input. Native first-cycle geometry is
-unassigned. Recovered cDNA enters the defining article's one-fifth-volume Nextera XT
+unassigned. The cited G&T primer matches the TSO-derived end if the full SMART
+handle was copied. The page shows this local match as a conditional reference.
+Recovered cDNA enters the defining article's one-fifth-volume Nextera XT
 route. Native transferred strands, gaps, selected index primers and opposite-end
 architecture remain explicit boundaries, rather than default completed XT ends.
 

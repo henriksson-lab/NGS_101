@@ -5,7 +5,8 @@ from chemdraw import Construct, Row, Scene, Segment, feature
 import seqprimers as sp
 from sprite import CompositeIdentifier, ligation_round_rows
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+from illumina import NEBNEXT_UNIVERSAL_PRIMER
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 from interaction_capture import FixedMolecularComplex
@@ -36,7 +37,7 @@ TITLE="scSPRITE — cell and spatial-complex barcoding"
 NOTES="01_scsprite.html"
 SOURCE='Defining source (published version): Arrastia et al., <a href="https://doi.org/10.1038/s41587-021-00998-1"><i>Nature Biotechnology</i> (2022)</a>, Methods; the catalogue directory is named for the superseded <a href="https://doi.org/10.1101/2020.08.11.242081">bioRxiv preprint (2020)</a>.'
 SUMMARY="Three split-pool ligations barcode intact nuclei; after selecting individual nuclei and fragmenting chromatin, three more rounds extend the same molecules with a spatial-cluster barcode."
-CAVEAT="The first three tag parts identify the cell and participate again in the full six-part spatial-cluster identifier. The original SPRITE Supplementary Table S5 prints the DPM, Odd, Even and Terminal oligo families; the scSPRITE authors' read parser lists all 96 Y barcode strings, which match the older Terminal Bottom barcodes. The first five joins show source-qualified local end windows. The DPM-to-Odd window preserves the spacer-blocked opposing strand. The inherited SPRITE guide §3.1 calls the genomic dA overhang 5′ in prose, while its diagram places the matching DPM dT at 3′. For scSPRITE, the published dA-tailing reaction supports the inferred 3′ genomic dA shown here. The complete scSPRITE Y-even ligation oligo and PCR primer pair remain unassigned. The displayed endpoint is a logical tag-order model with unknown physical lengths, adapters and sequencing entry; no TruSeq shell or exact barcode-cycle coordinates are inferred. Source-scope discrepancy: the author pipeline's embedded tag_layout.png shows a five-part DPM–Odd–Even–Odd–Y chain, whereas the published Methods specify six scSPRITE parts. This model follows the scSPRITE Methods; the embedded image's experimental scope remains unassigned."
+CAVEAT="The first three tag parts identify the cell and participate again in the full six-part spatial-cluster identifier. The original SPRITE Supplementary Table S5 prints the DPM, Odd, Even and Terminal oligo families; the scSPRITE authors' read parser lists all 96 Y barcode strings, which match the older Terminal Bottom barcodes. The first five joins show source-qualified local end windows. The DPM-to-Odd window preserves the spacer-blocked opposing strand. The inherited SPRITE guide §3.1 calls the genomic dA overhang 5′ in prose, while its diagram places the matching DPM dT at 3′. For scSPRITE, the published dA-tailing reaction supports the inferred 3′ genomic dA shown here. The companion view checks one historical SPRITE primer contact on the DPM reference. The complete scSPRITE Y-even ligation oligo and study PCR primer pair remain unassigned. The displayed endpoint is a logical tag-order model with unknown physical lengths, adapters and sequencing entry; no TruSeq shell or exact barcode-cycle coordinates are inferred. Source-scope discrepancy: the author pipeline's embedded tag_layout.png shows a five-part DPM–Odd–Even–Odd–Y chain, whereas the published Methods specify six scSPRITE parts. This model follows the scSPRITE Methods; the embedded image's experimental scope remains unassigned."
 TAGS,IDENTIFIERS=single_cell_barcode()
 # This is a logical identifier model, not a reconstructed physical library.
 # Do not acquire a TruSeq shell or exact cycle spans from a family helper.
@@ -73,6 +74,26 @@ _ODD_IN, _ODD_OUT = "CAAGTCA", "GACAACT"  # Odd2Top1 / Odd2Bo1 5′ tips
 _EVEN_IN, _EVEN_OUT = "AGTTGTC", "TGACTTG"  # Even2Top1 / Even2Bo1 5′ tips
 _END_SOURCE = ("Arrastia et al. Methods cite the original SPRITE tags. Ligating ends "
                "use representative Table S5 ordering oligos and the 2018 SPRITE guide §3.1–3.2.")
+
+
+_DPM_TOP_A1 = "AAACACCCAAGATCGGAAGAGCGTCGTGTA"
+
+
+def predecessor_forward_contact():
+    """Check the old guide's forward primer against the inherited DPM window."""
+    strand = Construct([
+        Segment("Genomic side", "[genomic side]", placeholder=True, inferred=True),
+        Segment("DPM Plate 6 A1 top", _DPM_TOP_A1),
+    ], name="Conditional DPM Plate 6 A1 genomic strand")
+    primer = Construct([Segment("SPRITE 2P universal", NEBNEXT_UNIVERSAL_PRIMER)],
+                       name="2018 SPRITE 2P universal reference primer")
+    return PrimerExtension(
+        strand, primer, 21,
+        "Original SPRITE guide §3.4 identifies the DPM contact. The local 21-base match "
+        "is shown on a strand drawn with the Table S5 3′ spacer and a genomic side. "
+        "The scSPRITE PCR orderings and occupied contacts remain unresolved.",
+        template_mod3="C3 spacer")
+
 
 
 def local_tag_join(recipient, adapter, recipient_tip, adapter_tip, *, dpm_to_odd=False,
@@ -245,7 +266,12 @@ def protocol_graph():
              ((purified,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
               (polymerase,InputRole.CATALYST)),(amplified,),
              geometry=PCRGeometry.unavailable(
-                 purified.state,reason="The Methods name 25 µM indexed Illumina primers; a selected physical primer pair and its precursor binding sites are not assembled in this model."))
+                 purified.state,reason="The study names indexed Illumina primers. The companion view shows "
+                                       "a historical primer contact on the inherited DPM reference. The actual "
+                                       "scSPRITE primer pair, occupied sites and Y-even-side copy remain open."))
+ historical_contact = predecessor_forward_contact()
+ graph.annotate(DetailView(purified.id, "INFERRED — Historical SPRITE forward contact on DPM",
+                           historical_contact.statement, state=historical_contact.rows()))
  gel=graph.input("gel_selection","1% E-gel, excise 300–1,000 bp; Zymo gel purification, elute 20 µl",
                  MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)

@@ -1,8 +1,8 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, Workflow, feature
+from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import chain, molecule, role
 
 
@@ -37,6 +37,23 @@ def oligos():
 
 def sr_adapter():
     return Segment('E7330 3′ SR adapter', SR_ADAPTER_BASES, inferred=True)
+
+def sr_forward_contact():
+    """Local reference from the named kit's available vendor revision."""
+    primer = 'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA'
+    adapter_prefix = 'GUUCAGAGUUCUACAGUCCGA'
+    paired_length = len(adapter_prefix)
+    view = Scene()
+    view.strand('Reference cDNA end', [
+        Segment('Copied 5′ SR adapter footprint', revcomp(adapter_prefix.replace('U', 'T')),
+                inferred=True),
+    ])
+    view.anneal('NEBNext SR primer', [
+        Segment('5′ primer extension', primer[:-paired_length]),
+        Segment('3′ primer contact', primer[-paired_length:],
+                note='Vendor manual marks the final G–A bond as phosphorothioate.'),
+    ], to='Reference cDNA end', pair=('3′ primer contact', 'Copied 5′ SR adapter footprint'))
+    return view
 
 
 def sr_ligation_scene(*, ligated=False):
@@ -143,6 +160,12 @@ def protocol_graph() -> ProtocolGraph:
                          state=molecule("single-strand cDNA", (role("kit RT-primer-derived end"), role("antisense cDNA preserving RNA endpoints"))))
     graph.react("rt", "Reverse-transcribe the dual-adapter RNA per the selected kit", StepKind.REVERSE_TRANSCRIPTION,
                 ((rna5, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,))
+    graph.annotate(DetailView(
+        cdna.id, 'INFERRED — E7330S forward PCR primer on copied 5′ adapter',
+        'The local contact uses the vendor manual v9.0_07/25. It applies if the '
+        'study library used the same oligos and RT copied this adapter interval. '
+        'The historical orders and actual occupied sites remain unresolved.',
+        state=sr_forward_contact()))
     forward = graph.input("library_forward", "E7330S forward library primer (unassigned)", MaterialKind.OLIGO, source=M16)
     reverse = graph.input("library_reverse", "E7330S indexing primer (member/index length unassigned)", MaterialKind.OLIGO, source=M16)
     pol = graph.input("library_polymerase", "E7330S PCR enzyme component (unassigned)", MaterialKind.CATALYST, source=M16)

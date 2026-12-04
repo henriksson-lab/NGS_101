@@ -9,8 +9,8 @@ from chemdraw import Construct, Row, Scene, Segment, revcomp
 from chromatin_epigenetics import antibody_enzyme_rows
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 
@@ -30,21 +30,21 @@ GUIDE = ("Illumina, Preparing Samples for ChIP Sequencing of DNA, part 11257047 
          "Robertson et al. follow Illumina's \u201cmanufacturer's instructions\u201d for end repair, "
          "A-tailing, ligation and PCR without naming the document, so the guide's reagent details "
          "are assumed to be those instructions")
-ADAPTER_INFERENCE = ("INFERRED — no inspected original prints the Adapter Oligo Mix (part 1000521) "
-                     "or PCR primer 1.1/2.1 (parts 1000537/1000538) bases; they are reconstructed "
-                     "from the single-read reamplification primers 1.2/2.2 that Schmidt et al. 2009 "
-                     "(a later, different-laboratory protocol) print; equality with 1.1/2.1 is assumed")
+OLIGO_SOURCE = "Illumina, Oligonucleotide Sequences for Genomic DNA, legacy single-read kit."
+ADAPTER_INFERENCE = ("INFERRED — the vendor's legacy genomic DNA sequence listing gives both adapter "
+                     "strands and both PCR primer bodies. Their assignment to the 2007 experimental "
+                     "stocks (parts 1000521, 1000537 and 1000538) remains inferred")
 SUMMARY = "Crosslink and sonicate chromatin, immunoprecipitate target-associated DNA, reverse crosslinks, and prepare the recovered fragments for the original single-read Solexa Genome Analyzer."
 CAVEAT = ("This 2007 protocol predates TruSeq and sample indexing. Chromatin preparation follows Robertson et al.’s Supplementary Methods; "
           "the library order, gel, cleanups, PCR cycles and 27 sequencing cycles follow the article’s Methods. For enzyme mixes the article "
           "defers to Illumina’s instructions, so reagent details shown come from Illumina’s 2007 ChIP-Seq Sample Prep guide "
-          "(part 11257047), whose identity with those instructions is assumed. Neither source prints the Adapter Oligo Mix or PCR "
-          "primer 1.1/2.1 bases, so the adapter, primer and sequencing-primer bases (<inf>marked inferred</inf>) are reconstructed. "
+          "(part 11257047), whose identity with those instructions is assumed. The legacy Illumina genomic DNA sequence "
+          "listing supplies the oligo bases. Their assignment to the study stocks is <inf>marked inferred</inf>. "
           "No sample index is described; an unindexed read is inferred.")
 
 GENOMIC_ADAPTER_BOTTOM = il.TRUSEQ_READ1
-# INFERRED: Schmidt et al. 2009 (PMC4052679, reamplification step) prints these bases as
-# "Primer 2.2"; no inspected original prints PCR primer 2.1 (part 1000538) itself.
+# Legacy Illumina genomic DNA listing. Its mapping to the study's numbered stocks is inferred.
+GENOMIC_PCR1 = il.TRUSEQ_P5_FULL
 GENOMIC_PCR2 = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
 # The primer's 3'-terminal T pairs with the insert's dA junction; the rest determines
 # the inferred phosphorylated adapter oligo rather than duplicating it independently.
@@ -95,9 +95,28 @@ def ligated_scene() -> Scene:
     return sc
 
 
+def genomic_pcr_reference(template):
+    ligated = Construct(template.strands["top"].segs, name="Vendor-reference adapter-ligated strand")
+    reverse = PrimerExtension(
+        ligated, Construct([seg("Genomic reverse PCR primer", GENOMIC_PCR2, inferred=True)],
+                           name="Genomic reverse PCR primer"),
+        len(GENOMIC_PCR2),
+        "The reverse primer pairs across the vendor adapter arm and the adjacent insert dA.")
+    forward = PrimerExtension(
+        reverse.product("First copy from the genomic reverse primer"),
+        Construct([seg("Genomic forward PCR primer", GENOMIC_PCR1, inferred=True)],
+                  name="Genomic forward PCR primer"),
+        len(GENOMIC_ADAPTER_BOTTOM),
+        "The forward primer pairs with the copied Read 1 arm. Its 5′ tail supplies "
+        "the remainder of the P5 region.")
+    if forward.product().top() != FINAL_LIBRARY.top():
+        raise ValueError("the vendor-reference PCR copies disagree with the library sequence")
+    return reverse, forward
+
+
 SEQ_PRIMERS = (sp.custom(
     "Read 1", "Genomic DNA sequencing primer", il.TRUSEQ_READ1,
-    "INFERRED: 3′ part of Schmidt et al. 2009 reamplification primer 1.2; no inspected 2007 original prints a sequencing primer"),)
+    "INFERRED assignment to the 2007 sequencing stock. " + OLIGO_SOURCE),)
 
 
 def final_library() -> Construct:
@@ -257,7 +276,12 @@ def protocol_graph():
                  (primer2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), source=ARTICLE, geometry=PCRGeometry.unavailable(
                     ligated.state,
-                    reason="The fork arms are reconstructed from a later protocol. Exact 1.1 and 2.1 primer footprints are unresolved."))
+                    reason="Assignment of the vendor-reference oligos to the study stocks remains inferred. "
+                           "The computed initial contacts are shown in the reference views."))
+    for extension in genomic_pcr_reference(ligated.state):
+        graph.annotate(DetailView(
+            ligated.id, "INFERRED — " + extension.primer.name + " contact",
+            extension.statement + " " + OLIGO_SOURCE, state=extension.rows()))
     graph.annotate(SourceDiscrepancy(
         "size_select", "Size selection and PCR: article versus Illumina 2007 guide",
         (SourceClaim("Robertson et al. 2007, Methods \u201cIllumina library construction and sequencing\u201d",
@@ -280,9 +304,8 @@ def protocol_graph():
         "cells", "formaldehyde", "crosslink", "sonication", "fragment",
         "target_antibody", "immunoprecipitate", "crosslink_reversal",
         "dna_purification", "reverse_crosslinks"), SUPPLEMENT)
-    # Reviewed against the article Methods (lines 751-786); the adapter and primer
-    # bases and the sequencing primer are not in the reviewed scope (no inspected
-    # original prints them).
+    # This reviewed scope covers the study operations and stock names. The
+    # legacy manufacturer's sequence listing supports the separate reference views.
     graph.declare_reviewed_scope({
         "article_page_size_selection": "page_size_selection", "article_size_select": "size_select",
         "article_end_repair_mix": "end_repair_mix", "article_end_repair": "end_repair",

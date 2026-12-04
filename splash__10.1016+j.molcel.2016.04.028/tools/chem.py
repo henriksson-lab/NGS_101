@@ -1,6 +1,7 @@
 """SPLASH source-specific page specification and psoralen choices."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp
+from illumina import P7, TRUSEQ_READ2
 from circular import CircularizationGeometry
 from interaction_capture import ReversibleDuplexCrosslink
 from pcr import PCRGeometry
@@ -8,7 +9,7 @@ from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPl
                             SourceClaim, SourceDiscrepancy, StepKind, Highlight, Disposition, Terminal)
 from protocol_specs import Definition
 from protocol_model import molecule, role
-from splash_oligos import (INDEX1_PCR_PRIMER, RNA_LINKER,
+from splash_oligos import (INDEX1_PCR_PRIMER, REFERENCE_INDEX, REFERENCE_INDEX_FEATURE, RNA_LINKER,
                            UNIVERSAL_PCR_PRIMER, RT_LEFT, RT_MIDDLE, RT_RIGHT, oligos)
 
 DEFINITION = Definition(
@@ -18,7 +19,7 @@ DEFINITION = Definition(
     "custom", ("RNA A-derived cDNA", "RNA B-derived cDNA"),
     "Aw et al. 2016 Experimental Procedures sequence the libraries on a NextSeq 500 after 9–12 PCR cycles with NEB Primers Set 1; Figure S2G specifies 2×150-base paired-end reads, as does the 2017 JoVE protocol. The official JoVE Materials table names NEB E7335L for library PCR. Exact circle-to-amplicon and read-primer geometry remain unresolved.",
     "RNA",
-    "The official 2017 JoVE Materials table prints the custom adapter and RT primer, including 5rApp, 3ddC and two internal iSp18 modifications, and names the NEB E7335L PCR primer kit. The available NEB manual is revision 8.0 (June 2024), so its printed primer family is a later kit reference, not proof of the 2017 lot's selected index. Full circle-derived read geometry is unresolved. The recovered 2016 Molecular Cell supplement (Figure S2F and Supplemental Experimental Procedures) independently prints the same adapter and two-spacer RT primer, labels the cDNA 5′-phosphate, and shows circularization/PCR. Its 3′ adapter string does not annotate the activation/blocking groups supplied by the later author protocol. The defining 2016 main article (Experimental Procedures, read 2026-10-17) gives the reaction order and conditions the graph now uses where it differs from the 2017 protocol (Q5 PCR, 200–220 nt cDNA band); those differences are shown as source notices. Base-resolved circle-to-amplicon/read geometry is still a model gap.",
+    "The official 2017 JoVE Materials table prints the custom adapter and RT primer, including 5rApp, 3ddC and two internal iSp18 modifications, and names the NEB E7335L PCR primer kit. NEB E7335S/L manual version 3.1 (April 2016) supplies the universal and indexed primer references. The study's selected primer member and lot remain unresolved. Full circle-derived read geometry is unresolved. The recovered 2016 Molecular Cell supplement (Figure S2F and Supplemental Experimental Procedures) independently prints the same adapter and two-spacer RT primer, labels the cDNA 5′-phosphate, and shows circularization/PCR. Its 3′ adapter string does not annotate the activation/blocking groups supplied by the later author protocol. The defining 2016 main article (Experimental Procedures, read 2026-10-17) gives the reaction order and conditions the graph now uses where it differs from the 2017 protocol (Q5 PCR, 200–220 nt cDNA band); those differences are shown as source notices. Base-resolved circle-to-amplicon/read geometry is still a model gap.",
 )
 
 # Workflow reagent, workflow selection, graph reagent and graph selection.
@@ -26,17 +27,14 @@ PSORALEN = ("biotinylated psoralen",
             "streptavidin selects biotin-psoralen RNA duplexes",
             "biotinylated psoralen", "streptavidin capture")
 
-# The author materials list names NEB E7335L; the available NEB Rev 8.0
-# manual prints these Set 1 primer bases with a phosphorothioate bond to
-# terminal T. Historical 2017 lot identity remains unverified.
-# The reaction's exact circle-derived PCR template remains unavailable.
-NEB_SET1_SOURCE = "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf"
+NEB_SET1_SOURCE = "NEB E7335S/L Index Primers Set 1 manual v3.1 (April 2016), pp. 7–9"
 
 TITLE=DEFINITION.title
 NOTES='01_splash.html'
 SOURCE='<a href="https://doi.org/10.1016/j.molcel.2016.04.028">Aw et al., Molecular Cell2016</a>, Experimental Procedures and original supplement; JoVE2017 identified explicitly as later detailed reference.'
 SUMMARY=DEFINITION.summary
-CAVEAT=DEFINITION.caveat+' Native2016 PrimersSet1 members/widths and exact circle-to-amplicon geometry are unassigned; the later NEBRev8 primer reference is not assigned to the executed2016 lot. Actual modified ss-cDNA/circle states enter native PCR.'
+CAVEAT = DEFINITION.caveat + " The 2016 E7335 guide supplies the primer-family reference. " \
+    "The study's selected index and occupied fragment geometries remain unresolved."
 INDEX=feature('splash_sample_index','sample_index','unknown',note='Native selected member/physical width unassigned')
 FINAL_LIBRARY=Construct([role('native forward PCR end; full copied primer architecture unassigned',inferred=True),role('RNA-A/RNA-B-derived chimera cDNA'),role('native indexed opposite PCR end; member/width unassigned',inferred=True,molecular_feature=INDEX)],name='SPLASH native endpoint boundary')
 SEQ_PRIMERS=()
@@ -58,7 +56,7 @@ def rt_state(*,extended=False,rna=False,circle=False):
 
 
 def conditional_universal_site():
-    """Verify the later kit primer's footprint on an uninterrupted arc of the circle."""
+    """Verify the kit reference footprint on an uninterrupted arc of the circle."""
     handle = Segment("RT primer 5′ arm", RT_LEFT)
     copied = role("Linked RNA-derived cDNA")
     footprint = Segment("E7335 universal primer 3′ footprint",
@@ -74,12 +72,46 @@ def conditional_universal_site():
     return scene
 
 
+def conditional_indexed_site():
+    """Verify the indexed primer on the copied RT arm preceding the spacer."""
+    copied_arm = revcomp(RT_RIGHT)
+    footprint = next(
+        length for length in range(len(RT_RIGHT), 0, -1)
+        if copied_arm.endswith(revcomp(INDEX1_PCR_PRIMER[-length:]))
+    )
+    site = Segment("Copied RT primer 3′ arm binding interval", copied_arm[-footprint:],
+                   inferred=True)
+    flank = Segment("Adjacent copied RT primer 3′ arm", copied_arm[:-footprint],
+                    inferred=True)
+    primer = [
+        Segment("P7", P7, "p7", inferred=True),
+        Segment("Index 1 reference", REFERENCE_INDEX, "cbc", inferred=True,
+                feature=REFERENCE_INDEX_FEATURE),
+        Segment("Read 2 arm before this contact", TRUSEQ_READ2[:-footprint], "r2", inferred=True),
+        Segment("E7335 Index 1 primer 3′ footprint", INDEX1_PCR_PRIMER[-footprint:],
+                inferred=True, note="Source phosphorothioate bond preceding terminal T"),
+    ]
+    scene = Scene()
+    scene.strand("copied arm", [flank, site], label="Local reference copy of the RT primer arm")
+    scene.anneal("reference index primer", primer, to="copied arm",
+                 pair=(primer[-1].name, site.name), unpaired=(primer[0].name,),
+                 label="Conditional kit-family Index 1 primer")
+    scene.arrow("reference index primer", "Extend toward the copied chimera")
+    return scene
+
+
 TOPOLOGY_PANELS = ((
     "Conditional universal PCR primer footprint",
     panel(conditional_universal_site().rows(),
-          caption="INFERRED — the later E7335 universal primer pairs with the source RT "
+          caption="INFERRED — the E7335 universal primer pairs with the source RT "
                   "arm across its full 49-base footprint. The historical primer lot, "
                   "first-cycle order and full amplicon remain unresolved."),
+), (
+    "Conditional indexed PCR primer footprint",
+    panel(conditional_indexed_site().rows(),
+          caption="INFERRED — if extension from the universal primer reaches the RT primer's "
+                  "3′ arm, the E7335 Index 1 reference can pair with its first copy. "
+                  "This footprint lies within one uninterrupted DNA arm."),
 ),)
 
 
@@ -270,10 +302,10 @@ def protocol_graph():
                 "cdna_gel", "select_cdna", "circle_ligase", "circularize_cdna"]
     forward = graph.input("library_forward", "Native PrimersSet1 universal primer; historical strand/lot unassigned",
                           MaterialKind.OLIGO, state=None,
-                          source="Native2016 Set1 strand/lot unassigned; later reference only: " + NEB_SET1_SOURCE)
+                          source=NEB_SET1_SOURCE)
     reverse = graph.input("library_reverse", "Native PrimersSet1 index primer; selected member/width unassigned",
                           MaterialKind.OLIGO, state=None,
-                          source="Native2016 Set1 member/width unassigned; later reference only: " + NEB_SET1_SOURCE)
+                          source=NEB_SET1_SOURCE)
     polymerase = graph.input("library_polymerase",
                              "Q5 DNA polymerase, 9–12 cycles (2016 Experimental Procedures)",
                              MaterialKind.CATALYST)
@@ -288,7 +320,9 @@ def protocol_graph():
                  (polymerase, InputRole.CATALYST)),
                 (library,pcr_residual), geometry=PCRGeometry.unavailable(
                     circle.state,
-                    reason="Actual modified circular ss-cDNA is the input; the conditional universal-primer footprint is shown separately. Native first-copy order and historical kit member remain unresolved."))
+                    reason="Actual modified circular ss-cDNA is the input. The references show "
+                           "conditional universal-primer pairing on the circle and indexed-primer "
+                           "pairing on its copy. First-copy extent, occupied sites and selected index remain unresolved."))
     graph.mark_terminal(Terminal(pcr_residual.id,Disposition.UNRESOLVED,'PCR does not establish destruction/removal of the modified originalcircle or off-target products. Native class recovery at final gel selection remains unassigned.'))
     graph.annotate(SourceDiscrepancy(
         "photoreverse", "Photoreversal wavelength in the 2017 author protocol",

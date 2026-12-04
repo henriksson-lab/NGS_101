@@ -143,3 +143,7 @@ that joins Odd (§3.3). The scSPRITE Y-even read strings identify a barcode
 set. The final ligation shows the representative Odd–Even product from
 the preceding round beside the named Y-even stock. The physical Y-even
 ordering strands, sealed junction and library PCR sites remain open.
+
+## PCR contact on the inherited DPM reference
+
+The scSPRITE library Methods names indexed Illumina primers. The original SPRITE design guide (§3.1 and §3.4) identifies its first primer's site on the DPM adapter. The companion diagram checks the 21-base pairing of that primer on the DPM Plate 6 A1 top strand printed in original SPRITE Table S5 and shows the strand's terminal C3 spacer. It represents the inherited DPM reference. The physical scSPRITE PCR pair, initial copies, final Y-even ordering strand and sequencing landings remain unresolved.

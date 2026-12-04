@@ -25,3 +25,9 @@ The RNA-PET comparison is described as conceptual similarity to an independently
 The published supplement's overview prints `GCCGGCCGC` as the NotI recognition string, while its actual selected oligos contain `GCGGCCGC`. Its figure caption describes intermolecular ligation while the detailed overview and associated main describe dilute intramolecular circularization with intermolecular chimeras as contaminants. The model retains named NotI digestion with unassembled exact cut geometry and explicitly chooses the detailed intramolecular path; it does not silently turn the nine-base printed string into a corrected molecular recipe. No public schematic is promoted by this partial comparison.
 
 No oligo, reagent or readout is claimed confirmed absent. Unassembled historical end preparation, full forked-adapter inventory and PCR/read geometry, main final-version applicability, and the directly cited oligo-capping predecessor remain open work. Physical digestion fragments remain with the reaction until actual cleanup; computational chimera filters operate after acquisition and do not remove physical DNA during preparation.
+
+Each barcoding PCR takes a recovered first-strand cDNA. The preview carries
+the source RT primer's fixed sequence and variable anchor through RNA
+digestion and cDNA recovery. A separate detail shows the 5BioNotI contact
+that is possible if reverse transcription reaches through the capping
+oligo. The actual copying extent and occupied contacts remain unresolved.

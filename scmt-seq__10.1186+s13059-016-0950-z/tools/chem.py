@@ -19,11 +19,12 @@ SUMMARY = ('Physically pipetted nucleus and cytosol enter separate scRRBS and Sm
            '20 then 12 cycles, followed by 180–500 bp PAGE.')
 SMART_SOURCE = ('Hu et al. Methods, Smart2-seq with SuperScript III substitution; '
                 'cited Picelli et al. 2014 doi:10.1038/nprot.2014.006, Reagent Setup and steps 12–14.')
+RRBS_SOURCE = "Guo et al. 2015, doi:10.1038/nprot.2015.039, Materials, Table 1 and steps 24–31"
 CAVEAT = ('INFERRED — the representative cDNA amplification reference follows the Smart2-seq '
           'oligo architecture from the cited Picelli 2014 protocol. The SuperScript III substitution '
-          'and native product variation remain explicit. Nextera index primers and scRRBS adapters '
-          'are unassigned. The methylome branch retains its unresolved DNA end chemistry and '
-          'inter-round PCR handling.')
+          'and native product variation remain explicit. The methylome reference shows computed '
+          'PCR contacts from the cited Guo 2015 recipe. Study-specific adapter and primer assignments, '
+          'Nextera index primers and inter-round methylome handling remain unresolved.')
 
 RNA = Construct([role('native RNA-library end A'), role('transcript/ERCC-derived cDNA insert'),
                  role('native RNA-library end B')], name='scMT transcriptome endpoint')
@@ -102,6 +103,22 @@ def converted_dna():
                       role('native adapter end B: ' + identity)],
                       label=identity + '; converted physical strand, U before PCR')
     return sc
+
+
+def delegated_rrbs_contacts():
+    qp1 = "AATGATACGGCGACCACCGA"
+    qp2 = "CAAGCAGAAGACGGCATACGA"
+    reference = Construct([
+        Segment("Universal adapter terminal window", "AATGATACGGCGACCACCGA", inferred=True),
+        role("adapter and insert interval", inferred=True),
+        Segment("Indexed adapter terminal window", "TCGTATGCCGTCTTCTGCTTG", inferred=True),
+    ], name="Guo 2015 reference duplex with both terminal adapter windows")
+    return PCRGeometry.exact(
+        reference, PCRPrimer("Guo 2015 QP1", qp1, inferred=True),
+        PCRPrimer("Guo 2015 QP2", qp2, inferred=True),
+        statement=f"{RRBS_SOURCE} lists both primers for both PCR rounds. "
+                  "These sites are computed on a reference duplex carrying the published adapter "
+                  "windows. The study's stock assignment and contact occupancy remain unresolved.")
 
 
 def protocol_graph():
@@ -259,14 +276,24 @@ def protocol_graph():
     g.react('dna_pcr1', 'First methylome PCR:20 cycles', StepKind.PCR,
             ((recovered, InputRole.TEMPLATE), (dna_f, InputRole.STRUCTURAL),
              (dna_r, InputRole.STRUCTURAL), (dna_pol, InputRole.CATALYST)), (round1,),
-            geometry=PCRGeometry.unavailable(recovered.state, reason='Actual converted single-strand input; native primers unassigned.'))
+            geometry=PCRGeometry.unavailable(
+                recovered.state,
+                reason="The recovered input comprises bisulfite-converted single strands. "
+                       "The Guo 2015 duplex illustration does not establish a first-copy contact "
+                       "on this preparation."))
     second_f = g.input('second_f', 'second-round PCR primer A; relation to round1 primer unassigned', MaterialKind.OLIGO)
     second_r = g.input('second_r', 'second-round PCR primer B; relation to round1 primer unassigned', MaterialKind.OLIGO)
     round2 = g.product('round2', 'second-round methylome amplicons', MaterialKind.MOLECULAR, state=DNA)
     g.react('dna_pcr2', 'Second methylome PCR:12 cycles; inter-round handling unassigned', StepKind.PCR,
             ((round1, InputRole.TEMPLATE), (second_f, InputRole.STRUCTURAL),
              (second_r, InputRole.STRUCTURAL), (dna_pol, InputRole.CATALYST)), (round2,),
-            geometry=PCRGeometry.unavailable(round1.state, reason='Actual first-round product; no nestedness, new primer identity or inter-round cleanup inferred.'))
+            geometry=PCRGeometry.unavailable(
+                round1.state,
+                reason="The first-round products feed this reaction. Study primer occupancy and "
+                       "inter-round handling remain unresolved."))
+    reference = delegated_rrbs_contacts()
+    g.annotate(DetailView(round1.id, "INFERRED — QP1 and QP2 contacts on the cited RRBS reference",
+                          reference.statement, state=reference.rows()))
     page = g.input('page', 'PAGE selection of180–500bp', MaterialKind.SELECTION)
     dna_library = g.product('dna_library', DNA.name, MaterialKind.LIBRARY, state=DNA)
     rejected = g.product('page_rejected', 'DNA outside selected PAGE fraction', MaterialKind.WASTE)

@@ -2,11 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Scene, Segment, complement_segments, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from restriction import Digest, MSPI
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from protocol_graph import (InputRole as I, MaterialKind as M, ProtocolGraph,
+from pcr import PCRGeometry, PCRPrimer
+from protocol_graph import (DetailView, InputRole as I, MaterialKind as M, ProtocolGraph,
                             SequencingPlan, StepKind as K)
 import seqprimers as sp
 
@@ -21,6 +21,24 @@ SEQ_PRIMERS=()
 SEQUENCING_ENDING="Source paired-end HiSeq2000 sequencing; native primer sites, read lengths and index acquisition remain unassigned."
 READ_SPECS=(sp.read_spec("Read 1",None,"Bisulfite-derived mouse or lambda genomic DNA; methylation readout C/T versus G/A depends on strand","include"),sp.read_spec("Read 2",None,"Opposite end of same source paired-end library","include"),sp.read_spec("Sequencing output",None,"Native ligated index; width, read role and acquisition unassigned","undetermined"))
 INDEX=feature("library_sample_index","sample_index","unknown",group="single_cell_library",note="Source indexed adaptor; native coordinate, member, width and acquired read role unassigned")
+
+
+def later_protocol_contacts():
+    """Only the Table 1 windows that support pairing in the 2015 recipe."""
+    qp1 = 'AATGATACGGCGACCACCGA'
+    qp2 = 'CAAGCAGAAGACGGCATACGA'
+    template = Construct([
+        Segment('Universal-adapter terminal window', 'AATGATACGGCGACCACCGA', inferred=True),
+        Segment('Remaining adapter and insert interval', '[adapter and insert interval]',
+                placeholder=True, inferred=True),
+        Segment('Index-adapter terminal window', 'TCGTATGCCGTCTTCTGCTTG', inferred=True),
+    ], name='Conditional duplex with 2015 protocol adapter windows')
+    return PCRGeometry.exact(
+        template, PCRPrimer('2015 QP1', qp1, len(qp1)), PCRPrimer('2015 QP2', qp2, len(qp2)),
+        statement='The later protocol lists QP1 and QP2 for both rounds. These contacts are '
+        'computed on a copy carrying both Table 1 terminal windows. The 2013 experimental '
+        'primer assignment and inter-round workup remain unresolved.')
+
 
 
 def role(name,*,indexed=False):
@@ -131,7 +149,7 @@ def protocol_graph():
     r=g.input("reverse","native first-round library reverse primer;sequence/modifications unassigned",M.OLIGO)
     cx=g.input("cx","1U PfuTurbo Cx;50µl firstPCR",M.CATALYST)
     first=g.product("first_pcr","firstPCR ordinary daughters plus possible originalDNA/tRNA",M.MOLECULAR,state=population("first_pcr",carrier=True))
-    g.react("library_pcr","FirstPCR:95°C2min;25cycles95°C20s/60°C30s/72°C1min",K.PCR,((purified,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(cx,I.CATALYST)),(first,),geometry=PCRGeometry.unavailable(purified.state,reason="Actual recovered U-bearing native ligation population plus possible tRNA. Exact primer species, first-cycle sites and native adaptor ends unassigned; completed canonical product is not an input."))
+    g.react("library_pcr","FirstPCR:95°C2min;25cycles95°C20s/60°C30s/72°C1min",K.PCR,((purified,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(cx,I.CATALYST)),(first,),geometry=PCRGeometry.unavailable(purified.state,reason="Actual recovered U-bearing native ligation population plus possible tRNA. Exact study primer species, first-cycle sites and native adaptor ends remain unassigned. The companion view describes the later protocol only."))
     template = g.product("second_template", "First-round material entering second PCR",
                          M.MOLECULAR, state=first.state)
     g.react("between_rounds", "Carry first-round products into the second PCR",
@@ -142,6 +160,9 @@ def protocol_graph():
     phusion=g.input("phusion","1U Phusion high-fidelity;50µl secondPCR",M.CATALYST)
     second=g.product("amplified","secondPCR ordinary daughters;possible carried originalDNA/tRNA",M.MOLECULAR,state=population("second_pcr",carrier=True))
     g.react("second_pcr","SecondPCR:98°C2min;22cycles98°C10s/60°C30s/72°C1min",K.PCR,((template,I.TEMPLATE),(sf,I.STRUCTURAL),(sr,I.STRUCTURAL),(phusion,I.CATALYST)),(second,),geometry=PCRGeometry.unavailable(template.state,reason="Actual source transfer population. Native primer identity and first-cycle geometry unassigned; originalU-bearing molecules are not assumed converted into ordinaryDNA merely by transfer."))
+    later_contacts = later_protocol_contacts()
+    g.annotate(DetailView(template.id, 'INFERRED — PCR contacts for the separate 2015 protocol',
+                          later_contacts.statement, state=later_contacts.rows()))
     gel=g.input("gel","12%native polyacrylamide TBE gel;recover200–500bp",M.SELECTION)
     library=g.product("library","recovered200–500bp native indexed scRRBS library",M.LIBRARY,state=population("second_pcr",carrier=True))
     off=g.product("gel_waste","physical material outside recovered gel interval",M.WASTE)

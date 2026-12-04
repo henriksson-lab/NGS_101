@@ -36,3 +36,9 @@ dual-biotin, dU-containing copy primer on the methylated 3′ adapter.
 The model shows the source spacer, dT block and dU on the unpaired
 primer side. This establishes local pairing while leaving complete
 ligation products, native ends and downstream indexing sites open.
+
+The initial LM PCR receives converted original strands, while the initial
+LA PCR receives the copy strands released by USER. In each branch, the WGS
+PCR receives an aliquot of the purified amplified duplex preparation. The
+diagram shows representative primer-derived intervals in successful copies.
+Exact occupied sites and complete product boundaries remain unresolved.
