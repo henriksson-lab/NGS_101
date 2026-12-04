@@ -26,7 +26,7 @@ Read: article PMC5437291 JATS lines 86 (workflow), 132 (adapter preparation), 13
 (lines 1–18); Supplementary Data 1 rows A1–A11; Protocol Exchange PDF lines 160–290
 (Day 1–4 procedure). The Protocol Exchange file on disk is the Research Square
 revision v2 (doi:10.21203/rs.2.1448/v2, posted 13 Nov 2019). The article cites
-protex.2017.018; that original revision was not inspected, so step details below are
+protex.2017.018; the original PCR section was checked separately, and most details below are
 attributed to v2.
 
 - 🟢 Model correction: the A1 oligos previously carried one extra G at the T7/RA5
@@ -53,7 +53,7 @@ attributed to v2.
 - 🟢 Read layout: R1 begins with the 8-nt UMI plus the 8-nt barcode prefix (Methods
   lines 148, 158). Most libraries were sequenced single-end (line 88, Supplementary Data 2).
 
-Open: the cited protex.2017.018 original revision; Protocol Exchange Supplementary
+Open: full reconciliation with the cited protex.2017.018 revision; Protocol Exchange Supplementary
 Table 2; RA3 custom end modifications; the RPI member; exact RA5-side read-primer bases
 and cycle counts; an exact final-library sequence (left as roles).
 
@@ -95,3 +95,5 @@ therefore carries that defined end into PCR. The custom RA3 activation and
 distal modification, the chosen RPI member, and the final PCR pairing remain
 open. [Protocol Exchange v2](https://doi.org/10.21203/rs.2.1448/v2)
 [Illumina sequence table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+The [cited Protocol Exchange v1](https://doi.org/10.1038/protex.2017.018) names RP1 and a selected RPI in Library indexing and amplification. A conditional diagram pairs the terminal interval of the printed [Illumina RP1 order](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq/SmallRNA.htm) to the classic A1 RA5-derived first strand. The complete custom RP1 order, occupied template and RPI member remain open.

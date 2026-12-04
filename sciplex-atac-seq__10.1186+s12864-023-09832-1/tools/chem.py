@@ -13,7 +13,7 @@ TITLE='sciPlex-ATAC-seq — native two-level route'
 NOTES='01_sciplex_atac_seq.html'
 SOURCE='Booth et al., <a href="https://doi.org/10.1186/s12864-023-09832-1">BMCGenomics2023 Methods169–197/247–271 and published SupplementaryTable4</a>; linked author two-level protocol, printedID87966, modified4Oct2023.'
 SUMMARY='Sample hashes are independent DNA oligos retained in nuclei; extended capture molecules and tagmented genomic DNA receive independent first-well components before common PCR-well indexing and separate gel recovery.'
-CAVEAT=('Selected published two-level route; the three-level experiment is distinct and outside this graph. <b>Published/linked-source discrepancies:</b> published Methods179 prints TTT+TTT…TTTVN and defines + as LNA on the following base (nine modified Ts after the initial unmodified T3); linked author protocol ID87966 pp3–4 prints unmodified T30VN. The graph uses the published formulation; sample-specific choice is unassigned. Published Methods197 uses hash199bp/ATAC~200–3000bp; linked protocol step8 uses~200bp/300–1200bp. Published windows are modelled. Published sequencing Methods261 assigns hashRead1 toUMI+PCRP5index andIndex2 to capture-well index; the printed capture oligo instead places its own wellindex afterUMI at a compatibleR1 site, with PCRP5index atIndex2. The source run lengths are retained without assigning these disputed cycles to a molecular barcode. The illustrated hash extension retains the copied S7 handle and hash ID for a representative full copy. Separate reference views show local Nextera handle contacts on copied hash and ATAC molecules. Native complete PCR-primer strands and first-cycle, gap and anchor geometry remain unassigned.')
+CAVEAT=('Selected published two-level route; the three-level experiment is distinct and outside this graph. <b>Published/linked-source discrepancies:</b> published Methods179 prints TTT+TTT…TTTVN and defines + as LNA on the following base (nine modified Ts after the initial unmodified T3); linked author protocol ID87966 pp3–4 prints unmodified T30VN. The graph uses the published formulation; sample-specific choice is unassigned. Published Methods197 uses hash199bp/ATAC~200–3000bp; linked protocol step8 uses~200bp/300–1200bp. The published windows and separate Nucleospin eluates (50 µL ATAC, 25 µL hash) are modeled. Linked protocol step 8 uses Zymoclean and states 50 µL EB. Published sequencing Methods261 assigns hashRead1 toUMI+PCRP5index andIndex2 to capture-well index; the printed capture oligo instead places its own wellindex afterUMI at a compatibleR1 site, with PCRP5index atIndex2. The source run lengths are retained without assigning these disputed cycles to a molecular barcode. The illustrated hash extension retains the copied S7 handle and hash ID for a representative full copy. Separate reference views show local Nextera handle contacts on copied hash and ATAC molecules. Native complete PCR-primer strands and first-cycle, gap and anchor geometry remain unassigned.')
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE=''
@@ -175,11 +175,28 @@ def protocol_graph():
  x=op('pool_pcr','Pool independentPCRwells',K.POOL,product,product.state,((pcrpeers,I.TEMPLATE),),changes_molecule=False)
  x=recover('column','Zymoclean/concentrate5Xbindingbuffer;elute100µlEB',x)
  gel=inp('gel_selection','1%agarose;publishedhash199bp/ATAC~200–3000bp',M.SELECTION)
- atac=g.product('atac_library','separate genomicATAC library;withoutcovalentlyjoinedhash',M.LIBRARY,state=state(tagged=True,copied=True,atac_only=True))
- hashes=g.product('hash_library','separate hash-derivedlibrary;LNAoriginalrecoveryunassigned',M.LIBRARY,state=state(hashed=True,captured=True,extended=True,copied=True,hash_only=True))
- rest=g.product('gel_rest','gelregionsoutside sourcecutwindows',M.WASTE)
- g.react('gel','Gel recover both libraryfractions;Nucleospin extraction',K.SELECTION,((x,I.TEMPLATE),(gel,I.SELECTION)),(atac,hashes,rest));g.discard(rest,'Physically notcut/retained;co-elutingmolecularclasseswithinwindows remainunassigned.')
+ atac_slice=g.product('atac_gel_slice','Excised genomic ATAC gel interval',M.MOLECULAR,
+                      state=state(tagged=True,copied=True,atac_only=True))
+ hash_slice=g.product('hash_gel_slice','Excised sample-hash gel band',M.MOLECULAR,
+                      state=state(hashed=True,captured=True,extended=True,copied=True,hash_only=True))
+ rest=g.product('gel_rest','Gel regions outside source cut windows',M.WASTE)
+ g.react('gel','Excise the two library fractions from the gel',K.SELECTION,
+         ((x,I.TEMPLATE),(gel,I.SELECTION)),(atac_slice,hash_slice,rest))
+ g.discard(rest,'Unselected gel regions. Co-eluting molecules within the selected slices remain unassigned.')
+
+ def extract_slice(name, slice_, eluate):
+  stock=inp(name+'_gel_extraction_kit','Nucleospin PCR and Gel Extraction workup for '+name,M.SELECTION)
+  library=g.product(name+'_library',name+' DNA library recovered in '+eluate+' µL eluate',
+                    M.LIBRARY,state=slice_.state)
+  reject=g.product(name+'_gel_extraction_reject','Separated gel-extraction rejects',M.WASTE)
+  g.react(name+'_gel_extraction','Independently recover the '+name+' library',
+          K.CLEANUP,((slice_,I.TEMPLATE),(stock,I.SELECTION)),(library,reject))
+  g.discard(reject,'Physical extraction reject from this slice.')
+  return library
+
+ atac=extract_slice('atac',atac_slice,'50')
+ hashes=extract_slice('hash',hash_slice,'25')
  g.sequence(atac,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':51,'Read 2':51,'Index 1 (i7)':18,'Index 2 (i5)':18},limitation='Sourcecustomsequencingprimerinventory shownabove. I1=8+27dark+10 andI2=10+21dark+8;18acquiredbases each. Complete nativeprimerlanding/endstructureunassigned; no samplehash isagenomicinsertsegment.'))
  g.sequence(hashes,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':18,'Index 1 (i7)':10,'Index 2 (i5)':10},limitation='SourcehashRead2≥16,Read1=18,index1/index2=10. PublishedUMI/P5-versuscapture-well assignmentconflictswithorderedcapturegeometry; cycles arenotassignedtobarcodeuntilresolved. Complete nativeprimerlandingunassigned.'))
  g.declare_reviewed_scope(REVIEWED,SOURCE);return g.require_publishable()
-REVIEWED=('nuclei','hash_oligo','hash','fixative','fix','sample_peers','pool_samples','fix_wash_selection','fix_wash','freeze','freeze_thaw','firstwell_rule','firstwell','capture_oligo','anneal_conditions','anneal','capture_pol','extend_hash','indexed_tn5_adapters','tn5','tagment','stop_mix','stop','firstwell_peers','pool_firstwell','sort_rule','sort','proteinase','reverse_crosslinks','pcr_p5','pcr_p7','pcr_mix','initial_hold','initial_extension','pcr','pcrwell_peers','pool_pcr','column_selection','column','gel_selection','gel','atac_library','hash_library')
+REVIEWED=('nuclei','hash_oligo','hash','fixative','fix','sample_peers','pool_samples','fix_wash_selection','fix_wash','freeze','freeze_thaw','firstwell_rule','firstwell','capture_oligo','anneal_conditions','anneal','capture_pol','extend_hash','indexed_tn5_adapters','tn5','tagment','stop_mix','stop','firstwell_peers','pool_firstwell','sort_rule','sort','proteinase','reverse_crosslinks','pcr_p5','pcr_p7','pcr_mix','initial_hold','initial_extension','pcr','pcrwell_peers','pool_pcr','column_selection','column','gel_selection','gel','atac_gel_extraction_kit','atac_gel_extraction','hash_gel_extraction_kit','hash_gel_extraction','atac_library','hash_library')

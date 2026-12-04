@@ -92,3 +92,13 @@ This geometry is inferred for hydro-tRNAseq from the explicitly cited
 predecessor. Exact study reagents, full paired-cycle geometry and read setup
 remain unresolved. The inspected texts are accepted manuscripts; publisher
 versions and the gated defining supplements remain open.
+
+## Reverse-primer site on the first PCR copy
+
+The cited Hafner workflow prints the reverse primer and uses that primer
+sequence at the RT end of the precursor. The model now follows the
+representative forward-primer extension through that interval and checks
+the historical reverse primer on the complement it creates. This later
+contact is conditional on the inherited reagent family and complete
+copying through the RT-primer interval. Actual study variants, occupancy
+and full amplicons remain open.

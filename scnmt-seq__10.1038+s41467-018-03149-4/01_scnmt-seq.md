@@ -42,3 +42,13 @@ switched product, native linker choice, and occupied sites remain open.
 🟢 GCG contexts are ambiguous between GpC accessibility marking and endogenous CpG methylation; CCG can reflect off-target marking. Their exclusion is computational interpretation, not physical DNA removal. The GpC and CpG readouts therefore retain their context restrictions after sequencing.
 
 Deferred targets: version-specific Smart-seq2 predecessor components and ordered TSO, native6NF and PE1.0/iTAG strand identities/handle lengths, native NexteraXT index/gap/PCR geometry, index acquisition and source-data workbook relevance. No linked-source closure or missing-information claim is accepted by this bounded migration.
+
+## The second ISPCR contact
+
+The cited G&T-seq protocol's reagent list prints the common Smart-seq2
+handle on the biotinylated oligo-dT. In the conditional scNMT-seq RNA
+reference, extension from the copied TSO site creates a complementary
+copy of that handle. The same ISPCR primer can then bind this second
+site. The preview checks both contacts on consecutive reference strands.
+The native TSO linker, occupied precursor population and full amplicons
+remain open. [G&T-seq reagent list](https://www.research.ed.ac.uk/files/181359881/Separation_and_parallel_sequencing_of_the_genomes_and_transcriptomes_of_single_cells_using_G_T_seq.pdf#page=14)

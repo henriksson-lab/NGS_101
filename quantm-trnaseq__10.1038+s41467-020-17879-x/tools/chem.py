@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -70,6 +70,23 @@ def rt_parts():
         role('nonnucleotide iSp18'),
         Segment('source RT binding DNA', RT_BIND),
     )
+
+
+def first_pcr_contact():
+    contact = RT_LEFT[-25:]
+    primer = SOURCE_ORDERS['pcr_f']
+    scene = Scene()
+    scene.strand('circular cDNA region', [
+        Segment('upstream RT-derived DNA', RT_LEFT[2:-len(contact)]),
+        Segment('forward-primer site', contact),
+        role('nonnucleotide iSp18'),
+    ], label='Circular cDNA region shown with a linear layout')
+    scene.anneal('forward primer', [
+        Segment('primer 5′ tail', primer[:-len(contact)]),
+        Segment('primer 3′ contact', primer[-len(contact):]),
+    ], to='circular cDNA region', pair=('primer 3′ contact', 'forward-primer site'),
+        unpaired=('primer 5′ tail',))
+    return scene
 
 
 def captured_trna_scene(*, with_rt_primer=False):
@@ -201,7 +218,9 @@ def render_page():
         info('The article writes rGrT for one adapter variant. Supplementary Data 1 '
              'lists the corresponding RNA order ending rGrU. The model follows that '
              'published ordering table. The exact ordered stock remains unverified.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'circle_precip_kept')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product')),
+        panel(first_pcr_contact().rows(), caption='Forward primer contacts the circular cDNA. '
+              'The view covers the local paired interval and leaves subsequent copying open.'),
         '<p><a href="01_quantm-trnaseq.html">Research notes and remaining source review</a></p></main>',
     ))
 

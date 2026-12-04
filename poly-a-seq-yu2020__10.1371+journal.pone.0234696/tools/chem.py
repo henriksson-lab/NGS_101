@@ -20,14 +20,14 @@ ACQUISITIONS = {
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), geometry=None, state=None):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), geometry=None, state=None, reason=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
     kwargs = {}
     if kind == S.MAGIC:
-        kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
+        kwargs['reason'] = reason or 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
     if kind == S.LIGATION:
@@ -154,10 +154,18 @@ def protocol_graph_for(mode='nextseq'):
         x=clean(g,'size',x,'Source250–350bpor300–500bpPCRproductpurification;per-samplewindowassignmentunresolved')
         x=qc(g,'quantify',x,'Separatepurifiedlibraryquantitationaliquot;assayvolumeunassigned')
     else:
-        x = op(g, "second", x, "SMARTer Stranded RNA-Seq 634837 second-strand component",
-               reagent="Historical SMARTer Stranded RNA-Seq kit 634837",
-               product="Source DNA with second library handle, exact synthesis geometry unresolved")
-        x=op(g,'finish',x,'SourceSMARTerlibraryfinishing/PCR/cleanupboundarynotreconstructedfromNextSeqroute',reagent='HistoricalsourceSMARTercomponentoriginalunreviewed',product='SourceactualHiSeq/NovaSeqDNA libraryclasseswithfinishgeometry/reactionorderunassembled; no18cycleassignment')
+        x = op(g, "second", x, "Synthesize second-strand DNA using SMARTer kit 634837",
+               reagent="Source-assigned SMARTer Stranded RNA-Seq kit 634837",
+               product="Study-reported second-strand DNA with unresolved end architecture",
+               reason=("Yu et al., Methods, assign second-strand synthesis after GnomeGen-adapter RT. "
+                       "The SMARTer 634837 manual (050714), Fig. 2 and §§V.A–C, uses kit-specific "
+                       "priming and template switching during first-strand synthesis before PCR. "
+                       "The study handoff, enzyme and contacts on its adapter-primed cDNA remain unresolved."))
+        x = op(g, "finish", x, "Prepare the HiSeq/NovaSeq sequencing library",
+               product="Source HiSeq/NovaSeq library with unresolved end architecture",
+               reason=("The historical kit uses indexed PCR and cleanup downstream of its own "
+                       "first-strand cDNA. Their exact study application and order remain open "
+                       "after the adapted second-strand step."))
     if mode=='nextseq':x=op(g,'storage',x,'Sourcepurifiedlibraryminus80Cstorageuntiluse',S.THERMAL_TREATMENT,reagent='Sourceminus80Cstoragecondition',product='StoredphysicalNextSeqlibrarypreparation;no molecularchangeorlossassigned')
     lib=g.product('library','SourcephysicalPoly(A)-seqDNApreparation;kitends/readprimersunassembled',K.LIBRARY)
     g.react('identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

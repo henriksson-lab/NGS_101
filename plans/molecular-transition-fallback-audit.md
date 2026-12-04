@@ -1390,3 +1390,21 @@ an earlier repair when a newly checked original or an unmodeled source
 step changes a concrete molecular or physical claim. Record which
 missing source, occupied site or acquisition assignment still gates
 publication.
+
+The coverage cross-check after checkpoint 1400 found at least one
+molecular-transition TSV entry for each of the 839 current catalogue
+directories. This establishes prior triage coverage. Hundreds of
+protocol modules still contain explicit unresolved PCR geometry, and
+notes-only and disabled entries still need publication review. Use the
+latest per-protocol entry and actual verifier findings to select the
+next repair, especially when a directly cited original can settle it.
+
+Checkpoint 1420 records the recovered CoLa-seq oligo table, supported
+reaction boundaries such as the ChAIR GEX workflow, and remaining
+publication dependencies in the [post-1400 ledger](../catalogue/curation_rounds/2026-12-04-molecular-transition-post-1400.tsv).
+For the next batch, give priority to protocols where obtaining a named
+supplement or cited original can resolve a publication finding. Where
+the evidence establishes only one primer contact, retain the native
+substrate and show the contact on a qualified strand. Where a guide and
+study differ, retain the study's physical preparation and document which
+guide detail still applies.

@@ -4,6 +4,7 @@ from dataclasses import replace
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp
+from illumina import P5, P7
 from protocol_graph import SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
@@ -14,13 +15,17 @@ from rna_lariat import RNALariatTopology
 
 AUTHORITY = ('Accepted author manuscript NIHMS1854138/PMC10448999, DOI10.1016/j.molcel.2022.11.004; '
              'introduction72/workflow90–94/STARMethods216–230. Final publication equivalence unverified. '
-             'Table S4/S5 workbooks unresolved; adapter body inferred from Zeng dissertation Table 2.2.')
+             'Published Table S5 now supplies the library oligo inventory.')
 UMI_LENGTH = 6
 READ_LENGTH = 100
 
 
 ADAPTER_BODY = 'AGATCGGAAGAGCACACGTCTGAA'
-THESIS = 'https://knowledge.uchicago.edu/record/2716/files/Zeng_uchicago_0330D_15529.pdf'
+TABLE_S5 = 'https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc6.xlsx'
+RT_5P = 'AGATCGGAAGAGCGTCGTGTA'
+RT_3P = 'TTCAGACGTGTGCTC'
+PCR_F = P5 + 'TCTTTCCCTACACGACGCTC'
+PCR_R_ARM = 'GTGACTGGAGTTCAGACGTGTG'
 
 
 def adapter_scene(*, ligated=False):
@@ -28,7 +33,7 @@ def adapter_scene(*, ligated=False):
     adapter = [
         Segment('source UMI', 'N' * UMI_LENGTH, placeholder=True,
                 feature=feature('cola.umi', 'umi', 'random', note='Source six-base 5′ UMI.')),
-        Segment('dissertation adapter body', ADAPTER_BODY, inferred=True),
+        Segment('Table S5 adapter body', ADAPTER_BODY),
     ]
     if ligated:
         tail = Segment('RNA tail', '[RNA tail from enriched mixture]', placeholder=True)
@@ -37,7 +42,41 @@ def adapter_scene(*, ligated=False):
     else:
         sc.strand('adapter', adapter, mod5='App', mod3='ddC')
         sc.ligation_end('adapter', 'source UMI', kind='single-strand', polarity='5-prime', owner='adapter',
-                        text='Source preadenylated donor; adapter body and ddC inferred from dissertation')
+                        text='Methods specify preadenylation; Table S5 specifies the ordered adapter and ddC')
+    return sc
+
+
+def rt_scene(*, bound=False):
+    """Table S5 RT primer with an internal non-nucleotide spacer."""
+    sc = Scene()
+    tail = Segment('RT primer 3′ arm',RT_3P)
+    parts = [Segment('RT primer 5′ arm',RT_5P),tail]
+    if bound:
+        site = Segment('adapter RT site', ADAPTER_BODY[-len(RT_3P):])
+        sc.strand('adapter-ligated RNA',[
+            Segment('RNA tail','[RNA]',placeholder=True),
+            Segment('source UMI','N' * UMI_LENGTH,placeholder=True,
+                    feature=feature('cola.umi','umi','random')),
+            Segment('adapter 5′ interval',ADAPTER_BODY[:-len(RT_3P)]),
+            site,
+        ],mod3='ddC')
+        sc.anneal('RT primer',parts,to='adapter-ligated RNA',
+                  pair=(tail.name,site.name),unpaired=('RT primer 5′ arm',),mod5='P')
+    else:
+        sc.strand('RT primer',parts,mod5='P')
+    sc.junction('RT primer','RT primer 5′ arm',tail.name,'internal iSp18 spacer')
+    return sc
+
+
+def indexed_pcr_stock():
+    sc = Scene()
+    sc.strand('indexed stock',[
+        Segment('P7',P7),
+        Segment('six-base source index','NNNNNN',placeholder=True,
+                feature=feature('cola.sample','sample_index','whitelist',
+                                whitelist='Published Table S5 V2 index-primer rows')),
+        Segment('common arm',PCR_R_ARM,note='Phosphorothioate bond before terminal G'),
+    ],label='Table S5 V2 indexed reverse PCR primer')
     return sc
 
 
@@ -176,9 +215,9 @@ def protocol_graph():
     p.x=replace(p.x,chemical_state={'known_target_topology':'RNA lariat with2prime5prime branch and3prime tail; actual RNA sequences and branch coordinates unassigned', 'specificity':'Enrichment mixture is not exclusively lariats; background classes remain unassembled.'})
     g.materials[p.x.id]=p.x
     p.select('library_rna','Actual approximately500ng enrichedRNA library allocation','Untransferred enrichedRNA stock; source recovery0.5–1percent is empirical, not imposed yield')
-    geom=AdapterLigationGeometry.known('single-strand',adapter_scene(),statement='Source 5′ preadenylation and six-base UMI; fixed body and ddC inferred from dissertation.')
-    p.op('adapter_ligate','INFERRED — fixed adapter bases and ddC in source 3′ adapter ligation',
-         (p.supply('adapter','Source preadenylated 3′ adapter; fixed body and ddC inferred',K.OLIGO,R.STRUCTURAL,state=adapter_scene()),
+    geom=AdapterLigationGeometry.known('single-strand',adapter_scene(),statement='Source 5′ preadenylation and six-base UMI; the published Table S5 specifies the ordered adapter and ddC.')
+    p.op('adapter_ligate','Ligate the Table S5 adapter to the RNA 3′ end',
+         (p.supply('adapter','Source preadenylated 3′ adapter with Table S5 body and ddC',K.OLIGO,R.STRUCTURAL,state=adapter_scene()),
           p.supply('rnl2','ActualtruncatedK227Q T4RNA ligase2; source10U-ul'),
           p.condition('ligation_conditions','Source17.5percentPEG8000/1xligasebuffer/1uMadapter; total reaction volume unassigned')),
          kind=S.LIGATION,geometry=geom,state=adapter_scene(ligated=True))
@@ -190,7 +229,8 @@ def protocol_graph():
     rt_buffer=g.product('rt_buffer','Buffer component of actualRT inventory; historical formulation unassembled',K.CONDITION)
     g.react('rt_inventory','Copresent RT supply classes, not physical separation or fresh duplicate additions',S.GENERIC,((rt_inventory,R.TEMPLATE),),(rt_enzyme,rt_nt,rt_buffer),changes_molecule=False)
     p.op('rt','SourceSSIII reverse transcription50C1h; branchpoint stop is a local source readout claim',
-         (p.supply('rt_primer','ActualTableS5 RT primer0.25uM; whole order unassembled',K.OLIGO,R.STRUCTURAL),
+         (p.supply('rt_primer','Table S5 V3 RT primer, 0.25 µM',K.OLIGO,R.STRUCTURAL,state=rt_scene(),
+                   chemical_state={'five_prime':'phosphate','internal_spacer':{'type':'iSp18','after_base':len(RT_5P)}}),
           (rt_enzyme,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),
          kind=S.REVERSE_TRANSCRIPTION)
     p.op('exosap','Actual3.5ulExoSAP-IT addition,37C30min',
@@ -216,11 +256,12 @@ def protocol_graph():
              'single-strand intramolecular ligation',
              statement='The accepted STAR Methods names CircLigase CL4115K. EPILIT222 Rev. A '
                        'describes direct closure of a 5′-phosphorylated, 3′-hydroxyl ssDNA. '
-                       'The terminal bases and the RT primer order remain open.'))
+                       'The shown class omits full circle assembly and the primer spacer placement within it.'))
     primers=g.input('pcr_supplies','Actual PCR primer inventory; two functional classes, stock count/packaging unassigned',K.MOLECULAR)
-    fw=g.product('pcr_forward','ActualTableS5 forward primer class, whole order unassembled',K.OLIGO)
-    rv=g.product('pcr_reverse','ActualTableS5 reverse-index primer class, whole order/assignedindex unassembled',K.OLIGO,
-                 chemical_state={'unpositioned_identifier':feature('cola.sample','sample_index','unknown',note='Source index is in reversePCRprimers; width, position and assignment unassembled.')})
+    fw=g.product('pcr_forward','Table S5 V2 adapter-adding forward PCR primer',K.OLIGO,state=Construct([Segment('V2 forward',PCR_F)]))
+    rv=g.product('pcr_reverse','Table S5 V2 indexed reverse PCR primer family',K.OLIGO,
+                 state=indexed_pcr_stock(),
+                 chemical_state={'phosphorothioate_after_base':len(P7)+6+len(PCR_R_ARM)-1})
     g.react('primer_classes','Copresent functional primer inventory, not an invented premix or physical separation',S.GENERIC,((primers,R.TEMPLATE),),(fw,rv),changes_molecule=False)
     pcr_inventory=g.input('pcr_reagents','Actual PCR functional inventory; stock count/packaging unassigned',K.MOLECULAR)
     pol=g.product('phusion','Phusion enzyme component from actualPCR supplies',K.CATALYST)
@@ -230,7 +271,7 @@ def protocol_graph():
     duplex = library_duplex()
     p.op('pcr','SourcePhusionPCR15–18cycles; reverse primers introduce sample indices',
          ((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
-         kind=S.PCR,geometry=PCRGeometry.unavailable(p.x.state,reason='Whole circular template and TableS5 primers are unassembled; source-positive PCR does not establish binding geometry.'),
+         kind=S.PCR,geometry=PCRGeometry.unavailable(p.x.state,reason='Table S5 supplies the primer stocks. The complete circular template, occupied PCR contacts and the role of the separately listed PCR1 pair remain unresolved.'),
          state=duplex)
     p.select('gel_load','Actual selectedPCR gel-loading fraction, amount unassigned','Unloaded PCR stock',
              state=duplex)
@@ -239,7 +280,7 @@ def protocol_graph():
              state=duplex)
     lib=g.product('library','SourceCoLa-seq library; whole occupied molecules and full primer landing unassembled',K.LIBRARY,state=duplex)
     g.react('sequence','AcceptedsourceHiSeq4000 paired-end100',S.GENERIC,((p.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(read_lengths={'R1':READ_LENGTH,'R2':READ_LENGTH},limitation='Accepted-version sourcePE100. Full TableS5 oligos, index assignment/acquisition and whole products unassembled.'))
+    g.sequence(lib,SequencingPlan(read_lengths={'R1':READ_LENGTH,'R2':READ_LENGTH},limitation='Accepted-version sourcePE100. Study index assignment/acquisition and complete primer landing and product geometry remain open.'))
     g.add_source_item(SourceItem('accepted_main',AUTHORITY,'Actual source-positive preparation, not proof of final-version equivalence.'))
     g.add_source_item(SourceItem('lariat_topology','Acceptedintroduction72/workflow90–94','Known2prime5prime branch topology; actual genomic sequences/branch coordinates unknown. Invented example is separate and not a reaction substrate.'))
     return _publication_coverage(g)
@@ -289,8 +330,8 @@ SOURCE_TARGETS=(
   ('cells','pbs','wash_conditions','wash','buffer_a','lysis','nuclei_conditions','nuclei','nuclei_other_qc_allocate','nrb','nun','buffer_formulas','nrb_nun','chromatin_conditions','chromatin','chromatin_other_qc_allocate','wash_premix','chromatin_wash_conditions','chromatin_wash','chromatin_qc','pellet_nrb','resuspend','extraction_reagents','trizol_conditions','trizol','dnase_genome','genomic_dnase','dnase_workup_conditions','dnase_workup')),
  ('SameacceptedSTARMethods224–226: twoSPRIselections/RiboZero/ncRNAASO/C1retainedsupernatant/TurboDNase/RppH/Terminator. Kitinventoryviewsbookkeep documentedclasses, not unknownwholeoligoorders or independentfreshdoses.',
   ('spri1','size1_conditions','size1','ribozero_kit','ribozero_inventory','ribozero','asos','aso_solution','aso_anneal','c1_beads','c1_conditions','c1','rna_clean_conditions','rna_clean','dnase_probes','probe_dnase','probe_cleanup_conditions','probe_cleanup','rpph_stock','rpph','terminator_stock','terminator','spri2','size2_conditions','size2','library_rna')),
- ('SameacceptedSTARMethods230:~500ngRNA/preAppN6UMIadapter/Rnl2K227Q/SPRI/SSIII/ExoSAP/EDTA-NaOH/cDNAcleanup/circle/Phusion15–18/175–750bpgel/HiSeq4000PE100. TableS5wholebodies andactualoccupiedjunctionsunassembled.',
-  ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap','edta','naoh','rt_stop_condition','stop','cdna_clean_conditions','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_reagents','pcr_inventory','pcr','gel_load','gel_conditions','gel','load','sequence','library')),
+ ('SameacceptedSTARMethods230:~500ngRNA/preAppN6UMIadapter/Rnl2K227Q/SPRI/SSIII/ExoSAP/EDTA-NaOH/cDNAcleanup/circle/Phusion15–18/175–750bpgel/HiSeq4000PE100. Table S5 supplies adapter, RT and indexing stocks. Actual full junctions remain open.',
+  ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap','edta','naoh','rt_stop_condition','stop','cdna_clean_conditions','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_forward','pcr_reverse','pcr_reagents','pcr_inventory','pcr','gel_load','gel_conditions','gel','load','sequence','library')),
 )
 def _publication_coverage(g):
  g.cover_source_item(SourceCoverage('accepted_main','modelled','sequence'))
@@ -305,12 +346,13 @@ def render_page():
  g=protocol_graph()
  return assemble_page(g,[head('CoLa-seq — chromatin-associated RNA lariat enrichment'),
  '<main class="wrap" data-protocol-complete="true"><h1>CoLa-seq</h1><p>Chromatin-associated RNA is depleted of abundant transcripts and enriched for lariat species. Adapter ligation and reverse transcription turn the surviving RNA into cDNA libraries that report lariat-associated read starts.</p><p><a href="https://doi.org/10.1016/j.molcel.2022.11.004">Zeng et al., Molecular Cell</a> · <a href="01_cola-seq.html">Research note and evidence scope</a></p>',
- caveat(f'<strong>Accepted-manuscript preparation.</strong> This page is qualified to NIHMS1854138/PMC10448999. Full equivalence to the final publication is unverified. The fixed adapter bases and terminal ddC are inferred from the matching ligation in <a href="{THESIS}#page=104">Zeng’s dissertation, Table 2.2</a>. Actual RNA sequences, branch coordinates, whole products and remaining Table S4/S5 oligos remain unassembled. Enrichment is not assumed to produce exclusively lariats.'),
+ caveat(f'<strong>Accepted-manuscript preparation.</strong> This page is qualified to NIHMS1854138/PMC10448999. Full equivalence to the final publication is unverified. <a href="{TABLE_S5}">Published Table S5</a> supplies the oligo stock orders. The RT contact is a sequence-derived local view. Actual RNA sequences, branch coordinates and whole circle-to-library geometry remain open. Enrichment is not assumed to produce exclusively lariats.'),
  '<h2>Preparation</h2><ol><li>Fractionate K562 cells with cold, EDTA-containing buffers and recover chromatin-associated RNA. Keep the cytoplasmic and nucleoplasmic fractions separate, with actual QC allocations.</li><li>Remove short RNA, deplete rRNA and abundant ncRNAs, and retain the RNA supernatant after C1 capture of biotinylated depletion probes.</li><li>Apply RppH followed by Terminator 5′→3′ exonuclease, then repeat size selection. Allocate approximately 500 ng enriched RNA for library preparation.</li><li>Ligate a preadenylated adapter carrying a six-base UMI to RNA 3′ ends; reverse transcribe with SSIII. Remove excess primer and hydrolyze RNA with the source EDTA/NaOH additions.</li><li>Clean and circularize cDNA; amplify with Phusion for 15–18 cycles, select 175–750 bp DNA on a 6% TBE gel, and sequence a selected 3 nM library allocation.</li></ol>',
- '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('RNA lariat','A 2′–5′ phosphodiester branch links the intron 5′ end to an internal branch nucleotide, with a 3′ tail. Actual genomic sequence and branch position are unassigned.'),('RppH then Terminator','Source decapping/exonuclease enrichment; Terminator is not RNase R. Short-lariat loss and other surviving RNA classes remain possible.'),('Preadenylated adapter with N6 UMI','The six random bases are a source-defined molecular identifier. Fixed adapter body and 3′ ddC are inferred from the dissertation.'),('Circular cDNA','Source-positive CircLigase substrate/product class; complete circle junction, RT-primer body and PCR landing sites remain unresolved.'))),
- panel(adapter_scene().rows(),caption='INFERRED — 3′ ligation adapter; the accepted methods establish 5′ preadenylation and the six-base UMI'),
- '<h2>Read setup</h2><p>Illumina HiSeq4000, paired-end 100 bases. Sample indices are introduced by reverse PCR primers; their exact bodies, width, assignment and index-read acquisition remain unassembled. Branchpoint-adjacent read starts are a source-specific observed readout, not a generic guarantee that every reverse transcriptase stops at every RNA branch.</p>',
- '<h2>Source limits</h2><p>The fractionation recipe uses a 50-million-cell reference while each library uses RNA from 200 million cells; actual array multiplicity and scaling remain unassigned. The accepted JATS prints “200 mL” for pellet resuspension. This value is retained as an unresolved source unit rather than silently changed. Actual TablesS4/S5 and historical kit instructions remain outside the reviewed scope.</p><p>The model’s separate invented lariat reference tests connectivity only. Its sequence and branch coordinate are not used as an experimental genomic input or as proof of a CoLa-seq reaction; that illustrative sequence is not drawn on this preparation page.</p>',
+ '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('RNA lariat','A 2′–5′ phosphodiester branch links the intron 5′ end to an internal branch nucleotide, with a 3′ tail. Actual genomic sequence and branch position are unassigned.'),('RppH then Terminator','Source decapping/exonuclease enrichment; Terminator is not RNase R. Short-lariat loss and other surviving RNA classes remain possible.'),('Preadenylated adapter with N6 UMI','The six random bases are a source-defined molecular identifier. Published Table S5 gives the adapter body and 3′ ddC.'),('Circular cDNA','Source-positive CircLigase substrate/product class; complete circle junction and PCR landing sites remain unresolved.'))),
+ panel(adapter_scene().rows(),caption='Table S5 3′ ligation adapter, in the preadenylated state from the methods'),
+ panel(rt_scene(bound=True).rows(),caption='INFERRED — local RT contact and internal spacer'),
+ '<h2>Read setup</h2><p>Illumina HiSeq4000, paired-end 100 bases. Sample indices are introduced by reverse PCR primers; the six-base family is known. Member assignments and index-read acquisition remain open. Branchpoint-adjacent read starts are a source-specific observed readout, not a generic guarantee that every reverse transcriptase stops at every RNA branch.</p>',
+ '<h2>Source limits</h2><p>The fractionation recipe uses a 50-million-cell reference while each library uses RNA from 200 million cells; actual array multiplicity and scaling remain unassigned. The accepted JATS prints “200 mL” for pellet resuspension. This value is retained as an unresolved source unit rather than silently changed. Table S4 depletion-set implementation and historical kit instructions remain outside the reviewed scope.</p><p>The model’s separate invented lariat reference tests connectivity only. Its sequence and branch coordinate are not used as an experimental genomic input or as proof of a CoLa-seq reaction; that illustrative sequence is not drawn on this preparation page.</p>',
  '<details open><summary>Full workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Accepted-source preparation'),'</details></main>'])
 
 if __name__=='__main__':

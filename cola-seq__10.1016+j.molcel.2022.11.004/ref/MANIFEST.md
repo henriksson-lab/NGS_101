@@ -8,3 +8,7 @@ Run `OMP_THREAD_LIMIT=1 python3 tools/get_sources.py --slugs cola-seq__10.1016+j
 - The automatically retrieved2021preprint and its oligo workbook are superseded and excluded. Their scraper hits do not supply final or accepted-manuscript sequences.
 
 The SVG next to the protocol note is our generated **invented-sequence topology illustration**, not a downloaded source figure. It does not add a synthetic sequence to the real preparation. See the source-review checklist for closed inspection scope and unresolved originals.
+
+- https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc6.xlsx — Published Molecular Cell Volume 82 Table S5, CoLa-seq library-preparation oligo worksheet and modification footnote. Full sheet read.
+- https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc5.xlsx — Published Table S4, ncRNA depletion oligos. Worksheet identity and first row checked. Full reagent inventory remains open.
+- https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc7.xlsx — Published Table S6, PlaB validation primers. Worksheet identity checked. Separate validation scope.

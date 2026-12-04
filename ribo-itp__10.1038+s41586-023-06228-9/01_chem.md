@@ -64,3 +64,12 @@ primer preparation for unique dual indexing. The study does not assign
 the module for single-cell human samples. The guide supports the
 module-level distinction. Exact study stock revisions, index members,
 and primer contacts remain open. [D-Plex guide v2, Step 4](https://www.diagenode.com/files/products/kits/MA-D-Plex.pdf#page=22)
+
+## Analytical dilution before library pooling
+
+The published ribosome-footprint library Methods describes a 1:4
+library dilution for Bioanalyzer assessment after PCR. Concentrations
+of the target peaks guide pooling. The private graph follows a
+separate analytical sample into dilution and assessment while the
+retained library supplies the pool. Actual dilution volumes, pool
+member assignments and molecular recovery remain open.

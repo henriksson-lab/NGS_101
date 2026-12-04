@@ -58,8 +58,18 @@ unavailable from this bounded reading; no exact overlap/product relation or
 per-cycle read map is claimed. The primer-free and oligo-free graph nodes are not
 proof that the original lacks that information. Catalogue status remains notes.
 
-Deferred: source-linked droplet barcoding original (Lan et al., 2016,
-10.1038/ncomms11784); cited protease-droplet methods (Eastburn et al.,
+Reviewed the cited [Lan et al. droplet barcoding original](https://doi.org/10.1038/ncomms11784)
+(2016 published article, Results “Generation of barcode droplets” and Methods
+“Barcode emulsion”). It provides the predecessor’s synthetic single-strand
+template with 15 randomized positions and its flanking amplification primers
+FL128 and FL129. Shahi et al. cite this work for droplet barcoding and describe
+a 10-mer in their own Results. The Shahi Methods show an eight-character
+cell-barcode filter. The shared approach supports amplification of a flanked
+single-strand randomer, while the differing barcode designs and lack of an
+explicit primer-order assignment in the reviewed Shahi sections leave the
+Shahi flank sequences and first priming contact open.
+
+Deferred: cited protease-droplet methods (Eastburn et al.,
 10.1093/nar/gku606 and 10.1021/ac402057q; identities/relevance still to verify);
 complete barcode/tag design and sequencing primer/cycle mapping; complete source
 inventory and independent reading. The fetched PMC supplementary archive contains

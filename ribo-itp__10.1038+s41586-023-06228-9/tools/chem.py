@@ -156,8 +156,26 @@ def graph_for_mode(mode='single_cell_mnase'):
         module_scope = 'The study leaves the human single-cell index module unassigned.'
     g.annotate(Highlight('pcr', 'D-Plex primer module scope',
                          module_scope + ' The study-specific members and primer contacts remain open.'))
-    assay=g.product('bioanalyzer_aliquot','Source1:4dilutedlibraryanalyticalaliquot; volumeunassigned',K.QC,state=x.state);xkeep=g.product('production_library','Retained production library separate from Bioanalyzer-assayed material',K.LIBRARY,state=x.state)
-    g.react('assay_split','SourceBioanalyzerHSassessment ofdilutedlibrary',S.SPLIT,((x,R.TEMPLATE),),(assay,xkeep));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Analyticallyassayedfractionisnotproductionpool.'))
+    qc_source = 'Published Ribo-ITP Methods, library preparation paragraph'
+    aliquot = g.product('qc_library_sample', 'Library aliquot for Bioanalyzer dilution',
+                        K.MOLECULAR, state=x.state)
+    xkeep = g.product('production_library', 'Retained production library', K.LIBRARY, state=x.state)
+    g.react('assay_split', 'Allocate an analytical sample from the amplified library', S.SPLIT,
+            ((x, R.TEMPLATE),), (aliquot, xkeep), source=qc_source, changes_molecule=False)
+    diluent = g.input('bioanalyzer_diluent', 'Analytical diluent; identity and stock volume unassigned',
+                      K.CONDITION)
+    diluted = g.product('qc_library_diluted', '1:4 dilution for Bioanalyzer assessment',
+                        K.MOLECULAR, state=aliquot.state)
+    g.react('bioanalyzer_dilution', 'Dilute only the analytical library sample', S.GENERIC,
+            ((aliquot, R.TEMPLATE), (diluent, R.CONDITION)), (diluted,),
+            changes_molecule=False, source=qc_source)
+    assay = g.product('bioanalyzer_aliquot', 'High Sensitivity DNA Bioanalyzer assay sample',
+                      K.QC, state=diluted.state)
+    assay_supply = g.input('bioanalyzer_assay_supply', 'Agilent High Sensitivity DNA kit', K.CONDITION)
+    g.react('bioanalyzer_assay', 'Assess the diluted sample and estimate the target peak concentration',
+            S.GENERIC, ((diluted, R.TEMPLATE), (assay_supply, R.CONDITION)), (assay,),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Target peak estimate guides production-library pooling.'))
     other_libraries=g.input('other_libraries','Other source libraries selected for approximately equimolar pooling; actual membership and sequences unassigned',K.MOLECULAR)
     x=g.product('pooled_library','Physical pool of retained production library and other source libraries; exact members/amounts unresolved',K.LIBRARY,state=amplified_footprint(pooled=True))
     g.react('pool','Source approximately equimolar library pooling guided by target-peak concentration',S.POOL,((xkeep,R.TEMPLATE),(other_libraries,R.TEMPLATE)),(x,))
@@ -193,6 +211,10 @@ def selftest():
     p=Source(sources_root()/'ribo-itp__10.1038+s41586-023-06228-9'/'s41586-023-06228-9_supp_41586_2023_6228_MOESM9_ESM.xlsx.txt','get_sources --slugs ribo-itp__10.1038+s41586-023-06228-9')
     if have(c,p,label='publishedmarkeroriginal'):
         t=p.path.read_text();c('BothwholemodifiedsourceDNAmarkers',all(w in t for w,b in MARKERS),True)
+    c('Bioanalyzer receives the diluted analytical aliquot',
+      g.steps['bioanalyzer_assay'].inputs[0].material,'qc_library_diluted')
+    c('Pooling uses the retained production material',
+      g.steps['pool'].inputs[0].material,'production_library')
     c('RT catalyst is produced from actual supply inventory',g.producer_of('rt_catalyst').id,'rt_inventory')
     c('RT consumes supplied nucleotide class','rt_nts' in tuple(z.material for z in g.steps['rt'].inputs),True)
     c('PCR consumes supplied polymerase and nucleotides',{'pcr_polymerase','pcr_nts'} <= {z.material for z in g.steps['pcr'].inputs},True)

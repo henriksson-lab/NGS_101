@@ -33,3 +33,12 @@ protein digestion from the solvent workup in the ChIP and input preparations.
 The associated manuscript's native workflow controls the order. The exact
 study adapter and primer assignments remain open, and the schematic does
 not yet meet the visible-sequence publication requirement.
+
+## ConA support before primary antibody incubation
+
+The associated manuscript’s CUT&RUN.ChIP Methods (PMC6475595, line 123)
+equilibrates the ConA beads in binding buffer before mixing them with the
+thawed yeast nuclei. The model now follows the equilibrated beads into
+nuclei binding, then carries the magnet-retained, washed preparation into
+anti-FLAG incubation. Binding occupancy, carried soluble material and the
+exact final-published version remain open.

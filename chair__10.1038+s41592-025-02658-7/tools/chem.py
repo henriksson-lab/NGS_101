@@ -16,6 +16,8 @@ from chemdraw import Construct, Segment, complement, feature, revcomp
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from pcr import PCRGeometry
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import molecule, role
 
 TITLE = "ChAIR — chromatin accessibility, interaction and RNA"
@@ -297,15 +299,44 @@ def protocol_graph():
     cdna_full = g.product("cdna_amplified", "amplified cDNA (0.6× SPRI)", M)
     _pcr(g, "cdna_amplification", "cDNA amplification (7 cycles), 0.6× SPRI", cdna_amp,
          "cDNA Primers", hifi, cdna_full)
-    gex = g.input("gex_reagents", "GEX fragmentation, end-repair/A-tailing, adaptor and "
-                  "sample-index reagents (" + kit + ")", MaterialKind.CATALYST)
-    rna_lib = g.product("rna_library", "ChAIR-RNA library", MaterialKind.LIBRARY,
-                        state=RNA_LIBRARY)
-    g.react("gex_library", "Build the GEX library per CG000338", StepKind.MAGIC,
-            ((cdna_full, R), (gex, C)), (rna_lib,),
-            reason=("ChAIR delegates fragmentation, end repair/A-tailing, adaptor ligation "
-                    "and sample-index PCR (with 0.6×/0.8× selections) to CG000338; those "
-                    "kit reactions are not re-modelled in this pass."))
+    gex_source = "Published ChAIR Supplementary Information steps 78–81; CG000338 Rev G §7"
+    prep = g.input("gex_prep_mix", "GEX enzymatic fragmentation and end preparation mix",
+                   MaterialKind.CATALYST, source=gex_source)
+    cdna_insert = Construct([Segment("Fragmented cDNA insert", "X" * 24, placeholder=True)])
+    ready = g.product("gex_end_prepared", "Representative fragmented and end-prepared cDNA", M,
+                      state=dA_tailed_scene(EndPreparedDuplex(cdna_insert, None, "A")),
+                      inferred=True)
+    g.react("gex_end_prep", "INFERRED end geometry — fragment, end-repair and dA-tail the GEX cDNA",
+            StepKind.END_REPAIR, ((cdna_full, R), (prep, C)), (ready,), source=gex_source)
+
+    def gex_cleanup(key, label, material, *, sequence_ready=False):
+        retained = g.product(key + "_retained", label,
+                             MaterialKind.LIBRARY if sequence_ready else M, state=material.state)
+        waste = g.product(key + "_waste", "Physically separated SPRI fractions", MaterialKind.WASTE)
+        g.react(key, label, StepKind.CLEANUP,
+                ((material, R), (spri, InputRole.SELECTION)), (retained, waste),
+                changes_molecule=False, source=gex_source)
+        g.discard(waste, "Physical SPRI fractions with unassigned material composition.")
+        return retained
+
+    selected = gex_cleanup("gex_end_prep_cleanup", "Select end-prepared cDNA by 0.6×/0.8× SPRI", ready)
+    adapter = g.input("gex_adapter", "GEX adapter oligo stock", MaterialKind.ADAPTER)
+    ligase = g.input("gex_ligase", "GEX DNA ligase", MaterialKind.CATALYST)
+    adapted = g.product("gex_adapted", "Adapter-ligated cDNA preparation", M,
+                        state=molecule("Indexed-PCR precursor", (role("GEX adapter end"),
+                                       role("cDNA insert"), role("opposite GEX adapter end"))))
+    g.react("gex_ligation", "Ligate GEX adapters", StepKind.LIGATION,
+            ((selected, R), (adapter, InputRole.STRUCTURAL), (ligase, C)), (adapted,),
+            geometry=AdapterLigationGeometry.unavailable(
+                "The dA-tailed substrate is shown. Exact study adapter strands and "
+                "sealed junctions remain open.", selected.state), source=gex_source)
+    recovered = gex_cleanup("gex_ligation_cleanup", "Recover ligated cDNA by 0.8× SPRI", adapted)
+    indexed = g.product("gex_indexed", "ChAIR-RNA indexed PCR product", M, state=RNA_LIBRARY)
+    gex_polymerase = g.input("gex_index_polymerase", "GEX index-PCR mix", MaterialKind.CATALYST)
+    _pcr(g, "gex_index_pcr", "Amplify with GEX sample-index primers", recovered,
+         "GEX sample-index primer stock", gex_polymerase, indexed)
+    rna_lib = gex_cleanup("gex_index_cleanup", "Recover the ChAIR-RNA library by 0.6×/0.8× SPRI into 32 µL eluate",
+                          indexed, sequence_ready=True)
     g.sequence(rna_lib, SequencingPlan(limitation=SEQUENCING_ENDING))
 
     g.annotate(SourceDiscrepancy(

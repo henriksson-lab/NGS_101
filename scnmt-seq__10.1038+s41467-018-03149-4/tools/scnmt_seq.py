@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'lib')]
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind,
                             SequencingPlan, Terminal, Disposition)
 import seqprimers as sp
@@ -24,8 +24,8 @@ CAVEAT = ('The capture panel shows a representative paired oligo-dT/poly(A) inte
           'Smart-seq2 TSO identity also remains unassigned: Picelli2013 SupplementaryTable2 '
           '(rGrG+G row) prints AC, while Picelli2014 ReagentSetup prints ACAT. These are '
           'different published options; citing both does not choose '
-          'the study oligo. The ISPCR panel checks a match conditional on copying the '
-          'shared TSO handle. Native index members, cycle '
+          'the study oligo. The ISPCR diagrams check two contacts on consecutive representative copies. '
+          'Native index members, cycle '
           'allocation and PCR geometry remain unassigned. GCG ambiguity and CCG off-target '
           'marking are computational interpretation exclusions, not DNA purification fractions.')
 
@@ -103,15 +103,21 @@ def rna_state(stage):
     return sc
 
 
-def ispcr_reference():
-    copied = Segment('copied common TSO handle',
-                     revcomp(SMART_TSO_COMMON_REGION[:len(ISPCR)]), inferred=True)
-    primer = Segment('ISPCR', ISPCR)
-    view = Scene()
-    view.strand('conditional cDNA', [copied])
-    view.anneal('ISPCR', [primer], to='conditional cDNA',
-                pair=(primer.name, copied.name))
-    return view
+def ispcr_extensions():
+    shared_tso = SMART_TSO_COMMON_REGION[:len(ISPCR)]
+    template = Construct([
+        Segment('G&T-seq oligo-dT primer handle', ISPCR, inferred=True),
+        role('Poly(T) and copied RNA; exact extent unassigned'),
+        Segment('Copied shared TSO interval', revcomp(shared_tso), inferred=True),
+    ], name='Conditional switched first strand')
+    primer = Construct([Segment('ISPCR', ISPCR)])
+    first = PrimerExtension(template, primer, len(ISPCR),
+                            'ISPCR pairs to the copied shared TSO interval.')
+    second = PrimerExtension(
+        first.product('Conditional first ISPCR copy'), primer, len(ISPCR),
+        'The first copy carries the complement of the oligo-dT primer handle, creating the '
+        'second site for the same ISPCR stock.')
+    return first, second
 
 
 def converted_state():
@@ -203,13 +209,17 @@ def protocol_graph():
             ((switched, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)),
             (amplified, rna_residual), geometry=PCRGeometry.unavailable(switched.state,
                reason='Actual switched single-strand cDNA mixture; native ISPCR binding geometry unassigned.', symmetric_species=True))
-    g.annotate(DetailView(
-        'preamp_rna', 'INFERRED — ISPCR contact on a copied Smart-seq2 handle',
-        'Both cited Picelli methods give the same ISPCR primer. The displayed '
-        'contact requires copying the shared TSO handle. The study-specific '
-        'TSO linker, copied extent and native PCR sites remain unresolved.',
-        ispcr_reference(),
-    ))
+    first_contact, second_contact = ispcr_extensions()
+    for title, reference in (
+        ('ISPCR contact on the copied Smart-seq2 handle', first_contact),
+        ('ISPCR contact on the first PCR copy', second_contact),
+    ):
+        g.annotate(DetailView(
+            'preamp_rna', 'INFERRED — ' + title,
+            reference.statement + ' This uses the shared Picelli and G&T-seq reference handles. '
+            'The study-specific TSO linker, copying extent and occupied strands remain open.',
+            reference.rows(),
+        ))
     g.mark_terminal(Terminal(rna_residual.id, Disposition.UNRESOLVED, reason='Nonamplification does not establish physical RNA removal.'))
     ampure = g.input('ampure', 'AMPure beads', MaterialKind.SELECTION)
     cdna_clean = g.product('cdna_clean', 'cDNA recovered in20µl water', MaterialKind.MOLECULAR, state=cdna_state)

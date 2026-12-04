@@ -1,0 +1,4 @@
+
+## Background SbfI contact and cleavage products, 2026-12-04
+
+Figure S1A shows uninterrupted background copying creating an adapter-borne restriction duplex. The first adapter’s Table S1 sequence contains `CCTGCAGG`. The molecular view now follows this selected local duplex through the first PCR cleanup to restriction cleavage. The manufacturer’s R3642 cut site `CCTGCA/GG` yields distinct fragments with four-base 3′ TGCA overhangs, 3′ hydroxyls and 5′ phosphates. Both fragments remain in the digest view until the physical workup, alongside an uncut class whose geometry and recovery remain open. The local example does not assign individual genomic stops or exact second-adapter junctions. No reads were sampled. [Published Figure S1A and Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC12571083/) · [NEB R3642 cut site](https://www.neb.com/en-us/tools-and-resources/selection-charts/isoschizomers)

@@ -4,11 +4,11 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import Scene,Segment,complement_segments,feature,revcomp
-from illumina import NEBNEXT_HAIRPIN
+from illumina import NEBNEXT_HAIRPIN, P7, TRUSEQ_READ2
 from hairpin import Hairpin
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
 AUTHORITY='PublishedPMC6281648main145–201; publishedSI1actualFig1p1–2/Table2p22/Fig11p18. Closed2originals; detailed2018protocol/vendororiginalsunread.'
 SOURCE_ORDERS=('/5Phos/ATAATATCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGATATTAT*T', '/5Phos/AAAGCGGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCCGCTTT*T', '/5Phos/GCGAATGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCATTCGC*T', '/5Phos/CTGGCGGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCCGCCAG*T', '/5Phos/CCAACTCGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCGAGTTGG*T', '/5Phos/GAAAATTTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAAATTTTC*T', '/5Phos/CAAACGCTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGCGTTTG*T', '/5Phos/CTGACGCCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGGCGTCAG*T', '/5Phos/CCAGTATGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCATACTGG*T', '/5Phos/AAAATGCTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGCATTTT*T', '/5Phos/GTGACTAGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCTAGTCAC*T', '/5Phos/ATGACAGAAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTTCTGTCAT*T', '/5Phos/GGAACAGCAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTGCTGTTCC*T', '/5Phos/CTGGCTCTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGAGCCAG*T', '/5Phos/AGGGACTGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCAGTCCCT*T', '/5Phos/CAGGTAATAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTATTACCTG*T', '/5Phos/AAAACACTAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTAGTGTTTT*T', '/5Phos/AAGGGATGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCATCCCTT*T', '/5Phos/GCGAAGCAAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTTGCTTCGC*T', '/5Phos/GGGAGACGAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTCGTCTCCC*T', '/5Phos/AAAGCGGCNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNGCCGCTTT*T', '/5Phos/CCAACTCGNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNCGAGTTGG*T', '/5Phos/CAGGTAATNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNATTACCTG*T', '/5Phos/AAGGGATGNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNCATCCCTT*T', '/5Phos/GGGAGACGNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNCGTCTCCC*T', '/5Phos/AAAGCGGCNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNGCCGCTTT*T', '/5Phos/CCAACTCGNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNCGAGTTGG*T', '/5Phos/CAGGTAATNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNATTACCTG*T', '/5Phos/AAGGGATGNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNCATCCCTT*T', '/5Phos/GGGAGACGNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNCGTCTCCC*T', '/5Phos/AAAGCGGCNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNGCCGCTTT*T', '/5Phos/CCAACTCGNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNCGAGTTGG*T', '/5Phos/CAGGTAATNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNATTACCTG*T', '/5Phos/AAGGGATGNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNCATCCCTT*T', '/5Phos/GGGAGACGNNNNAGATCGGAAGAGCACACGTCTGAACTCCAGTC/ideoxyU/ACACTCTTTCCCTACACGACGCTCTTCCGATCTNNNNCGTCTCCC*T')
 BARCODES=tuple(x.removeprefix('/5Phos/')[:8]for x in SOURCE_ORDERS[:20])
@@ -56,6 +56,26 @@ def opened_chromatin():
         scene.junction(name, "insert A", "3′ barcode")
     scene.note("top", "The insert width is schematic. The source figure shows the "
                "two opened adapters, and the published orders supply the representative barcode.")
+    return scene
+
+
+def indexed_primer_reference(opened):
+    """Match an E7335 example to one denatured Bar1 strand."""
+    template = opened.strands["top"]
+    stem, fork = template.segs[-2:]
+    target = Segment("Opened Bar1 indexed-primer target", stem.top + fork.top, inferred=True)
+    index = Segment("E7335 reference index 1", "CGTGAT", inferred=True,
+                    feature=feature("relacs.vendor_e7335_index1", "sample_index", "fixed"))
+    tail = Segment("Unpaired proximal primer sequence",
+                   TRUSEQ_READ2[:-len(target)], inferred=True)
+    contact = Segment("Indexed primer 3′ contact", TRUSEQ_READ2[-len(target):], inferred=True,
+                      note="Vendor phosphorothioate bond before terminal T")
+    primer = (Segment("P7 arm", P7, inferred=True), index, tail)
+    scene = Scene()
+    scene.strand("denatured Bar1 strand", [*template.segs[:-2], target],
+                 mod5=template.mod5, mod3=template.mod3)
+    scene.anneal("E7335 index 1 reference", [*primer, contact], to="denatured Bar1 strand",
+                 pair=(contact.name, target.name), unpaired=tuple(part.name for part in primer))
     return scene
 
 
@@ -151,6 +171,12 @@ def protocol_graph():
         carried.append(c);carryports.append((c,role))
     g.react('user_open','Source18DNA+25PCRmaster+3USER+2universal+2indexed/37C15min; retainPCRcomponents',S.DIGESTION,((x,R.TEMPLATE),)+pc+((user,R.CATALYST),)+primers,(opened,)+tuple(carried),reason='SourceUSERdUopeningpositive; fullopenedDNA/endchemistry/coproduceduracilunassembled. PCRcomponentportsinventorysamephysicalmixture, notseparationorfreshadditions.');x=opened
     op('pcr','Source98C30s/12cycles98C10s65C75s/65C5min; primerenzymeNTcarriedfromsameUSERmixture',ports=tuple(carryports),kind=S.PCR,geometry=PCRGeometry.unavailable(opened.state,reason='Supplementary Figure 1C supports the opened two-adapter precursor. The exact study primer stocks and occupied contacts remain unresolved.'))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — E7335 indexed primer on the opened Bar1 arm',
+        'The vendor index 1 example checks the 32-base contact on a denatured strand of '
+        'the representative Supplementary Figure 1C precursor. The study index set and '
+        'actual occupied contacts remain open.',
+        indexed_primer_reference(opened.state)))
     clean('ampure_first','Source.9xAMPure')
     clean('ampure_second','Source1xAMPure')
     alloc('qubit_qc','ActualQubitDNAHSaliquot; volumeunassigned',qc=True)

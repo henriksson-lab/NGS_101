@@ -2,9 +2,9 @@
 from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 import rt
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 import illumina as il
 import seqprimers as sp
 from rare_cell_and_affinity import _scene, _workflow
@@ -182,8 +182,27 @@ def _miracl_graph(spec):
     graph.react("amplify_cdna", "Amplify full-length barcoded cDNA", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (cdna_f, InputRole.STRUCTURAL),
                  (cdna_r, InputRole.STRUCTURAL), (cdna_pol, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(recovered.state, reason="Both vendor primer sequences are known. "
-                    "The first and later template strands are not checked in this pass."), source=V2_GUIDE)
+                geometry=PCRGeometry.unavailable(recovered.state, reason="The selected single-strand input supports the reverse-primer contact. "
+                    "A conditional first copy supplies the forward site; cycling occupancy remains open."), source=V2_GUIDE)
+    first_extension = PrimerExtension(
+        Construct(switched_parts, name="Recovered switched cDNA"),
+        cdna_r.state, len(switch_dna),
+        statement="CG000108 Rev A step 2.2 prints the reverse primer and its "
+                  "fully complementary copied TSO on the recovered first strand.")
+    graph.annotate(DetailView("amplify_cdna",
+                              "INFERRED — first cDNA amplification primer contact",
+                              first_extension.statement, state=first_extension.rows()))
+    copied = first_extension.product("Selected reverse-primer first copy")
+    if not copied.top().endswith(revcomp(cdna_f.state.top())):
+        raise ValueError("the first copy does not produce the vendor forward-primer site")
+    copy_scene = Scene()
+    copy_scene.strand("copy", list(copied), label=copied.name)
+    graph.annotate(DetailView("amplify_cdna",
+                              "INFERRED — first extension creates the forward-primer site",
+                              "If the reverse-primer copy reaches the bead-derived end, "
+                              "it presents the complement recognised by the forward primer. "
+                              "The oligo-derived barcode and UMI positions are retained.",
+                              state=copy_scene))
     fragmentase = graph.input("fragmentase", "v2 Fragmentation Enzyme Blend",
                               MaterialKind.CATALYST, source=V2_GUIDE)
     fragmented = graph.product("fragmented_cdna", "representative barcode-bearing cDNA fragment",

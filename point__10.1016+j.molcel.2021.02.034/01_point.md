@@ -82,3 +82,7 @@ PCR choices from steps 69–95 do not apply to POINT-seq.
 ## Local primer contacts on the vendor reference
 
 The separately sold NEBNext E7335 oligo manual, pages 4–5 and the supplied-oligo tables, provides the hairpin, example Index 1 and universal PCR primer sequences. The reference checks the initial index-primer contact across the USER-opened arm and ligation-derived dA, then the universal primer contact on a complementary copy. Both panels describe a conditional vendor-compatible route. The POINT-seq study's adapter set, sample index, occupied first-cycle sites and complete physical product remain unresolved.
+
+## Post-PCR purification before sequencing, 2026-12-04
+
+The April 2017 E7760S manual v1.0 specifies the same post-PCR bead recovery in §§1.10, 2.13, 3.13, 4.9 and 5.9. The common workflow uses 0.9× SPRIselect or NEBNext sample purification beads, ethanol washes and transfer of the recovered TE eluate. The POINT-seq reference route now separates those physical rejects from the retained PCR library, which supplies the distinct NovaSeq loading allocation. The manual’s 23 µL elution and 20 µL transfer are vendor reference volumes. The study bead choice, quantities, optional follow-up QC workflow and occupied PCR/index geometry remain open. No reads were sampled. [Period NEB E7760S manual](https://www.encodeproject.org/documents/01a7807d-0d18-4a4a-ac90-f4056a25a681/@@download/attachment/manualE7760_Directional_RNA_library_kit_October30_2018.pdf)

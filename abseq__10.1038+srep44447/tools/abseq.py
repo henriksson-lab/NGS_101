@@ -84,7 +84,9 @@ def protocol_graph():
     barcode=g.product('clonal_barcode','Clonal barcode-containing droplet class within source emulsion; blank/other compartments remain unassembled',K.MOLECULAR)
     g.react('barcode_pcr','Amplify dilute single barcode molecules in droplets',S.PCR,
         ((randomer,R.TEMPLATE),(barcode_forward,R.STRUCTURAL),(barcode_reverse,R.STRUCTURAL),(barcode_polymerase,R.CATALYST),(barcode_nt,R.STRUCTURAL),(barcode_buffer,R.CONDITION)),(barcode,),
-        geometry=PCRGeometry.unavailable(randomer.state,reason='The barcode template/flanking-primer full strands are not established by this capped source pass.'))
+        geometry=PCRGeometry.unavailable(randomer.state,reason='Shahi et al., Results and Figure 4a: a synthetic single-strand randomer is flanked by priming sequences. '
+                'Lan et al. (10.1038/ncomms11784), Methods, Barcode emulsion, uses a 15-base randomer and '
+                'its own flanking primer orders. Their identity in the Shahi reaction is unresolved.'))
     pool=g.product('merged','Mother droplets after source electrocoalescence and mixing; productive lineage shown, occupancy/incorrect mergers unassembled',K.MOLECULAR)
     reagent,soe_nt,soe_buffer=supplies(g,'soe_reagents','Actual Platinum Multiplex PCR Master Mix allocation in source reagent droplets')
     tween=g.input('soe_tween','Actual 2% w/v Tween20 additive, separate from prepared master mix',K.MOLECULAR)

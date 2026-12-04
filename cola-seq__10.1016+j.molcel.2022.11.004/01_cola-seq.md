@@ -52,3 +52,13 @@ the ligatable cDNA class. Its 5′ phosphate and 3′ hydroxyl follow the enzyme
 requirements. The exact study manual revision, Table S5 RT primer order and
 junction bases remain open.
 [CircLigase manual](https://biosearchtech.a.bigcontent.io/v1/static/manual_NXGENZ-002_circligase-ssdna-ligase)
+
+## Published Tables S4–S6 retrieval, 2026-12-04
+
+The publisher workbook for Table S5 is now available. Its identity is verified by the worksheet title, “Primer sequences used in library preparation, related to STAR methods.” The earlier dissertation-based adapter inference is superseded by the Table S5 ordering string. This does not resolve final article and accepted-manuscript equivalence for the whole method. [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc6.xlsx)
+
+Table S5 prints the adapter order as `/5Phos/NNNNNNAGATCGGAAGAGCACACGTCTGAA/3ddC/`. The accepted STAR Methods specify the preadenylated donor actually ligated, so the model keeps the ordered phosphate and reaction App states distinct. The V3 RT primer is `/5Phos/AGATCGGAAGAGCGTCGTGTA/iSp18/TTCAGACGTGTGCTC`. The latter 15 bases pair to the adapter’s 3′ end. The iSp18 remains an internal non-nucleotide spacer, and the 5′ primer arm is unpaired in the local contact view.
+
+The published V2 forward whole sequence and V2 indexed reverse family are used as the named adapter-adding PCR stock reference. The latter has a six-base sample index and a phosphorothioate bond before its terminal G. The separate V3 PCR1 pair is present in the workbook. Its stage assignment, actual V2 index members, complete circular cDNA structure and occupied PCR geometry remain open.
+
+Table S4 was identified by its worksheet title and first depletion-oligo row. Table S6 was identified as PlaB validation primers, separate from the selected NGS route. Historical kit instructions still need follow-up. No reads were sampled. [Published Table S4](https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc5.xlsx) · [Published Table S6](https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc7.xlsx)

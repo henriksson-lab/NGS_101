@@ -1,9 +1,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan
 from page import head,info
+from protocol_views import render_annotations
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -58,6 +59,19 @@ class AptamerPopulation:
 
 
 DROPSEQ_REFERENCE = 'Cited Drop-seq laboratory protocol v3.1, 28 December 2015, p. 3'
+
+
+def aptamer_pcr_contact():
+    """Local reference for the source-specific primer after complete aptamer copying."""
+    target = Segment("Copied aptamer flank", revcomp(APT_HANDLE), inferred=True)
+    foot = Segment("TC/TD/TE primer contact", APT_HANDLE)
+    tail = Segment("Unpaired 5′ Nextera tail", APT_EXTENSION)
+    scene = Scene()
+    scene.strand("Selected aptamer copy",
+                 [Segment("Copied aptamer body", "X" * 24, placeholder=True), target])
+    scene.anneal("TC/TD/TE primer", [tail, foot], to="Selected aptamer copy",
+                 pair=(foot.name, target.name), unpaired=(tail.name,))
+    return scene
 
 
 def bead_reference_parts():
@@ -123,6 +137,12 @@ def protocol_graph():
     g.react('pcr_inventory','Functional components of aggregateactualPCRsupplies; no extra fresh doses',S.GENERIC,((supplies,R.TEMPLATE),),(polymerase,nucleotides),changes_molecule=False)
     from pcr import PCRGeometry
     g.react('preamplify','13cycle jointPCR;aptamer-specificprimers1:20 relative tosmartPCRprimer',S.PCR,((copied,R.TEMPLATE),(primer,R.STRUCTURAL),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(copied.state,reason='Methods identify the two copied substrate classes and joint primer pool; full occupied products and primer sites remain open.'))
+    g.annotate(DetailView(
+        'preamplify', 'INFERRED — aptamer-specific primer on the copied flank',
+        'Supplementary Tables 1 and 2 give the shared TD05 flank and the ordered PCR primer. '
+        'If copying reaches the complete flank, the primer binds the complementary copy '
+        'with its Nextera tail left free. Whole mixed PCR and the opposite contact remain open.',
+        aptamer_pcr_contact()))
     transposase = g.input('nextera_enzyme', 'Source Nextera transposase component', K.CATALYST)
     adapter = g.input('nextera_reagent', 'Source Nextera loaded adapter; exact stock open', K.ADAPTER)
     x = g.product('nextera_product', 'Mixed preparation after Nextera treatment', K.MOLECULAR)
@@ -143,7 +163,12 @@ class MixedSugarTSO:
         sc.physical_tso=self;return sc
 def tso_inventory():return MixedSugarTSO().scene()
 
-def render_page():return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_apt.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),'downstream_product'))+'</main>'
+def render_page():
+    graph = protocol_graph()
+    return (head(TITLE) + '<main class="wrap"><h1>' + TITLE + '</h1>' + info(LIMIT)
+            + '<p><a href="01_apt.html">Research notes</a></p>'
+            + workflow_panel(workflow_from_protocol_graph(graph, 'downstream_product'))
+            + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW) + '</main>')
 def selftest():
     from checks import Check
     from storage import sources_root

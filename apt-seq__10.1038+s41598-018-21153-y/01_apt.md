@@ -68,3 +68,5 @@ article's paired-end MiSeq v3 statement. The study's cycle mask and
 selected N70X member, full mixed products and applicable original Cell
 paper scope remain open. No public sequencing reads were sampled.
 [Cited Drop-seq v3.1 protocol](https://mccarrolllab.org/wp-content/uploads/2015/05/Online-Dropseq-Protocol-v.-3.1-Dec-2015.pdf)
+
+The private preparation now shows the TC/TD/TE primer on the copied TD05 flank. Published Supplementary Tables 1 and 2 give the shared flank and the ordered primer. If Maxima copies the complete flank, the terminal PCR contact pairs and the Nextera tail remains unpaired. The opposite contact, actual occupied molecules and full mixed PCR products remain open. [Defining Methods and supplementary tables](https://pmc.ncbi.nlm.nih.gov/articles/PMC5811598/)

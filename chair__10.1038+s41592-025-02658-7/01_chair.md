@@ -112,3 +112,5 @@ mix. The ChAIR-DNA and cDNA PCR views reference their own recovered or
 pre-amplified preparations, before sample indexing and GEX library
 construction. Exact primer landing sites and the historical GEX kit
 geometry remain open.
+
+The ChAIR-RNA workflow follows Supplementary Information steps 78–81 through combined fragmentation and end preparation, SPRI size selection, adapter ligation, cleanup, sample-index PCR and final recovery. The dA-tailed duplex shows the expected local end class. The exact study kit revision, ordered oligos, complete sealed junction and primer occupancy remain open. [10x CG000338 Rev G, section 7](https://cdn.10xgenomics.com/image/upload/v1728078404/support-documents/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevG.pdf.pdf)

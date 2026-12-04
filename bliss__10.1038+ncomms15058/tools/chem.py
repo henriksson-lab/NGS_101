@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
-from bliss_chem import adapter_a1 as bliss_adapter_a1, A1_BARCODE
+from bliss_chem import adapter_a1 as bliss_adapter_a1, A1_BARCODE, RA5
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from illumina import TRUSEQ_SMALL_RNA_RA3
 from protocol_graph import InputRole
@@ -23,13 +23,14 @@ DEFINITION = SimpleNamespace(
 
 from bliss_chem import oligos as bliss_oligos
 from pcr import PCRGeometry
-from protocol_graph import SourceClaim, SourceDiscrepancy
+from protocol_graph import DetailView, SourceClaim, SourceDiscrepancy
 from protocol_model import molecule, role
 
 PAPER = "Yan et al. 2017 Nat. Commun. (PMC5437291)"
 PROTEX = ("authors' Protocol Exchange method, Research Square revision v2 "
           "(doi:10.21203/rs.2.1448/v2, posted 2019); the article cites "
-          "protex.2017.018, whose original revision was not inspected")
+          "protex.2017.018; the original PCR section was checked separately")
+PCR_ORIGINAL = "Cited Protocol Exchange v1, doi:10.1038/protex.2017.018, Library indexing and amplification"
 
 
 def _oligos():
@@ -75,6 +76,22 @@ def _state(label, *names, junctions=()):
         else:
             parts.append(role(n))
     return molecule(label, tuple(parts), junctions=junctions)
+
+
+def _rp1_contact(cdna):
+    """Vendor RP1 reference on the selected complete RA5-derived cDNA end."""
+    primer = "AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA"
+    width = next(n for n in range(len(RA5), 0, -1) if primer.endswith(RA5[:n]))
+    foot = Segment("RP1 terminal contact", primer[-width:], inferred=True)
+    tail = Segment("RP1 unpaired 5′ tail", primer[:-width], inferred=True)
+    target = Segment("Copied RA5 contact", revcomp(RA5[:width]), inferred=True)
+    remaining = Segment("Adjacent copied RA5", revcomp(RA5[width:]), inferred=True)
+    parts = list(cdna.strands["molecule"].segs[:-1])
+    scene = Scene()
+    scene.strand("complete cDNA reference", [*parts, remaining, target])
+    scene.anneal("RP1", [tail, foot], to="complete cDNA reference",
+                 pair=(foot.name, target.name), unpaired=(tail.name,))
+    return scene
 
 
 def ivt_mixture_scene(dna_label):
@@ -243,19 +260,26 @@ def _local_graph(d, final, primers):
                 ((ligated_rna, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,), source=protex)
     rp1 = graph.input("rp1", "RP1 forward PCR primer (custom TruSeq Small RNA sequence)",
-                      MaterialKind.OLIGO, source=protex)
+                      MaterialKind.OLIGO, source=PCR_ORIGINAL)
     rpi = graph.input("rpi", "chosen RPI index primer (member not specified by the source)",
-                      MaterialKind.OLIGO, source=protex)
+                      MaterialKind.OLIGO, source=PCR_ORIGINAL)
     polymerase = graph.input("pcr_polymerase", "NEBNext High-Fidelity 2X PCR Master Mix; 10–16 cycles",
-                             MaterialKind.CATALYST, source=protex)
+                             MaterialKind.CATALYST, source=PCR_ORIGINAL)
     pcr = graph.product("pcr_product", "BLISS indexed PCR product", MaterialKind.MOLECULAR,
                         state=final)
     graph.react("pcr", "Index and amplify the BLISS library", StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL),
                  (rpi, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (pcr,), source=protex,
+                (pcr,), source=PCR_ORIGINAL,
                 geometry=PCRGeometry.unavailable(
-                    cdna.state, reason="Actual first-strand cDNA enters PCR. The exact RP1/RPI geometry and chosen RPI member are unassigned in this source-limited model."))
+                    cdna.state, reason="Actual first-strand cDNA enters PCR. The vendor RP1 contact is conditional; native occupied sites and the chosen RPI member remain open."))
+    graph.annotate(DetailView(
+        "pcr", "INFERRED — RP1 on a complete RA5-derived first strand",
+        "The cited original names custom primers based on TruSeq Small RNA. The Illumina RP1 "
+        "order pairs to the copied classic A1 RA5 interval if the first strand includes it. "
+        "The published record does not assign the whole custom order or the opposite contact.",
+        _rp1_contact(cdna.state),
+    ))
     beads = graph.input("ampure_library", "AMPure XP 0.8×", MaterialKind.SELECTION, source=protex)
     library = graph.product("library", "BLISS sequencing library", MaterialKind.LIBRARY,
                             state=final)

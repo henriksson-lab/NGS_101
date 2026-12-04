@@ -33,7 +33,7 @@ Published differences retained: main Methods specify RNaseT1 for1min, while deta
 Open source scope:
 
 - ProtocolExchange1889 linked by supplementary PAGE step6; same-scope original not followed within cap.
-- Historical ScriptSeq indexed primer product/revision and selected indices; source selection not yet assigned.
+- Selected ScriptSeq index members and the actual copied 3′ cDNA end.
 
 The PCR input diagram shows the size-selected first-strand cDNA from
 Supplementary Methods steps 5–7. Its 5′ end retains the biotinylated
@@ -61,3 +61,20 @@ material at capture. Exact ScriptSeq indexing geometry, the published
 mixed-sugar rT notation and ProtocolExchange 1889 PAGE recovery remain
 open. No study reads were sampled.
 [PAT-seq original and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)
+
+
+## ScriptSeq indexed primer contribution
+
+🟢 Published Methods and Supplementary Methods Step 7 use Epicentre
+ScriptSeq Index PCR reverse primers. The
+[Epicentre product guide, Lit. 312, August 2012](https://doczz.net/doc/8023920/protocol-for-scriptseq%E2%84%A2-index-pcr-primers)
+gives the common order and a six-base sample index in §3.B. The guide
+writes the retained index in the oligo as the reverse complement of the
+sequenced index. The study's selected members remain unassigned.
+
+{{scene: chem.scriptseq_index_primer()}}
+
+🟡 The reverse primer’s fixed 3′ suffix is identical in orientation to
+the Bio-EE handle incorporated at the first cDNA’s 5′ end. It can bind a
+complementary copy of that handle. The first cDNA’s copied 3′ endpoint and
+initial universal-primer contact remain open.

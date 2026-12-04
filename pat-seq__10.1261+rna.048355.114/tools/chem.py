@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, revcomp
+from chemdraw import Scene, Segment, feature, revcomp
+from illumina import P7, TRUSEQ_READ2
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -47,6 +48,18 @@ SPLINT_A_DNA = 'CCCTACACGACGCTCTTCCG'
 SPLINT_A_RNA_AS_WRITTEN = 'ATCT'
 SPLINT_B = 'NNNNAGATCGGAAGAGCGTCGTGTAGGG'
 UNIVERSAL = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCG'
+
+def scriptseq_index_primer():
+    """Common order from Epicentre Lit. 312 (8/2012), §3.B."""
+    sc = Scene()
+    sc.strand('index primer', [
+        Segment('P7 arm', P7),
+        Segment('unassigned six-base index', 'N' * 6, placeholder=True,
+                feature=feature('pat.sample', 'sample_index', 'unknown')),
+        Segment('common ScriptSeq PCR arm', TRUSEQ_READ2),
+    ])
+    return sc
+
 
 def splint_a():
     sc=Scene();sc.strand('splint_a',[Segment('DNA arm',SPLINT_A_DNA),Segment('Source ribonucleotide block',SPLINT_A_RNA_AS_WRITTEN,note='Source (rA)(rT)(rC)(rT) retained literally; rT not silently changed to rU')]);return sc
@@ -189,7 +202,7 @@ def protocol_graph():
     g.react('aliquot','Physicalone-thirdPCRinput',S.SPLIT,((x,R.TEMPLATE),),(production,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'SourcePCRuses10of30ul;remainingfatenotassigned'))
     f = oligo(g, "universal", "Published universal primer", UNIVERSAL)
     index = g.input("index_primer", "ScriptSeq Index PCR reverse primer, member unresolved",
-                    K.OLIGO, state=scene("idx", "[source indexed primer]"))
+                    K.OLIGO, state=scriptseq_index_primer())
     polymerase = g.input("pcr_reagent", "AmpliTaq Gold 360 master mix", K.CATALYST)
     x = g.product("pcr_product", "Indexed PCR products with reaction companions", K.MOLECULAR)
     g.react("pcr", "Amplify and index the size-selected cDNA (16 cycles)", S.PCR,
@@ -197,8 +210,10 @@ def protocol_graph():
              (f, R.STRUCTURAL), (index, R.STRUCTURAL)), (x,),
             geometry=PCRGeometry.unavailable(
                 production.state,
-                reason="The recovered input is first-strand cDNA. Its copied 3′ end "
-                       "and the selected ScriptSeq reverse-primer member are unresolved."))
+                reason="The recovered input is first-strand cDNA. The ScriptSeq primer 3′ suffix "
+                       "runs in the same orientation as the incorporated Bio-EE handle and "
+                       "can bind a later complementary copy. The initial cDNA 3′ end and "
+                       "the actual selected index remain unresolved."))
     x=qc(g,'agarose',x,'Separate10percentPCRproducthighresolution2percentagaroseassay;intensityinforms pool')
     other=g.input('other_libraries','OtherindependentlypreparedPATlibraries;sourcepoolmembersunassigned',K.LIBRARY,primary=True)
     pool=g.product('pooled','PhysicalapproximatelyequimolarPATlibrarypool',K.MOLECULAR);g.react('pool','Sourceintensity-guidedpoolbeforefacilitycleanup',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
@@ -207,7 +222,7 @@ def protocol_graph():
     lib=g.product('library','PAT-seqphysicalDNApool;fullmixed-sugar/junction/readprimersunassembled',K.LIBRARY)
     g.react('library_identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='MainactualHiSeq1500rapid100basesingleend;SIworkflowoverview150bpnotassignedtomainexperiment. Exactprimer/indexgeometryunassembled; no alignmentfilterphysicallyremovesmolecules.'))
-    g.add_source_item(SourceItem('pending','Historical ScriptSeq index, complete library and mixed rT identity','Privatepartialmodel;notpublishedabsence.'))
+    g.add_source_item(SourceItem('pending','Selected ScriptSeq index, complete library and mixed rT identity','Privatepartialmodel;notpublishedabsence.'))
     return g
 
 def selftest():

@@ -43,3 +43,5 @@ occupied contacts unresolved. Section 7 specifies 0.8× for the first
 post-PCR cleanup, whereas the study reports 0.9×. Appendix I also specifies
 100 µM stock and 15 µM for annealing, whereas the study article prints mM.
 The model retains the study's reported values.
+
+The private graph shows a conditional NEB E7335 Set 1 primer contact. After denaturation, the vendor Index 1 example pairs over 32 bases of the representative USER-opened Bar1 strand. Its six-base index window belongs to the vendor example. The exact study primer set, selected index and occupied PCR sites remain open. [NEB multiplex oligos, Set 1](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf)

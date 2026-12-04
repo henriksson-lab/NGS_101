@@ -74,6 +74,45 @@ def primer_regions():
               to='opposite local region', pair=('terminal match', 'copied extension-primer footprint'))
     return sc, opposite
 
+SBFI_SITE = 'CCTGCAGG'
+
+
+def sbfi_background_site():
+    first = ordering_oligo('first_u').sequence
+    if SBFI_SITE not in first:
+        raise ValueError('the published first adapter does not contain the SbfI site')
+    return Scene.duplex(
+        [Segment('first-adapter SbfI site', SBFI_SITE, inferred=True)],
+        label='Selected background duplex after uninterrupted copying')
+
+
+def sbfi_background_ends():
+    """Local products after successful cleavage of the selected background duplex."""
+    left, overhang, right = SBFI_SITE[:2], SBFI_SITE[2:6], SBFI_SITE[6:]
+    sc = Scene()
+    sc.strand('left top', [
+        Segment('left paired interval', left, inferred=True),
+        Segment('left 3′ overhang', overhang, inferred=True),
+    ], label='Left local cut product', mod3='OH')
+    sc.anneal('left bottom', [Segment('left complementary interval', revcomp(left), inferred=True)],
+              to='left top', pair=('left complementary interval','left paired interval'),
+              label='Left local cut product', mod5='P')
+    sc.strand('right top', [Segment('right paired interval', right, inferred=True)],
+              label='Right local cut product', mod5='P')
+    sc.anneal('right bottom', [
+        Segment('right complementary interval', revcomp(right), inferred=True),
+        Segment('right 3′ overhang', revcomp(overhang), inferred=True),
+    ], to='right top', pair=('right complementary interval','right paired interval'),
+        label='Right local cut product', mod3='OH')
+    sc.overhang('left top', 'left 3′ overhang', polarity='3-prime')
+    sc.overhang('right bottom', 'right 3′ overhang', polarity='3-prime')
+    surviving = Segment('separate uncut DNA class', 'XXXX...XXXX', placeholder=True)
+    sc.strand('uncut top', [surviving], label='Other uncut DNA can remain in the preparation')
+    sc.anneal('uncut bottom', [surviving], to='uncut top',
+              pair=(surviving.name,surviving.name),label='Uncut class; ends and recovery unresolved')
+    return sc
+
+
 def protocol_graph():
     g=ProtocolGraph('Pt-seq — platinum-DNA adduct mapping',authority='Published2025 PMC12571083 Results111–113/Methods193–205;publishedSI FigS1 originalp2;TableS1 originalxlsx rows5–11. DistinctfromphosphorothioatePT-seq.',representation='published_instance')
     x=g.input('genomic','Source extracted500–1000ng genomic DNA from drug/control cells; selected drug/cell/run mapping unassigned',K.MOLECULAR,primary=True)
@@ -135,15 +174,13 @@ def protocol_graph():
     g.annotate(DetailView(x.id, 'INFERRED — Indexed primer contact',
                           'The indexed primer matches a complementary copy of the extension-primer interval.',
                           state=indexed_contact))
-    preamplified = Construct([Segment('Retained amplified duplex interval',
-                                       '[DNA; endpoints unresolved]', placeholder=True)],
-                              name='Representative first-round duplex contribution')
+    preamplified = sbfi_background_site()
     f=reagent('universal');r=reagent('index');op('pcr1','SourceQ5 initial2PCRcycles',S.PCR,'SourceQ5M0544','Source amplified/newDNAplusoriginalDNA/primers/digestfragments/reagents',(f,r),state=preamplified)
     clean('pcr1_cleanup','Source1.2xAMPureXPcleanup')
-    op('sbf1','SourceFIRSTSbfIdigest37C1h',S.DIGESTION,'SourceSbfIR3642','Sourcecut/uncutDNAandallfragments/reagents; background recognitionrequiresduplexsite, no perfectPtclassificationorautomaticphysicalfragmentloss',state=x.state)
+    op('sbf1','SourceFIRSTSbfIdigest37C1h',S.DIGESTION,'SourceSbfIR3642','Sourcecut/uncutDNAandallfragments/reagents; background recognitionrequiresduplexsite, no perfectPtclassificationorautomaticphysicalfragmentloss',state=sbfi_background_ends())
     clean('sbf1_cleanup','Source1.2xAMPureXPcleanup')
     op('pcr2','SourceQ5 second6–8PCRcycles',S.PCR,'SourceQ5M0544','SourceamplifiedDNAplusoriginalsubstrates/unamplifiedDNA/primers/remnants',(f,r))
-    op('sbf2','Source SECONDSbfIdigest',S.DIGESTION,'SourceSbfI;secondincubationconditionsnotrepeatedinMethods','Sourcecut/uncutDNAanddigestfragments; no postdigestPCRinvented')
+    op('sbf2','Source SECONDSbfIdigest',S.DIGESTION,'SourceSbfI;secondincubationconditionsnotrepeatedinMethods','Sourcecut/uncutDNAanddigestfragments; no postdigestPCRinvented',state=sbfi_background_ends())
     clean('final_cleanup','Sourcefinal1.2xAMPureXPcleanup')
     qc('qubit','SourceQubit4/EqualbitdsDNAHSquantitation;allocationunassigned');qc('tapestation','SourceAgilent4150TapeStationQC;allocationunassigned')
     lib=g.product('library','SourcePtseqDNAsequencinglibrary; fullendpointsunassembled',K.LIBRARY);g.react('identity','Sourcephysicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

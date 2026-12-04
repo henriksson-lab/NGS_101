@@ -2,10 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature
+from chemdraw import Construct, Scene, Segment
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 
 def scene(label):
  s=Scene();s.strand('material',[Segment('unassembled','['+label+']',placeholder=True)]);return s
@@ -47,13 +48,41 @@ def pcr(g,key,x,label,pair_labels):
 def library(g,x,label,limitation):
  y=g.product('library',label,K.LIBRARY,state=x.state);g.react('library_identity','Source recovered sequencing preparation',S.GENERIC,((x,R.TEMPLATE),),(y,),changes_molecule=False);g.sequence(y,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry','Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'));return g
 
-SOURCE='Version-qualified PMC4016134 author manuscript Methods128–146 and associated SI A3/A4 pp12–13; final published main/SI not yet read.'
+SOURCE='Version-qualified PMC4016134 author manuscript Methods128–146 and published Supplementary Methods A3/A4 pp12–13; final published main not yet read.'
 def graph_for_replicates(replicates):
  if type(replicates)is not int or not 4<=replicates<=6:raise ValueError('Source4–6parallelpostcapturePCRreactions only')
  g=ProtocolGraph('CAPP-Seq — original source-qualified low-input plasmaDNA preparation',authority=SOURCE,representation='published_instance')
  x=g.input('plasma_dna','Source7–32ng extracted plasmaDNA; no further fragmentation; sample assignment uncurated',K.MOLECULAR,primary=True)
- x=op(g,'kapa_with_bead',x,'SourcepreligationKAPAlibrary enzymatic/with-bead boundary;full intermediate order/chemistryunassembled')
- ad=g.input('truseq_adapters','Source indexedIlluminaTruSeqadapters,100foldmolarexcess; exact historical ends/index unassigned',K.ADAPTER);e=g.input('ligase','Source ligase reaction formulation unreviewed',K.CATALYST);y=g.product('ligated','Ligated/unligatedDNA,adapters and reaction remnants; exact junction unassembled',K.MOLECULAR,state=indexed_fragment('Representative adapter-flanked DNA after ligation'));g.react('ligation','Source16h16Cligation',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(scene('Exact source DNA/adaptor ends unassembled'),),'Known source ligation; actual molecular geometry not yet assembled.'))
+ source = "CAPP-Seq Methods and Supplementary Methods A3–A4; cited Fisher 2011 Figure 2"
+ insert = Segment("Plasma DNA insert", "X" * 24, placeholder=True)
+ blunt = Scene.duplex([insert], label="Representative blunt plasma DNA")
+ tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), None, "A"),
+                          label="Representative plasma DNA with opposite 3′ dA ends")
+ for key, label, kind, state in (
+     ("end_repair", "Blunt the plasma DNA ends", S.END_REPAIR, blunt),
+     ("a_tail", "Add opposite 3′ dA ends", S.TAILING, tailed),
+ ):
+     mix = g.input(key + "_mix", "KAPA " + kind.value + " reagent class", K.CATALYST,
+                   inferred=True, source=source)
+     product = g.product(key + "_product", label, K.MOLECULAR, state=state,
+                         inferred=True, source=source)
+     g.react(key, "INFERRED — " + label, kind,
+             ((x, R.TEMPLATE), (mix, R.CATALYST)), (product,), source=source)
+     x = cleanup(g, key + "_cleanup", product,
+                 "INFERRED — clean up with the retained SPRI beads")
+ geometry = reported_adapter_end(
+     "TruSeq reference", kind="cohesive", terminal_sequence="T", polarity="3-prime",
+     inferred=True, substrate_scenes=(x.state,),
+     statement="Conditional dA/dT end class based on the with-bead preparation and the "
+               "TruSeq adapter reference. Exact study adapter orders and seals remain open.")
+ ad = g.input("truseq_adapters", "Source indexed Illumina TruSeq adapters, 100-fold molar excess",
+              K.ADAPTER, state=geometry.scenes[0])
+ ligase = g.input("ligase", "Source ligase reaction formulation unreviewed", K.CATALYST)
+ y = g.product("ligated", "Ligated DNA, unligated DNA and reaction companions",
+               K.MOLECULAR, state=indexed_fragment("Representative adapter-flanked DNA"))
+ g.react("ligation", "INFERRED — complementary ends for the reported TruSeq ligation (16 h at 16 °C)",
+         S.LIGATION, ((x, R.TEMPLATE), (ad, R.STRUCTURAL), (ligase, R.CATALYST)),
+         (y,), geometry=geometry, source=source)
  x=cleanup(g,'peg_selection',y,'Source single-step40ulPEGbuffer0.8Xsize selection')
  x=pcr(g,'pre_capture_pcr',x,'Source4–9cycles dependent on inputDNA,500nMbackboneprimers; exact choice unassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'))
  x=qc(g,'library_qc',x,'Separate sourceNanoDrop purity,KAPAqPCR concentration andBioanalyzerDNA1000 length assays; fractions unassigned')

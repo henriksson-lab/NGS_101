@@ -50,3 +50,12 @@ and heat termination. The schematic uses the publication’s settings and
 leaves the study’s ATP amount, buffer and MnCl₂ use unassigned. The
 exact enzyme lot, completeness of closure, Q5 and Rnl2 procedures and
 PCR register remain open. [Epicentre EPILIT222 Rev. A](https://cambio.co.uk/library/images/html_images/2022%20protocols/manual__circligase-ssdna-ligase.pdf)
+
+
+The private workflow now reaches PCR and shows the forward primer on the
+recovered circular cDNA. Published Supplementary Data 1 gives the RT and
+PCR primer orders. Their complementary 25-base interval lies in the RT
+primer's first DNA block, beside the iSp18 spacer. The forward primer has
+a free 5′ tail. The indexed primer matches a complementary copy of the
+other handle, so its possible contact belongs downstream of the original
+single-stranded molecule. Spacer traversal and full products remain open.

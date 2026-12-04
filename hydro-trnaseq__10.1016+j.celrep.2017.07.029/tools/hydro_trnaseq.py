@@ -106,7 +106,7 @@ PAGE_LIMITS='The50µlCIP→20µlPNK preparation interface is unassembled, not a 
 import illumina as il
 from chemdraw import Scene,revcomp,panel
 from protocol_model import Drawing, role
-from protocol_graph import MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_views import assemble_page,WorkflowSection
@@ -244,8 +244,17 @@ def inherited_library_trace(g,source_rna):
     g.react('library_pcr_first_copy','INFERRED local copy — extend the historical forward primer within PCR',
             S.EXTENSION,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL)),
             (copied,),geometry=opening)
+    reverse_copy = PrimerExtension(
+        copy, reagent_reference('historical reverse', REVERSE), len(REVERSE),
+        'The first forward-primer extension copies the incorporated RT primer, providing '
+        'the complementary site for the historical PCR reverse primer.')
+    g.annotate(DetailView(
+        copied.id, 'INFERRED — historical reverse primer on the first PCR copy',
+        reverse_copy.statement + ' This is conditional on the cited reagent family and full copying '
+        'through the terminal primer interval.',
+        state=reverse_copy.rows()))
     amplified=g.product('library_amplified','Actual PCR-produced source DNA library class; full amplicons/side products unassembled',K.MOLECULAR,state=Construct([role('source PCR DNA, not an RNA endpoint; occupied library unassembled')]),chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA'})
-    g.react('library_pcr','Actual inherited DNA PCR; INFERRED historical primer references, exact cycle/whole products unassigned',S.PCR,((copied,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(copied.state,reason='First extension is source-qualified under the inherited reference. Exact target-study variants, complete paired cycles and products remain unassigned.'))
+    g.react('library_pcr','Actual inherited DNA PCR; INFERRED historical primer references, exact cycle/whole products unassigned',S.PCR,((copied,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(copied.state,reason='Two local contacts are checked on consecutive copies in the inherited reference. Actual target-study variants, occupancy and whole products remain open.'))
     finish=g.input('library_finish_conditions','Source-inherited library recovery/finishing interface; calibrator/PmeI/cycleQC/NTC and actual pool plan not assigned to target study',K.CONDITION)
     library=g.product('library','Actual source sequenced DNA-library class after inherited finishing; full physical components unresolved',K.LIBRARY,state=amplified.state,chemical_state=amplified.chemical_state)
     residue=g.product('library_finish_residual','Residual/untransferred finishing material, if any; partition/fate unassigned',K.MOLECULAR)
@@ -267,7 +276,7 @@ def render_page():
       '<p>RNA5 adapter: '+RA5+'<br>Historical PCR forward: '+FORWARD+'<br>Historical PCR reverse / source carrier: '+REVERSE+'</p>',
       '<h2>Actual DNA production and read setup</h2><p>The source explicitly reports cDNA-library generation using the cited small-RNA method. The graph includes source-inherited adapter ligations, reverse transcription, RNA-template hydrolysis, DNA PCR and finishing before its DNA sequencing terminal. It never sequences the RNA front end directly. '+READ_LIMIT+'</p>',
       info(PAGE_LIMITS),'<p>The predecessor guides prescribe reverse-primer carrier retention, cycle titration and no-template PCR controls. Target-study calibrator/marker use, exact control schedule and pooling design remain unassigned; no new wet-control samples or fixed all-sample pool are invented.</p>',
-      WorkflowSection('RNA preparation and DNA library construction'),
+      WorkflowSection('RNA preparation and DNA library construction'),AnnotationSlot.AFTER_WORKFLOW,
       '<p><a href="'+NOTE_FILE+'">Source notes and remaining questions</a></p></div>'))
 
 if __name__=='__main__':selftest()

@@ -60,3 +60,21 @@ and its modification chemistry unresolved.
 The acquisition model records NextSeq Read 1 at 300 bases, HiSeq X Ten
 paired-end at 150 bases per read, and NovaSeq paired-end at 250 bases per
 read. The exact index acquisition and contact geometry remain open.
+
+
+## SMARTer handoff for HiSeq and NovaSeq
+
+🟢 The published HeLa spike-in Methods assign second-strand DNA synthesis to
+SMARTer Stranded RNA-Seq kit 634837 after first-strand RT from the
+GnomeGen-adapter-complementary primer. The
+[Clontech user manual, document 050714](https://abcdocz.com/doc/303172/smarter%C2%AE-stranded-rna-seq-kit-user-manual)
+covers the named kit. Figure 2 and sections V.A–C put the kit’s own
+SMART Stranded N6 primer and template-switching oligo in first-strand
+synthesis, followed by purification and indexed library PCR. Appendix A
+retains these first-strand components for already fragmented RNA.
+
+The model stops at the study-reported second-strand operation. The manual
+establishes the kit’s standard substrate, while the study supplies an
+adapter-primed cDNA and leaves the use of particular kit components at
+that handoff open. The study also leaves the HiSeq/NovaSeq PCR orders,
+cleanup and indexing implementation open in the reviewed Methods.

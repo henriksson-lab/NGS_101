@@ -71,16 +71,23 @@ def protocol_graph():
     dna = operation('a_tail', 'Source exo-minus Klenow adenylation', S.TAILING, dna, 'Actual10UKlenowexo-minus catalyst',additional=((tail_nt,R.STRUCTURAL),(tail_buffer,R.CONDITION)), state=tailed)
     dna = recover('tail_cleanup', dna, 'Phenol extraction and ethanol precipitation',molecular_reagent=True)
     adapter_view = Scene()
-    adapter_view.strand('methylated adapter stock', (role('Native strands and ligating ends unassigned'),))
-    adapter = g.input('methylated_adapter', 'Preannealed ATDBio Illumina genomic adapters: all source cytosines supplied as5mC; exact bodies/end geometry unassembled', K.ADAPTER, state=adapter_view)
+    adapter_view.strand('methylated adapter end',
+                        (role('ATDBio adapter body unresolved'), Segment('terminal dT', 'T', inferred=True)),
+                        label='Representative 3′ end from the cited adapter chemistry')
+    adapter_view.ligation_end('methylated adapter end', 'terminal dT', kind='cohesive',
+                              polarity='3-prime', owner='adapter',
+                              text='Inferred dT overhang complementary to the source dA tail')
+    adapter = g.input('methylated_adapter', 'Preannealed ATDBio Illumina genomic adapters: all source cytosines supplied as5mC; exact adapter orders unassigned', K.ADAPTER, state=adapter_view)
     ligation_buffer=atp_buffer('ligation_buffer')
     ligase = g.input('ligase', 'Actual2000UT4DNA ligase;16°C16–20h', K.CATALYST)
     ligated = g.product('ligated', 'Adapter-ligated DNA plus free methylated adapters, ligase and possible unligated DNA', K.MOLECULAR)
-    boundary = AdapterLigationGeometry.unavailable(
-        'The source establishes the dA-tailed substrate and the preannealed methylated adapter stock. '
-        'The stock strand orders, exact ends and sealed junction remain open.',
-        dna.state, adapter.state)
-    g.react('ligate', 'Ligate source methylated adapters before bisulfite treatment', S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST))+ligation_buffer, (ligated,), geometry=boundary)
+    boundary = AdapterLigationGeometry.known(
+        'cohesive', dna.state, adapter.state,
+        statement=('Brinkman et al. use a dA-tailed substrate and preannealed methylated Illumina '
+                   'genomic adapters. Smith et al. (2009), End Repair and Adapter Ligation of DNA '
+                   'Fragments, describes the corresponding adapter 3′ dT overhang. This local '
+                   'inference leaves the ATDBio strand orders and sealed product unresolved.'))
+    g.react('ligate', 'INFERRED dA/dT contact — ligate methylated adapters before bisulfite treatment', S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST))+ligation_buffer, (ligated,), geometry=boundary)
     dna = recover('ligation_cleanup', ligated, 'Phenol extraction and ethanol precipitation',molecular_reagent=True)
     carrier = g.input('carrier', 'Source50ng sheared/dephosphorylated E.coli K12 DNA carrier; no assumed adapter or experimental barcode', K.MOLECULAR)
     mixed = g.product('carrier_mix', 'Adapter-ligated ChIP DNA and physically distinct carrier DNA', K.MOLECULAR)
@@ -145,7 +152,7 @@ def protocol_graph():
 
 def render_page():
     g = protocol_graph()
-    return '\n'.join([head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>', '<p><a href="01_chip_bs.html">Research notes</a></p>', info(SOURCE), info('Private incomplete operational model. Original cytosine modification, bisulfite-treated template and copied DNA are distinct. Historical primers and full substrate/end geometry remain unassembled; no source-absence or complete validation claim.'), workflow_panel(workflow_from_protocol_graph(g, 'low_library')), workflow_panel(workflow_from_protocol_graph(g, 'high_library')), '</main>'])
+    return '\n'.join([head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>', '<p><a href="01_chip_bs.html">Research notes</a></p>', info(SOURCE), info('Private incomplete operational model. Original cytosine modification, bisulfite-treated template and copied DNA are distinct. The local adapter dT contact is inferred from the cited Smith method. Historical primers and full substrate/end geometry remain unassembled; no source-absence or complete validation claim.'), workflow_panel(workflow_from_protocol_graph(g, 'low_library')), workflow_panel(workflow_from_protocol_graph(g, 'high_library')), '</main>'])
 
 
 def selftest():

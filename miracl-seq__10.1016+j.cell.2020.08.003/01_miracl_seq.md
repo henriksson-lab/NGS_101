@@ -35,3 +35,7 @@ adapter has a 12-base stem and a 3′ dT, and the model marks the bond to
 the selected dA-tailed fragment. The actual representative adapter-ligated
 state feeds indexing. First-cycle cDNA priming and paired index sites
 remain open, along with study-specific index choices.
+
+## GemCode v2 cDNA first amplification cycle, 2026-12-04
+
+The defining STAR Methods name the GemCode v2 library preparation and delegate amplification to the manufacturer. The CG000108 Rev A technical note, steps 1.5 and 2.2, prints specific sequences for the switched first strand and both cDNA primers. In the conditional kit view, the reverse primer docks on the copied template-switch handle of the recovered first strand. A selected full extension reaches the bead-derived end and creates the complementary forward-primer site while preserving the original cell-barcode and UMI feature identities in the copy. The cDNA input remains single-stranded. Actual later-cycle occupancy, the subsequent index-PCR geometry, working manual revision, and acquired index and read layout remain open. No reads were sampled in this pass. [Defining STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8358727/) · [Original 10x CG000108 Rev A technical note](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000108_AssayConfiguration_SC3v2.pdf)

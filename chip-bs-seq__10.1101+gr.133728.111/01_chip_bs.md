@@ -50,3 +50,17 @@ establishes the study antibody and library preparation. The predecessor's
 anti-TBP reagent, sequential recapture and cloning steps are outside
 the modeled route. Original methylated adapter polymers and final PCR
 landing sites remain open.
+
+
+## Methylated adapter ligation contact
+
+🟢 Brinkman et al., Methods, describe dA tailing followed by ligation of
+preannealed ATDBio methylated Illumina genomic adapters. The directly cited
+[Smith et al. 2009 methods original](https://pmc.ncbi.nlm.nih.gov/articles/PMC2864123/)
+specifies the companion adapter 3′ dT under “End Repair and Adapter Ligation
+of DNA Fragments.” Its “Size Selection of Adapter-Ligated Fragments” also
+describes forked methylated adapters and LPX 1.1/2.1 diagnostic PCR.
+
+🟡 The diagram shows the inferred local dA/dT cohesive contact. The study's
+ATDBio adapter orders, full sealed product and LPX primer contacts remain
+open. Gu et al. 2010 and 2011 remain for follow-up review.

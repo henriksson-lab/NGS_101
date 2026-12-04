@@ -309,7 +309,26 @@ def protocol_graph() -> ProtocolGraph:
                                "The available E7370 v9.1 guide documents the dA-tailed "
                                "workflow as a kit-family reference. Complementary 3′ dT "
                                "is inferred for this example. The exact historical "
-                               "revision, ordered oligos and USER workup remain open.")))
+                               "revision, ordered oligos and exact USER substrate remain open.")))
+    guide_scope = "NEBNext Ultra E7370 v9.1, Figure 1 and adaptor ligation/cleanup sections"
+    user_enzyme = graph.input("user_enzyme", "Guide USER Enzyme", MaterialKind.CATALYST)
+    processed = graph.product("user_processed", "Guide-reference opened adaptor preparation",
+                              MaterialKind.MOLECULAR, state=opened.state, inferred=True, source=guide_scope)
+    graph.react("open_adapter_loop", "INFERRED — open the uracil-containing adaptor loop",
+                StepKind.DIGESTION,
+                ((opened, InputRole.TEMPLATE), (user_enzyme, InputRole.CATALYST)),
+                (processed,), source=guide_scope)
+    cleanup_supply = graph.input("post_ligation_cleanup", "Guide post-ligation bead cleanup supply",
+                                 MaterialKind.SELECTION)
+    pcr_input = graph.product("pcr_input", "Recovered adaptor-bearing DNA for library PCR",
+                              MaterialKind.MOLECULAR, state=processed.state, inferred=True, source=guide_scope)
+    waste = graph.product("post_ligation_removed", "Physically separated cleanup fractions",
+                          MaterialKind.WASTE)
+    graph.react("cleanup_opened_library", "INFERRED — recover opened adaptor-bearing DNA after cleanup",
+                StepKind.CLEANUP,
+                ((processed, InputRole.TEMPLATE), (cleanup_supply, InputRole.SELECTION)),
+                (pcr_input, waste), source=guide_scope)
+    graph.discard(waste, "Removed from the guide-reference PCR preparation; contents unassigned.")
     forward=graph.input("pcr_forward","library PCR primer completing the P5 arm",MaterialKind.OLIGO,
                         inferred=True,source=source+" (ordered study primer remains unassigned)")
     reverse=graph.input("pcr_reverse","indexed library PCR primer completing the P7 arm",
@@ -320,10 +339,10 @@ def protocol_graph() -> ProtocolGraph:
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                           inferred=True,source=source)
     graph.react("library_pcr","INFERRED — amplify and complete the indexed library",StepKind.PCR,
-                ((opened,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                ((pcr_input,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(library,),
                 geometry=PCRGeometry.unavailable(
-                    opened.state,reason="The exact ordered primers, historical adapter processing and template sites remain unassigned pending original SOM review."))
+                    pcr_input.state,reason="The guide-reference cleanup supplies this precursor. Exact historical adapter processing, ordered primers and template sites remain unresolved."))
     graph.sequence(library,SequencingPlan(
         library=final,primers=tuple(SEQ_PRIMERS),
         limitation="The inspected main article and Figure1 establish amplified DNA ready for library preparation. The inventors’ BJ example names NEBNext Ultra and paired HiSeq 2500. Exact study-specific kit revision, indexing and acquisition remain unassigned pending the original SOM. Drawn TruSeq arms and identifier widths are reference assumptions, not source absence or an acquired run."))
@@ -334,4 +353,6 @@ def protocol_graph() -> ProtocolGraph:
         "second_strand","end_repair_mix","end_repair","tailing_polymerase","datp",
         "da_tail","indexed_adapter","ligase","adapter_ligation",
         "pcr_forward","pcr_reverse","pcr_polymerase","library_pcr","library"),source)
+    graph.declare_reviewed_scope(("user_enzyme", "open_adapter_loop", "post_ligation_cleanup",
+                                  "cleanup_opened_library"), guide_scope)
     return graph.require_publishable()

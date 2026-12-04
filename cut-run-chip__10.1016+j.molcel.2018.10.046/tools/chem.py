@@ -60,8 +60,19 @@ def library_geometry():
 AUTHORITY='Associated author manuscript PMC6475595 Methods107–129; no final-version equivalence or inherited predecessor/vendor whole recipe.'
 def protocol_graph():
     b=B('CUT&RUN.ChIP native targeted release followed by physical histone immunoprecipitation',AUTHORITY,'One actual thawed native yeast nuclei aliquot ~5e8cell equivalents; ten-aliquot nuclei factory outside selected boundary');g=b.g
-    b.op('con_a','Actual~200ulConA beads capture nuclei RT>=5min',S.MAGIC,(b.stock('cona','ActualConA beads',K.SELECTION,R.SELECTION),b.cond('conabuffer','20mMHEPES7.9/10mMKCl/1mMCaCl2/1mMMnCl2')))
-    b.clean('nuclei_wash','Source magnetic decant then DigWash+2mMEDTA')
+    nuclei_source = 'PMC6475595 associated manuscript, CUT&RUN.ChIP Methods, line 123'
+    beads = g.input('cona', 'Bio-Mag Plus concanavalin A-coated beads', K.MOLECULAR)
+    binding_buffer = g.input('conabuffer', 'HEPES/KCl/CaCl₂/MnCl₂ binding buffer', K.CONDITION)
+    prepared_beads = g.product('cona_equilibrated', 'ConA beads equilibrated in binding buffer',
+                               K.SELECTION)
+    g.react('equilibrate_cona', 'Equilibrate the ConA beads before adding them to the nuclei',
+            S.GENERIC, ((beads, R.TEMPLATE), (binding_buffer, R.CONDITION)),
+            (prepared_beads,), source=nuclei_source, changes_molecule=False)
+    b.op('con_a', 'Bind thawed yeast nuclei to approximately 200 µL of equilibrated ConA beads',
+         S.BINDING, ((prepared_beads, R.SELECTION),),
+         product='ConA-bound nuclei with liquid material pending magnetic separation',
+         source=nuclei_source)
+    b.clean('nuclei_wash','Magnetic decant, then wash retained ConA-bound nuclei in Dig-Wash with EDTA')
     b.op('flag_ab','Source mouseantiFLAG2h–overnight4C; extracted literal1:2 00 retained, ratio unassigned',S.BINDING,(b.stock('flag_stock','ActualmouseantiFLAG antibody',K.MOLECULAR,R.STRUCTURAL),b.cond('flag_cond','DigWash+EDTA')))
     b.clean('flag_wash','2xDigWash, no EDTA from this point')
     b.op('secondary','RabbitantiMouseIgG1:1001h4C',S.BINDING,(b.stock('secondary_stock','ActualrabbitantiMouseIgG',K.MOLECULAR,R.STRUCTURAL),))
@@ -134,6 +145,10 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();c('Serial ChIP uses actual released aliquot',g.steps['histone_ab'].inputs[0].material,'histone_aliquot');c('Input bypasses second antibody',g.steps['input_extract'].inputs[0].material,'input_aliquot');c('Nuclear residue excluded',g.terminals['nuclear_residue'].disposition,Disposition.DISCARD);c('Two physical reference additions',all(x in g.materials for x in ('first_reference','histone_second_reference','input_second_reference')),True);c('No size selection step fabricated',not any('size_selection' in x for x in g.steps),True);c('Read25paired',g.sequencing['histone_library'].read_lengths['R1'],25)
+    c('Nuclei capture receives pre-equilibrated support',
+      g.steps['con_a'].inputs[1].material, 'cona_equilibrated')
+    c('Primary antibody incubation uses the magnet-retained preparation',
+      g.steps['flag_ab'].inputs[0].material, 'nuclei_wash_kept')
     for name in ('histone', 'input'):
         ligation = g.steps[name+'_adapter_ligation']
         pcr = g.steps[name+'_library_pcr']

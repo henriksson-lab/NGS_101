@@ -225,3 +225,13 @@ computed with `lib/` (`nextera.ME`, `illumina.*`, `chemdraw.revcomp`,
 ## Bounded primary-source checkpoint, 2026-10-16
 
 Original main text48–50 and Figure1C (PMC5538131, text504–506) explicitly place RNase digestion between self-primed RT and second-strand synthesis. The graph now distinguishes enzymatic RNA degradation from physical removal; individual digestion products retain an unresolved recovery fate. The diagram no longer promotes illustrative UMI/index widths or reference TruSeq sites into an acquired index mask. Exact library choices and original SOM remain deferred; this capped check cannot establish published absence.
+
+## Adapter processing before library PCR
+
+The BJ-cell example names NEBNext Ultra DNA Library Prep. The E7370 v9.1
+guide’s Figure 1 places USER-mediated opening of the uracil-containing
+adapter loop after ligation, followed by physical DNA cleanup before PCR.
+The BJ library reference now follows that sequence of operations and
+preserves the inferred local insert–adapter junction through cleanup.
+The study’s exact library kit revision, ordered adapters, full USER
+substrate and primer sites remain open.
