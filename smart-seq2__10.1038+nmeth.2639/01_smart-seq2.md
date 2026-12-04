@@ -252,3 +252,11 @@ The model now follows the purified indexed library through dilution and
 into a pool with other normalized indexed libraries. Per-library
 contribution volumes and the QC aliquot details remain unassigned.
 [Original Online Methods](https://doi.org/10.1038/nmeth.2639)
+
+The 2013 Online Methods (PCR preamplification and Tagmentation reaction, PDF
+text lines 667–685) place the High-Sensitivity DNA chip check after the first
+AMPure cleanup and specify a 5 ng cDNA input to Nextera. The diagram separates
+the size-check aliquot from the material used for tagmentation. The QC aliquot
+volume and the fate of any residual stock remain open. The later Nature
+Protocols procedure describes a distinct preparation and does not determine
+these allocations for the 2013 experiment.

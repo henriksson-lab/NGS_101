@@ -73,6 +73,29 @@ def _gel(graph, identifier, template, label, retained_state, excluded_label):
     return kept
 
 
+def _recover_rna_band(graph, identifier, band):
+    elution = graph.input(identifier + "_elution_buffer", "Water for crushed gel-slice elution",
+                          MaterialKind.CONDITION, source=DMS_METHODS)
+    eluate = graph.product(identifier + "_eluate", "RNA eluted from the selected gel slice",
+                           MaterialKind.MOLECULAR, state=band.state)
+    residual = graph.product(identifier + "_gel_residue", "Spent gel material", MaterialKind.WASTE)
+    graph.react(identifier + "_elute", "Elute the RNA from the crushed gel slice", StepKind.EXTRACTION,
+                ((band, InputRole.TEMPLATE), (elution, InputRole.CONDITION)), (eluate, residual),
+                changes_molecule=False, source=DMS_METHODS)
+    graph.discard(residual, "excluded during recovery of the RNA eluate")
+
+    reagents = graph.input(identifier + "_precipitation_reagents", "Sodium acetate, GlycoBlue and ethanol",
+                           MaterialKind.SELECTION, source=DMS_METHODS)
+    recovered = graph.product(identifier + "_recovered", "Precipitated and resuspended RNA",
+                              MaterialKind.MOLECULAR, state=band.state)
+    supernatant = graph.product(identifier + "_supernatant", "RNA precipitation supernatant", MaterialKind.WASTE)
+    graph.react(identifier + "_precipitate", "Precipitate and resuspend the RNA", StepKind.CLEANUP,
+                ((eluate, InputRole.TEMPLATE), (reagents, InputRole.SELECTION)), (recovered, supernatant),
+                changes_molecule=False, source=DMS_METHODS)
+    graph.discard(supernatant, "removed during precipitation recovery")
+    return recovered
+
+
 def linker_reagent():
     sc = Scene()
     sc.strand("adapter", [DMS_LINKER, DMS_BLOCK], label="microRNA cloning linker-1",
@@ -110,14 +133,22 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("recover_rna", "Quench, extract RNA and select poly(A) mRNA", StepKind.EXTRACTION,
                 ((probed, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (mrna, removed))
     graph.discard(removed, "removed by source extraction and poly(A)-selection procedures")
-    zinc = graph.input("fragment_condition", "95 °C denature 2 min; Ambion Zn²⁺ fragmentation buffer, 95 °C 2 min; stop and ice",
+    zinc = graph.input("fragment_condition", "95 °C denature 2 min; Ambion Zn²⁺ fragmentation buffer, 95 °C 2 min",
                         MaterialKind.CONDITION, source=DMS_METHODS)
     fragments = graph.product("fragment_product", "randomly fragmented modified RNA", MaterialKind.MOLECULAR,
                               state=molecule("RNA fragments", (role("modified RNA fragment"), role("3′ phosphate end"))))
     graph.react("fragment", "Fragment the selected DMS-modified mRNA", StepKind.FRAGMENTATION,
                 ((mrna, InputRole.TEMPLATE), (zinc, InputRole.CONDITION)), (fragments,))
-    selected = _gel(graph, "rna_size", fragments, "10% TBU PAGE: recover 60–80-nt RNA",
-                    fragments.state, "RNA outside the 60–80-nt gel fraction")
+    stop = graph.input("fragment_stop_solution", "Commercial RNA fragmentation Stop solution and immediate chill",
+                       MaterialKind.CONDITION, source=DMS_METHODS)
+    stopped = graph.product("stopped_fragments", "Quenched RNA fragmentation mixture",
+                            MaterialKind.MOLECULAR, state=fragments.state)
+    graph.react("stop_fragmentation", "Stop RNA fragmentation and chill", StepKind.QUENCHING,
+                ((fragments, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped,),
+                changes_molecule=False, source=DMS_METHODS)
+    rna_band = _gel(graph, "rna_size", stopped, "10% TBU PAGE: select 60–80-nt RNA",
+                    stopped.state, "RNA outside the 60–80-nt gel fraction")
+    selected = _recover_rna_band(graph, "rna_size", rna_band)
     pnk = graph.input("repair_enzyme", "T4 PNK in 1× PNK buffer, 37 °C 1 h, no ATP addition specified",
                        MaterialKind.CATALYST, source=DMS_METHODS)
     repaired = graph.product("repair_product", "3′-dephosphorylated modified RNA", MaterialKind.MOLECULAR,
@@ -134,8 +165,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("ligate", "Ligate preadenylated linker to the RNA 3′ OH", StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
                 (tagged,), geometry=dms_ligation_geometry())
-    purified = _gel(graph, "ligation_gel", tagged, "10% TBU PAGE: recover linker-ligated RNA",
-                     tagged_state, "unligated excess linker and RNA outside the recovered band")
+    tagged_band = _gel(graph, "ligation_gel", tagged, "10% TBU PAGE: select linker-ligated RNA",
+                       tagged_state, "unligated excess linker and RNA outside the recovered band")
+    purified = _recover_rna_band(graph, "ligation_gel", tagged_band)
     primer = graph.input("rt_primer", "DMS-seq RT primer (selected member/modified predecessor applicability unassigned)",
                           MaterialKind.OLIGO, source=DMS_METHODS)
     enzyme = graph.input("rt_enzyme", "SuperScript III, 20 µL reaction at 52 °C", MaterialKind.CATALYST,
@@ -171,7 +203,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING +
                     " Read length, read type and index acquisition remain unassigned in this declaration."))
     graph.declare_reviewed_scope(("input", "probe_condition", "probe", "rna_recovery", "recover_rna", "fragment_condition", "fragment",
-        "rna_size_gel", "rna_size", "repair_enzyme", "repair", "ligate_adapter", "ligate_ligase", "ligate", "ligation_gel_gel", "ligation_gel",
+        "fragment_stop_solution", "stop_fragmentation", "rna_size_gel", "rna_size",
+        "rna_size_elution_buffer", "rna_size_elute", "rna_size_precipitation_reagents", "rna_size_precipitate",
+        "repair_enzyme", "repair", "ligate_adapter", "ligate_ligase", "ligate", "ligation_gel_gel", "ligation_gel",
+        "ligation_gel_elution_buffer", "ligation_gel_elute", "ligation_gel_precipitation_reagents", "ligation_gel_precipitate",
         "rt_primer", "rt_enzyme", "rt", "cdna_size_gel", "cdna_size", "circle_enzyme", "circle", "library_forward", "library_reverse",
         "library_polymerase", "library_pcr", "library_library"), DMS_METHODS)
     return graph.require_publishable()

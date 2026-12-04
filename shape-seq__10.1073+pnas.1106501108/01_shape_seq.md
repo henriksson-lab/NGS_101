@@ -126,3 +126,10 @@ to SHAPE-seq. The paired-end adapter-compatible diagrams are conditional.
 No reads were sampled.
 [Defining SHAPE-seq and supplement](https://doi.org/10.1073/pnas.1106501108)
 [Ingolia et al., Supporting Online Material](https://genetics.bwh.harvard.edu/courses/Biophysics205_2017_archive/Papers/All_papers/Ingolia_2009_supp.pdf)
+
+The defining supplementary methods describe Bioanalyzer 2100 QC of
+libraries from nine- and twelve-cycle PCRs after AMPure cleanup. The
+workflow now separates the analytical sample from the retained
+sequencing material and declares both acquired 50-base reads. QC
+sample volumes and the treated/control pooling schedule remain open.
+[Original supplementary methods](https://doi.org/10.1073/pnas.1106501108)

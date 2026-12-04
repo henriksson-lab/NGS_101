@@ -167,13 +167,30 @@ def protocol_graph():
                 ((depleted,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
                  (tgirt,InputRole.CATALYST)),(cdna,))
     rnase=graph.input("rnase","NaOH RNA hydrolysis condition",MaterialKind.CONDITION)
-    clean_cdna=graph.product("clean_cdna","RNA-free phosphorylated cDNA",
+    clean_cdna=graph.product("clean_cdna","Phosphorylated cDNA after RNA hydrolysis",
                              MaterialKind.MOLECULAR,state=_single(CDNA, "cDNA strand; iSp18 retained", mod5="P"), chemical_state=CDNA)
     rna_waste=graph.product("rna_waste","hydrolyzed RNA template",MaterialKind.MOLECULAR)
     graph.react("remove_rna","Hydrolyze RNA with NaOH (95°C, 3 min)",StepKind.CHEMICAL_CONVERSION,
                 ((cdna,InputRole.TEMPLATE),(rnase,InputRole.CONDITION)),
                 (clean_cdna,rna_waste))
-    graph.mark_terminal(Terminal(rna_waste.id,Disposition.UNRESOLVED,reason="RNA is chemically hydrolyzed; subsequent precipitation/gel recovery is not represented."))
+    graph.mark_terminal(Terminal(rna_waste.id,Disposition.UNRESOLVED,reason="The source does not assign individual RNA hydrolysis fragments to recovered fractions."))
+    precipitated=graph.product("precipitated_cdna","Ethanol-precipitated cDNA fraction",
+                               MaterialKind.MOLECULAR,state=clean_cdna.state,chemical_state=CDNA)
+    ethanol=graph.input("cdna_precipitation_ethanol","Ethanol precipitation condition",MaterialKind.CONDITION)
+    precipitation_waste=graph.product("cdna_precipitation_waste","Removed precipitation fraction",
+                                     MaterialKind.WASTE)
+    graph.react("precipitate_cdna","Recover cDNA by ethanol precipitation",StepKind.CLEANUP,
+                ((clean_cdna,InputRole.TEMPLATE),(ethanol,InputRole.CONDITION)),(precipitated,precipitation_waste))
+    graph.discard(precipitation_waste,"The Methods carries the precipitated material into gel purification.")
+    purified=graph.product("purified_cdna","Gel-purified cDNA for circularization",
+                          MaterialKind.MOLECULAR,state=clean_cdna.state,chemical_state=CDNA)
+    primer_waste=graph.product("removed_rt_primer","Excess RT primer removed by gel purification",
+                              MaterialKind.WASTE,state=rt_primer.state)
+    gel=graph.input("cdna_gel","Gel purification to remove excess primer",MaterialKind.SELECTION)
+    graph.react("gel_purify_cdna","Gel-purify cDNA to remove excess RT primer",StepKind.SELECTION,
+                ((precipitated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(purified,primer_waste))
+    graph.mark_terminal(Terminal(primer_waste.id,Disposition.DISCARD,
+                                 reason="Methods specifies removal of excess RT primer by gel purification."))
     circligase=graph.input("circligase","CircLigase",MaterialKind.CATALYST)
     parts = list(CDNA)
     arc = Construct([*parts[2:], parts[0]], name="Uninterrupted arc of the native circle")
@@ -181,7 +198,7 @@ def protocol_graph():
                          state=CIRCLE, chemical_state=arc)
     graph.react("circularize","Circularize phosphorylated cDNA",
                 StepKind.CIRCULARIZATION,
-                ((clean_cdna,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),
+                ((purified,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),
                 (circle,),geometry=CircularizationGeometry.known(
                     "single-strand intramolecular ligation",
                     statement="CircLigase closes the RT-primer-supplied 5-prime phosphate to the cDNA 3-prime hydroxyl."))
@@ -232,6 +249,6 @@ def protocol_graph():
         "rna","dms","modify","zinc","fragment","size_rule","size_select",
         "phosphatase","dephosphorylate","linker","ligase","ligate_linker",
         "rt_primer","tgirt","reverse_transcribe","rnase","remove_rna",
-        "circligase","circularize","pcr_forward","pcr_reverse","pcr_polymerase",
+        "cdna_precipitation_ethanol","precipitate_cdna","cdna_gel","gel_purify_cdna","circligase","circularize","pcr_forward","pcr_reverse","pcr_polymerase",
         "allocate_index_primer","copy_indexed","library_pcr","library"),SOURCE)
     return graph.require_publishable()

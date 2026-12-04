@@ -304,7 +304,15 @@ def full_v2_graph():
         gel=inp(key+'_pippin','Actual source2percent Pippin gel selection210–600bp',K.SELECTION)
         kept=g.product(key+'_size_kept','Size-selected DNA from actual plate pool',K.MOLECULAR);reject=g.product(key+'_size_removed','Physical size-selection rejects',K.WASTE)
         g.react(key+'_size_select','Pippin210–600bp physical selection',S.CLEANUP,((p,R.TEMPLATE),(gel,R.SELECTION)),(kept,reject));g.discard(reject,'Actual size-selection fraction.');p=kept
-        p=select(key+'_fragment_qpcr',p,'Actual FragmentAnalyzer and KAPA qPCR aliquot collection; quantities unassigned',True)
+        fragment_qc = g.product(key+'_fragment_qc', 'Fragment Analyzer capillary electrophoresis aliquot', K.QC)
+        quantification = g.product(key+'_qpcr', 'KAPA qPCR quantification aliquot', K.QC)
+        remaining = g.product(key+'_qc_remainder', 'Plate pool remaining for normalization', p.kind, state=p.state)
+        g.react(key+'_library_qc', 'Allocate aliquots for library QC and quantification',
+                S.SPLIT, ((p, R.TEMPLATE),), (fragment_qc, quantification, remaining),
+                changes_molecule=False)
+        for aliquot in (fragment_qc, quantification):
+            g.mark_terminal(Terminal(aliquot.id, Disposition.QC, 'Assay aliquot volume unassigned.'))
+        p = remaining
         norm=inp(key+'_normalization','Source normalization dilution supplies to2nM',K.CONDITION)
         normalized = g.product(key+'_normalize_product', 'Normalized DNA pool from the same plate',
                                K.MOLECULAR, state=p.state)
@@ -330,7 +338,7 @@ def full_v2_graph():
     # Fixed source-declared eight plate groups, independently reviewed preparation inventory.
     for i in range(1,9):
         k='plate'+str(i)
-        g.declare_reviewed_scope(tuple(k+s for s in ('_contributions','_pool_inventory','_pool','_pool_cleanup_beads','_pool_cleanup','_guides','_cas9','_cas9_buffer','_dash','_proteinase_supply','_proteinase','_dash_cleanup_beads','_dash_cleanup','_pippin','_size_select','_fragment_qpcr','_normalization','_normalize','_pool_aliquot')),SOURCE)
+        g.declare_reviewed_scope(tuple(k+s for s in ('_contributions','_pool_inventory','_pool','_pool_cleanup_beads','_pool_cleanup','_guides','_cas9','_cas9_buffer','_dash','_proteinase_supply','_proteinase','_dash_cleanup_beads','_dash_cleanup','_pippin','_size_select','_library_qc','_normalization','_normalize','_pool_aliquot')),SOURCE)
     g.annotate(Highlight('plate1_dash','Main and general SI DASH recipes differ','Main selected route: proteinase K50°C15min and1.2xAMPure. SI general DASH protocol:56°C10min and0.8x/1xSPRI; its printed88+88+704uL entries sum880uL while total prints1140uL. This model uses main v2 branch conditions; SI general bulk stock recipe is not silently merged.'))
     return g
 

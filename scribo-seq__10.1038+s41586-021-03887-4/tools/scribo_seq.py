@@ -10,8 +10,8 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Scene, Workflow, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import dna_window
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            StepKind, Terminal)
 
 TITLE = "scRibo-seq — single-cell ribosome profiling"
 NOTES = "01_scribo-seq.html"
@@ -283,12 +283,44 @@ def protocol_graph():
                     PCRPrimer("RPI reverse family", REVERSE_FAMILY.top(), REVERSE_FOOTPRINT),
                     statement="The first well-primer copy exposes the RPI binding interval. "
                               "The shown paired region excludes the previously installed forward overhang."))
+    other_wells = graph.input("other_indexed_wells", "Other indexed wells on the same plate",
+                              MaterialKind.MOLECULAR)
+    pool = graph.product("indexed_plate_pool", "Pooled indexed products and plate oil",
+                         MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+    graph.react("pool_indexed_wells", "Collect the indexed wells into a plate pool", StepKind.POOL,
+                ((indexed,InputRole.TEMPLATE),(other_wells,InputRole.TEMPLATE)), (pool,))
+    extract = graph.input("concentration_conditions", "Phase separation and solvent concentration",
+                          MaterialKind.CONDITION)
+    aqueous = graph.product("aqueous_plate_pool", "Concentrated aqueous library fraction",
+                            MaterialKind.MOLECULAR,state=pool.state)
+    phases = graph.product("excluded_plate_phases", "Excluded oil and solvent workup fractions",
+                           MaterialKind.WASTE)
+    graph.react("recover_plate_aqueous", "Separate and concentrate the aqueous library phase",
+                StepKind.CLEANUP, ((pool,InputRole.TEMPLATE),(extract,InputRole.CONDITION)),
+                (aqueous,phases),changes_molecule=False)
+    graph.discard(phases,"Physical fractions outside the concentrated aqueous library.")
+    beads = graph.input("library_ampure", "Diluted AMPure XP for pooled library cleanup",
+                        MaterialKind.SELECTION)
+    cleaned = graph.product("cleaned_plate_pool", "Plate pool recovered in LoTET",
+                            MaterialKind.MOLECULAR,state=aqueous.state)
+    waste = graph.product("pooled_ampure_waste", "Excluded AMPure workup material", MaterialKind.WASTE)
+    graph.react("clean_plate_pool", "Bead-clean the plate pool and recover it in LoTET",
+                StepKind.CLEANUP, ((aqueous,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+                (cleaned,waste),changes_molecule=False)
+    graph.discard(waste,"Outside the bead-recovered library fraction.")
+    gel_input = graph.product("page_aliquot", "Half of the recovered library pool for PAGE",
+                              MaterialKind.MOLECULAR,state=cleaned.state)
+    remainder = graph.product("page_remainder", "Other half of the recovered library pool",
+                              MaterialKind.MOLECULAR,state=cleaned.state)
+    graph.react("allocate_page", "Take half of the bead-cleaned pool into PAGE", StepKind.SPLIT,
+                ((cleaned,InputRole.TEMPLATE),), (gel_input,remainder),changes_molecule=False)
+    graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,"Outside the reported gel allocation."))
     page = graph.input("page_selection", "175–185-bp PAGE selection", MaterialKind.SELECTION)
     selected = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                              state=FINAL_LIBRARY)
     offsize = graph.product("offsize_library", "off-size library molecules", MaterialKind.WASTE)
     graph.react("size_select", "Select the footprint-sized library band", StepKind.SELECTION,
-                ((indexed, InputRole.TEMPLATE), (page, InputRole.SELECTION)),
+                ((gel_input, InputRole.TEMPLATE), (page, InputRole.SELECTION)),
                 (selected, offsize))
     graph.discard(offsize, "molecules outside the 175–185-bp PAGE band are excluded")
     graph.sequence(selected, SequencingPlan(library=FINAL_LIBRARY,
@@ -300,5 +332,6 @@ def protocol_graph():
         "reverse_transcriptase", "reverse_transcribe", "well_forward_primer",
         "rpi_reverse_primer", "pcr_polymerase", "allocate_forward", "first_forward",
         "remaining_forward", "first_index_copy", "indexed_copied_region", "index_pcr", "page_selection",
-        "size_select", "library"), SOURCE)
+        "size_select", "library", "other_indexed_wells", "pool_indexed_wells", "concentration_conditions",
+        "recover_plate_aqueous", "library_ampure", "clean_plate_pool", "allocate_page"), SOURCE)
     return graph.require_publishable()

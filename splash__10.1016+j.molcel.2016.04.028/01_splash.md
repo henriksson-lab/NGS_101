@@ -74,3 +74,9 @@ extent, spacer traversal, occupied sites and mature amplicon geometry unresolved
 The rendered 2016 Figure S2F shows the 49-base upper-strand universal-primer overlap paired to the RT primer’s 5′ arm, then a symbolic chimera, then 39 known bases complementary to the RT primer’s 3′ arm. The lower strand continues into the indexed arm. The upper-strand label starts at the same 49-base tract as the NEB primer’s 3′ end and omits the full vendor primer’s nine-base 5′ prefix `AATGATACG`. The schematic reproduces the figure’s paired interval and leaves the complete product termini open. The figure supports the topology of the overlap, while the NEB manual supports the separate reagent-order reference.
 
 Figure S2F shows the product of PCR without resolving the first round on the modified circular template. The graph therefore retains the actual circle as its PCR input. A universal-primer copy can reach the indexed binding interval through the circular closure and chimera without crossing either iSp18 if it reaches the required portion of the opposite RT arm. The actual first-copy extent and selected index remain unassigned. No reads were sampled. [Defining Figure S2F](https://ars.els-cdn.com/content/image/1-s2.0-S1097276516301046-mmc7.pdf) · [NEB E7335S/L v3.1 manual](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)
+
+The original Experimental Procedures distinguish biotinylated psoralen
+from the irradiation condition and specify fresh ATP and T4 PNK after
+the first end-repair incubation. The graph now shows the crosslinker
+as a molecular input and ATP as the phosphate donor for the later 5′
+phosphorylation. [Defining Experimental Procedures](https://ars.els-cdn.com/content/image/1-s2.0-S1097276516301046-mmc7.pdf)

@@ -73,3 +73,10 @@ of the target peaks guide pooling. The private graph follows a
 separate analytical sample into dilution and assessment while the
 retained library supplies the pool. Actual dilution volumes, pool
 member assignments and molecular recovery remain open.
+
+The published ribosome-footprint library Methods dilute the D-Plex
+template-switching oligo 1:2 in nuclease-free water before reverse
+transcription. The model now follows that dilution as its own step
+and traces the diluted oligo separately from the other RT supplies.
+The exact ordered sequence and UMI placement remain open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10307641/)

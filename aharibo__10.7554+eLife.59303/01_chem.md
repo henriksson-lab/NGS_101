@@ -62,3 +62,7 @@ historical RiboLace module 2 internals and unresolved RNA-seq acquisition
 details continue to hold publication. No public reads were sampled.
 [Takara manual, 022819](https://www.demlab.es/pub/media/wysiwyg/catalogos-pdf/NGSSC_SMART-Seq_Stranded_Kit_634442-634444.pdf)
 [Published eLife v2](https://elifesciences.org/articles/59303)
+
+### RNA-seq library quality checks
+
+The [published RNA-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7932693/) place DNA 1000 Bioanalyzer sizing and Qubit dsDNA HS quantification before Illumina sequencing. The private RNA-seq graph now shows the two assay allocations separately from the retained DNA library. Assay volumes and exact kit primer bodies remain unresolved.

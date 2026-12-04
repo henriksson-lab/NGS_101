@@ -16,7 +16,7 @@ import seqprimers as sp
 
 TITLE = "Ribo-seq — original 2009 poly(A)-tail workflow"
 NOTES = "01_ribo-seq.html"
-SUPPLEMENT = 'https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia_2009_supp.pdf'
+SUPPLEMENT = 'https://genetics.bwh.harvard.edu/courses/Biophysics205_2017_archive/Papers/All_papers/Ingolia_2009_supp.pdf'
 SOURCE = ('<a href="https://doi.org/10.1126/science.1168978">Ingolia et al. (2009)</a>, '
           f'Figure 1 and <a href="{SUPPLEMENT}">Supporting Online Material</a>, pp. 3–5; the authors’ later '
           '<a href="https://doi.org/10.1038/nprot.2012.086">2012 protocol</a>, '
@@ -32,7 +32,9 @@ READ_PRIMER = "CGACAGGTTCAGAGTTCTACAGATCCGACGATC"
 FORWARD_BINDING = 19
 CAVEAT = ("The supplement’s printed oNT1202 contains an extra A relative to the predicted "
           "2009 amplicon site (…TTCTACAGATCC… versus …TTCTACAGTCC…). "
-          "The schematic preserves both values and leaves exact primer landing open. "
+          'The <a href="https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia_2009_supp.pdf#page=5">other mirrored copy</a> names oNTI202 and prints '
+          "the sequence without the extra A. The model uses the archive's oNT1202 "
+          "ordering and leaves the experimentally loaded primer unresolved. "
           "The homopolymer is shown as a local window.")
 VERSION_NOTICE = ("<p><b>Source versions:</b> The 2009 Results say that the chosen library "
                   "strategy avoids RNA ligase. The authors’ 2012 Nature Protocols “Linker "
@@ -170,8 +172,19 @@ def protocol_graph():
     ape1 = graph.input("ape1", "APE1", MaterialKind.CATALYST)
     reopened = graph.product("reopened", "APE1-relinearized ssDNA", MaterialKind.MOLECULAR,
                              state=ss_state("ssDNA opened at the dSpacer", REOPENED))
-    graph.react("relinearize", "Open at the abasic spacer with APE1 and gel-purify the linear strand",
+    graph.react("relinearize", "Open the circle at the abasic spacer with APE1",
                 StepKind.DIGESTION, ((closed, InputRole.TEMPLATE), (ape1, InputRole.CATALYST)), (reopened,))
+    reopen_gel = graph.input("reopened_cdna_gel", "Denaturing 10% TBE-urea gel",
+                             MaterialKind.SELECTION)
+    selected_cdna = graph.product("selected_reopened_cdna", "Gel-purified relinearized ssDNA",
+                                  MaterialKind.MOLECULAR, state=reopened.state)
+    off_band = graph.product("reopened_cdna_off_band", "Material outside the excised linear band",
+                              MaterialKind.WASTE)
+    graph.react("select_reopened_cdna", "Excise and recover the relinearized cDNA band",
+                StepKind.SELECTION,
+                ((reopened, InputRole.TEMPLATE), (reopen_gel, InputRole.SELECTION)),
+                (selected_cdna, off_band))
+    graph.discard(off_band, "Outside the selected linear band, including slower-migrating circles.")
     forward = graph.input("forward_primer", "oNT1201 PCR primer", MaterialKind.OLIGO,
                           state=ss_state("oNT1201", (Segment("forward primer", PCR_FORWARD),)))
     reverse = graph.input("reverse_primer", "oNT1200 PCR primer", MaterialKind.OLIGO,
@@ -179,7 +192,7 @@ def protocol_graph():
     polymerase = graph.input("polymerase", "Phusion DNA polymerase", MaterialKind.CATALYST)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("library_pcr", "Amplify relinearized cDNA and select the library band", StepKind.PCR,
-                ((reopened, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((selected_cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.exact(
                     PCR_TEMPLATE, PCRPrimer("oNT1201", PCR_FORWARD, anneal_nt=FORWARD_BINDING),
@@ -191,7 +204,8 @@ def protocol_graph():
                                   "monosome_selection", "select_monosomes", "pnk", "dephosphorylate",
                                   "select", "tailing_enzyme", "adenylate", "polyadenylate",
                                   "rt_primer", "rtase", "rt", "alkali", "recover_cdna",
-                                  "circligase", "circularize", "ape1", "relinearize", "forward_primer",
+                                  "circligase", "circularize", "ape1", "relinearize",
+                                  "reopened_cdna_gel", "select_reopened_cdna", "forward_primer",
                                   "reverse_primer", "polymerase", "library_pcr", "library"),
                                  SOURCE)
     return graph.require_publishable()

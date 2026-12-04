@@ -5,7 +5,7 @@
 - 🟢 Ingolia et al., *Science* (2009), [doi:10.1126/science.1168978](https://doi.org/10.1126/science.1168978), Results and Figure 1: ribosome-protected RNA footprints are converted into a sequencing library by a strategy selected to avoid RNA-ligase bias.
 - 🟢 Ingolia et al., *Nature Protocols* (2012), [doi:10.1038/nprot.2012.086](https://doi.org/10.1038/nprot.2012.086), “Linker ligation” (local JATS lines 98–104): the authors explicitly say their earlier method added a poly(A) tail to each RNA, then describe replacing that step with optimized ligation of a preadenylated linker. They also changed RT and PCR primer sequences so the later library could use standard Illumina primers and an optional six-nucleotide index.
 - 🟢 The 2012 protocol prints `/5rApp/CTGTAGGCACCATCAAT/3ddC/`, a modified long RT primer, and indexed PCR primers (local JATS lines 188–208). These are **2012-version oligos**, not verified 2009 oligos.
-- 🟢 [Original 2009 Science Supporting Online Material, mirrored by the Brigham and Women's Hospital Genetics course archive](https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia_2009_supp.pdf). See pp. 2–5, “Ribosome Footprinting,” “RNA Size Selection,” “cDNA Synthesis,” “Sequencing,” and “Alignment of Sequences.”
+- 🟢 [Original 2009 Science Supporting Online Material, mirrored by the Brigham and Women's Hospital Genetics course archive](https://genetics.bwh.harvard.edu/courses/Biophysics205_2017_archive/Papers/All_papers/Ingolia_2009_supp.pdf). See pp. 2–5, “Ribosome Footprinting,” “RNA Size Selection,” “cDNA Synthesis,” “Sequencing,” and “Alignment of Sequences.”
 
 ## Original molecular path
 
@@ -24,3 +24,22 @@ Inspected: Original PMC2746483 JATS24–44.
 Original main article supports nuclease footprinting and avoidance of RNA ligase. Digested RNA is now an unresolved molecular product rather than presumed physical waste; tail length labelled unassigned. Preserved explicit 2009/2012 version boundary.
 
 Deferred: Original 2009 SOM remains deferred/inaccessible; exact oligos, route details and run; no later linker route substituted. This is a capped check, not a full source audit or confirmation of missing information.
+
+The original Science Supporting Online Material, “cDNA Synthesis,”
+describes APE1 cleavage followed by a denaturing gel that separates
+the reopened strand from slower-migrating circles. The model now
+shows the gel recovery as a separate step and carries only the
+excised linear cDNA band into PCR.
+[Original Supporting Online Material, p. 4](https://genetics.bwh.harvard.edu/courses/Biophysics205_2017_archive/Papers/All_papers/Ingolia_2009_supp.pdf#page=5)
+
+The separate Science Express supplement mirror names the sequencing
+primer oNTI202 and prints the sequence without the extra A. The 2017
+course archive copy prints the oNT1202 ordering used by this model.
+Both copies support the same post-APE1 gel step. The loaded physical
+primer remains unresolved. [Science Express supplement, p. 4](https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia_2009_supp.pdf#page=5)
+
+Automated retrieval returned byte-identical PDFs from both registered
+URLs. The locally cached PDF prints the oNTI202 order. The browser
+review recorded a different order at the archived URL. The local cache
+therefore establishes only the common downloaded copy, and the actual
+study primer remains unresolved.

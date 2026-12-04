@@ -119,6 +119,29 @@ def protocol_graph():
             (amp, residual_rna), geometry=PREAMP_GEOMETRY, source=SOURCE)
     g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,'RNA is not converted into cDNA or physically discarded by PCR. Native thermal fate and carryover through subsequent bead cleanups remain unassigned.'))
     clean=cleanup(g,amp,'cdna_cleanup','Selected optional cDNA cleanup: 0.6:1 PEG/Sera-Mag beads')
+    normalization_input = g.product('normalization_aliquot', '1 µL of cleaned cDNA for normalization',
+                                    M.MOLECULAR, state=clean.state)
+    reserve = g.product('cleaned_cdna_reserve', 'Cleaned cDNA outside the normalization aliquot',
+                        M.MOLECULAR, state=clean.state)
+    g.react('allocate_normalization', 'Transfer 1 µL of cDNA to the normalization plate',
+            K.SPLIT, ((clean, I.TEMPLATE),), (normalization_input, reserve))
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             'Remainder includes material outside the represented normalization path.'))
+    water = g.input('normalization_water', 'Water volume calculated from the measured cDNA concentration',
+                    M.CONDITION)
+    normalized = g.product('normalized_cdna', 'cDNA normalized to 100 pg/µL',
+                           M.MOLECULAR, state=clean.state)
+    g.react('normalize_cdna', 'Dilute the cDNA to 100 pg/µL',
+            K.GENERIC, ((normalization_input, I.TEMPLATE), (water, I.CONDITION)),
+            (normalized,), changes_molecule=False)
+    aliquot = g.product('tagmentation_aliquot', '1 µL normalized cDNA for tagmentation',
+                        M.MOLECULAR, state=clean.state)
+    remaining = g.product('normalized_cdna_reserve', 'Any remaining normalized cDNA',
+                           M.MOLECULAR, state=clean.state)
+    g.react('allocate_tagmentation', 'Transfer 100 pg of normalized cDNA into tagmentation',
+            K.SPLIT, ((normalized, I.TEMPLATE),), (aliquot, remaining))
+    g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
+                             'Amount and later use are unassigned.'))
     tn=g.input('transposome','Nextera XT Amplicon Tagment Mix; native transferred-oligo geometry unvalidated',M.ADAPTER)
     tn_enzyme=g.input('tn_enzyme','native Tn5 transposase',M.CATALYST)
     tagged_state=Scene()
@@ -126,7 +149,7 @@ def protocol_graph():
     tagged_state.strand('internal',(role('native Tn5-transferred left boundary'),role('internal cDNA fragment without original UMI'),role('native Tn5-transferred right boundary')))
     tagged=g.product('tagged','native tagmented cDNA populations',M.MOLECULAR,state=tagged_state)
     other=g.product('other_tagged','other native end combinations and retained terminal fragments',M.MOLECULAR,state=single('other tagged populations',(role('other native tagmented molecules'),)))
-    g.react('tagment','Tagment 100 pg normalized cDNA at 55 C for 10 min',K.TAGMENTATION,((clean,I.TEMPLATE),(tn,I.STRUCTURAL),(tn_enzyme,I.CATALYST)),(tagged,other))
+    g.react('tagment','Tagment 100 pg normalized cDNA at 55 C for 10 min',K.TAGMENTATION,((aliquot,I.TEMPLATE),(tn,I.STRUCTURAL),(tn_enzyme,I.CATALYST)),(tagged,other))
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Nonamplification or library incompatibility does not establish physical removal; native frequencies and fates are unassigned.'))
     sds=g.input('sds','0.2% SDS addition, 5 min',M.CONDITION)
     released=g.product('released','Tn5-released fragments',M.MOLECULAR,state=tagged_state)
@@ -165,4 +188,5 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'retained_rna', 'template_switch', 'preamp_copy_tso', 'preamp_forward_copy', 'preamp_copy_dt', 'preamp_duplex', 'preamp_primers', 'preamp_reverse', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'cdna_cleanup', 'cdna_cleanup_recovered', 'cdna_cleanup_waste', 'cdna_cleanup_selection', 'sds', 'released', 'strip', 'fill_polymerase', 'filled', 'gap_fill', 'other_indexed_wells', 'pool_indexed_wells', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal', 'library_cleanup_internal')
+REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'retained_rna', 'template_switch', 'preamp_copy_tso', 'preamp_forward_copy', 'preamp_copy_dt', 'preamp_duplex', 'preamp_primers', 'preamp_reverse', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'cdna_cleanup', 'cdna_cleanup_recovered', 'cdna_cleanup_waste', 'cdna_cleanup_selection', 'allocate_normalization', 'normalization_water',
+          'normalize_cdna', 'allocate_tagmentation', 'sds', 'released', 'strip', 'fill_polymerase', 'filled', 'gap_fill', 'other_indexed_wells', 'pool_indexed_wells', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal', 'library_cleanup_internal')

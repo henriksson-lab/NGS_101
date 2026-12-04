@@ -17,10 +17,18 @@ SOURCE = "Clamer et al. (2018), doi:10.1016/j.celrep.2018.09.084, STAR Methods: 
 def protocol_graph():
     graph = ProtocolGraph("RiboLace", authority=SOURCE, representation="published_instance")
     digest = graph.input(
-        "quenched_digest", "Quenched nuclease digest of mammalian lysate", MaterialKind.MOLECULAR,
+        "nuclease_digest", "Nuclease-treated mammalian lysate", MaterialKind.MOLECULAR,
         state=molecule("Nuclease-treated lysate", (role("ribosome-associated RNA footprints"),)),
         primary=True,
     )
+    inhibitor = graph.input("digestion_stop", "SUPERase In RNase inhibitor",
+                            MaterialKind.CONDITION, source=SOURCE)
+    quenched = graph.product("quenched_digest", "Quenched nuclease digest",
+                             MaterialKind.MOLECULAR, state=digest.state)
+    graph.react("stop_digest", "Stop the footprint digestion before bead capture",
+                StepKind.QUENCHING, ((digest, InputRole.TEMPLATE),
+                                     (inhibitor, InputRole.CONDITION)), (quenched,),
+                source=SOURCE)
     beads = graph.input("capture_beads", "Functionalized RiboLace beads", MaterialKind.SELECTION)
     captured = graph.product(
         "captured", "Magnet-retained bead-associated ribosomes", MaterialKind.MOLECULAR,
@@ -29,7 +37,7 @@ def protocol_graph():
     unbound = graph.product("unbound", "Unbound supernatant", MaterialKind.WASTE)
     graph.react("capture", "Capture ribosome complexes on RiboLace beads and separate the supernatant",
                 StepKind.AFFINITY_CAPTURE,
-                ((digest, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (captured, unbound))
+                ((quenched, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (captured, unbound))
     graph.discard(unbound, "The original Methods discards the unbound supernatant.")
     wash_buffer = graph.input("wash_buffer", "W-buffer", MaterialKind.CONDITION)
     washed = graph.product("washed_beads", "Washed bead-associated ribosomes", MaterialKind.MOLECULAR,
@@ -86,7 +94,8 @@ def protocol_graph():
     graph.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
                                  "Reported Ribo-seq continuation; exact library and read geometry remain open."))
     graph.declare_reviewed_scope(
-        ("quenched_digest", "capture_beads", "capture", "wash_buffer", "wash", "release_buffer", "resuspend", "sds",
+        ("nuclease_digest", "digestion_stop", "stop_digest", "quenched_digest", "capture_beads", "capture",
+         "wash_buffer", "wash", "release_buffer", "resuspend", "sds",
          "proteinase_k", "deproteinize", "extraction", "extract"),
         SOURCE,
     )

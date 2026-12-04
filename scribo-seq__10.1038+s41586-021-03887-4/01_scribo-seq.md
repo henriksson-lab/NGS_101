@@ -61,3 +61,7 @@ The final RPI-derived sequence and the initial RT primer share that
 primer tails, with individual members left symbolic. The two depicted
 events belong to the same published 10-cycle Q5 PCR.
 [Defining article and Supplementary Table 1](https://doi.org/10.1038/s41586-021-03887-4)
+
+### Plate pooling before PAGE
+
+The [published Methods, Pooling and purification](https://doi.org/10.1038/s41586-021-03887-4) pool indexed wells, recover and concentrate the aqueous phase, and use diluted AMPure XP to clean each plate pool. Only half of the recovered pool enters the 175–185 bp PAGE selection. The schematic preserves the other half as a separate remainder with unassigned fate.

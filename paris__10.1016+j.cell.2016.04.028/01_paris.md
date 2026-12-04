@@ -88,7 +88,7 @@ and read-entry reconstruction remains work on the model.
 
 🟢 Reaction conditions now named in the graph, from the original `mmc1.pdf.txt`
 Steps 1–3 (lines 25–110): AMT 0.5 mg/ml with UV365 nm for 30 min on ice; S1 nuclease
-in the urea/SDS lysate, proteinase K (50 °C, 30 min) and TRIzol; ShortCut RNase III
+in the urea/SDS lysate, then proteinase K (50 °C, 30 min) and separate TRIzol recovery of crosslinked RNA in water; ShortCut RNase III
 (MnCl2, 37 °C, 20 min); 12% native then 20% urea 2D gel with the region above the
 diagonal excised; T4 RNA ligase 1 (NEB M0437M) for 16–20 h at room temperature,
 stopped by boiling for 2 min; and UV254 nm for 15 min on ice.

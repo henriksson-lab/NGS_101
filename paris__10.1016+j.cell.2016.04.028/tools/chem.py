@@ -90,11 +90,26 @@ def protocol_graph():
                 (crosslinked,))
     s1 = graph.input("s1_nuclease", "S1 nuclease in urea/SDS lysate, room temperature 10 min (mmc1 Step 1)",
                      MaterialKind.CATALYST)
-    extracted = graph.product("extracted", "S1-digested, proteinase K/TRIzol-purified crosslinked RNA",
-                              MaterialKind.MOLECULAR, state=crosslinked.state)
-    graph.react("s1_extract", "S1 digestion, proteinase K (50 °C 30 min) and TRIzol extraction",
+    digested = graph.product("s1_digest", "S1-digested crosslinked lysate",
+                             MaterialKind.MOLECULAR, state=crosslinked.state)
+    graph.react("s1_extract", "Digest the crosslinked lysate with S1 nuclease",
                 StepKind.DIGESTION,
-                ((crosslinked, InputRole.TEMPLATE), (s1, InputRole.CATALYST)), (extracted,))
+                ((crosslinked, InputRole.TEMPLATE),(s1, InputRole.CATALYST)),(digested,))
+    proteinase = graph.input("extraction_proteinase_k", "Proteinase K with SDS (50 °C, 30 min)",
+                             MaterialKind.CATALYST)
+    treated = graph.product("proteinase_treated_lysate", "Lysate containing crosslinked RNA and digest products",
+                            MaterialKind.MOLECULAR, state=crosslinked.state)
+    graph.react("digest_proteins", "Treat the S1-digested lysate with SDS and proteinase K",
+                StepKind.DEPROTEINIZATION,
+                ((digested, InputRole.TEMPLATE),(proteinase, InputRole.CATALYST)),(treated,))
+    trizol = graph.input("trizol", "TRIzol RNA extraction supplies", MaterialKind.CONDITION)
+    extracted = graph.product("extracted", "Recovered crosslinked RNA resuspended in water",
+                              MaterialKind.MOLECULAR, state=crosslinked.state)
+    excluded = graph.product("trizol_excluded", "Excluded TRIzol workup fractions", MaterialKind.WASTE)
+    graph.react("trizol_extract", "Purify RNA with TRIzol and recover the RNA fraction",
+                StepKind.EXTRACTION,
+                ((treated, InputRole.TEMPLATE),(trizol, InputRole.CONDITION)),(extracted,excluded))
+    graph.discard(excluded, "Excluded by physical extraction; class-specific recovery remains open.")
     fragmentation = graph.input("fragmentation_condition",
                                 "ShortCut RNase III with MnCl2, 37 °C 20 min (mmc1 Step 2)",
                                 MaterialKind.CATALYST)
@@ -165,7 +180,7 @@ def protocol_graph():
     library=graph.product("library_library","source-limited expected2016 PCR library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     graph.react("library_pcr","Amplify actual ss-circle target with inherited primer pair",StepKind.PCR,((clean,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(clean.state,reason="Actual spacer-containing ss-circle is the template. Native first-copy/recopy/primer-bounded arc remains unconstructed model work; source primers do not justify a completed duplex input or copying through non-nucleotide spacers."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
-    graph.declare_reviewed_scope(('rna','crosslinker','crosslink','s1_nuclease','s1_extract','fragmentation_condition','fragment','selector','select_duplexes','proximity_ligase','proximity_ligation','photoreversal','photoreverse','rna_adapter','adapter_ligase','ligate_adapter','rna_gel','rna_size_select','library_rt_primer','library_rt_enzyme','library_rt','post_rt_handling','post_rt_recovery','cdna_gel','cdna_size_select','circle_ligase','circularize_cdna','circle_column','purify_circle','library_forward','library_reverse','library_polymerase','library_pcr','library_library'),SOURCE)
+    graph.declare_reviewed_scope(('rna','crosslinker','crosslink','s1_nuclease','s1_extract','extraction_proteinase_k','digest_proteins','trizol','trizol_extract','fragmentation_condition','fragment','selector','select_duplexes','proximity_ligase','proximity_ligation','photoreversal','photoreverse','rna_adapter','adapter_ligase','ligate_adapter','rna_gel','rna_size_select','library_rt_primer','library_rt_enzyme','library_rt','post_rt_handling','post_rt_recovery','cdna_gel','cdna_size_select','circle_ligase','circularize_cdna','circle_column','purify_circle','library_forward','library_reverse','library_polymerase','library_pcr','library_library'),SOURCE)
     return graph.require_publishable()
 
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

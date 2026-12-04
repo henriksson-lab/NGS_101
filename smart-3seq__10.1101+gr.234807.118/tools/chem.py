@@ -117,7 +117,11 @@ def protocol_graph():
     b.op('fragment','SourceRNAfragment80C5min in5ultotal beforeRT',S.FRAGMENTATION,((first,R.STRUCTURAL),b.stock('fragment_nt','Source1ul10mMeachdNTPs; retainedforRT'),b.cond('frag_buffer','Source2ul5xSMARTScribebuffer+.5ul80mMMgCl2;4ulmix added to1ulRNA')))
     tso=g.input('second_primer','Source.5ul20uM2SwholebiotinRNA-endedoligo',K.OLIGO,state=second_scene(),chemical_state={'source_ordering':SOURCE_ORDERINGS['second'],'terminal_sugar':'three riboguanosines','five_prime':'biotin'})
     template = cDNA_template()
-    b.op('rt_ts','INFERRED — template-switched cDNA after 42 °C RT and 70 °C inactivation',kind=S.REVERSE_TRANSCRIPTION,state=template,inputs=((tso,R.STRUCTURAL),b.cat('smartscribe','Source1ul100UulSMARTScribe addedonce'),b.cat('rt_inhib','Source.5ul20xRNaseinhibitor'),b.cond('tsrt_buffer','Source2ul5MTMG/1ul20mMDTT; prior1S/dNTP retainedfromfragmentmixture')),product='SourcefragmentedRNA/cDNA/template-switch populations, terminalbiotin/UMI-bearing classes; whole junctions and copying products unassembled')
+    b.op('rt_ts','INFERRED — template-switched cDNA after 42 °C RT',kind=S.REVERSE_TRANSCRIPTION,state=template,inputs=((tso,R.STRUCTURAL),b.cat('smartscribe','Source1ul100UulSMARTScribe addedonce'),b.cat('rt_inhib','Source.5ul20xRNaseinhibitor'),b.cond('tsrt_buffer','Source2ul5MTMG/1ul20mMDTT; prior1S/dNTP retainedfromfragmentmixture')),product='SourcefragmentedRNA/cDNA/template-switch populations, terminalbiotin/UMI-bearing classes; whole junctions and copying products unassembled')
+    b.op('rt_heat', 'Heat the RT mixture and cool it before PCR', S.THERMAL_TREATMENT,
+         (b.cond('rt_heat_condition', '70 °C for 10 min, then 4 °C hold'),),
+         product='Same RNA and template-switched cDNA mixture after heating',
+         state=template, changes_molecule=False)
     geometry = PCRGeometry.exact(
         template, PCRPrimer('P5 primer', PCR_P5, len(SECOND_PREFIX)),
         PCRPrimer('P7 primer', PCR_P7, len(TRUSEQ_READ2)),
@@ -149,7 +153,7 @@ def protocol_graph():
     g.cover_source_item(SourceCoverage('source_scope', 'modelled', 'first_primer'))
     g.declare_reviewed_scope((
         'source','first_primer','fragment_nt','frag_buffer','fragment','second_primer',
-        'smartscribe','rt_inhib','tsrt_buffer','rt_ts','pcr_stock','pcr_components','pcr',
+        'smartscribe','rt_inhib','tsrt_buffer','rt_ts','rt_heat_condition','rt_heat','pcr_stock','pcr_components','pcr',
         'other_indexed_pcr','pool','spri1_condition','spri1','respri_condition','respri','spri_elute_condition','spri_elute',
         'tapestation','qpcr','loading','phix','loading_buffer','spike','library_load','library',
     ), AUTHORITY)

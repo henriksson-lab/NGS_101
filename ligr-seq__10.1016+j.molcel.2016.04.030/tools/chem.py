@@ -218,15 +218,30 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     cleaned.state, reason="The shown cDNA is the physical PCR target. The single-index kit supports the inferred forward primer body; the reverse primer and first-copy pairing remain open."))
 
-    gel = graph.input("page_select", "AMPure 1:2, then 6% TBE PAGE; excise >200 nt, elute overnight",
+    pcr_beads = graph.input("ampure_pcr", "AMPure SPRI at 1:2 sample:beads for the PCR reaction",
+                            MaterialKind.SELECTION)
+    cleaned_pcr = graph.product("cleaned_pcr_library", "Recovered bead-cleaned PCR products",
+                                MaterialKind.MOLECULAR,state=amplified.state)
+    pcr_waste = graph.product("pcr_spri_waste", "Excluded PCR SPRI workup fractions", MaterialKind.WASTE)
+    graph.react("cleanup_pcr", "Recover PCR products by SPRI cleanup", StepKind.CLEANUP,
+                ((amplified,InputRole.TEMPLATE),(pcr_beads,InputRole.SELECTION)),
+                (cleaned_pcr,pcr_waste),changes_molecule=False)
+    graph.discard(pcr_waste,"Excluded physical fractions. The source wording leaves size-specific recovery unresolved.")
+    gel = graph.input("page_select", "6% TBE PAGE; excise products above 200 nt",
                       MaterialKind.SELECTION)
-    library = graph.product("library", "LIGR-seq sequencing library", MaterialKind.LIBRARY,
-                            state=FINAL_LIBRARY)
-    short = graph.product("short_products", "products below 200 nt left in the gel",
-                          MaterialKind.WASTE)
-    graph.react("size_select", "INFERRED ends — bead cleanup and PAGE size selection", StepKind.SELECTION,
-                ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (library, short))
-    graph.discard(short, "not excised from the PAGE gel")
+    selected_library = graph.product("page_library", "Recovered PAGE-selected LIGR-seq DNA",
+                                     MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+    short = graph.product("short_products", "Gel material outside the collected interval", MaterialKind.WASTE)
+    graph.react("size_select", "INFERRED ends — select the PAGE interval above 200 nt", StepKind.SELECTION,
+                ((cleaned_pcr,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),
+                (selected_library,short),changes_molecule=False)
+    graph.discard(short,"Left outside the excised gel interval.")
+    library = graph.product("library", "LIGR-seq sequencing library", MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    assay = graph.product("final_bioanalyzer", "Bioanalyzer library size verification", MaterialKind.QC)
+    graph.react("allocate_final_qc", "Separate a final library size-check aliquot",
+                StepKind.SPLIT,((selected_library,InputRole.TEMPLATE),),(library,assay),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(assay.id,Disposition.QC,"Source Bioanalyzer size check; amount unassigned."))
 
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES, limitation=SEQUENCING))
     graph.annotate(SourceDiscrepancy("cleanup_rt", "SPRI size wording and final PAGE window",
@@ -242,7 +257,7 @@ def protocol_graph():
         "template copied by extension of first-strand cDNA. The paper’s 2016 wording is retained. "
         "The proprietary switch junction and exact relationship to the vendor workflow remain open."
     ))
-    graph.declare_reviewed_scope(("rna", "crosslinker", "crosslink", "tri_dnase", "extract", "ribozero", "deplete_rrna", "s1_nuclease", "s1_digest", "proximity_ligase", "proximity_ligation", "rnase_r", "rnase_r_digest", "photoreversal", "photoreverse", "rt_primer", "rt_enzyme", "reverse_transcribe", "universal_forward", "second_strand", "ampure_rt", "cleanup_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr", "page_select", "size_select", "library"), source)
+    graph.declare_reviewed_scope(("rna", "crosslinker", "crosslink", "tri_dnase", "extract", "ribozero", "deplete_rrna", "s1_nuclease", "s1_digest", "proximity_ligase", "proximity_ligation", "rnase_r", "rnase_r_digest", "photoreversal", "photoreverse", "rt_primer", "rt_enzyme", "reverse_transcribe", "universal_forward", "second_strand", "ampure_rt", "cleanup_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr", "ampure_pcr", "cleanup_pcr", "page_select", "size_select", "allocate_final_qc", "final_bioanalyzer", "library"), source)
     return graph.require_publishable()
 
 

@@ -34,10 +34,18 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     if kind==S.GENERIC:kwargs['changes_molecule']=False
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
-def qc_split(g,key,x,label):
-    assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
-    kept=g.product(key+'_retained','Unassayed retained production DNA library',K.LIBRARY,state=x.state)
-    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
+def allocate_library_qc(g, library):
+    sizing = g.product('library_qc_size', 'DNA 1000 Bioanalyzer size-check aliquot', K.QC)
+    quantification = g.product('library_qc_quantity', 'Qubit dsDNA HS quantification aliquot', K.QC)
+    retained = g.product('library_qc_retained', 'Retained production DNA library',
+                         K.LIBRARY,state=library.state)
+    g.react('library_qc', 'Allocate material to the separate sizing and quantification assays',
+            S.SPLIT, ((library,R.TEMPLATE),), (retained,sizing,quantification),
+            changes_molecule=False)
+    for assay in (sizing,quantification):
+        g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot; amount unassigned.'))
+    return retained
+
 from dataclasses import replace
 def supplies(g,key,label,items):
     stock=g.input(key+'_supplies',label+'; physical source inventory, stock packaging/count unassembled',K.MOLECULAR)
@@ -136,7 +144,7 @@ def graph_for_scope(footprints=False,aha_present=True):
         g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,'Untransferred stock amount/fate unresolved; optional RNA assays not asserted universal.'))
         x=selected
         x = stranded_library(g, x)
-        x=qc_split(g,'library_qc',x,'SourceBioAnalyzerDNA1000/QubitdsDNAHS analyticalaliquots,retainedproductionlibrary')
+        x=allocate_library_qc(g,x)
         acquisition='SourceHiSeq2500; exactrunlength/primer/index/kitgeometryunreviewed.'
     if footprints:
         plan = SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},

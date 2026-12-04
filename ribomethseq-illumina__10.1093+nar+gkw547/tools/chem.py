@@ -142,17 +142,24 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("hydrolysis_precip", "Recover RNA fragments by ethanol precipitation", StepKind.CLEANUP,
                 ((fragments, InputRole.TEMPLATE), (precipitation, InputRole.SELECTION)), (recovered, supernatant), changes_molecule=False)
     graph.discard(supernatant, "physically removed during precipitation/washing; no gel size fractionation is applied")
-    phosphatase = graph.input("dephosphorylate_enzyme", "5 U Antarctic phosphatase; 37 °C 30 min; inactivate 70 °C 5 min",
+    phosphatase = graph.input("dephosphorylate_enzyme", "5 U Antarctic phosphatase; 37 °C 30 min",
                               MaterialKind.CATALYST, source=M16)
     dephosphorylated = graph.product("dephosphorylate_product", "3′-dephosphorylated RNA", MaterialKind.MOLECULAR,
                                      state=molecule("RNA after phosphatase", (role("5′ OH"), role("RNA fragment"), role("3′ OH"))))
     graph.react("dephosphorylate", "Remove RNA 3′ phosphates without gel purification", StepKind.DEPHOSPHORYLATION,
                 ((recovered, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)), (dephosphorylated,))
+    heat = graph.input("phosphatase_inactivation_condition", "70 °C for 5 min",
+                       MaterialKind.CONDITION, source=M16)
+    inactivated = graph.product("phosphatase_inactivated", "3′-dephosphorylated RNA after phosphatase inactivation",
+                                MaterialKind.MOLECULAR, state=dephosphorylated.state)
+    graph.react("inactivate_phosphatase", "Heat-inactivate Antarctic phosphatase", StepKind.THERMAL_TREATMENT,
+                ((dephosphorylated, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (inactivated,), changes_molecule=False)
     kinase = graph.input("phosphorylate_enzyme", "T4 PNK, 1 mM ATP; 37 °C 1 h", MaterialKind.CATALYST, source=M16)
     repaired = graph.product("phosphorylate_product", "5′-phosphorylated/3′-OH RNA", MaterialKind.MOLECULAR,
                              state=molecule("ligation-ready RNA fragment", (role("5′ phosphate"), role("RNA fragment"), role("3′ OH"))))
     graph.react("phosphorylate", "Phosphorylate RNA 5′ ends", StepKind.PHOSPHORYLATION,
-                ((dephosphorylated, InputRole.TEMPLATE), (kinase, InputRole.CATALYST)), (repaired,))
+                ((inactivated, InputRole.TEMPLATE), (kinase, InputRole.CATALYST)), (repaired,))
     purified = _column_cleanup(graph, repaired)
     adapter3 = graph.input("ligate_3_adapter", "E7330S 3′ adapter inferred from vendor catalogue number",
                            MaterialKind.ADAPTER, state=sr_ligation_scene(), inferred=True, source=KIT_ADAPTER_SOURCE)
@@ -229,7 +236,8 @@ def protocol_graph() -> ProtocolGraph:
                     limitation="Marchand Methods and Table S2: HiSeq1000 SR50; source 5′-end profile analysis. "
                                "Exact primer landing and index cycles are unassigned."))
     graph.declare_reviewed_scope(("input", "hydrolyse_condition", "hydrolyse", "hydrolysis_precip_condition", "hydrolysis_precip",
-        "dephosphorylate_enzyme", "dephosphorylate", "phosphorylate_enzyme", "phosphorylate", "minelute_condition", "minelute",
+        "dephosphorylate_enzyme", "dephosphorylate", "phosphatase_inactivation_condition", "inactivate_phosphatase",
+        "phosphorylate_enzyme", "phosphorylate", "minelute_condition", "minelute",
         "ligate_3_adapter", "ligate_3_ligase", "ligate_3", "ligate_5_adapter", "ligate_5_ligase", "ligate_5", "rt_primer", "anneal_rt_primer", "rt_enzyme", "rt",
         "library_forward", "library_reverse", "library_polymerase", "library_pcr", "run_assignment", "run_variants", "library_pe75", "library_sr50"), M16+"; "+RUN_SOURCE+"; "+KIT_ADAPTER_SOURCE)
     return graph.require_publishable()

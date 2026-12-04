@@ -250,10 +250,20 @@ def protocol_graph():
                     statement="The 2020 preparation ligates named Illumina Y adapters "
                               "after dA-tailing. A compatible 3′ dT donor end is inferred; "
                               "the complete 2020 adapter orders remain unresolved."))
-    adapted_clean_rule=graph.input("adapted_clean_rule","two consecutiveAMPure recoveries after adapter ligation",MaterialKind.SELECTION)
-    adapted_clean=graph.product("adapted_clean","two consecutiveAMPure recoveries after adapter ligation targetDNA",MaterialKind.MOLECULAR,state=adapted.state)
-    adapted_clean_waste=graph.product("adapted_clean_waste","source bead supernatant/wash fractions",MaterialKind.WASTE)
-    graph.react("adapted_clean_step","two consecutiveAMPure recoveries after adapter ligation",StepKind.CLEANUP,((adapted,InputRole.TEMPLATE),(adapted_clean_rule,InputRole.SELECTION)),(adapted_clean,adapted_clean_waste));graph.discard(adapted_clean_waste,"Physically excluded source bead supernatant and wash fractions; detailed hydrolysate partition remains unassigned.")
+    adapted_clean = adapted
+    for pass_number in (1, 2):
+        prefix = f"adapted_cleanup_{pass_number}"
+        beads = graph.input(prefix + "_beads", "AMPure beads", MaterialKind.SELECTION)
+        eluate = graph.product(prefix + "_eluate", f"Adapter-ligated DNA after cleanup {pass_number}",
+                               MaterialKind.MOLECULAR, state=adapted.state)
+        excluded = graph.product(prefix + "_excluded", "Excluded bead supernatant and washes",
+                                 MaterialKind.WASTE)
+        graph.react(prefix, f"Recover adapter-ligated DNA by AMPure cleanup {pass_number}",
+                    StepKind.CLEANUP, ((adapted_clean, InputRole.TEMPLATE),
+                                       (beads, InputRole.SELECTION)), (eluate, excluded))
+        graph.discard(excluded, "Excluded during bead recovery; recovery by class is unassigned.")
+        graph.declare_reviewed_scope((prefix, beads.id), SOURCE)
+        adapted_clean = eluate
     user = graph.input("library_user", "USER enzyme, 37 °C 15 min in the PCR mix to digest the dUTP "
                        "strand (GEO extract protocol)", MaterialKind.CATALYST)
     forward = graph.input("library_forward", "Illumina PE1.0 primer (Supplementary Table 9)",
@@ -278,7 +288,7 @@ def protocol_graph():
                 ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (library, off_size))
     graph.discard(off_size, "outside excised gel region")
     graph.sequence(library,SequencingPlan(library=final,acquired_roles=('Read 1','Read 2'),limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
-    graph.declare_reviewed_scope(('cells','crosslinker','crosslink','permeabilization','permeabilize','mnase','fragment','fastap_1','dephosphorylate_3p','pcp_biotin','pcp_ligase','label_ends','fastap_2','dephosphorylate_pcp','pnk','phosphorylate_5p','proximity_ligase','ligate','reversal','reverse_crosslinks','dnase','dnase_digest','rrna_depletion','deplete_rrna','rna_fragmentation','fragment_rna','c1_beads','c1_pulldown','library_rt_primer','library_rt_enzyme','library_rt','library_second_strand','library_second_strand_synthesis','ds_clean_rule','ds_clean_step','library_end_repair','library_end_repair_step','repair_clean_rule','repair_clean_step','library_a_tailing','library_a_tail','library_adapters','library_adapter_ligase','library_adapter_install','adapted_clean_rule','adapted_clean_step','library_user','user_digest','library_forward','library_reverse','library_polymerase','library_pcr','gel','gel_purify','library_library'),SOURCE)
+    graph.declare_reviewed_scope(('cells','crosslinker','crosslink','permeabilization','permeabilize','mnase','fragment','fastap_1','dephosphorylate_3p','pcp_biotin','pcp_ligase','label_ends','fastap_2','dephosphorylate_pcp','pnk','phosphorylate_5p','proximity_ligase','ligate','reversal','reverse_crosslinks','dnase','dnase_digest','rrna_depletion','deplete_rrna','rna_fragmentation','fragment_rna','c1_beads','c1_pulldown','library_rt_primer','library_rt_enzyme','library_rt','library_second_strand','library_second_strand_synthesis','ds_clean_rule','ds_clean_step','library_end_repair','library_end_repair_step','repair_clean_rule','repair_clean_step','library_a_tailing','library_a_tail','library_adapters','library_adapter_ligase','library_adapter_install','library_user','user_digest','library_forward','library_reverse','library_polymerase','library_pcr','gel','gel_purify','library_library'),SOURCE)
     return graph.require_publishable()
 
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

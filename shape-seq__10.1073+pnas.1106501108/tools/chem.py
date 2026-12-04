@@ -184,8 +184,25 @@ def protocol_graph():
     library=g.product('library','amplified DNA and native residual mixture',M.LIBRARY,state=native('library'))
     g.react('library_pcr','PCR of actual native ligated ssDNA mixture',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(library,),geometry=PCRGeometry.unavailable(x.state,reason='The reaction receives native ssDNA with a terminal C3 spacer and residual classes. Ingolia ref. 5 uses a distinct primer pair on relinearized ribosome-profiling cDNA. The standard paired-end contacts shown here are candidates for the SHAPE adapters. Study primer orders and first-cycle assembly remain unassigned.'))
     x=clean('library_cleanup','AMPure XP post-PCR cleanup; no size selection',library)
-    g.sequence(x,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,read_lengths=READ_LENGTHS,limitation='Component/read-site reference from published adapter arms; exact PCR-primer-bounded assembly is unresolved. '+SEQUENCING_ENDING+' Bioanalyzer QC sampling and eventual treated/control pooling allocations remain unassigned.'))
+    assay = g.product('bioanalyzer_aliquot', 'Analytical library sample for Bioanalyzer 2100',
+                      M.QC, state=x.state)
+    sequencing = g.product('sequencing_library', 'Retained library for paired-end sequencing',
+                           M.LIBRARY, state=x.state)
+    g.react('allocate_library_qc', 'Allocate an analytical library sample for Bioanalyzer QC',
+            K.SPLIT, ((x, I.TEMPLATE),), (assay, sequencing))
+    g.mark_terminal(Terminal(
+        assay.id, Disposition.QC,
+        'The source compares characteristic peaks from 9- and 12-cycle PCR libraries. '
+        'Analytical sample volumes are unassigned.',
+    ))
+    g.sequence(sequencing, SequencingPlan(
+        library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+        acquired_roles=('Read 1', 'Read 2'), read_lengths=READ_LENGTHS,
+        limitation='Component/read-site reference from published adapter arms. '
+                   'Exact PCR-primer-bounded assembly and treated/control pooling remain unresolved. '
+                   + SEQUENCING_ENDING,
+    ))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna_pool','split_channels','one_m7','modify','modified_recovery','recover_modified','rt_primer','rt_enzyme','rt_condition','reverse_transcribe','naoh','hydrolyse','cdna_precipitation_selection','cdna_precipitation','adapter','circligase','ligate','ligation_stop_condition','stop_ligation','ligation_precipitation_selection','ligation_precipitation','adapter_cleanup_selection','adapter_cleanup','pcr_forward','pcr_reverse','pcr_catalyst','library_pcr','library_cleanup_selection','library_cleanup','library_cleanup_out')
+REVIEWED=('rna_pool','split_channels','one_m7','modify','modified_recovery','recover_modified','rt_primer','rt_enzyme','rt_condition','reverse_transcribe','naoh','hydrolyse','cdna_precipitation_selection','cdna_precipitation','adapter','circligase','ligate','ligation_stop_condition','stop_ligation','ligation_precipitation_selection','ligation_precipitation','adapter_cleanup_selection','adapter_cleanup','pcr_forward','pcr_reverse','pcr_catalyst','library_pcr','library_cleanup_selection','library_cleanup','library_cleanup_out','allocate_library_qc','sequencing_library')

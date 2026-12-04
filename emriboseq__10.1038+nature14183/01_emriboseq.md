@@ -89,3 +89,10 @@ step preserves the new upstream 3′ hydroxyl and downstream 5′
 phosphate before AMPure recovery and later phosphatase treatment.
 The final-version comparison, later protocol and exact OneTouch
 primer bodies remain open.
+
+
+The accepted Methods (PMC4374164, line 151) concentrate the sheared yeast
+DNA by ethanol precipitation before size selection with 1.2 volumes of
+AMPure XP. The workflow carries the recovered DNA from the first
+operation into the second, then allocates material for NanoDrop and end
+preparation. Recovery and the actual retained size distribution remain open.

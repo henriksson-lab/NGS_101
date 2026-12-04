@@ -1728,3 +1728,10 @@ for remaining unsupported carryover and recovery claims in source-backed
 ligation and enrichment workflows. Check directly cited procedural
 originals before assigning kit-specific ends or making use of public
 sequencing reads.
+
+Checkpoint 2100 separated assay aliquots and tube handoffs from the stock
+carried into subsequent reactions. The next batch should prioritize the
+15 entries still marked `notes` in the maintainer catalogue. Check for
+source-backed schematic repairs first. Record a specific review blocker
+before switching an entry to `disabled`. Track these dispositions
+alongside the continued molecular audits of existing schematics.

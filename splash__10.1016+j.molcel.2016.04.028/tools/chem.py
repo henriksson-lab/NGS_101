@@ -189,13 +189,15 @@ def protocol_graph():
     rna = graph.input("rna", "cellular RNA containing paired regions",
                       MaterialKind.BIOLOGICAL,
                       state=molecule("cellular RNA", (role("RNA strand classes; paired regions selected subsequently"),)), primary=True)
-    crosslinker = graph.input("crosslinker", reagent + " and long-wave UV condition",
+    crosslinker = graph.input("crosslinker", reagent, MaterialKind.MOLECULAR)
+    irradiation = graph.input("crosslink_irradiation", "Long-wave UV photocrosslinking",
                               MaterialKind.CONDITION)
     crosslinked = graph.product("crosslinked", reagent + "-crosslinked RNA duplexes",
                                 MaterialKind.MOLECULAR, state=topology.duplex())
     graph.react("crosslink", "Photocrosslink paired RNA with " + reagent,
                 StepKind.CROSS_LINKING,
-                ((rna, InputRole.TEMPLATE), (crosslinker, InputRole.CONDITION)),
+                ((rna, InputRole.TEMPLATE), (crosslinker, InputRole.STRUCTURAL),
+                 (irradiation, InputRole.CONDITION)),
                 (crosslinked,))
     fragmentation = graph.input("fragmentation_condition", "Mg-based RNA fragmentation:9mM MgCl2/225mM KCl/150mM TrisHCl pH8.3;95°C5min",
                                 MaterialKind.CONDITION)
@@ -222,13 +224,16 @@ def protocol_graph():
                 StepKind.DEPHOSPHORYLATION,
                 ((selected, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)),
                 (three_oh,))
-    kinase = graph.input("end_kinase", "T4 PNK plus ATP for RNA 5′ phosphorylation",
+    kinase = graph.input("end_kinase", "Fresh T4 PNK for RNA 5′ phosphorylation",
                          MaterialKind.CATALYST)
+    atp = graph.input("end_repair_atp", "Fresh ATP phosphate donor for 5′ phosphorylation",
+                      MaterialKind.MOLECULAR)
     five_phosphate = graph.product("five_phosphate", "ligatable RNA duplex ends",
                                    MaterialKind.MOLECULAR, state=three_oh.state)
     graph.react("phosphorylate_five_prime", "Convert RNA 5′-OH ends to 5′ phosphate",
                 StepKind.PHOSPHORYLATION,
-                ((three_oh, InputRole.TEMPLATE), (kinase, InputRole.CATALYST)),
+                ((three_oh, InputRole.TEMPLATE), (kinase, InputRole.CATALYST),
+                 (atp, InputRole.STRUCTURAL)),
                 (five_phosphate,))
     ligase = graph.input("proximity_ligase", "T4 RNA ligase 1 (NEB M0204L), 2.5 U/µL, 16 °C overnight",
                          MaterialKind.CATALYST)
@@ -376,4 +381,4 @@ def protocol_graph():
     return graph.require_publishable()
 
 
-REVIEWED_TARGETS=('rna','crosslinker','crosslink','fragmentation_condition','fragment','fragment_size_reagent','fragment_size','selector','select_duplexes','end_phosphatase','repair_three_prime','end_kinase','phosphorylate_five_prime','proximity_ligase','proximity_ligation','release_chimeras_reagent','release_chimeras','photoreversal','photoreverse','rna_linker','linker_ligase','ligate_rna_linker','linked_rna_size_reagent','linked_rna_size','library_rt_primer','library_rt_enzyme','library_rt','rna_hydrolysis','hydrolyse_rna','cdna_gel','select_cdna','recover_cdna_reagent','recover_cdna','circle_ligase','circularize_cdna','circle_cleanup_reagent','circle_cleanup','library_forward','library_reverse','library_polymerase','library_pcr','final_size_reagent','final_size','final_size_out')
+REVIEWED_TARGETS=('rna','crosslinker','crosslink_irradiation','crosslink','fragmentation_condition','fragment','fragment_size_reagent','fragment_size','selector','select_duplexes','end_phosphatase','repair_three_prime','end_kinase','end_repair_atp','phosphorylate_five_prime','proximity_ligase','proximity_ligation','release_chimeras_reagent','release_chimeras','photoreversal','photoreverse','rna_linker','linker_ligase','ligate_rna_linker','linked_rna_size_reagent','linked_rna_size','library_rt_primer','library_rt_enzyme','library_rt','rna_hydrolysis','hydrolyse_rna','cdna_gel','select_cdna','recover_cdna_reagent','recover_cdna','circle_ligase','circularize_cdna','circle_cleanup_reagent','circle_cleanup','library_forward','library_reverse','library_polymerase','library_pcr','final_size_reagent','final_size','final_size_out')

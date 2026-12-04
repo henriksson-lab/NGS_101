@@ -43,6 +43,9 @@ def url_filename(url: str) -> str:
         if len(parts) == 4 and parts[2] == "figures":
             return f"{parts[1]}-figure-{parts[3]}.html"
     name = urllib.parse.unquote(path.rstrip("/").rsplit("/", 1)[-1]) or "index.html"
+    if (parsed.netloc.lower() == "genetics.bwh.harvard.edu"
+            and path == "/courses/Biophysics205_2017_archive/Papers/All_papers/Ingolia_2009_supp.pdf"):
+        return "Ingolia_2009_supp_Biophysics205_2017_archive.pdf"
     # Documentation projects reuse these generic chapter names. Preserve their
     # project identity while keeping established descriptive oligo filenames stable.
     if (parsed.netloc.lower() == "support-docs.illumina.com"

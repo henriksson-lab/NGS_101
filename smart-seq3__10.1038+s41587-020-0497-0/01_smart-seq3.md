@@ -41,3 +41,10 @@ primer. Extension from that new site supplies the complementary strand
 with the full forward primer site. The three views track molecular stages
 of the same PCR mixture. RNA remains co-carried, and its thermal fate
 remains unassigned. Insert sequence and length vary across transcripts.
+
+Author protocol V.3, steps 9–12, uses the measured cDNA concentration
+to calculate a water dilution, transfers 1 µL of cDNA to the
+normalization plate, and then transfers 1 µL at 100 pg/µL into
+tagmentation. The graph follows those two transfers and the dilution
+between them. Reserve volumes and optional QC remain unassigned.
+[Author protocol V.3](https://doi.org/10.17504/protocols.io.bcq4ivyw)

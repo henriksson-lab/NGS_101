@@ -135,14 +135,23 @@ def graph_for_mode(mode='single_cell_mnase'):
     x=op(g,'poly_a',x,'Polyadenylate selected RPF termini',S.TAILING,catalyst=True,
          reagent='D-Plex tailing reagent; historical kit formulation unassigned',
          state=tailed_footprint(),product='Representative tailed RPF with untailed RNA, markers and reaction companions')
-    rt=g.input('rt_components','Actual D-Plex RT supplies; TSO diluted 1:2; stock packaging/count unassembled',K.MOLECULAR)
-    rt_cat=g.product('rt_catalyst','Reverse transcriptase functional class; historical identity/dose unreviewed',K.CATALYST)
-    rt_nts=g.product('rt_nts','RT nucleotide substrates; identities/doses unreviewed',K.MOLECULAR)
-    rt_primer=g.product('rt_primer','RT primer and diluted TSO oligo inventory; whole bodies and physical UMI placement unassigned',K.OLIGO,state=umi_inventory())
-    rt_buffer=g.product('rt_buffer','RT buffer components; historical composition unreviewed',K.CONDITION)
-    g.react('rt_inventory','Bookkeeping of actual RT supply classes; no prepared master-stock packaging inferred',S.GENERIC,((rt,R.STRUCTURAL),),(rt_cat,rt_nts,rt_primer,rt_buffer),changes_molecule=False)
+    rt = g.input('rt_components', 'Actual D-Plex RT supplies; packaging and counts unassigned',
+                 K.MOLECULAR, state=umi_inventory())
+    rt_cat = g.product('rt_catalyst', 'Reverse transcriptase contribution', K.CATALYST)
+    rt_nts = g.product('rt_nts', 'RT nucleotide substrates; exact doses unassigned', K.MOLECULAR)
+    rt_primer = g.product('rt_primer', 'RT priming oligo contribution; full body unassigned', K.OLIGO)
+    tso = g.product('tso_stock', 'Template-switching oligo contribution; exact order unassigned', K.OLIGO)
+    rt_buffer = g.product('rt_buffer', 'RT buffer components; historical composition unresolved', K.CONDITION)
+    g.react('rt_inventory', 'Identify the RT supply classes', S.GENERIC,
+            ((rt, R.TEMPLATE),), (rt_cat, rt_nts, rt_primer, tso, rt_buffer),
+            changes_molecule=False)
+    water = g.input('tso_water', 'Nuclease-free water for the 1:2 TSO dilution', K.CONDITION)
+    diluted_tso = g.product('tso_diluted', 'Template-switching oligo after 1:2 dilution',
+                            K.OLIGO)
+    g.react('dilute_tso', 'Dilute the template-switching oligo 1:2 before RT', S.GENERIC,
+            ((tso, R.TEMPLATE), (water, R.CONDITION)), (diluted_tso,), changes_molecule=False)
     cdna=g.product('cdna_mix','SourcecDNApopulationwithUMIadapter plusoriginalRNA/markerDNA/unextendedprimers/remnants; fullTSO/primer/endgeometryunassembled',K.MOLECULAR,state=converted_footprint(),inferred=True)
-    g.react('rt','INFERRED — reverse-transcribe and template-switch the tailed RNA',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nts,R.STRUCTURAL),(rt_primer,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(cdna,),source='Ribo-ITP Methods; D-Plex C05030001 v2 steps 2–3 as a later guide for the named kit')
+    g.react('rt','INFERRED — reverse-transcribe and template-switch the tailed RNA',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nts,R.STRUCTURAL),(rt_primer,R.STRUCTURAL),(diluted_tso,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(cdna,),source='Ribo-ITP Methods; D-Plex C05030001 v2 steps 2–3 as a later guide for the named kit')
     amplified_half=g.product('cdna_half','Sourcehalf-cDNAallocation for17cyclePCR',K.MOLECULAR,state=cdna.state);saved=g.product('cdna_remainder','Sourceotherhalf-cDNA reactionallocation, laterfateunassigned',K.MOLECULAR,state=cdna.state)
     g.react('halve_cdna','Sourcehalf-cDNAusedforPCR',S.SPLIT,((cdna,R.TEMPLATE),),(amplified_half,saved));g.mark_terminal(Terminal(saved.id,Disposition.UNRESOLVED,'IndependentremainderofphysicalcDNA/RNA/marker/reagentmixture; source laterfate/storageunassigned.'))
     x=op(g,'pcr',amplified_half,'SourceD-Plex17cyclePCR; modulechoice '+('singleindex' if single_index else ('uniquedualindex' if mode=='mouse_mnase_udi' else 'single-cellhumanindexmoduleunassigned')),S.PCR,reagent='SourceD-PlexPCRmix; exactindexmembers/primerendsunassembled',product='PCRDNAcopies plusoriginalRNA/cDNA/blockedmarkers/reagents; no perfectmarkerexclusionasserted',state=amplified_footprint())

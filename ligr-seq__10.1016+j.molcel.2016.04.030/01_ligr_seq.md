@@ -86,3 +86,7 @@ This is a bounded ownership/native-graph migration, not a complete source review
 or acceptance of missing information. Deferred targets remain the source-specific
 kit revision/primers, read/index acquisition, RNaseR/psoralen linked originals,
 and complete native copying/ligation/recovery proof.
+
+### Final bead cleanup, gel selection and size verification
+
+The [defining Supplemental Experimental Procedures, Library Preparation](https://doi.org/10.1016/j.molcel.2016.04.030) describe AMPure cleanup of the PCR product, selection of products above 200 nt on PAGE, and Bioanalyzer verification. The graph now treats these as separate operations. It retains the printed bead ratio without assigning a cutoff to the ambiguous SPRI size wording.

@@ -15,7 +15,7 @@ targeted amplicons. Those are not silently merged into this library.
 🟢 Cells are treated with 5% DMS, which modifies exposed A/C bases. Total RNA is
 Zn2+-fragmented, size selected, dephosphorylated and ligated at its 3-prime end to preadenylated,
 3-prime-blocked linker-2. The illustrated route then depletes rRNA before RT. TGIRT-III reverse transcription
-at 57 °C reads through DMS adducts and encodes them as substitutions. RNA is hydrolyzed,
+at 57 °C reads through DMS adducts and encodes them as substitutions. RNA is hydrolyzed, the cDNA is ethanol-precipitated and gel-purified to remove excess RT primer, and
 the 5-prime-phosphorylated cDNA is circularized with CircLigase, and 9–13 PCR cycles add
 TruSeq-indexed Illumina arms. Custom primer oNTI202 produces a 50-nt single-end read.
 
@@ -37,7 +37,7 @@ source-declared sample index, not unknown adapter bases.
 
 Inspected: Published PMC5508988 JATS99–105, genome-wide and targeted library preparation.
 
-Added deadenylase/RecJ excess-linker digestion and RiboZero depletion before RT. Replaced invented RNA-removal enzyme with source NaOH chemical hydrolysis; its fragments stay unresolved until unrepresented recovery. Specified TGIRT57°C1.5h and9–13 PhusionHF cycles.
+Added deadenylase/RecJ excess-linker digestion and RiboZero depletion before RT. Replaced invented RNA-removal enzyme with source NaOH chemical hydrolysis; the recovery of individual hydrolysis fragments remains unresolved. The original Methods (genome-wide library, PMC5508988 XML text line 101) places ethanol precipitation and gel purification for excess RT primer removal between hydrolysis and CircLigase. Specified TGIRT57°C1.5h and9–13 PhusionHF cycles.
 
 Deferred: Original SupplementaryTableS1 modified oligos and exact circle/PCR geometry, physical RNA/linker recovery, final gel selections; targeted/UMI branches remain excluded. This pass does not establish a complete source review or publication-wide absence.
 

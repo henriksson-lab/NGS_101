@@ -169,6 +169,32 @@ def protocol_graph() -> ProtocolGraph:
                 (amplified, preamp_waste))
     graph.discard(preamp_waste, "bead supernatant removed (Online Methods, PCR preamplification)")
 
+    bioanalyzer = graph.input("preamp_bioanalyzer", "Agilent High-Sensitivity DNA chip",
+                              MaterialKind.CONDITION)
+    qc = graph.product("preamp_qc_aliquot", "cDNA aliquot for size distribution QC",
+                       MaterialKind.QC, state=amplified.state)
+    prep_cdna = graph.product("preamp_prep_stock", "Available cDNA after QC allocation",
+                              MaterialKind.MOLECULAR, state=amplified.state)
+    graph.react("allocate_preamp_qc", "Check pre-amplified cDNA size on the Bioanalyzer",
+                StepKind.SAMPLING,
+                ((amplified, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+                (prep_cdna, qc))
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
+        "Single-cell cDNA is checked undiluted; total-RNA cDNA is checked at 1:5 dilution."))
+
+    amount = graph.input("tagmentation_input_mass", "5 ng of purified cDNA",
+                         MaterialKind.CONDITION)
+    tagmentation_input = graph.product("cdna_for_tagmentation", "5 ng cDNA for tagmentation",
+                                       MaterialKind.MOLECULAR, state=amplified.state)
+    remainder = graph.product("untagmented_preamp_stock", "Any cDNA left outside tagmentation",
+                              MaterialKind.MOLECULAR, state=amplified.state)
+    graph.react("allocate_tagmentation_input", "Take 5 ng of purified cDNA for Nextera",
+                StepKind.SAMPLING,
+                ((prep_cdna, InputRole.TEMPLATE), (amount, InputRole.CONDITION)),
+                (tagmentation_input, remainder))
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+        "The source specifies the transferred amount but leaves the amount and fate of any remainder open."))
+
     index_f_primer = PCRPrimer("N5xx", nx.n5xx_primer("N" * 8), anneal_nt=len(nx.S5))
     index_r_primer = PCRPrimer("N7xx", nx.n7xx_primer("N" * 8), anneal_nt=len(nx.S7))
     transposome = graph.input("transposome",
@@ -189,7 +215,7 @@ def protocol_graph() -> ProtocolGraph:
         MaterialKind.WASTE)
     graph.react("tagment", "Tagment amplified cDNA with Nextera s5/s7 adapters",
                 StepKind.TAGMENTATION,
-                ((amplified, InputRole.TEMPLATE),
+                ((tagmentation_input, InputRole.TEMPLATE),
                  (transposome, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)),
                 (tagmented_product, tagment_waste),
                 geometry=EndCombinationGeometry(
@@ -291,7 +317,8 @@ def protocol_graph() -> ProtocolGraph:
         "mrna", "rt_primer", "reverse_transcriptase", "rt_conditions",
         "reverse_transcription",
         "tso", "template_switch", *primer_reviewed, "preamp_polymerase", "preamp",
-        "preamp_beads", "preamp_cleanup", "transposome", "tn5", "tagment",
+        "preamp_beads", "preamp_cleanup", "preamp_bioanalyzer", "allocate_preamp_qc",
+        "tagmentation_input_mass", "allocate_tagmentation_input", "transposome", "tn5", "tagment",
         "zymo", "tagment_cleanup", "gap_fill",
         "index_forward", "index_reverse", "ppc", "index_polymerase", "index_pcr",
         "final_beads", "final_cleanup", "cleaned_library", "normalization",

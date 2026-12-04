@@ -61,10 +61,32 @@ def protocol_graph():
     joined.junction("hybrid RNA", first.name, second.name, "Schematic direct RNA–RNA junction")
     joined.note("hybrid RNA", "The source describes outer linker ligation during the same "
                 "library-preparation stage. Linker bodies, linked ends and their timing remain open.")
-    rna = g.input(
-        'nickel_complex', 'UV-crosslinked His-tagged protein/RNA complex immobilized on nickel resin',
-        K.MOLECULAR, primary=True, state=incoming,
+    extract = g.input('crosslinked_yeast_extract', 'Yeast extract with UV-crosslinked protein–RNA complexes',
+                      K.MOLECULAR, primary=True, state=incoming)
+    igg = g.input('igg_resin', 'IgG Sepharose affinity resin', K.SELECTION)
+    captured = g.product('igg_captured_rnp', 'IgG-bound crosslinked complexes',
+                         K.MOLECULAR, state=incoming)
+    unbound_igg = g.product('igg_unbound_rnp', 'Material outside the retained IgG fraction', K.MOLECULAR)
+    g.react('capture_igg', 'Capture crosslinked yeast complexes on IgG Sepharose',
+            S.AFFINITY_CAPTURE, ((extract,R.TEMPLATE),(igg,R.SELECTION)), (captured,unbound_igg))
+    g.mark_terminal(Terminal(unbound_igg.id, Disposition.UNRESOLVED, 'Outside the selected preparation.'))
+    tev = g.input('tev_protease', 'Source TEV protease', K.CATALYST)
+    released = g.product('tev_released_rnp', 'Released crosslinked protein–RNA complexes',
+                         K.MOLECULAR, state=incoming)
+    g.react('release_igg', 'Release complexes by TEV cleavage', S.DEPROTEINIZATION,
+            ((captured,R.TEMPLATE),(tev,R.CATALYST)), (released,))
+    guanidine = g.input('guanidine', '6 M guanidine denaturing condition', K.CONDITION)
+    nickel = g.input('nickel_resin', 'Nickel affinity resin', K.SELECTION)
+    rna = g.product(
+        'nickel_complex', 'UV-crosslinked protein–RNA complexes immobilized on nickel resin',
+        K.MOLECULAR, state=incoming,
         chemical_state={'RNA_arms': 'possibly paired; sequences and ends unresolved', 'covalent_RNP': 'retained'})
+    unbound_nickel = g.product('nickel_unbound_rnp', 'Material outside the retained nickel fraction',
+                              K.MOLECULAR)
+    g.react('capture_nickel', 'Capture released complexes on nickel resin under denaturing conditions',
+            S.AFFINITY_CAPTURE, ((released,R.TEMPLATE),(guanidine,R.CONDITION),(nickel,R.SELECTION)),
+            (rna,unbound_nickel))
+    g.mark_terminal(Terminal(unbound_nickel.id, Disposition.UNRESOLVED, 'Outside the selected preparation.'))
     condition = g.input('ligation_conditions', 'Source linker ligation at 16 °C or 25 °C', K.CONDITION)
     linker_views = Scene()
     linker_views.strand('5′ linker stock', [left_linker],
@@ -132,7 +154,8 @@ def protocol_graph():
                                        limitation='The source reports 50-nt Illumina–Solexa reads. '
                                                   'The run layout and primer landings remain unresolved.'))
     g.declare_reviewed_scope(
-        ('nickel_complex', 'ligation_conditions', 'library_linkers', 'hybrid_ligation',
+        ('crosslinked_yeast_extract','igg_resin','capture_igg','tev_protease','release_igg',
+         'guanidine','nickel_resin','capture_nickel','ligation_conditions', 'library_linkers', 'hybrid_ligation',
          'cdna_library', 'amplify_library', 'library'), SOURCE)
     g.add_source_item(SourceItem('unreviewed_chemistry','CLASH SI Materials/Methods and CRAC deep-sequencing supplement, including ligase, RNA ends and linker variants','PMC3116431 SI link; DOI10.1073/pnas.0901997106'))
     return g

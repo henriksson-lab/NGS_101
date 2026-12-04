@@ -59,3 +59,12 @@ the remaining source targets open; it is not a full chemistry or absence audit.
 The original Fig. 1a (PMC PDF, page 12) and Library Generation Methods show the selected first-strand DNA closing before PCR. The delegated Ingolia Methods identify a phosphorylated RT primer in Reagents and direct first-strand CircLigase closure in steps 45–46. The graph now joins the selected strand’s 3′ hydroxyl to its 5′ phosphate and passes that same ssDNA circle to PCR. The reviewed sources leave its terminal base identities and the DMS-seq-specific PCR sites open. [Defining paper](https://doi.org/10.1038/nature12894) · [Cited procedural original](https://doi.org/10.1038/nprot.2012.086)
 
 Fig. 1a labels the two gel selections as 60–70 bp for fragments and 25–45 bp for inserts. Library Generation gives 60–80 nt for RNA fragments and 25–50 nt above the RT primer for cDNA. The graph uses the detailed Methods ranges. The effective gel-selection boundaries remain uncertain. [Defining paper](https://doi.org/10.1038/nature12894)
+
+## RNA gel recovery follow-up
+
+Library Generation (PMC3966492, Methods line 54) specifies stopping the fragmentation
+reaction and immediately chilling the mixture before PAGE. The selected RNA is
+eluted from crushed gel, precipitated and resuspended before PNK treatment. The
+Methods refer back to the same recovery procedure for linker-ligated RNA before
+reverse transcription. The graph shows these two RNA recoveries independently of
+the subsequent size selection of truncated cDNA. [Defining paper](https://doi.org/10.1038/nature12894)
