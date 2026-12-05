@@ -244,3 +244,18 @@ remains a separate molecule. The views preserve the selected upstream
 barcode combination. Actual target and random-member sequences, pairing
 occupancy and full PCR geometry remain open.
 [Published Methods and Supplementary Table 1](https://doi.org/10.1038/s41587-024-02148-9)
+
+### Indicator-primer copying after bridge ligation
+
+🟢 Published Methods, “5hmC transition,” describes indicator-primer
+extension followed by Exonuclease I and bead cleanup. Supplementary
+Table 1, sheet 1_1, rows 9–11 gives the bridge and indicator orderings,
+including the two 5caC positions in the primer.
+
+🟡 In the representative bridge-ligated parent, the complete indicator
+primer pairs with the covalent bridge top. The model extends it across
+the selected parent and retains the copied duplex through Exonuclease I
+and cleanup. The 5caC labels belong to the supplied primer portion of
+the new strand. The genomic region and the individual 5hmC-dependent
+base outcomes remain unresolved. The model does not assign contacts for
+the final PCR after the later TET and borane treatment.

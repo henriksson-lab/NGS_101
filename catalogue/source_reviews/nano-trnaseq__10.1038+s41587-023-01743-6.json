@@ -138,5 +138,19 @@
       },
       "review_limits": "Same2originals and boundedselectedimplementation only; no absencepass2, fullkit/sourceaudit or completechemicalvalidation."
     }
-  ]
+  ],
+  "downstream_loading_review": {
+    "scope": "Published Nano-tRNAseq selected yeast route; bounded review of the downstream loading handoff.",
+    "originals": [
+      {
+        "locator": "Published PDF PMC10791586; Nanopore tRNA sequencing library preparation",
+        "inspected": "Text twin lines 3259–3274, including study-specific RMX cleanup, water/RRB loading mix, and delegation of FLO-MIN106 QC, priming and loading."
+      },
+      {
+        "locator": "https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/direct-rna-sequencing-sqk-rna002-DRS_9080_v2_revR_14Aug2019-minion.pdf.pdf",
+        "inspected": "Original ONT SQK-RNA002 DRS_9080_v2_revR (14 Aug 2019), hosted by NCI; Check your flow cell and Priming and loading the SpotON flow cell, steps 1–13."
+      }
+    ],
+    "result": "Separate pore check, buffer-only priming and SpotON sample loading. Exact study protocol revision and measured loading volume remain open. No claims about RMX composition or occupied geometry were added."
+  }
 }

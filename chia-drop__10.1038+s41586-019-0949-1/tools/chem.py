@@ -203,7 +203,16 @@ def _chia_graph(spec):
     graph.react("normalize_chromatin", "Adjust the production stock using the concentration estimate",
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE),(adjustment, InputRole.CONDITION)),
                 (normalized,), changes_molecule=False)
-    gem = graph.input("gem_condition", "Chromium Genome v2 GEM partition condition",
+    master_mix = graph.input(
+        "gem_master_mix", "Sample Master Mix from Chromium Genome v2 kit PN-120258",
+        MaterialKind.MOLECULAR)
+    loaded = graph.product("gem_load_mix", "Crosslinked chromatin in the Sample Master Mix",
+                           MaterialKind.MOLECULAR, state=normalized.state)
+    graph.react("prepare_gem_load", "Mix 0.5 ng of chromatin with Sample Master Mix",
+                StepKind.GENERIC,
+                ((normalized, InputRole.TEMPLATE), (master_mix, InputRole.STRUCTURAL)),
+                (loaded,), changes_molecule=False)
+    gem = graph.input("gem_condition", "Chromium Genome Chip PN-120257 and controller",
                       MaterialKind.CONDITION)
     partitioned = graph.product("partitioned", "complex-bearing GEMs, including possible collisions",
                                 MaterialKind.MOLECULAR, state=released.state)
@@ -211,7 +220,7 @@ def _chia_graph(spec):
                                 MaterialKind.MOLECULAR, inferred=True)
     graph.react("partition", "Partition chromatin complexes into GEMs",
                 StepKind.PARTITION,
-                ((normalized, InputRole.TEMPLATE), (gem, InputRole.CONDITION)),
+                ((loaded, InputRole.TEMPLATE), (gem, InputRole.CONDITION)),
                 (partitioned, no_template))
     graph.mark_terminal(Terminal(no_template.id, Disposition.UNRESOLVED,
         "Supplementary Methods p. 5 associates short barcode-only reads with empty or inaccessible-template GEMs. Their detailed downstream products are not traced here; this is not a physical discard. Colliding complexes remain in the main amplification path."))
@@ -231,7 +240,7 @@ def _chia_graph(spec):
                 "nuclear_triton", "neutralize_nuclear_sds", "restriction_enzyme", "digest", "sonication", "release",
                 "chromatin_bsa", "add_bsa", "reserve_chromatin_qc", "chromatin_qc_workup",
                 "prepare_chromatin_qc", "chromatin_concentration_adjustment", "normalize_chromatin",
-                "gem_condition", "partition", "bead_oligo", "isothermal_polymerase",
+                "gem_master_mix", "prepare_gem_load", "gem_condition", "partition", "bead_oligo", "isothermal_polymerase",
                 "amplify"]
     recovery_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §3.1 comparator"
     recovery = graph.input("gem_recovery", "Guide Recovery Agent; study-specific formulation unassigned",

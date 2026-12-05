@@ -122,3 +122,7 @@ selected gel slice into an eluate before hydrolysis. The defining paragraph
 leaves this elution formulation open. The cited Hafner library procedure
 describes gel elution for its own ligation products and supplies no formulation
 assignment for this upstream HEK293 RNA preparation.
+
+### Post-PCR DNA recovery
+
+The cited Hafner et al. 2012 accepted manuscript, steps 64–67, separates amplified DNA by agarose gel, selects an insert-bearing band above the adapter-only band, and recovers that DNA by gel extraction before sequencing. The schematic shows these inherited reference operations after the PCR workup. The same precursor method prescribes PmeI digestion to remove radiolabeled marker-derived products. Marker use, PmeI treatment, final DNA band limits and the applied pooling schedule are unresolved in the hydro-tRNAseq experiment. Its 19–35 nt range describes the RNA insert class. [Hafner et al.](https://doi.org/10.1016/j.ymeth.2012.07.030)

@@ -107,7 +107,11 @@ def washed_beads(g,key,label):
     raw=g.input(key+'_raw',label,K.MOLECULAR);b=T(g,raw);b.clean(key+'_wash','Three1ml0.1percentTritonDPBS washes; retainProteinGbeads');return b.x
 
 def dna_recover(t,key,control=False):
-    t.op(key+'_decrosslink','65Covernight900rpm DNAdecrosslink',ports=(t.stock(key+'_pk','Actual10ulProteinaseK'),t.stock(key+'_buffers','Actual'+('30ulTE+50ulChIPelutionbuffer into10ulQC'if control else'40ulTE+50ulChIPelutionbuffer intobeads')+'; actualsourceallocations',K.MOLECULAR,R.STRUCTURAL)))
+    te = '30 µL TE into the 10 µL QC aliquot' if control else '40 µL TE into the bead preparation'
+    t.op(key+'_decrosslink', 'Treat the DNA preparation with Proteinase K at 65 °C overnight, 900 rpm',
+         kind=S.DEPROTEINIZATION, source='Published §3.11.1',
+         ports=(t.stock(key+'_pk', '10 µL Proteinase K'),
+                t.cond(key+'_buffers', te + ' and 50 µL ChIP elution buffer')))
     if not control:t.clean(key+'_bead_remove','Magnetic2min retainDNAsupernatant, excludeoriginalIPbeads')
     t.clean(key+'_column','ZymoGenomicDNACleanConcentrator10:fivevolbindingbuffer/reapplyflowthrough/two200ulwashes/elute15ulEB')
     t.take(key+'_collect','Actual14ulof15ulDNAeluate','Untransferred1ulDNAelutionstock')
@@ -115,8 +119,14 @@ def dna_recover(t,key,control=False):
     return t.x
 
 def rna_to_cdna(t,key,control=False):
-    t.op(key+'_decrosslink','50C45min900rpm RNAdecrosslink',ports=(t.stock(key+'_pk','Actual5ulProteinaseK'),t.stock(key+'_rna_buffer','Actual'+('85ulRNAProteinaseKbuffer into10ulRNAQC'if control else'95ulRNAProteinaseKbuffer intoRNA-IPbeads')+' sourcebufferTris/NaCl/EDTA/SDS',K.MOLECULAR,R.STRUCTURAL)))
-    t.op(key+'_boil','95C10min thenice5min',ports=(t.cond(key+'_boil_conditions','ActualsourceRNAroute, notDNA65Covernight'),))
+    buffer = '85 µL into the 10 µL RNA QC aliquot' if control else '95 µL into the RNA IP bead preparation'
+    t.op(key+'_decrosslink', 'Treat the RNA preparation with Proteinase K at 50 °C for 45 minutes, 900 rpm',
+         kind=S.DEPROTEINIZATION, source='Published §3.11.2',
+         ports=(t.stock(key+'_pk', '5 µL Proteinase K'),
+                t.cond(key+'_rna_buffer', 'RNA Proteinase K buffer: ' + buffer)))
+    t.op(key+'_boil', 'Heat the RNA preparation and cool it before TRIzol addition',
+         kind=S.THERMAL_TREATMENT, source='Published §3.11.2',
+         ports=(t.cond(key+'_boil_conditions', '95 °C for 10 minutes, then ice for 5 minutes'),))
     t.op(key+'_trizol','Add500ulTRIzol/vortex10s/RT10min',ports=(t.stock(key+'_trizol_supply','Actual500ulTRIzol',K.MOLECULAR,R.STRUCTURAL),))
     t.clean(key+'_chloroform','Add100ulchloroform/16100rcf4C15min; RETAIN400ulaqueous fraction',ports=(t.stock(key+'_chloroform_supply','Actual100ulchloroform allocation',K.MOLECULAR,R.STRUCTURAL),))
     t.op(key+'_ethanol','Actual600ul100percentEtOH',ports=(t.stock(key+'_ethanol_supply','Actual600ulEtOH',K.MOLECULAR,R.STRUCTURAL),))

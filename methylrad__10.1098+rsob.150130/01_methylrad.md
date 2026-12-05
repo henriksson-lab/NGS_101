@@ -114,3 +114,15 @@ modification-dependent enzymes cutting at offset positions. Their
 activator experiments establish context-dependent recognition effects.
 The standard MethylRAD workflow retains the reagent inventory printed
 in its own Methods. [Cited enzyme characterization](https://pmc.ncbi.nlm.nih.gov/articles/PMC3131316/)
+
+### Post-index PCR recovery
+
+Wang et al. §5.2 (published JATS line 376) names the QIAquick PCR
+Purification Kit for cleaning up indexed PCR products before sequencing.
+The April 2015 QIAGEN handbook, pp. 18–21, describes both microcentrifuge
+and vacuum routes. Both use Buffer PB to bind DNA to the membrane,
+Buffer PE to wash it, and elution to recover the purified product.
+The graph follows these shared stages, separating the load flow-through
+and wash liquid from the DNA that continues to pooling. The study does
+not identify the hardware route, eluent choice, or recovery.
+[QIAGEN QIAquick Spin Handbook, April 2015](https://c14750.wpmucdn.com/1814/files/2018/06/Manual-QIAquick-PCR-Purification-Kit-Handbook.pdf#page=18)

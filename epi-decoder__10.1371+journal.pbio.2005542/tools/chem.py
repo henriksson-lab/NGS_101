@@ -70,12 +70,19 @@ def reporter_pcr_geometry(locus):
 
 def protocol_graph():
     b=B('Epi-Decoder HO reporter: input and TAP-ChIP barcode libraries',AUTHORITY,'Actual pool of yeast clones: paired HO/KanMX genomic barcodes and one endogenous TAP-tagged protein per clone',state=genomic_reporter());g=b.g
-    b.op('crosslink','One-tenth culture volume FixSolution, 20min; source stock1% formaldehyde/50mMHEPES/100mMNaCl/1mMEDTA',S.MAGIC,(b.stock('fix','Actual freshly prepared FixSolution allocation containing formaldehyde and buffer; source final-concentration convention unassigned',K.MOLECULAR,R.STRUCTURAL),b.cond('fix_conditions','Log culture OD660~0.4; actual volume ratio retained without silently interpreting source1% as finalculture concentration')))
+    b.op('crosslink', 'Cross-link the log-phase culture for 20 minutes', S.CROSS_LINKING,
+         (b.cond('fix', 'One-tenth culture volume of fresh Fix Solution: 1% formaldehyde, '
+                        '50 mM HEPES-KOH pH 7.5, 100 mM NaCl and 1 mM EDTA'),
+          b.cond('fix_conditions', 'Culture OD660 approximately 0.4')),
+         product='Fixed yeast-cell suspension with unresolved cross-link occupancy')
     b.op('quench', 'Quench formaldehyde fixation with glycine', S.QUENCHING,
          (b.stock('glycine', '125 mM final glycine', K.MOLECULAR, R.STRUCTURAL),
           b.cond('quench_time', '5 min')))
     b.clean('cells','ColdTBS/.2mMPMSF wash; pellet frozen -80C')
-    b.op('lyse','~1.5e9 cells bead-beaten in200ul breakingbuffer',S.MAGIC,(b.stock('lysis_supplies','Actual zirconia/silica beads and100mMTris7.9/20%glycerol/EDTA-freePIC supplies; no presumed premix',K.MOLECULAR,R.STRUCTURAL),))
+    b.op('lyse', 'Disrupt approximately 1.5 billion fixed cells by bead beating', S.EXTRACTION,
+         (b.cond('lysis_supplies', 'Zirconia/silica beads and 200 µL breaking buffer: '
+                                   '100 mM Tris pH 7.9, 20% glycerol and EDTA-free protease inhibitor'),),
+         product='Crude cell lysate containing chromatin before washes and clarification')
     b.clean('fa','Two1mlFA washes: HEPES/NaCl/EDTA/Triton/deoxycholate/PIC')
     b.op('sonicate', 'Shear washed chromatin with a Bioruptor PICO', S.FRAGMENTATION,
          (b.cond('sonication', '10 min, 30 s intervals'),),
@@ -91,7 +98,9 @@ def protocol_graph():
     washed=g.product('igg_beads_washed','Actual three-times PBSB-prewashed IgGSepharose; residual BSA carryover unassigned',K.MOLECULAR);washout=g.product('igg_prewash_removed','Actual removed PBSB prewash fractions',K.WASTE)
     g.react('igg_prewash','Three source PBSB prewashes BEFORE chromatin capture',S.CLEANUP,((rawbeads,R.TEMPLATE),(bsa,R.STRUCTURAL),(pbs,R.CONDITION)),(washed,washout));g.discard(washout,'Actual removed prewash fractions; no assertion zero BSA carryover on washed beads')
     b.x=ip
-    b.op('tap_capture','IgGSepharose6FastFlow;6h4C turning',S.MAGIC,((washed,R.STRUCTURAL),),reason='Actual IgG capture of TAP-associated chromatin. Protein/IgG are not DNA; occupied crosslinks and recovery remain unassembled.')
+    b.op('tap_capture', 'Bind TAP-associated chromatin to IgG Sepharose for 6 hours at 4 °C with rotation',
+         S.BINDING, ((washed, R.STRUCTURAL),),
+         product='IgG Sepharose with bound TAP-associated chromatin and unbound material before washing')
     b.clean('ip_wash','TwoFA/two500mMNaClFA/twoRIPA/oneTE washes; retain Sepharose')
     b.clean('ip_elute','Actual100ul50mMTris8/10mMEDTA/1%SDS,65C10min; retained eluate versus beads')
     purified={}

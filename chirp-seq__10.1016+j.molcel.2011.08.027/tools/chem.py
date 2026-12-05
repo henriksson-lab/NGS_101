@@ -133,22 +133,30 @@ def add_library(graph, dna):
                 geometry=PCRGeometry.unavailable(adapted_eluate.state,
                     reason="The historical kit identifies the primer bodies. Native binding "
                            "sites, modifications and first-copy pairing remain open."))
-    gel = graph.input("library_gel", "Agarose gel band recovery around 250 bp",
+    pcr_eluate = reference_column_cleanup("pcr_cleanup", amplified, "MinElute", 5)
+    gel = graph.input("library_gel", "Agarose gel band selected around 250 bp",
                       K.SELECTION, source=SAMPLE)
-    library = graph.product("library", "Gel-recovered ChIRP DNA library", K.LIBRARY,
-                            state=amplified.state)
+    selected_gel = graph.product("library_gel_slice", "Excised gel slice containing selected DNA",
+                                 K.MOLECULAR, state=pcr_eluate.state)
     excluded = graph.product("gel_excluded", "Material outside the recovered gel band", K.WASTE)
-    graph.react("library_size_selection", "INFERRED arms — recover the approximately 250 bp library band",
-                S.SELECTION, ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (library, excluded),
-                source=SAMPLE)
-    graph.discard(excluded, "Excluded by the reported gel-band recovery.")
+    graph.react("library_size_selection", "INFERRED arms — excise the approximately 250 bp band",
+                S.SELECTION, ((pcr_eluate, R.TEMPLATE), (gel, R.SELECTION)),
+                (selected_gel, excluded), source=SAMPLE)
+    graph.discard(excluded, "Excluded by the reported gel-band selection.")
+    recovered = reference_column_cleanup("library_gel_cleanup", selected_gel,
+                                         "QIAquick Gel Extraction", 6)
+    library = graph.product("library", "Gel-recovered ChIRP DNA library", K.LIBRARY,
+                            state=recovered.state)
+    graph.react("library_loading_material", "Carry gel-recovered DNA into sequencing",
+                S.GENERIC, ((recovered, R.TEMPLATE),), (library,), source=SAMPLE,
+                changes_molecule=False)
     graph.sequence(library, SequencingPlan(acquired_roles=("Read 1",),
                                           read_lengths={"Read 1": 36}, limitation=READOUT))
     graph.declare_reviewed_scope((
         "end_repair_enzymes", "end_repair", "tailing_enzyme", "tailing_datp", "a_tail",
         "illumina_adapter", "ligation_catalyst", "adapter_ligation", "library_polymerase",
         "library_forward", "library_reverse", "library_pcr", "library_gel",
-        "library_size_selection", "library",
+        "library_size_selection", "library_loading_material", "library",
     ), SAMPLE)
 
 

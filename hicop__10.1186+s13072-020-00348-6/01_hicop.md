@@ -78,3 +78,13 @@ the supernatant, then repeats the wash before end repair. The graph shows
 both physical recoveries and follows the supported bead-associated DNA
 through the two washes. The composition of either removed fraction
 remains unassigned.
+
+### Contact ligation after MboI fill-in
+
+The defining HiCoP Methods (PMC7329539, JATS line 143) place MboI
+digestion and biotin-dCTP fill-in before T4 ligation. The graph now
+routes two representative fully filled genomic ends from the same
+preparation into a proximity-ligation step. The marked local GATCGATC
+product is derived from the MboI cut definition and is retained through
+the wash before sonication. The actual partner sequences, fill-in
+occupancy and biotin attachment remain unresolved.

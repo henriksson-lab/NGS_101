@@ -120,7 +120,11 @@ def protocol_graph():
  g.mark_terminal(Terminal(res.id,Disposition.UNRESOLVED,'Residual support fate and RNA carryover unresolved.'))
  b.x=elu
  b.aliquot('polya_qc','Actual capturedRNA quantity/quality assay allocations; amounts unassigned',True)
- b.op('photoreverse','Actual5min254nmUV photoreversal; source Methods literal254nM preserved',ports=(b.inp('photoreversal_conditions','SourceFigure1/Results254nmUV5min'),),chemical_state={'RNA':'Intended photoreversed crosslinked RNA classes; damage/unreversed species/yield unassembled'})
+ b.op('photoreverse', 'Photoreverse the AMT cross-links in the recovered RNA',
+      kind=S.CHEMICAL_CONVERSION,
+      ports=(b.inp('photoreversal_conditions', '254 nm UV for 5 minutes'),),
+      chemical_state={'RNA': 'Released RNA partners with residual cross-linked and UV-damaged classes possible'},
+      source='Published Figure 1, Results and Methods, Reversal of crosslinking')
  treated=g.product('clippr_half','Actual one-half de-crosslinked RNA allocation for RNaseR',K.MOLECULAR);control=g.product('clipp_half','Actual other-half untreated CLiPP control',K.MOLECULAR)
  g.react('branch_halves','Actual source half/half physical split before RNaseR',S.SPLIT,((b.x,R.TEMPLATE),),(treated,control))
  b.x=treated;b.op('rnase_r','RNase R enrichment follows reference 20; study-specific dose unassigned',(b.inp('rnase_r_enzyme','Actual RNaseR exonuclease class; dose unassigned',K.CATALYST,R.CATALYST),),kind=S.DIGESTION,chemical_state={'RNA':'CircularRNA-enriched heterogeneous preparation with copresent degradation products; no instantaneous separation or perfect specificity'})

@@ -87,3 +87,7 @@ the loading allocation. The retained native RNA supplies the
 nanopore strand. The protective cDNA, historical RMX body and full
 occupied ligation geometry remain distinct from that readout.
 [Published Nano-tRNAseq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10791586/)
+
+### Flow cell handoff
+
+The Nano-tRNAseq Methods specify the final water/RRB mix and delegate FLO-MIN106 quality control, priming, and loading to SQK-RNA002. ONT DRS_9080_v2_revR (14 Aug 2019) documents the pore check and distinguishes the two priming-port additions of Flush Buffer plus Flush Tether from transfer of the prepared library through the SpotON sample port. The historical guide provides reference volumes. The study does not identify a revision or a measured loading volume. [Historical SQK-RNA002 instructions](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/direct-rna-sequencing-sqk-rna002-DRS_9080_v2_revR_14Aug2019-minion.pdf.pdf)

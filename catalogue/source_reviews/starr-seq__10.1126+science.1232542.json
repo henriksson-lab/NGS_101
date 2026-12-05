@@ -197,5 +197,10 @@
     "scraper": "Mandatory bundle scrape completed; direct text and rendered source verification used.",
     "result": "Useful public preparation with existing explicit source inventory and normal graph gate; OSC published instance, no full plasmid/adapter/splice assignment. Public LOCUS4080/ORIGIN5592 discrepancy and existing primer/count conflicts retained.",
     "absence_claims": []
+  },
+  "reporter_workup_review": {
+    "original": "Corrected published supplementary methods, 1232542.arnold.sm.revision1.pdf (2013-02-06)",
+    "inspected": "Printed p. 7 Transfection of plasmid libraries and RNA isolation from cells; pp. 7–8 Experimental isolation of STARR-seq transcripts. Bundle scraper run and supplement text checked.",
+    "result": "Typed OSC delivery, expression, total RNA extraction and post-DNase RNA cleanup on the OSC reporter branch. Transcript and splice boundaries remain unresolved."
   }
 }

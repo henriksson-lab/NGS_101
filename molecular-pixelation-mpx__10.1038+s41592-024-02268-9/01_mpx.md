@@ -60,3 +60,7 @@ as molecular steps within one retained mixture. It preserves the wash
 after each reaction and the USER treatment after the A round. Exact
 gap length, occupied reporter contacts and final junctions remain open.
 [Published molecular pixelation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11166577/)
+
+## Two post-PCR bead cleanups
+
+Supplementary Information Step 4, pp. 25–26, follows the material from PCR through two AMPure XP cleanups. Each round discards the binding supernatant and ethanol washes while retaining the bead fraction. The first TE eluate supplies the second round, and the second TE eluate supplies the quantification and sequencing branch. Residual beads leave the production route after each transfer. Exact size selectivity and recovery remain unassigned. [Published Supplementary Information](https://pmc.ncbi.nlm.nih.gov/articles/PMC11166577/#Sec33)

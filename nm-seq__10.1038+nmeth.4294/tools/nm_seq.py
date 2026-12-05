@@ -63,6 +63,60 @@ def end_classes(*, ligated=False):
     return sc
 
 
+def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
+    guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§2–3, later kit reference'
+    rt_primer = g.product(prefix + 'kit_rt_primer', 'NEBNext SR RT primer class', K.OLIGO, source=guide)
+    adapter5 = g.product(prefix + 'kit_adapter5', 'NEBNext 5′ SR adaptor class', K.ADAPTER, source=guide)
+    ligase5 = g.product(prefix + 'kit_ligase5', 'Kit T4 RNA ligase 1 class', K.CATALYST, source=guide)
+    finishing_supplies = g.product(prefix + 'kit_finishing_supplies', 'Other kit finishing supplies', K.MOLECULAR)
+    g.react(prefix + 'kit_5prime_inventory', 'Identify the subsequent supplies in the kit collection',
+            S.GENERIC, ((remainder, R.TEMPLATE),),
+            (rt_primer, adapter5, ligase5, finishing_supplies), changes_molecule=False, source=guide)
+    annealed = g.product(prefix + 'kit_annealed', 'Ligation material with free 3′ adapter and primer complexes',
+                         K.MOLECULAR, state=ligated.state)
+    g.react(prefix + 'kit_anneal', 'Hybridize the RT primer before 5′ adapter ligation',
+            S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
+            (annealed,), source=guide)
+    adapted = g.product(prefix + 'kit_adapted', 'Selected dual-adapter RNA and residual reaction material', K.MOLECULAR)
+    g.react(prefix + 'kit_ligate5', 'Ligate the 5′ adapter in the retained mixture', S.LIGATION,
+            ((annealed, R.TEMPLATE), (adapter5, R.STRUCTURAL), (ligase5, R.CATALYST)),
+            (adapted,), geometry=AdapterLigationGeometry.unavailable(
+                'The later guide gives the order and reagent classes. Historical adapter bodies '
+                'and occupied junctions remain open.', annealed.state), source=guide)
+    finishing_guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§4–5, later kit reference'
+    polymerase = g.product(prefix + 'kit_reverse_transcriptase', 'Kit reverse-transcriptase contribution', K.CATALYST)
+    forward = g.product(prefix + 'kit_pcr_forward', 'Kit universal PCR primer class', K.OLIGO)
+    reverse = g.product(prefix + 'kit_pcr_reverse', 'Kit indexed PCR primer class', K.OLIGO)
+    pcr_mix = g.product(prefix + 'kit_pcr_mix', 'Kit PCR master mix contribution', K.CATALYST)
+    g.react(prefix + 'kit_finish_inventory', 'Identify the separately supplied RT and PCR components',
+            S.GENERIC, ((finishing_supplies, R.TEMPLATE),),
+            (polymerase, forward, reverse, pcr_mix), changes_molecule=False, source=finishing_guide)
+    precursor = Scene()
+    precursor.strand('first-strand cDNA', [
+        role('RT-primer region', inferred=True), role('RNA-derived DNA insert', inferred=True),
+        role('region copied from 5′ adapter', inferred=True),
+    ], label='INFERRED — representative first-strand preparation')
+    cdna = g.product(prefix + 'kit_first_strand', 'First-strand cDNA from selected adapter-bearing RNA',
+                     K.MOLECULAR, state=precursor, inferred=True)
+    g.react(prefix + 'kit_reverse_transcription', 'INFERRED — copy the selected adapter-bearing RNA',
+            S.REVERSE_TRANSCRIPTION,
+            ((adapted, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (polymerase, R.CATALYST)),
+            (cdna,), source=finishing_guide)
+    library = g.product(library_id, 'Amplified DNA-library material from the named kit', K.LIBRARY)
+    g.react(prefix + 'kit_pcr', 'INFERRED — amplify the first-strand preparation',
+            S.PCR, ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL),
+                    (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)), (library,),
+            geometry=PCRGeometry.unavailable(
+                cdna.state, reason='The later guide establishes the reference template class. '
+                                   'The historical primer identities, contacts and product geometry remain open.'),
+            source=finishing_guide)
+    g.declare_reviewed_scope((prefix + 'kit_rt_primer', prefix + 'kit_adapter5', prefix + 'kit_ligase5', prefix + 'kit_5prime_inventory',
+                              prefix + 'kit_anneal', prefix + 'kit_ligate5'), guide)
+    g.declare_reviewed_scope((prefix + 'kit_finish_inventory', prefix + 'kit_reverse_transcription', prefix + 'kit_pcr'),
+                             finishing_guide)
+    return library
+
+
 def protocol_graph():
     g=ProtocolGraph('Nm-seq — selected enriched-RNA preparation',authority=SOURCE,representation='published_instance')
     total=g.input('total_rna','Source10ugDNase-treated totalRNA',K.MOLECULAR,primary=True)
@@ -109,56 +163,7 @@ def protocol_graph():
     ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR,state=end_classes(ligated=True),inferred=True,source=SOURCE)
     geometry=AdapterLigationGeometry('unavailable','unavailable',(kit_rna.state,),'Source3OH/3P substrateclasses are declared; fullkitadapter/occupiedjunction geometry unassembled. No unreviewed historicalkit oligo is substituted.')
     g.react('ligation3','Source overnight3prime-adapter ligation',S.LIGATION,((kit_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_condition,R.CONDITION)),(ligated,),geometry=geometry)
-    guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§2–3, later kit reference'
-    rt_primer = g.product('kit_rt_primer', 'NEBNext SR RT primer class', K.OLIGO, source=guide)
-    adapter5 = g.product('kit_adapter5', 'NEBNext 5′ SR adaptor class', K.ADAPTER, source=guide)
-    ligase5 = g.product('kit_ligase5', 'Kit T4 RNA ligase 1 class', K.CATALYST, source=guide)
-    finishing_supplies = g.product('kit_finishing_supplies', 'Other kit finishing supplies', K.MOLECULAR)
-    g.react('kit_5prime_inventory', 'Identify the subsequent supplies in the kit collection',
-            S.GENERIC, ((remainder, R.TEMPLATE),),
-            (rt_primer, adapter5, ligase5, finishing_supplies), changes_molecule=False, source=guide)
-    annealed = g.product('kit_annealed', 'Ligation material with free 3′ adapter and primer complexes',
-                         K.MOLECULAR, state=ligated.state)
-    g.react('kit_anneal', 'Hybridize the RT primer before 5′ adapter ligation',
-            S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
-            (annealed,), source=guide)
-    adapted = g.product('kit_adapted', 'Selected dual-adapter RNA and residual reaction material', K.MOLECULAR)
-    g.react('kit_ligate5', 'Ligate the 5′ adapter in the retained mixture', S.LIGATION,
-            ((annealed, R.TEMPLATE), (adapter5, R.STRUCTURAL), (ligase5, R.CATALYST)),
-            (adapted,), geometry=AdapterLigationGeometry.unavailable(
-                'The later guide gives the order and reagent classes. Historical adapter bodies '
-                'and occupied junctions remain open.', annealed.state), source=guide)
-    finishing_guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§4–5, later kit reference'
-    polymerase = g.product('kit_reverse_transcriptase', 'Kit reverse-transcriptase contribution', K.CATALYST)
-    forward = g.product('kit_pcr_forward', 'Kit universal PCR primer class', K.OLIGO)
-    reverse = g.product('kit_pcr_reverse', 'Kit indexed PCR primer class', K.OLIGO)
-    pcr_mix = g.product('kit_pcr_mix', 'Kit PCR master mix contribution', K.CATALYST)
-    g.react('kit_finish_inventory', 'Identify the separately supplied RT and PCR components',
-            S.GENERIC, ((finishing_supplies, R.TEMPLATE),),
-            (polymerase, forward, reverse, pcr_mix), changes_molecule=False, source=finishing_guide)
-    precursor = Scene()
-    precursor.strand('first-strand cDNA', [
-        role('RT-primer region', inferred=True), role('RNA-derived DNA insert', inferred=True),
-        role('region copied from 5′ adapter', inferred=True),
-    ], label='INFERRED — representative first-strand preparation')
-    cdna = g.product('kit_first_strand', 'First-strand cDNA from selected adapter-bearing RNA',
-                     K.MOLECULAR, state=precursor, inferred=True)
-    g.react('kit_reverse_transcription', 'INFERRED — copy the selected adapter-bearing RNA',
-            S.REVERSE_TRANSCRIPTION,
-            ((adapted, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (polymerase, R.CATALYST)),
-            (cdna,), source=finishing_guide)
-    library = g.product('library', 'Amplified DNA-library material from the named kit', K.LIBRARY)
-    g.react('kit_pcr', 'INFERRED — amplify the first-strand preparation',
-            S.PCR, ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL),
-                    (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)), (library,),
-            geometry=PCRGeometry.unavailable(
-                cdna.state, reason='The later guide establishes the reference template class. '
-                                   'The historical primer identities, contacts and product geometry remain open.'),
-            source=finishing_guide)
-    g.declare_reviewed_scope(('kit_rt_primer', 'kit_adapter5', 'kit_ligase5', 'kit_5prime_inventory',
-                              'kit_anneal', 'kit_ligate5'), guide)
-    g.declare_reviewed_scope(('kit_finish_inventory', 'kit_reverse_transcription', 'kit_pcr'),
-                             finishing_guide)
+    library = _finish_small_rna_kit(g, ligated, remainder, prefix='', library_id='library')
     selected=g.product('selected_library','SelectedDNA-library contribution for source clusterpreparation; volume unassigned',K.LIBRARY)
     stored=g.product('library_remainder','Untransferred library stock; amount unassigned',K.LIBRARY)
     g.react('select_loading','Select actuallibrary-to-run contribution',S.SPLIT,((library,R.TEMPLATE),),(selected,stored),changes_molecule=False)
@@ -169,11 +174,31 @@ def protocol_graph():
     g.react('cluster_prep','Prepare selected library for the source sequencing system',S.MAGIC,((selected,R.TEMPLATE),(run,R.STRUCTURAL),(run_condition,R.CONDITION)),(loading,),changes_molecule=False,reason='Qualified source sequencing context from associated manuscript; no completeAM/VOR equivalence or exactrun-primer geometry claimed.')
     g.sequence(loading,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Associated manuscript reports pairedreads/HiSeq2500 and10pMtemplate. Exact rawlengths, sampleindexes, loadedprimers and wholelibrary geometry unassigned; R2start is sourceanalysis of capturedRNA3ends, not a derived primerlanding here.'))
     control_rna=g.input('control_rna','Associated-manuscript actual untreatedinput RNAfragments; sourceendhandling unassembled, not equated with treatedRNA',K.MOLECULAR,primary=True)
-    control_condition=g.input('control_condition','Associatedmanuscript sourcekitlibraryconstruction,3primeadapterligation overnight16C; earlier control endhandling unassigned',K.CONDITION)
-    control_lib=g.product('control_library','DNA-library material from actualuntreated-input sourcecontrol; wholearchitecture unknown',K.LIBRARY)
-    g.react('control_kit_prep','Construct separately reported untreated-input control library',S.MAGIC,
-        ((control_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(remainder,R.STRUCTURAL),(control_condition,R.CONDITION)),(control_lib,),
-        reason='Associatedmanuscript explicitly constructs untreatedinput-fragment libraries with the kit and overnight3prime-ligation override. Opaqueactualcontrol interface: no invented shared OED/PNK/end-repair or finalprimer geometry. Kitports are aggregate allocationviews, not one reused physical aliquot.')
+    control_kit = g.input('control_kit_supply',
+                          'Separately allocated small-RNA library kit supplies for the untreated input',
+                          K.MOLECULAR)
+    control_adapter = g.product('control_adapter3', 'Untreated-input 3′ adapter contribution', K.ADAPTER)
+    control_ligase = g.product('control_ligase3', 'Untreated-input 3′ ligation catalyst', K.CATALYST)
+    control_remaining = g.product('control_kit_remaining', 'Remaining untreated-input kit supplies',
+                                  K.MOLECULAR)
+    g.react('control_kit_inventory', 'Identify the independent control kit contributions',
+            S.GENERIC, ((control_kit, R.TEMPLATE),),
+            (control_adapter, control_ligase, control_remaining), changes_molecule=False)
+    control_condition = g.input('control_condition',
+                                'Source overnight 3′ adapter ligation; earlier end handling remains open',
+                                K.CONDITION)
+    control_precursor = Scene()
+    control_precursor.strand('untreated fragments', (role('Untreated RNA fragments; terminal classes open'),))
+    control_ligated = g.product('control_ligated', 'Untreated-input 3′ ligation mixture', K.MOLECULAR,
+                                state=control_precursor)
+    g.react('control_kit_prep', 'Ligate the 3′ adapter to the untreated input overnight', S.LIGATION,
+            ((control_rna, R.TEMPLATE), (control_adapter, R.STRUCTURAL),
+             (control_ligase, R.CATALYST), (control_condition, R.CONDITION)),
+            (control_ligated,), geometry=AdapterLigationGeometry.unavailable(
+                'The manuscript reports overnight ligation. Control end handling, '
+                'adapter orders and occupied contacts remain open.', control_precursor))
+    control_lib = _finish_small_rna_kit(g, control_ligated, control_remaining,
+                                        prefix='control_', library_id='control_library')
     control_aliquot=g.product('control_loading_aliquot','Selected untreatedcontrol library-to-run contribution; volumeunassigned',K.LIBRARY)
     control_rest=g.product('control_remainder','Untransferred untreatedcontrol library stock; amountunassigned',K.LIBRARY)
     g.react('control_select_loading','Select actualcontrol library contribution',S.SPLIT,((control_lib,R.TEMPLATE),),(control_aliquot,control_rest),changes_molecule=False)
@@ -188,7 +213,7 @@ def protocol_graph():
 
 
 # Curator-selected source counts: eight OED rounds plus one final OE, not graph enumeration.
-SOURCE_INVENTORY=('control_rna','control_condition','control_kit_prep','control_select_loading','control_remainder','control_cluster_prep','control_sequencing_input','total_rna','fragmentation_supply','fragment','fragment_cleanup_column','fragment_cleanup','antarctic','repair_buffer','repair3','repair_cleanup_column','repair_cleanup',
+SOURCE_INVENTORY=('control_rna','control_kit_supply','control_kit_inventory','control_condition','control_kit_prep','control_select_loading','control_remainder','control_cluster_prep','control_sequencing_input','total_rna','fragmentation_supply','fragment','fragment_cleanup_column','fragment_cleanup','antarctic','repair_buffer','repair3','repair_cleanup_column','repair_cleanup',
  'pnk','atp','pnk_buffer','phosphorylate5','post_pnk_cleanup_column','post_pnk_cleanup','kit_supply','kit_inventory','ligation3_condition','ligation3','select_loading','library_remainder','run_supply','run_condition','cluster_prep','sequencing_input')+tuple(prefix+str(n)for n in (1,2,3,4,5,6,7,8,9)for prefix in ('periodate_','lysine_','oe_program_','oxidation_elimination_','ethylene_glycol_','quench_program_','quench_'))+tuple('cleanup_'+str(n)+suffix for n in (1,2,3,4,5,6,7,8,9)for suffix in ('','_column'))+tuple(prefix+str(n)for n in (1,2,3,4,5,6,7,8)for prefix in ('rsap_','rsap_buffer_','dephosphorylate_'))
 
 
@@ -285,7 +310,7 @@ def render_page():
       '<p>The published protocol controls the preparation:20mMperiodate and30minPNK. Its section heading says5′phosphorylation, whileStep16calls the ATP/PNK reaction5′dephosphorylation. The model uses the heading and ATP-supported kinase direction; the printed wording difference is retained. The associated manuscript uses10mMperiodate in a synthetic-model assay and describes60minPNK for Nm-seq. These values are not imported into the selected supplementary route. Different experimental contexts and unreconciled versions are not declared errors in a reconciled final paper.</p>',
       '<h2>Known finishing stages, unassembled kit geometry</h2>',
       '<p>PublishedStep18purifies the PNKreaction and elutes8µL before Step19libraryconstruction with NEBNextE7330S. The3′ligation override is16°Covernight. The sequencing library is a source-positive DNA product; individual historical adapters, later RT/PCR/workups and whole-library geometry remain unassembled. The fluorescent synthetic ligation-control adapter is not substituted for sequencing reagents. Kit inventories are collections, not invented premixes.</p>',
-      '<p>The associated manuscript reports HiSeq2500 pairedreads with10pMtemplate. Raw cycle/index masks and exact runprimers remain unassigned. The associated manuscript separately reports untreated input libraries. Their actual kit conversion and selected loading contribution are retained as a distinct opaque control branch; earlier end handling and run grouping remain unassigned, without borrowing the treated RNA conditions. Enrichment and a read-end pileup do not directly establish modification stoichiometry, site identity, specificity or yield.</p>',
+      '<p>The associated manuscript reports HiSeq2500 pairedreads with10pMtemplate. Raw cycle/index masks and exact runprimers remain unassigned. The associated manuscript separately reports untreated input libraries. Their independent kit workflow shows the reported overnight 3′ ligation and later guide-reference steps. Earlier control end handling, historical reagent identity and run grouping remain open. Enrichment and a read-end pileup do not directly establish modification stoichiometry, site identity, specificity or yield.</p>',
       '<details><summary>Full repeated reagent workflow and molecular limits</summary>',WorkflowSection('Full selected preparation and molecular limits'),'</details></div>'))
 
 def selftest():

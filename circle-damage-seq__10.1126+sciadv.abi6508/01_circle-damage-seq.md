@@ -28,3 +28,7 @@ and exact USER product geometry remain open. The regional USER panel preserves t
 🟢 PCR lists25µllibrary+25µlQ5+2.5µli5+2.5µli7 but calls this50µl; listed sum55µl is a second apparent source volume discrepancy. Initial98°C30s,12cycles98°C10s/65°C75s,65°C5min;1×AMPure50µl/elute20µl. Qubit3/Bioanalyzer/KAPAlibraryquantification are distinct analytical QC allocations. HiSeq2500PE150 is acquisition; later2×80 hard clipping/divergent alignments are computational. Their selected cut interpretation is not an assertion of universal perfect lesion specificity.
 
 Open scope: published supplementary original, study oligo kit and indexed primer members, whole circular/opened-product geometry, and other route implementations. These are unfinished checks, not confirmed missing disclosure. No curated ancestry established in this bounded pass.
+
+### Post-USER DNA recovery
+
+The published Adapter ligation Methods describe a 96 µl (1×) AMPure XP cleanup followed by a separate 0.5-volume AMPure selection for 300–1000 bp DNA. The 25 µl Tris-HCl eluate is the retained input to library amplification. The source does not assign individual bead and supernatant transfers or a quantitative size recovery.

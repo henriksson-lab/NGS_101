@@ -26,7 +26,8 @@ MAIN_COMMON_TARGETS = (
     'source','select10ul','preamp_allocate','preamp_cdna_primers',
     'preamp_kapastock','preamp_components','preamp_programme','preamp',
     'preamp_pool','preamp_clean','preamp_clean_beads','preamp_clean_condition',
-    'concentrate','concentrate_condition','capture_concentration','capture','capture_ratio','xgen_capture',
+    'concentrate','concentrate_condition','capture_concentration','xgen_capture','xgen_components',
+    'capture_hybridize','capture','capture_ratio',
     'postcapture_cdna_primers','postcapture_kapastock','postcapture_components',
     'postcapture_programme','postcapture','postcapture_clean',
     'postcapture_clean_beads','postcapture_clean_condition','outer_calibration',
@@ -140,8 +141,28 @@ def protocol_graph():
             extra=(b.stock('capture_concentration', 'AMPure XP concentration supplies. '
                            'The study cites Appendix A of the IDT xGen v4 protocol.',
                            K.SELECTION, R.SELECTION),))
-    b.op('capture','Source16hovernightIGandTRcohybridization/capture; selectedIG:TR1:3',S.MAGIC,(primer(b,'ig_probes','ActualIGconstantregionDiscoverypool; DataS1 whole pool now declared; end modifications unassembled'),primer(b,'tr_probes','ActualTRA/TRBconstantregionDiscoverypool; TRG/TRDnotincluded, DataS1 whole pool now declared; end modifications unassembled'),primer(b,'capture_blockers','Actualcustomuniversal-adapterblockingoligos; DataS1 whole pool now declared; end modifications unassembled'),b.stock('xgen_capture','ActualIDTxGenHybridizationandWashKit1080584 v4capture/washpreparation; selection/packagingcomponentsunassembled',K.SELECTION,R.SELECTION),b.cond('capture_ratio','TRbaitsequencestriplicatedinorder; equalvolumesofIG/TRproducedpoolsachieve1:3, NOTthreefoldTRpoolvolume.')),
-         reason='Published-source hybridization capture established; baitmodifications/selectionligands/wholeboundRNA-derivedDNAgeometry and linkedIDTv4recipeunassembled. No assumed biotin/streptavidin or fresh vendor-default components.')
+    kit = g.input('xgen_capture', 'IDT xGen Hybridization and Wash Kit #1080584, v4', K.MOLECULAR)
+    hybridization_buffer = g.product('xgen_hybridization', 'Kit hybridization supplies', K.CONDITION)
+    capture_supplies = g.product('xgen_selection', 'Kit capture and wash supplies', K.SELECTION)
+    g.react('xgen_components', 'Identify the hybridization and recovery supplies for this kit route',
+            S.GENERIC, ((kit, R.TEMPLATE),), (hybridization_buffer, capture_supplies),
+            changes_molecule=False)
+    b.op('capture_hybridize', 'Co-hybridize IG and TR baits with cDNA overnight for 16 hours',
+         S.HYBRIDIZATION,
+         (primer(b, 'ig_probes', 'IG constant-region Discovery pool from Data S1'),
+          primer(b, 'tr_probes', 'TRA/TRB constant-region Discovery pool from Data S1'),
+          primer(b, 'capture_blockers', 'Custom universal-adapter blocking oligos from Data S1'),
+          (hybridization_buffer, R.CONDITION),
+          b.cond('capture_ratio', 'Equal supplied pool volumes; each TR bait was listed three times in the order to give IG:TR 1:3')),
+         product='Hybridization mixture with bait-bound cDNA, unbound cDNA, probes and blockers')
+    captured = g.product('capture_product', 'Recovered receptor-enriched cDNA for post-capture PCR', K.MOLECULAR)
+    excluded = g.product('capture_excluded', 'Material excluded by capture and washing', K.WASTE)
+    g.react('capture', 'Recover bait-enriched cDNA with the xGen capture and wash preparation',
+            S.AFFINITY_CAPTURE,
+            ((b.x, R.TEMPLATE), (capture_supplies, R.SELECTION)),
+            (captured, excluded), source='Final published Target enrichment Methods')
+    g.discard(excluded, 'Excluded fraction; exact partition and recovery remain unassigned.')
+    b.x = captured
     amp(b,'postcapture','Selectedsecondexperiment:one14cyclepostcapturePCR',(primer(b,'postcapture_cdna_primers','Actual7.5ulVisiumRevAPN2000089cDNAprimerpreparationperPCR; wholeordersdeclared'),),'Source14cyclesbranch; firstexperiment7+5cyclebranchnotmerged; source25ulKAPAReadyMix/17.5ulsampleandwater, programmeotherwiseasreported.')
     cleanup(b,'postcapture_clean','SourceAMPurepostcapturePCRpurification; exactratio/volumesunassembled')
     qc(b,'outer_calibration','ActualqPCRcyclecalibrationanalyticalallocation, amountandcompleteprogrammeunassigned')

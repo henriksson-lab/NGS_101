@@ -197,10 +197,23 @@ def protocol_graph():
         [(assembled, R.TEMPLATE)], [plasmids],
         reason="The deposit describes transformation, growth and plasmid isolation. These population processes are unexpanded and do not prove genotype, diversity or quantitative representation.")
     cells = g.input("osc_cells", "source OSC sample context; biological state unassigned", K.BIOLOGICAL, primary=True)
-    total_rna = g.product("total_rna", "extracted OSC total RNA", K.MOLECULAR, state=reporter_rna())
-    g.react("reporter_assay", "Unexpanded OSC reporter assay and total-RNA recovery", S.MAGIC,
-        [(plasmids, R.TEMPLATE), (cells, R.TEMPLATE)], [total_rna],
-        reason="SOM p7 specifies electroporation,24h expression and RNeasy extraction. This graph records the assay boundary, not delivery efficiency, precise transcription/splice boundaries or reporter activity.")
+    pulse = g.input("osc_electroporation", "OSC electroporation", K.CONDITION)
+    transfected = g.product("osc_transfected", "Electroporated OSC population",
+                            K.BIOLOGICAL, state=plasmids.state)
+    g.react("deliver_reporter", "Electroporate the reporter library into OSCs", S.GENERIC,
+        [(cells, R.TEMPLATE), (plasmids, R.STRUCTURAL), (pulse, R.CONDITION)], [transfected],
+        changes_molecule=False)
+    pol = g.input("osc_rna_polymerase", "Endogenous OSC RNA polymerase", K.CATALYST)
+    growth = g.input("osc_expression", "24 h in complete growth medium", K.CONDITION)
+    expressed = g.product("osc_expressed", "OSC population containing reporter RNA",
+                          K.BIOLOGICAL, state=reporter_rna())
+    g.react("express_reporter", "INFERRED local transcript — express the reporter in OSCs", S.TRANSCRIPTION,
+        [(transfected, R.TEMPLATE), (pol, R.CATALYST), (growth, R.CONDITION)], [expressed])
+    extraction = g.input("osc_rneasy_maxi", "Qiagen RNeasy Maxi (75162)", K.SELECTION)
+    total_rna = g.product("total_rna", "Extracted OSC total RNA containing reporter RNA",
+                          K.MOLECULAR, state=expressed.state)
+    g.react("reporter_assay", "Extract total RNA from surviving OSCs", S.EXTRACTION,
+        [(expressed, R.TEMPLATE), (extraction, R.SELECTION)], [total_rna], changes_molecule=False)
     selection = g.input("poly_a_selection", "Dynabeads Oligo-dT25", K.SELECTION)
     poly_a = g.product("poly_a", "selected poly(A) RNA population", K.MOLECULAR, state=reporter_rna())
     non_poly_a = g.product("non_poly_a", "unselected RNA", K.WASTE)
@@ -213,6 +226,13 @@ def protocol_graph():
     g.react("digest_dna", "Treat selected RNA with Turbo DNase", S.DIGESTION,
         [(poly_a, R.TEMPLATE), (dnase, R.CATALYST)], [rna, dna_waste])
     g.discard(dna_waste, "SOM p7 specifies Turbo DNase followed by RNeasy MinElute cleanup; complete background elimination is not established by this graph.")
+    minelute = g.input("reporter_rna_minelute", "Qiagen RNeasy MinElute (74204)", K.SELECTION)
+    purified_rna = g.product("purified_reporter_rna", "Pooled and concentrated poly(A) RNA",
+                             K.MOLECULAR, state=rna.state)
+    cleanup_waste = g.product("reporter_rna_cleanup_waste", "Excluded MinElute fractions", K.WASTE)
+    g.react("purify_reporter_rna", "Clean up pooled DNase-treated RNA before reverse transcription", S.CLEANUP,
+        [(rna, R.TEMPLATE), (minelute, R.SELECTION)], [purified_rna, cleanup_waste], changes_molecule=False)
+    g.discard(cleanup_waste, "Excluded by RNeasy MinElute cleanup; the source reports DNase inactivation and RNA concentration.")
     # The first strand is explicit, without assigning unverified splice coordinates.
     rt_primer = g.input("rt_primer", "published reporter-specific RT primer", K.OLIGO,
         state=primer("reporter RT", RT_PRIMER))
@@ -220,7 +240,7 @@ def protocol_graph():
     cdna_scene = reporter_cdna()
     cdna = g.product("cdna", "reporter first-strand cDNA", K.MOLECULAR, state=Drawing(tuple([*cdna_scene.rows(), *reporter_rna().rows()])))
     g.react("make_cdna", "INFERRED local copy — extend the published reporter RT primer", S.REVERSE_TRANSCRIPTION,
-        [(rna, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (rt, R.CATALYST)], [cdna])
+        [(purified_rna, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (rt, R.CATALYST)], [cdna])
     rnase = g.input("rnase_a", "RNase A", K.CATALYST)
     clean_cdna = g.product("clean_cdna", "RNase-treated reporter cDNA", K.MOLECULAR, state=cdna_scene)
     degraded_rna = g.product("degraded_rna", "digested RNA", K.WASTE)
@@ -287,7 +307,8 @@ def protocol_graph():
 SOURCE_INVENTORY = (
     "genomic", "shear", "fragment", "size_selection", "select_fragments", "kit", "kit_prepare", "adapters", "adapter_ligase", "attach_adapters",
     "cloning_f", "cloning_r", "cloning_pcr", "add_homology", "recipient", "infusion", "recover_plasmids", "osc_cells",
-    "reporter_assay", "make_cdna", "ngs_polymerase", "rna_f", "rna_r", "rna_pcr", "rna_library",
+    "osc_electroporation", "deliver_reporter", "osc_rna_polymerase", "osc_expression", "express_reporter",
+    "osc_rneasy_maxi", "reporter_assay", "reporter_rna_minelute", "purify_reporter_rna", "make_cdna", "ngs_polymerase", "rna_f", "rna_r", "rna_pcr", "rna_library",
     "input_f", "input_r", "input_pcr", "input_library",
     "poly_a_selection", "select_rna", "dnase", "digest_dna",
     "recipient_digest", "open_recipient", "rt_primer", "rt", "rnase_a", "remove_rna", "reporter_cdna_column", "purify_reporter_cdna",

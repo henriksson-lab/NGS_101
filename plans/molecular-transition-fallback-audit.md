@@ -2165,3 +2165,13 @@ For proprietary kits, apply period guides at the scope established by
 the citing source and keep guide-only contacts conditional. Continue
 checking disabled entries when an identified original can resolve their
 publication blocker.
+
+### Checkpoint 3200 source priorities
+
+Prioritize source-named kit revisions and source-linked predecessors where
+a single verified operation or contact could narrow a remaining fallback.
+Check the cited revision before assigning a supplied reagent or primer
+footprint. Show a guide-supported reference conditionally when the study's
+specific stock or precursor is open. Keep source-access blockers and
+remaining publication gates visible in the ledger, and continue auditing
+independent entries while those dependencies remain open.

@@ -87,3 +87,13 @@ and NspI and prepares a separate sequencing library after inverse PCR.
 Splinter et al. (2012) and the study-specific Illumina preparation remain open.
 [Simonis et al. original](https://doi.org/10.1038/ng1896)
 [Splinter et al.](https://doi.org/10.1016/j.ymeth.2012.04.009)
+
+### Fragmentation before library preparation
+
+Supplementary Figure 1a, “NGS Library preparation,” describes random
+fragmentation of the TLA PCR products before the manufacturer’s
+sequencing-library procedure. The graph now shows the fragments of
+the pooled PCR products as a separate DNA handoff to that procedure.
+The displayed duplex is an interior region. The fragmentation method,
+breakpoints, terminal geometry and selected Illumina library kit are
+unresolved.

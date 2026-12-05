@@ -10,13 +10,11 @@ from chemdraw import Scene,Segment,complement_segments,MolecularState,Workflow,w
 from protocol_model import role
 from restriction import MBOI
 
-def unknown_scene():
- s=Scene();s.strand('unassembled',[Segment('unknown_template','[unassembled]',placeholder=True,inferred=True)]);return s
 class T:
  def __init__(self,g,x):self.g=g;self.x=x
  def inp(self,k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return(self.g.input(k,label,kind,**kw),role)
- def op(self,k,label,ports=(),kind=S.MAGIC,chemical_state=None,**kw):
-  y=self.g.product(k+'_product','Source preparation: '+label+'; whole occupied molecules/yield/sideproducts unassembled',K.MOLECULAR,chemical_state=chemical_state)
+ def op(self,k,label,ports=(),kind=S.MAGIC,chemical_state=None,state=None,**kw):
+  y=self.g.product(k+'_product','Source preparation: '+label+'; whole occupied molecules/yield/sideproducts unassembled',K.MOLECULAR,chemical_state=chemical_state,state=state)
   if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; detailed molecular products/occupancy unassembled, not source-absence evidence.')
   if kind==S.GENERIC:kw['changes_molecule']=False
   self.g.react(k,label,kind,((self.x,R.TEMPLATE),)+tuple(ports),(y,),**kw);self.x=y;return y
@@ -72,9 +70,6 @@ def intended_atail_scene():
  return finishing_scene("tailed")
 
 
-def contact_geometry():
- return AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source physical contact joining; actual genomic partners/occupied end geometry unassembled in this selected declaration. No source-absence claim or borrowed Hi-C junction.')
-
 def adapter_geometry(substrate=None):
  return AdapterLigationGeometry('unavailable','unavailable',(substrate or intended_atail_scene(),),'Source dA-tailing establishes intended substrate3A class; actual occupied fragment/adapter bodies and junction geometry unassembled in this selected declaration. No source-absence claim.')
 
@@ -92,11 +87,24 @@ def protocol_graph():
  bio=g.product('biotin_dctp','Actual source biotin-labelled dCTP nucleotide contributor; attachment atom/linker unassigned',K.MOLECULAR,chemical_state={'nucleotide':'biotin-labelled dCTP','meaning':'Affinity handle; not sampleindex/UMI','attachment':'Source name alone does not define exact modified atom/linker'})
  other=g.product('fill_other','Other actual fill-in molecular supplies; exactNTmix/buffers unassembled',K.MOLECULAR)
  g.react('fill_inventory','Component inventory view, not documented premix or extra fresh doses',S.GENERIC,((supplies,R.TEMPLATE),),(pol,bio,other),changes_molecule=False)
- b.op('fill','ActualbiotindCTPfill-in; localcovalentincorporationclass only',((pol,R.CATALYST),(bio,R.STRUCTURAL),(other,R.STRUCTURAL)),kind=S.EXTENSION,chemical_state={'DNA':'Intendedsourcebiotinylatedfilledcontact-fragmentclass; occupiedends/wholeproducts/unincorporatedNTclassesunassembled'})
- current=g.product('joining_template','Actualcontactfragmentend inventoryview within same filledpreparation',K.MOLECULAR);partners=g.product('joining_partners','Othercopresentcontactfragmentends from same preparation; not fresh addedDNA',K.MOLECULAR)
- g.react('joining_inventory','Bookkeeping copresentendclasses; no physicalsplit/purification',S.GENERIC,((b.x,R.TEMPLATE),),(current,partners),changes_molecule=False);b.x=current
- b.op('contact_join','ActualT4ligasecontactjoining',((partners,R.STRUCTURAL),b.inp('t4_ligase','ActualT4DNA ligase;doseunassigned',K.CATALYST,R.CATALYST)),kind=S.LIGATION,geometry=contact_geometry())
- b.clean('contact_wash','Actualsourcewashbefore400ulTEsonication; detailedworkupunassembled')
+ b.op('fill', 'INFERRED — fill MboI ends using biotin-dCTP',
+      ((pol,R.CATALYST),(bio,R.STRUCTURAL),(other,R.STRUCTURAL)), kind=S.EXTENSION,
+      state=contact_class('filled'),
+      chemical_state={'DNA':'Intended filled MboI contact ends; actual occupancy and biotin attachment chemistry remain open.'})
+ current = g.product('joining_template', 'Selected filled fragment end from the contact stock',
+                     K.MOLECULAR, state=contact_class('filled', sides=('A',)), inferred=True)
+ partners = g.product('joining_partners', 'Compatible partner end class from the same contact stock',
+                      K.MOLECULAR, state=contact_class('filled', sides=('B',)), inferred=True)
+ g.react('joining_inventory', 'Show two ends from the same filled preparation',
+         S.GENERIC, ((b.x,R.TEMPLATE),), (current,partners), changes_molecule=False)
+ ligase, catalyst_role = b.inp('t4_ligase', 'Source T4 DNA ligase', K.CATALYST, R.CATALYST)
+ joined = g.product('contact_join_product', 'Selected fully filled and joined contact class',
+                    K.MOLECULAR, state=contact_class('joined'), inferred=True)
+ g.react('contact_join', 'INFERRED — join filled genomic ends in proximity',
+         S.PROXIMITY_LIGATION,
+         ((current,R.TEMPLATE),(partners,R.TEMPLATE),(ligase,catalyst_role)), (joined,))
+ b.x = joined
+ b.clean('contact_wash', 'Wash the contact material before sonication', state=joined.state)
  b.op('sonicate','Sonicate the washed contact material in cold TE buffer',
       (b.inp('sonication_conditions','Q800R2 for 20 min, 15 s on/25 s off, at 60% amplitude'),),
       kind=S.FRAGMENTATION,
@@ -228,36 +236,38 @@ def _publication_coverage(g):
  _cover_reviewed_targets(g,SOURCE_TARGETS)
  return g.require_publishable()
 
-def contact_class(kind):
+def contact_class(kind, *, sides=('A', 'B')):
  sc=Scene()
  def duplex(key,parts,label):
   bottom=complement_segments(parts);sc.strand(key,parts,label=label)
   sc.anneal(key+'_other',bottom,to=key,pair=(bottom[-1].name,parts[0].name),
             unpaired=tuple(x.name for x in bottom if x.is_role_token()),label='DNA complement class')
  if kind in {'chromatin','digested','filled'}:
-  for side in ('A','B'):
+  for side in sides:
    parts=[role('genomic partner '+side,inferred=True)]
    if kind=='filled':
     core=Segment('ideal filled MboI end '+side,MBOI.site,inferred=True,note='Derived fully filled end class; actual occupied ends and biotin incorporation unassembled')
     parts=parts+[core]if side=='A'else[core]+parts
    duplex(side,parts,'INFERRED partner '+side)
-  if kind=='digested':sc.note('B','MboI recognizes '+MBOI.site+'; exact occupied cuts, cohesive-end populations and fragment boundaries remain unassembled here.')
-  if kind=='filled':sc.note('B','Biotin-dCTP is the source fill-in nucleotide. These are ideal filled ends, not proof of full conversion or an occupied biotin atom map.')
-  return sc.rows()
+  if kind=='digested':sc.note(sides[-1],'MboI recognizes '+MBOI.site+'; exact occupied cuts, cohesive-end populations and fragment boundaries remain unassembled here.')
+  if kind=='filled':sc.note(sides[-1],'Biotin-dCTP is the source fill-in nucleotide. These are ideal filled ends, not proof of full conversion or an occupied biotin atom map.')
+  return sc
  if MBOI.end!='5-prime':raise ValueError('Intended filled-junction view requires the declared 5-prime cohesive-end enzyme')
  # A local ideal fully filled and ligated motif, independent of unknown flanks.
  junction=MBOI.site[:MBOI.bottom_cut]+MBOI.site[MBOI.top_cut:]
  parts=[role('genomic partner A',inferred=True),Segment('ideal filled-MboI join',junction,inferred=True),role('genomic partner B',inferred=True)]
  if kind=='library':parts=[role('source adapter / PCR end',inferred=True)]+parts+[role('other source library end',inferred=True)]
  duplex('contact',parts,'INFERRED contact DNA'if kind!='library'else'INFERRED library class')
+ if kind == 'joined':
+  sc.mark('contact', 'ideal filled-MboI join', 'Representative genomic join')
  if kind in {'joined','sonicated','column','purified','bound'}:
   sc.note('contact','Ideal fully filled '+MBOI.name+' junction '+junction+' is derived from the recognition/cut declaration; selected genomic partners, complete occupied ends and actual biotin incorporation remain unassembled.')
- return sc.rows()
+ return sc
 
 
 def molecular_walkthrough():
- w=Workflow(MolecularState('Source-prepared crosslinked K562 chromatin',tuple(contact_class('chromatin'))),track_graph=False)
- def step(title,kind,note):w.react(title,contact_class(kind),name=title,note=note)
+ w=Workflow(MolecularState('Source-prepared crosslinked K562 chromatin',tuple(contact_class('chromatin').rows())),track_graph=False)
+ def step(title,kind,note):w.react(title,contact_class(kind).rows(),name=title,note=note)
  step('1 · Digest prepared crosslinked chromatin with MboI','digested',
       'Start with source-prepared 10⁷ crosslinked K562 cells. The defining HiCoP Methods names MboI, but upstream fixation allocation and detailed digestion conditions remain unassembled. The preceding CoP-only fixation/Tn5/HiSeq recipes are not substituted. Partner classes are local examples, not a declared genomic interaction or pair of measured fragments.')
  step('2 · INFERRED — fill restriction ends with biotin-dCTP-containing supplies','filled',

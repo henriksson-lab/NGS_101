@@ -189,5 +189,10 @@
       "scope": "One inferred inherited library precursor and first PCR extension. No public reads, exact study barcode assignment, or accepted absence finding.",
       "verification": "16 local tests, five direct graph/chemistry checks, notes/page build, pairing lint and source schema check."
     }
-  ]
+  ],
+  "final_gel_recovery_review": {
+    "locations": "Defining accepted manuscript PMC5564215 Methods 122–124; directly cited Hafner et al. 2012 accepted manuscript PMC3508525, Preparative PCR steps 54–61 and PmeI digestion/final DNA recovery steps 62–67. Both bundles scraped.",
+    "finding": "Conditional gel selection of amplified insert-bearing DNA and gel extraction now replace the opaque finishing step. The 2017 study supports cDNA production from 19–35 nt RNA; the inherited reference stage represents the post-PCR separation from shorter adapter-only DNA.",
+    "limits": "Study marker use, PmeI treatment, exact final DNA band selection and pooling remain unresolved. No additional study-specific gel band dimension or control was assigned."
+  }
 }

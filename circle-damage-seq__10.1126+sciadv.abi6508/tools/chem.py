@@ -109,7 +109,6 @@ def protocol_graph():
         for i,a in enumerate(oligos):
             o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=adapter_inventory() if key=='adapter' else None,chemical_state=adapter_orderings() if key=='adapter' else None);inputs.append((o,R.STRUCTURAL))
         kw={}
-        if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.CIRCULARIZATION:
             kw['geometry'] = CircularizationGeometry.known(
                 'double-strand intramolecular ligation',
@@ -178,7 +177,17 @@ def protocol_graph():
        state=molecule('Adapter-bearing fragment', (role('adapter region'), role('lesion-opened DNA'), role('opposite adapter region'))))
     op('user','USER3U37C20min',S.DIGESTION,'USERenzyme','Source deoxyU-cleaved adapter mixture including cleavage fragments and unprocessed substrates',
        state=opened_adapter_region())
-    clean('size','1xAMPure96ul then0.5x300–1000bp selection/elute25ul')
+    clean('adapter_clean', 'Clean up the USER-treated library with 96 µl (1×) AMPure XP')
+    size_beads = g.input('size_condition', '0.5× AMPure XP size selection for the 300–1000 bp class',
+                         K.SELECTION)
+    selected = g.product('size_kept', 'Selected 300–1000 bp library fraction, eluted in 25 µl Tris-HCl',
+                         K.MOLECULAR, state=x.state)
+    excluded = g.product('size_excluded', 'Other fractions from the bead size selection', K.WASTE)
+    g.react('size', 'Select the 300–1000 bp library class and elute', S.SELECTION,
+            ((x, R.TEMPLATE), (size_beads, R.SELECTION)), (selected, excluded),
+            changes_molecule=False)
+    g.discard(excluded, 'Outside the selected fraction. Bead/supernatant transfer details and selection efficiency remain open.')
+    x = selected
     op('pcr','12cycles98C10s/65C75s;98C30s initial/65C5min final; stated50ul but listed55ul',S.PCR,'SourceQ5MasterMix25ul','Source amplified library mixture',('Sourcei5primer2.5ul, exact historical identity unassembled','Sourcei7primer2.5ul, exact historical identity unassembled'),state=indexed_region())
     clean('pcr_clean','1xAMPure50ul/elute20ul')
     qc('qubit','SourceQubit3QC')
@@ -196,7 +205,7 @@ def protocol_graph():
         'photorepair_stock', 'photorepair', 'photo_clean_condition', 'photo_clean',
         's1_stock', 's1', 'quench_stock', 'quench', 's1_clean_condition', 's1_clean',
         'atail_stock', 'atail', 'adapter_stock', 'adapter_oligo_0', 'adapter',
-        'user_stock', 'user', 'size_condition', 'size',
+        'user_stock', 'user', 'adapter_clean_condition', 'adapter_clean', 'size_condition', 'size',
         'pcr_stock', 'pcr_oligo_0', 'pcr_oligo_1', 'pcr',
         'pcr_clean_condition', 'pcr_clean', 'qubit', 'bioanalyzer', 'kapa', 'loading', 'library',
     ), AUTHORITY)

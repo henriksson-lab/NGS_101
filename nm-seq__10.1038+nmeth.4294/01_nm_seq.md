@@ -91,3 +91,16 @@ and a blocked 3′ phosphate on the shortened class. The model
 reaction uses a fluorescent validation adapter. The preparative
 adapter's identity and full order remain open.
 [Published supplemental figures and notes](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4294/MediaObjects/41592_2017_BFnmeth4294_MOESM1_ESM.pdf)
+
+## Untreated-input library
+
+The associated manuscript applies the named NEBNext Small RNA kit
+and overnight 3′ adapter ligation to both treated and untreated
+fragments. The diagram now starts the control branch with its own
+RNA and kit supplies. The same later NEB guide reference used for
+treated RNA shows 3′ ligation, primer annealing, 5′ ligation, reverse
+transcription and PCR in the control branch. The control's earlier
+end handling, ligation temperature, exact oligo orders and run
+grouping remain open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5712428/) ·
+[NEB small RNA manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf)

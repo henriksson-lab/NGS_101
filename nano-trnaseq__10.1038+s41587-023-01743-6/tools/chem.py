@@ -283,11 +283,20 @@ def protocol_graph():
           recovered_state=x.state)
     op('loading_mix', 'Source add17.5ulwater+37.5ulvortexedRRB; keepice',
        (inp('loading_supplies', 'Actual17.5ulwater/37.5ulRRB'),), kind=S.GENERIC, state=x.state)
-    aliquot('loading_allocation', 'Actual MinION loading allocation; input volume unassigned')
-    lib = g.product('native_library', 'Nano-tRNAseq native RNA loading material; full molecules unassembled',
+    flow_cell = g.input('flow_cell', 'MinION FLO-MIN106 flow cell', K.CONDITION)
+    checked = g.product('flow_cell_checked', 'Flow cell after the pore-availability check', K.CONDITION)
+    g.react('check_flow_cell', 'Check the flow cell in MinKNOW', S.GENERIC,
+            ((flow_cell, R.CONDITION),), (checked,), changes_molecule=False)
+    flush = g.input('flush_mix', 'RNA002 reference priming mix: Flush Buffer with Flush Tether',
+                    K.CONDITION)
+    primed = g.product('flow_cell_primed', 'Primed flow cell ready for SpotON loading', K.CONDITION)
+    g.react('prime_flow_cell', 'Deliver both RNA002 priming additions through the priming port',
+            S.GENERIC, ((checked, R.CONDITION), (flush, R.CONDITION)), (primed,),
+            changes_molecule=False)
+    lib = g.product('native_library', 'Native RNA library loaded on the flow cell',
                     K.LIBRARY, state=x.state)
-    g.react('load', 'Source FLO-MIN106QC/priming/loading, historicalSQK-RNA002', S.GENERIC,
-            ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.react('load', 'Load the prepared native RNA library through the SpotON sample port', S.GENERIC,
+            ((x, R.TEMPLATE), (primed, R.CONDITION)), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=('Nanopore strand',), limitation='NativeRNA readout; protective cDNA is not read substrate. Whole tRNA/RMX/occupied primer landing/modified-base readout remains unassembled. No PCR or RNA004 inheritance.'))
     g.add_source_item(SourceItem('selected_branch', 'Methods202/206 commercialtotalyeasttRNA/nativeRNA002 route; Fig1b and TableS25.',
                                'Yeast culture/extraction, synthetic-tRNA factory, alternative A/B/RNA-only strategies and LCMS gel/nucleoside digestion are separate branches, not missing source information.'))
@@ -343,7 +352,10 @@ SOURCE_TARGETS=(
  ('Samepublishedmain206/TableS25B7:B8: actualRTAoligos/stock/allocation,15ulRTAreaction thenONE25ulRTmaster addedwithoutcleanup, subsequentRNAClean. Exact source oligos provide an inferred nick-adjacent poly(A)/T register and RTA B priming path.',
   ('rta_a','rta_b','rta_ligation_rnasin','rta_conditions','rta_anneal','rta_allocation','rta_ligase','rta_buffer','rta_ligate','rt_master','rt_components','protective_rt','rt_cleanup_conditions','rt_cleanup')),
  ('Samepublishedmain206: historicalRNA002 RMX/actual fresh3ulligase/cleanup20ulELB/water+RRB/loading. RMXwholebody/mods and readlanding unassembled; not a newer kitrecipe.',
-  ('rmx','rmx_ligase','rmx_buffer','rmx_ligate','rmx_cleanup_conditions','rmx_cleanup','loading_supplies','loading_mix','loading_allocation','load')),
+  ('rmx','rmx_ligase','rmx_buffer','rmx_ligate','rmx_cleanup_conditions','rmx_cleanup','loading_supplies','loading_mix','flow_cell','check_flow_cell')),
+ ('ONT SQK-RNA002 DRS_9080_v2_revR (14 Aug 2019), Priming and loading the SpotON flow cell. '
+  'Reference for the delegated loading procedure. The paper does not identify a revision or a measured loading volume.',
+  ('flush_mix','prime_flow_cell','load')),
 )
 
 def _publication_coverage(g):
@@ -419,7 +431,7 @@ def molecular_walkthroughs():
         rmx_ligation_geometry(native_rta_contact(copied=True), rmx_stock_scene()), tRNA_class('motor'),
         note='After RT cleanup, perform a separate 40 µl ligation with fresh 3 µl T4 DNA ligase, 6 µl RMX and 1× Quick Ligation buffer; room temperature 30 min. This is distinct from the earlier 1.5 µl ligase addition. Figure 1b places the selected seal at the distal RTA A 3′ end. RMX strand pairing and motor assembly remain open.')
     sample.react('8 · Recover and load the native-RNA library',tRNA_class('motor'),
-        note='2× RNAClean XP, 10 min; two 150 µl WSB washes; elute in 20 µl ELB for 10 min. Add 17.5 µl water and 37.5 µl vortexed RRB; keep on ice. QC/prime/load FLO-MIN106 using SQK-RNA002. There is no source PCR in this selected route; protective cDNA is not the native RNA that passes through the pore.')
+        note='2× RNAClean XP, 10 min; two 150 µl WSB washes; elute in 20 µl ELB for 10 min. Add 17.5 µl water and 37.5 µl vortexed RRB; keep on ice. Check FLO-MIN106 in MinKNOW. In the historical SQK-RNA002 reference, Flush Buffer plus Flush Tether goes through the priming port (800 µl, then 200 µl); the prepared library goes through the separate SpotON sample port (75 µl reference). The study cites the standard procedure without reporting its exact revision or measured loading volume. There is no source PCR in this selected route; protective cDNA is not the native RNA that passes through the pore.')
     return reagents,rta,sample
 
 
@@ -431,7 +443,7 @@ def render_page():
     return assemble_page(g,[head('Nano-tRNAseq — padded native tRNA sequencing'),
       '<main class="wrap" data-protocol-complete="true"><h1>Nano-tRNAseq</h1><p>RNA splint adapters pad native tRNAs before RNA002 motor-adapter preparation. Reverse transcription adds protective cDNA; the RNA remains the nanopore sequencing substrate.</p><p><a href="https://doi.org/10.1038/s41587-023-01743-6">Defining published article</a> · <a href="01_nano-trnaseq.html">Research note and source scope</a></p>',
       caveat('<strong>Selected published preparation.</strong> This page follows the commercial total yeast tRNA branch in Methods202/206 and the original TableS25 oligos. The RTA landing and protective-copy panels show an inferred productive molecule class. The exact tRNA sequence, ligation yield, copy extent and historical RNA002 RMX/motor complex remain open.'),
-      '<h2>Preparation</h2><ol><li>Deacylate commercial total yeast tRNA and recover RNA with the source ≥17-nt cleanup; allocate a separate TapeStation assay.</li><li>Anneal the RNA5 and mixed RNA3:DNA splint adapters, allocate prepared stock and ligate with T4 RNA ligase2. Clean up, quantify an analytical aliquot and select 200 ng padded RNA.</li><li>Ligate the preannealed RTA duplex in 15 µl. Add the entire 25 µl Maxima RT master directly to that reaction, then clean up.</li><li>Add historical RNA002 RMX with a fresh 3 µl T4 DNA ligase contribution, recover in 20 µl ELB and add water/RRB. Keep stock and loading allocations distinct.</li></ol>',
+      '<h2>Preparation</h2><ol><li>Deacylate commercial total yeast tRNA and recover RNA with the source ≥17-nt cleanup; allocate a separate TapeStation assay.</li><li>Anneal the RNA5 and mixed RNA3:DNA splint adapters, allocate prepared stock and ligate with T4 RNA ligase2. Clean up, quantify an analytical aliquot and select 200 ng padded RNA.</li><li>Ligate the preannealed RTA duplex in 15 µl. Add the entire 25 µl Maxima RT master directly to that reaction, then clean up.</li><li>Add historical RNA002 RMX with a fresh 3 µl T4 DNA ligase contribution, recover in 20 µl ELB and add water/RRB. Prime the checked flow cell separately, then transfer the prepared library through SpotON.</li></ol>',
       '<h2>Step by step</h2><p>INFERRED — reagent duplexes use the published oligos. Product-class drawings follow Figure 1b. The inferred RTA register presents the RTA B 3′ end for protective copying. Native tRNA sequence, actual RT extent and RMX/motor geometry remain open. T represents U only in displayed RNA sequence blocks; the complete modified orders below retain source sugar notation.</p>',
       *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Prepare the padding reagent','Prepare RTA separately','Selected native yeast tRNA preparation: padding, protective RT and nanopore loading'))),
       '<h2>Published complete oligo orders</h2>',table(('Component','Modified source order, 5′ to 3′'),tuple(RAW.items())),

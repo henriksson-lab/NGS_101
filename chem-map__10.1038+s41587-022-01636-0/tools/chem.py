@@ -141,11 +141,17 @@ def protocol_graph():
     shares=[]
     for i,cell in enumerate(cells):
         k='t'+str(i+1);b.x=cell
-        b.op(k+'_con_a','100ulcells+10ulConA,25C10min600rpm',S.MAGIC,((beads[i],R.STRUCTURAL),))
+        b.op(k+'_con_a', 'Bind 100 µL cells to 10 µL ConA beads at 25 °C for 10 minutes, 600 rpm',
+             S.BINDING, ((beads[i], R.STRUCTURAL),),
+             product='Bead-bound cells with unbound material still present before the wash')
         b.clean(k+'_cell_wash','Twowashbuffer washes; retainbead-boundcells')
-        b.op(k+'_probe_bind','100ul probe-primaryprecomplex,4Covernight600rpm',S.MAGIC,((primaryparts[i],R.STRUCTURAL),),reason='ActualJQ1-biotin drug recruitment throughanti-biotin; not directanti-BRD4 antibody binding or nucleotidebarcode.')
+        b.op(k+'_probe_bind', 'Incubate with 100 µL JQ1–biotin–primary antibody complex overnight at 4 °C, 600 rpm',
+             S.BINDING, ((primaryparts[i], R.STRUCTURAL),),
+             product='Bead-bound cells with the probe–antibody complex recruited through JQ1; individual occupancy unresolved')
         b.clean(k+'_digwash','Three500ulDigwash washes,.05%digitonin')
-        b.op(k+'_secondary_bind','100ul secondary-Tn5precomplex,25C1h600rpm',S.MAGIC,((seconds[i],R.STRUCTURAL),),reason='ActualsecondaryAb recruits loadedpA-Tn5; molecule-specificoccupancy/adapter-genomegeometryunassembled.')
+        b.op(k+'_secondary_bind', 'Recruit loaded pA–Tn5 with 100 µL secondary complex at 25 °C for 1 hour, 600 rpm',
+             S.BINDING, ((seconds[i], R.STRUCTURAL),),
+             product='Cell-associated secondary-antibody–transposome preparation with unbound complex still present before the wash')
         b.clean(k+'_dig300','Three500ulDig300 washes')
         tissue = g.product(k + '_targeted_cells', 'Washed targeted cell preparation', K.MOLECULAR)
         tn5 = g.product(k + '_retained_tn5', 'pA–Tn5 retained from the secondary complex',

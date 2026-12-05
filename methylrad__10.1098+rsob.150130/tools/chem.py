@@ -169,8 +169,44 @@ def protocol_graph():
             (stock('diffusion_water', 'Actual nuclease-free water allocation, volume unassigned', K.MOLECULAR, R.STRUCTURAL),))
     split('index_template', 'Actual25ng gel-recovered DNA for20ul indexPCR', 'Untransferred gel-recovered DNA stock')
     pcr('index_pcr', 'Second amplification/index introduction source5–7cycles', 'p3', 'index', programme + ';5–7cycles')
-    cleanup('column', 'QIAquick PCR purification',
-            (stock('column_reagents', 'Actual source QIAquick purification preparation; historical components unassembled', K.SELECTION, R.SELECTION),))
+    qiaquick = ('QIAGEN QIAquick Spin Handbook, April 2015, pp. 18–21, '
+                'PCR purification by microcentrifuge or vacuum; MethylRAD Methods §5.2.')
+    pb = g.input('column_pb', 'QIAquick Buffer PB binding solution', K.CONDITION,
+                 source=qiaquick)
+    membrane = g.input('column_membrane', 'QIAquick silica spin column', K.SELECTION,
+                       source=qiaquick)
+    bound = g.product('column_bound', 'Membrane-retained indexed PCR DNA',
+                      K.MOLECULAR, state=x.state, inferred=True, source=qiaquick)
+    flow = g.product('column_flowthrough', 'Separated column load flow-through',
+                     K.WASTE, inferred=True, source=qiaquick)
+    g.react('column_bind', 'Bind indexed PCR DNA to the QIAquick membrane',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (pb, R.CONDITION),
+                                 (membrane, R.SELECTION)), (bound, flow), source=qiaquick)
+    g.discard(flow, 'The manufacturer’s workup removes the column load flow-through.')
+    pe = g.input('column_pe', 'QIAquick Buffer PE wash solution', K.CONDITION,
+                 source=qiaquick)
+    washed = g.product('column_washed', 'Indexed PCR DNA retained on washed membrane',
+                       K.MOLECULAR, state=bound.state, inferred=True, source=qiaquick)
+    wash_liquid = g.product('column_wash_liquid', 'Separated wash and residual buffer',
+                            K.WASTE, inferred=True, source=qiaquick)
+    g.react('column_wash', 'Wash the DNA-loaded QIAquick membrane and clear residual wash buffer',
+            S.CLEANUP, ((bound, R.TEMPLATE), (pe, R.CONDITION)), (washed, wash_liquid),
+            source=qiaquick)
+    g.discard(wash_liquid, 'The manufacturer’s workup removes this liquid before elution.')
+    eluent = g.input('column_eluent', 'QIAquick elution solution; actual choice unresolved',
+                     K.CONDITION, source=qiaquick)
+    eluate = g.product('column_eluate', 'Recovered indexed PCR DNA for sample allocation',
+                       K.MOLECULAR, state=washed.state, inferred=True, source=qiaquick)
+    spent = g.product('column_spent', 'Used membrane and potential residual DNA',
+                      K.MOLECULAR, inferred=True, source=qiaquick)
+    g.react('column_elute', 'Recover indexed PCR DNA in the QIAquick eluate',
+            S.EXTRACTION, ((washed, R.TEMPLATE), (eluent, R.CONDITION)), (eluate, spent),
+            source=qiaquick)
+    g.mark_terminal(Terminal(spent.id, D.UNRESOLVED,
+                             'Spent membrane lies outside the recovered library.'))
+    g.declare_reviewed_scope(('column_pb', 'column_membrane', 'column_bind', 'column_pe',
+                             'column_wash', 'column_eluent', 'column_elute'), qiaquick)
+    x = eluate
     split('sample_contribution', 'Actual selected indexed sample contribution to sequencing pool, quantity unassigned', 'Untransferred indexed sample library')
     other = g.input('other_indexed_samples', 'Other actual indexed sample contributions perFig1; amounts/bodies unassembled', K.MOLECULAR)
     pool = g.product('sequencing_pool', 'Actual pooled indexed sample libraries', K.MOLECULAR)
@@ -194,8 +230,7 @@ def protocol_graph():
         'gel_condition', 'page_reagents', 'gel', 'diffusion_condition',
         'diffusion_water', 'diffusion', 'index_template', 'index_pcr_enzyme',
         'index_pcr_nt', 'index_pcr_buffer', 'index_pcr_forward', 'index_pcr_reverse',
-        'index_pcr_programme', 'index_pcr', 'column_condition', 'column_reagents',
-        'column', 'sample_contribution', 'other_indexed_samples', 'pool',
+        'index_pcr_programme', 'index_pcr', 'sample_contribution', 'other_indexed_samples', 'pool',
         'load_allocation', 'load', 'library',
     ), AUTHORITY)
     g.annotate(SourceDiscrepancy('ligate', 'Published overhang polarity wording',

@@ -42,5 +42,10 @@
     "date": "2026-10-30",
     "scope": "Selected published main critical implementation review; not full linked-source or absence audit.",
     "finding": "Publishedmain151\u2013169:circle\u2192PlasmidSafe\u2192PDG/APE\u2192photolyase\u2192S1\u2192dAtail\u2192adapter/USER\u2192PCR/QC correct; deaminated route remains separate. Printed adapter variants and source volume discrepancies retained."
+  },
+  "post_user_selection_review": {
+    "locations": "Published PMC8324051, Adapter ligation and Library amplification and sequencing (JATS text twin lines 165–169). Mandatory source-bundle scrape completed.",
+    "finding": "The 96 µl (1×) AMPure XP cleanup of the USER-treated library and the 0.5-volume size selection of 300–1000 bp DNA are separate operations. The 25 µl eluate feeds PCR.",
+    "limits": "Bead/supernatant transfer details, selection efficiency and historical i5/i7 primer identities remain open."
   }
 }

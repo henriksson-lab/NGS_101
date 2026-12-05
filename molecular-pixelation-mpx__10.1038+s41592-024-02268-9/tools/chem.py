@@ -22,8 +22,8 @@ def unknown_state():
 REVIEWED_INPUTS = '''cells fix_stock fix_wash_buffer block_stock block_wash_buffer aocs stain_buffer aoc_wash_buffer secondary_stock secondary_wash_buffer
  a_template a_padlock a_ligase a_ex a_rca_mix a_sap b_template b_padlock b_ligase b_ex b_rca_mix b_sap
  a_hyb_buffer a_gfp a_hyb_wash_buffer a_gap_fill_ligate_stock a_gap_wash_buffer user_stock user_wash_buffer
- b_hyb_buffer b_gfp b_hyb_wash_buffer b_gap_fill_ligate_stock b_gap_wash_buffer lambda_stock pcr_stock pcr_oligo_0 pcr_oligo_1 ampure1_buffer ampure2_buffer phix loading_buffer'''.split()
-REVIEWED_OPERATIONS = '''fix fix_wash block block_wash stain aoc_wash secondary secondary_wash a_circle a_exonuclease a_circle_aliquot a_rca_components a_rca a_rsap a_pixel_aliquot b_circle b_exonuclease b_circle_aliquot b_rca_components b_rca b_rsap b_pixel_aliquot pixelation_input a_hybridize a_hyb_wash a_gap_fill_ligate_components a_gap_fill a_gap_fill_ligate a_gap_wash user user_wash b_hybridize b_hyb_wash b_gap_fill_ligate_components b_gap_fill b_gap_fill_ligate b_gap_wash cell_count ex_input lambda pcr_components pcr cleanup_input ampure1 ampure2 qubit dilute interface library'''.split()
+ b_hyb_buffer b_gfp b_hyb_wash_buffer b_gap_fill_ligate_stock b_gap_wash_buffer lambda_stock pcr_stock pcr_oligo_0 pcr_oligo_1 ampure1_beads ampure1_wash ampure1_te ampure2_beads ampure2_wash ampure2_te phix loading_buffer'''.split()
+REVIEWED_OPERATIONS = '''fix fix_wash block block_wash stain aoc_wash secondary secondary_wash a_circle a_exonuclease a_circle_aliquot a_rca_components a_rca a_rsap a_pixel_aliquot b_circle b_exonuclease b_circle_aliquot b_rca_components b_rca b_rsap b_pixel_aliquot pixelation_input a_hybridize a_hyb_wash a_gap_fill_ligate_components a_gap_fill a_gap_fill_ligate a_gap_wash user user_wash b_hybridize b_hyb_wash b_gap_fill_ligate_components b_gap_fill b_gap_fill_ligate b_gap_wash cell_count ex_input lambda pcr_components pcr cleanup_input ampure1 ampure1_elute ampure2 ampure2_elute qubit dilute interface library'''.split()
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
@@ -153,8 +153,24 @@ def protocol_graph():
        state=reporter_scene('ab'))
     op('pcr','Mainwhole15ulExoproduct into40ulQ5HotStartHiFiPCR/.4uMprimers',S.PCR,'SourceQ5HotStartHiFi master mix; actualPCRcycles unassigned inmainselectedscope','Sourceindexedampliconmixture with AOCUMI/proteinID/twoUPI meanings, exact wholelibrary unassembled',('ILM_p5_PCR','ILM_p7_PCR'))
     aliquot('cleanup_input','SI1Step4 uses30ul of40ulPCR;source-qualified cleanupallocation','SI1remaining10ulPCR may be stored−20C; stocknotimplicitlydiscarded')
-    wash('ampure1','SI1Step4first1.5xAMPure/2x180ul70percentEtOH/elute30ulTE')
-    wash('ampure2','SI1Step4second1.5xAMPure/2xEtOH/elute20ulTE; mainstatesdoubleAMPure')
+    for key, volume in (('ampure1', 30), ('ampure2', 20)):
+        beads = g.input(key + '_beads', 'Fresh AMPure XP bead mixture at 1.5×',
+                        K.SELECTION)
+        ethanol = g.input(key + '_wash', 'Two washes with 70% ethanol', K.CONDITION)
+        retained = g.product(key + '_bound', 'Washed bead fraction with retained PCR DNA',
+                             K.MOLECULAR)
+        washes = g.product(key + '_waste', 'Removed binding supernatant and ethanol washes',
+                           K.WASTE)
+        g.react(key, 'Bind PCR products to AMPure XP beads and wash',
+                S.CLEANUP, ((x, R.TEMPLATE), (beads, R.SELECTION), (ethanol, R.CONDITION)),
+                (retained, washes))
+        g.discard(washes, 'Removed fractions may contain shorter DNA and carryover.')
+        te = g.input(key + '_te', f'{volume} µl TE elution buffer', K.CONDITION)
+        x = g.product(key + '_eluate', 'Transferred DNA-containing supernatant', K.MOLECULAR)
+        pellet = g.product(key + '_pellet', 'Residual beads after eluate transfer', K.WASTE)
+        g.react(key + '_elute', 'Recover PCR products in TE', S.EXTRACTION,
+                ((retained, R.TEMPLATE), (te, R.CONDITION)), (x, pellet))
+        g.discard(pellet, 'Bead pellet excluded from the transferred eluate.')
     qc('qubit','MainQubitHS analytical aliquot')
     phix=g.input('phix','SourcePhiXDNAsequencinglibrary15percentphysicalspike; actualmass/volumeunassigned',K.MOLECULAR)
     diluent=g.input('loading_buffer','Main0.65nMloading; sourcebufferandexacttransferunassigned',K.CONDITION)

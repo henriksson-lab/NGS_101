@@ -281,18 +281,34 @@ def inherited_library_trace(g,source_rna):
             S.CLEANUP, ((aqueous, R.TEMPLATE), (precipitation, R.CONDITION)),
             (pellet, supernatant), source=recovery_source)
     g.discard(supernatant, 'Outside the recovered PCR DNA pellet.')
-    finish=g.input('library_finish_conditions','Source-inherited library recovery/finishing interface; calibrator/PmeI/cycleQC/NTC and actual pool plan not assigned to target study',K.CONDITION)
-    library=g.product('library','Actual source sequenced DNA-library class after inherited finishing; full physical components unresolved',K.LIBRARY,state=amplified.state,chemical_state=amplified.chemical_state)
-    residue=g.product('library_finish_residual','Residual/untransferred finishing material, if any; partition/fate unassigned',K.MOLECULAR)
-    g.react('library_finish','Source-positive DNA-library finishing; study-specific marker/control/pooling/size schedule unresolved',S.MAGIC,((pellet,R.TEMPLATE),(finish,R.CONDITION)),(library,residue),reason='Defining article explicitly converts RNA into cDNA libraries using this cited method and sequences them. Common-core RT/PCR DNA production is explicit; source-study barcode/adapter alternatives, calibrator and exact finishing/pooling schedule are not invented.')
-    g.mark_terminal(Terminal(residue.id,Disposition.UNRESOLVED,'No complete removal, exact yield or fictional side-product amount asserted.'))
+    finish_source = 'Hafner et al. 2012 accepted manuscript, steps 62–67; historical finishing reference'
+    gel = g.input('library_finish_conditions', 'Reference agarose separation of insert-bearing DNA',
+                  K.SELECTION, inferred=True, source=finish_source)
+    band = g.product('library_insert_band', 'Excised insert-bearing PCR DNA band',
+                     K.MOLECULAR, state=pellet.state, chemical_state=pellet.chemical_state,
+                     inferred=True, source=finish_source)
+    excluded = g.product('library_other_bands', 'Unselected gel fractions including shorter insert-free class',
+                         K.WASTE)
+    g.react('library_finish', 'INFERRED — select the insert-bearing PCR DNA band', S.SELECTION,
+            ((pellet, R.TEMPLATE), (gel, R.SELECTION)), (band, excluded),
+            changes_molecule=False, source=finish_source)
+    g.discard(excluded, 'Reference physical separation of unselected gel fractions.')
+    extraction_kit = g.input('library_gel_extract_conditions', 'Reference QIAquick or comparable gel extraction',
+                             K.CONDITION, inferred=True, source=finish_source)
+    library = g.product('library', 'Recovered source sequenced DNA-library class',
+                        K.LIBRARY, state=band.state, chemical_state=band.chemical_state)
+    spent_gel = g.product('library_gel_extract_waste', 'Gel matrix and excluded workup fractions', K.WASTE)
+    g.react('library_gel_extract', 'INFERRED — recover the selected DNA from the gel', S.CLEANUP,
+            ((band, R.TEMPLATE), (extraction_kit, R.CONDITION)), (library, spent_gel),
+            changes_molecule=False, source=finish_source)
+    g.discard(spent_gel, 'Outside the recovered sequencing DNA fraction.')
     loaded=g.product('library_loaded','Selected actual sequencing-library DNA contribution; loading amount unassigned',K.LIBRARY,state=library.state,chemical_state=library.chemical_state)
     remaining=g.product('library_remaining','Untransferred source DNA library stock, if any; amount/future use unassigned',K.LIBRARY,state=library.state)
     g.react('library_loading','Source DNA sequencing contribution and stock remainder',S.SPLIT,((library,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Actual loading quantities unassigned.'))
     g.sequence(loaded,SequencingPlan(limitation=READ_LIMIT,acquisition='unspecified'))
     g.declare_reviewed_scope(LIBRARY_SCOPE,LIBRARY_SOURCE)
 
-LIBRARY_SCOPE=('three_adapter','ligase3','ligase3_buffer','ligate_three','recover_three_conditions','recover_three','five_adapter','ligase5','five_atp','five_buffer','ligate_five','reverse_carrier','recover_five_conditions','recover_five','library_rt','library_rt_enzyme','rt_nucleotides','library_cdna','library_koh','library_rna_hydrolysis','library_neutralization','library_neutralize','library_pcr_transfer','pcr_forward','pcr_reverse','library_pcr_enzyme','library_pcr_nucleotides','library_pcr_first_copy','library_pcr','library_extraction_conditions','library_extract','library_precipitation_conditions','library_precipitate','library_finish_conditions','library_finish','library','library_loading','library_loaded','library_remaining')
+LIBRARY_SCOPE=('three_adapter','ligase3','ligase3_buffer','ligate_three','recover_three_conditions','recover_three','five_adapter','ligase5','five_atp','five_buffer','ligate_five','reverse_carrier','recover_five_conditions','recover_five','library_rt','library_rt_enzyme','rt_nucleotides','library_cdna','library_koh','library_rna_hydrolysis','library_neutralization','library_neutralize','library_pcr_transfer','pcr_forward','pcr_reverse','library_pcr_enzyme','library_pcr_nucleotides','library_pcr_first_copy','library_pcr','library_extraction_conditions','library_extract','library_precipitation_conditions','library_precipitate','library_finish_conditions','library_finish','library_gel_extract_conditions','library_gel_extract','library','library_loading','library_loaded','library_remaining')
 
 def render_page():
     g=protocol_graph().require_publishable()
@@ -301,7 +317,7 @@ def render_page():
       '<h2>Inherited component references</h2><p>INFERRED source-family 3DNA adapter: '+('unassigned pentamer + ' if BARCODED else '')+COMMON3+'; 5′App and terminal L block retained. '+('The family has twenty pentamer sample identifiers; no Ad01 is assigned to this study. ' if BARCODED else 'Specific 2010 adapter/ligase alternatives remain unassigned. ')+'</p>',
       '<p>RNA5 adapter: '+RA5+'<br>Historical PCR forward: '+FORWARD+'<br>Historical PCR reverse / source carrier: '+REVERSE+'</p>',
       '<h2>Actual DNA production and read setup</h2><p>The source explicitly reports cDNA-library generation using the cited small-RNA method. The graph includes source-inherited adapter ligations, reverse transcription, RNA-template hydrolysis, DNA PCR and finishing before its DNA sequencing terminal. It never sequences the RNA front end directly. '+READ_LIMIT+'</p>',
-      info(PAGE_LIMITS),'<p>The predecessor guides prescribe reverse-primer carrier retention, cycle titration and no-template PCR controls. Target-study calibrator/marker use, exact control schedule and pooling design remain unassigned; no new wet-control samples or fixed all-sample pool are invented.</p>',
+      info(PAGE_LIMITS),'<p>The predecessor guides prescribe reverse-primer carrier retention, cycle titration and no-template PCR controls. The reference final gel separates insert-bearing DNA from adapter-only DNA and the selected band is recovered. The predecessor first digests marker-derived products with PmeI. Target-study marker use, PmeI digestion, band boundaries, exact control schedule and pooling design remain unassigned; no new wet-control samples or fixed all-sample pool are invented.</p>',
       WorkflowSection('RNA preparation and DNA library construction'),AnnotationSlot.AFTER_WORKFLOW,
       '<p><a href="'+NOTE_FILE+'">Source notes and remaining questions</a></p></div>'))
 

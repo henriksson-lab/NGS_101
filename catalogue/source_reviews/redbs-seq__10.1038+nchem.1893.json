@@ -105,5 +105,19 @@
     "changes": "No modelpromotion; concreteindependent-preparationmismatchrecordedforboundedfollowup. Sourceavailabilityisnot theblocker; no missing-informationclaim.",
     "verification": "Read-onlypreflight: existingnormalgraphgatepasses/rendercontainsmarker, but source/modelarraymismatch blocks promotion. Mandatoryscraper18sequence-likehits/1file; no repository model/page edits.",
     "blocker": "Substantive source/model array mismatch: publisherSI MOESM165 experimentalMethodsPDFp5, paragraph Preparation and Sequencing of RRBS-Seq,RRredBS-Seq andRRoxBS-Seq libraries, explicitly describes twelve independentMspI/TruSeq preparations followed by4red/4ox/4untreated allocations. CurrentgraphusesoneDNApreparation/oneTruSeqproduct relabeledasindependentlibraries andSPLITintoarms. Requiresactualindependentprepared-template arrays, not renaming/cloning one product. Genomicparagraphdoesnotjustifycurrentfinalcleanup label pool; synthetic-controlpoolingmustnotbleedintogenomicroute. Prepared25ulKAPAmastermix/5ulprimermix andknownmolecularNaBH4/acetate inventories also needsource-backeddecomposition; QC/10ulPCRinputallocation mustremainphysical. Existinggreen gate/generatedmarker is not sufficient promotion evidence."
+  },
+  "historical_truseq_geometry_review": {
+    "originals": [
+      {
+        "locator": "Booth et al. published supplementary Experimental Methods PDF, p. 5",
+        "inspected": "Genomic RRBS/ RRredBS/ RRoxBS paragraph; MspI and control addition, TruSeq adapter dilution and final AMPure workup."
+      },
+      {
+        "locator": "https://support.illumina.com/downloads/truseq_dna_sample_preparation_guide_15026486.html",
+        "version": "15026486 Rev. C, July 2012",
+        "inspected": "LS pp. 63–70 and HS pp. 99–106; workflow, end repair, AMPure cleanup, 3′ dA/dT geometry and ligation."
+      }
+    ],
+    "result": "Conditional kit-family chemistry replaces the opaque step on both genomic arms. Kit edition, LS/HS branch, complete adapter and junction, and exact downstream PCR contacts remain open. No vendor enrichment or unrelated Covaris step inherited."
   }
 }

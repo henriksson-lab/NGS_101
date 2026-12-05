@@ -201,12 +201,28 @@ def protocol_graph():
         products.append(product)
     pooled=g.product("amplified","Actual pooled population of the eight source TLA PCR aliquots",K.MOLECULAR,state=pcr_state)
     g.react("pool_pcr","Pool the eight actual source PCR products",S.POOL,[(x,R.TEMPLATE)for x in products],[pooled])
+    fragmentation_source = "de Vree et al., Supplementary Figure 1a, NGS Library preparation."
+    fragment_conditions = g.input(
+        "fragmentation_conditions", "Source random fragmentation; method and reagents unassigned",
+        K.CONDITION, source=fragmentation_source)
+    fragment_view = Scene.duplex(
+        [Segment("internal duplex of a random amplicon fragment", "X" * 24,
+                 placeholder=True, inferred=True)],
+        label="INFERRED fragment interior; terminal geometry outside this view")
+    fragmented = g.product(
+        "random_fragments", "Random fragments of the pooled TLA amplicons",
+        K.MOLECULAR, state=fragment_view, source=fragmentation_source, inferred=True)
+    g.react("fragment_amplicons", "INFERRED fragment class — randomly fragment the pooled amplicons",
+            S.FRAGMENTATION, ((pooled, R.TEMPLATE), (fragment_conditions, R.CONDITION)),
+            (fragmented,), source=fragmentation_source)
+    g.declare_reviewed_scope(("fragmentation_conditions", "fragment_amplicons"),
+                             fragmentation_source)
     prep=g.input("ngs_prep","manufacturer Illumina library-preparation components; selected kit unassigned",K.MOLECULAR)
     library=g.product("library","Illumina libraries from randomly fragmented TLA amplicons",K.LIBRARY,
         state=duplex("INFERRED library class; adapter identity/order unassigned", "unassigned sequencing-library end", "random fragment of chimeric amplicon", "unassigned sequencing-library end opposite"))
-    g.react("prepare_library","INFERRED end arrangement — random fragmentation and Illumina library preparation",S.MAGIC,
-        [(pooled,R.TEMPLATE),(prep,R.STRUCTURAL)],[library],
-        reason="Supplementary Fig1 specifies random fragmentation followed by manufacturer library preparation; main Methods identifies Illumina platforms but no selected kit or exact adapter/index geometry in the reviewed generic recipe. No Nextera, TruSeq, tagmentation enzyme or ligation recipe is silently substituted.")
+    g.react("prepare_library","INFERRED end arrangement — prepare the fragmented DNA for Illumina sequencing",S.MAGIC,
+        [(fragmented,R.TEMPLATE),(prep,R.STRUCTURAL)],[library],
+        reason="The fragments are the explicit input to the manufacturer workflow in Supplementary Fig1. The main Methods identify Illumina platforms. The study-specific kit, its reaction sequence and exact adapter/index geometry remain unresolved.")
     loading=g.product("loading","Selected sequencing-loading portion; amount unassigned",K.LIBRARY,state=library.state)
     library_stock=g.product("library_stock","Untransferred prepared library stock; amount unassigned",K.LIBRARY,state=library.state)
     g.react("select_loading","Select the source sequencing contribution",S.SPLIT,[(library,R.TEMPLATE)],[loading,library_stock])
@@ -265,7 +281,11 @@ def walkthrough(g):
     add('8 · Outward anchor primers amplify across each circle',g.materials['amplified'].state,
         'INFERRED — linear anchor-bounded chimeric PCR products',
         'Choose two outward-facing primers within the anchor-containing primary fragment, directed toward its two neighboring primary restriction sites. Unlike the 4C comparison, TLA primers have no dangling NGS adapters. Source programme: 98°C 30 s; 34 cycles of 98°C 5 s / 55°C 5 s / 72°C 2 min; 72°C 5 min final. Pool the eight completed reactions. This generic drawing does not select a Table2 pair, invent its binding coordinates or claim one unique product.')
-    add('9 · Randomly fragment TLA amplicons and prepare NGS libraries',g.materials['library'].state,
+    add('9 · Randomly fragment the pooled TLA amplicons',g.materials['random_fragments'].state,
+        'INFERRED — duplex interior of a selected random fragment',
+        'Supplementary Figure 1a places random fragmentation after inverse PCR and before the '
+        'manufacturer library preparation. The fragment end geometry, length and breakpoints remain open.')
+    add('10 · Prepare the fragmented amplicons for sequencing',g.materials['library'].state,
         'INFERRED — library-end chemistry remains an explicit source boundary',
         'Supplementary Fig1 distinguishes this extra TLA library-preparation step from the adapter-tailed 4C endpoint. The main Methods delegate Illumina preparation to manufacturer protocols; no particular TruSeq/Nextera kit, tagmentation enzyme, primer sequence or index is assigned by this generic model.')
     add('10 · Select a loading aliquot and sequence paired ends',g.materials['loading'].state,

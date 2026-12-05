@@ -219,3 +219,7 @@ the overlap and copied bases recover the published reverse-primer motif in the
 same orientation as that oligo. The reverse primer can only anneal after a
 complementary strand is made. The reporter forward site across the mhc16 splice
 junction remains unresolved, so the first PCR still has no assigned exact geometry.
+
+### Reporter RNA handoff
+
+The corrected supplement p. 7 separates OSC electroporation, 24 h expression and RNeasy Maxi total-RNA extraction (75162). The schematic follows those operations and shows the inferred local reporter sequence without assigning an exact transcript or splice boundary. The same source specifies poly(A) selection, Turbo DNase, and pooling into RNeasy MinElute cleanup (74204) to inactivate DNase and concentrate the RNA. The recovered RNA feeds reporter-specific reverse transcription on p. 8.

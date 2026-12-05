@@ -203,19 +203,22 @@ def protocol_graph():
     p.workup('wash','Source100g3min harvest/two15mlPBS andone1mlPBS washes per50M reference',
              (p.supply('pbs','Actual aggregate ice-coldPBS wash stocks; aggregate volume/scaling unassigned',K.MOLECULAR,R.STRUCTURAL),))
     p.op('lysis','BufferA Triton lysis9min ice',
-         (p.supply('buffer_a','Actual bufferA aggregate allocation; source1ml per50M reference',K.MOLECULAR,R.STRUCTURAL,
-                   chemical_state={'reference_composition':'0.1percentTriton;10mMHEPESpH7.5/10mMKCl/10percentglycerol/0.116g-mlsucrose/1mMDTT/1xproteaseinhibitor/2mMEDTA; no addedMgCl2'}),))
+         (p.supply('buffer_a','Actual bufferA aggregate allocation; source1ml per50M reference',K.CONDITION,R.CONDITION,
+                   chemical_state={'reference_composition':'0.1percentTriton;10mMHEPESpH7.5/10mMKCl/10percentglycerol/0.116g-mlsucrose/1mMDTT/1xproteaseinhibitor/2mMEDTA; no addedMgCl2'}),),
+         kind=S.EXTRACTION)
     p.workup('nuclei','Source800g5min4C retain nuclei',removed='Actual removed cytoplasmic fraction')
     p.op('nrb_nun','Source nuclei extraction NRB then slowly addedNUN,5min ice',
          (p.supply('nrb','Actual aggregateNRB allocation;250ul per50M reference, not an unscaled one-dose claim',K.MOLECULAR,R.STRUCTURAL),
           p.supply('nun','Actual aggregateNUN allocation;250ul per50M reference',K.MOLECULAR,R.STRUCTURAL),
-          p.condition('buffer_formulas','NRB20mMHEPESpH7.5/75mMNaCl/50percentglycerol/0.5mMEDTA/1mMDTT/PI;NUN50mMHEPESpH7.5/300mMNaCl/0.2mMEDTA/1Murea/1mMDTT/1percentNP40')))
+          p.condition('buffer_formulas','NRB20mMHEPESpH7.5/75mMNaCl/50percentglycerol/0.5mMEDTA/1mMDTT/PI;NUN50mMHEPESpH7.5/300mMNaCl/0.2mMEDTA/1Murea/1mMDTT/1percentNP40')),
+         kind=S.EXTRACTION)
     p.workup('chromatin','Source800g5min4C retain chromatin',removed='Actual removed nucleoplasmic fraction')
     p.workup('chromatin_wash','Source500ul1:1NRB/NUN wash per50M reference',
              (p.supply('wash_premix','Actual aggregate premixedNRB/NUN wash stock; no extra separate components',K.MOLECULAR,R.STRUCTURAL),))
     p.analytical('chromatin_qc','Source roughly5percent chromatin fraction for western/RNA QC; cohort count convention unassigned')
     p.op('resuspend','Chromatin pellet resuspension inNRB',
-         (p.supply('pellet_nrb','Actual NRB stock; acceptedJATSprints200mL, intended unit/aggregate amount unassigned',K.MOLECULAR,R.STRUCTURAL),))
+         (p.condition('pellet_nrb', 'Actual NRB stock; accepted JATS prints 200 mL, intended unit and aggregate amount unassigned'),),
+         kind=S.GENERIC)
     p.workup('trizol','SourceTrizol extraction followed by phenol/chloroform/isopropanol recovery',
              (p.supply('extraction_reagents','Actual source extraction/precipitation reagent allocations; volumes unassigned',K.MOLECULAR,R.STRUCTURAL),))
     p.op('genomic_dnase','SourceTurboDNase removal of residual genomicDNA',

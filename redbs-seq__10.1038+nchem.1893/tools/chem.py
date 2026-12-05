@@ -6,14 +6,19 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct,Scene,Segment
 from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Disposition,Terminal
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import Drawing,role
 from restriction import Digest,MSPI
 import seqprimers as sp
 PAGE_FILE='redbs-seq.html';TITLE='redBS-seq — genomic5fC reduction with matchedBS comparator';NOTES='01_redbs-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/nchem.1893">Booth et al. (2014)</a>, associated manuscript PMC4188980 and published supplementary Methods, pp. 2–5. MspI cleavage from the <a href="https://www.neb.com/en/products/r0106-mspi">enzyme specification</a>.'
+TRUSEQ_GUIDE = (
+    "Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C (July 2012), "
+    "LS pp. 63–70 and HS pp. 99–106; historical kit-family reference."
+)
 SUMMARY='MspI/TruSeq libraries undergo NaBH4 reduction or remain untreated, then bisulfite and KAPA Uracil+ PCR. 5fC becomes 5hmC then CMS in redBS, and U in ordinary BS; the difference in C readout estimates 5fC.'
-CAVEAT='Each path represents one independently prepared genomic library. The study repeated each path in four preparations and prepared four further oxBS libraries. The diagram shows local MspI ends and idealized base-class transformations. The historical TruSeq end processing and exact genomic adapters and primers remain open.'
+CAVEAT='Each path represents one independently prepared genomic library. The study repeated each path in four preparations and prepared four further oxBS libraries. The diagram shows local MspI ends and idealized base-class transformations. The displayed TruSeq ends are inferred from Illumina guide 15026486 Rev. C. The study kit edition and exact adapter and primer assignments remain open.'
 INITIAL=('C','5mC','5hmC','5fC')
 @dataclass(frozen=True)
 class RedState:
@@ -71,6 +76,21 @@ def spike_in_view():
     return control
 
 
+def reference_end_view(base=None, *, both_ends=False):
+    """Show only the geometry supplied by the historical guide."""
+    scene = Scene()
+    top = Segment('Unassigned duplex body', 'NNNNNNNN', placeholder=True)
+    bottom = Segment('Opposite duplex strand', 'NNNNNNNN', placeholder=True)
+    tail = [Segment('3′ d' + base, base, inferred=True)] if base else []
+    scene.strand('top', [top, *tail], mod3='OH')
+    scene.anneal('bottom', [bottom, *tail] if both_ends else [bottom],
+                 to='top', pair=(bottom.name, top.name), mod3='OH')
+    if base == 'T':
+        scene.ligation_end('top', tail[0].name, kind='cohesive',
+                           polarity='3-prime', owner='adapter')
+    return scene
+
+
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority='Booth 2014 published supplementary Methods, genomic RRBS arms')
     intact, cut_view = digest_views()
@@ -78,7 +98,9 @@ def protocol_graph():
     independent_preparation = (
         'dna', 'cut', 'digest', 'edta', 'stopped', 'stop_digest',
         'digest_cleanup', 'digest_cleanup_condition', 'digest_cleanup_dna', 'digest_cleanup_waste',
-        'controls', 'spike_in', 'spiked_digest', 'truseq', 'adapter', 'library_prep',
+        'controls', 'spike_in', 'spiked_digest', 'adapter', 'library_prep',
+        'end_repair_mix', 'end_repaired', 'repair_ends', 'repair_beads', 'purify_repaired',
+        'tailing_mix', 'tailed_dna', 'tail_ends', 'ligation_mix',
         'prepared', 'truseq_cleanup',
         'truseq_cleanup_condition', 'truseq_cleanup_dna', 'truseq_cleanup_waste',
         'bisulfite_mix', 'protect_buffer', 'thermal', 'converted', 'bisulfite', 'workup',
@@ -128,14 +150,40 @@ def protocol_graph():
         react('spike_in', 'Add the six-control DNA stock to the recovered digest',
               S.GENERIC, ((current, R.TEMPLATE), (control, R.SPIKE_IN)), (mixed,),
               changes_molecule=False)
-        kit = stock('truseq', 'Historical TruSeq library preparation reagents')
-        adapter = stock('adapter', 'Study TruSeq adapter stock diluted 1:10', K.ADAPTER)
+        erp = stock('end_repair_mix', 'Reference TruSeq End Repair Mix', K.CATALYST,
+                    inferred=True, source=TRUSEQ_GUIDE)
+        blunt = product('end_repaired', 'Reference blunt-ended library substrates',
+                        state=reference_end_view(), inferred=True, source=TRUSEQ_GUIDE)
+        react('repair_ends', 'INFERRED — fill 5′ overhangs and blunt the ends', S.END_REPAIR,
+              ((mixed, R.TEMPLATE), (erp, R.CATALYST)), (blunt,), source=TRUSEQ_GUIDE)
+        repair_beads = stock('repair_beads', 'Reference AMPure XP end-repair cleanup',
+                             K.SELECTION, inferred=True, source=TRUSEQ_GUIDE)
+        pure_blunt = product('pure_blunt', 'Reference recovered blunt DNA',
+                             state=blunt.state, inferred=True, source=TRUSEQ_GUIDE)
+        repair_waste = product('repair_waste', 'Excluded end-repair fractions', K.WASTE)
+        react('purify_repaired', 'INFERRED — recover blunt DNA after end repair', S.CLEANUP,
+              ((blunt, R.TEMPLATE), (repair_beads, R.SELECTION)), (pure_blunt, repair_waste),
+              changes_molecule=False, source=TRUSEQ_GUIDE)
+        g.discard(repair_waste, 'Excluded by the reference end-repair cleanup.')
+        atl = stock('tailing_mix', 'Reference TruSeq A-Tailing Mix', K.CATALYST,
+                    inferred=True, source=TRUSEQ_GUIDE)
+        tailed = product('tailed_dna', 'Reference duplex with one dA per 3′ end',
+                         state=reference_end_view('A', both_ends=True),
+                         inferred=True, source=TRUSEQ_GUIDE)
+        react('tail_ends', 'INFERRED — add a single dA to each 3′ end', S.TAILING,
+              ((pure_blunt, R.TEMPLATE), (atl, R.CATALYST)), (tailed,), source=TRUSEQ_GUIDE)
+        adapter = stock('adapter', 'Study TruSeq adapter stock diluted 1:10; reference end shown',
+                        K.ADAPTER, state=reference_end_view('T'), inferred=True, source=TRUSEQ_GUIDE)
+        ligase = stock('ligation_mix', 'Reference TruSeq adapter ligation mix', K.CATALYST,
+                       inferred=True, source=TRUSEQ_GUIDE)
         prepared = product('prepared', f'{arm} independently prepared adapter-bearing DNA',
                            state=RedState('input'))
-        react('library_prep', 'Prepare one adapter-bearing library from the spiked digest',
-              S.MAGIC, ((mixed, R.TEMPLATE), (kit, R.CONDITION),
-                        (adapter, R.STRUCTURAL)), (prepared,),
-              reason='The historical TruSeq revision and exact end processing, adapter members and junctions remain unassigned.')
+        react('library_prep', 'INFERRED contact — ligate adapters to dA-tailed DNA', S.LIGATION,
+              ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (prepared,),
+              geometry=AdapterLigationGeometry.known(
+                  'cohesive', tailed.state, adapter.state,
+                  statement='Rev. C specifies paired 3′ dA/dT overhangs. Study adapter members and complete junctions remain unassigned.'),
+              source=TRUSEQ_GUIDE)
         current = clean('truseq_cleanup', prepared, 'Final TruSeq AMPure purification and water elution')
 
         chemical = 'bs_bisulfite'

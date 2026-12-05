@@ -123,7 +123,16 @@ def protocol_graph():
     for i,x in enumerate(aliquots,1):
         k='ivt'+str(i);t.x=x
         kit=t.components(k+'_kit','ActualMegascriptT7 aggregatekitallocation; packaging/stockcounts/dosesunassembled',(('pol','SourceT7RNApolymerasecomponent',K.CATALYST,R.CATALYST),('nt','SourceRNA-nucleotide supplycomponents; ratios/formulationunassembled',K.MOLECULAR,R.STRUCTURAL),('buf','Sourcekitbuffercomponents; historicalformulationunassembled',K.CONDITION,R.CONDITION)))
-        t.op(k+'_transcribe','SourceT7IVT1.5h withbiotin11UTP',ports=kit+(t.stock(k+'_bio_utp','Actualbiotin-11-UTP RNA-nucleotide contribution; labelingfraction/positionsunassigned, not barcode',K.MOLECULAR,R.STRUCTURAL),),product='ActualbiotinylatedRNAprobe reactionmixture plusDNA/unincorporatedNTPs/offproducts; wholeRNAsequences/labeloccupancyunassembled')
+        biotin_utp = t.stock(
+            k + '_bio_utp', 'Source biotin-11-UTP supplement',
+            K.MOLECULAR, R.STRUCTURAL,
+        )
+        t.op(
+            k + '_transcribe', 'Transcribe biotinylated RNA probes from the BAC template',
+            ports=kit + (biotin_utp,), kind=S.TRANSCRIPTION,
+            product='Biotinylated RNA probe reaction mixture with residual DNA and free '
+                    'nucleotides. Transcript boundaries and biotin occupancy are unresolved.',
+        )
         t.op(k+'_dnase','SourceDNase treatment afterIVT',ports=(t.stock(k+'_dnase_stock','ActualDNaseallocation; dose/timeunassembled'),),kind=S.DIGESTION)
         t.op(k+'_stop','Actual1ul0.5MEDTA then75C10minDNaseinactivation',ports=(t.stock(k+'_edta','Actual1ul0.5MEDTA',K.MOLECULAR,R.STRUCTURAL),t.cond(k+'_heat','Source75C10min')),kind=S.QUENCHING);ivts.append(t.x)
     probe=g.product('ivt_pool','ActualphysicalpoolofTHREEcompletedIVTreactions',K.MOLECULAR);g.react('ivt_pool_step','PoolcompletedthreeIVTs AFTERseparateDNase/quench',S.POOL,tuple((x,R.TEMPLATE)for x in ivts),(probe,));t.x=probe

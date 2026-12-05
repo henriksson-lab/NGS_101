@@ -7,10 +7,10 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 import illumina,nextera
 AUTHORITY='Bai et al., published Nature Biotechnology DOI10.1038/s41587-024-02148-9, Methods2582–2663/2671–2820; original SupplementaryTable1_1 rows3–12. Main governs; authors bench/GEO alternatives not merged.'
 LINKER1='CTCGAATGCCTCAAGCACGTGGAT'
@@ -126,6 +126,37 @@ def bridge_ligation(barcoded):
 
 def indicator():
  sc=Scene();sc.strand('indicator',[Segment('common handle',INDICATOR[:-6]),Segment('indicator1','C'),Segment('intervening','TGA'),Segment('indicator2','C'),Segment('terminal','G')]);return sc
+
+def indicator_copy(bridged):
+ # Use the bridge on the selected genomic strand rather than a free oligo.
+ parent = list(bridged.strands['joined DNA'].segs)
+ bridge_start = len(parent) - 2
+ bridge_top = ''.join(part.top for part in parent[bridge_start:])
+ probe = list(indicator().strands['indicator'].segs)
+ handle = probe[0]
+ bridge_parts = [
+  Segment('bridge paired to indicator tip', bridge_top[:-len(handle.top)], inferred=True),
+  Segment('bridge paired to indicator handle', bridge_top[-len(handle.top):], inferred=True),
+ ]
+ parent = [*parent[:bridge_start], *bridge_parts]
+ geometry = PrimerExtension(
+  Construct(parent, name='Selected bridge-ligated genomic parent'),
+  Construct(probe, name='Published P7-indicator primer'),
+  len(INDICATOR),
+  'The complete indicator primer matches the covalent bridge top in Supplementary Table 1.',
+ )
+ copy = geometry.product('Indicator-initiated complement')
+ sc = Scene()
+ sc.strand('parent', parent, label='INFERRED — original bridge-ligated DNA')
+ sc.anneal('copy', [replace(part, inferred=True) for part in copy],
+           to='parent', pair=(handle.name, bridge_parts[1].name),
+           unpaired=tuple(part.name for part in copy if part.is_role_token()),
+           label='INFERRED — indicator-initiated copy')
+ sc.mark('copy', 'indicator1', 'Original primer 5caC')
+ sc.mark('copy', 'indicator2', 'Original primer 5caC')
+ sc.note('copy', 'Unknown genomic bases stay symbolic. The two 5caC bases came from the primer.')
+ return sc
+
 
 def index_primer():
  sc=Scene();sc.strand('P7 index primer',[Segment('P7',INDEX_LEFT),Segment('source6nt index','[i7]',placeholder=True,length_bp=6,feature=feature('simple.i7','sample_index','unknown',note='Source6nt member value unassigned')),Segment('primer right',INDEX_RIGHT)]);return sc
@@ -252,8 +283,8 @@ def protocol_graph():
  b.op('oxidize_hmc','SourceK2RuO4 oxidation onice1h',S.CHEMICAL_CONVERSION,(b.stock('ruthenate','Actual K2RuO4 oxidant preparedfromperruthenate/NaOH25C2d; selected fresh1.5ul1x stock'),b.cond('oxidation_conditions','Source28.5ulDNA+1.5uloxidant,onice1h')),chemical={'source_relation':'5hmC oxidation to5fC class; no universal conversion/yield or whole sequence assigned'})
  b.clean('oxide_p6','SourceMicroBioSpinP6 after oxidation')
  b.op('label_hmc','Source150mMmalononitrile37C20h',S.CHEMICAL_CONVERSION,(b.stock('malononitrile','Actual150mMmalononitrile'),b.cond('malono_conditions','Source35ultotal10mMTrispH7/37C20h850rpm')),chemical={'source_relation':'Malononitrile labels5fC derivedfrom5hmC; later polymerase copying reports signal, not direct C-to-T DNA substitution atthis step'})
- b.op('record_hmc','SourceKAPA2GRobustHS indicator-primer extension,16cycles65C/68C',S.EXTENSION,(b.stock('indicator_primer','Actual two5caC indicator primer',K.OLIGO,state=indicator(),chemical_state={'modified_bases':({'zero_based_index':len(INDICATOR)-6,'modification':'5caC'},{'zero_based_index':len(INDICATOR)-2,'modification':'5caC'}),'source_ordering':RAW_ORDERINGS['P7-indicator primer']}),b.stock('extension_nt','Actual1ul10mMdNTPs'),b.stock('robust','Actual.8ulKAPA2GRobustHS',K.CATALYST,R.CATALYST),b.cond('extension_conditions','Source10ul5xKAPAbufferGC,95C5min/16×65C60s68C8min/72C10min')),chemical={'source_relation':'New complementary DNA copy records5hmC-derived signal; original genomicstrand distinct fromcopied strand. Occupied product/quantitative readout unassembled'})
- b.op('exoi2','Source ExonucleaseI37C60min',S.DIGESTION,(b.stock('exoi2_enzyme','Actual fresh1ulExonucleaseI',K.CATALYST,R.CATALYST),b.cond('exoi2_conditions','Source3ul10xbuffer37C60min')))
+ b.op('record_hmc','INFERRED — extend the indicator primer from the covalent bridge',S.EXTENSION,(b.stock('indicator_primer','Actual two5caC indicator primer',K.OLIGO,state=indicator(),chemical_state={'modified_bases':({'zero_based_index':len(INDICATOR)-6,'modification':'5caC'},{'zero_based_index':len(INDICATOR)-2,'modification':'5caC'}),'source_ordering':RAW_ORDERINGS['P7-indicator primer']}),b.stock('extension_nt','Actual1ul10mMdNTPs'),b.stock('robust','Actual.8ulKAPA2GRobustHS',K.CATALYST,R.CATALYST),b.cond('extension_conditions','Source10ul5xKAPAbufferGC,95C5min/16×65C60s68C8min/72C10min')),state=indicator_copy(bridge_product),chemical={'source_relation':'Selected complementary DNA copy records the 5hmC-derived signal. Genomic sequence and conversion yield remain open.'})
+ b.op('exoi2','Source ExonucleaseI37C60min',S.DIGESTION,(b.stock('exoi2_enzyme','Actual fresh1ulExonucleaseI',K.CATALYST,R.CATALYST),b.cond('exoi2_conditions','Source3ul10xbuffer37C60min')),state=b.x.state)
  b.clean('extension_clean','Source1.8xAMPure,10ulwater')
  b.op('oxidize_mc','SourcemTET1CD oxidation37C80min',S.CHEMICAL_CONVERSION,(b.stock('tet_enzyme','Actual8uMmTET1CD, purified enzyme stock; upstream expression not modelled',K.CATALYST,R.CATALYST),b.stock('tet_cosubstrates','ActualalphaKG/ascorbate/ATP/DTT/Fe2+ molecularsupplies'),b.cond('tet_conditions','Source50mMHEPES8/100mMNaCl/37C80min')),chemical={'source_relation':'Source5mC oxidation class before pic-borane; occupied intermediates and conversion yield unassembled'})
  b.op('proteolyse','Source.8UQiagenProtease50C1h',S.DEPROTEINIZATION,(b.stock('protease','ActualsourceQiagenProtease',K.CATALYST,R.CATALYST),b.cond('protease_conditions','Source50C1h')))

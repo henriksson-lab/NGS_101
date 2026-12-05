@@ -162,3 +162,5 @@ quench SDS before restriction digestion. The schematic now shows
 those as distinct operations with their published conditions.
 The same retained nuclear preparation proceeds to HindIII digestion.
 [Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7001875/)
+
+The published Supplementary Methods describe adding Sample Master Mix from Chromium Genome v2 kit PN-120258 to the concentration-adjusted chromatin before loading 0.5 ng of chromatin into chip PN-120257. The schematic now shows the resulting load mixture as the direct partition input. The guide identifies the standard v2 kit and chip. Its purified-gDNA denaturation and exact loading volumes have no established applicability to the modified chromatin workflow. [Published ChIA-Drop article and supplement](https://doi.org/10.1038/s41586-019-0949-1)
