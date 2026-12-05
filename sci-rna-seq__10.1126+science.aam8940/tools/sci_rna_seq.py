@@ -214,6 +214,11 @@ def protocol_graph() -> ProtocolGraph:
                 ((stopped,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
                 (cleaned,waste),changes_molecule=False)
     graph.discard(waste,"Material not recovered by the published bead cleanup; its molecular composition is unassigned.")
+    pcr_plate_input = graph.product("transferred_tagmented", "Purified cDNA in the fresh PCR plate",
+                                    MaterialKind.MOLECULAR, state=cleaned.state, inferred=True)
+    graph.react("transfer_tagmented", "Transfer purified tagmented material to a fresh multiwell plate",
+                StepKind.GENERIC, ((cleaned, InputRole.TEMPLATE),), (pcr_plate_input,),
+                changes_molecule=False)
     p5=graph.input("p5_primer","indexed P5 PCR primer",MaterialKind.OLIGO,
                    state=tuple(p5_primer()))
     p7=graph.input("p7_primer","indexed P7 PCR primer",MaterialKind.OLIGO,
@@ -223,7 +228,7 @@ def protocol_graph() -> ProtocolGraph:
                          MaterialKind.MOLECULAR,state=filled_strand,inferred=True)
     graph.react("initial_extension","INFERRED — fill the selected Tn5 gap during the 75 °C, 3-minute initial hold",
                 StepKind.EXTENSION,
-                ((cleaned,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
+                ((pcr_plate_input,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(filled,))
     final=final_library()
     amplified=graph.product("pcr_products","PCR-well products",MaterialKind.MOLECULAR,state=final)
@@ -274,7 +279,7 @@ def protocol_graph() -> ProtocolGraph:
         "fixed_cells","rt_primer","reverse_transcriptase","rt_stop_solution","reverse_transcribe",
         "other_rt_wells","pool_rt_wells","dapi","stain_cells","facs","sort","second_strand_polymerase","second_strand",
         "carrier_dna","nextera_transposome","tn5","tagment","p5_primer","p7_primer",
-        "dna_binding_buffer","stop_tagmentation","cleanup_beads","tagmentation_cleanup",
+        "dna_binding_buffer","stop_tagmentation","cleanup_beads","tagmentation_cleanup", "transfer_tagmented",
         "pcr_polymerase","initial_extension","library_pcr","pcr_products","other_pcr_wells","pool_pcr","pcr_cleanup_beads","pcr_cleanup","allocate_qc",
         "library"),source)
     graph.annotate(Highlight("tagmentation_cleanup","Final-article overview lists a lysis step",

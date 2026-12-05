@@ -160,9 +160,6 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                            MaterialKind.MOLECULAR, state=filled_fragment(protocol), inferred=True,
                            chemical_state=selected_reference,
                            source=METHODS + "; 72 C 5 min before denaturation modelled as Tn5 gap fill (purpose not stated)")
-    graph.react("gap_fill", "INFERRED: fill Tn5 9-nt gaps at 72 C 5 min", StepKind.EXTENSION,
-                ((released, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (filled,),
-                source=METHODS)
     bead_state = tuple(bead_published_segments()) if sci else bead_extension.primer
     bead = graph.input("bead_oligo", "released bead oligo (published 3' portion; 5' arm unpublished)",
                        MaterialKind.OLIGO, state=bead_state, inferred=True,
@@ -175,6 +172,10 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                                _s("s7",nx.S7,"s7")),
                         inferred=True,
                         source=TABLE6 + " N70X sheet; the Methods name only SureCell ATAC-Seq Index Kit 12009360")
+    graph.react("gap_fill", "INFERRED: fill Tn5 9-nt gaps at 72 C 5 min", StepKind.EXTENSION,
+                ((released, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
+                 (index, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (filled,),
+                source=METHODS)
     final = final_library(protocol)
     amplicons = graph.product("droplet_amplicons", "bead-barcoded s5/s7 amplicons in droplets",
                               MaterialKind.MOLECULAR, inferred=True,

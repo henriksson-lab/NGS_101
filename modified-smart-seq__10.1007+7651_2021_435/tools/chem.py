@@ -207,9 +207,6 @@ def protocol_graph():
  filled_view=Scene.duplex(list(filled),label="INFERRED — compatible duplex after the 72 °C hold")
  filled_cdna=graph.product("filled_cdna","representative gap-filled cDNA within indexing PCR",
                             MaterialKind.MOLECULAR,state=filled_view,chemical_state=filled,inferred=True)
- graph.react("library_gap_fill","INFERRED — fill the tagged end during the initial 72 °C hold",
-             StepKind.EXTENSION,((tagged_clean,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
-             (filled_cdna,))
  forward=graph.input("library_forward","Library PCR Universal Primer (0.5 µM)",MaterialKind.OLIGO,state=_oligo("Library PCR Universal Primer",UNIVERSAL))
  reverse_body=Construct([
      seg("P7 index primer flank",INDEX_5),
@@ -219,6 +216,11 @@ def protocol_graph():
  ],name="Representative Library PCR Index Primer")
  reverse=graph.input("indexed_reverse","Library PCR Index Primer (0.5 µM; Nextera XT-type, one plate index per plate)",
                      MaterialKind.OLIGO,state=reverse_body)
+ library_pcr_mix = ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+                    (polymerase, InputRole.CATALYST))
+ graph.react("library_gap_fill","INFERRED — fill the tagged end during the initial 72 °C hold",
+             StepKind.EXTENSION,((tagged_clean,InputRole.TEMPLATE), *library_pcr_mix),
+             (filled_cdna,))
  index_geometry=PCRGeometry.exact(filled,
      PCRPrimer("Library PCR Universal Primer",UNIVERSAL,anneal_nt=_OV),
      PCRPrimer("Library PCR Index Primer",INDEX_5+"N"*8+INDEX_3,anneal_nt=len(INDEX_3)),
@@ -230,8 +232,7 @@ def protocol_graph():
  raw_library=graph.product("raw_library",FINAL_LIBRARY.name+" (unpurified PCR)",
                           MaterialKind.MOLECULAR,state=FINAL_LIBRARY,chemical_state=indexed_body)
  graph.react("library_pcr","Amplify the gap-filled RT-handle/Tn5 fragment and add the plate index (98 °C 2 min; 8 cycles)",StepKind.PCR,
-             ((filled_cdna,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-              (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(raw_library,),
+             ((filled_cdna,InputRole.TEMPLATE), *library_pcr_mix),(raw_library,),
              geometry=index_geometry)
  spri3=graph.input("spri_08_lib","0.8 vol SPRI beads after library PCR (repeat if primer leftover persists; Fig. 7)",MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)

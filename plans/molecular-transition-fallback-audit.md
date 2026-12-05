@@ -1794,3 +1794,10 @@ Review the disabled queue in parallel when records identify a concrete
 original to retrieve or an assembly gap that can be resolved from
 sources already in hand. Record the exact remaining obligation for
 each affected reaction.
+
+Checkpoint 2380 resolved four verified later PCR contacts in scRICA-seq.
+It also found several cases where source-positive preparation could be recovered
+while native contacts remained open. In the next batch, trace source-described
+reaction mixtures across extension and cycling before replacing any PCR
+fallback. Prioritize cases where a source identifies a shared stock or native
+precursor. Record conditional contacts separately where the substrate remains open.

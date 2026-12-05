@@ -183,24 +183,41 @@ def protocol_graph() -> ProtocolGraph:
                 ((remade, InputRole.TEMPLATE), (s7_transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (second_tagged, second_waste))
     graph.discard(second_waste, "fragments without an r5-to-s7 configuration do not amplify")
+    stop = graph.input("second_tagmentation_stop", "Guanidine hydrochloride", MaterialKind.CONDITION)
+    stopped = graph.product("second_tagmentation_stopped", "Stopped second tagmentation preparation",
+                            MaterialKind.MOLECULAR, state=second_tagged.state)
+    graph.react("stop_second_tagmentation", "Stop the second tagmentation with guanidine",
+                StepKind.QUENCHING, ((second_tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
+                (stopped,), changes_molecule=False)
+    beads = graph.input("second_tagmentation_beads", "2× SPRI cleanup", MaterialKind.SELECTION)
+    eluate = graph.product("second_tagmentation_eluate", "Recovered DNA transferred to the qPCR plate",
+                           MaterialKind.MOLECULAR, state=stopped.state)
+    residue = graph.product("second_tagmentation_residue", "Excluded SPRI fractions", MaterialKind.WASTE)
+    graph.react("recover_second_tagmentation", "Purify stopped products and transfer the eluate for qPCR",
+                StepKind.CLEANUP, ((stopped, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (eluate, residue), changes_molecule=False)
+    graph.discard(residue, "Excluded by the published bead cleanup.")
+    graph.declare_reviewed_scope(("second_tagmentation_stop", "stop_second_tagmentation",
+                                  "second_tagmentation_beads", "recover_second_tagmentation"), source)
     pcr_polymerase = graph.input("pcr_polymerase", "KAPA SYBR Fast qPCR polymerase", MaterialKind.CATALYST)
     template = index_pcr_template()
     filled_second = graph.product("second_gap_filled", template.name, MaterialKind.MOLECULAR, state=template)
-    graph.react("second_gap_fill", "Fill the second transposition gap at the qPCR opening hold",
-                StepKind.EXTENSION, ((second_tagged, InputRole.TEMPLATE),
-                                     (pcr_polymerase, InputRole.CATALYST)), (filled_second,))
     forward = PCRPrimer("scT7_S502", il.P5 + I5_OLIGO_INDEX + CONNECTOR, len(CONNECTOR))
     reverse = PCRPrimer("N701", nx.n7xx_primer(I7_OLIGO_INDEX), len(nx.S7))
     p5 = graph.input("p5_primer", "scT7 S502 i5/P5 primer", MaterialKind.OLIGO,
                      state=Construct([seg(forward.name, forward.sequence)]))
     p7 = graph.input("p7_primer", "N701 i7/P7 primer", MaterialKind.OLIGO,
                      state=Construct([seg(reverse.name, reverse.sequence)]))
+    primers_and_mix = ((p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
+                       (pcr_polymerase, InputRole.CATALYST))
+    graph.react("second_gap_fill", "Fill the second transposition gap at the qPCR opening hold",
+                StepKind.EXTENSION, ((eluate, InputRole.TEMPLATE), *primers_and_mix),
+                (filled_second,))
     final = final_library()
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
     graph.react("library_pcr", "Add i5/P5 and i7/P7: typically 9–12 qPCR cycles",
                 StepKind.PCR,
-                ((filled_second, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)), (library,),
+                ((filled_second, InputRole.TEMPLATE), *primers_and_mix), (library,),
                 geometry=PCRGeometry.exact(
                     template, forward, reverse,
                     statement="Table S12 prints scT7_S502 and N701. Their 3′ ends pair at the "

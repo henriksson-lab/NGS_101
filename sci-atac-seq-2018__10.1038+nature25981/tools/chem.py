@@ -111,15 +111,22 @@ def protocol_graph() -> ProtocolGraph:
                 (redistributed, unsorted), changes_molecule=False)
     graph.discard(unsorted, "not sorted into an assayed second-round well")
     decrosslink = graph.input(
-        "reverse_crosslinking_buffer",
-        "12 µl: 11 µl EB + 0.5 µl 20 mg/ml proteinase K + 0.5 µl 1% SDS, 65 °C overnight",
-        MaterialKind.CONDITION)
+        "reverse_crosslinking_buffer", "Prepared in-well reverse-crosslinking solution",
+        MaterialKind.MOLECULAR)
+    proteinase = graph.product("crosslink_proteinase", "Proteinase K within the prepared solution",
+                               MaterialKind.CATALYST)
+    condition = graph.product("crosslink_buffer", "EB and SDS within the same solution",
+                              MaterialKind.CONDITION)
+    graph.react("crosslink_mix_components", "Identify the co-present de-crosslinking reagents",
+                StepKind.GENERIC, ((decrosslink, InputRole.TEMPLATE),), (proteinase, condition),
+                changes_molecule=False)
     released = graph.product("released_fragments",
                              "de-cross-linked tagmented DNA in each second-round well",
                              MaterialKind.MOLECULAR, state=two_tagmented())
     graph.react("reverse_crosslink", "Reverse cross-links and digest protein in-well",
                 StepKind.DEPROTEINIZATION,
-                ((redistributed, InputRole.TEMPLATE), (decrosslink, InputRole.CONDITION)),
+                ((redistributed, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST),
+                 (condition, InputRole.CONDITION)),
                 (released,))
     p5 = graph.input(
         "p5_index_primer", "second-round P5 index primer", MaterialKind.OLIGO,
@@ -205,7 +212,7 @@ def protocol_graph() -> ProtocolGraph:
         "indexed_transposomes", "tn5", "tagment_conditions", "tagment",
         "stop_buffer", "stop_tagmentation", *pool_reviewed,
         "second_sort", "redistribute", "reverse_crosslinking_buffer",
-        "reverse_crosslink", "pcr_bsa", "assemble_pcr", "prepared_pcr", "gap_fill", "p5_index_primer",
+        "reverse_crosslink", "crosslink_mix_components", "pcr_bsa", "assemble_pcr", "prepared_pcr", "gap_fill", "p5_index_primer",
         "p7_index_primer", "pcr_polymerase", "index_pcr", "other_pcr_wells", "pool_pcr_wells",
         "split_columns", *column_targets, "pool_column_eluates", "cleanup",
         "cleanup_library", "library",

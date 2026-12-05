@@ -65,10 +65,29 @@ def protocol_graph() -> ProtocolGraph:
     mnase=graph.input("pa_mnase","Protein A–MNase",MaterialKind.CATALYST)
     tethered=graph.product("tethered_nuclei","washed antibody/pA–MNase nuclei",MaterialKind.MOLECULAR)
     wash=graph.product("unbound_targeting_reagents","unbound targeting reagents removed by washes",MaterialKind.WASTE)
-    graph.react("target_chromatin","Immobilize nuclei, bind antibodies and pA–MNase, then wash",StepKind.AFFINITY_CAPTURE,
-                ((nuclei,InputRole.TEMPLATE),(beads,InputRole.SELECTION),(antibody,InputRole.SELECTION),
-                 (secondary,InputRole.SELECTION),(mnase,InputRole.CATALYST)),(tethered,wash))
-    graph.discard(wash,"The selected targeted branch washes before activation; the free-MNase control is a separate source branch.")
+    immobilized = graph.product("immobilized_nuclei", "Concanavalin A bead-associated nuclei",
+                                MaterialKind.MOLECULAR, state=nuclei.state)
+    graph.react("immobilize_nuclei", "Immobilize nuclei on Concanavalin A beads",
+                StepKind.BINDING, ((nuclei, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (immobilized,), changes_molecule=False)
+    bound = immobilized
+    for key, reagent, port, kind, label in (
+        ("bind_primary", antibody, InputRole.SELECTION, StepKind.BINDING, "Bind the primary antibody"),
+        ("bind_secondary", secondary, InputRole.SELECTION, StepKind.BINDING, "Bind the secondary antibody on the selected mouse-antibody route"),
+        ("bind_mnase", mnase, InputRole.CATALYST, StepKind.GENERIC, "Bind Protein A–MNase to the antibody-targeted nuclei"),
+    ):
+        prepared = graph.product(key + "_product", label + " preparation", MaterialKind.MOLECULAR)
+        graph.react(key, label, kind,
+                    ((bound, InputRole.TEMPLATE), (reagent, port)),
+                    (prepared,), changes_molecule=False)
+        bound = prepared
+    targeting_wash = graph.input("targeting_wash_buffer", "HNT-Pi wash buffer", MaterialKind.SELECTION)
+    graph.react("target_chromatin", "Wash away excess targeting reagents before MNase activation",
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (targeting_wash, InputRole.SELECTION)),
+                (tethered, wash), changes_molecule=False)
+    graph.discard(wash, "The selected targeted branch washes before activation.")
+    graph.declare_reviewed_scope(("immobilize_nuclei", "bind_primary", "bind_secondary",
+                                  "bind_mnase", "targeting_wash_buffer"), SOURCE)
     calcium=graph.input("calcium","2 mM CaCl2 added at 0°C in ice-water (Appendix 2 digestion step)",MaterialKind.CONDITION)
     cut=graph.product("cleaved_nuclei","digested nuclei before stopping/release",MaterialKind.MOLECULAR)
     graph.react("targeted_cleavage","Activate antibody-tethered MNase",StepKind.DIGESTION,

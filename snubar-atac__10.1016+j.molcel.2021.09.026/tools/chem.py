@@ -243,13 +243,14 @@ def _local_graph(d, final, primers):
     graph.mark_terminal(Terminal(collisions.id, Disposition.UNRESOLVED,
         "Barcode ambiguity is a computational selection criterion; physical material is not shown to be removed here."))
     gem_enzyme = graph.input("gem_enzyme", "10x Barcoding Enzyme PN-2000125/2000139", MaterialKind.CATALYST, source="Methods S1 step 5")
-    gap_filled = graph.product("gap_filled", "gap-filled ATAC molecules and separate SBO templates", MaterialKind.MOLECULAR,
-        state=_gap_filled_products())
-    graph.react("gem_gap_fill", "Gap-fill in GEMs (72 °C, 5 min)", StepKind.EXTENSION,
-        ((barcoded, InputRole.TEMPLATE), (gem_enzyme, InputRole.CATALYST)), (gap_filled,))
     cell_primer = graph.input("cell_barcode_primer", "10x cell-barcode primer family, Figure S1A", MaterialKind.OLIGO,
         state=Construct([Segment("P5", P5_ADAPTOR), _cell_barcode(), Segment("S5", nx.S5)], name="GEM cell-barcode primer"),
         source="Figure S1A step 3; Methods S1 step 5")
+    gap_filled = graph.product("gap_filled", "gap-filled ATAC molecules and separate SBO templates", MaterialKind.MOLECULAR,
+        state=_gap_filled_products())
+    graph.react("gem_gap_fill", "Gap-fill in GEMs (72 °C, 5 min)", StepKind.EXTENSION,
+        ((barcoded, InputRole.TEMPLATE), (cell_primer, InputRole.STRUCTURAL),
+         (gem_enzyme, InputRole.CATALYST)), (gap_filled,))
     amplified = graph.product("gem_amplified", "cell-barcoded ATAC and SBO products of GEM linear amplification", MaterialKind.MOLECULAR,
         state=_gem_products())
     graph.react("gem_linear_amplification", "Single-primer linear amplification in GEMs (12 cycles, 98/59/72 °C)", StepKind.EXTENSION,

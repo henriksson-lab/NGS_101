@@ -139,15 +139,16 @@ def protocol_graph():
     ad2 = graph.input("ad2_primer", "indexed Ad2 amplification primer reference", MaterialKind.OLIGO,state=primer_states()[1],inferred=True)
     polymerase = graph.input("polymerase", "NEBNext 2x Master Mix (72 °C 5 min gap fill, then 98/63/72 °C cycles)",
                             MaterialKind.CATALYST)
+    production_mix = ((ad1, InputRole.STRUCTURAL), (ad2, InputRole.STRUCTURAL),
+                      (polymerase, InputRole.CATALYST))
     extended=graph.product("gap_filled","gap-filled accessible-DNA template",MaterialKind.MOLECULAR,state=gap_filled_template(),inferred=True)
     graph.react("gap_fill","INFERRED —72°C5min extension of transposition-end reference",StepKind.EXTENSION,
-        ((purified,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(extended,))
+        ((purified,InputRole.TEMPLATE), *production_mix),(extended,))
     forward,reverse=("".join(x.top for x in con) for con in primer_states())
     preamp = graph.product("preamp", "five-cycle pre-amplified ATAC library",
                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("pre_amplify", "INFERRED — five-cycle preamplification of the end-reference template", StepKind.PCR,
-                ((extended, InputRole.TEMPLATE), (ad1, InputRole.STRUCTURAL),
-                 (ad2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                ((extended, InputRole.TEMPLATE), *production_mix),
                 (preamp,), geometry=PCRGeometry.exact(extended.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
                     statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling."))
     remainder = graph.product("preamp_remainder", "remaining 45 µl pre-amplified reaction",

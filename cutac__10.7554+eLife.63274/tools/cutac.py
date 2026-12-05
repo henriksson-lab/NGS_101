@@ -156,23 +156,32 @@ def protocol_graph():
     graph.react('taps_wash', 'Chill, magnetize, remove liquid and wash beads in TAPS/EDTA', StepKind.CLEANUP,
                 ((tagged, InputRole.TEMPLATE), (taps, InputRole.CONDITION)), (washed, taps_waste))
     graph.discard(taps_waste, 'Article Methods and bmbfk2jn steps35–36 withdraw the tagmentation liquid and the TAPS wash.')
-    release = graph.input('sds_release', '5 µL 0.1% SDS + 10 µL TAPS at 58 °C, then 15 µL 0.67% Triton X-100 neutralization', MaterialKind.CONDITION)
-    recovered = graph.product('released_dna', 'released tagmented DNA in neutralized reaction', MaterialKind.MOLECULAR, state=tagged.state)
-    graph.react('release_dna', 'SDS release at 58 °C then Triton neutralization before direct PCR', StepKind.DEPROTEINIZATION,
-                ((washed, InputRole.TEMPLATE), (release, InputRole.CONDITION)), (recovered,))
+    release = graph.input('sds_release', 'SDS and TAPS release solution', MaterialKind.CONDITION)
+    sds_released = graph.product('sds_released_dna', 'Released DNA in SDS before neutralization',
+                                 MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react('release_dna', 'Release tagmented DNA with SDS at 58 °C', StepKind.DEPROTEINIZATION,
+                ((washed, InputRole.TEMPLATE), (release, InputRole.CONDITION)), (sds_released,))
+    triton = graph.input('triton_neutralizer', 'Triton X-100 to neutralize SDS', MaterialKind.CONDITION)
+    recovered = graph.product('released_dna', 'Released tagmented DNA in neutralized reaction',
+                              MaterialKind.MOLECULAR, state=sds_released.state)
+    graph.react('neutralize_sds', 'Neutralize SDS before direct PCR', StepKind.QUENCHING,
+                ((sds_released, InputRole.TEMPLATE), (triton, InputRole.CONDITION)), (recovered,),
+                changes_molecule=False)
+    graph.declare_reviewed_scope(('triton_neutralizer', 'neutralize_sds'), SOURCE)
     mix = graph.input('pcr_mix', 'NEBNext 2X PCR Master Mix (non-hot-start)', MaterialKind.CATALYST)
-    filled = graph.product('gap_filled', 'INFERRED — gap-filled A/B template', MaterialKind.MOLECULAR,
-                            state=PREAMP_TEMPLATE, inferred=True, source='Derived A/B fragment assembly; CUTAC detailed protocol reports gap filling before denaturation')
-    graph.react('gap_fill', 'INFERRED — A/B assembly after source-reported gap filling (bmbfk2jn: 58 °C 5 min, 72 °C 5 min)', StepKind.EXTENSION,
-                ((recovered, InputRole.TEMPLATE), (mix, InputRole.CATALYST)), (filled,))
     i5 = graph.input('barcoded_i5', 'Buenrostro barcoded i5 option; member unassigned', MaterialKind.OLIGO,
                      state=P5_POOL, source='bmbfk2jn PCR universal OR barcoded i5; represented barcoded branch uses original Buenrostro family')
     i7 = graph.input('barcoded_i7', 'source-allowed Buenrostro i7 family; member unassigned', MaterialKind.OLIGO, state=P7_POOL,
                      source='Buenrostro2015 MOESM36 indexed Ad2 family; CUTAC Version2 explicitly requires custom family, excludes Nextera/NEBNext primers')
+    pcr_inputs = ((i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST))
+    filled = graph.product('gap_filled', 'INFERRED — gap-filled A/B template', MaterialKind.MOLECULAR,
+                            state=PREAMP_TEMPLATE, inferred=True, source='Derived A/B fragment assembly; CUTAC detailed protocol reports gap filling before denaturation')
+    graph.react('gap_fill', 'INFERRED — A/B assembly after source-reported gap filling (bmbfk2jn: 58 °C 5 min, 72 °C 5 min)', StepKind.EXTENSION,
+                ((recovered, InputRole.TEMPLATE), *pcr_inputs), (filled,))
     library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY,
                             inferred=True, source='Conditional in-house A/B and custom barcoded-i5/i7 endpoint')
     graph.react('pcr', 'INFERRED — 12-cycle PCR (98 °C 30 s; 98 °C 10 s / 60 °C 10 s) of the represented A/B branch with custom barcoded i5/i7 option', StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)), (library,),
+                ((filled, InputRole.TEMPLATE), *pcr_inputs), (library,),
                 geometry=pcr_geometry())
     clean = graph.input('spri_cleanup', '65 µL (1.3 vol) SPRI bead slurry, 80% ethanol washes, elution in 20 µL 1 mM Tris-HCl pH 8, 0.1 mM EDTA', MaterialKind.CONDITION)
     ready = graph.product('sequencing_library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)

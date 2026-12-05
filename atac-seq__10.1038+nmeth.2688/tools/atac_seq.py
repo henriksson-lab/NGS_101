@@ -129,19 +129,20 @@ def protocol_graph() -> ProtocolGraph:
 
     graph.add_input(Material("extension_polymerase", "NEBNext PCR master mix polymerase",
                              MaterialKind.CATALYST, source=source))
-    extended = Material("extended_fragment", "gap-filled tagmented fragment",
-                        MaterialKind.MOLECULAR, state=_tagmented_template(), source=source)
-    graph.add_step(Step(
-        "extend", "Extend the transposase-tagged ends, 72 °C 5 min", StepKind.EXTENSION,
-        (Input(purified.id, InputRole.TEMPLATE),
-         Input("extension_polymerase", InputRole.CATALYST)),
-        (extended.id,), source=source), (extended,))
-
     # Supplementary Table 1 prints both primers unmodified; Ad2.1 stands for Ad2.1-Ad2.24.
     graph.add_input(Material("ad1_nomx", "Ad1_noMX", MaterialKind.OLIGO, source=source,
                              state=(seg("Ad1_noMX", ATAC_AD1_NOMX),)))
     graph.add_input(Material("ad2_indexed", "Ad2.1_TAAGGCGA", MaterialKind.OLIGO,
                              source=source, state=(seg("Ad2.1_TAAGGCGA", ATAC_AD2_1),)))
+    primers_and_mix = (("ad1_nomx", InputRole.STRUCTURAL), ("ad2_indexed", InputRole.STRUCTURAL),
+                       ("extension_polymerase", InputRole.CATALYST))
+    extended = Material("extended_fragment", "gap-filled tagmented fragment",
+                        MaterialKind.MOLECULAR, state=_tagmented_template(), source=source)
+    graph.add_step(Step(
+        "extend", "Extend the transposase-tagged ends, 72 °C 5 min", StepKind.EXTENSION,
+        (Input(purified.id, InputRole.TEMPLATE), *(Input(material, role) for material, role in primers_and_mix)),
+        (extended.id,), source=source), (extended,))
+
     geometry = PCRGeometry.exact(
         extended.state, PCRPrimer("Ad1_noMX", ATAC_AD1_NOMX),
         PCRPrimer("Ad2.1_TAAGGCGA", ATAC_AD2_1),
@@ -149,8 +150,7 @@ def protocol_graph() -> ProtocolGraph:
     preamp = graph.product("preamp", "Five-cycle indexed ATAC-seq product",
                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("indexed_pcr", "Index and amplify for five cycles", StepKind.PCR,
-                ((extended.id, InputRole.TEMPLATE), ("ad1_nomx", InputRole.STRUCTURAL),
-                 ("ad2_indexed", InputRole.STRUCTURAL), ("extension_polymerase", InputRole.CATALYST)),
+                ((extended.id, InputRole.TEMPLATE), *primers_and_mix),
                 (preamp,), geometry=geometry, source=source)
     aliquot = graph.product("qpcr_template", "Withdrawn analytical aliquot",
                             MaterialKind.MOLECULAR, state=preamp.state)

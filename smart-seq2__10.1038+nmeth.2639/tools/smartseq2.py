@@ -239,14 +239,6 @@ def protocol_graph() -> ProtocolGraph:
     index_polymerase = graph.input(
         "index_polymerase", "Nextera PCR Master Mix (NPM, 15 ul) shared by gap fill and cycling",
         MaterialKind.CATALYST)
-    filled = graph.product("gap_filled", "gap-filled heterologous Nextera fragments",
-                           MaterialKind.MOLECULAR, state=gap_filled())
-    graph.react("gap_fill", ("Fill both nine-base Tn5 gaps: 72 degrees C 3 min opening "
-                             "the enrichment PCR program"),
-                StepKind.EXTENSION,
-                ((tagmented_clean, InputRole.TEMPLATE),
-                 (index_polymerase, InputRole.CATALYST)), (filled,))
-
     final = final_library()
     index_forward = graph.input("index_forward",
                                 "Nextera Index Kit (FC-121-1011) N5xx index 2 primer, 5 ul",
@@ -256,6 +248,15 @@ def protocol_graph() -> ProtocolGraph:
                                 MaterialKind.OLIGO)
     ppc = graph.input("ppc", "Nextera PCR Primer Cocktail (PPC), 5 ul (kit primers; bases not printed)",
                       MaterialKind.OLIGO)
+    index_mix = ((index_forward, InputRole.STRUCTURAL), (index_reverse, InputRole.STRUCTURAL),
+                 (ppc, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST))
+    filled = graph.product("gap_filled", "gap-filled heterologous Nextera fragments",
+                           MaterialKind.MOLECULAR, state=gap_filled())
+    graph.react("gap_fill", ("Fill both nine-base Tn5 gaps: 72 degrees C 3 min opening "
+                             "the enrichment PCR program"),
+                StepKind.EXTENSION,
+                ((tagmented_clean, InputRole.TEMPLATE), *index_mix), (filled,))
+
     index_geometry = PCRGeometry.exact(
         Construct(filled.state.strands["top"].segs, name="Gap-filled s5/s7 fragment"),
         index_f_primer, index_r_primer,
@@ -269,11 +270,7 @@ def protocol_graph() -> ProtocolGraph:
                                 MaterialKind.LIBRARY, state=final)
     graph.react("index_pcr", "Amplify and install indexed P5/P7 ends",
                 StepKind.PCR,
-                ((filled, InputRole.TEMPLATE),
-                 (index_forward, InputRole.STRUCTURAL),
-                 (index_reverse, InputRole.STRUCTURAL),
-                 (ppc, InputRole.STRUCTURAL),
-                 (index_polymerase, InputRole.CATALYST)),
+                ((filled, InputRole.TEMPLATE), *index_mix),
                 (pcr_library,), geometry=index_geometry)
     final_beads = graph.input("final_beads", "AMPure XP beads 1:1", MaterialKind.SELECTION)
     main_library = graph.product("cleaned_library", protocol + " sequencing-library molecules",

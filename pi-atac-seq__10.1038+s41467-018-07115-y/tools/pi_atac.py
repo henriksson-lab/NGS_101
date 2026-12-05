@@ -92,16 +92,18 @@ def protocol_graph():
  released=graph.product("released_fragments","reverse-crosslinked tagmented fragments",MaterialKind.MOLECULAR,state=wells.state)
  graph.react("reverse_crosslinks","Reverse crosslinks overnight at65°C; inactivate proteinase K at80°C for10min",StepKind.DEPROTEINIZATION,
              ((wells,InputRole.TEMPLATE),(proteinase,InputRole.CATALYST)),(released,))
- gap_pol=graph.input("gap_fill_polymerase","gap-fill and PCR polymerase",MaterialKind.CATALYST)
- filled_body=gap_filled_reference()
- filled=graph.product("gap_filled","representative gap-filled tagmented fragment",MaterialKind.MOLECULAR,
-                      state=Scene.duplex(list(filled_body)),chemical_state=filled_body,inferred=True)
- graph.react("gap_fill","INFERRED — fill transposition gaps during the 72 °C opening PCR hold",StepKind.EXTENSION,
-             ((released,InputRole.TEMPLATE),(gap_pol,InputRole.CATALYST)),(filled,))
  i5=graph.input("i5_primer","well-specific i5 barcoding primer",MaterialKind.OLIGO,
                 inferred=True,source=inferred_source)
  i7=graph.input("i7_primer","well-specific i7 barcoding primer",MaterialKind.OLIGO,
                 inferred=True,source=inferred_source)
+ gap_pol = graph.input("gap_fill_polymerase", "Polymerase in the NEBNext High Fidelity PCR Master Mix",
+                       MaterialKind.CATALYST)
+ pcr_inputs = ((i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (gap_pol, InputRole.CATALYST))
+ filled_body=gap_filled_reference()
+ filled=graph.product("gap_filled","representative gap-filled tagmented fragment",MaterialKind.MOLECULAR,
+                      state=Scene.duplex(list(filled_body)),chemical_state=filled_body,inferred=True)
+ graph.react("gap_fill","INFERRED — fill transposition gaps during the 72 °C opening PCR hold",StepKind.EXTENSION,
+             ((released,InputRole.TEMPLATE), *pcr_inputs),(filled,))
  final=final_library(insert_nt=24+2*nx.TAGMENTATION_GAP)
  geometry=PCRGeometry.exact(filled_body,
      PCRPrimer("Buenrostro Ad1.1 reference",AD1_REFERENCE,anneal_nt=AD1_FOOTPRINT,inferred=True),
@@ -110,8 +112,7 @@ def protocol_graph():
  library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                        inferred=True,source=inferred_source)
  graph.react("indexed_pcr","Amplify with well-specific barcoding primers: 20 cycles",StepKind.PCR,
-             ((filled,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
-              (i7,InputRole.STRUCTURAL),(gap_pol,InputRole.CATALYST)),(library,),
+             ((filled,InputRole.TEMPLATE), *pcr_inputs),(library,),
              geometry=geometry)
  peers=graph.input("peer_well_libraries","Other indexed single-cell PCR products",MaterialKind.LIBRARY)
  pooled=graph.product("pooled_libraries","Pool of separately indexed Pi-ATAC libraries",

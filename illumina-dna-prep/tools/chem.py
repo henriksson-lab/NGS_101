@@ -139,26 +139,30 @@ def _dna_prep_graph(d, library, primers):
                 (washed, wash_waste), changes_molecule=False)
     graph.discard(wash_waste, "is removed with the post-tagmentation supernatant and TWB washes")
     # Guide p.27: 10 µl pre-paired i7 and i5 index adapters per sample from one well.
-    i7_adapter = graph.input("i7_adapter", "i7 index adapter (UDP0001 example)",
-                             MaterialKind.OLIGO, state=I7_UDP0001)
-    i5_adapter = graph.input("i5_adapter", "i5 index adapter (same UDP0001 well)",
-                             MaterialKind.OLIGO, state=I5_UDP0001)
+    index_stock = graph.input("paired_index_stock", "One pre-paired i5/i7 index well",
+                              MaterialKind.MOLECULAR)
+    i7_adapter = graph.product("i7_adapter", "i7 index adapter (UDP0001 example)",
+                               MaterialKind.OLIGO, state=I7_UDP0001)
+    i5_adapter = graph.product("i5_adapter", "i5 index adapter (same UDP0001 well)",
+                               MaterialKind.OLIGO, state=I5_UDP0001)
+    graph.react("index_stock_components", "Identify the two primer species in the same index well",
+                StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),), (i5_adapter, i7_adapter),
+                changes_molecule=False)
     epm = graph.input("epm", "Enhanced PCR Mix (EPM)", MaterialKind.CATALYST)
     pcr_program = graph.input("pcr_program", PCR_PROGRAM, MaterialKind.CONDITION)
+    pcr_inputs = ((i7_adapter, InputRole.STRUCTURAL), (i5_adapter, InputRole.STRUCTURAL),
+                  (epm, InputRole.CATALYST), (pcr_program, InputRole.CONDITION))
     reference = gap_filled_reference("genomic DNA insert")
     filled = graph.product("gap_filled", reference.name, MaterialKind.MOLECULAR,
                            state=reference, inferred=True)
     graph.react("gap_fill", "INFERRED — fill gaps on the S5/S7 fragment during the initial BLT PCR hold",
                 StepKind.EXTENSION,
-                ((washed, InputRole.TEMPLATE), (epm, InputRole.CATALYST),
-                 (pcr_program, InputRole.CONDITION)), (filled,))
+                ((washed, InputRole.TEMPLATE), *pcr_inputs), (filled,))
     amplified = graph.product("amplified", "amplified dual-index library (unpurified)",
                               MaterialKind.MOLECULAR, state=library)
     graph.react("index_pcr", "Amplify tagmented DNA with index adapters (BLT PCR)",
                 StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), (i7_adapter, InputRole.STRUCTURAL),
-                 (i5_adapter, InputRole.STRUCTURAL),
-                 (epm, InputRole.CATALYST), (pcr_program, InputRole.CONDITION)),
+                ((filled, InputRole.TEMPLATE), *pcr_inputs),
                 (amplified,), geometry=PCRGeometry.exact(
                     reference, PCRPrimer("UDP0001 i5", I5_UDP0001, len(nx.S5)),
                     PCRPrimer("UDP0001 i7", I7_UDP0001, len(nx.S7)),
@@ -187,7 +191,7 @@ def _dna_prep_graph(d, library, primers):
         + ". Libraries from <100 ng are not yield-normalized and must be quantified individually."))
     reviewed = ["dna", "blt_beads", "tb1", "bind_blt", "transposome_adapter", "tn5",
                 "tag_program", "tagment", "tsb", "stop_tagmentation", "wash_condition",
-                "wash", "i7_adapter", "i5_adapter", "epm", "pcr_program", "gap_fill", "index_pcr", "ipb",
+                "wash", "paired_index_stock", "index_stock_components", "i7_adapter", "i5_adapter", "epm", "pcr_program", "gap_fill", "index_pcr", "ipb",
                 "ipb_cleanup", "library"]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

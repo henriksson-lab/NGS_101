@@ -275,10 +275,14 @@ def protocol_graph():
  g.react("quench_rna_sds","Quench SDS before RNA-library PCR",StepKind.QUENCHING,
          ((released,InputRole.TEMPLATE),(tween,InputRole.CONDITION)),(quenched,),changes_molecule=False)
  g.declare_reviewed_scope(("rna_tween","quench_rna_sds"),SM)
+ atac_p7 = g.input("atac_p7", "Separate P7 primer addition to the ATAC-directed wells",
+                   MaterialKind.OLIGO, state=p7.state, source=SM)
+ g.declare_reviewed_scope(("atac_p7",), SM)
  for prefix,template,library,primers,arm,ratio,anneal,gap in (("rna",quenched,RNA,RNA_P,il.TRUSEQ_READ1,"0.8×",66,5),("atac",atac,ATAC,ATAC_P,nx.S5,"1×",63,3)):
   f=g.input(prefix+"_p5","printed indexed P5 primer",MaterialKind.OLIGO,state=Construct([seg("P5",il.P5),seg("PCR i5; length unassigned","[i5]","cbc",placeholder=True,feature=feature(prefix+"_pcr_i5","cell_barcode","combinatorial",group="cell_id",part="FACS/PCR well (i5)")),seg("source forward primer arm",arm)],name=prefix+" indexed P5 primer"),source=SM)
   pol=g.input(prefix+"_polymerase",f"NEBNext High-Fidelity 2× PCR Master Mix; 72 °C {gap} min, 18–22 cycles, {anneal} °C anneal",MaterialKind.CATALYST,source=SM)
-  ports=((f,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST))
+  reverse_primer = p7 if prefix == "rna" else atac_p7
+  ports=((f,InputRole.STRUCTURAL),(reverse_primer,InputRole.STRUCTURAL),(pol,InputRole.CATALYST))
   filled_ends=_local_end_scenes(prefix, filled=True)
   filled=g.product(prefix+"_gap_filled","mixed aliquot after the initial hold; selected end classes shown",
                    MaterialKind.MOLECULAR,state=_mixed_end_drawing(filled_ends),inferred=True,source=SM)
@@ -287,7 +291,7 @@ def protocol_graph():
   g.annotate(DetailView(filled.id, f"{prefix.upper()} local transition before the initial hold",
       "INFERRED — standard Tn5 transfer geometry applied to the selected end classes. The local view leaves the nontransferred adapter strand and transposase occupancy open.",
       state=_mixed_end_drawing(_local_end_scenes(prefix, filled=False))))
-  geometry, primer_scene = _paired_index_geometry(prefix, f.state, p7.state)
+  geometry, primer_scene = _paired_index_geometry(prefix, f.state, reverse_primer.state)
   g.annotate(DetailView(filled.id, f"{prefix.upper()} paired PCR primer footprints",
       "INFERRED — the printed primers face inward on the same representative filled target. "
       "The 5′ primer tails carry the selected well indexes. The sample-specific insert and native mixture composition remain unassigned.",

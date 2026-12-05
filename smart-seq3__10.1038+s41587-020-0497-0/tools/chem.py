@@ -153,19 +153,21 @@ def protocol_graph():
     sds=g.input('sds','0.2% SDS addition, 5 min',M.CONDITION)
     released=g.product('released','Tn5-released fragments and other products in the same well',M.MOLECULAR,state=tagged_state)
     g.react('strip','Strip Tn5 with SDS',K.DEPROTEINIZATION,((tagged,I.TEMPLATE),(other,I.TEMPLATE),(sds,I.CONDITION)),(released,),changes_molecule=False)
-    fill=g.input('fill_polymerase','Phusion HF; 72 C 3 min',M.CATALYST)
+    ip = g.input('index_primers', 'Custom S50X index primer; selected index unassigned', M.OLIGO)
+    ip_reverse = g.input('index_reverse', 'Custom N70X index primer; selected index unassigned', M.OLIGO)
+    ipol = g.input('index_polymerase', 'Phusion HF in the tagmentation PCR mixture', M.CATALYST)
     filled_state=Scene()
     filled_state.strand('retained_TSO',(*tagged_state.strands['retained_TSO'].segs,role('native extended opposite adapter end')))
     filled_state.strand('internal',(*tagged_state.strands['internal'].segs,role('native extended adapter boundaries')))
     filled=g.product('filled','native extension products before index amplification',M.MOLECULAR,state=filled_state)
-    g.react('gap_fill','First 72 C 3 min extension',K.EXTENSION,((released,I.TEMPLATE),(fill,I.CATALYST)),(filled,))
-    pcr_input=filled
-    ip=g.input('index_primers','Custom S50X/N70X index primers; V.3 recommends 10 or 8 bp, actual member and width unassigned',M.OLIGO)
-    ip_reverse=g.input('index_reverse','native opposite index PCR primer',M.OLIGO)
-    ipol=g.input('index_polymerase','Phusion HF polymerase',M.CATALYST)
+    g.react('gap_fill', 'First 72 °C extension in the assembled indexing PCR mixture',
+            K.EXTENSION, ((released, I.TEMPLATE), (ipol, I.CATALYST),
+                          (ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL)),
+            (filled,), source=SOURCE)
+    pcr_input = filled
     lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=FINAL_LIBRARY)
     internal=g.product('indexed_internal','indexed internal cDNA without original transcript UMI',M.LIBRARY,state=INTERNAL_LIBRARY)
-    g.react('index_pcr','Twelve index PCR cycles after 72 C extension: 98/55/72 C',K.PCR,((pcr_input,I.TEMPLATE),(ip,I.STRUCTURAL),(ip_reverse,I.STRUCTURAL),(ipol,I.CATALYST)),(lib,internal),geometry=PCRGeometry.unavailable(pcr_input.state,reason='Native tagged input, not completed indexed library, is the PCR substrate; native adapter/index primer geometry remains unvalidated.'))
+    g.react('index_pcr','Twelve index PCR cycles in the same mixture after the initial extension',K.PCR,((pcr_input,I.TEMPLATE),(ip,I.STRUCTURAL),(ip_reverse,I.STRUCTURAL),(ipol,I.CATALYST)),(lib,internal),geometry=PCRGeometry.unavailable(pcr_input.state,reason='Native tagged input, not completed indexed library, is the PCR substrate; native adapter/index primer geometry remains unvalidated.'))
     pool_state = Scene()
     pool_state.strand('retained_tso', list(FINAL_LIBRARY), label=FINAL_LIBRARY.name)
     pool_state.strand('internal', list(INTERNAL_LIBRARY), label=INTERNAL_LIBRARY.name)
@@ -201,4 +203,4 @@ def protocol_graph():
     return g.require_publishable()
 
 REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'retained_rna', 'template_switch', 'preamp_copy_tso', 'preamp_forward_copy', 'preamp_copy_dt', 'preamp_duplex', 'preamp_primers', 'preamp_reverse', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'cdna_cleanup', 'cdna_cleanup_recovered', 'cdna_cleanup_waste', 'cdna_cleanup_selection', 'allocate_normalization', 'normalization_water',
-          'normalize_cdna', 'allocate_tagmentation', 'sds', 'released', 'strip', 'fill_polymerase', 'filled', 'gap_fill', 'other_indexed_wells', 'pool_indexed_wells', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal', 'library_cleanup_internal')
+          'normalize_cdna', 'allocate_tagmentation', 'sds', 'released', 'strip', 'filled', 'gap_fill', 'other_indexed_wells', 'pool_indexed_wells', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal', 'library_cleanup_internal')

@@ -206,18 +206,19 @@ def protocol_graph():
                           MaterialKind.OLIGO, state=Construct([Segment("Ad2.1", AD2)]))
     polymerase = graph.input("pcr_polymerase", "Phusion HF polymerase",
                              MaterialKind.CATALYST)
+    pcr_mix = ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+               (polymerase, InputRole.CATALYST))
     filled = graph.product("gap_filled_contact", GAP_FILLED_CONTACT.name,
                            MaterialKind.MOLECULAR, state=GAP_FILLED_CONTACT, inferred=True)
-    graph.react("gap_fill", "INFERRED — fill gaps on a representative S5/S7 contact during the initial hold",
+    graph.react("gap_fill", "INFERRED — fill gaps on a representative S5/S7 contact during the initial hold of the assembled PCR mixture",
                 StepKind.EXTENSION,
-                ((tagged, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (filled,),
+                ((tagged, InputRole.TEMPLATE), *pcr_mix), (filled,),
                 source=SOURCE)
     library = graph.product("amplified_library", FINAL_LIBRARY.name,
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("library_pcr", "Complete and index the tagmented contact library",
                 StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                ((filled, InputRole.TEMPLATE), *pcr_mix),
                 (library,), geometry=PCRGeometry.exact(
                     GAP_FILLED_CONTACT,
                     PCRPrimer("Ad1_noMX", AD1, len(nx.READ1_PRIMER[:21])),

@@ -223,8 +223,12 @@ def protocol_graph() -> ProtocolGraph:
                 ((nuclei,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
     graph.mark_terminal(Terminal(waste.id,Disposition.UNRESOLVED,"Candidate insertion products and their physical recovery remain unresolved."))
-    npm=graph.input("npm","uracil-intolerant Nextera polymerase mix",MaterialKind.CATALYST)
-    dntps=graph.input("gap_fill_dntps","gap-fill dNTPs",MaterialKind.OLIGO)
+    npm_stock = graph.input("npm_stock", "One addition of Nextera PCR Master Mix", MaterialKind.MOLECULAR)
+    npm = graph.product("npm", "Uracil-intolerant polymerase in the same NPM stock", MaterialKind.CATALYST)
+    dntps = graph.product("gap_fill_dntps", "dNTPs in the same NPM stock", MaterialKind.MOLECULAR)
+    graph.react("npm_components", "Identify co-present components of the added NPM",
+                StepKind.GENERIC, ((npm_stock, InputRole.TEMPLATE),), (npm, dntps),
+                changes_molecule=False)
     filled=graph.product("gap_filled",gap_filled_strand().name,MaterialKind.MOLECULAR,
                          state=gap_filled_strand())
     graph.react("gap_fill","Fill the Tn5 gap until polymerase stops at dU",StepKind.EXTENSION,
@@ -251,7 +255,8 @@ def protocol_graph() -> ProtocolGraph:
                        pair=("s5","copied s5"),unpaired=("P5","i5"),label=copy.name)
     copied=graph.product("i5_first_copy",copy.name,MaterialKind.MOLECULAR,
                          state=first_duplex,chemical_state=copy)
-    graph.react("prime_i5","Make the i5-primed first copy within the Q5U PCR",StepKind.EXTENSION,
+    graph.react("prime_i5","Make the i5-primed first copy within the Q5U PCR",
+                StepKind.EXTENSION,
                 ((switched,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(q5u,InputRole.CATALYST)),
                 (copied,),geometry=extension)
     final=final_library()
@@ -273,7 +278,7 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",
                    "Index 2 (i5)":"extract","Read 2":"extract_then_include"}))
     graph.declare_reviewed_scope((
-        "nuclei","indexed_transposome","tn5","tagment","npm","gap_fill_dntps",
+        "nuclei","indexed_transposome","tn5","tagment","npm_stock","npm_components","npm","gap_fill_dntps",
         "gap_fill","switching_oligo","adapter_switch","i5_primer","i7_primer",
         "q5u","prime_i5","library_pcr","library"),source)
     return graph.require_publishable()

@@ -246,12 +246,6 @@ def protocol_graph():
     gem_enzyme = graph.input(
         "barcoding_enzyme", "10x Barcoding Enzyme in GEM incubation",
         MaterialKind.CATALYST, source=ATAC_GUIDE + "; " + GEM_PROGRAM)
-    filled = graph.product("gap_filled_mea", "gap-filled MeA-tagged genomic DNA",
-                           MaterialKind.MOLECULAR, state=FIRST_TAGGED)
-    graph.react("gap_fill", "Fill the first staggered Tn5 gap in GEMs (initial 72 °C, 5 min)",
-                StepKind.EXTENSION,
-                ((first_tagged, InputRole.TEMPLATE),
-                 (gem_enzyme, InputRole.CATALYST)), (filled,))
     gel_bead = graph.input(
         "gel_bead_oligo", "10x scATAC gel-bead amplification oligo",
         MaterialKind.OLIGO, state=Construct([seg("P5", il.P5, "p5"),
@@ -259,6 +253,12 @@ def protocol_graph():
                 feature=feature("cell_barcode", "cell_barcode", "whitelist",
                                 whitelist="10x Chromium ATAC whitelist")),
             seg("partial Read1N", nx.S5, "s5")]), source=ATAC_GUIDE)
+    filled = graph.product("gap_filled_mea", "gap-filled MeA-tagged genomic DNA",
+                           MaterialKind.MOLECULAR, state=FIRST_TAGGED)
+    graph.react("gap_fill", "Fill the first staggered Tn5 gap in GEMs (initial 72 °C, 5 min)",
+                StepKind.EXTENSION,
+                ((first_tagged, InputRole.TEMPLATE), (gel_bead, InputRole.STRUCTURAL),
+                 (gem_enzyme, InputRole.CATALYST)), (filled,))
     linear_state = molecule("cell-barcoded linear products", (
         role("10x cell barcode and amplification handle"),
         role("BcdB-coded MeA genomic fragment")))
