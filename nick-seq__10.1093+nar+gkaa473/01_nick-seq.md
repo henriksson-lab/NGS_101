@@ -99,3 +99,9 @@ Zhu et al. (2001), Figure 2 and its accompanying discussion, describes
 SMART switching from an RNA template. It supplies conceptual precedent
 for terminal addition and switching. The DNA-specific configuration
 comes from the Clontech manual. [Clontech kit original](https://paperzz.com/doc/8607147/dna-smart%E2%84%A2-chip-seq-kit-user-manual) · [Zhu et al., publisher PDF](https://www.tandfonline.com/doi/pdf/10.2144/01304pf02#page=4)
+
+The published NT Methods identify a final 12-cycle PCR after the
+kit-prepared precursor. The public workflow now shows that amplification
+separately before collection with the matching negative-control library.
+The NT pre-PCR assembly and occupied amplification sites remain open.
+[Published NT Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7337925/)

@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, panel, protocol_graph_panels
+from chemdraw import Construct, Scene, Segment, complement_segments, panel, protocol_graph_panels
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -74,6 +74,23 @@ def adapter_duplex():
     sc=Scene();sc.strand('u',[Segment('sourceU',U)],mod5='P')
     sc.anneal('b',[Segment('sourcefixedanchor','TCAG'),Segment('sourceUMI','N'*5,feature=UMI),Segment('source5primeextension','AGATC'),Segment('sourcepairedcore',revcomp(U)),Segment('source3primeT','T')],to='u',pair=('sourcepairedcore','sourceU'),mod5='P')
     sc.ligation_end('b','source3primeT',kind='cohesive',polarity='3-prime',owner='adapter');return sc
+def adapter_ligated_end(fragment, adapter):
+    """Selected sealed end before copying the B-strand overhang."""
+    genomic = list(fragment)
+    adapter_u = list(adapter.strands['u'].segs)
+    adapter_b = list(adapter.strands['b'].segs)
+    sc = Scene()
+    sc.strand('u-bearing DNA', [*genomic, Segment('retained genomic dA', 'A', inferred=True),
+                               *adapter_u], label='INFERRED — U-bearing genomic strand')
+    sc.anneal('b-bearing DNA', [*adapter_b, *complement_segments(genomic)],
+              to='u-bearing DNA', pair=('sourcepairedcore', 'sourceU'), mod5='P',
+              label='INFERRED — B-bearing genomic strand')
+    sc.mark('u-bearing DNA', 'retained genomic dA', 'genomic-to-adapter join')
+    sc.note('u-bearing DNA', 'The joined end contains the paired genomic A and adapter T. '
+            'The B-strand 5′ UMI and fixed sequence remain unpaired until fill-in.')
+    return sc
+
+
 def reverse_primer():return Construct([Segment('sourceP7',il.P7),Segment('sourceB01physicalindex','CGTGAT',feature=INDEX),Segment('sourceannealingarm',il.TRUSEQ_READ2)])
 def selected_relinearization():
     """Follow one adapter-bearing strand through fill, closure and G^GATCC cleavage."""
@@ -161,7 +178,10 @@ def protocol_graph():
     x = cleanup(g, 'wash_tail', x, 'Wash after dA-tailing', state=x.state)
     u=g.input('adapter_u','SourceNexadapterUBamHI5phosphate',K.OLIGO,state=adapter_u());b=g.input('adapter_b','SourceNexadapterBN5BamHI5phosphate/5randomUMI',K.OLIGO,state=adapter_b())
     duplex=g.product('adapter','SourcepairedNexadapterwith5primebarcodeoverhangand3primeT',K.MOLECULAR,state=adapter_duplex());g.react('anneal_adapter','Source95C5mincoolto25C/hold30min',S.HYBRIDIZATION,((u,R.TEMPLATE),(b,R.STRUCTURAL)),(duplex,))
-    lig=g.input('ligase','SourceQuickT4ligase25C60min',K.CATALYST);y=g.product('ligated','Sourceadapter-bearingchromatinplusfreeadapters/unligatedDNA/carryover;success/yieldunpredicted',K.MOLECULAR)
+    lig = g.input('ligase', 'Source Quick T4 ligase, 25 °C for 60 min', K.CATALYST)
+    ligated_view = adapter_ligated_end(fragment, duplex.state)
+    y = g.product('ligated', 'Selected ligated genomic end plus reaction companions',
+                  K.MOLECULAR, state=ligated_view, inferred=True)
     ready = adapter_duplex()
     ready.anneal("prepared DNA", [Segment("genomic flank", "[DNA]", placeholder=True),
                                   Segment("inferred dA", "A", inferred=True)],
@@ -173,7 +193,11 @@ def protocol_graph():
         "cohesive", ready, statement="The printed adapter has a 3′ dT overhang. "
         "This view checks the pairing to an inferred dA-tailed genomic end.",
     )
-    g.react('adapter_ligate','SourceNexadapterligationtoA-tailedDNA',S.LIGATION,((x,R.TEMPLATE),(duplex,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=geom);x=cleanup(g,'wash_ligate',y,'SourcewashA–D/TrispH8afterligation')
+    g.react('adapter_ligate', 'INFERRED — join the Nexus adapter to one dA-tailed end',
+            S.LIGATION, ((x, R.TEMPLATE), (duplex, R.STRUCTURAL), (lig, R.CATALYST)),
+            (y,), geometry=geom)
+    x = cleanup(g, 'wash_ligate', y, 'Wash A–D and Tris pH 8 after ligation',
+                state=ligated_view)
     precursor, circle, bound_window, linearized = selected_relinearization()
     source_fill = 'Published Supplementary Protocol 1, Part C: 5′ overhang fill-in'
     polymerase = g.input('fill_stock', 'Source exonuclease-minus Klenow', K.CATALYST)

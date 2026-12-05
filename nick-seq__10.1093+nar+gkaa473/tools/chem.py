@@ -190,21 +190,30 @@ def protocol_graph():
                   if prefix=='nt' else 'SeqAmp PCR polymerase from the named kit; actual dose unassigned')
   kit_enzyme=g.input(prefix+'_kit_catalysts',catalyst_label,K.CATALYST)
   lib=g.product(prefix+'_kit_product',prefix+' indexed kit PCR library',K.MOLECULAR,state=library_state)
-  if prefix=='nt':
-   g.react('nt_kit_library','NT recovered-oligo library preparation; source kit 12-cycle final PCR',
-           S.MAGIC,((substrate,R.TEMPLATE),(kit,R.CONDITION),(kit_oligos,R.STRUCTURAL),
-                    (kit_nt,R.STRUCTURAL),(kit_enzyme,R.CATALYST)),(lib,),
-           reason='The NT library uses the named kit. Its precise substrate preparation and occupied geometry remain unresolved.')
-  else:
-   forward=g.product('tdt_pcr_forward','Forward primer from the kit stock',K.OLIGO)
-   reverse=g.product('tdt_pcr_reverse','Reverse primer from the kit stock',K.OLIGO)
-   g.react('tdt_pcr_oligo_inventory','Identify the two PCR primer roles in the kit supply',
-           S.GENERIC,((kit_oligos,R.TEMPLATE),),(forward,reverse),changes_molecule=False)
-   g.react('tdt_kit_library','Amplify the switched TdT library for 12 PCR cycles',
-           S.PCR,((substrate,R.TEMPLATE),(kit,R.CONDITION),(forward,R.STRUCTURAL),
+  forward = g.product(prefix+'_pcr_forward', 'Forward primer from the kit stock', K.OLIGO)
+  reverse = g.product(prefix+'_pcr_reverse', 'Reverse primer from the kit stock', K.OLIGO)
+  inventory = [forward, reverse]
+  if prefix == 'nt':
+   earlier_oligos = g.product('nt_upstream_oligos', 'Oligo roles in pre-PCR preparation', K.OLIGO)
+   inventory.append(earlier_oligos)
+  g.react(prefix+'_pcr_oligo_inventory', 'Identify the amplification primer roles in the kit supply',
+          S.GENERIC, ((kit_oligos, R.TEMPLATE),), tuple(inventory), changes_molecule=False)
+  if prefix == 'nt':
+   prepared = g.product('nt_pcr_template', 'NT library precursor before final amplification',
+                        K.MOLECULAR, state=molecule('NT precursor', (
+                            role('Source kit-prepared NT DNA; occupied ends remain open'),)))
+   g.react('nt_prepare_for_pcr', 'Prepare recovered NT oligos with the named kit',
+           S.MAGIC, ((substrate, R.TEMPLATE), (kit, R.CONDITION),
+                     (earlier_oligos, R.STRUCTURAL)),
+           (prepared,), reason='The defining NT Methods delegate preparation to the named kit. '
+                              'The exact pre-PCR assembly of the recovered oligos remains open.')
+   substrate = prepared
+  g.react(prefix+'_kit_library', 'Amplify the '+prefix.upper()+'-derived library for 12 PCR cycles',
+          S.PCR, ((substrate,R.TEMPLATE),(kit,R.CONDITION),(forward,R.STRUCTURAL),
                   (reverse,R.STRUCTURAL),(kit_nt,R.STRUCTURAL),(kit_enzyme,R.CATALYST)),(lib,),
-           source=SMART_SOURCE,geometry=PCRGeometry.unavailable(
-               substrate.state,reason='Section V.E amplifies the switched duplex. The study-selected kit primer pair and registers remain unassigned.'))
+          source=SMART_SOURCE,geometry=PCRGeometry.unavailable(
+              substrate.state, reason='The defining Methods specify the final 12-cycle PCR. '
+                                      'The study-selected primer pair and occupied registers remain open.'))
   control=g.input(prefix+'_matched_control','Actual corresponding source negative-control PCR library; upstream preparation/amount/whole polymers unassembled',K.LIBRARY,state=library_state)
   pooled=g.product(prefix+'_positive_control_pool','Source positive plus corresponding negative-control PCR library pool',K.MOLECULAR,state=library_state)
   g.react(prefix+'_control_pool','Combine positive PCR product with its corresponding negative control',S.POOL,((lib,R.TEMPLATE),(control,R.TEMPLATE)),(pooled,))
@@ -214,7 +223,7 @@ def protocol_graph():
  g.declare_reviewed_scope(ADDITIONAL_REVIEWED_SCOPE+tuple(digest_scope)+('dna','sap','old_oh','dephosphorylate_old','pol_i','ddntp','blocked','block_old','processed_block_mix','process_excess_ddntp','blocking_cleanup_condition','blocking_cleanup_dna','blocking_cleanup_waste','blocking_cleanup','nickases','nicked','create_nicks','split_condition','nt_input','tdt_input','split','alpha_thio','nt_product','nick_translate','nt_cleanup_condition','nt_cleanup_dna','nt_cleanup_waste','nt_cleanup','exoiii','exo_product','digest_exoiii','nt_heat','nt_denatured','denature_nt','recjf','nt_digested','digest_recjf','nt_oligo_cleanup_condition','nt_oligo_cleanup_dna','nt_oligo_cleanup_waste','nt_oligo_cleanup','tdt_heat','tdt_denatured','denature_tdt','tdt','tdt_tailed','tail_t','tdt_polyda_primer','tdt_anneal','nt_kit','nt_kit_oligos','nt_kit_product','nt_kit_library','nt_final_cleanup_condition','nt_final_cleanup_dna','nt_final_cleanup_waste','nt_final_cleanup','tdt_kit','tdt_kit_oligos','tdt_kit_product','tdt_kit_library','tdt_final_cleanup_condition','tdt_final_cleanup_dna','tdt_final_cleanup_waste','tdt_final_cleanup'),g.authority)
  return g.require_publishable()
 
-ADDITIONAL_REVIEWED_SCOPE=('blocking_selection_selected','blocking_selection_remaining','blocking_selection','sap_processing','nt_pol_i','tail_nucleotides','nt_kit_nucleotides','nt_kit_catalysts','tdt_kit_nucleotides','tdt_kit_catalysts','nt_matched_control','nt_positive_control_pool','nt_control_pool','tdt_matched_control','tdt_positive_control_pool','tdt_control_pool','nt_loading_selected','nt_loading_remaining','nt_loading','tdt_loading_selected','tdt_loading_remaining','tdt_loading','tdt_switch_oligo','tdt_smartscribe','tdt_switch_buffer','tdt_switch','tdt_pcr_oligo_inventory')
+ADDITIONAL_REVIEWED_SCOPE=('blocking_selection_selected','blocking_selection_remaining','blocking_selection','sap_processing','nt_pol_i','tail_nucleotides','nt_kit_nucleotides','nt_kit_catalysts','tdt_kit_nucleotides','tdt_kit_catalysts','nt_matched_control','nt_positive_control_pool','nt_control_pool','tdt_matched_control','tdt_positive_control_pool','tdt_control_pool','nt_loading_selected','nt_loading_remaining','nt_loading','tdt_loading_selected','tdt_loading_remaining','tdt_loading','tdt_switch_oligo','tdt_smartscribe','tdt_switch_buffer','tdt_switch','tdt_pcr_oligo_inventory','nt_prepare_for_pcr','nt_pcr_oligo_inventory')
 
 def nick_class(kind):
  sc=Scene()

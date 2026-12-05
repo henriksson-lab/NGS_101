@@ -47,3 +47,13 @@ Deferred: Original Supplementary Tables4/5 and PacI processing details; digestio
 The indexed SEQ5 primer uses the copied Read 2 arm on a representative RNA-depleted cDNA. Its first extension creates a complement to the SEQ4 handle. The forward SEQ5 primer pairs to that copied handle and completes the Read 1 arm. The unknown genomic interval includes the random-priming tract. The two panels show these sequence-supported contacts with the genomic interval left symbolic.
 
 The published Methods, “Sequencing library preparation and sequencing,” put gel size selection between SEQ5 PCR and NextSeq loading. The schematic follows the retained gel fraction to sequencing and records DNA excluded by that workup separately. The recovered size interval remains unassigned.
+
+### Post-RT RNA digestion
+
+The published library Methods place RNA digestion after SEQ4 reverse
+transcription and before library PCR. The schematic now shows the
+digestion and carries cDNA, RNA digestion products and possible residual
+RNA into PCR. The named RNase A treatment earlier in the Methods acts
+on immunoprecipitated chromatin. The later digestion reagent remains
+unassigned.
+[Published library Methods](https://doi.org/10.1038/s41588-019-0424-9)

@@ -39,7 +39,16 @@ def protocol_graph():
     b=B('fastGRO selected standard HPDP-biotin preparation',AUTHORITY,'Source5–20million cells; upstream biological culture outside selected trace');g=b.g
     g.add_source_item(SourceItem('protocol_differences','Published MethodsPDFp16: freezing pH8.3/2x10^7nuclei per100ul; biotinylation20mMTris/2mMEDTA/25C. Exact cited DOI protocol export ID32136: pH8/2x10^7 per10ul(step8), later100ulnuclei+100ul2xNRO(step13); added recipe implies10mMTris/1mMEDTA and24C.','Selected model uses published Methods values. Actual executed values/final-volume conventions and complete historical revision equivalence unverified. Protocol58 self-refers to57–58/intended200ulDTT eluate; exact second addition not selected or silently reconstructed.'))
     b.clean('pbs','Source two ice-cold PBS washes')
-    b.op('swell','Source swelling buffer5min on ice',inputs=(b.cond('swell_buffer','10mMTris7.5/2mMMg/3mMCa/2UmlSUPERasein'),))
+    swell_source = 'Published Cell Reports Methods p. e3, Isolation of nuclei.'
+    swell_stock = g.input('swell_stock', 'Added swelling buffer', K.MOLECULAR, source=swell_source)
+    swell_inhibitor = g.product('swell_inhibitor', '2 U/mL SUPERase-In in the same buffer', K.MOLECULAR)
+    swell_condition = g.product('swell_condition', '10 mM Tris-HCl pH 7.5, 2 mM MgCl₂ and 3 mM CaCl₂', K.CONDITION)
+    g.react('swell_components', 'Identify the protective and buffer components of the swelling stock',
+            S.GENERIC, ((swell_stock, R.TEMPLATE),), (swell_inhibitor, swell_condition),
+            changes_molecule=False, source=swell_source)
+    b.op('swell', 'Swell cells for 5 minutes on ice', S.GENERIC,
+         inputs=((swell_inhibitor, R.STRUCTURAL), (swell_condition, R.CONDITION)),
+         product='Swollen cells in the applied buffer before the glycerol wash', source=swell_source)
     b.clean('glycerol_wash','Source swelling buffer plus10percent glycerol wash')
     b.op('lyse','Source nuclei isolation in1percent Igepal lysis buffer',S.EXTRACTION,inputs=(b.stock('lysis_supplies','Actual source lysis-buffer inventory including protective SUPERasein; packaging unassigned'),b.cond('lysis_conditions','10mMTris7.5/2mMMg/3mMCa/10percentglycerol/1percentIgepal/2UmlSUPERasein')))
     b.clean('nuclei_wash','Source nuclei washed twice in lysis buffer')
@@ -149,7 +158,8 @@ def selftest():
 # detailed-protocol comparison. Never generated from graph inputs/steps.
 def declare_page_scope(g):
     g.declare_reviewed_scope((
-        'source','pbs_condition','pbs','swell_buffer','swell',
+        'source','pbs_condition','pbs','swell_stock','swell_components',
+        'swell_inhibitor','swell_condition','swell',
         'glycerol_wash_condition','glycerol_wash','lysis_supplies',
         'lysis_conditions','lyse','nuclei_wash_condition','nuclei_wash',
         'freeze_buffer','freeze','thaw','resident_components',

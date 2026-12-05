@@ -255,3 +255,13 @@ RNA P5 arm pairs over 18 bases and the ATAC P5 arm over 14 bases. P7
 pairs over 15 bases in both. Each drawing spans the two ends with a
 variable insert. The exact native inserts, fraction of molecules with
 both ends, and selected physical index members remain unassigned.
+
+### Quenches before sorting and cleanup
+
+The published Methods supplement distinguishes the EDTA/spermidine
+stop before pooling and sorting the ATAC-tagged nuclei from the Zymo
+DNA binding buffer stop after second-strand synthesis. Both are now
+separate quench steps. The first carries the nuclei into sorting.
+The second carries the mixed DNA into AMPure cleanup before the
+production aliquots are split.
+[Defining article and Methods supplement](https://doi.org/10.1126/science.aau0730)

@@ -2,11 +2,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,MolecularState,Workflow,workflow_panel
+from chemdraw import Construct,Scene,Segment,revcomp,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+from illumina import TRUSEQ_SMALL_RNA_RA5
 TITLE='NJU-seq: selected HeLa TR/NC pair'
 SOURCE='Published PMC10985248, Methods 504/508 and Fig. 1. Selected HeLa TR/NC preparation.'
 NEB_SMALL_RNA = 'NEB E7580 manufacturer protocol v1, October 2018, doi:10.17504/protocols.io.t7qermw.'
@@ -18,6 +19,28 @@ def tail_inventory():
 
 def end_inventory():
     sc=tail_inventory();sc.strand('fragment',[Segment('source_fragment','[fragmented RNA end unassembled]',placeholder=True)],label='Fragment3endstateunassembled;noassumed3OH/endhealing');return sc
+
+
+NEB_E7580_OLIGOS = (
+    "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf"
+    "?rev=b5bb668e4a334d62afc95086500dfe5e"
+)
+
+
+def sr_primer_contact():
+    """Check the common SR PCR contact on a selected vendor-reference cDNA."""
+    template = Construct((
+        Segment('RNA-derived cDNA', 'X' * 24, placeholder=True),
+        Segment('Copy of the 5′ SR adaptor', revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True),
+    ))
+    primer = Construct((
+        Segment('Vendor SR primer', 'AATGATACGGCGACCACCGAGATCTACACGTTTCAGAGTTCTACAGTCCGA',
+                inferred=True, note='Terminal phosphorothioate bond in the vendor order'),
+    ))
+    return PrimerExtension(
+        template, primer, 20,
+        'The common E7580 SR PCR primer can pair to the copied 5′ adaptor interval.',
+    )
 
 
 def small_rna_library(g, arm, rna):
@@ -80,7 +103,7 @@ def small_rna_library(g, arm, rna):
                         K.MOLECULAR)
     react('smallrna_kit', cdna, 'Amplify and index the RNA-derived cDNA',
           S.PCR, (*primers, polymerase), indexed,
-          geometry=PCRGeometry.unavailable(view, reason='Actual kit primer orders and study-specific landing sites remain open.'))
+          geometry=PCRGeometry.unavailable(view, reason='The common kit-reference SR contact is checked separately. Study-specific adapter occupancy and the indexed primer site remain open.'))
     g.declare_reviewed_scope(tuple(scope), NEB_SMALL_RNA)
     return indexed
 
@@ -223,6 +246,13 @@ def render_page():
     g=protocol_graph()
     content=[head('NJU-seq'),'<main class="wrap" data-protocol-complete="true"><h1>'+'NJU-seq'+'</h1><p>'+'MgR digestion profiles RNA endpoint patterns associated with endogenous 2′-O-methylation. A poly(A)-RNA tail is ligated before digestion, and matched treated and no-MgR preparations continue through phosphorylation and small-RNA library preparation.'+'</p><p><a href="'+'https://doi.org/10.1016/j.crmeth.2024.100721'+'">Defining published article</a> · <a href="01_chem.html">Research note and source scope</a></p>',caveat('<strong>Source-qualified preparation.</strong> Actual source-known inputs and process order are retained. Unknown occupied molecules, yields and whole library/read geometry remain explicit; local reagent views do not prove a unique reaction product.'),caveat('INFERRED — visible RNA population and stop classes do not assign biological sequences, occupied tail/MgR geometry or quantitative conversion. The source tail order is exact; recipient ends remain unresolved.'),'<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),'<h2>Known molecular parts</h2>',table(('Part','Role and source limit'),(('Poly(A)-ssRNA tail', 'Literal pAGCUAAAAAAAAAAAAp ordering, with both terminal phosphate marks preserved. The source fragment recipient ends and whole sealed junction remain unassembled.'), ('MgR', 'RNA digestion enzyme; exact pausing/occupancy is not assumed perfect. The RNA modification itself is not converted into a different base by the model.'), ('T4 PNK', 'Actual post-digestion 5′ phosphorylation with ATP. The 3′-phosphatase-minus enzyme is not used to silently heal all source RNA 3′ ends.'), ('Small-RNA library interface', 'The 2018 E7580 reference procedure supplies adaptor ligation, primer annealing, RT and indexing order. Actual kit members, footprints and occupied products remain open.')))]
     content.append(panel(tail_inventory().rows(),caption='Whole source poly(A)-ssRNA tail; both terminal p marks retained, recipient RNA ends unassembled'))
+    contact = sr_primer_contact()
+    content.append(panel(contact.rows(),
+                         caption='INFERRED — common E7580 SR PCR primer contact on a reference cDNA'))
+    content.append(caveat(f'{contact.statement} The published kit name supports the reference. '
+                          f'The study lot and native occupied contacts remain open. '
+                          f'<a href="{NEB_E7580_OLIGOS}">NEB kit-family oligo table</a>.'))
+
     content.extend(['<h2>Read setup</h2><p>'+'Illumina X-Ten; actual run/read/index cycle counts remain unassigned. MgR’s selected accumulated RNA endpoint is Nm+1, one residue3′of the Nm site. DNA read positions report surviving RNA endpoints; they are not a direct base conversion or a proof that every RNA endpoint corresponds to a methylated residue.'+'</p>','<h2>Source limits</h2><p>'+'This page follows published main504/508. The source says depletion is repeated “5/3” times without a resolved branch assignment here; that expression is retained. The source PAGE text says fragments smaller than 50 nt; insert versus whole-library size interpretation remains unassembled. Native RNA tail end marks and unresolved kit geometry are retained, not repaired from another methylation method. Nm-VAQ and analytical substrate assays are separate source branches.'+'</p>','<details><summary>Full workflow, stock fractions and unresolved chemistry</summary>',WorkflowSection('Selected published preparation'),'</details></main>'])
     return assemble_page(g,content)
 

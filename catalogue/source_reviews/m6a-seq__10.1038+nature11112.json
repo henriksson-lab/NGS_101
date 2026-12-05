@@ -304,6 +304,20 @@
       ],
       "scope": "Selected mammalian poly(A)-prepared route only. No public sequencing reads analysed or absence claim accepted.",
       "verification": "Page build, graph validation, pairing lint and visible sequence gate passed."
+    },
+    {
+      "round": "post-3160",
+      "reviewer": "checkpoint_3160_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Conditional end preparation, ligation and enrichment on 2012 matched input and IP routes.",
+      "locations": "Defining published Nature PDF Methods text lines 969–977; Illumina 1004898 Rev. D pp. 18–22, Adenylate 3′ Ends through Enrich the Purified cDNA Templates.",
+      "findings": "The period guide identifies dA/dT cohesive reference geometry, PE adapter ligation, cleanup and gel selection, two-primer PCR and final cleanup. Both graph routes now show typed operations instead of a kit-wide fallback.",
+      "deferred": [
+        "Exact study-specific kit revision and adapters, occupied PCR products and sequencing primer/index geometry."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped; no new oligo letters assigned beyond guide-stated dT terminal class.",
+      "verification": "Wrapper and graph checks, explicit ligation/PCR/endpoint assertions on both branches, ordinary public render/visible reaction sequence, duplex lint, review validation and diff check."
     }
   ]
 }

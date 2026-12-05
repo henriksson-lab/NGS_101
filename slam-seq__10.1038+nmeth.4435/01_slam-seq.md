@@ -54,3 +54,14 @@ TRIzol extraction followed by isopropanol precipitation with
 the extracted RNA fraction and precipitated pellet separately.
 Both pulse-labelled and unlabelled RNA proceed to alkylation.
 The later ethanol precipitation follows the separate DTT quench.
+
+## QuantSeq FWD library construction after reverse transcription
+
+The authors’ 2017 Protocol Exchange procedure identifies QuantSeq FWD
+catalog 015. Lexogen’s 2017 guide orders RNA removal, random-primed
+second-strand synthesis, magnetic-bead purification, i7-indexing PCR,
+and a final bead cleanup. The graph now shows those steps separately.
+The guide documents changes to RNA-removal reagents and purification
+volumes over prior versions. Exact study stock formulation, i5 use,
+primer orders and index assignments remain open.
+[Authors’ Protocol Exchange procedure](https://doi.org/10.1038/protex.2017.105) · [Lexogen 015UG009V0220](https://www.lexogen.com/wp-content/uploads/2017/02/015UG009V0220_QuantSeq-Illumina.pdf)

@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from base_conversion import BasePath
 from chemdraw import Construct, Scene, Segment
 from protocol_model import role
+from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
 def slam_path(*, labelled: bool) -> BasePath:
@@ -16,9 +17,11 @@ TITLE='SLAM-seq — thiol-linked metabolic RNA sequencing'
 NOTES='01_slam-seq.html'
 SOURCE='Defining source: <a href="https://doi.org/10.1038/nmeth.4435">Herzog et al., Nature Methods (2017)</a>, published Online Methods.'
 SUMMARY='Pulse-labelled total RNA is isolated, IAA-alkylated, quenched and ethanol-precipitated before QuantSeq 3′-end library preparation.'
-KIT_GUIDE='https://www.lexogen.com/wp-content/uploads/2019/12/015IM046V0140_QuantSeq-FWD_2018-06-11.pdf'
-CAVEAT=(f'<a href="{KIT_GUIDE}#page=4">Lexogen’s 2018 FWD trial-kit guide</a> supports the poly(A)/oligo(dT) geometry. The diagram shows a pairing window with full tract lengths unassigned. '
-        'Native QuantSeq strand ends, internal second-strand/PCR order and kit oligos remain unassigned in this source scope. No TruSeq adapter shell, index count or fixed index length is inferred. Physical IAA-s4U is an RNA modification; the T-to-C sequencing signal is a subsequent readout.')
+KIT_GUIDE='https://www.lexogen.com/wp-content/uploads/2017/02/015UG009V0220_QuantSeq-Illumina.pdf'
+CAVEAT=(f'<a href="{KIT_GUIDE}">Lexogen’s 2017 QuantSeq FWD guide</a> supports the library '
+        'operation order and the local poly(A)/oligo(dT) window. Exact study kit revision, '
+        'primer orders, index assignments and occupied library ends remain open. '
+        'Physical IAA-s4U is an RNA modification whose sequencing readout can be T-to-C.')
 ALKYLATION={'IAA_mM':10,'DMSO_percent':50,'phosphate_mM':50,'pH':8,'temperature_C':50,'minutes':15}
 FINAL_LIBRARY=Construct([role('QuantSeq native end A; sequence unassigned'),role('3′-end DNA insert; labelled-site readout C or unconverted T'),role('QuantSeq native end B; sequence unassigned')],name='SLAM-seq source-limited QuantSeq endpoint')
 SEQ_PRIMERS=()
@@ -72,7 +75,6 @@ def protocol_graph():
  waste=g.product('precipitate_waste','ethanol precipitation supernatant; molecular composition unassigned',MaterialKind.WASTE)
  g.react('precipitate','Ethanol precipitate RNA after alkylation',StepKind.CLEANUP,((quenched,InputRole.TEMPLATE),(ethanol,InputRole.CONDITION)),(recovered,waste))
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
- kit=g.input('quantseq','Lexogen QuantSeq 3′ mRNA library reagents',MaterialKind.CONDITION)
  cdna_sc=Scene()
  tail=Segment('window into RNA poly(A)', 'AAAAAA')
  primer=Segment('window into primer oligo(dT)', 'TTTTTT')
@@ -84,10 +86,57 @@ def protocol_graph():
  rtp=g.input('rt_primer','QuantSeq oligo(dT) RT primer; native ends unassigned',MaterialKind.OLIGO)
  rtenz=g.input('rt_enzyme','QuantSeq RT enzyme',MaterialKind.CATALYST)
  g.react('reverse_transcribe','QuantSeq oligo(dT) reverse transcription',StepKind.REVERSE_TRANSCRIPTION,((recovered,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rtenz,InputRole.CATALYST)),(cdna,))
- library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- residual=g.product('kit_residual','RNA templates and kit byproducts; physical fate unassigned',MaterialKind.MOLECULAR)
- g.react('kit_construct','Native QuantSeq library-construction boundary after verified RT',StepKind.MAGIC,((cdna,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(library,residual),reason='Inspected published Methods names QuantSeq and establishes RT readout, but does not establish its native second-strand/PCR order or intermediate strands. Version-matched kit guide remains deferred; no speculative internal route is substituted.')
- g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,reason='The inspected scope does not assign RNA destruction or kit purification fractions.'))
+ # The authors' protocol identifies FWD catalog 015. The period guide supplies
+ # operation order, while exact study stock, end chemistry and individual sites stay open.
+ reagent_source = 'Herzog et al. Protocol Exchange (2017), catalog 015; Lexogen 015UG009V0220, §§5.1–5.2.'
+ removal = g.input('rna_removal', 'QuantSeq RNA-removal reagent supply', MaterialKind.CONDITION)
+ first_strand = g.product('first_strand', 'First-strand cDNA and RNA removal products',
+                          MaterialKind.MOLECULAR)
+ g.react('remove_template_rna', 'Remove the RNA template after first-strand synthesis',
+         StepKind.CHEMICAL_CONVERSION, ((cdna,InputRole.TEMPLATE),(removal,InputRole.CONDITION)),
+         (first_strand,), source=reagent_source)
+ second_primer = g.input('random_second_strand_primer', 'FWD random primer bearing a Read 1 handle',
+                         MaterialKind.OLIGO)
+ second_polymerase = g.input('second_strand_polymerase', 'QuantSeq second-strand enzyme stock',
+                             MaterialKind.CATALYST)
+ duplex = g.product('second_strand_duplex', 'Double-stranded cDNA with primer-derived handle regions',
+                     MaterialKind.MOLECULAR)
+ g.react('make_second_strand', 'Make the second cDNA strand from the FWD random primer',
+         StepKind.EXTENSION, ((first_strand,InputRole.TEMPLATE),
+                              (second_primer,InputRole.STRUCTURAL),(second_polymerase,InputRole.CATALYST)),
+         (duplex,), source=reagent_source)
+
+ def recover_beads(key, label, material, *, name, kind=MaterialKind.MOLECULAR, state=None):
+  beads = g.input(key + '_beads', 'QuantSeq magnetic bead purification', MaterialKind.SELECTION)
+  kept = g.product(name, label, kind, state=state)
+  waste = g.product(key + '_waste', 'Separated magnetic bead purification fractions', MaterialKind.WASTE)
+  g.react(key, label, StepKind.CLEANUP, ((material,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+          (kept,waste), source=reagent_source)
+  g.discard(waste, 'Outside the recovered library preparation.')
+  return kept
+
+ purified = recover_beads('purify_second_strand', 'Purify double-stranded cDNA before library PCR',
+                          duplex, name='purified_duplex')
+ forward = g.input('library_forward', 'QuantSeq forward amplification primer', MaterialKind.OLIGO)
+ reverse = g.input('library_reverse', 'QuantSeq i7-indexing PCR primer', MaterialKind.OLIGO)
+ pcr_enzyme = g.input('library_pcr_enzyme', 'QuantSeq library PCR enzyme stock', MaterialKind.CATALYST)
+ amplified = g.product('amplified_library', 'Indexed QuantSeq PCR products', MaterialKind.MOLECULAR,
+                        state=FINAL_LIBRARY)
+ g.react('index_library', 'Amplify the cDNA library and add the i7 index',
+         StepKind.PCR, ((purified,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                        (reverse,InputRole.STRUCTURAL),(pcr_enzyme,InputRole.CATALYST)),
+         (amplified,), geometry=PCRGeometry.unavailable(
+             purified.state, reason='The guide gives the amplification role. Study primer orders, '
+                                    'i5 configuration and occupied contacts remain unresolved.'),
+         source=reagent_source)
+ library = recover_beads('purify_library', 'Purify indexed QuantSeq PCR products',
+                         amplified, name='library', kind=MaterialKind.LIBRARY, state=amplified.state)
+ g.declare_reviewed_scope((
+     'rna_removal', 'remove_template_rna', 'random_second_strand_primer', 'second_strand_polymerase',
+     'make_second_strand', 'purify_second_strand_beads', 'purify_second_strand',
+     'library_forward', 'library_reverse', 'library_pcr_enzyme', 'index_library',
+     'purify_library_beads', 'purify_library', 'library',
+ ), reagent_source)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),limitation='SR50 or Fig.3 SR100, exact native primer and index acquisition unassigned.'))
- g.declare_reviewed_scope(('rnap','rt_primer','rt_enzyme','cells','s4u','pulse_label','pulse','trizol','isolate_rna','total_rna','iaa','alkylate','alkylated','dtt','quench','quenched','ethanol','precipitate','recovered','quantseq','reverse_transcribe','cdna','kit_construct','kit_residual','library'),SOURCE)
+ g.declare_reviewed_scope(('rnap','rt_primer','rt_enzyme','cells','s4u','pulse_label','pulse','trizol','isolate_rna','total_rna','iaa','alkylate','alkylated','dtt','quench','quenched','ethanol','precipitate','recovered','reverse_transcribe','cdna'),SOURCE)
  return g.require_publishable()

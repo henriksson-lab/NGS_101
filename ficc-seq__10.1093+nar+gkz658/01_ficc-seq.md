@@ -59,3 +59,13 @@ reverse transcription. The full occupied RNA and peptide-bearing
 context remain unresolved. The sequencing plan records the reported
 single 50-cycle read.
 [Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6821191/)
+
+## Catalytic crosslinking and lysis
+
+The published introduction and Figure 1A describe the covalent bond
+between the enzyme and C6 of the incorporated fluorouridine base, and
+its retention after methyl transfer. The graph types cell exposure as
+catalytic crosslinking and follows the trapped material into detergent
+lysis and nuclease treatment. The selected adduct class is representative.
+The occupied sites and trapping yield remain open.
+[Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6821191/)

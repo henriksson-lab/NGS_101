@@ -97,8 +97,13 @@ def prepare_loaded(b):
 
 def protocol_graph():
     b=B('Chem-map JQ1-biotin recruitment: five K562 technical samples',AUTHORITY,'ActualK562 sourcecell suspension forfive100ul samples at1500cells/ul; chosen JQ1 sodium-buffer route');g=b.g
-    b.op('fix','0.1%formaldehydePBS2minRT',S.MAGIC,(b.stock('formaldehyde','Actual0.1%formaldehydePBS allocation',K.MOLECULAR,R.STRUCTURAL),))
-    b.op('quench','Glycine75mMfinal',S.MAGIC,(b.stock('glycine','Actual glycine75mMfinal',K.MOLECULAR,R.STRUCTURAL),))
+    b.op('fix', 'Fix cells in 0.1% formaldehyde in PBS for 2 minutes at room temperature',
+         S.CROSS_LINKING,
+         (b.cond('formaldehyde', '0.1% formaldehyde in PBS'),),
+         product='Fixed cell suspension with residual fixative and unresolved cross-link occupancy')
+    b.op('quench', 'Quench fixation with glycine at 75 mM final', S.QUENCHING,
+         (b.cond('glycine', 'Added glycine, 75 mM final'),),
+         product='Quenched suspension with fixed cells retained for centrifugation')
     b.clean('cells_wash','600g4min; washbuffer20mMHEPES7.5/150mMNaCl/.5mMspermidine/PIC')
     cells=allocate(g,'cell_allocations',b.x,5,'Actual100ul fixedcell sample','Untransferred sourcecell suspension; amountunassigned')
     # Prepared primary complex is a real source batch, with actual BSA-containing buffer.

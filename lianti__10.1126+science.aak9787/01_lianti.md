@@ -235,3 +235,9 @@ The BJ library reference now follows that sequence of operations and
 preserves the inferred local insert–adapter junction through cleanup.
 The study’s exact library kit revision, ordered adapters, full USER
 substrate and primer sites remain open.
+
+The BJ reference library now passes through the E7370 manual's
+post-PCR bead cleanup and elution before sequencing. The graph shows the
+retained library and the separated wash and residual bead fractions.
+The exact study kit revision and the recovery conditions remain open.
+[NEB E7370 v9.1, cleanup after amplification](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7370.pdf?rev=6c6cfdc629034e509e51ad54719d22b4#page=7)

@@ -105,3 +105,17 @@ libraries. The schematic records both chips without assigning a
 specific run to the representative molecular route. Run primers and
 flow settings remain open.
 [Published article and supplements](https://doi.org/10.1038/nature14183)
+
+### trP1 genomic junction
+
+🟢 The associated manuscript's “EmRiboSeq” and “Design of adapters” Methods
+(PMC4374164 JATS text lines 151 and 159) specify dA-tailing before trP1
+ligation and give the terminal 3′ T, its preceding phosphorothioate bond, and
+the phosphorylated, 3′ dideoxy-blocked bottom oligo.
+
+🟡 The representative product now joins the two strands at one selected
+fragment end. The adapter T and genomic A form the junction base pair. The
+blocked bottom C remains an unpaired terminal base and the phosphorothioate
+remains immediately before T. The genomic bases and opposite fragment end
+remain unresolved. The product view does not assign any OneTouch primer or
+bead contact.

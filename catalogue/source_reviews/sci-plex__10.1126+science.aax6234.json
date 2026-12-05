@@ -360,6 +360,20 @@
       ],
       "oligo_scraper": "Ran the full cached bundle; processing order was verified directly in the defining and delegated originals.",
       "verification": "4 focused checks, build, pairing lint, source guard, review schema and diff check passed."
+    },
+    {
+      "round": "post-3160",
+      "reviewer": "checkpoint_3160_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Selected human/mouse cultured-cell pilot, two-level second-well library handoff.",
+      "locations": "Defining PMC7289078 JATS line 85 and Fig. 1B; original GSE139944 SOFT sample GSM4150376 extraction protocol; Cao et al. 2017 overview and Fig. 1A, PMC5894354 lines 201–209.",
+      "findings": "The defining pilot expressly selects two-level sci-RNA-seq. The delegated original orders second-strand synthesis, tagmentation, lysis and second-index PCR. Those typed steps now replace the combined pilot-well fallback while retaining the representative final hash class and unassigned primer ports.",
+      "deferred": [
+        "Exact sci-Plex primer orders, specific second index assignments and native processor geometry remain open."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped; no new oligo letters assigned.",
+      "verification": "4 protocol checks, ordinary public render/visible reaction sequence, typed handoff assertions, duplex lint, review validation and diff check."
     }
   ]
 }

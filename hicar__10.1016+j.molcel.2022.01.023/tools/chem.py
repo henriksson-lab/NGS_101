@@ -217,14 +217,36 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                 StepKind.PROXIMITY_LIGATION,
                 ((digested, InputRole.TEMPLATE), (splint, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (contact,))
-    reversal = graph.input("crosslink_reversal", "68 °C crosslink reversal, ethanol precipitation and 80% ethanol wash",
-                           MaterialKind.CONDITION)
-    linear = graph.product("linear_contact", "purified linear HiCAR contact",
+    contact_pellet = graph.product("contact_nuclei_pellet", "Retained post-ligation nuclei",
+                                   MaterialKind.MOLECULAR, state=contact.state)
+    contact_supernatant = graph.product("contact_supernatant", "Removed post-ligation supernatant",
+                                        MaterialKind.WASTE)
+    spin = graph.input("contact_pellet_conditions", "Source 2,000 × g for 5 min",
+                       MaterialKind.CONDITION)
+    graph.react("pellet_contact_nuclei", "Pellet the nuclei after proximity ligation",
+                StepKind.CLEANUP,
+                ((contact, InputRole.TEMPLATE), (spin, InputRole.CONDITION)),
+                (contact_pellet, contact_supernatant))
+    graph.discard(contact_supernatant, "The defining Methods discard the post-ligation supernatant.")
+    reversal = graph.input("crosslink_reversal", "200 µL of 2× reverse crosslinking buffer "
+                           "at 68 °C for at least 1.5 h", MaterialKind.CONDITION)
+    reversed_contact = graph.product("reversed_contact", "HiCAR contacts in the reversal mixture",
+                                     MaterialKind.MOLECULAR, state=contact.state)
+    graph.react("reverse_crosslinks", "Reverse crosslinks at 68 °C",
+                StepKind.THERMAL_TREATMENT,
+                ((contact_pellet, InputRole.TEMPLATE), (reversal, InputRole.CONDITION)),
+                (reversed_contact,))
+    precip = graph.input("contact_ethanol_recovery", "Ethanol precipitation, 80% ethanol wash "
+                         "and resuspension in 21 µL Tris-HCl", MaterialKind.CONDITION)
+    linear = graph.product("linear_contact", "Recovered linear HiCAR contacts",
                            MaterialKind.MOLECULAR, state=contact.state)
-    graph.react("reverse_crosslinks", "Reverse crosslinks at 68 °C and recover DNA by ethanol precipitation",
-                StepKind.MAGIC,
-                ((contact, InputRole.TEMPLATE), (reversal, InputRole.CONDITION)),
-                (linear,), reason="Defining Step 3 states nuclear pelleting, crosslink reversal and ethanol recovery; these operations are summarized without assigning exact chemical termini.")
+    ethanol_waste = graph.product("contact_ethanol_waste", "Removed ethanol and wash fractions",
+                                  MaterialKind.WASTE)
+    graph.react("recover_linear_contact", "Recover DNA by ethanol precipitation and wash",
+                StepKind.CLEANUP,
+                ((reversed_contact, InputRole.TEMPLATE), (precip, InputRole.CONDITION)),
+                (linear, ethanol_waste))
+    graph.discard(ethanol_waste, "Removed recovery fractions; molecular composition remains open.")
     fill_polymerase = graph.input("gap_fill_polymerase", "T4 DNA polymerase",
                                   MaterialKind.CATALYST)
     repaired = graph.product("repaired_contact", "Tn5-gap-filled HiCAR contact",
@@ -343,7 +365,8 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "fixed_nuclei", "hicar7_transposome", "tn5", "tagment", "cviqi",
         "cviqi_digest", "truseq_r1_splint", "proximity_ligase", "proximity_ligation",
-        "crosslink_reversal", "reverse_crosslinks", "gap_fill_polymerase", "gap_fill",
+        "contact_pellet_conditions", "pellet_contact_nuclei", "crosslink_reversal", "reverse_crosslinks",
+        "contact_ethanol_recovery", "recover_linear_contact", "gap_fill_polymerase", "gap_fill",
         "nlaiii", "nlaiii_digest", "circle_dilution", "dilute_circle_input", "circle_ligase", "circularize",
         "pmei", "pmei_digest", "i501_primer",
         "i7_primer", "pcr_polymerase", "pcr_buffer", "pcr_dntps", "inverse_pcr_initial_extension", "inverse_pcr", "sequencing_library",

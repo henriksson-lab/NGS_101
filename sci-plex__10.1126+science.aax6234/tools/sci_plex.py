@@ -11,6 +11,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import nextera as nx
 import seqprimers as sp
+from pcr import PCRGeometry
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from protocol_model import role
 from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind,
@@ -146,14 +147,58 @@ def protocol_graph():
                 (redistributed,outside_wells),source="Cao et al. 2017, overview and Fig. 1A.")
     graph.mark_terminal(Terminal(outside_wells.id,Disposition.UNRESOLVED,
         "The sci-Plex pilot sources do not assign the other material's fate."))
+    pilot_predecessor = (
+        "Srivatsan et al. pilot Results and Fig. 1B; deposited GSM4150376; "
+        "Cao et al. 2017, two-level overview and Fig. 1A."
+    )
+    second_strand_mix = graph.input("pilot_second_strand_mix", "Second-strand synthesis enzyme supply",
+                                    MaterialKind.CATALYST)
+    paired_hash = Scene.duplex([
+        Segment("Copied hash Read 2 arm", revcomp(HASH_HANDLE), inferred=True),
+        Segment("Adjacent DNA region", "N" * 10, placeholder=True),
+    ], label="Representative duplex interval from the hash-derived copy")
+    duplexes = graph.product("pilot_duplexes", "Endogenous transcript-derived and hash-derived cDNA duplex classes",
+                             MaterialKind.MOLECULAR, state=paired_hash, inferred=True)
+    graph.react("make_pilot_duplexes", "Synthesize second strands in the redistributed nuclei",
+                StepKind.EXTENSION, ((redistributed, InputRole.TEMPLATE),
+                                     (second_strand_mix, InputRole.CATALYST)), (duplexes,),
+                source=pilot_predecessor)
+    tn5 = graph.input("pilot_tn5", "Tn5 for the delegated two-level workflow", MaterialKind.CATALYST)
+    tagmentation_adapter = graph.input("pilot_tn5_adapter", "Tn5-loaded adaptor contribution",
+                                       MaterialKind.ADAPTER)
+    tagged = graph.product("pilot_tagged_duplexes", "Tagmented cDNA in the second-round wells",
+                           MaterialKind.MOLECULAR)
+    graph.react("tagment_pilot_cdna", "Tagment the duplex cDNA within each second-round well",
+                StepKind.TAGMENTATION, ((duplexes, InputRole.TEMPLATE), (tn5, InputRole.CATALYST),
+                                       (tagmentation_adapter, InputRole.STRUCTURAL)), (tagged,),
+                source=pilot_predecessor)
+    lysis = graph.input("pilot_lysis_conditions", "Pre-PCR lysis conditions of the delegated route",
+                        MaterialKind.CONDITION)
+    lysed = graph.product("pilot_cdna_lysate", "Tagmented material released from nuclei",
+                          MaterialKind.MOLECULAR)
+    graph.react("lyse_second_round_nuclei", "Release tagmented cDNA from nuclei",
+                StepKind.PERMEABILIZATION, ((tagged, InputRole.TEMPLATE), (lysis, InputRole.CONDITION)),
+                (lysed,), source=pilot_predecessor)
+    rt_side = graph.input("pilot_pcr_rt_side", "PCR primer targeting the RT-derived handle",
+                          MaterialKind.OLIGO)
+    transposon_side = graph.input("pilot_pcr_tn5_side", "PCR primer targeting the inserted adapter",
+                                  MaterialKind.OLIGO)
+    polymerase = graph.input("pilot_pcr_polymerase", "Polymerase for the pilot indexing PCR",
+                             MaterialKind.CATALYST)
     indexed_well = graph.product("indexed_pilot_well", "Representative second-indexed pilot well",
                                  MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("sci_rna_indexing","Prepare and second-index a pilot well",
-                StepKind.MAGIC,((redistributed,InputRole.TEMPLATE),),(indexed_well,),
-                reason="The published pilot uses the named two-level sci-RNA-seq workflow. Exact study "
-                       "second-index primer assignments, detailed molecular geometry and physical recoveries "
-                       "remain gated by the defining supplement.",
-                source="PMC7289078 Results line 85 and Fig. 1B; GEO GSM4150376")
+    graph.react("sci_rna_indexing", "Amplify and add the second well index",
+                StepKind.PCR, ((lysed, InputRole.TEMPLATE), (rt_side, InputRole.STRUCTURAL),
+                               (transposon_side, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (indexed_well,), geometry=PCRGeometry.unavailable(lysed.state,
+                    reason="The delegated workflow identifies the two target regions. "
+                           "The pilot's primer orders, assignments and occupied contacts remain unresolved."),
+                source=pilot_predecessor)
+    graph.declare_reviewed_scope((
+        "pilot_second_strand_mix", "make_pilot_duplexes", "pilot_tn5", "pilot_tn5_adapter",
+        "tagment_pilot_cdna", "pilot_lysis_conditions", "lyse_second_round_nuclei",
+        "pilot_pcr_rt_side", "pilot_pcr_tn5_side", "pilot_pcr_polymerase", "sci_rna_indexing",
+    ), pilot_predecessor)
     pooling_source = "sci-Plex pilot Results and Fig. 1B; cited Cao et al. 2017, Fig. 1A"
     other_wells = graph.input("other_indexed_pilot_wells", "Second-indexed products from other pilot wells",
                              MaterialKind.MOLECULAR, source=pooling_source)
@@ -176,5 +221,5 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "nuclei","hash_oligo","paraformaldehyde","hash_lysis_fixation","unbound_hash",
         "other_fixed_wells","pool_fixed_nuclei","pellet_conditions","recover_pellet",
-        "rt_primer","rt_enzyme","sci_rna_rt","second_well_sort","redistribute_after_rt","sci_rna_indexing","library"),source)
+        "rt_primer","rt_enzyme","sci_rna_rt","second_well_sort","redistribute_after_rt","library"),source)
     return graph.require_publishable()

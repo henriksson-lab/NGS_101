@@ -79,3 +79,15 @@ The sci-Plex pilot pools fixed nuclei from multiple wells. The deposited GSM4150
 The graph depicts endogenous transcript copies and hash copies in the same nuclear preparation. Both classes enter the same sequenced pool. Exact pilot oligo orders, selected barcode members, and the second-index molecular geometry remain unassembled because the defining supplement is still gated.
 
 [Published sci-Plex pilot](https://doi.org/10.1126/science.aax6234) · [GSM4150376](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4150376) · [Cao et al., two-level workflow](https://doi.org/10.1126/science.aam8940)
+
+### Second-round indexing in the two-level pilot
+
+The defining pilot uses two-level sci-RNA-seq, and its deposited sample
+points to the original Cao workflow. The original overview and Figure 1A
+place second-strand synthesis after redistribution, followed by Tn5
+tagmentation, lysis and PCR. That PCR targets the RT-derived handle and
+the inserted adapter, adding the second well index. The schematic now
+follows these operations into the pooled transcript and hash library.
+Exact pilot primer orders, index assignments and occupied contacts remain
+open.
+[Defining pilot](https://pmc.ncbi.nlm.nih.gov/articles/PMC7289078/) · [Cao et al., two-level overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC5894354/)

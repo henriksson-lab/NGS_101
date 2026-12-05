@@ -83,6 +83,20 @@
       ],
       "verification": "23 checks, 5 guarded oligos, build and pairing",
       "oligo_scraper": "5 hits in one cached file"
+    },
+    {
+      "round": "post-3160",
+      "reviewer": "checkpoint_3160_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected endogenous HEK293 FICC catalytic crosslinking and subsequent lysis before nuclease processing.",
+      "locations": "Published PMC6821191 PDF text 78–89 and Figure 1A text 166–171; published Supplementary Methods DOCX FICC HEK293 preparation opening paragraph.",
+      "findings": "The source describes covalent trapping at C6 of incorporated fluorouridine, so the existing exposure can be typed as crosslinking. The following detergent lysis carries the same adduct class into the lysate before nuclease workup.",
+      "deferred": [
+        "Adduct occupancy, metabolic distributions, exact occupied reaction products and final read-primer landing."
+      ],
+      "oligo_scraper": "Cached bundle scraped; no new oligo transcription.",
+      "verification": "23 protocol checks, ordinary public render requiring publication readiness and visible sequence, duplex lint, review validation and diff check."
     }
   ],
   "linked_information": {

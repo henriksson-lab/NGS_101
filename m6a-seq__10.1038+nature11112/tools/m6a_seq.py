@@ -9,6 +9,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct, Row, Scene, Segment
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 import seqprimers as sp
 from terminal_rna import immunoprecipitation_rows
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -28,7 +30,7 @@ FINAL_LIBRARY=Construct([role("Illumina mRNA-seq kit adapter end"),
                          role("IP or input RNA-fragment-derived cDNA"),
                          role("opposite kit adapter end")],name="source-limited m6A-seq library")
 SEQ_PRIMERS=()
-FINAL_CAPTION="The IP and matched input use the same unreconstructed kit chemistry; enrichment is biological selection, not a retained molecular barcode."
+FINAL_CAPTION="The IP and matched input use the same historical kit reference. Actual library oligo assignments remain open."
 SEQUENCING_ENDING=("Illumina Genome Analyzer GAIIx, 10 pM template per sample for cluster generation, genomic sequencing kit V2 "
                    "(Methods “m6A-seq”). The coverage analysis treats each read as a sequenced 36-nucleotide stretch "
                    "extended in silico to 100 nt in the 5′→3′ direction (Methods “Calculation of coverage”).")
@@ -111,6 +113,80 @@ def prepare_kit_cdna(graph, prefix, template):
         template = product
     return template
 
+
+KIT_FINISH_SOURCE = (
+    "Illumina mRNA Sequencing Sample Preparation Guide 1004898 Rev. D, pp. 18–22; "
+    "conditional historical kit-family reference for the 2012 preparations."
+)
+
+
+def finish_kit_cdna(graph, prefix, template):
+    """Trace kit-family ligation, size selection, and amplification."""
+    def inp(key, label, kind, state=None):
+        material = graph.input(prefix + "_" + key, label, kind, state=state,
+                               inferred=True, source=KIT_FINISH_SOURCE)
+        graph.declare_reviewed_scope((material.id,), KIT_FINISH_SOURCE)
+        return material
+
+    def recover(key, label, source_material, method, *, size_select=False,
+                kind=MaterialKind.MOLECULAR, output_id=None):
+        step_id = prefix + "_" + key
+        reagent = inp(key + "_supply", method, MaterialKind.SELECTION)
+        kept = graph.product(output_id or step_id + "_kept", label, kind, state=source_material.state,
+                             inferred=True, source=KIT_FINISH_SOURCE)
+        waste = graph.product(step_id + "_waste", "Excluded workup fractions", MaterialKind.WASTE)
+        graph.react(step_id, "INFERRED — " + label,
+                    StepKind.SELECTION if size_select else StepKind.CLEANUP,
+                    ((source_material, InputRole.TEMPLATE),(reagent, InputRole.SELECTION)),
+                    (kept, waste), source=KIT_FINISH_SOURCE)
+        graph.discard(waste, "Outside the retained reference preparation.")
+        graph.declare_reviewed_scope((step_id,), KIT_FINISH_SOURCE)
+        return kept
+
+    adapter = Scene()
+    adapter_duplex = Segment("Adapter body, bases unassigned", "N" * 10, placeholder=True)
+    partner = Segment("Opposite adapter strand", "N" * 10, placeholder=True)
+    terminal = Segment("Adapter 3′ dT", "T", inferred=True)
+    adapter.strand("adapter", [adapter_duplex, terminal], mod3="OH")
+    adapter.anneal("opposite strand", [partner], to="adapter", pair=(partner.name, adapter_duplex.name))
+    adapter.ligation_end("adapter", terminal.name, kind="cohesive", polarity="3-prime", owner="adapter")
+    pool = inp("pe_adapter_mix", "Reference PE Adapter Oligo Mix, part 1001782",
+               MaterialKind.ADAPTER, adapter)
+    ligase = inp("adapter_ligase", "Reference T4 DNA ligase", MaterialKind.CATALYST)
+    adapted = graph.product(prefix + "_adapted_cdna", "Reference adapter-ligated cDNA",
+                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True,
+                            source=KIT_FINISH_SOURCE)
+    graph.react(prefix + "_attach_adapters", "INFERRED — ligate compatible adapters to the dA-tailed cDNA",
+                StepKind.LIGATION,
+                ((template, InputRole.TEMPLATE),(pool, InputRole.STRUCTURAL),(ligase, InputRole.CATALYST)),
+                (adapted,), geometry=AdapterLigationGeometry.known(
+                    "cohesive", template.state, adapter,
+                    statement="The reference guide specifies the complementary 3′ dA/dT ends. "
+                              "The exact study adapter pair, native contact and full junction remain open."),
+                source=KIT_FINISH_SOURCE)
+    graph.declare_reviewed_scope((prefix + "_attach_adapters",), KIT_FINISH_SOURCE)
+    cleaned = recover("ligation_cleanup", "Recover adapter-ligated cDNA",
+                      adapted, "MinElute column")
+    selected = recover("gel_selection", "Select the adapter-ligated cDNA band",
+                       cleaned, "Agarose gel excision and QIAquick gel recovery", size_select=True)
+    forward = inp("pe1_primer", "Reference PE PCR primer 1.0", MaterialKind.OLIGO)
+    reverse = inp("pe2_primer", "Reference PE PCR primer 2.0", MaterialKind.OLIGO)
+    enzyme = inp("pcr_polymerase", "Reference Phusion DNA polymerase", MaterialKind.CATALYST)
+    amplified = graph.product(prefix + "_amplified_cdna", "Reference PCR-amplified cDNA",
+                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True,
+                              source=KIT_FINISH_SOURCE)
+    graph.react(prefix + "_amplify_library", "INFERRED — amplify the gel-selected cDNA with PE primer pair",
+                StepKind.PCR,
+                ((selected, InputRole.TEMPLATE),(forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL),(enzyme, InputRole.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    selected.state, reason="The guide names its two primer stocks. The actual "
+                                           "study primer orders and occupied sites remain open."),
+                source=KIT_FINISH_SOURCE)
+    graph.declare_reviewed_scope((prefix + "_amplify_library",), KIT_FINISH_SOURCE)
+    return recover("library_cleanup", "Purify PCR-amplified cDNA",
+                   amplified, "QIAquick PCR purification", kind=MaterialKind.LIBRARY,
+                   output_id=prefix + "_library")
 
 def protocol_graph():
  graph=ProtocolGraph(TITLE,authority=SOURCE)
@@ -198,12 +274,8 @@ def protocol_graph():
  ]
  for prefix,template in (("ip",enriched),("input",control)):
   prepared_cdna = prepare_kit_cdna(graph, prefix, template)
-  kit=graph.input(prefix+"_library_kit",prefix+" mRNA sequencing kit reagents (Illumina; catalogue number not given)",MaterialKind.CONDITION)
-  library=graph.product(prefix+"_library",prefix+" m6A-seq library",MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True,source=SOURCE+" (role-only endpoint; historical kit geometry unresolved)")
-  graph.react(prefix+"_library_kit_processing","Finish the "+prefix+" library with the Illumina mRNA sequencing kit",StepKind.MAGIC,
-              ((prepared_cdna,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(library,),
-              reason="The historical candidate describes adapter ligation, size selection and PCR. The actual study adapter and primer assignments and their geometry are unresolved.")
-  graph.sequence(library,SequencingPlan(limitation=SEQUENCING_ENDING))
-  reviewed.extend((kit.id,prefix+"_library_kit_processing",library.id))
+  library = finish_kit_cdna(graph, prefix, prepared_cdna)
+  graph.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING))
+  graph.declare_reviewed_scope((library.id,), KIT_FINISH_SOURCE)
  graph.declare_reviewed_scope(reviewed,SOURCE)
  return graph.require_publishable()

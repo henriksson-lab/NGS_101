@@ -252,3 +252,8 @@ The original main article (PMC3600412 text36–42) confirms the27-nt common hand
 ## Inferred common handle
 
 The inventor patent Example II and the Methods of the [Daphnia single-sperm study](https://pmc.ncbi.nlm.nih.gov/articles/PMC4566271/) independently print the same 27-base common PCR handle. The later study explicitly follows Zong. The workflow infers that fixed region while retaining the original Science main text’s eight variable positions. The patent’s specific random-foot variants, complete reagent orders, and the original sequencing-library preparation remain unassigned.
+
+The schematic now carries the looped full amplicon into an inferred
+opening step for PCR. The candidate common primer pairs to the opened
+3′ handle, and copying gives a representative duplex with opposed
+handles. The model still labels the candidate base sequence as inferred.

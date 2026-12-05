@@ -119,3 +119,14 @@ retains that primer. The exact kit edition, selected hexamer sequence,
 RNA priming position and second-strand chemistry remain unresolved.
 
 [TruSeq RNA v2 Rev. F, first-strand synthesis](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=37) · [TruSeq Stranded Total RNA Rev. E, first-strand synthesis](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqstrandedtotalrna/truseq-stranded-total-rna-sample-prep-guide-15031048-e.pdf#page=37)
+
+## TruSeq library finishing
+
+The cited kit family guides describe recovery of adapter-ligated DNA,
+amplification with a primer cocktail and master mix, and recovery of
+the PCR products. The private pull-down workflow shows these three
+operations and their physical workup fractions. Both primer roles
+come from one cocktail. The exact study kit edition, ordered oligos,
+sample-specific index assignments and occupied primer sites remain open.
+[TruSeq RNA v2 Rev. F, pp. 36–42](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=52) ·
+[TruSeq Stranded Total RNA Rev. E, pp. 39–46](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqstrandedtotalrna/truseq-stranded-total-rna-sample-prep-guide-15031048-e.pdf#page=51)

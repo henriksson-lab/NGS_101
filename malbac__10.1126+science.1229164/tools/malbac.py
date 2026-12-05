@@ -7,9 +7,9 @@ A capped main-article check cannot establish publication-wide absence.
 """
 from __future__ import annotations
 
-from chemdraw import Construct, Segment, complement_segments
-from pcr import PCRGeometry
-from protocol_graph import (InputRole,MaterialKind,MolecularRelation,ProtocolGraph,SequencingPlan,StepKind)
+from chemdraw import Construct, Scene, Segment, complement_segments
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import (DetailView,InputRole,MaterialKind,MolecularRelation,ProtocolGraph,SequencingPlan,StepKind)
 from topology import HairpinTopology
 
 HANDLE_BASES = "GTGAGTGATGGTTGAGGTAGTGTGGAG"
@@ -114,15 +114,34 @@ def protocol_graph() -> ProtocolGraph:
                                  MaterialKind.OLIGO,state=pcr_primer(),inferred=True,
                                  source=source+" (exact bases unassigned)")
     pcr_pol=graph.input("pcr_polymerase","PCR polymerase",MaterialKind.CATALYST)
+    opened = graph.product("opened_amplicon", "Representative opened full amplicon",
+                           MaterialKind.MOLECULAR, state=full_amplicon(), inferred=True)
+    heat = graph.input("pcr_denaturation", "PCR denaturation conditions", MaterialKind.CONDITION)
+    graph.react("open_loop", "INFERRED — open the annealed handles for PCR",
+                StepKind.THERMAL_TREATMENT,
+                ((looped, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (opened,))
+    first_copy = PrimerExtension(
+        opened.state, pcr_primer(), HANDLE_NT,
+        "One common primer pairs to the candidate 3′ handle of the opened full amplicon.",
+    )
+    product_duplex = Scene.duplex(
+        list(first_copy.product()), label="INFERRED — representative full-amplicon PCR duplex",
+    )
     amplified=graph.product("amplified_genome","PCR-amplified MALBAC genomic DNA",
-                            MaterialKind.MOLECULAR,state=full_amplicon(),inferred=True,
+                            MaterialKind.MOLECULAR,state=product_duplex,inferred=True,
                             source=source+" (handle sequence inferred)")
     graph.react("pcr","Amplify full amplicons with the common handle primer",StepKind.PCR,
-                ((looped,InputRole.TEMPLATE),(pcr_primer_input,InputRole.STRUCTURAL),
+                ((opened,InputRole.TEMPLATE),(pcr_primer_input,InputRole.STRUCTURAL),
                  (pcr_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
-                    full_amplicon(),reason="The main article gives the common-primer length; exact bases and landing geometry are unassigned while the original SOM remains uninspected.",
+                    opened.state, reason="The main article specifies the common primer. The "
+                    "reference checks the first contact with a candidate handle; the exact "
+                    "study sequence and occupied template remain unverified.",
                     symmetric_species=True))
+    graph.annotate(DetailView(
+        "pcr", "INFERRED — first PCR copy from the opened common handle",
+        first_copy.statement, state=first_copy.rows(),
+    ))
     library_kit=graph.input("library_kit","unspecified downstream sequencing-library kit",
                             MaterialKind.ADAPTER,inferred=True,
                             source=source+" (kit identity and adapter chemistry unassigned; original SOM remains uninspected)")
@@ -140,6 +159,6 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "genome","random_primer","strand_displacing_polymerase","first_extension",
         "second_extension","loop_temperature","loop","pcr_primer","pcr_polymerase",
-        "pcr","library_kit","downstream_library_prep","library"),source)
+        "pcr_denaturation","open_loop","pcr","library_kit","downstream_library_prep","library"),source)
     return graph.require_publishable()
 

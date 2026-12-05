@@ -231,25 +231,33 @@ def protocol_graph():
  rt=g.input("rt","SuperScript IV reverse transcriptase with RNaseOUT (primer/dNTP 55 °C 5 min, then 4→55 °C gradient)",MaterialKind.CATALYST,source=SM)
  copied=g.product("copied","nucleus retaining first-well-indexed cDNA and chromatin",MaterialKind.MOLECULAR,state=population(copied=True))
  g.react("reverse_transcribe","Index RNA by in-situ reverse transcription",StepKind.REVERSE_TRANSCRIPTION,((nucleus,InputRole.TEMPLATE),(rtprimer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(copied,))
- transposome=g.input("atac_transposome","well-indexed TDE1 (Illumina) in Nextera TD buffer, 55 °C 30 min, stopped with EDTA/spermidine; transposon bases not printed (Amini 2014 architecture, inferred)",MaterialKind.ADAPTER,inferred=True,source=AMINI)
+ transposome=g.input("atac_transposome","well-indexed TDE1 (Illumina) in Nextera TD buffer, 55 °C 30 min; transposon bases not printed (Amini 2014 architecture, inferred)",MaterialKind.ADAPTER,inferred=True,source=AMINI)
  tn5=g.input("atac_tn5","Tn5 transposase",MaterialKind.CATALYST)
  tagged=g.product("tagged","nucleus carrying indexed cDNA and tagmented chromatin",MaterialKind.MOLECULAR,state=population(copied=True,tagged=True))
  twaste=g.product("tn5_waste","candidate non-library tagmentation products",MaterialKind.MOLECULAR)
  g.react("tagment_atac","Index accessible DNA by in-situ tagmentation",StepKind.TAGMENTATION,((copied,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,twaste)); g.mark_terminal(Terminal(twaste.id, Disposition.UNRESOLVED, 'Candidate non-library end classes remain with the nuclei and enter ATAC PCR. They lack the intended P5/P7 end combination; amplification and physical recovery are unresolved.'))
+ atac_stop = g.input("atac_tagmentation_stop", "20 µL of 2× EDTA/spermidine stop solution",
+                     MaterialKind.CONDITION, source=SM)
+ stopped_atac = g.product("atac_tagmentation_stopped", "Nuclei after the ATAC tagmentation stop",
+                           MaterialKind.MOLECULAR, state=tagged.state)
+ g.react("stop_atac_tagmentation", "Stop ATAC tagmentation before pooling and sorting",
+         StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE),(atac_stop, InputRole.CONDITION)),
+         (stopped_atac,), changes_molecule=False, source=SM)
  facs=g.input("facs_wells","pool, DAPI stain (3 µM), singlet-gated FACS of 25 nuclei per well into 5 µL EB",MaterialKind.CONDITION,source=SM)
  redistributed=g.product("redistributed","uniquely redistributed indexed nuclei",MaterialKind.MOLECULAR,state=tagged.state)
  excluded=g.product("excluded","DAPI-gated doublets and unsorted nuclei",MaterialKind.WASTE)
- g.react("redistribute","Pool nuclei and redistribute them by FACS",StepKind.PARTITION,((tagged,InputRole.TEMPLATE),(facs,InputRole.CONDITION)),(redistributed,excluded),changes_molecule=False); g.discard(excluded,"physically excluded by the sorter gate; barcode collisions between separately sorted nuclei remain in the wells and can only be recognised computationally")
+ g.react("redistribute","Pool nuclei and redistribute them by FACS",StepKind.PARTITION,((stopped_atac,InputRole.TEMPLATE),(facs,InputRole.CONDITION)),(redistributed,excluded),changes_molecule=False); g.discard(excluded,"physically excluded by the sorter gate; barcode collisions between separately sorted nuclei remain in the wells and can only be recognised computationally")
  second_pol=g.input("second_polymerase","mRNA Second Strand Synthesis buffer and enzyme (NEB), 16 °C 180 min; no added primer is printed",MaterialKind.CATALYST,source=SM)
  ds=g.product("double_stranded","nuclei containing double-stranded cDNA and ATAC fragments",MaterialKind.MOLECULAR,state=population(copied=True,tagged=True,ds=True))
  g.react("second_strand","Make second-strand cDNA before lysis",StepKind.EXTENSION,((redistributed,InputRole.TEMPLATE),(second_pol,InputRole.CATALYST)),(ds,))
- binding_buffer=g.input("second_strand_stop_buffer","Zymo DNA binding buffer",MaterialKind.CONDITION,source=SM)
+ binding_buffer=g.input("second_strand_stop_buffer","6 µL Zymo DNA binding buffer for 5 min at room temperature",MaterialKind.CONDITION,source=SM)
  stopped=g.product("second_strand_stopped","Mixed cDNA/ATAC preparation after stopping second-strand synthesis",
                    MaterialKind.MOLECULAR,state=ds.state)
  g.react("stop_second_strand","Stop second-strand synthesis with DNA binding buffer",
-         StepKind.GENERIC,((ds,InputRole.TEMPLATE),(binding_buffer,InputRole.CONDITION)),(stopped,),
+         StepKind.QUENCHING,((ds,InputRole.TEMPLATE),(binding_buffer,InputRole.CONDITION)),(stopped,),
          changes_molecule=False,source=SM)
- g.declare_reviewed_scope(("second_strand_stop_buffer","stop_second_strand"),SM)
+ g.declare_reviewed_scope(("atac_tagmentation_stop","stop_atac_tagmentation",
+                           "second_strand_stop_buffer","stop_second_strand"),SM)
  cleanup=g.input("cleanup","AMPure XP, elute in EB",MaterialKind.SELECTION,source=SM)
  purified=g.product("purified","12.5 µL bead-recovered mixed cDNA/ATAC material",MaterialKind.MOLECULAR,state=ds.state)
  cwaste=g.product("cleanup_waste","AMPure supernatant and washes",MaterialKind.WASTE)

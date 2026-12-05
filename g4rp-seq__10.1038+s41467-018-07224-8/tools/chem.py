@@ -7,6 +7,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from pcr import PCRGeometry
 from protocol_graph import AnnotationSlot, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 PAGE_FILE = 'g4rp-seq.html'
@@ -229,11 +230,46 @@ def protocol_graph():
                 'cohesive', adapter_view, prepared.state,
                 statement='Both vendor references support the dA/dT contact. '
                           'The chosen adapter edition, complete strand bodies and opposite seal remain open.'))
-    library = g.product('library', 'RNA-derived sequencing library with unassigned native ends',
-                        K.LIBRARY)
-    g.react('library_prep', 'Finish the named TruSeq library after adapter ligation',
-            S.MAGIC, ((ligated, R.TEMPLATE), (kit, R.CONDITION)), (library,),
-            reason='Historical study cleanup, adapter bodies and amplification details remain open.')
+    finishing_source = ('Illumina TruSeq RNA v2 15026495 Rev. F pp. 36–42 and '
+                        'TruSeq Stranded Total RNA 15031048 Rev. E pp. 39–46')
+    pre_pcr_beads = g.input('truseq_pre_pcr_beads', 'Guide-reference post-ligation SPRI cleanup',
+                            K.SELECTION, inferred=True, source=finishing_source)
+    pcr_template = g.product('truseq_pcr_template', 'Recovered ligated cDNA for enrichment PCR',
+                             K.MOLECULAR, state=ligated.state, inferred=True)
+    ligation_waste = g.product('truseq_ligation_waste', 'Excluded ligation workup fractions', K.WASTE)
+    g.react('truseq_ligation_cleanup', 'INFERRED — recover the ligated cDNA for enrichment PCR',
+            S.CLEANUP, ((ligated, R.TEMPLATE), (pre_pcr_beads, R.SELECTION)),
+            (pcr_template, ligation_waste), source=finishing_source)
+    g.discard(ligation_waste, 'Removed guide-reference ligation workup fractions.')
+    primer_mix = g.input('truseq_pcr_primers', 'One guide-reference PCR Primer Cocktail',
+                         K.MOLECULAR, inferred=True, source=finishing_source)
+    forward = g.product('truseq_forward', 'Forward contribution in that primer cocktail', K.OLIGO)
+    reverse = g.product('truseq_reverse', 'Reverse contribution in that primer cocktail', K.OLIGO)
+    g.react('truseq_pcr_primer_inventory', 'Identify the two copresent PCR primer contributions',
+            S.GENERIC, ((primer_mix, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
+            source=finishing_source)
+    polymerase = g.input('truseq_pcr_mix', 'PCR Master Mix catalytic contribution',
+                         K.CATALYST, inferred=True, source=finishing_source)
+    amplified = g.product('truseq_amplicons', 'Amplified cDNA and all co-present PCR material',
+                          K.MOLECULAR)
+    g.react('library_prep', 'INFERRED — amplify the recovered adapter-bearing fragments',
+            S.PCR, ((pcr_template, R.TEMPLATE), (forward, R.STRUCTURAL),
+                    (reverse, R.STRUCTURAL), (polymerase, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                pcr_template.state, reason='Both guides identify the primer cocktail and '
+                'adapter-directed enrichment. Study-specific orders and occupied contacts remain open.'),
+            source=finishing_source)
+    final_beads = g.input('truseq_post_pcr_beads', 'Guide-reference post-PCR AMPure cleanup',
+                          K.SELECTION, inferred=True, source=finishing_source)
+    library = g.product('library', 'Recovered RNA-derived sequencing library', K.LIBRARY)
+    pcr_waste = g.product('truseq_pcr_waste', 'Excluded post-PCR workup fractions', K.WASTE)
+    g.react('truseq_pcr_cleanup', 'INFERRED — recover the amplified library',
+            S.CLEANUP, ((amplified, R.TEMPLATE), (final_beads, R.SELECTION)),
+            (library, pcr_waste), source=finishing_source)
+    g.discard(pcr_waste, 'Removed guide-reference PCR workup fractions.')
+    g.declare_reviewed_scope(('truseq_pre_pcr_beads', 'truseq_ligation_cleanup', 'truseq_pcr_primers',
+                              'truseq_pcr_primer_inventory', 'truseq_pcr_mix', 'truseq_post_pcr_beads',
+                              'truseq_pcr_cleanup'), finishing_source)
     g.declare_reviewed_scope(('prepare_cdna', 'truseq_tail_mix', 'tail_cdna', 'truseq_adapter',
                               'truseq_ligase', 'truseq_ligation'), end_reference)
     input_library = g.product('input_library', 'Baseline input-control sequencing library', K.LIBRARY)

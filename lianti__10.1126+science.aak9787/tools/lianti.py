@@ -336,13 +336,36 @@ def protocol_graph() -> ProtocolGraph:
                         source=source+" (ordered study primer remains unassigned)")
     pcr_pol=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
     final=final_library()
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
+    amplified=graph.product("amplified_library",final.name,MaterialKind.MOLECULAR,state=final,
                           inferred=True,source=source)
     graph.react("library_pcr","INFERRED — amplify and complete the indexed library",StepKind.PCR,
                 ((pcr_input,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-                 (reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(library,),
+                 (reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
                     pcr_input.state,reason="The guide-reference cleanup supplies this precursor. Exact historical adapter processing, ordered primers and template sites remain unresolved."))
+
+    post_pcr_scope = 'NEBNext Ultra E7370 v9.1, §5 Cleanup of PCR Amplification; kit-family reference'
+    beads = graph.input('pcr_cleanup_beads', 'Guide bead supply for post-PCR cleanup',
+                        MaterialKind.SELECTION, source=post_pcr_scope)
+    captured = graph.product('pcr_bead_fraction', 'Representative amplified library retained on beads',
+                             MaterialKind.MOLECULAR, state=final, inferred=True)
+    washes = graph.product('pcr_wash_fraction', 'Separated PCR cleanup supernatant and washes',
+                           MaterialKind.WASTE)
+    graph.react('capture_pcr_library', 'INFERRED — bind amplified DNA to beads and wash',
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (captured, washes), source=post_pcr_scope)
+    graph.discard(washes, 'Separated guide-reference fractions; recovery remains open.')
+    buffer = graph.input('pcr_elution_buffer', 'Guide elution buffer', MaterialKind.CONDITION,
+                         source=post_pcr_scope)
+    library = graph.product('library', final.name, MaterialKind.LIBRARY, state=final, inferred=True)
+    residual = graph.product('pcr_residual_beads', 'Separated post-elution bead fraction',
+                             MaterialKind.WASTE)
+    graph.react('elute_pcr_library', 'INFERRED — recover the amplified library eluate',
+                StepKind.EXTRACTION, ((captured, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+                (library, residual), source=post_pcr_scope)
+    graph.discard(residual, 'Only the cleared eluate continues to sequencing.')
+    graph.declare_reviewed_scope(('pcr_cleanup_beads', 'capture_pcr_library',
+                                  'pcr_elution_buffer', 'elute_pcr_library'), post_pcr_scope)
     graph.sequence(library,SequencingPlan(
         library=final,primers=tuple(SEQ_PRIMERS),
         limitation="The inspected main article and Figure1 establish amplified DNA ready for library preparation. The inventors’ BJ example names NEBNext Ultra and paired HiSeq 2500. Exact study-specific kit revision, indexing and acquisition remain unassigned pending the original SOM. Drawn TruSeq arms and identifier widths are reference assumptions, not source absence or an acquired run."))

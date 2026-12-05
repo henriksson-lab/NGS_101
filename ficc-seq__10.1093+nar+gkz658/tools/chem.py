@@ -126,9 +126,25 @@ def protocol_graph():
     b=B('FICC-Seq selectedendogenousHEK293TRMT2A catalytictrap preparation',AUTHORITY,'SourceexponentiallygrowingHEK293cellswithendogenousTRMT2A; noengineeredmutantinput',K.BIOLOGICAL);g=b.g
     g.add_source_item(SourceItem('catalytic_trap','MainFig1/introduction5FU→FUTPincorporation/normalmethyltransfer→failureofreleasefrombaseC6.','Intracellularpathways/adductatommap/occupiedsites/convertedfractionunassembled. NoUV/AzaC/mutantmiCLIPorliteralall-RNAmodificationclaim.'))
     g.add_source_item(SourceItem('source_units','Supplementtwiceprints400mlTEforgelcrushing/extractionfollowedbycollectioninto1.5mltube; otherworkupvolumesinul.','Preserveliteral400ml; executedvolumeunassigned, no silent400ulrepair. Listedligationmix12ulnotnormalizedbyinventedwater.'))
-    adduct=g.product('fu_trapped_cells','Source5FU-exposedcell/RNA/TRMT2Aadductclasses; fullsites/conversion/offtargetsunassembled',K.MOLECULAR,chemical_state={'reaction_class':'SourceTRMT2A-RNAcovalentcatalyticintermediateatincorporatedfluorouridineresidue','enzyme_provenance':'Endogenousproteininsideactualsourcecells, notfreshpurifiedenzymeaddition','metabolic_substrate':'5FU-derivedFUTPincorporationintosubsetofnewRNA; allproductsunassembled'})
-    g.react('fu_exposure','Source100uM5FU24hthenharvest',S.MAGIC,((b.x,R.TEMPLATE),b.stock('fu_reagent','Actual100uM5FUmediumcontribution'),b.cond('fu_conditions','Source24hcelltreatment')),(adduct,),reason='Positiveintracellularcatalytictrap; metabolicconversion/fullatommap/occupancy/yieldunassembled. NotordinaryUVcrosslinking.');b.x=adduct
-    b.op('lysis','Source0.8mllysisbuffer4C30minintermittentpipetting',inputs=(b.cond('lysis_buffer','SourceTris7.4/100mMNaCl/NP40/SDS/deoxycholate'),))
+    adduct = g.product(
+        'fu_trapped_cells', 'Cells containing trapped TRMT2A–RNA intermediates and other material',
+        K.MOLECULAR, state=molecular_class('trap'),
+        chemical_state={
+            'reaction_class': 'Covalent adduct at C6 of the incorporated fluorouridine base',
+            'enzyme_provenance': 'Endogenous TRMT2A in the treated cells',
+            'metabolic_substrate': '5FU-derived FUTP can enter nascent RNA',
+        },
+    )
+    g.react('fu_exposure', 'Trap endogenous TRMT2A on fluorouridine-containing RNA',
+            S.CROSS_LINKING, ((b.x, R.TEMPLATE),
+                             b.stock('fu_reagent', 'Source 100 µM 5FU in the culture medium'),
+                             b.cond('fu_conditions', 'Source 24 h exposure before cell harvest')),
+            (adduct,), source='Published Introduction and Figure 1A; HEK293 FICC Supplementary Methods.')
+    b.x = adduct
+    b.op('lysis', 'Lyse treated cells and release the trapped complexes into the lysate',
+         S.PERMEABILIZATION, inputs=(b.cond('lysis_buffer', 'Source Tris/NaCl/NP40/SDS/deoxycholate lysis buffer, 30 min at 4 °C'),),
+         product='Cell lysate containing covalently trapped complexes and other cellular material',
+         state=adduct.state)
     b.op('nuclease','Source2ulTurboDNase+2ulRNaseI1to200/37C3min/ice5min',S.DIGESTION,(b.cat('turbo_dnase','Actual2ulTurboDNaseAM2239'),b.cat('rnase_i','Actual2ulRNaseI1to200AM2295')));b.clean('clarify','Source13000rpm15min4Cinsolublematerialexcluded')
     lysate = b.x
     b.x = g.input('protein_g_beads', '100 µL source Protein G Dynabead stock', K.MOLECULAR)

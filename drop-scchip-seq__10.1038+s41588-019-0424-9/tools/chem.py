@@ -13,6 +13,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       complement_segments, duplex_rows, feature, revcomp)
 from pcr import PCRGeometry
+from protocol_model import role
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -337,14 +338,18 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((recovered_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST)), (cdna,))
-    rna_digestion = graph.input("rna_digestion", "RNA digestion after reverse transcription", MaterialKind.CONDITION)
+    rna_digestion = graph.input("rna_digestion",
+                                "RNA digestion catalyst role; the post-RT reagent is unassigned",
+                                MaterialKind.CATALYST, inferred=True)
     cdna_state = Scene()
     cdna_state.strand("cDNA", _cdna_segments())
-    digested = graph.product("rna_depleted_cdna", "cDNA in the RNA-digested mixture",
+    cdna_state.strand("RNA-derived mixture", (role("RNA digestion products and possible residual RNA"),))
+    digested = graph.product("rna_depleted_cdna", "cDNA and products of RNA digestion",
                              MaterialKind.MOLECULAR, state=cdna_state)
-    graph.react("digest_rna", "Digest RNA before PCR", StepKind.MAGIC,
-                ((cdna, InputRole.TEMPLATE), (rna_digestion, InputRole.CONDITION)), (digested,),
-                reason="The inspected Methods give the operation but leave its reagent and digestion products unspecified.")
+    graph.react("digest_rna", "Digest RNA before PCR", StepKind.DIGESTION,
+                ((cdna, InputRole.TEMPLATE), (rna_digestion, InputRole.CATALYST)), (digested,),
+                reason="The published Methods specify post-RT RNA digestion. The catalyst identity "
+                       "and strand products remain open. No physical separation is assigned.")
     p5 = graph.input("p5_primer", "exact P5 PCR primer", MaterialKind.OLIGO)
     p7 = graph.input("p7_primer", "indexed P7 PCR primer", MaterialKind.OLIGO)
     polymerase = graph.input("pcr_polymerase", "PCR polymerase", MaterialKind.CATALYST)

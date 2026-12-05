@@ -35,6 +35,25 @@ def trp1_scene():
  sc.anneal('bottom',[Segment('bottomcore',TRP1_BOTTOM[:-1]),Segment('blockedterminalC',TRP1_BOTTOM[-1])],to='top',pair=('bottomcore','trP1core'),label='trP1-bottom',mod5='5Phos',mod3='dideoxy',unpaired=('blockedterminalC',))
  sc.ligation_end('top','trP1T',kind='cohesive',polarity='3-prime',owner='adapter');return sc
 
+def trp1_joined_end():
+ """Selected ligation at one end of the source dA-tailed genomic duplex."""
+ genomic = Segment('genomic duplex interval', 'N' * 12, placeholder=True,
+                   note='Display width only; genomic sequence and length vary')
+ adapter_core = Segment('trP1 core', TRP1_CORE)
+ # The two original 3′ overhangs become the paired T:A junction.
+ top = [adapter_core, Segment('adapter junction T', 'T'), genomic]
+ bottom = [*complement_segments([genomic]), Segment('genomic junction A', 'A'),
+           Segment('trP1 bottom core', TRP1_BOTTOM[:-1]),
+           Segment('blocked terminal C', TRP1_BOTTOM[-1])]
+ sc = Scene()
+ sc.strand('parent', top, label='INFERRED — adapter-to-genome strand')
+ sc.anneal('opposite', bottom, to='parent', pair=('trP1 bottom core', adapter_core.name),
+           mod3='dideoxy', label='INFERRED — genome-to-adapter strand')
+ sc.note('parent', 'The adapter terminal T and genomic terminal A become a base pair. '
+         'The phosphorothioate bond remains immediately before the adapter T.')
+ return sc
+
+
 def a_scene():
  sc=Scene();sc.strand('top',[Segment('Atop',A_TOP)],label='A-top',mod5='5Phos',mod3='dideoxy')
  sc.anneal('bottom',[Segment('Abottomcore',revcomp(A_TOP)),Segment('random6','N'*6,placeholder=True,note='Source random splint degeneracy; not a UMI')],to='top',pair=('Abottomcore','Atop'),label='A-bottom',mod5='biotin',mod3='C3')
@@ -93,9 +112,9 @@ def walkthrough():
  add('1 · Fragment, quantify and end-prepare DNA',state('sonicated, end-repaired and dA-tailed genomic fragments'),
      'Source genomic end class; exact fragmentation sites unassigned',
      'Bioruptor Plus to about400bp; ethanol precipitation and1.2×AMPure, NanoDrop quantification, select up to5µg. Source NEBNext End Repair/dA-Tailing instructions, with1.2×AMPure after end repair. Subsequent bead capture uses final1.25M NaCl/10%PEG8000. These operations prepare existing fragment ends, not embedded-rNMP nick sites.')
- add('2 · Anneal and ligate the source trP1 pair',trp1_scene(),
-     'Source adapter geometry; complete genomic ligation unassembled',
-     'Anneal95°C5min and cool gradually; NEBNext Quick Ligation with120pmol adapter/µg DNA,16°C14–18h. trP1-top has terminal3′T and a final phosphorothioate bond. Source bottom is5′phosphorylated/3′dideoxy and retains its printed terminalC outside the maximal paired core. That base is not silently deleted; the exact occupied genomic junction remains inferred.')
+ add('2 · INFERRED — ligate one source trP1 end',trp1_joined_end(),
+     'Representative one-end genomic ligation product',
+     'Anneal95°C5min and cool gradually; NEBNext Quick Ligation with120pmol adapter/µg DNA,16°C14–18h. trP1-top has terminal3′T and a final phosphorothioate bond. Source bottom is5′phosphorylated/3′dideoxy and retains its printed terminalC outside the maximal paired core. The product retains the unpaired C and the paired T:A junction. Exact genomic bases and the opposite fragment end remain outside this view.')
  add('3 · Block all pre-existing accessible3′OH ends',nick_classes(),
      'INFERRED — intended old-end blocked substrate class',
      'TdT with ddATP,20U TdT/µg,37°C2h, thenAMPure purification and remove beads. Dideoxy addition prevents these old ends from accepting the later A-top adapter. It precedes RNaseH2 so the newly generated capture3′OH is not blocked by this treatment. Blocking yield is not assumed quantitative.')
@@ -172,8 +191,9 @@ def protocol_graph():
  trp1=g.product('trp1','sourceannealedtrP1adapterpair',K.ADAPTER,state=trp1_scene())
  g.react('anneal_trp1','AnnealprintedtrP1pair;95C5min,gradualcooling',S.HYBRIDIZATION,((top,R.TEMPLATE),(bottom,R.STRUCTURAL)),(trp1,))
  ligase,ligation_other,ligation_buffer=inventory(g,'ligation_mix','Actual NEBNext Quick Ligation aggregate supplies; stock packaging unassigned','Other actual ligation molecular supplies; identities/doses unassembled')
- joined=g.product('trp1_ligated','trP1-ligatedDNA',K.MOLECULAR,state=state('trP1-bearing genomic DNA;endassemblyunassigned'))
- g.react('trp1_ligate','LigatetrP1beforeendblocking',S.LIGATION,((current,R.TEMPLATE),(trp1,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_other,R.STRUCTURAL),(ligation_buffer,R.CONDITION)),(joined,),geometry=AdapterLigationGeometry.known('cohesive',trp1_scene(),statement='Source trP1top3-T;blockedbottomterminalCretainedasprinted;genomicsourceA-tailed.'))
+ joined=g.product('trp1_ligated','INFERRED — one trP1-ligated genomic end',K.MOLECULAR,
+                  state=trp1_joined_end(),inferred=True)
+ g.react('trp1_ligate','INFERRED — ligate trP1 before end blocking',S.LIGATION,((current,R.TEMPLATE),(trp1,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_other,R.STRUCTURAL),(ligation_buffer,R.CONDITION)),(joined,),geometry=AdapterLigationGeometry.known('cohesive',trp1_scene(),statement='Source trP1top3-T;blockedbottomterminalCretainedasprinted;genomicsourceA-tailed.'))
  current=op('block','Block old free 3′ ends',S.TAILING,joined,'TdT/ddATP,20Uperµg,37C2h',state('oldfree3-primeendsdd-blocked;notnewRNaseH2nicks',debris='excessddATPandreactionproducts'),rk=K.CATALYST,rr=R.CATALYST)
  current=clean('block_cleanup',current,'AMPurepurification;removebeads',outstate=state('old3-primeendclassdd-blocked'))
  rnase_h2 = g.input('nick_reagent', 'Purified recombinant human RNase H2 heterotrimer', K.CATALYST,

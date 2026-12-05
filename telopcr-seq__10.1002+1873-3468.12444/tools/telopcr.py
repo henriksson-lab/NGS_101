@@ -9,8 +9,8 @@ from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
                       smrtbell_sequencing_plan)
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from pcr import PCRGeometry
-from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SourceClaim,
-                            SourceDiscrepancy, StepKind)
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from telomere import TelomereEnd
 
 END = TelomereEnd(repeat="GGTTACA", duplex_copies=3, overhang_copies=2)
@@ -178,18 +178,56 @@ def protocol_graph():
                 StepKind.CLEANUP,
                 ((diluted, InputRole.TEMPLATE),(column, InputRole.SELECTION)), (purified,column_waste), changes_molecule=False)
     graph.discard(column_waste, "Excluded during column purification; exact carryover remains open.")
-    kit = graph.input(
-        "pacbio_250bp_protocol", "Pacific Biosciences ~250 bp library protocol (Yale Center for Genome Analysis)",
-        MaterialKind.CONDITION)
-    prepared_view = Scene.duplex(
-        list(AMPLICON), label="Representative amplicon duplex; kit-processed ends unassigned")
-    prepared = graph.product(
-        "end_prepared", "amplicon with kit-processed ends (end chemistry not stated)",
-        MaterialKind.MOLECULAR, state=prepared_view, inferred=True)
-    graph.react("end_prep", "Process amplicon ends per the manufacturer's ~250 bp protocol",
-                StepKind.MAGIC, ((purified, InputRole.TEMPLATE), (kit, InputRole.CONDITION)),
-                (prepared,),
-                reason="A period PacBio 250 bp checklist uses end repair and A-tailing. The paper does not identify the kit revision used at Yale.")
+    guide = "PacBio 250 bp Amplicon Library Checklist 001-214-501-06, printed pp. 4–7"
+
+    def recover_after_end_prep(key, incoming, label):
+        beads = graph.input(key + "_beads", "AMPure PB beads in the reference workup",
+                            MaterialKind.SELECTION, inferred=True, source=guide)
+        retained = graph.product(key + "_eluate", "Selected product recovered from beads",
+                                 MaterialKind.MOLECULAR, state=incoming.state, inferred=True)
+        other = graph.product(key + "_supernatant", "Initial cleared supernatant collected separately",
+                              MaterialKind.MOLECULAR, inferred=True)
+        washes = graph.product(key + "_washes", "Removed bead washes", MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((incoming, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (retained, other, washes), source=guide)
+        graph.mark_terminal(Terminal(other.id, Disposition.STORED,
+                                     "The reference guide retains the initial supernatant separately."))
+        graph.discard(washes, "The reference guide removes bead washes before elution.")
+        return retained
+
+    repair_mix = graph.input("end_repair_mix", "PacBio End Repair Mix, reference kit",
+                             MaterialKind.CATALYST, inferred=True, source=guide)
+    repair_reagents = graph.input("end_repair_reagents", "PacBio reference ATP and dNTP inventory",
+                                  MaterialKind.MOLECULAR, inferred=True, source=guide)
+    blunt = graph.product("polished_amplicon", "Representative blunt PCR duplex",
+                          MaterialKind.MOLECULAR, inferred=True, state=Scene.duplex(list(AMPLICON)))
+    graph.react("end_prep", "INFERRED — polish the amplicon ends",
+                StepKind.END_REPAIR, ((purified, InputRole.TEMPLATE),
+                                      (repair_mix, InputRole.CATALYST),
+                                      (repair_reagents, InputRole.STRUCTURAL)),
+                (blunt,), source=guide)
+    repaired = recover_after_end_prep("recover_end_repair", blunt,
+                                     "INFERRED — recover the end-repaired amplicon")
+    tail_enzyme = graph.input("atail_polymerase", "Klenow exo-minus in the PacBio reference",
+                              MaterialKind.CATALYST, inferred=True, source=guide)
+    datp = graph.input("atail_datp", "PacBio reference dATP",
+                       MaterialKind.MOLECULAR, inferred=True, source=guide)
+    prepared_view = dA_tailed_scene(
+        EndPreparedDuplex(AMPLICON, five_prime_phosphate=False, overhang_inferred=True),
+        label="INFERRED — period PacBio 250 bp A-tailed amplicon")
+    tailed = graph.product("tailed_amplicon", "Reference PCR duplex with opposed 3′ dA ends",
+                           MaterialKind.MOLECULAR, state=prepared_view, inferred=True)
+    graph.react("a_tail", "INFERRED — A-tail the recovered amplicon", StepKind.TAILING,
+                ((repaired, InputRole.TEMPLATE), (tail_enzyme, InputRole.CATALYST),
+                 (datp, InputRole.STRUCTURAL)), (tailed,), source=guide)
+    prepared = recover_after_end_prep("recover_a_tailed", tailed,
+                                      "INFERRED — recover the dA-tailed amplicon for ligation")
+    graph.declare_reviewed_scope((
+        "end_repair_mix", "end_repair_reagents", "end_prep", "recover_end_repair_beads",
+        "recover_end_repair", "atail_polymerase", "atail_datp", "a_tail",
+        "recover_a_tailed_beads", "recover_a_tailed",
+    ), guide + "; study kit revision unassigned.")
     stock = Scene()
     stock.strand("PacBio kit hairpin stock", [Segment("unassigned stock", "[hairpin strands and ends unassigned]", placeholder=True)])
     hairpins = graph.input(
@@ -238,6 +276,6 @@ def protocol_graph():
         "subtelomere_primer", "anchor_primer", "pcr_polymerase", "telomere_pcr",
         "pcr_replicates", "pool_pcr", "primer_removal", "remove_primers",
         "purification_column", "column_dilution_water", "dilute_retentate", "purify_pcr",
-        "pacbio_250bp_protocol", "end_prep", "hairpins", "smrt_ligase", "ligate_hairpins",
+        "hairpins", "smrt_ligase", "ligate_hairpins",
         "library"), SOURCE)
     return graph.require_publishable()

@@ -148,17 +148,17 @@ def _chia_graph(spec):
                             MaterialKind.BIOLOGICAL,
                             state=molecule("cross-linked nucleus", (role("multiplex chromatin complexes"),)),
                             primary=True)
-    sds = graph.input("nuclear_sds", "SDS permeabilization conditions", MaterialKind.CONDITION)
+    sds = graph.input("nuclear_sds", "100 µL of 0.5% SDS at 62 °C for 5 min", MaterialKind.CONDITION)
     sds_nuclei = graph.product("sds_nuclei", "Permeabilized nuclei in SDS",
                                MaterialKind.MOLECULAR, state=chromatin.state)
-    graph.react("permeabilize_nuclei", "Permeabilize the isolated nuclei with SDS", StepKind.GENERIC,
+    graph.react("permeabilize_nuclei", "Permeabilize the isolated nuclei with SDS", StepKind.PERMEABILIZATION,
                 ((chromatin, InputRole.TEMPLATE), (sds, InputRole.CONDITION)),
                 (sds_nuclei,), changes_molecule=False)
-    triton = graph.input("nuclear_triton", "Water and Triton X-100 for SDS neutralization",
+    triton = graph.input("nuclear_triton", "285 µL water and 25 µL of 20% Triton X-100 at 37 °C for 15 min",
                          MaterialKind.CONDITION)
     digest_input = graph.product("digest_ready_nuclei", "Permeabilized nuclei ready for digestion",
                                  MaterialKind.MOLECULAR, state=sds_nuclei.state)
-    graph.react("neutralize_nuclear_sds", "Neutralize SDS before restriction digestion", StepKind.GENERIC,
+    graph.react("neutralize_nuclear_sds", "Quench SDS with Triton X-100 before restriction digestion", StepKind.QUENCHING,
                 ((sds_nuclei, InputRole.TEMPLATE), (triton, InputRole.CONDITION)),
                 (digest_input,), changes_molecule=False)
     nuclease = graph.input("restriction_enzyme", "HindIII (selected published restriction branch)",

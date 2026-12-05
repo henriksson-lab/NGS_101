@@ -2143,3 +2143,25 @@ source checklist together, and distinguish an unrecorded procedural
 dependency from a modelling or presentation error. Repair and rerun the
 gate. Promote only after the normal schematic and catalogue checks pass.
 Keep other disabled and published entries in the rolling audit.
+
+### Checkpoint 3160 source priorities
+
+Prioritize two kinds of repair from checkpoint 3140: a disabled
+protocol with one specific, source-resolvable publication blocker, and
+a published protocol whose workflow still uses a generic operation or
+an unavailable geometry despite specific evidence in the checked
+original. For the latter, verify that the replacement operation covers
+the same physical inputs and products and that the ordinary public
+render still passes. For disabled entries, retain the exact blocker
+when an accessible document establishes only a reference contact.
+
+### Checkpoint 3180 source priorities
+
+Prioritize remaining opaque steps that sit between two known molecular
+states. Start with retained products entering a wash, PCR, or sequencing
+handoff. Check the original for the order of operations and represent
+the selected product and any physical rejects separately where supported.
+For proprietary kits, apply period guides at the scope established by
+the citing source and keep guide-only contacts conditional. Continue
+checking disabled entries when an identified original can resolve their
+publication blocker.

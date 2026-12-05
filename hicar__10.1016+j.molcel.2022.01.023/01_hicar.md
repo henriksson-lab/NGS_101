@@ -98,3 +98,13 @@ composition of the wash fractions remain open.
 ### PmeI-to-PCR handoff
 
 The [2022 HiCAR Methods, steps 4–5](https://pmc.ncbi.nlm.nih.gov/articles/PMC8934281/) elute the cleaned circularization reaction in 16 µL, take 14 µL into the PmeI digest, and add the inverse-PCR reagents to that same mixture. The schematic now shows the selected aliquot, remaining eluate and PCR reagent additions. The exact Table S1 oligo orders and occupied contacts remain unresolved.
+
+### Contact recovery after proximity ligation
+
+The defining Step 3 specifies pelleting the nuclei and discarding the
+supernatant, reversing crosslinks in the retained fraction, then
+recovering DNA by ethanol precipitation and an ethanol wash. The
+schematic now shows those operations separately and carries the
+recovered contact preparation into T4 DNA polymerase gap filling.
+The exact molecular composition of the removed fractions remains open.
+[Study STAR Methods, Step 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC8934281/)

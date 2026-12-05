@@ -124,6 +124,14 @@
       },
       "pass_2": null,
       "discovered_from": "protex"
+    },
+    {
+      "id": "lexogen_2017_fwd",
+      "role": "vendor",
+      "locator": "https://www.lexogen.com/wp-content/uploads/2017/02/015UG009V0220_QuantSeq-Illumina.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Contemporaneous 2017 catalog 015 FWD guide. Sections 5.1–5.2 support the post-RT operation order, with exact study revision and batch unresolved."
     }
   ],
   "linked_information": {
@@ -204,6 +212,20 @@
       ],
       "reviewer": "protocol-curation",
       "documents": 3
+    },
+    {
+      "round": "post-3160",
+      "reviewer": "checkpoint_3160_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Selected mESC SLAM-seq QuantSeq FWD post-RT construction.",
+      "locations": "Defining PMC5712218 PDF library preparation pp. 13–14/text 482 and 497; authored Protocol Exchange PDF cat. 015 resource list; Lexogen 015UG009V0220 overview and §§5.1–5.2.",
+      "findings": "The contemporaneous FWD catalog guide establishes RNA removal, random-primed second-strand synthesis, bead purification, i7-indexing PCR and final cleanup. The graph types those operations in place of its aggregate library fallback. Exact recipe values remain scoped to the guide revision.",
+      "deferred": [
+        "Exact study guide revision, complete primer orders and binding geometry, i5 configuration and study index assignments."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped; no new oligo letters assigned.",
+      "verification": "Wrapper self-test, ordinary public render/visible reaction sequence, typed acquisition handoff assertions, duplex lint, review validation and diff check."
     }
   ]
 }

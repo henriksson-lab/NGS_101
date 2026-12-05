@@ -56,3 +56,14 @@ sample-specific adapter and PCR orders. The final adapter and
 sequencing contacts remain unresolved.
 [2013 companion protocol](https://doi.org/10.1038/nprot.2012.148)
 · [Illumina 1004898 Rev. D mirror](https://doczz.net/doc/6528633/mrna-sequencing-sample-preparation-guide-topics)
+
+## Conditional adapter ligation and library enrichment
+
+The period Illumina mRNA sequencing guide 1004898 Rev. D, pp. 18–22,
+pairs a single adapter 3′ dT overhang with each dA-tailed cDNA end.
+It follows ligation with column cleanup, gel recovery, amplification
+with PE primers 1.0 and 2.0, and a final PCR purification. The input
+and IP workflows now show these reference operations separately.
+The original paper names the kit family. The actual study kit
+revision, adapter mix, and PCR and sequencing contacts remain open.
+[Published study](https://doi.org/10.1038/nature11112) · [Period Illumina guide](https://doczz.net/doc/6528633/mrna-sequencing-sample-preparation-guide-topics)

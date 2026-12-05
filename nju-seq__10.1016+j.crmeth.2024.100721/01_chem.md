@@ -72,3 +72,9 @@ PNK and leaves any removal before library preparation unassigned. The
 study's exact RNA end classes, occupied products
 and selected primers remain open.
 [NEB E7580 protocol, version 1](https://doi.org/10.17504/protocols.io.t7qermw)
+
+The E7580 kit-family oligo table supplies a checkable 20-base terminal
+contact between the common SR PCR primer and the complement of the 5′ SR
+adapter. The public page shows that reference contact. The study's
+occupied sites, exact lot and indexed primer remain open.
+[NEB small-RNA kit-family manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=b5bb668e4a334d62afc95086500dfe5e)

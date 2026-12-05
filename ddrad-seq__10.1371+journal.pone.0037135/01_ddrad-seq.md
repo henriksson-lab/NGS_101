@@ -73,3 +73,14 @@ preparations before AMPure XP cleanup of the pooled ligations. The
 optional P2-biotin depletion is outside the selected route. Same-end
 species can persist in the physical pool and the schematic leaves their
 specific recovery and amplification open.
+
+### PCR1 on the size-selected duplex
+
+Protocol S1 and Sequences S1 establish the P1.2 ordering strand and PCR1.
+The preparative-PCR step now checks the 21-base PCR1 contact on the
+paired P1 end of the selected P1/P2 representative. PCR2 still needs the
+newly synthesized strand. The successive copy views preserve the two
+restriction-site remnants and both sample identifiers, and reconstruct
+the representative sequencing library. The fates of recovered same-end
+molecules remain open.
+[Published protocol and oligo workbook](https://doi.org/10.1371/journal.pone.0037135)

@@ -62,7 +62,13 @@ TITLE = 'BLESS — Breaks Labeling, Enrichment on Streptavidin and Sequencing'
 NOTES = '01_bless.html'
 SOURCE = 'Crosetto et al., Nature Methods (2013); <a href="https://doi.org/10.1038/nmeth.2408">doi:10.1038/nmeth.2408</a>.'
 SUMMARY = 'A barcoded biotin hairpin labels repaired DSBs in fixed nuclei before fragmentation; streptavidin capture and a differently barcoded distal hairpin preserve the native-break end.'
-CAVEAT = "The proximal/distal tags are exact. The paper names TruSeq DNA Sample Preparation Kit v2 (Methods, Next-generation sequencing); its exact supplied adapter geometry and selected index member/length remain unassigned in this model, so those outer regions are inferred."
+TRUSEQ_V2_GUIDE = (
+    "Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C (July 2012), "
+    "revision history and LS/HS workflow: Repair Ends, Adenylate 3′ Ends, "
+    "Ligate Adapters and Enrich DNA Fragments."
+)
+
+CAVEAT = "The proximal/distal tags are exact. The paper names TruSeq DNA Sample Preparation Kit v2 (Methods, Next-generation sequencing); Illumina guide 15026486 Rev. C establishes the LT kit workflow and six-base index family. The actual BLESS index member, complete reagent orders, and use of PCR enrichment remain unresolved, so the outer regions are inferred."
 FINAL_CAPTION = 'One insert orientation is shown. Proximal and distal 11-nt tags identify which genomic end was the native break; inferred outer sequencing-kit regions are shaded.'
 # Supplementary Table 1 (published Springer supplement) lists GAII single-end runs for most
 # BLESS samples and HiSeq 2000 paired-end runs for N1/N2; no read length or index read is
@@ -77,16 +83,15 @@ SEQUENCING_UNAVAILABLE = ''
 # but print no adapter, index primer or junction; canonical TruSeq single-index bases
 # (Illumina Adapter Sequences) and the kit's dA/T ligation junction are drawn as inferred.
 def bless_library():
-    # TruSeq v2 is source-named, but this pass does not establish its supplied
-    # index length/member or end-processing details. Preserve that distinction.
+    # Six bases in a TruSeq LT adapter do not establish acquired index cycles.
     lib=Construct([Segment("P5 + Read1 arm",il.TRUSEQ_P5_FULL,"p5",inferred=True),
         Segment("proximal read tag",BLESS_PROXIMAL_READ_TAG,"cbc",feature=feature("proximal_break_end","feature_barcode","fixed")),
         role("break-to-random genomic DNA"),
         Segment("distal read tag",BLESS_DISTAL_READ_TAG,"cbc",feature=feature("distal_fragment_end","feature_barcode","fixed")),
         Segment("ligation junction","A",inferred=True),
         Segment("Index1 + Read2 arm",il.INDEX1_PRIMER,"r2",inferred=True),
-        role("unassigned kit i7 index",tag="cbc",inferred=True,
-             molecular_feature=feature("sample_index_i7","sample_index","unknown")),
+        Segment("unassigned kit i7 index", "N" * 6, "cbc", placeholder=True, inferred=True,
+                feature=feature("sample_index_i7", "sample_index", "unknown")),
         Segment("P7 reverse complement",il.P7_RC,"p7",inferred=True)],name="BLESS conditional TruSeq v2 library")
     primers=(sp.TRUSEQ["R1"],sp.TRUSEQ["I1"],sp.TRUSEQ["R2"])
     problems=sp.verify(lib,primers,required_roles=tuple(p.role for p in primers))
@@ -167,6 +172,21 @@ def xhoi_retained_insert():
         label="Selected XhoI-trimmed duplex",
     )
     return view
+
+
+def truseq_repaired_insert(xhoi_view, *, tailed=False):
+    """Fill the two 5′ overhangs of a representative XhoI-cut molecule."""
+    proximal, insert, distal_pair = xhoi_view.strands["top"].segs
+    distal = xhoi_view.strands["bottom"].segs[0]
+    distal_fill = Segment("filled distal tag", revcomp(distal.top), inferred=True)
+    proximal_fill = Segment("filled proximal tag", revcomp(proximal.top), inferred=True)
+    top = [proximal, insert, distal_fill]
+    bottom = [distal, *complement_segments([insert]), proximal_fill]
+    if tailed:
+        top.append(Segment("top 3′ dA", "A", inferred=True))
+        bottom.append(Segment("bottom 3′ dA", "A", inferred=True))
+    return Scene.duplex(top, on=insert.name, bottom=bottom,
+                        label="A-tailed BLESS insert" if tailed else "Blunt BLESS insert")
 
 
 def protocol_graph():
@@ -304,14 +324,68 @@ def protocol_graph():
                 ((trimmed, InputRole.TEMPLATE), (gel, InputRole.CONDITION)),
                 (kit_input, excluded))
     graph.discard(excluded, "Only the extracted trimmed fraction enters TruSeq preparation.")
-    kit = graph.input("truseq_kit", "TruSeq DNA Sample Preparation Kit v2 reagents",
-                      MaterialKind.CONDITION)
-    library = graph.product("library_library", TITLE + " sequencing library",
+    end_mix = graph.input("truseq_end_mix", "TruSeq End Repair Mix",
+                          MaterialKind.CATALYST, source=TRUSEQ_V2_GUIDE)
+    blunt = graph.product("truseq_blunt", "Representative filled-in XhoI insert",
+                          MaterialKind.MOLECULAR, state=truseq_repaired_insert(trimmed_view),
+                          inferred=True, source=TRUSEQ_V2_GUIDE)
+    graph.react("truseq_repair", "INFERRED — fill the opposed 5′ XhoI overhangs",
+                StepKind.END_REPAIR,
+                ((kit_input, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+                (blunt,), source=TRUSEQ_V2_GUIDE)
+    tail_mix = graph.input("truseq_a_tail_mix", "TruSeq A-Tailing Mix",
+                           MaterialKind.CATALYST, source=TRUSEQ_V2_GUIDE)
+    tailed = graph.product("truseq_tailed", "Representative insert with two opposed 3′ dA ends",
+                           MaterialKind.MOLECULAR,
+                           state=truseq_repaired_insert(trimmed_view, tailed=True),
+                           inferred=True, source=TRUSEQ_V2_GUIDE)
+    graph.react("truseq_tail", "INFERRED — add one 3′ dA to each strand",
+                StepKind.TAILING,
+                ((blunt, InputRole.TEMPLATE), (tail_mix, InputRole.CATALYST)),
+                (tailed,), source=TRUSEQ_V2_GUIDE)
+    adapter = graph.input("truseq_adapter", "TruSeq LT single-index adapter, member unresolved",
+                          MaterialKind.ADAPTER, source=TRUSEQ_V2_GUIDE)
+    ligase = graph.input("truseq_ligase", "TruSeq ligation mix",
+                         MaterialKind.CATALYST, source=TRUSEQ_V2_GUIDE)
+    ligated = graph.product("truseq_ligated", "Adapter-ligated DNA with native adapter structure unresolved",
+                            MaterialKind.MOLECULAR, inferred=True, source=TRUSEQ_V2_GUIDE)
+    graph.react("truseq_ligate", "INFERRED — ligate TruSeq adapters to the BLESS insert",
+                StepKind.LIGATION,
+                ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (ligated,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The guide specifies a complementary adapter 3′ dT. Complete supplied adapter "
+                    "strand orders and the study-specific index member are unresolved.", tailed.state),
+                source=TRUSEQ_V2_GUIDE)
+    shell = Scene()
+    shell.strand("ligated material", [Segment("unresolved native precursor",
+                                             "[adapter-ligated BLESS DNA]", placeholder=True)])
+    cocktail = graph.input("truseq_primers", "TruSeq PCR Primer Cocktail",
+                           MaterialKind.MOLECULAR, source=TRUSEQ_V2_GUIDE)
+    p5 = graph.product("truseq_p5_primer", "One end-specific component of the same cocktail",
+                       MaterialKind.OLIGO, inferred=True, source=TRUSEQ_V2_GUIDE)
+    p7 = graph.product("truseq_p7_primer", "Opposite end-specific component of the same cocktail",
+                       MaterialKind.OLIGO, inferred=True, source=TRUSEQ_V2_GUIDE)
+    graph.react("truseq_primer_components", "PCR cocktail component inventory",
+                StepKind.GENERIC, ((cocktail, InputRole.TEMPLATE),), (p5, p7),
+                changes_molecule=False, source=TRUSEQ_V2_GUIDE)
+    pcr_mix = graph.input("truseq_pcr_mix", "TruSeq PCR Master Mix",
+                          MaterialKind.CATALYST, source=TRUSEQ_V2_GUIDE)
+    library = graph.product("library_library", TITLE + " representative TruSeq library",
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
-    graph.react("truseq_prep", "INFERRED — TruSeq DNA Sample Preparation Kit v2 library preparation without fragmentation or size selection",
-                StepKind.MAGIC, ((kit_input, InputRole.TEMPLATE), (kit, InputRole.CONDITION)),
-                (library,),
-                reason="The paper names TruSeq DNA Sample Preparation Kit v2 but the kit original (end processing, adapter ligation, PCR primers, index member) remains uninspected; the outer adapter shell is drawn inferred.")
+    graph.react("truseq_enrich", "INFERRED — representative kit PCR enrichment",
+                StepKind.PCR,
+                ((ligated, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                 (p7, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)), (library,),
+                geometry=PCRGeometry.unavailable(
+                    shell, reason="The guide describes PCR enrichment, but the BLESS paper does "
+                    "not specify its use or cycles. The cocktail orders and actual first-cycle "
+                    "contacts remain unresolved."), source=TRUSEQ_V2_GUIDE)
+    graph.declare_reviewed_scope((
+        "truseq_end_mix", "truseq_repair", "truseq_a_tail_mix", "truseq_tail",
+        "truseq_adapter", "truseq_ligase", "truseq_ligate", "truseq_primers",
+        "truseq_primer_components", "truseq_pcr_mix", "truseq_enrich",
+    ), TRUSEQ_V2_GUIDE)
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
                                            acquired_roles=("Read 1", "Read 2"),
         limitation="Representative paired-end HiSeq2000 N1/N2 branch from Supplementary Table1; most other BLESS libraries use GAII single-end sequencing. No index acquisition/length or read cycles are inferred from this kit shell."))
@@ -320,7 +394,7 @@ def protocol_graph():
                      "fragment", "streptavidin", "capture", "distal_adapter", "distal_ligase",
                      "ligate_distal", "iscei", "linearize", "bless_p1", "bless_p3", "phusion",
                      "bless_pcr", "gel_conditions", "purify_pcr", "xhoi", "trim_tags",
-                     "purify_trimmed", "truseq_kit", "truseq_prep",
+                     "purify_trimmed",
                      "library_library"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

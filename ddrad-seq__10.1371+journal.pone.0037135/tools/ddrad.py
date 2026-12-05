@@ -6,8 +6,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Row, Scene, Segment, feature, panel
-from pcr import PCRGeometry, PrimerExtension
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, panel, revcomp
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from restriction import ECORI, MSPI
@@ -35,17 +35,44 @@ P2_BOTTOM = MSPI.overhang + "AGATCGGAAGAGCGAGAACAA"
 PCR1 = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACG"
 PCR2 = "CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTGTGC"
 
+INLINE_FEATURE = feature("inline_sample_barcode", "sample_index", "whitelist",
+                         whitelist="published P1 adapter barcode set")
+I7_FEATURE = feature("sample_i7", "sample_index", "whitelist",
+                     whitelist="published indexed PCR primer set")
+
+
+def pcr_p1_contact():
+    # The published P1 forms this local duplex before denaturation.
+    paired_end = Construct([
+        Segment("P1.1 primer site", il.TRUSEQ_READ1),
+        Segment("P1 sample barcode", INLINE, feature=INLINE_FEATURE),
+        Segment("EcoRI junction remnant", ECORI.overhang),
+        Segment("Unknown adjacent genomic DNA", "X" * 34, placeholder=True),
+    ], name="Selected P1 end of the P1/P2 duplex")
+    return PCRGeometry.single_contact(
+        paired_end, PCRPrimer("PCR1", PCR1, anneal_nt=21), strand="bottom",
+        statement="PCR1 pairs to the P1.2 arm of the selected P1/P2 molecule. "
+                  "PCR2 requires the newly copied P2 arm; other recovered classes remain unresolved.",
+    )
+
 
 def pcr_first_copies():
     native = Construct([
         Segment("P2.1 strand", P2_TOP),
+        Segment("MspI junction remnant", MSPI.overhang),
         Segment("Unknown restriction fragment", "X" * 34, placeholder=True),
-        Segment("P1.2 strand", P1_BOTTOM),
+        Segment("EcoRI junction remnant", ECORI.overhang),
+        Segment("Complementary P1 barcode", revcomp(INLINE), feature=INLINE_FEATURE),
+        Segment("P1.2 primer site", il.INDEX2_PRIMER_RC),
     ], name="Representative ligated P2.1-to-P1.2 strand")
     first = PrimerExtension(native, Construct([Segment("PCR1", PCR1)]), 21,
                             "PCR1 occupies the P1.2 arm.")
+    index_start = len(il.P7)
+    index_end = index_start + len(I7)
     second = PrimerExtension(first.product("First PCR1 extension"), Construct([
-        Segment("Indexed PCR2", PCR2),
+        Segment("PCR2 flow-cell arm", PCR2[:index_start]),
+        Segment("PCR2 ordering index", PCR2[index_start:index_end], feature=I7_FEATURE),
+        Segment("PCR2 binding arm", PCR2[index_end:]),
     ]), 23, "PCR2 occupies the copied P2.1 sequence.")
     return first, second
 
@@ -93,18 +120,19 @@ def final_library() -> tuple[Construct, tuple]:
         Segment("P5 before shared ACAC", il.P5[:-4], "p5"),
         Segment("Read 1 site (shares ACAC with P5)", il.TRUSEQ_READ1, "r1"),
         Segment("inline sample barcode", INLINE, "cbc",
-                feature=feature("inline_sample_barcode", "sample_index", "whitelist",
-                                whitelist="published P1 adapter barcode set")),
+                feature=INLINE_FEATURE),
         Segment("EcoRI remnant", ECORI.overhang),
         Segment("size-selected genomic insert", "X" * 34, placeholder=True),
         Segment("MspI remnant", MSPI.overhang),
         Segment("Read 2 site start", "A", "r2"),
         Segment("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
         Segment("6-nt i7", I7, "cbc",
-                feature=feature("sample_i7", "sample_index", "whitelist",
-                                whitelist="published indexed PCR primer set")),
+                feature=I7_FEATURE),
         Segment("P7 reverse complement", il.P7_RC, "p7"),
     ], name="ddRAD-seq library")
+    copies = Construct(complement_segments(_SECOND_COPY.product().segments))
+    if not PrimerExtension.matches_reference(copies, lib):
+        raise ValueError("the successive ddRAD PCR copies must retain both identifiers and produce the selected library")
     primers = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
     problems = sp.verify(lib, primers, required_roles=tuple(p.role for p in primers))
     if problems:
@@ -198,8 +226,7 @@ def protocol_graph():
                 StepKind.PCR,
                 ((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=PCRGeometry.unavailable(
-                    selected.state, reason="The companion views check successive primer sites on one P1/P2 strand. Same-end species may persist through recovery and their amplification remains open."))
+                (library,),geometry=pcr_p1_contact())
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS)))
     graph.declare_reviewed_scope((

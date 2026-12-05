@@ -153,3 +153,12 @@ and DNA quantification, then adjusts the production stock before loading.
 The graph follows the adjusted crosslinked complexes into GEMs and
 accounts for the purified DNA as an analytical endpoint. The aliquot
 volume and concentration-adjustment recipe remain unassigned.
+
+### Nuclear permeabilization and SDS quench
+
+The published Supplementary Methods describe permeabilizing the
+isolated nuclei with SDS, then adding water and Triton X-100 to
+quench SDS before restriction digestion. The schematic now shows
+those as distinct operations with their published conditions.
+The same retained nuclear preparation proceeds to HindIII digestion.
+[Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7001875/)

@@ -50,3 +50,14 @@ for its own workflow. The defining paper does
 not identify a revision or hairpin order, so the actual Yale end
 processing and sealed junctions remain unassigned.
 [Historical PacBio 250 bp amplicon checklist](https://www.pacb.com/wp-content/uploads/2015/09/Procedure-Checklist-250bp-Amplicon-Library-Preparation-and-Sequencing.pdf)
+
+### Amplicon preparation in the historical PacBio checklist
+
+The paper delegates SMRTbell preparation to PacBio's approximately
+250 bp protocol. Checklist 001-214-501-06 separates end repair, AMPure
+recovery, Klenow exo-minus A-tailing, and a second AMPure recovery.
+The schematic follows that inferred preparation and carries the
+recovered dA-tailed duplex into ligation. Each cleanup keeps the
+initial supernatant separate, as the checklist directs. The exact
+Yale kit revision and native hairpin stock remain unassigned.
+[Historical PacBio checklist, pp. 4–7](https://www.pacb.com/wp-content/uploads/2015/09/Procedure-Checklist-250bp-Amplicon-Library-Preparation-and-Sequencing.pdf)

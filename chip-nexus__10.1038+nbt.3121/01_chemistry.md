@@ -20,6 +20,18 @@ PublishedSI controls this preparation: dATP37°C tailing,95°C5min initial denat
 
 🟢 Elute65°C20min and collectsupernatant; reversecrosslinks65°C6h; RNaseA37°C2h; PK55°C2h; phenol/phenolchloroform extraction and ethanol precipitation. Split12µl into1µl analyticalqPCR and11µl library. Denature95°C5min/ice, CircLigase60°C1h, annealcutoligo95°C1min→25°C30min, BamHI37°C30min and ethanol precipitate. Circle/relinearization are selected physical classes, not perfect yields; originalDNA, uncutcircles, cutoligo fragments and enzymes are retained until source workup. Phusion15–18cycles,2%gel/MinElute (gel dissolved atRT), Bioanalyzer analyticalallocation and published HiSeq single-end 50-cycle readout follow. Computational9nt trimming/deduplication does not remove physicalDNA.
 
+### Product before fill-in
+
+🟢 Published Supplementary Protocol 1, Part C p. 6, places the Nexus adapter
+ligation and wash before 5′ overhang fill-in. The printed U and B oligos in
+the supplementary oligo table define the adapter duplex used in that order.
+
+🟡 The selected ligation product now shows the two genomic–adapter strands
+at one end, including the paired genomic A and adapter T at the junction.
+The source B 5′ extension still overhangs the U strand. Its five-base UMI
+and fixed sequences persist in the wash output and are copied only in the
+next reaction. The native insert and other occupied products remain open.
+
 ## Boundaries and lineage
 
 PublishedSI PartC explicitly invokes Rhee/Pugh2012 detailedChIP-exo (reference1), while the main also cites original2011ChIP-exo; exact detailed-version scope remains a component ancestry target, not proven complete2011recipe equality. PartE explicitly derives initial library preparation from iCLIP2010 (reference2): ssDNA self-circularization/cut-oligo strategy only, **no RNA or RT substrate inherited**. The schematic starts at the bead-bound chromatin handoff into Part C and uses the published Parts C–E through Read 1. Native genomic ends, alternative occupied molecules, index acquisition and the full Part C predecessor comparison remain open.
