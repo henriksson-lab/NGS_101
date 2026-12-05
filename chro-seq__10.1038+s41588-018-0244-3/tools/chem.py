@@ -36,7 +36,9 @@ SEQ_PRIMERS = ()
 READ_LENGTHS = None
 FINAL_CAPTION = "INFERRED — the representative Q5 product is a blunt duplex. Study adapter arms, index architecture and primer sites remain open."
 SEQUENCING_INTRO = ""
-SEQUENCING_ENDING = ("The source names NextSeq 500. For ChRO-seq, the nascent RNA 3′ end is represented "
+SEQUENCING_ENDING = ("The selected Jurkat deposits SRR7616133 and SRR7616134 are single-end NextSeq 500 "
+                     "runs with a reported mean length of 76 bases. Exact instrument cycles and index "
+                     "acquisition remain open. For ChRO-seq, the nascent RNA 3′ end is represented "
                      "by the 5′ end of the sequenced read; leChRO-seq instead represents the RNA 5′ end "
                      "by the read 3′ end. The first six sequenced bases are a molecule identifier only "
                      "for libraries marked in Supplementary Table 1; this does not set an instrument-wide run mask.")
@@ -302,7 +304,10 @@ def protocol_graph():
     graph.annotate(DetailView(
         "library_pcr", "INFERRED — first copy in the cited GX option",
         gx_pcr_reference.statement, state=gx_pcr_reference.rows()))
-    graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_ENDING))
+    graph.sequence(final, SequencingPlan(
+        library=FINAL_LIBRARY, acquired_roles=("Read 1",),
+        read_uses={"Read 1": "Map the read 5′ end to locate the nascent RNA 3′ end"},
+        limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))
     graph.annotate(Highlight("library", "Sample-specific six-base molecule identifiers",

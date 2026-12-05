@@ -225,7 +225,24 @@ def protocol_graph():
                                state=adapted.state)
     graph.react("pcr_allocation", "Separate the analytical aliquot and production PCR input",
                 S.SPLIT, ((adapted, R.TEMPLATE),), (assay, productive))
-    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Source ligation inspection aliquot."))
+    qc_pcr = graph.input("qc_pcr_reagents", "PCR reagents for the analytical aliquot; exact orders unassigned",
+                         K.CONDITION)
+    qc_forward = graph.input("qc_forward", "Analytical forward primer role; exact oligo unassigned",
+                             K.OLIGO, inferred=True)
+    qc_reverse = graph.input("qc_reverse", "Analytical reverse primer role; exact oligo unassigned",
+                             K.OLIGO, inferred=True)
+    qc_products = graph.product("qc_pcr_products", "Amplified analytical aliquot", K.QC)
+    graph.react("amplify_ligation_qc", "Amplify the separate ligation inspection aliquot",
+                S.PCR, ((assay, R.TEMPLATE), (qc_pcr, R.CONDITION), (qc_forward, R.STRUCTURAL),
+                        (qc_reverse, R.STRUCTURAL)), (qc_products,),
+                geometry=PCRGeometry.unavailable(adapted.state,
+                    reason="The analytical primer and enzyme identities remain unassigned."))
+    qc_gel = graph.input("qc_native_gel", "5% native polyacrylamide gel", K.CONDITION)
+    assessed = graph.product("qc_assessed", "Analyzed ligation QC material", K.QC)
+    graph.react("inspect_ligation_qc", "Inspect the analytical PCR products by native PAGE",
+                S.GENERIC, ((qc_products, R.TEMPLATE), (qc_gel, R.CONDITION)), (assessed,),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(assessed.id, Disposition.QC, "Source ligation inspection material."))
 
     forward = graph.input("pcr_forward", "NEBNext multiplex forward PCR primer role", K.OLIGO)
     reverse = graph.input("pcr_reverse", "NEBNext multiplex reverse PCR primer role", K.OLIGO)
@@ -248,6 +265,7 @@ def protocol_graph():
         "streptavidin", "retain_complex", "o3p", "kapa", "extend", "unused_o3p", "exoi", "digest_primer",
         "extension_wash", "alkali", "release", "sh", "sh_beads", "sh_depletion",
         "extension_precip", "ad2", "ad2_ligase", "ad2_ligation", "pcr_allocation",
+        "qc_pcr_reagents", "qc_forward", "qc_reverse", "amplify_ligation_qc", "qc_native_gel", "inspect_ligation_qc",
         "pcr_forward", "pcr_reverse", "q5", "pcr", "library_cleanup", "library_cleanup_kept",
     ), AUTHORITY)
     graph.add_source_item(SourceItem(

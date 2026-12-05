@@ -12,9 +12,9 @@ from chemdraw import Construct, Scene, Segment
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
-from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_ARM_READ1
+from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_ARM_READ1, NEBNEXT_UNIVERSAL_PRIMER
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import molecule, role
 from protocol_graph import Disposition, Terminal
@@ -231,7 +231,14 @@ def protocol_graph():
     ), cleanup_reference)
     polymerase = g.input("pcr_polymerase", "NEBNext Ultra II Q5 Master Mix",
                          MaterialKind.CATALYST, source=vendor)
-    forward = g.input("pcr_forward", "NEBNext forward primer; set open", MaterialKind.OLIGO)
+    forward_reference = Scene()
+    forward_reference.strand("forward primer", [
+        Segment("NEBNext universal primer body", NEBNEXT_UNIVERSAL_PRIMER[:-1], inferred=True),
+        Segment("Terminal primer base", NEBNEXT_UNIVERSAL_PRIMER[-1], inferred=True),
+    ], label="INFERRED — E7335 family universal PCR forward primer")
+    forward_reference.mark("forward primer", "Terminal primer base", "Phosphorothioate bond immediately 5′ of terminal T")
+    forward = g.input("pcr_forward", "Reference NEBNext universal PCR primer; 2019 stock open",
+                      MaterialKind.OLIGO, state=forward_reference, source=vendor, inferred=True)
     reverse = g.input("pcr_reverse", "NEBNext indexed reverse primer; member open", MaterialKind.OLIGO)
     library = g.product("library", "DART-seq directional indexed library", MaterialKind.LIBRARY,
                         state=FINAL_LIBRARY, inferred=True)
@@ -241,6 +248,10 @@ def protocol_graph():
             source=vendor, geometry=PCRGeometry.unavailable(
                 eluate.state, reason="The recovered USER-opened cDNA is the template; exact first-copy "
                                        "landings and ordered index primers remain open."))
+    g.annotate(DetailView("kit_pcr", "INFERRED — NEBNext universal PCR primer reference",
+                          "NEB E7335 oligo table gives the primer body and terminal linkage. "
+                          "The study stock and first-copy landing remain open.",
+                          forward_reference))
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),read_lengths=READ_LENGTHS,
         limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING))
     reviewed = ["cells", "fusion_plasmid", "fugene", "transfect", "growth", "deaminate",

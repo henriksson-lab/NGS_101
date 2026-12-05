@@ -92,3 +92,12 @@ The dangling-end treatment supplies T4 DNA polymerase and the two nucleotide sub
 The version of record specifies approximately ten 100-µL PCR reactions per whole-genome library, followed by pooling, AMPure XP fractionation and NanoDrop measurement. The private page now carries the checked conditional daughter duplex with the example A1 index through the final cleanup and library handoff. The measured material is tracked separately from the sequencing preparation. The selected K562 replicate is identifiable in GEO as GSM1370434 / SRX520273, and maps to SRR1248177, SRR1248178 and SRR1248179. NCBI SRA and ENA report a paired layout and 202 bases per spot on average for all three runs. This supports the 101-base layout from the library preparation Methods for the selected replicate. The mapping Methods report 150 bases. Physical index cycles and the actual index member remain open. The exact upstream contact assembly also remains open. No reads were sampled. [Version of record Online Methods](https://courses.cs.duke.edu/spring15/compsci662/pdf/ma.2015.pdf#page=10) · [K562 whole-genome replicate](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1370434)
 
 [NCBI run metadata for SRX520273](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX520273)
+
+### Sequencing-library dA-tail inputs
+
+In the accepted Online Methods, the sheared and end-repaired
+sequencing-library DNA receives Klenow exo-minus, dATP and NEBuffer 2.
+The schematic now shows the incorporated nucleotide supply separately
+from the catalyst and buffer. This is the second dA-tail operation,
+immediately before sequencing-adapter ligation.
+[Associated manuscript, library end repair and dA-tailing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4281301/)

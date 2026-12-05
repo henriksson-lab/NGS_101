@@ -102,3 +102,18 @@ into the study's Covaris shearing step. The paper does not name its kit
 revision or specify how its antioxidants were allocated within individual
 kit operations, so the kit-derived steps are inferred.
 [Roche kit manual, pp. 12–13](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/195/967/11814770001.pdf#page=12)
+
+The study's second BY4741 replicate, GSM3061026, links to BioSample
+SAMN08773084 and SRA experiment SRX3832355, corroborates the MiSeq platform,
+and records trimming eight 5′ bases during alignment. This is post-acquisition
+processing of the locator interval. Its record repeats the P7-index1–3 primer
+family without identifying the assigned member. RunInfo identifies
+SRR6879696 as single-end MiSeq with a mean deposited length of 151 bases.
+The sequencing plan retains the supplement's reported SE150 acquisition
+and records the archive value separately. The physical cycle and index
+masks remain open.
+No reads were sampled.
+
+[Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA445275) · [GEO replicate](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3061026)
+
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3832355)

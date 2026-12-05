@@ -40,3 +40,14 @@ carries forward through library cleanup, with an unassigned index
 window. Study kit selection, the occupied first-PCR contacts,
 index length and acquisition remain open.
 [NEBNext E7335 series oligo manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5)
+
+Supporting Information p. 11 distinguishes the 2% ligation inspection
+aliquot, which is PCR-amplified and run on 5% native PAGE, from the remaining
+ligation products, which enter the named library PCR. The graph now tracks
+the independent analytical preparation. Its exact PCR reagents remain
+unassigned. The authors' repository lists PRJNA728500 as the archived study
+and gives sample names for several cell and synthetic routes. This pass did
+not recover an official run record tied to a specific instance of the
+representative library; no reads were sampled.
+
+[Author repository](https://github.com/Jyyin333/Ucaps-seq) · [Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA728500)

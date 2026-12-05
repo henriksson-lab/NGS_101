@@ -110,3 +110,21 @@ register, total tail length and terminal cap position open.
 🟢 The published Illumina Methods describe paired-end 150-base sequencing of the cleaned, Qubit-assessed library. The analysis retains raw pairs whose Read 1 starts with ten G bases and whose Read 2 starts with twelve T bases, subject to quality and alignment filters. The first base after the twelve T bases in retained Read 2 defines the single-strand break coordinate.
 
 🟡 The stock and loading allocations retain the source-limited library view. These read-relative filters establish landmarks in selected reads. Exact physical priming sites, index acquisition and full native PCR product assembly remain open.
+
+### Library assay and deposit evidence
+
+The published Library construction Methods put the Qubit 3.0 dsDNA
+HS assay after final bead recovery. The graph now shows the dye
+assay on its analytical fraction and retains the rest of the library
+for loading. The official GEO record GSM4126144 identifies one
+K562 SSiNGLe-ILM sample as HiSeq X Ten and links it to SRA experiment
+SRX7011527. Its computational handling confirms the G10 and T12
+retention filters. The sample is an example of the selected library
+method. Its SRA run SRR10298718 records paired reads with an average
+of 278 bases per spot. The Methods report 150 bases per acquired mate.
+The metadata does not resolve the difference or identify the loaded
+primer contacts. No reads were sampled.
+[Defining article, SSiNGLe-ILM library construction](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/) ·
+[Official GEO sample GSM4126144](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4126144)
+
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX7011527)

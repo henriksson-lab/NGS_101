@@ -112,5 +112,10 @@
     "locations": "Published PMC12078482 Methods on PCR amplification and sequencing library preparation, JATS text twin lines 210–216; defining source bundle scraped.",
     "finding": "The separate 7.5 µl analytical Q5 master mix supplies both analytical primer contributions, polymerase and dye. Their inventory feeds the supernatant qPCR only. The retained production tube and 0.8× AMPure recovery remain distinct before Nextera XT.",
     "limits": "Native primer occupancy remains open; no new contribution to production or exact final read layout assigned."
+  },
+  "post_dash_read_roles_review": {
+    "locator": "Published PMC12078482 JATS Methods lines 222 and 254, post-DASH library QC/sequencing and Sequencing data analysis",
+    "finding": "Post-DASH libraries enter NextSeq 2000 or NovaSeq X Plus acquisition. Explicit paired read roles are separate from post-acquisition adapter and Q25 trimming and the 35-base retention filter.",
+    "remaining": "Instrument assignment for a given sample, actual cycles, full sequencing-primer geometry and index occupancy remain open."
   }
 }

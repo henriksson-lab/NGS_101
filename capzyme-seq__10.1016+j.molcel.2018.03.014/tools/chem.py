@@ -8,7 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from page import head, info
 from seqprimers import SeqPrimer, diagram, locate, read_spec, read_spec_table
 
@@ -19,8 +19,8 @@ S1115 = SeqPrimer("Read 1", "s1115", "CTACAC" + TRUSEQ_SMALL_RNA_RA5, COMPANION_
 
 def i107():
     return [
-        Segment("i107 fixed RNA arm", "GUUCAGAGUUCUACAGUCCGACGAUC", "r1"),
-        Segment("treatment barcode", "AGUC", "cbc",
+        Segment("i107 fixed RNA arm", "GUUCAGAGUUCUACAGUCCGACGAUC", "r1", inferred=True),
+        Segment("treatment barcode", "AGUC", "cbc", inferred=True,
                 feature=feature("capzyme.treatment", "sample_index", "whitelist",
                                 whitelist="CapZyme-Seq i105–i108")),
         Segment("molecular tag", "N" * 11, "umi", placeholder=True,
@@ -53,8 +53,8 @@ def protocol_graph():
     donor.strand("i107", i107(), mod3="OH")
     rna = graph.input("processed_rna", "Representative processed in vitro RNA",
                       MaterialKind.MOLECULAR, state=substrate, primary=True)
-    adapter = graph.input("i107", "Published i107 RNA adapter order", MaterialKind.ADAPTER,
-                          state=donor, source=COMPANION_TABLE)
+    adapter = graph.input("i107", "INFERRED study i107 order from the published companion", MaterialKind.ADAPTER,
+                          state=donor, inferred=True, source=COMPANION_TABLE)
     ligase = graph.input("rna_ligase", "T4 RNA ligase 1", MaterialKind.CATALYST)
     adapted = graph.product("adapted_rna", "i107-bearing representative RNA",
                             MaterialKind.MOLECULAR, state=after, inferred=True)
@@ -89,11 +89,20 @@ def protocol_graph():
     selected_rna = recover("rna_gel", pooled, "Recover the approximately 150 nt RNA band",
                            "10% denaturing urea PAGE and gel recovery", select=True)
     rt_primer = graph.input("s128a", "Defining study s128A; occupied site unassigned", MaterialKind.OLIGO)
+    primer_conditions = graph.input("rt_preincubation", "Heat and cool before adding reverse transcriptase",
+                                    MaterialKind.CONDITION)
+    prepared_rna = graph.product("prepared_rt_template", "Recovered RNA mixed with s128A after heating and cooling",
+                                 MaterialKind.MOLECULAR, state=selected_rna.state)
+    graph.react("prepare_rt", "Heat and cool the recovered RNA with s128A",
+                StepKind.THERMAL_TREATMENT,
+                ((selected_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                 (primer_conditions, InputRole.CONDITION)), (prepared_rna,),
+                changes_molecule=False, source=downstream)
     rt_enzyme = graph.input("rt_enzyme", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)
     first_strand = graph.product("rt_product", "First-strand cDNA and RNA template",
                                  MaterialKind.MOLECULAR)
     graph.react("reverse_transcribe", "Make first-strand cDNA from the recovered RNA", StepKind.REVERSE_TRANSCRIPTION,
-                ((selected_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                ((prepared_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (rt_enzyme, InputRole.CATALYST)), (first_strand,), source=downstream)
     rnase = graph.input("rnase_h", "RNase H", MaterialKind.CATALYST)
     cdna = graph.product("rnase_treated_cdna", "First-strand cDNA after RNase H treatment",
@@ -103,6 +112,21 @@ def protocol_graph():
                 source=downstream)
     selected_cdna = recover("cdna_gel", cdna, "Recover the approximately 80–150 nt cDNA band",
                             "10% denaturing urea PAGE and gel recovery", select=True)
+    dilution = graph.input("cdna_diluent", "Nuclease-free water for cDNA dilution", MaterialKind.CONDITION)
+    diluted = graph.product("diluted_cdna", "Diluted selected cDNA stock", MaterialKind.MOLECULAR,
+                            state=selected_cdna.state)
+    graph.react("dilute_cdna", "Dilute selected cDNA before emulsion PCR",
+                StepKind.GENERIC, ((selected_cdna, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False, source=downstream)
+    pcr_input = graph.product("epcr_cdna_aliquot", "Selected 2 µL cDNA aliquot for emulsion PCR",
+                              MaterialKind.MOLECULAR, state=diluted.state)
+    remainder = graph.product("cdna_remainder", "Remaining diluted cDNA stock", MaterialKind.MOLECULAR,
+                              state=diluted.state)
+    graph.react("allocate_epcr", "Transfer the source cDNA aliquot into emulsion PCR",
+                StepKind.SPLIT, ((diluted, InputRole.TEMPLATE),), (pcr_input, remainder),
+                changes_molecule=False, source=downstream)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Untransferred stock remains outside the depicted reaction."))
     rp1 = graph.input("rp1", "RP1 common PCR primer from the companion reagent table",
                       MaterialKind.OLIGO,
                       state=Construct([Segment("RP1", P5 + TRUSEQ_SMALL_RNA_RA5[:-5], inferred=True)]),
@@ -114,10 +138,10 @@ def protocol_graph():
     amplified = graph.product("amplified_cdna", "Emulsion PCR products with conditional i107 read end",
                               MaterialKind.MOLECULAR, state=sequencing_reference(), inferred=True)
     graph.react("emulsion_pcr", "Amplify the selected cDNA with Illumina index primers",
-                StepKind.PCR, ((selected_cdna, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL),
+                StepKind.PCR, ((pcr_input, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL),
                                (indexed_primer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    selected_cdna.state, reason="The original names s128A and the index primer class. "
+                    pcr_input.state, reason="The original names s128A and the index primer class. "
                                                 "Occupied PCR contacts and exact index member remain open."),
                 source=downstream)
     aqueous = recover("recover_epcr", amplified, "Break the emulsion and recover aqueous DNA",
@@ -138,8 +162,9 @@ def protocol_graph():
     ))
     graph.declare_reviewed_scope(("processed_rna", "i107", "rna_ligase", "attach_i107"),
                                  graph.authority + "; " + COMPANION_TABLE)
-    graph.declare_reviewed_scope(("other_treatment_rna", "pool_rna", "s128a", "rt_enzyme",
-                                 "reverse_transcribe", "rnase_h", "remove_rna", "rp1",
+    graph.declare_reviewed_scope(("other_treatment_rna", "pool_rna", "s128a", "rt_preincubation", "prepare_rt", "rt_enzyme",
+                                 "reverse_transcribe", "rnase_h", "remove_rna", "cdna_diluent", "dilute_cdna",
+                                 "allocate_epcr", "rp1",
                                  "index_pcr_primer", "epcr_polymerase", "emulsion_pcr",
                                  "other_indexed_libraries", "pool_libraries", "library_pool"),
                                  downstream + "; " + COMPANION_TABLE)

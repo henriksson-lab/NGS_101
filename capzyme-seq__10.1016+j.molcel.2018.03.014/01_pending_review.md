@@ -41,3 +41,19 @@ s128A contact, complete study amplicon and index acquisition open.
 ### In vitro RNA-to-library handoff
 
 The 2018 associated manuscript describes pooling the four independently ligated treatment reactions before RNA PAGE, recovering approximately 150 nt RNA, and copying it with s128A. RNase H treatment and cDNA PAGE precede indexed emulsion PCR, DNA recovery, and high-output NextSeq sequencing with s1115. The private graph now follows these physical operations to the sequencing endpoint. The companion reagent table supports the conditional RP1/i107 read contact. Its generic RT primer does not establish the original s128A binding or exact PCR products.
+
+### RT preparation and transfer into emulsion PCR
+
+The associated Methods heat and cool the recovered ligated RNA with
+s128A before adding the SuperScript III mix. After gel recovery, the
+cDNA is diluted, and a 2 µL aliquot enters emulsion PCR. The schematic
+now tracks those handoffs and retains the untransferred cDNA stock.
+The Methods identify PRJNA411835 as the sequencing deposit. The
+specific in vitro library run and acquired cycle count remain
+unassigned. No reads were sampled.
+[Associated manuscript, cDNA synthesis and amplification](https://pmc.ncbi.nlm.nih.gov/articles/PMC5935523/) ·
+[Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA411835)
+
+The i107 ordering remains exact to the published companion table.
+Its use as the full order in the 2018 preparation is shown as inferred
+until that study's own Table S1 is checked.

@@ -58,7 +58,10 @@ TITLE='snAP-seq — hot AP-site cleavage followed by negative biotin selection'
 NOTES='01_snap-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41557-019-0279-9">Liu et al. (2019)</a>; associated accepted manuscriptPMC6589398 Methods105–115 and publisherSI Table1/adapter and extraction Methods.'
 CAVEAT='Native HeLa AP route; glycosylase pretreatments, syntheticN10 controls and TruSeq input route remain separate. HIPS/CuAAC reacts with source aldehyde classes before selection; no perfect reaction yield/specificity asserted. Room-temperature alkali washes away complementary DNA, while HOT alkali releases AP-cleavage products. The second capture keeps the UNBOUND supernatant. Me notation and source P5top leadingG are preserved; full chemical structures, historical kit revision, sealed junctions and final strand/run geometry remain open. The pre-ligation substrate ends are inferred from the documented Ultra II kit-family chemistry. INFERRED — the AP-facing dA/dT contact follows Figure 2c and Supplementary Table 1; the route that installs the A is unresolved. A separate P7 adapter reference illustrates a conditional reverse PCR contact.'
-READOUT='Supplementary Table 4 reports Read 1 and Read 2 for the HeLa genomic libraries. Source MiSeq/NextSeq; exact run lengths and final strand/index-cycle layout unassembled. Source reads accumulate one nucleotide downstream of captured AP sites, not at an unchanged tagged base. Source controlN10 deduplication is not assigned to genomic libraries.'
+READOUT=('The four HeLa control-siRNA enrichments have paired 75-base reads in the '
+         'NextSeq 500 deposit ERR2777659–ERR2777662. The instrument cycle mask and '
+         'physical index acquisition remain open. The genomic analysis uses Read 1 '
+         'and reports sites one nucleotide upstream of the read start.')
 PREVIEWS=(('Native HeLa AP enrichment and library route','library_loading'),('Prepare first capture beads','first_beads'),('Prepare negative-selection beads','second_ready'))
 P7_TOP=il.TRUSEQ_READ2
 P7_CORE=revcomp(P7_TOP)[1:]
@@ -361,18 +364,21 @@ def protocol_graph():
             source=kapa_source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Actual analytical material. '
                              'The guide specifies separate standards and sample wells.'))
-    loading=g.product('library_loading','Actual MiSeq/NextSeq loading allocation; amountunassigned',K.LIBRARY,state=stock.state)
+    loading=g.product('library_loading','Selected HeLa library contribution to NextSeq 500 acquisition',K.LIBRARY,state=stock.state)
     remainder=g.product('untransferred_library','Untransferred prepared library stock; amount/fateunassigned',K.LIBRARY,state=stock.state)
     g.react('loading_allocate','Actual source library loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(loading,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred source stock'))
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 75, 'Read 2': 75},
         read_uses={
             'Read 1': 'Use filtered alignments in separate strand-specific tracks for genomic AP-site analysis',
             'Read 2': 'Acquire with Read 1; the published strand-specific genomic tracks select Read 1',
         },
-        limitation='Published Supplementary Table 4 confirms R1 and R2 for HeLa genomic libraries. '
-                   'The source reports MiSeq or NextSeq. Study-specific cycle counts, '
-                   'complete read primer sites and sample index assignments remain unresolved.'))
+        limitation='ArrayExpress E-MTAB-7152 and ENA PRJEB28471 identify the four HeLa '
+                   'control-siRNA enrichments as ERR2777659–ERR2777662 on a NextSeq 500. '
+                   'The reported 150-base spot with the second read starting at base 76 '
+                   'establishes the deposited 75-base mate lengths. Instrument cycle masks, '
+                   'complete primer sites and physical index acquisition remain unresolved.'))
     g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','first_capture_condition','first_capture_washes_condition','first_capture_washes_step','cold_naoh','cold_release','cold_alkali_wash_condition','cold_alkali_wash_step','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','prime_p7','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','p5_elution_buffer','p5_elute','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
     g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','qa_kit_inventory','library_quantify','qa_result','loading_allocate','library_loading','untransferred_library'),g.authority)
     g.add_source_item(SourceItem('vor_and_kit_assembly','Defining VOR and full historical kit/strand/run assembly','Associated manuscript and publishedSI used; DOI10.1038/s41557-019-0279-9 complete VOR comparison, exact study kit revision, and final strand/run assembly remain open. The manufacturer’s Ultra II instructions support pre-ligation end chemistry at kit-family scope.'))

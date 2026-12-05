@@ -78,3 +78,20 @@ and actual ligation-ready ends remain unresolved.
 ## Directional copying and separate end repair
 
 Additional file 1, “Directional RDIP-seq library preparation,” lists RNase H, E. coli DNA polymerase and DNA ligase in the same copying reaction, with separately supplied dUTP and BSA. The graph now shows those inputs explicitly and carries the same mixture into the subsequent T4 DNA polymerase treatment. Physical cleanup precedes the distinct Fix Ends reaction, which gets fresh T4 DNA polymerase, PNK and dNTPs. Its ATP is supplied in the named ligase buffer. Native priming and end geometry remain unresolved. The separate Add A Overhangs step still has the printed ATP discrepancy. [Published supplemental protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4647656/)
+
+### IMR-90 contribution into multiplexed acquisition
+
+The published Methods specify pooled, multiplexed HiSeq 2500
+paired-end sequencing. GEO series GSE68953 identifies GSM1687554
+as the IMR90_RDIP library and lists IMR90_Input separately.
+The preview now shows the selected RDIP contribution joining other
+indexed libraries for acquisition. The GEO family record links it to
+SRX1029475 and SRR2028291. The Methods and GEO report 150 bases per
+mate, while SRA RunInfo reports an average of 202 bases per paired
+spot. The graph records paired-end acquisition and leaves the exact
+cycle lengths, pool aliquot sizes, loaded primers and index cycles open.
+No reads were sampled.
+[Published RDIP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4647656/) ·
+[GEO series GSE68953](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE68953)
+
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1029475)

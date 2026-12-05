@@ -2239,3 +2239,16 @@ physical index cycles and downstream trimming. For disabled entries that
 still lack visible sequence, start with the actual oligo order or verified
 regional contact the reaction needs. Keep confirmed source discrepancies
 and open geometry visible in the schematic.
+
+### Checkpoint 3340 source priorities
+
+For a read-layout blocker, trace the study branch through the named sample
+and experiment to the individual archive run. GEO family SOFT and SRA
+RunInfo can expose these links when an experiment landing page omits them.
+Use a study's deposited read boundaries when available. RunInfo averages
+corroborate a stated layout but can also differ from the reported instrument
+acquisition. Preserve both records and leave physical cycles unassigned
+when the available evidence cannot explain the difference. For sequence
+blockers, prioritize exact, cited adapter or primer stock records that can
+supply known bases in the actual visible reaction. Record unresolved
+procedural originals before considering a public read analysis.

@@ -177,14 +177,30 @@ def protocol_graph():
     rest=g.product('sequencing_remainder','Untransferred sequencing stock; amount unassigned',K.MOLECULAR,state=x.state)
     g.react('loading_selection','Select actual sequencing contribution; do not consume full stock by default',S.SPLIT,((seqstock,R.TEMPLATE),),(load,rest),changes_molecule=False)
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred sequencing stock, not silently disposed.'))
-    x=load
-    library=g.product('library','Source indexed IP library;conditional adapter-dimer gel cleanup not inserted as universal step',K.LIBRARY,state=unknown('Source sequenced library;full strands unassembled'))
-    g.react('library_handoff','Reported library acquisition handoff',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq2500PE150;actual primer landing,index cycles and strand geometry remain unassembled. Table S4 reports the sample index and its parenthesized following base. A six-base index annotation does not assign acquired cycles.'))
+    other_libraries = inp('multiplex_partners', 'Other indexed library contributions in the study pool',
+                          K.LIBRARY)
+    library = g.product('library', 'Multiplexed library pool containing the selected IMR-90 RDIP contribution',
+                        K.LIBRARY, state=unknown('Sequencing pool; whole adapter-bearing strands unassembled'))
+    g.react('library_handoff', 'Combine separately indexed libraries for HiSeq acquisition', S.POOL,
+            ((load, R.TEMPLATE), (other_libraries, R.TEMPLATE)), (library,),
+            changes_molecule=False, source=SOURCE)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='The Methods and GEO report HiSeq 2500 PE150. The selected GSM1687554 deposit '
+                   'has 202 bases per paired spot on average in SRR2028291. Exact acquired '
+                   'lengths, loaded primer sites and index cycles remain open. Table S4 gives the molecular '
+                   'index and adjacent base, without a corresponding index-cycle setting.'))
+    g.annotate(SourceDiscrepancy(
+        'library_handoff', 'Reported and archived read lengths differ',
+        (SourceClaim('Published directional RDIP Methods and GEO GSM1687554', '150 bases per mate'),
+         SourceClaim('NCBI SRA RunInfo SRR2028291', '202 bases per paired spot on average')),
+        'Record both acquired mates with cycle lengths unassigned.',
+        'The reported acquisition and aggregate deposit lengths describe different quantities.',
+        'The source records do not explain where the lengths diverged.'))
     g.annotate(SourceDiscrepancy('a_step','Printed adenylation reagent', (SourceClaim('SI1 AddAoverhang step,pp22–23','Heading says AddAoverhangs;reagent prints1mMATP5µl.'),SourceClaim('Main directional RDIP Methods206','Reports adenosine tails before adapter ligation.'),SourceClaim('NEB exo-minus Klenow A-tailing protocol','Uses dATP for a DNA 3′ dA tail.')), 'Keep operational handoff unresolved;do not change ATP to dATP.', 'Published reagent does not specify dATP despite the stated DNA-tail outcome.', 'Actual nucleotide formulation and exact product ends remain unassembled.'))
     # Literal source input/operation inventory; no coverage from graph calls.
     g.declare_reviewed_scope(('cells','wcna_pk','wcna_lysis_buffer','wcna_lysis','wcna_salt_reagents','wcna_salt',
-                              'wcna_ethanol_reagents','wcna_ethanol','wcna_reagents','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_buffer','second_dutp','second_bsa','second_rnase_h','second_polymerase','second_ligase','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_polymerase','repair_pnk','repair_dntps','repair_buffer','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','library_handoff','library'),SOURCE)
+                              'wcna_ethanol_reagents','wcna_ethanol','wcna_reagents','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_buffer','second_dutp','second_bsa','second_rnase_h','second_polymerase','second_ligase','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_polymerase','repair_pnk','repair_dntps','repair_buffer','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','multiplex_partners','library_handoff','library'),SOURCE)
     g.add_source_item(SourceItem('unreviewed_geometry','Historical buffers,adapter/primer/UNG-product geometry and cited precursor method','Reference 49 confirms the directional selection principle. It uses different Illumina kit families and cannot assign RDIP-specific adapter or primer orderings.'))
     return g
 

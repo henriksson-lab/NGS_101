@@ -132,3 +132,13 @@ before Klenow fill-in. The schematic now shows the two recovery stages.
 The 40–120 bp and 120–220 bp fractions remain separate through the run.
 The preview follows one representative fraction.
 [Final Online Methods, MspI RRBS library construction](https://moodle2.units.it/pluginfile.php/465591/mod_folder/content/0/Meissner2008.pdf?forcedownload=1#page=6)
+
+GEO GSM278888 identifies the mouse embryonic fibroblast MspI RRBS
+example and its SRA experiment SRX000295. All five runs list single-end
+Genome Analyzer sequencing with mean length 36 bases, consistent with
+the published Methods. The GEO sample describes alignment against a
+bisulfite-converted reference of predicted MspI fragments. The archived
+layout leaves the original adapter stock and exact instrument primer
+contacts open. No reads were sampled.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM278888)
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX000295)

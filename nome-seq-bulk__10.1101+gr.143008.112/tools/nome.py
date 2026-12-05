@@ -9,7 +9,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
+from illumina import TRUSEQ_READ1
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRGeometry
@@ -111,6 +112,17 @@ def unknown_ligation(precursor):
     return AdapterLigationGeometry.unavailable(
         'The repaired duplex is a kit reference. The study ligating end and both native adapter strands remain open.',
         precursor, sc)
+
+
+def illumina_read1_reference():
+    primer = Segment('2011 Illumina genomic DNA sequencing primer', TRUSEQ_READ1,
+                     inferred=True)
+    target = complement_segments((primer,))[0]
+    scene = Scene()
+    scene.strand('reference template', [target], label='Conditional matching template region')
+    scene.anneal('reference primer', [primer], to='reference template',
+                 pair=(primer.name, target.name), label='Illumina genomic DNA Read 1 primer')
+    return scene
 
 
 def protocol_graph():
@@ -293,6 +305,11 @@ def render_page():
                  'INFERRED — the Zymo reference shows in-column desulphonation before the recovered '
                  'DNA enters PCR. Study kit edition and historical library geometry remain open.') +
             workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'clustered_library')) +
+            info('The 2011 Illumina genomic DNA oligo letter specifies a Read 1 primer body. '
+                 'The local reference uses its complementary template footprint. The study '
+                 'primer, matching stock and exact landing remain open.') +
+            panel(illumina_read1_reference().rows(),
+                  caption='INFERRED — conditional Illumina genomic DNA sequencing contact') +
             '<p>GCH accessibility, HCG/CCG caveats, SNP checks, duplicate removal and GCG exclusion are computational interpretation; they do not remove physical bases. '
             'Source IMR90 uses single-end76. Glioblastoma libraries have separate paired-end50/100 schedules.</p></main></html>')
 

@@ -31,8 +31,12 @@ CAP_MOUSE_WASH_MM=560
 SEQ_PRIMERS=()
 FINAL_LIBRARY=Construct([role('native Solexa endA'),role('native CXXC-enriched genomicDNA; methylation unchanged'),role('native Solexa endB')],name='CAP native library componentreference')
 FINAL_CAPTION="Native adapter roles; complete predecessor strand assembly unassigned."
-SEQUENCING_ENDING="Defining source specifies single-end Solexa; acquired read length and index acquisition unassigned. Mapping score≥30 is a computational filter."
-READ_SPECS=(sp.read_spec('Read 1','unassigned','genomicDNA; single-end Solexa','include'),sp.read_spec('Index 1 (i7)','unassigned','nativeindex identity/acquisition unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','nativeindex identity/acquisition unassigned','undetermined'))
+SEQUENCING_ENDING=(
+    "The human blood CXXC preparation GSM535953 has five single-end Genome Analyzer runs "
+    "with reported mean read lengths of 36, 37, 54 or 72 bases. Index acquisition remains "
+    "unassigned. The mapping score of at least 30 is a computational filter."
+)
+READ_SPECS=(sp.read_spec('Read 1','varies by run','Human genomic DNA; single-end Solexa','include'),sp.read_spec('Index 1 (i7)','unassigned','nativeindex identity/acquisition unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','nativeindex identity/acquisition unassigned','undetermined'))
 
 PE_DONOR = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
 

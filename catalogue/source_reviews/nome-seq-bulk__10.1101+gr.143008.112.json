@@ -209,5 +209,14 @@
     "source_facts": "Selected IMR90 route has200U M.CviPI+SAM7.5min followed by fresh100U+SAM7.5min;5µgDNA fragmented~200bp, endrepaired/methylatedadapters/bisulfite/PCR; HiSeq2000SE76. GBMPE50/100 not merged; computational conversion/mapping filters not physical disposal.",
     "verification": "8existing checks pass; normalgate independently rechecked now has only linked_source_boundaries failure; chemistry11unresolved0contradictory.",
     "absence_claims": []
+  },
+  "historical_read1_contact_review": {
+    "locators": [
+      "Published PMC3514679 JATS Methods line 123, IMR90 library and run",
+      "Illumina 2011-01-11 Adapter Sequence Letter pp. 4–5, Genomic DNA Sequencing Primer (https://www.seqanswers.com/filedata/fetch?id=303482)",
+      "Lister et al. 2009, PMC2857523 Methods Summary, Biological materials and sequencing libraries"
+    ],
+    "finding": "The comparator now shows the period Illumina sequence and a computed matching footprint as a conditional contact. The cited Lister summary supports order but cannot identify this primer in the separate NOMe-seq run. Its linked Methods supplement was inaccessible via the reviewed PMC route.",
+    "remaining": "The visible known sequence is a reference panel. Native reaction sequence, exact stock and occupancy, historical methods and supplemental provenance remain open."
   }
 }

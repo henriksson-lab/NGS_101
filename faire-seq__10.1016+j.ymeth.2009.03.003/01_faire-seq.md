@@ -126,3 +126,13 @@ The original cultured-cell attachment remains outstanding.
 ## Starting DNA mass and recovered gel fraction
 
 The “High-throughput sequencing” section gives 100–200 ng of purified FAIRE DNA for library preparation and a 125–275 bp gel slice after adapter ligation. The graph now selects the input mass and follows the excised material through DNA recovery into PCR. The historical Illumina Genomic DNA guide separates gel excision from recovery and supports the latter as a conditional reference. The study's own size range and polymerase govern the selected route. Exact extraction supplies and the cultured-cell bench attachment remain open. The publisher's article record and CDN candidates did not expose a readable bench attachment. [Giresi and Lieb, High-throughput sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/) · [Illumina guide, pp. 13–14](https://www.umassmed.edu/globalassets/deep-sequencing-core/protocols/11251892_genomic_dna_sample_prep.pdf)
+
+The study names Epicentre ER0720 for end repair and KL06041K for
+addition of the 3′ dA overhang. The End-It manual states that ER0720
+produces blunt DNA with 5′ phosphates. The period Solexa genomic DNA
+protocol identifies KL06041K as exonuclease-minus Klenow. The schematic
+shows the expected 5′ phosphate on each end-repaired strand and carries
+those phosphates through 3′ dA addition into ligation. The exact study
+lot and original cultured-cell bench attachment remain open.
+[Epicentre End-It manual](https://studyres.com/doc/22634942/protocol-for-end-it%E2%84%A2-dna-end-repair-kit)
+[Period Solexa genomic DNA protocol](https://www.umassmed.edu/globalassets/deep-sequencing-core/protocols/solexa-genomic-dna-protocol.pdf)

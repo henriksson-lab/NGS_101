@@ -337,8 +337,11 @@ def _chia_graph(spec):
     graph.discard(excluded, "Excluded by the stated post-PCR size selection around 600 bp; precise cutoffs and composition remain unresolved.")
     graph.sequence(selected, SequencingPlan(library=spec.FINAL_LIBRARY,
                                             primers=tuple(spec.SEQ_PRIMERS),
+                                            acquired_roles=("Read 1", "Read 2"),
                                             read_lengths=spec.READ_LENGTHS,
-                                            read_uses={"Read 1": "extract_then_include", "Read 2": "undetermined"}))
+                                            read_uses={"Read 1": "extract_then_include", "Read 2": "not_used"},
+                                            limitation="Supplementary Note 1 uses only Read 1 for the published analysis. "
+                                                       "Read 2 was acquired for future analysis. Index acquisition remains unresolved."))
     reviewed.extend(("gem_recovery", "recover", "gem_purification", "recover_cleanup",
                      "end_repair_reagents", "end_repair",
                      "tail_reagents", "a_tail", "multiplex_adapter", "multiplex_ligase",

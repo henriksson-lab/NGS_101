@@ -154,5 +154,9 @@
       ],
       "verification": "Page builds; pairing0; source review schema valid; molecular graph unchanged."
     }
-  ]
+  ],
+  "validation_branch_read_roles_review": {
+    "locator": "Published PMC7337925 JATS Methods lines 145 and 153",
+    "finding": "The validation branches both acquire 75-base mates. Analysis trims three 5′ bases from Read 1 and selects Read 1 for NT, Read 2 for TdT after alignment; no exact library site is inferred."
+  }
 }

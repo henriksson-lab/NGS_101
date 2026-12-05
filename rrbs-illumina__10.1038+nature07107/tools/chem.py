@@ -155,7 +155,11 @@ class BisulfiteState:
 FINAL_LIBRARY = Construct((role('unassembled source Illumina PCR end'), role('RRBS genomic copy; U-derived T, retained-C-derived C'), role('opposite source PCR end')), name='RRBS library roles')
 FINAL_CAPTION = 'Source-positive library components; exact original polymer assembly and run primer landing sites remain unassigned.'
 SEQ_PRIMERS = ()
-SEQUENCING_UNAVAILABLE = 'Illumina 1G Genome Analyser, 36 bp end reads; complete original adapter/run-primer/index architecture not assembled in this pass.'
+SEQUENCING_UNAVAILABLE = (
+    'The five Genome Analyzer runs for the mouse embryonic fibroblast example GSM278888 '
+    'record single-end acquisition and a mean length of 36 bases, consistent with the '
+    'published Methods. The exact adapter, loaded primer and index architecture remain open.'
+)
 SEQUENCING_ENDING = 'Alignment against a converted reduced-representation reference permits strand-aware C/T interpretation. This graph does not establish perfect conversion or discrimination of every modified cytosine.'
 READ_SPECS = (sp.read_spec('Read 1', 36, 'bisulfite-derived genomic copy', 'include'),)
 
@@ -334,7 +338,10 @@ def protocol_graph():
         full_duplex,
     ))
     library=selected_stock(g,'loading',library,'Selected source36bp sequencing contribution; loading amount unassigned',kind=K.LIBRARY)
-    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1': 36}, acquired_roles=('Read 1',)))
+    g.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
+        read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Align to a bisulfite-converted MspI fragment reference'}))
     g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
     g.declare_reviewed_scope(
         ('end_extract_condition', 'end_extract_dna', 'end_extract_waste', 'end_extract'),

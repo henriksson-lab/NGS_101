@@ -120,3 +120,14 @@ amplified DNA, two ethanol washes are removed, and TE elutes the
 library before the reported 21 µL transfer. The schematic now shows
 those fractions separately. GSM5623229 describes bead or gel cleanup
 alternatives without specifying their application to this workflow.
+
+The study's [GEO sample GSM5623229](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5623229)
+links the treated 293T second replicate to SRA SRX12580374 and identifies
+HiSeq X Ten. Its Data processing section describes adapter trimming,
+duplicate filtering, terminal clipping and downstream use of properly
+paired alignments. The ten-base trim settings do not independently settle
+the physical random-region discrepancy between the source oligo order and
+the step description. RunInfo identifies paired HiSeq X Ten run
+SRR16301592, averaging 300 bases per spot, consistent with the reported
+150-base mates. No reads were sampled.
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX12580374)

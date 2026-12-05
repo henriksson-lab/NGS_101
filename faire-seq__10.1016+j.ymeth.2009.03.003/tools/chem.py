@@ -3,11 +3,11 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Construct, Scene, Segment, panel
+from chemdraw import Construct, Scene, Segment, complement_segments, panel
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import dA_tail_only, dA_tailed_scene
 from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
@@ -241,13 +241,25 @@ def protocol_graph():
                              'The total recovered mass and remaining stock fate are open.'))
     g.declare_reviewed_scope(('library_starting_mass', 'allocate_library_input'),
                              'Giresi and Lieb 2009, High-throughput sequencing')
-    repair = g.input('end_repair_reagent', 'Epicentre ER0720; blunt fragment ends', K.CATALYST)
+    repair_source = ('Giresi and Lieb, High-throughput sequencing; '
+                     'Epicentre End-It DNA End-Repair Kit ER0720, description and Figure 1')
+    repair = g.input('end_repair_reagent', 'Epicentre End-It ER0720 enzyme mix',
+                     K.CATALYST, source=repair_source)
     fragment = Construct((Segment('FAIRE genomic fragment', 'XXXX', placeholder=True),))
-    blunt = g.product('blunt', 'blunt-ended FAIRE DNA', K.MOLECULAR,
-                      state=Scene.duplex(list(fragment), label='Representative blunt FAIRE duplex'))
-    g.react('end_repair', 'Blunt FAIRE DNA ends', S.END_REPAIR, ((library_dna, R.TEMPLATE), (repair, R.CATALYST)), (blunt,))
-    tail = g.input('a_tail_reagent', 'Epicentre KL06041K; add A overhang', K.CATALYST)
-    tail_view = dA_tailed_scene(EndPreparedDuplex(fragment, five_prime_phosphate=False),
+    top = list(fragment)
+    bottom = complement_segments(top)
+    repaired_view = Scene()
+    repaired_view.strand('top', top, label='Representative blunt FAIRE duplex', mod5='p')
+    repaired_view.anneal('bottom', bottom, to='top',
+                         pair=(bottom[0].name, top[0].name),
+                         label='Representative blunt FAIRE duplex', mod5='p')
+    blunt = g.product('blunt', 'Blunt FAIRE DNA with 5′ phosphates', K.MOLECULAR,
+                      state=repaired_view, source=repair_source)
+    g.react('end_repair', 'Blunt the FAIRE DNA and phosphorylate its 5′ ends', S.END_REPAIR,
+            ((library_dna, R.TEMPLATE), (repair, R.CATALYST)), (blunt,), source=repair_source)
+    tail = g.input('a_tail_reagent', 'Epicentre KL06041K exonuclease-minus Klenow', K.CATALYST)
+    tail_view = dA_tailed_scene(dA_tail_only(fragment, top_five_prime_phosphate=True,
+                                           bottom_five_prime_phosphate=True),
                                 label='Representative FAIRE duplex with opposed 3′ dA tails')
     tailed = g.product('tailed', '3-prime A-tailed DNA', K.MOLECULAR, state=tail_view)
     g.react('a_tail', 'Add terminal A overhang', S.TAILING, ((blunt, R.TEMPLATE), (tail, R.CATALYST)), (tailed,))

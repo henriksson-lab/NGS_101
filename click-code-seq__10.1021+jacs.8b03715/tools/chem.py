@@ -416,8 +416,12 @@ def protocol_graph():
     graph.mark_terminal(Terminal(qc_result.id, Disposition.QC, "Analytical material outside the loaded library."))
     graph.sequence(final, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 150},
                                         limitation="Published yeast Methods report MiSeq single-end 150 "
-                                                   "and the locator in the first eight cycles. Physical "
-                                                   "sequencing oligo and sample index assignment remain open."))
+                                                   "with the locator in the first eight cycles. GEO replicate "
+                                                   "GSM3061026 links to single-end MiSeq run SRR6879696, "
+                                                   "which reports a mean deposited length of 151 bases. "
+                                                   "Its processing trims eight 5′ bases before alignment. "
+                                                   "Physical sequencing oligo, per-replicate index and exact "
+                                                   "run mask remain open."))
     graph.declare_reviewed_scope(("clicked_yeast_dna", "denature_capture_conditions", "denature_capture_input",
                                   "streptavidin_capture", "capture_coded_dna", "bead_wash_buffer",
                                   "wash_coded_dna", "t4_pnk", "pnk_atp", "phosphorylate_coded_dna",

@@ -165,3 +165,17 @@ do not establish the acquisition cycles or the exact historical primer
 members. The final-route publication requirement remains open. No raw
 reads were sampled.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE211303) · [BioSample](https://www.ncbi.nlm.nih.gov/biosample/SAMN30324098)
+
+The study's detailed GEO sample record and corresponding SRA experiment
+were readable on follow-up. SRX17085463 links the selected replicate to
+the paired NovaSeq 6000 runs SRR21070405 and SRR21070406. The sample's
+construction metadata corroborates the named RT primer, blocked cDNA
+adapter, Zymo cleanup, Q5 master mix, E6440S primer family and AMPure
+finish. GEO records trimming, extraction of the six Read 2 identifier
+bases, and the length filter applied to Read 2. The paired layout is
+specific to the checked replicate. Deposited aggregate counts do not
+establish cycle counts, index reads, or the selected index pair. The
+final Methods and original delegated-protocol review still govern
+publication. No reads were sampled.
+
+[Detailed GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM6463599) · [SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX17085463)

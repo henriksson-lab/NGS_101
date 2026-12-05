@@ -3,9 +3,9 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment
+from chemdraw import Scene, Segment, feature
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 @dataclass(frozen=True)
 class SelectedDeamination:
@@ -145,9 +145,21 @@ def protocol_graph():
         ('libraryamp', 'LibraryAmp Primers', 'Amplify recovered PrepAmp products'),
         ('index_pcr', 'Index Primer stock', 'Amplify and index the recovered library'),
     ):
-        primers = g.input(key + '_primers', primer_label, K.OLIGO, source=kit_reference)
+        index_view = None
+        if key == 'index_pcr':
+            # Appendix item 8 gives this index motif, with the primer body unassigned.
+            index_view = Scene()
+            index_view.strand('kit index motif', [
+                Segment('Reference kit index A', 'CGATGT', inferred=True,
+                        feature=feature('bisdrip.reference.i7', 'sample_index', 'fixed')),
+            ], label='INFERRED — example index motif from the vendor reference')
+            index_view.note('kit index motif', 'Index A / Illumina Index 2. '
+                            'The actual study index and full primer order are unresolved.')
+        primers = g.input(key + '_primers', primer_label, K.OLIGO, state=index_view,
+                          source=kit_reference)
         ends = tuple(g.product(key + '_primer_' + end.lower(), 'Functional primer at end ' + end,
-                               K.OLIGO, inferred=True) for end in ('A', 'B'))
+                               K.OLIGO, state=index_view if end == 'A' else None,
+                               inferred=True) for end in ('A', 'B'))
         g.react(key + '_primer_inventory', 'Track the two primer roles in the supplied stock',
                 S.GENERIC, ((primers, R.TEMPLATE),), ends, changes_molecule=False,
                 source=kit_reference)
@@ -162,6 +174,10 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     precursor, reason='The primer orders and study-specific landing sites are open.'),
                 source=kit_reference)
+        if index_view is not None:
+            g.annotate(DetailView(key, 'INFERRED — vendor index reference',
+                                  'The vendor table supplies the motif only. Study assignment and '
+                                  'the primer’s occupied site remain open.', index_view))
         x = product
         clean(key + '_cleanup', 'Recover amplified library by column purification')
     qc('bioanalyzer','SourceAgilent2100BioanalyzerQC;allocationunassigned')

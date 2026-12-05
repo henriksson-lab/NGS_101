@@ -72,3 +72,15 @@ and the historical RT procedural instructions remain open.
 ### Input comparator and shared HiSeq lane
 
 The published Supplemental Methods §1.3 describe reverse transcription of a separate 0.5 pmol aliquot of the input RNA pool, followed by the same library preparation used for experimental samples. The preview tracks independent indexing and gel recovery for this comparator. The defining article specifies a shared HiSeq 2000 lane for the input and the protein concentration series. Exact sample-index assignments, occupied primer sites and run cycles remain unresolved.
+
+Published Supplemental Methods §1.3 distinguish the three washes and
+binding-buffer equilibration of the streptavidin beads before capture from
+the single wash after RNA capture. The private graph now accounts for the
+bead preparation and the material introduced into capture separately.
+
+[ENCODE ENCSR992NHR](https://www.encodeproject.org/experiments/ENCSR992NHR/)
+is a candidate matching CELF1 series located through the accession table of
+the subsequent analysis. The direct repository endpoint did not expose its
+file metadata during this pass. The browseable 2014 RBFOX2 and MBNL1
+experiments are different protein series. Exact CELF1 read cycles and the
+selected sample index remain open. No reads were sampled.

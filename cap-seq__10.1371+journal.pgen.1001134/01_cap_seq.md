@@ -99,3 +99,22 @@ reaction buffer as components of that stock. The graph carries all three
 components into PCR from one supply. The study’s exact premix formulation
 and historical sequencing procedure revision remain open.
 [Finnzymes Phusion master mix product sheet](https://web.as.uky.edu/biology/faculty/mirabito/BIO%20510%202009/pdf%20files/neb%20F-531.pdf)
+
+## Human blood run metadata
+
+GEO GSM535953 identifies the human blood CXXC preparation, explicitly
+using the 600 mM NaCl condition. Its experiment SRX019589 contains five
+single-end Genome Analyzer runs. The SRA mean lengths are 72, 36, 36,
+37 and 54 bases in SRR040502 through SRR040506, respectively. The 37-base
+Skene predecessor setting therefore supplies historical context for the
+sequencing step. The CAP-seq schematic leaves a single common length
+unassigned.
+
+The GEO extraction description lists MiniElute and an approximately
+250 bp band. The cited Skene supplement specifies QIAquick and fragments
+over 200 bp. The model uses the defining article's adapter-before-capture
+order and its delegated Skene cleanup for the representative route.
+The exact CAP-seq adapter, primer occupancy and gel window used for each
+run remain open. No reads were sampled.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM535953)
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX019589)

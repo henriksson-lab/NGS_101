@@ -401,5 +401,9 @@
       ],
       "verification": "One protocol check, normal public build, flow assertions, duplex lint, sequence gate, source registry and diff validation."
     }
-  ]
+  ],
+  "native_forward_primer_reference_review": {
+    "locator": "Associated PMC6884681 Methods line 197; NEB E7335 manual Set 1 primer table p. 5",
+    "finding": "Reference universal primer body and its terminal phosphorothioate bond are explicit; exact 2019 stock, indexing member and occupied sites remain open."
+  }
 }

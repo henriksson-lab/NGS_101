@@ -276,7 +276,18 @@ def protocol_graph():
     op('dash','Source20ullibrary10nM+70ulRNP+10ulbuffer37C60min',S.DIGESTION,'Source10ul10xCas9NucleaseReactionBuffer;RNPinputseparate','SourceDASHcleavedtargetandremaininglibrarymixture',extra=((rnp,R.CATALYST),))
     op('dash_release','SourcePK1ul56C10min',S.DEPROTEINIZATION,'SourceproteinaseK','SourceproteinreleasedDASHmixture');clean('dashclean','Source.8xSPRISelect')
     analytical_allocation('post_dash_qc','Actual final post-DASH TapeStation concentration/size assay; volume unassigned')
-    lib=g.product('library','SourcePHOTONsequencinglibrary; completeproduct/readgeometryunassembled',K.LIBRARY);g.react('identity','PhysicalfinalNGSlibrary',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceNextSeq2000orNovaSeqXPlus; exactcyclemasksunassigned. RandomRT6NisnotdeclaredUMI. DASHsubsetroute selected; mitochondriaSEQuoiaalternative notmerged.'))
+    lib = g.product('library', 'Source PHOTON sequencing library; full product geometry unresolved',
+                    K.LIBRARY)
+    g.react('identity', 'Transfer the retained physical library to sequencing',
+            S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    read_filter = 'Trim remaining adapters and low-quality bases; discard sequences shorter than 35 bp before alignment'
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': read_filter, 'Read 2': read_filter},
+        limitation='Post-DASH libraries were sequenced on either NextSeq 2000 or NovaSeq X Plus. '
+                   'The Methods describe paired reads and a downstream quality filter of Q25. '
+                   'Exact acquired cycle and index masks remain open. The random RT 6N tract '
+                   'has no assigned UMI role.'))
     g.add_source_item(SourceItem('selected',AUTHORITY,'Source-knownlocaladapterinterfaceonly;wholeproducts/readoutunassembled.'));return _publication_coverage(g)
 
 def selftest():

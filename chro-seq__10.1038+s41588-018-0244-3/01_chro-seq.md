@@ -188,3 +188,13 @@ and low-salt washes. The graph now tracks capture and bead washing
 separately before Trizol release. The defining ChRO hydrolysis
 conditions continue to govern the upstream step.
 [Defining paper](https://doi.org/10.1038/s41588-018-0244-3) · [Cited method](https://pmc.ncbi.nlm.nih.gov/articles/PMC5502525/)
+
+## Jurkat acquisition records
+
+SRA RunInfo maps the two Jurkat experiments SRX4480700 and SRX4480701
+to SRR7616133 and SRR7616134, respectively. Both records identify
+single-end NextSeq 500 sequencing with a mean read length of 76 bases.
+The schematic records one acquired genomic read and keeps the physical
+cycle and index settings open. The deposit statistics provide no adapter
+assignment. No reads were sampled.
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX4480700%2CSRX4480701)

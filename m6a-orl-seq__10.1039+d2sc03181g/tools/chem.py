@@ -368,8 +368,12 @@ def protocol_graph():
     g.react('load','SourceHiSeqXTenPE150',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='HiSeq X Ten paired-end 2 × 150. Exact NEB primer and index '
-                   'identities, index acquisition, primer landing and loading allocation remain open.'))
+        limitation='HiSeq X Ten paired-end 2 × 150. The treated 293T replicate deposit '
+                   'GSM5623229 (SRA run SRR16301592) reports 300 bases per paired spot on average. '
+                   'GEO documents downstream adapter and terminal '
+                   'sequence trimming and use of properly paired alignments. Exact NEB primer '
+                   'and index identities, index acquisition, primer landing and loading '
+                   'allocation remain open.'))
     g.declare_reviewed_scope(REVIEWED_SCOPE, AUTHORITY)
     g.add_source_item(SourceItem('barcode_discrepancy', 'Published barcode-length discrepancy', AUTHORITY))
     g.cover_source_item(SourceCoverage('barcode_discrepancy', 'modelled', 'dna5_ligate'))

@@ -265,18 +265,25 @@ def graph_for_control(control):
     g.react('library_cleanup', 'Purify library PCR products with AMPure XP', StepKind.CLEANUP,
             ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, library_waste))
     g.discard(library_waste, 'Source physical AMPure cleanup.')
+    matched_sample = control == 'FTO-'
+    paired_layout = ('Read 1', 'Read 2') if matched_sample else ('Read 2',)
+    acquisition_source = (
+        'NCBI SRA SRX17085463 identifies paired NovaSeq 6000 acquisition for GSM6463599 '
+        '(SRR21070405 and SRR21070406). '
+        if matched_sample else
+        'The published Reporting Summary identifies Illumina NovaSeq for this route. '
+    )
     g.sequence(library, SequencingPlan(
-        acquired_roles=('Read 2',), read_uses={'Read 2': 'extract_then_include'},
-        limitation='The published Reporting Summary identifies Illumina NovaSeq for this route. '
-                   'The manuscript analyzes Read 2 and extracts its first six bases as a '
-                   'molecular identifier. The remaining acquired read and index layout, '
+        acquired_roles=paired_layout, read_uses={'Read 2': 'extract_then_include'},
+        limitation=acquisition_source + 'The manuscript analyzes Read 2 and extracts its '
+                   'first six bases as a molecular identifier. Exact cycles, index acquisitions, '
                    'historical primer orders and binding sites remain unresolved.'))
     g.add_source_item(SourceItem('final_route', 'Final publication and study run verification',
-                                 'The published Reporting Summary identifies NovaSeq. GEO GSE211303 '
-                                 'lists the matched HeLa wild-type poly(A) replicate GSM6463599 '
-                                 'and the human NovaSeq 6000 platform GPL24676. '
-                                 'The final article library Methods and selected sample accessions '
-                                 'still need to establish exact acquired reads and indexes.'))
+                                 'GEO GSM6463599 and SRA SRX17085463 corroborate the selected '
+                                 'HeLa FTO-minus replicate, its library construction and the '
+                                 'paired NovaSeq 6000 layout. Final article library Methods, '
+                                 'exact cycle and index acquisition, and occupied primer sites '
+                                 'still require review.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'reverse_transcribe', 'sds_elution', 'release_cdna', 'dna_cleanup', 'clean_cdna',
               'cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',

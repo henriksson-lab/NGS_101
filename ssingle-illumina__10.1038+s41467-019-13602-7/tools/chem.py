@@ -70,7 +70,14 @@ TITLE='SSiNGLe-ILM — native3-prime-OH tails and chimeric-primer copying'
 NOTES='01_ssingle-illumina.html'
 SOURCE='<a href="https://doi.org/10.1038/s41467-019-13602-7">Cao et al. (2019)</a>; published PMC6925131 principle77/rationale93 and preparationMethods203–223.'
 CAVEAT='Selected K562 native-break Illumina route, including source cell-line SDS permeabilization. Optional SAP/nicking controls, PBMC handling and Helicos/SMS route are excluded. Native accessible3OH can include SSBs,DSBs and repair products; MNase-created3P is a distinct non-tailing class. Free dT50-rT3 primer has terminal RNA residues, whereas an extended product has a DNA3OH. Tail lengths, population yields, full RNA/DNA copying topology and final run/index assembly remain unassigned.'
-READOUT='Illumina paired-end150bp. Source Read1 beginsG10 and Read2 beginsT12; call the break at first base after Read2T12. Internal-priming/mapping/untailed-control filtering is computational. The Helicos-specific fill-and-lock offset is not applied here.'
+GEO_EXAMPLE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4126144'
+READOUT = ('The paper specifies 150-base paired-end reads. The analysis retains pairs with a '
+           'G10 prefix on Read 1 and a T12 prefix on Read 2, using the first base after T12 '
+           'as the break coordinate. <a href="' + GEO_EXAMPLE + '">GEO GSM4126144</a> '
+           'confirms that read handling and identifies HiSeq X Ten for one K562 preparation. '
+           'Its paired SRA run SRR10298718 averages 278 bases per spot. The archive '
+           'record does not explain the difference from the paper’s reported acquisition. '
+           'Exact primer contacts and index cycles remain open.')
 PREVIEWS=(('Selected Illumina preparation','library_loading'), ('Parallel no-MNase DNA quality check','hmw_dna_clean'))
 P5G10=il.NEBNEXT_UNIVERSAL_PRIMER+'G'*10+'HN'
 P7T12=il.P7+'CGTGAT'+il.TRUSEQ_READ2+'T'*12+'VN'
@@ -246,9 +253,18 @@ def protocol_graph():
                           'Figure 1 supports a conditional local G10/polyC reference. The variable tail and genomic junctions leave full primer placement and '
                           'product assembly unresolved.'))
     library=cleanup(g,'library','Final2xVAHTS cleanup; source Qubit assessment',amplified,amplified.state)
-    qa=g.product('library_qa','Actual QubitdsDNAHS analytical allocation from20µlfinaleluate; amountunassigned',K.QC)
-    stock=g.product('library_stock','Actual source library stock afterQAallocation',K.LIBRARY,state=library.state)
-    g.react('library_qa_allocate','Actualfinal20µl libraryeluate analytical/stock allocation',S.SPLIT,((library,R.TEMPLATE),),(qa,stock));g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actual source Qubit assessment, not an extra inventedlibraryaliquot'))
+    aliquot = g.product('library_qa_aliquot', 'Analytical fraction of the final library eluate',
+                        K.MOLECULAR)
+    stock = g.product('library_stock', 'Library stock retained after analytical allocation',
+                      K.LIBRARY, state=library.state)
+    g.react('library_qa_allocate', 'Allocate an analytical fraction from the final eluate',
+            S.SPLIT, ((library, R.TEMPLATE),), (aliquot, stock))
+    dye = g.input('library_qa_dye', 'Qubit dsDNA HS assay reagent', K.MOLECULAR)
+    qa = g.product('library_qa', 'Qubit 3.0 fluorescence measurement and assayed material', K.QC)
+    g.react('library_measure', 'Measure library DNA concentration with Qubit dsDNA HS',
+            S.BINDING, ((aliquot, R.TEMPLATE), (dye, R.STRUCTURAL)), (qa,),
+            changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Assayed material remains outside the sequencing stock.'))
     loading=g.product('library_loading','Actual IlluminaPE150 loadingcontribution; amountunassigned',K.LIBRARY,state=library.state)
     rest=g.product('untransferred_library','Untransferred source librarystock; amount/fateunassigned',K.LIBRARY,state=library.state)
     g.react('library_load_allocate','Actualsource loading allocation',S.SPLIT,((stock,R.TEMPLATE),),(loading,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualsource library remainder'))
@@ -260,9 +276,12 @@ def protocol_graph():
             'Read 2': 'Retain pairs whose Read 2 begins with 12 T bases and call the break at the first base after that prefix',
         },
         limitation='The raw-read filters define read-relative landmarks for selected pairs. '
-                   'Exact run-primer contacts, index topology and the native full library remain unresolved.'))
+                   'The 150-base mate lengths describe the published acquisition method. '
+                   'The K562 example GSM4126144 links to paired HiSeq X Ten run SRR10298718, '
+                   'which reports 278 bases per spot on average. Its exact acquisition '
+                   'cycles, primer contacts, index cycles and native assembly remain open.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','nuclei_condition','nuclei_step','sds_reagent','sds','sds_clean_condition','sds_clean_step','mnase_reagent','mnase','stop_mnase_reagent','stop_mnase','proteinase_reagent','proteinase','dna_clean_condition','dna_clean_step','denature_a_reagent','denature_a','polya_reagent','polya','cap_a','stop_a_reagent','stop_a','tail_clean_condition','tail_clean_step','linear_primer','taq_linear','linear_copy','linear_clean_condition','linear_clean_step','denature_c_reagent','denature_c','polyc_reagent','polyc','cap_c','stop_c_reagent','stop_c','c_tail_clean_condition','c_tail_clean_step','p5g10','p7t12','taq_pcr','pcr','library_condition','library_step'),g.authority)
-    g.declare_reviewed_scope(('dna_allocate','dna_qa','tailing_input','dna_stock','datp','ddntp','linear_nts','linear_buffer','dctp','ddctp','pcr_nts','pcr_buffer','library_qa_allocate','library_qa','library_stock','library_load_allocate','library_loading','untransferred_library'),g.authority)
+    g.declare_reviewed_scope(('dna_allocate','dna_qa','tailing_input','dna_stock','datp','ddntp','linear_nts','linear_buffer','dctp','ddctp','pcr_nts','pcr_buffer','library_qa_allocate','library_qa_dye','library_measure','library_qa','library_stock','library_load_allocate','library_loading','untransferred_library'),g.authority)
     g.declare_reviewed_scope((
         'preparation_paths', 'sds_aliquot', 'mnase_aliquot', 'hmw_lysis_reagent', 'hmw_lysis',
         'hmw_proteinase_reagent', 'hmw_proteinase', 'hmw_dna_clean_condition', 'hmw_dna_clean_step',

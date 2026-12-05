@@ -141,3 +141,15 @@ The schematic now carries the eluted P5-bearing DNA into Q5
 amplification and records the separated bead fraction. The exact
 native junctions and study-specific library geometry remain open.
 [Associated manuscript, P5 adapter ligation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6589398/)
+
+### Deposited HeLa control-siRNA read layout
+
+The ArrayExpress sample table matches the four HeLa control-siRNA
+snAP enrichments to ERR2777659–ERR2777662. It reports 150 bases per
+spot with the second read starting at base 76. ENA reports paired
+NextSeq 500 acquisition for all four runs. The graph therefore gives
+75 bases per deposited mate for this branch. Instrument cycle masks,
+native primer sites and physical index acquisition remain open.
+No reads were sampled.
+[ArrayExpress sample table](https://www.ebi.ac.uk/biostudies/files/E-MTAB-7152/E-MTAB-7152.sdrf.txt)
+[ENA study](https://www.ebi.ac.uk/ena/browser/view/PRJEB28471)

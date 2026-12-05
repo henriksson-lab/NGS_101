@@ -225,7 +225,15 @@ def protocol_graph():
   g.react(prefix+'_control_pool','Combine positive PCR product with its corresponding negative control',S.POOL,((lib,R.TEMPLATE),(control,R.TEMPLATE)),(pooled,))
   selected=recover(prefix+'_final_cleanup',pooled,'AMPure source size selection after matched-control pooling',kind=K.LIBRARY)
   selected=select(prefix+'_loading',selected,'Selected source sequencing contribution; loading volume/concentration unassembled')
-  g.sequence(selected,SequencingPlan(library=library_state,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':75,'Read 2':75},acquired_roles=('Read 1','Read 2')))
+  read_uses = {
+   'Read 1': 'Trim the adapter and the first three 5′ bases before alignment',
+   'Read 2': 'Trim the adapter before alignment',
+  }
+  selected_read = 'Read 1' if prefix == 'nt' else 'Read 2'
+  read_uses[selected_read] += '; select this mate for branch-specific strand and 5′ coverage analysis'
+  g.sequence(selected, SequencingPlan(library=library_state, limitation=SEQUENCING_UNAVAILABLE,
+                                     read_lengths={'Read 1': 75, 'Read 2': 75},
+                                     acquired_roles=('Read 1', 'Read 2'), read_uses=read_uses))
  g.declare_reviewed_scope(ADDITIONAL_REVIEWED_SCOPE+tuple(digest_scope)+('dna','sap','old_oh','dephosphorylate_old','pol_i','ddntp','blocked','block_old','processed_block_mix','process_excess_ddntp','blocking_cleanup_condition','blocking_cleanup_dna','blocking_cleanup_waste','blocking_cleanup','nickases','nicked','create_nicks','split_condition','nt_input','tdt_input','split','alpha_thio','nt_product','nick_translate','nt_cleanup_condition','nt_cleanup_dna','nt_cleanup_waste','nt_cleanup','exoiii','exo_product','digest_exoiii','nt_heat','nt_denatured','denature_nt','recjf','nt_digested','digest_recjf','nt_oligo_cleanup_condition','nt_oligo_cleanup_dna','nt_oligo_cleanup_waste','nt_oligo_cleanup','tdt_heat','tdt_denatured','denature_tdt','tdt','tdt_tailed','tail_t','tdt_polyda_primer','tdt_anneal','nt_kit','nt_kit_oligos','nt_kit_product','nt_kit_library','nt_final_cleanup_condition','nt_final_cleanup_dna','nt_final_cleanup_waste','nt_final_cleanup','tdt_kit','tdt_kit_oligos','tdt_kit_product','tdt_kit_library','tdt_final_cleanup_condition','tdt_final_cleanup_dna','tdt_final_cleanup_waste','tdt_final_cleanup'),g.authority)
  return g.require_publishable()
 
@@ -319,7 +327,7 @@ def render_page():
  '<h2>Complementary preparations</h2><p>The source makes three separate restriction preparations, purifies each and pools them. Blocking suppresses pre-existing extendable ends before nickase conversion. NT incorporates phosphorothioate nucleotides and digests susceptible template material; TdT instead adds a polyT tail. These remain separate physical library preparations.</p>',
  '<h2>Step by step</h2><p>INFERRED — source-supported end/backbone classes below distinguish old blocked ends from new nicks, and nick translation from terminal tailing. Genomic bases, occupied sites and whole kit products remain unassembled. Separate nick-fragment rows are not covalently joined across the nick.</p>',
  *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Shared DNA preparation and new-nick creation','NT: protect newly copied DNA, then digest background','TdT: make a tail on the complementary nick-side class'))),
- '<h2>Library and read setup</h2><p>Both branches use the historical SMART ChIP-seq kit and 12 final PCR cycles. Each positive PCR product is combined with its corresponding negative-control product before AMPure size selection. Kit nucleotide and catalyst supplies are explicit, with unknown identities, packaging and full oligo polymers. NextSeq 500: Read 1 75 bases and Read 2 75 bases; acquired index mask and member values remain unassigned. The first three Read 1 bases are removed computationally, not assigned UMI meaning.</p>',
+ '<h2>Library and read setup</h2><p>Both branches use the historical SMART ChIP-seq kit and 12 final PCR cycles. Each positive PCR product is combined with its corresponding negative-control product before AMPure size selection. Kit nucleotide and catalyst supplies are explicit, with unknown identities, packaging and full oligo polymers. NextSeq 500: Read 1 75 bases and Read 2 75 bases; acquired index mask and member values remain unassigned. The analysis trims the first three Read 1 bases before alignment. After alignment, it selects Read 1 for the nick-translation branch and Read 2 for the TdT branch.</p>',
  '<details><summary>Full preparation workflow and unresolved chemistry</summary>',WorkflowSection('Restriction preparation → blocking → separate NT and TdT libraries'),'</details>',
  '<p><a href="'+NOTES+'">Source notes and remaining questions</a></p></div>'))
 
