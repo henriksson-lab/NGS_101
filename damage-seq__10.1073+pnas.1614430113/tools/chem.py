@@ -99,14 +99,14 @@ def stalled_contact():
 class DamageState:
  stage:str
  def __post_init__(self):
-  if self.stage not in {'template','stalled','unblocked','associated','tagged','library'}:raise ValueError('unknownDamage-seqstate')
+  if self.stage not in {'template','stalled','unblocked','extension_mix','associated','tagged','library'}:raise ValueError('unknownDamage-seqstate')
  def scene(self):
   if self.stage == 'stalled':
    return stalled_contact()
   sc=Scene()
-  if self.stage in {'template','associated','tagged'}:
+  if self.stage in {'template','extension_mix','associated','tagged'}:
    sc.strand('template',[role('Original Pt-adduct-bearing DNA; lesion position unassigned')],label='Original template; Pt adduct is not copied')
-  if self.stage in {'unblocked', 'associated', 'tagged'}:
+  if self.stage in {'unblocked', 'extension_mix', 'associated', 'tagged'}:
    extensions = (
        ('stalled', 'DNA extended up to the lesion boundary'),
        ('unblocked', 'Full-length extension product'),
@@ -229,10 +229,40 @@ def protocol_graph():
      'view establishes the local contact and leaves the replicate-specific choice open.',
      bio3_contact(),
  ))
- beads=g.input('streptavidin','Streptavidin-coated beads; exact separation conditions await SI',K.SELECTION)
- recovered=g.product('extension_products','Selected biotin-extension product pool; associated template/free-primer fates unassigned',K.MOLECULAR,state=DamageState('associated'))
- nonselected=g.product('extension_flowthrough','Nonretained capture fraction',K.MOLECULAR,state=molecule('unretainedfraction',(role('nonretainedmaterial;cannotassigneveryoriginaltemplatehere'),)))
- g.react('purify_extension','Purify biotin-bearing extension products',S.AFFINITY_CAPTURE,((stalled,R.TEMPLATE),(unblocked,R.TEMPLATE),(templates,R.TEMPLATE),(beads,R.SELECTION)),(recovered,nonselected));g.mark_terminal(Terminal(nonselected.id,Disposition.UNRESOLVED,'Sourceaffinityrecoverypositive;exactwash/template-separationfateawaitsSI.'))
+ exo = g.input('extension_exoi', 'Exonuclease I from New England Biolabs',
+               K.CATALYST, source=GEO_METHOD)
+ digested = g.product('extension_after_exoi', 'Extension material after excess-primer digestion',
+                      K.MOLECULAR, state=DamageState('extension_mix'))
+ g.react('digest_extension_primers', 'Digest excess extension primer with exonuclease I',
+         S.DIGESTION, ((stalled, R.TEMPLATE), (unblocked, R.TEMPLATE),
+                       (templates, R.TEMPLATE), (exo, R.CATALYST)),
+         (digested,), source=GEO_METHOD)
+ cleanup = g.input('extension_cleanup_beads', 'HighPrep PCR cleanup beads',
+                   K.SELECTION, source=GEO_METHOD)
+ purified = g.product('extension_after_cleanup', 'Recovered extension DNA',
+                      K.MOLECULAR, state=digested.state)
+ cleanup_waste = g.product('extension_cleanup_waste', 'Removed cleanup fractions', K.WASTE)
+ g.react('clean_extension', 'Recover extension DNA with HighPrep beads',
+         S.CLEANUP, ((digested, R.TEMPLATE), (cleanup, R.SELECTION)),
+         (purified, cleanup_waste), source=GEO_METHOD)
+ g.discard(cleanup_waste, 'The recovered DNA proceeds to heat denaturation.')
+ heat = g.input('extension_denaturation', 'Boiling followed by immediate ice-water chilling',
+                K.CONDITION, source=GEO_METHOD)
+ denatured_extension = g.product('denatured_extension', 'Strand-separated extension preparation',
+                                 K.MOLECULAR, state=purified.state)
+ g.react('denature_extension', 'Denature extension DNA before streptavidin capture',
+         S.THERMAL_TREATMENT, ((purified, R.TEMPLATE), (heat, R.CONDITION)),
+         (denatured_extension,), source=GEO_METHOD)
+ beads = g.input('streptavidin', 'Dynabeads MyOne Streptavidin C1', K.SELECTION, source=GEO_METHOD)
+ recovered = g.product('extension_products', 'Selected biotin-extension product pool; original-template carryover unassigned',
+                       K.MOLECULAR, state=DamageState('associated'))
+ nonselected = g.product('extension_flowthrough', 'Nonretained capture fraction', K.MOLECULAR,
+                          state=molecule('unretainedfraction',(role('Nonretained material; exact template allocation unresolved'),)))
+ g.react('purify_extension', 'Capture biotin-bearing extension products', S.AFFINITY_CAPTURE,
+         ((denatured_extension, R.TEMPLATE), (beads, R.SELECTION)),
+         (recovered, nonselected), source=GEO_METHOD)
+ g.mark_terminal(Terminal(nonselected.id, Disposition.UNRESOLVED,
+                          'The exact template allocation and replicate-specific release route are unresolved.'))
  a2 = g.input('adapter2', 'Ad2 duplex from original cisplatin sample metadata',
               K.ADAPTER, state=ad2_stock(), source=GEO_METHOD)
  a2_ligase = g.input('adapter2_ligase', 'T4 DNA ligase for Ad2',
@@ -294,12 +324,16 @@ def protocol_graph():
  library=g.product('library','Indexed sequencing library with stalled and unblocked classes',K.LIBRARY,state=DamageState('library'))
  g.react('pcr','Source indexed PCR; both molecular classes proceed to sequencing',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(retained.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','immunoprecipitate','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','streptavidin','extension_products','extension_flowthrough','purify_extension','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
+ g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','immunoprecipitate','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','extension_products','extension_flowthrough','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
  g.declare_reviewed_scope(('da_tailing', 'tail_ends', 'first_ligase', 'adapter2',
                            'adapter2_ligase', 'adapter2_ligated', 'ligate_second',
                            'ad1_cleanup_beads', 'clean_ad1', 'ip_wash_buffers', 'wash_ip',
                            'ip_elution_buffer', 'elute_ip', 'ip_extraction_reagents',
-                           'recover_ip'), GEO_METHOD)
+                           'recover_ip', 'extension_exoi', 'digest_extension_primers',
+                           'extension_after_exoi', 'extension_cleanup_beads',
+                           'clean_extension', 'extension_after_cleanup',
+                           'extension_denaturation', 'denature_extension',
+                           'denatured_extension', 'streptavidin', 'purify_extension'), GEO_METHOD)
  return g.require_publishable()
 def render_page():
  g=protocol_graph()

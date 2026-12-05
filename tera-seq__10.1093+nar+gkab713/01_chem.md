@@ -129,3 +129,13 @@ RNA through 3′ ligation, custom RTA attachment and RNA/cDNA formation.
 The TERA3-only branch remains singly tagged. The inventory covers
 the documented operations and leaves the exact historical kit,
 motor chemistry and remaining delegated source review open.
+
+## Library quantification and acquisition
+
+After the post-ligation RNAClean XP recovery, the published Methods allocate
+1 µL of each library to the Qubit DNA HS assay. The private graph separates
+that aliquot from the material retained for direct RNA sequencing, then
+records the assay on the analytical branch. Both fractions initially carry
+the same modeled RNA/cDNA interval. The study assigns the native RNA
+library to MinION with an R9.4 flow cell. Exact historical motor-adapter
+geometry remains open. [Published library preparation Methods](https://doi.org/10.1093/nar/gkab713)

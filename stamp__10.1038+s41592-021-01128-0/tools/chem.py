@@ -8,9 +8,9 @@ from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, Ste
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 
-def clean(g,key,x,label):
+def clean(g,key,x,label,*,kind=K.MOLECULAR):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',kind)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
@@ -116,7 +116,8 @@ def smrtbell_ligation(graph, amplified):
                     'Guide-based cDNA end preparation gives a 3′ dA overhang at each end. '
                     'Historical barcoded adapter member, polymer and exact junction remain open.',
                     state, adapter_state))
-    return clean(graph, 'smrtbell_cleanup', result, 'INFERRED — recover the ligated SMRTbell preparation by bead cleanup')
+    return clean(graph, 'smrtbell_cleanup', result, 'INFERRED — recover the ligated SMRTbell preparation by bead cleanup',
+                 kind=K.LIBRARY)
 
 
 def graph_for_branch(branch='bulk_kapa'):
@@ -188,8 +189,13 @@ def graph_for_branch(branch='bulk_kapa'):
                 'uses the study oligo and leaves adjacent template context unresolved.',
             ))
             x=smrtbell_ligation(g,amp)
-            x=handoff(g,'pool',x,'Source equimolar pooling; initial barcode counts used to rebalance later pooled sequencing')
-            acquire(g,x,'AssociatedAMMethods188–192:SequelII, SMRTcell8M,2.0chemistry/2.1polymerase,2hpre-extension/30hmovie; circular consensus is DNA sequencing, not directRNA.')
+            other = g.input('other_smrtbell_libraries',
+                            'Other independently barcoded STAMP libraries', K.LIBRARY)
+            pooled = g.product('pool_product', 'Barcoded SMRTbell library pool', K.LIBRARY)
+            g.react('pool', 'Pool barcoded libraries for PacBio acquisition', S.POOL,
+                    ((x, R.TEMPLATE), (other, R.TEMPLATE)), (pooled,),
+                    changes_molecule=False, source='Associated manuscript Methods 190–192')
+            acquire(g,pooled,'AssociatedAMMethods188–192:SequelII, SMRTcell8M,2.0chemistry/2.1polymerase,2hpre-extension/30hmovie; circular consensus is DNA sequencing, not directRNA.')
     g.add_source_item(SourceItem('pending','Actual historical library originals and main final-VOR reconciliation','Named TruSeq,KAPARiboErase,Chromiumv3,SQK-DCS109 and SMRTbell2.0 vendor procedures unreviewed; Iso-Seq Express checked at the PCR boundary; eCLIP comparator not imported into STAMP.'))
     return g
 

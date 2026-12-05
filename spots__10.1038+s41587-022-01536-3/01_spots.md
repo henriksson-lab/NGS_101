@@ -100,3 +100,11 @@ workflow adds a separate FB primer whose occupied ADT sites remain open.
 The reviewed source inventory covers the published operations and the
 Rev B comparator operations already shown. The exact study revision
 and the native adapter, index and sequencing contacts remain open.
+
+Published Supplementary Note 2, “FB Antibody Sequencing Library
+Amplification,” separates the final 1× SPRI binding and two ethanol washes
+from water elution and transfer of the clear supernatant. The ADT branch now
+carries the washed bead fraction into elution and the supernatant into
+quantification and sequencing. The private page also renders the declared
+Visium Rev B second-strand contact alongside its gene-expression workflow.
+[Published supplementary methods](https://www.nature.com/articles/s41587-022-01536-3)

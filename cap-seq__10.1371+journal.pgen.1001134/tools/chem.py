@@ -174,9 +174,22 @@ def protocol_graph():
  salt=g.input('elution','1MNaCl elutionbuffer',M.CONDITION)
  eluate=g.product('eluate','pooled1MNaCl eluate fractions',M.MOLECULAR,state=washed.state)
  g.react('elute','Elute with1MNaCl and poolfractions',K.EXTRACTION,((washed,I.TEMPLATE),(salt,I.CONDITION)),(eluate,))
- precip=g.input('concentration_precipitation','concentrate andprecipitate as citedMAP; detailedconditionsunassigned',M.SELECTION)
- recovered=g.product('recovered','recovered CAPDNA',M.MOLECULAR,state=eluate.state);sup=g.product('precip_supernatant','physically unretained precipitationfraction',M.WASTE)
- g.react('precipitate','Concentrate andprecipitate pooledeluates',K.CLEANUP,((eluate,I.TEMPLATE),(precip,I.SELECTION)),(recovered,sup));g.discard(sup,'Precipitation supernatant; classspecificpurity/recovery unassigned.')
+ filter_stock = g.input('concentration_filter', 'Amicon Ultra 30 kDa centrifugal filter',
+                        M.SELECTION, inferred=True, source=source)
+ concentrated = g.product('concentrated_eluate', 'Retained concentrated column eluate',
+                          M.MOLECULAR, state=eluate.state, inferred=True)
+ filtrate = g.product('concentration_filtrate', 'Centrifugal filtrate', M.WASTE)
+ g.react('concentrate', 'INFERRED — concentrate the pooled eluate on the cited MAP filter',
+         K.CLEANUP, ((eluate, I.TEMPLATE), (filter_stock, I.SELECTION)),
+         (concentrated, filtrate), source=source)
+ g.discard(filtrate, 'Separated filtrate; exact composition remains open.')
+ precip = g.input('concentration_precipitation', 'Ethanol precipitation as cited for MAP',
+                  M.SELECTION, inferred=True, source=source)
+ recovered = g.product('recovered', 'Recovered CAP DNA', M.MOLECULAR, state=concentrated.state)
+ sup = g.product('precip_supernatant', 'Physically unretained precipitation fraction', M.WASTE)
+ g.react('precipitate', 'Recover CAP DNA by ethanol precipitation', K.CLEANUP,
+         ((concentrated, I.TEMPLATE), (precip, I.SELECTION)), (recovered, sup), source=source)
+ g.discard(sup, 'Precipitation supernatant; class-specific purity and recovery unassigned.')
  primer_a = g.input("primer_a", "Adapter-complementary PCR primer at end A", M.OLIGO)
  primer_b = g.input("primer_b", "Adapter-complementary PCR primer at end B", M.OLIGO)
  polymerase = g.input("polymerase", "Phusion PCR premix from the cited Solexa preparation", M.CATALYST)
@@ -216,6 +229,6 @@ def protocol_graph():
      "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "klenow", "a_tail", "tail_workup", "recover_tailed",
      "adapters", "ligase", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",
      "immobilize", "binding_buffer", "bind", "wash_buffer", "wash", "elution", "elute",
-     "concentration_precipitation", "precipitate", "primer_a", "primer_b", "polymerase",
+     "concentration_filter", "concentrate", "concentration_precipitation", "precipitate", "primer_a", "primer_b", "polymerase",
      "library_pcr", "pcr_cleanup_column", "purify_pcr", "gel", "gel_select", "library"), source)
  return g.require_publishable()

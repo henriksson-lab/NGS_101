@@ -55,3 +55,13 @@ vendor reference. The study does not identify a kit part number or
 sample-to-adapter assignment in its PacBio Methods.
 
 [PacBio barcoded amplicon checklist](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Overhang-Adapters-for-Multiplexing-Amplicons.pdf)
+
+### PacBio library pooling
+
+The associated Methods describes sample-specific barcoded SMRTbell
+libraries, equimolar pooling, and a later rebalance based on initial
+barcode counts. The model now follows the selected recovered library
+into the physical pool alongside other barcoded libraries. Exact
+barcoded adapter members and the historical workup implementation
+remain open.
+[Associated PacBio sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8148648/)

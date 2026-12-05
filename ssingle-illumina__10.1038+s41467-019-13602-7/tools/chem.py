@@ -40,6 +40,10 @@ def render_page():
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     parts.extend([
+        '<h2>Local linear-extension primer contact</h2>',
+        panel(linear_primer_contact().rows(),
+              caption='INFERRED — the terminal ribothymidines can pair in a local polyA window. '
+                      'Tail length, cap position and full primer register remain open.'),
         '<h2>Local P5G10 contact</h2>',
         panel(p5g10_contact().rows(),
               caption='INFERRED — Figure 1 places the P5G10 guanines on the '
@@ -85,6 +89,19 @@ class ChimericPrimerState:
 
 def chimeric_primer():
     p=ChimericPrimerState();sc=Scene();sc.strand('primer',[Segment('source50deoxythymidines',p.backbone[:50]),Segment('source3RIBOthymidines',p.backbone[50:],note='Thymine bases on RIBOSE, notDNA-T orRNA-U')],label='Source dT50-rT3: two distinct sugar tracts',mod3='RNA3OH; source free-primer TdT resistance is substrate-class behavior, not a missing3OH');return sc
+
+def linear_primer_contact():
+    source_primer = ChimericPrimerState()
+    terminal = Segment('terminal ribothymidines', source_primer.backbone[-source_primer.ribo_count:],
+                       note='Thymine bases on ribose')
+    template = Segment('window within the native DNA polyA tail', revcomp(terminal.top),
+                       inferred=True)
+    scene = Scene()
+    scene.strand('native tail', [template], label='Local window within the variable polyA tail')
+    scene.anneal('chimeric primer', [terminal], to='native tail',
+                 pair=(terminal.name, template.name), mod3='RNA 3′ OH')
+    return scene
+
 
 def primer_parts(name,seq):
     return [Segment(name+' fixed body',seq[:-2]),Segment(name+' degenerate anchor',seq[-2:],placeholder=True)]

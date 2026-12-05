@@ -39,6 +39,22 @@ def qc(g, key, x, label):
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
 
+def quantify_library(g, library):
+    retained = g.product('qubit_kept', 'Library retained for direct RNA sequencing',
+                         K.MOLECULAR, state=library.state)
+    aliquot = g.product('qubit_aliquot', '1 µL analytical library aliquot',
+                        K.MOLECULAR, state=library.state)
+    g.react('qubit', 'Reserve 1 µL of cleaned library for quantification',
+            S.SPLIT, ((library, R.TEMPLATE),), (retained, aliquot))
+    assay = g.input('qubit_dna_hs', 'Thermo Fisher Qubit DNA HS assay reagents', K.CONDITION)
+    measured = g.product('qubit_measured', 'Library aliquot after the Qubit DNA HS measurement',
+                         K.QC)
+    g.react('qubit_assay', 'Quantify the separate aliquot with the Qubit DNA HS assay',
+            S.GENERIC, ((aliquot, R.ANALYTE), (assay, R.CONDITION)), (measured,),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Source analytical assay.'))
+    return retained
+
 from dataclasses import dataclass
 from illumina import P5, TRUSEQ_READ1
 
@@ -315,7 +331,7 @@ def protocol_graph_for(mode='both'):
            geometry=geometry, state=x.state,
            product='Motor-adapter-associated native RNA/cDNA and reaction companions')
     x=clean(g,'final_clean',x,'RNACleanXPrecovery/21ulElutionBuffer')
-    x=qc(g,'qubit',x,'Separate1ulQubitDNAHSassay;retainedlibraryfornativeRNAacquisition')
+    x = quantify_library(g, x)
     lib=g.product('library','Physical native RNA-containing TERA library; motor attachment geometry unassigned',
                   K.LIBRARY, state=x.state)
     g.react('identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
@@ -335,7 +351,8 @@ def protocol_graph_for(mode='both'):
                                   'rt_reagent','rt','rt_clean_condition','rt_clean'),
                                  'Published TERA3/5TERA3 handoff (JATS lines 69–71), shared ligation and RT Methods (line 65), and Supplementary Table S1.')
         g.declare_reviewed_scope(('sequencing_adapter','motor_adapter_reagent','motor_adapter',
-                                  'final_clean_condition','final_clean','qubit','identity','library'),
+                                  'final_clean_condition','final_clean','qubit','qubit_dna_hs',
+                                  'qubit_assay','identity','library'),
                                  'Published TERA3/5TERA3 handoff and common sequencing Methods (JATS lines 65, 69–73). This scope identifies the operation and run, with historical motor chemistry open.')
     g.add_source_item(SourceItem('pending','Historical RNA001, exact kit assignment and motor geometry, Dynabeads guide and further probe sources','Akron3 supports the depletion operations. The exact TERA probe inventory, Akron-seq protocol details and unreviewed kit interfaces remain open.'));return g
 

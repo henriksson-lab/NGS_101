@@ -127,9 +127,9 @@ def amplify(g, x):
     g.react('assemble_pcr_mixture', 'Prepare one PCR mixture with barcode primers, Q5 and UDG',
             S.GENERIC, ((x, R.TEMPLATE), (udg, R.CATALYST), *native_pcr_ports),
             (mixture,), changes_molecule=False, source=source)
-    treated = g.product('udg_product', 'Uracil excision products in the same PCR mixture',
+    treated = g.product('udg_product', 'Selected adapter-bearing template and uracil excision products in one PCR mixture',
                         K.MOLECULAR, state=HybridPopulation('udg'))
-    g.react('udg', 'Excise uracil within the PCR mixture',
+    g.react('udg', 'Excise uracil from marked DNA and adapter hairpins within the PCR mixture',
             S.DIGESTION, ((mixture, R.TEMPLATE), (udg, R.CATALYST)), (treated,), source=source)
     out = g.product('pcr_product', 'Source dual-indexed DNA library and remaining reaction species',
                     K.LIBRARY, state=unassembled('amplified library and residual original templates/cleaved species'))
@@ -155,13 +155,26 @@ class HybridPopulation:
         if self.stage not in {'native','cut','rna_processed','bisulfite','second_strand','udg'}:raise ValueError('unsupported selected source population')
     def rows(self):
         sc=Scene()
-        sc.strand('template',[role('original hybrid-template genomic DNA; source coordinates and sequence unassigned')],label='original template DNA')
+        if self.stage != 'udg':
+            sc.strand('template', [role('original hybrid-template genomic DNA; source coordinates and sequence unassigned')],
+                      label='original template DNA')
         if self.stage in {'native','cut','rna_processed','bisulfite','second_strand','udg'}:
             sc.strand('displaced',[role('original displaced genomic strand; exposed cytosines selected as C-to-U class' if self.stage in {'bisulfite','second_strand'} else 'UDG-treated displaced-DNA/AP-product class; fragmented state not computed' if self.stage=='udg' else 'original displaced genomic DNA; no U label assigned')],label='displaced DNA, independent strand')
         sc.strand('rna',[role('RNA-fragment population and possible residual hybrid RNA; no physical discard' if self.stage in {'rna_processed','second_strand','udg'} else 'RNA associated noncovalently with template DNA; not a covalent DNA extension')],label='RNA or RNA-derived products')
         if self.stage in {'second_strand','udg'}:
             sc.strand('new_dna',[role('new dUTP-containing DNA second strand' if self.stage=='second_strand' else 'UDG-treated dU-DNA/AP-product class; exact secondary fragmentation unassembled')],label='new DNA, independent polymer')
-        if self.stage=='udg':sc.strand('free_bases',[role('excised uracil and other reaction products remain until actual cleanup')],label='reaction products, not sequenced base calls')
+        if self.stage == 'udg':
+            sc.strand('selected_library_template', (
+                role('adapter-derived region; opening and exact primer contact unresolved'),
+                role('retained, unconverted hybrid-template genomic DNA'),
+                role('opposite adapter-derived region; exact junction unresolved'),
+            ), label='Source-selected strand carried into indexed PCR')
+            sc.strand('adapter_ap', (
+                role('Uracil-excision product of adapter hairpin; exact opening unassembled'),
+            ), label='Uracil-targeted adapter hairpin class')
+            sc.strand('free_bases', (
+                role('excised uracil and other reaction products remain until actual cleanup'),
+            ), label='Reaction products, separate from base calls')
         sc.strand('other',[role('other genomic DNA/protein and possible background or digestion fragments; recovery unquantified')],label='other physical material')
         return sc.rows()
 

@@ -3,12 +3,13 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
-                            SourceItem, SequencingPlan, Terminal, Disposition, DetailView)
+                            SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head,info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from rt import SMART_HANDLE
+from protocol_views import render_annotations
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -40,7 +41,7 @@ def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitat
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
-    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize_time','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','si_pcr','rpi','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','allocate_adt_qc','adt_sequencing_library'),SOURCE)
+    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize_time','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','si_pcr','rpi','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','adt_elution_selection','adt_elution','allocate_adt_qc','adt_sequencing_library'),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 from dataclasses import dataclass
@@ -368,7 +369,13 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 adt.state, reason="The companion view verifies the local RPI_B1 contact on a "
                                   "conditional CD4 reference. The study precursor and SI-PCR site remain unresolved."))
-    adt = clean("adt_final", y, "1× SPRI; two ethanol washes and transfer the bead-cleared eluate")
+    adt_workup_source = 'Published SPOTS Supplementary Note 2, FB Antibody Sequencing Library Amplification'
+    washed_adt = clean("adt_final", y, "Bind amplified ADT DNA to 1× SPRI beads and wash twice",
+                       kept_label="Washed beads retaining the amplified ADT library",
+                       source=adt_workup_source)
+    adt = clean("adt_elution", washed_adt, "Elute the amplified ADT DNA and transfer the clear supernatant",
+                kept_label="Bead-cleared ADT library eluate for quantification and sequencing",
+                source=adt_workup_source)
     qc = g.product("adt_library_qc", "Analytical aliquot for library quantification", K.QC)
     library = g.product("adt_sequencing_library", "Recovered ADT library for sequencing", K.LIBRARY)
     g.react("allocate_adt_qc", "Allocate ADT library material for quantification and sequencing",
@@ -404,6 +411,7 @@ def render_page():
             + '<p><a href="01_spots.html">Research notes</a></p>'
             + ''.join(workflow_panel(workflow_from_protocol_graph(g,x))
                       for x in ('gene_library_product','adt_sequencing_library'))
+            + render_annotations(g, AnnotationSlot.AFTER_WORKFLOW)
             + panel(blocker_contact().rows(), caption='INFERRED — blocker pairing on a TotalSeq-A reference')
             + panel(adt_reverse_contact().rows(), caption='INFERRED — RPI_B1 on the copied CD4 tag handle')
             + '</main>')

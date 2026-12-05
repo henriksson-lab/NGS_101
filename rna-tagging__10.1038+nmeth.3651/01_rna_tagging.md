@@ -70,3 +70,13 @@ RNase H treatment and cDNA recovery. The copied RNA sequence and extent
 vary. The associated author manuscript specifies two 50-base reads on
 a HiSeq 2500. The sample index and exact primer landing remain open.
 [Associated author manuscript, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/)
+
+## Pooled-library size selection
+
+The associated manuscript’s transcriptome-wide PCR Methods (PMC4707952,
+line 167) specifies two consecutive RNA Clean XP size selections at a 0.8:1
+bead-to-reaction volume ratio. The graph now passes the retained pooled
+library from the first selection into the second and records the final
+elution in about 20 µL of water. The intermediate recovery volume and
+partition of individual species remain open. The synthetic standards
+follow a separate gel recovery.

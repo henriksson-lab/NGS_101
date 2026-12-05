@@ -82,6 +82,20 @@
       ],
       "oligo_scraper": "20hits in1workbook representation; actual originalXLSX rows and publishedFigure1p4 independently checked, not absence/full-geometry proof",
       "verification": "12focusedPASS including5wholeoligo fixtures and source-guard candidate visibility; private buildPASS/pairing0problems. Both normal gates remainfalse with no sequencing terminal and original pending_assembly uncovered. Combined sourceguard5checked/0failed/0exempt/2wholeTruSeqprimerinputs unrepresented; combined chemistry31unresolved/0contradictory, no full molecular validation."
+    },
+    {
+      "round": "post-3080",
+      "reviewer": "checkpoint_3080_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Human 6mACE-seq PCR, dimer cleanup and single-end library handoff.",
+      "locations": "Published PMC6294517 PDF text lines 187–198, 6mACE-seq Methods and start of data analysis.",
+      "findings": "The human route labels 18 PCR cycles and records the dimer-depletion eluate as physical input to the reported single-end acquisition, with exact platform assignment and primer geometry open.",
+      "deferred": [
+        "Exact forward adapter junction, TruSeq oligo orders and contacts, primer/index and run assignment geometry."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped; no new oligo transcription.",
+      "verification": "12 protocol checks, private build with visible sequence and no completion marker, duplex lint and source-review validation."
     }
   ]
 }

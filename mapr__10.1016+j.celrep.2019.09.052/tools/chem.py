@@ -170,11 +170,15 @@ def protocol_graph():
     current=operation(g,'proteolyze','SDS/proteinaseK70C10min; detailed2.5µl20mg/ml(50µg) versus short5µg discrepancy',S.DEPROTEINIZATION,current,current.state,'source ProteinaseK withSDS; peptide products retained',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=cleanup(g,'organic','Source phenol/chloroform/isoamyl extraction and phase-lock aqueous transfer',current,unassembled('recovered MapR DNA; RNA/protein-product carryover unquantified'))
     current=cleanup(g,'ethanol','Source ammoniumacetate/linearacrylamide/ethanol−80C1h; pellet/75%ethanolwash/redissolve',current,current.state)
-    current=operation(g,'end_repair','End-repair the recovered MapR DNA with End-It',S.END_REPAIR,
-                      current,unassembled('end-repaired DNA; native strand ends unassigned'),
-                      'End-It repair reagents',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
-    tail = Scene()
     insert = Segment("repaired MapR DNA fragment", "N" * 24, placeholder=True)
+    repaired = Scene()
+    repaired.strand("repaired DNA", [insert], label="INFERRED — representative blunt duplex")
+    repaired.anneal("reciprocal strand", [insert], to="repaired DNA",
+                     pair=(insert.name, insert.name))
+    current = operation(g, 'end_repair', 'INFERRED — End-It repair yields a blunt duplex for dA tailing',
+                        S.END_REPAIR, current, repaired, 'End-It repair reagents',
+                        reagent_kind=K.CATALYST, reagent_role=R.CATALYST)
+    tail = Scene()
     adenylate = Segment("representative 3′ dA", "A", inferred=True)
     tail.strand("prepared DNA", [insert, adenylate], label="INFERRED dA-tailed duplex")
     tail.anneal("reciprocal strand", [insert, adenylate], to="prepared DNA",

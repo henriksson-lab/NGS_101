@@ -76,3 +76,10 @@ across the insert-derived dA and adjacent adapter, while leaving the
 study's native stock and contact unassigned.
 [Illumina kit inventory](https://support.illumina.com/sequencing/sequencing_kits/chip-seq_dna_sample_prep_kit/contents_storage.html)
 [Period sequence comparator, Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC3686501/)
+
+The mouse cerebellum Online Methods places Bioanalyzer quantification before
+dilution of the PCR library to 6 pM for cluster generation. The private graph
+now carries the paired insert and adapter-derived regions from PCR through
+cleanup, QC allocation and dilution. The dilution preserves the library
+structure. The buffer, exact terminal geometry and occupied primer sites
+remain unassigned. [Published Online Methods mirror](https://www.researchgate.net/publication/49676836_Selective_chemical_labeling_reveals_the_genome-wide_distribution_of_5-hydroxymethylcytosine).

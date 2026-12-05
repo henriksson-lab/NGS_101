@@ -106,14 +106,20 @@ def mmei_cut_reference(*, captured=False):
     genomic = Segment('Unknown paired genomic tag', 'X' * MMEI_BOTTOM_OFFSET, placeholder=True)
     overhang = Segment('Two-base genomic overhang', 'X' * (MMEI_TOP_OFFSET - MMEI_BOTTOM_OFFSET),
                        placeholder=True)
-    opposite_site = Segment('Opposite MmeI site', revcomp(motif))
+    prefix = Segment('Biotin-bearing linker I prefix', LINKER_I_TOP[:-len(motif)])
+    opposite_site = Segment('Opposite MmeI site', LINKER_I_BOTTOM[:len(motif)])
+    if opposite_site.top != revcomp(motif):
+        raise ValueError('The printed linker I bottom must pair at the MmeI site')
+    bottom_prefix = Segment('Remaining opposite linker I tract', LINKER_I_BOTTOM[len(motif):])
     opposite_tag = Segment('Unknown paired genomic tag complement', 'X' * MMEI_BOTTOM_OFFSET,
                            placeholder=True)
     scene = Scene()
-    scene.strand('linker-directed strand', [site, genomic, overhang],
+    scene.strand('linker-directed strand', [prefix, site, genomic, overhang], mod5='biotin',
                  label='INFERRED — local retained cut-end reference')
-    scene.anneal('opposite strand', [opposite_tag, opposite_site], to='linker-directed strand',
-                 pair=(opposite_site.name, site.name))
+    scene.anneal('opposite strand', [opposite_tag, opposite_site, bottom_prefix],
+                 to='linker-directed strand', pair=(opposite_site.name, site.name))
+    scene.junction('linker-directed strand', site.name, genomic.name,
+                   'Conditional linker I–genomic junction')
     scene.overhang('linker-directed strand', overhang.name, polarity='3-prime',
                    owner='substrate', text='3′ overhang')
     note = 'Nominal 20/18 cut if the terminal site abuts the genomic insert.'

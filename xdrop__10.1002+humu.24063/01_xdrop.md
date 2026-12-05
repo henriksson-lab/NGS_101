@@ -75,3 +75,12 @@ study-specific fragmentation, adapter sequences, primer and loading details
 remain unresolved. No public sequencing reads were sampled.
 [PacBio template preparation guide, pp. 17–24](https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf) ·
 [Kit 1.0 insert, rev. 02](https://www.pacb.com/wp-content/uploads/2015/09/Insert-SMRTbell-Template-Prep-Kit-1.0.pdf)
+
+## Jurkat library acquisition
+
+The private graph designates the recovered SMRTbell preparation for
+the sequencing acquisition reported in Methods §2.9. The Jurkat library
+ran on one RS II SMRT Cell with C4 chemistry, P6 polymerase and a
+240-minute movie. CCS was computed from the resulting data. The exact
+loading preparation and sequencing primer contact remain open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7496172/)

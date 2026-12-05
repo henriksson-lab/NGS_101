@@ -151,3 +151,13 @@ PG163 3′ end and an overhang at the distal PG164 3′ end. Table S1 gives
 no 5′ modification for PG164. The reacting Phi29 product terminus and
 the sealed junction remain open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)
+
+## Human library finish and acquisition
+
+The published 6mACE-seq Methods specify 18 PCR cycles for the human
+library, followed by 0.8× AMPure XP cleanup to deplete primer and adapter
+dimers. The retained library feeds the reported single-end Illumina
+acquisition. The paper names MiSeq and NextSeq in the shared Methods.
+The exact run assignment, read length, primer orders and index contacts
+for the selected human library remain open.
+[Published 6mACE-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)

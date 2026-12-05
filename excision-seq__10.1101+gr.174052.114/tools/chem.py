@@ -65,18 +65,22 @@ def predigestion_gap_figure():
     return scene
 
 
-def post_adapter_figure():
+def post_adapter_figure(*, adapted):
     scene = Scene()
-    flank = Segment('Unassigned adapter interval', 'N', placeholder=True)
     top = Segment('Figure 1B DNA with dU', 'UAAAU')
     bottom = Segment('Figure 1B intact complementary DNA', 'ATTTA')
-    scene.strand('upper', [flank, top, Segment('Opposite adapter interval', 'N', placeholder=True)],
-                 label='5′ strand with deoxyuridine in the printed example')
-    scene.anneal('lower', [Segment('Opposite adapter interval complement', 'N', placeholder=True),
-                           bottom, Segment('Adapter interval complement', 'N', placeholder=True)],
-                 to='upper', pair=(bottom.name, top.name),
+    upper = [top]
+    lower = [bottom]
+    if adapted:
+        upper = [Segment('Unassigned adapter interval', 'N', placeholder=True),
+                 top, Segment('Opposite adapter interval', 'N', placeholder=True)]
+        lower = [Segment('Opposite adapter interval complement', 'N', placeholder=True),
+                 bottom, Segment('Adapter interval complement', 'N', placeholder=True)]
+    scene.strand('upper', upper, label='5′ strand with deoxyuridine in the printed example')
+    scene.anneal('lower', lower, to='upper', pair=(bottom.name, top.name),
                  label='Complementary strand in the printed example')
-    scene.note('upper', 'Illustrative duplex from Figure 1B. Adapter outlines have no assigned sequence or length.')
+    scene.note('upper', 'Illustrative duplex from Figure 1B. The view assigns no '
+                        'exact termini or adapter sequence or length.')
     return scene
 
 
@@ -166,14 +170,14 @@ def protocol_graph():
     g.react('shear','Shear before adapter preparation in post-digestion route',S.FRAGMENTATION,((post,R.TEMPLATE),(shear,R.CONDITION)),(sheared,))
     post_repair = g.input("post_polish_mix", "Post-digestion branch end-polishing reagents, stock unresolved", K.CATALYST)
     polished = g.product("post_polished", "End-polished fragments before ligation", K.MOLECULAR,
-                         state=Scene.duplex([repaired_region], label="Paired interior; termini outside this view"))
+                         state=post_adapter_figure(adapted=False))
     g.react("post_end_repair", "Polish the sheared fragment ends", S.END_REPAIR,
             ((sheared, R.TEMPLATE), (post_repair, R.CATALYST)), (polished,), source=PREPARATION_SOURCE)
     post_adapter = g.input("post_adapter", "Post-digestion branch library adapters, stock unresolved",
                            K.ADAPTER, state=molecule("Post-digestion adapter stock", (
                                role("Adapter strands and ligation-facing end unassigned"),)))
     post_ligase = g.input("post_ligase", "Post-digestion branch ligase, identity unresolved", K.CATALYST)
-    adapted = g.product('post_adapted','source adapter-bearing fragments before enzyme selection',K.MOLECULAR,state=post_adapter_figure())
+    adapted = g.product('post_adapted','source adapter-bearing fragments before enzyme selection',K.MOLECULAR,state=post_adapter_figure(adapted=True))
     g.react('post_adapter_boundary','Ligate adapters before post-digestion selection',S.LIGATION,
             ((polished,R.TEMPLATE),(post_adapter,R.STRUCTURAL),(post_ligase,R.CATALYST)),
             (adapted,),source=PREPARATION_SOURCE,

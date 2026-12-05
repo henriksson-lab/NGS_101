@@ -138,3 +138,13 @@ so the local contact crosses the inferred ligation seal. The depositor
 describes both options without identifying a replicate-specific choice.
 The reference view leaves that choice and the complete library open.
 [Study sample GSM2186611, Extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)
+
+## Extension workup in the cisplatin sample preparation
+
+The [GSM2186611 Extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)
+places Exonuclease I digestion of excess primer immediately after Q5 extension.
+It then describes HighPrep PCR bead recovery, heat denaturation and rapid
+chilling, followed by capture on Dynabeads MyOne Streptavidin C1. The record lists this workup for
+both primer alternatives, Bio3 and Bio3U. The graph follows the
+recovered DNA through these operations and leaves residual free-primer amounts,
+template carryover and the replicate-specific release branch unassigned.

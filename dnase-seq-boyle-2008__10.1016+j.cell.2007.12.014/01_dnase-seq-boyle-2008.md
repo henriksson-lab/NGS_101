@@ -129,3 +129,11 @@ This copy route checks the sequence relation under the stated continuity assumpt
 ### MmeI cleavage before capture
 
 The [published Cell Methods, p. 320](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10) place MmeI digestion before streptavidin enrichment. The private schematic now shows the same nominal staggered tag end at both stages. The untagged cleavage products remain in the digest mixture until the physical enrichment. The initial linker I input view also retains the distinct DNase-derived substrate and linker inventory. The original source details of genomic end preparation and the sealed linker junctions remain unresolved.
+
+### Biotin-bearing linker through MmeI cleavage
+
+The source linker I order puts biotin on the strand that carries the
+terminal MmeI recognition sequence. The selected cut-end drawing now
+retains that whole linker, including the biotin, through the
+streptavidin handoff. The genomic junction and nominal MmeI stagger
+remain conditional. [Defining Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC2669738/)

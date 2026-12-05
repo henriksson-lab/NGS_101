@@ -79,3 +79,9 @@ panel illustrates the vendor terminus. The precise historical oligo set,
 ligation junction and products of the study’s delayed USER treatment remain open.
 [PU-seq, Library production and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789492/)
 [NEBNext Ultra E7370 manual, Figure 1](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7370.pdf#page=2)
+
+The kit-family ligation schematic distinguishes the Blunt/TA Ligase Master Mix
+from the Ligation Enhancer following the E7370 manufacturer manual. The study
+specifies its own timing for USER, after insert selection. The exact study oligo
+pack and its ligation junction remain open.
+[NEBNext Ultra E7370 manual, Adaptor Ligation](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7370.pdf?rev=6c6cfdc629034e509e51ad54719d22b4#page=3)

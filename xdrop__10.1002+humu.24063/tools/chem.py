@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import closed_circle, role
 from pcr import PCRGeometry, PCRPrimer
@@ -28,8 +28,11 @@ def aliquot(g,key,x,label):
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source aliquot remainder fate is not specified in the inspected section; no disposal inferred'))
     return chosen
 
-def limit(g,x):
-    g.mark_terminal(Terminal(x.id,Disposition.UNRESOLVED,LIMIT))
+def finish_sequencing(g, library):
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Polymerase read',),
+        read_uses={'Polymerase read': 'Generate CCS for downstream analysis'},
+        limitation=ACQUISITION + ' The exact loading preparation and sequencing primer contact remain open.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.add_source_item(SourceItem('unassembled_source','Remaining source library/input chemistry and full strand/read assembly',LIMIT))
     return g
@@ -41,7 +44,7 @@ def render_page():
         info('Private incomplete source model. '+LIMIT),detail(),
         panel(detector_reference().rows(), caption='INFERRED — detector contacts on TP53 RefSeqGene'),
         ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
-        '</main>'])
+        info(g.sequencing[ENDPOINTS[0]].limitation), '</main>'])
 
 def selftest():
     from checks import Check
@@ -64,6 +67,8 @@ SMRTBELL_GUIDE = (
     'and SMRTbell Template Prep Kit 1.0 insert PN 100-222-300 rev. 02'
 )
 LIMIT='The TP53 workflow follows enriched Jurkat DNA into the reported 1 µg SMRTbell preparation input. The inferred kit-family steps show a compatible blunt-hairpin topology and enrichment for closed templates. Exact 5 kb procedure revision, oligo and loading details, and full dMDA formulation remain open. The TP53 detector contact drawing uses the reference sequence; the study-sample template remains unresolved.'
+ACQUISITION = ('The Jurkat library was sequenced on one PacBio RS II SMRT Cell with '
+               'C4 chemistry, P6 polymerase and a 240-minute movie.')
 SOURCE_FILE='humu.24063_PMC7496172.pdf.txt'
 FORWARD='GGTGTGATGGGATGGATAAA'
 REVERSE='CCCTGCATTTCTTTTGTTTG'
@@ -146,7 +151,7 @@ def protocol_graph():
         if n==1:prior=aliquot(g,'second_transfer',prior,'About6µl first dMDA template for second round')
     library_input = aliquot(g, 'smrtbell_input', prior,
                             'Select 1 µg of enriched Jurkat DNA for the nominal 5 kb SMRTbell 1.0 library')
-    return limit(g, prepare_smrtbell(g, library_input))
+    return finish_sequencing(g, prepare_smrtbell(g, library_input))
 
 def prepare_smrtbell(graph, library_input):
     """Regional kit-family path on the selected Jurkat DNA input."""

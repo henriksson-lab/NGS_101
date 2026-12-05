@@ -141,7 +141,17 @@ def protocol_graph():
     donor=g.input('adapter','source1DLSK109 adaptor',K.ADAPTER,state=ds);enzyme=g.input('ligase','source QuickT4DNA ligaseE6065',K.CATALYST)
     out=g.product('ligated','source1D adaptor-linked genomicDNA preparation',K.LIBRARY,state=pop('adaptor-linkedBrdU genomicDNA with associated motor; possible unligatedDNA/adaptor/reagents'))
     g.react('ligate','Source selected1D adaptor ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, ds),'The E6050 reference supplies a representative blunt substrate. The historical LSK109 adaptor contact and sealed junction remain open.'))
-    x=cleanup(g,'library','Source0.4xAMPureXP/proprietary long-molecule wash',out,out.state)
+    beads = g.input('library_beads', '0.4× AMPure XP beads', K.SELECTION)
+    bound = g.product('library_bead_mix', 'Bead-bound library and free reaction material',
+                      K.LIBRARY, state=out.state)
+    g.react('library_bind', 'Bind the ligated preparation to AMPure XP beads',
+            S.BINDING, ((out, R.TEMPLATE), (beads, R.SELECTION)), (bound,),
+            source='Associated manuscript, Nanopore sequencing Methods.')
+    x = cleanup(g, 'library', 'Recover library after the ONT long-molecule enrichment wash',
+                bound, bound.state)
     native(g,x,'Source native MinIONMk1/R9.4 translocation, no sequencing primer or arbitrary nucleotide cycle count. Exact historical adapter/motor/end geometry unreviewed.')
+    g.declare_reviewed_scope(
+        ('library_beads', 'library_bind', 'library_condition', 'library_step', 'library'),
+        'Associated manuscript PMC7617212, Nanopore sequencing Methods, lines 498–501 of the PDF text.')
     pending(g,'Original historical LSK109/E6050/M6630 kit documents, TableS1 sampling schedule and finalVOR applicability')
     return g

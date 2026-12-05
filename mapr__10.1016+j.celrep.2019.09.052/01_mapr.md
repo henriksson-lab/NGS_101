@@ -65,3 +65,11 @@ RNase A stock component. The warm release carries RNA digestion products
 and possible residual hybrid RNA into the physical separation. The printed
 RNase A ambiguity, exact reannealing, and composition of the recovered
 fraction remain unresolved.
+
+The associated manuscript’s Library Preparation and Sequencing section
+(line 168) places End-It repair before Klenow exo-minus A-tailing.
+The private schematic now depicts a representative blunt DNA duplex
+at that handoff and carries the same unknown paired insert into the
+dA-tailed state. Blunt geometry is inferred from this end-preparation
+sequence. Native fragment ends, precise repair chemistry and recovery
+remain open.

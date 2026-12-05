@@ -184,7 +184,19 @@ def protocol_graph():
   original=g.product(key+'_originals','original biotin-bearing DNA/carrier and nonamplified polymers; recovery unassigned',MaterialKind.MOLECULAR,state=ligation_eluate.state)
   g.react(key+'_pcr','Amplify adapted '+key+' DNA8–16cycles',StepKind.PCR,((ligation_eluate,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,original),geometry=PCRGeometry.unavailable(ligation_eluate.state,reason='Actual native adapted precursor; final endpoint is not a template. Original covalent biotin is not automatically copied onto daughter DNA.'))
   g.mark_terminal(Terminal(original.id,Disposition.UNRESOLVED,'Nonamplification does not physically remove originals or carrier; native recovery unassigned.'))
-  retained_libraries.append(allocate_library_qc(g, key, lib, size_assay, concentration_assay))
+  post_pcr_source = 'KAPA Hyper Prep KR0961 v2.15, §5 Post-amplification Cleanup'
+  post_pcr_beads = g.input(key+'_post_pcr_beads', 'Guide post-amplification SPRI cleanup',
+                           MaterialKind.SELECTION, inferred=True, source=post_pcr_source)
+  recovered_library = g.product(key+'_clean_library', 'Recovered amplified '+key+' library eluate',
+                                MaterialKind.LIBRARY, state=lib.state, inferred=True)
+  post_pcr_waste = g.product(key+'_post_pcr_waste', 'Removed SPRI cleanup fractions',
+                            MaterialKind.WASTE)
+  g.react(key+'_post_pcr_cleanup', 'INFERRED — wash beads and transfer the amplified '+key+' eluate',
+          StepKind.CLEANUP, ((lib,InputRole.TEMPLATE),(post_pcr_beads,InputRole.SELECTION)),
+          (recovered_library,post_pcr_waste), changes_molecule=False,source=post_pcr_source)
+  g.discard(post_pcr_waste,'The guide retains the cleared eluate. Molecular recovery remains unquantified.')
+  g.declare_reviewed_scope((post_pcr_beads.id,key+'_post_pcr_cleanup'),post_pcr_source)
+  retained_libraries.append(allocate_library_qc(g, key, recovered_library, size_assay, concentration_assay))
  pooled = g.product('pooled_library', 'Study sequencing pools containing independently prepared libraries; lane assignments open',
                     MaterialKind.LIBRARY, state=FINAL_LIBRARY)
  g.react('library_pool', 'Contribute quantified input and pulldown libraries to study sequencing pools',

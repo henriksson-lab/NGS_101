@@ -2100,3 +2100,13 @@ evidence and disabled protocols with a plausible route to publication.
 Prefer work that closes a named verifier requirement. Recheck that
 conditional diagrams remain tied to the exact reference edition and
 that library status follows the physical material through acquisition.
+
+### Checkpoint 3080 source priorities
+
+Prioritize disabled entries with an accessible defining original and
+a source-evidenced path toward satisfying a publication requirement.
+Identify the smallest missing connection in each selected physical
+workflow, then work through its defining figure, methods, or listed
+ordered oligos. Verify the repaired path and the visible-sequence gate
+together. Record any remaining gate using the actual unresolved source
+or physical assignment.

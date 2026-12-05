@@ -72,6 +72,20 @@
       ],
       "oligo_scraper": "Available bundle rescanned; verified all eight modified orders against the published Supplementary Data 1.",
       "verification": "18 focused self-tests, private HTML build, visible-sequence gate and pairing lint passed."
+    },
+    {
+      "round": "post-3080",
+      "reviewer": "checkpoint_3080_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Final amplified-library size selection and recovery for the HEK293 route.",
+      "locations": "Published PMC7428014 PDF text lines 2575–2587, library preparation Methods.",
+      "findings": "The graph now represents 100–250 bp gel excision with excluded material, QIAquick gel recovery, and a distinct ethanol precipitation. The private workflow renders through library loading.",
+      "deferred": [
+        "Exact indexed-PCR products and run-primer contacts, and remaining Protocol Exchange source review."
+      ],
+      "oligo_scraper": "Cached bundle scraped; no new oligo transcription.",
+      "verification": "18 protocol checks, private page with visible sequence and no completion marker, duplex lint, source-review validation and diff check."
     }
   ],
   "linked_information": {

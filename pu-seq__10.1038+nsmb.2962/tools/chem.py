@@ -152,10 +152,20 @@ def protocol_graph():
             (prepared,), source='Pu-seq Methods: Library production and sequencing; '
                                 'NEBNext Ultra E7370 manual, Fig. 1 stage 2 and §1.')
     x = prepared
-    ds=mixture(('sourceadapter',(role('originalNEBNextUltra adapterpolymers/end modifications unreviewed'),)))
-    donor=g.input('adapter','sourceNEBNextUltra adapter',K.ADAPTER,state=ds);ligase=g.input('ligase','sourcekitligationreagents',K.CATALYST)
-    ligated=g.product('ligated','source adapter-ligatedduplexDNA preparation beforeUSER',K.MOLECULAR,state=pop('source adapter-linked originaltemplate/dUcopy DNA and unligatedspecies/reagentremnants'))
-    g.react('ligate','Source endclean/adaptorligation expresslyWITHOUT USERtreatment',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.unavailable('The study ligates adapters to converted DNA before USER. Historical stock ends and the occupied junction remain open.', x.state, donor.state))
+    donor = g.input('adapter', 'NEBNext Ultra adapter, exact historical oligo set unresolved',
+                    K.ADAPTER, state=pop('Historical adapter strands and terminal modifications unassigned'))
+    ligase = g.input('ligase', 'NEBNext Blunt/TA Ligase Master Mix (kit reference)', K.CATALYST)
+    enhancer = g.input('ligation_enhancer', 'NEBNext Ligation Enhancer (kit reference)', K.CONDITION)
+    ligated = g.product('ligated', 'Adapter-ligated duplex DNA preparation before USER',
+                        K.MOLECULAR, state=pop('Adapter-linked original DNA and dU copy with reaction remnants'))
+    g.react('ligate', 'INFERRED — NEBNext Ultra adapter ligation with USER deferred',
+            S.LIGATION, ((x, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST),
+                         (enhancer, R.CONDITION)), (ligated,),
+            source='Pu-seq Methods: Library production and sequencing; '
+                   'NEBNext Ultra E7370 manual, Adaptor Ligation.',
+            geometry=AdapterLigationGeometry.unavailable(
+                'The study ligates adapters to converted DNA before USER. Historical stock ends '
+                'and the occupied junction remain open.', x.state, donor.state))
     x=cleanup(g,'insert_selection','Source AMPureXP insertselection250–600bp BEFORE USER',ligated,ligated.state)
     user_view = mixture(
         ('selected original strand', (role('adapter-bearing original DNA; native ends unassigned'),)),

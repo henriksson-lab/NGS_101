@@ -79,3 +79,13 @@ identity, actual first-copy extent and native end distributions open.
 The separate Protocol Exchange DOI still returned no readable source
 through the checked route. No sequencing reads were sampled.
 [Defining paper, Figs. 1–2 and read alignment Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7428014/) · [Protocol Exchange locator](https://doi.org/10.21203/rs.3.pex-1031/v1)
+
+## Selection and recovery of amplified library DNA
+
+The published Methods specify excision of the 100–250 bp region from
+an agarose gel after amplification. The excised slices feed QIAquick
+recovery at room temperature. The recovered DNA is ethanol-precipitated
+with GlycoBlue before the analytical and loading allocations. The private
+workflow now shows the excised and excluded gel fractions and follows
+the recovered preparation through library loading.
+[Published library preparation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7428014/)

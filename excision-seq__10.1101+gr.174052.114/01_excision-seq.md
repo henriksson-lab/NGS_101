@@ -132,3 +132,9 @@ this pass. The published Supplemental Methods remain the procedural source
 for these assignments. No sequencing reads were sampled.
 [Defining article, Figure 1 and Methods](https://doi.org/10.1101/gr.174052.114)
 [Study series GSE51361](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE51361)
+
+The post-digestion branch now shows the same paired genomic interval
+from the published Figure 1B example before and after adapter ligation.
+This tracks the illustrated uracil-containing DNA through library
+preparation while leaving termini and adapter contacts open.
+[Published Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/#F1)

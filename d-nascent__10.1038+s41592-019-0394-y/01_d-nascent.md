@@ -45,3 +45,13 @@ representative ends through cleanup and into the LSK109 ligation view.
 The order of the two repair treatments, actual substrate distribution
 and adapter-facing junction remain open.
 [NEB E6050 product information](https://www.neb.com/en-us/products/e6050-nebnext-end-repair-module)
+
+## Post-ligation library recovery
+
+The associated manuscript’s Nanopore sequencing Methods distinguish
+Quick T4 DNA ligase adapter attachment from the following AMPure XP
+purification with ONT long-molecule enrichment wash buffer. The private
+graph now tracks the bead-bound library preparation into the wash and
+recovery. The selected genomic route still lacks source-backed bases in
+a visible reaction. The synthetic and training control sequences are
+outside this route. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC7617212/)

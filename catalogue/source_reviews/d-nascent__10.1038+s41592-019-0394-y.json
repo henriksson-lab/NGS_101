@@ -67,6 +67,20 @@
       ],
       "oligo_scraper": "/tmp/dnascent11-oligos.log; whole-bundle scan run, relevant hits read in sources; no absence conclusions.",
       "verification": "32localchecks(7nanoNOMe/10NSCR/7D-NAscent/8SAMOSA) passed;4privatebuilds and scopeddocs/pairing/schema passed. Chemistry0established/59unresolved/0contradictory. Sourceguard0checked/0failed,3historicaladapterinputs without exactstates, not exactoligovalidation. Root independentlyspotreviewed nanoNOMe/SAMOSA; multi reviewedNSCR/D-NAscent, identifiedsavedRcontrol/Ccollection omissions now fixed with regressions. These implementation reviews are not independent absence-audit passes. Retrievalsessions42535 interruptedgracefullyexit130/cachepreserved and2412completedexit0; finalscrapers66705completedexit0. No retrievalrunning."
+    },
+    {
+      "round": "post-3080",
+      "reviewer": "checkpoint_3080_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Selected unsheared budding-yeast HU and BrdU 1D library workup.",
+      "locations": "Associated manuscript PMC7617212 PDF text lines 477\u2013479 and 490\u2013512, Nanopore sequencing Methods.",
+      "findings": "The post-ligation workflow now carries the bead-bound preparation into a separate long-molecule enrichment wash and recovery. No bases qualify in visible steps on this route.",
+      "deferred": [
+        "Exact historical LSK109 end and adapter geometry, full kit scope and final published-version applicability."
+      ],
+      "oligo_scraper": "Cached bundle scraped; no synthetic or training control sequence imported into genomic route.",
+      "verification": "10 protocol checks, private build/visible sequence gate negative, zero duplex lint findings and source-review validation."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

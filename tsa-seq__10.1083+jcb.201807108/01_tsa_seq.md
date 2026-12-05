@@ -84,3 +84,14 @@ The kit sheet KR0961 v2.15, “Adapter Design and Concentration” and “Librar
 [Run mapping for the study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE248644)
 
 Both library branches now show the kit guide's compatible 3′ dTMP adapter end next to the study's dA-tailed duplex and carry the recovered ligation preparation into PCR after the guide's physical cleanup. The actual adapter polymers, index placement and sealed junctions remain open. [KAPA Hyper Prep KR0961 v2.15 technical data sheet](https://www.encodeproject.org/documents/1bca5eae-b9ce-4df0-b401-612924dc53a4/@@download/attachment/03_KAPA_Hyper_Prep_Kit_KR0961-TDSv2.15_final_24%20rxn_Reddy_GGR.pdf)
+
+## Recovery after library amplification
+
+The defining library Methods place library sizing and concentration
+measurement after amplification. The KAPA Hyper Prep KR0961 v2.15 guide,
+section 5, specifies SPRI recovery followed by transfer of the clear
+eluate for library QC. The inferred handoff now carries the input and
+pulldown PCR products through separate post-amplification recoveries.
+Each retained eluate supplies its own analytical aliquots and pool
+contribution. The study does not identify a size-selection option or
+the exact guide revision used by the sequencing core.

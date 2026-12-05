@@ -3,14 +3,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,revcomp
+from chemdraw import Construct, Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-
-def scene(label):
-    sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
 
 def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembled',product=None,state=None,catalyst=False,extra_inputs=()):
     stock=g.input(key+'_stock',reagent,K.CATALYST if catalyst else K.CONDITION)
@@ -24,7 +21,6 @@ def cleanup(g,key,x,label,*,state=None):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
 
 SOURCE='Associated accepted manuscript NIHMS838518/PMC5291818 mainDesign64, Methods153–177, KeyResources333–361; DOI10.1016/j.molcel.2016.12.012; final VOR applicability/chemistry SI unreviewed.'
 A1='GATTGGAAGAGTGGTTCAGCAGGAATGCTGAG'
@@ -74,6 +70,37 @@ class SelectedTether:
 def adapter(seq,name,phosphate=False):
     sc=Scene();sc.strand(name,[Segment(name,seq)],mod5='phosphate' if phosphate else '');return sc
 
+def adapter_duplex():
+    """Representative 13-base placement of the printed A1 and A2 strands."""
+    duplex = Scene()
+    duplex.strand('A1', [Segment('A1 stem', A1[:13]), Segment('A1 arm', A1[13:])],
+                  mod5='phosphate')
+    duplex.anneal('A2', [Segment('A2 arm', A2[:-14]), Segment('A2 stem', A2[-14:-1]),
+                         Segment('A2 terminal T', A2[-1:])],
+                   to='A1', pair=('A2 stem', 'A1 stem'),
+                   unpaired=('A2 arm', 'A2 terminal T'))
+    return duplex
+
+
+PAGE_FILE = 'top-seq.html'
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'TOP-seq — private library schematic'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_top_seq.html">Research notes</a></p>',
+        info('Associated author manuscript. The A1/A2 placement is inferred from the printed '
+             'sequences. The sealed junction, competing TO sequences, exact modifications '
+             'and full PCR and sequencing geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'size_kept')),
+        '</main>',
+    ))
+
+
 def protocol_graph():
     g=ProtocolGraph('TOP-seq',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','Source human or S.aureus genomicDNA; methylation state/site positions unassigned',K.MOLECULAR,primary=True)
@@ -98,8 +125,18 @@ def protocol_graph():
     x=op(g,'atail',x,'Source Klenowexo-/dATP0.5mM37°C45min;75°C15min',S.TAILING,reagent='Actual source Klenowexo- contribution',catalyst=True,extra_inputs=((datp,R.STRUCTURAL),),state=tailed)
     x=cleanup(g,'atail_clean',x,'Source GeneJetpurification',state=tailed)
     a=g.input('a1','Source5phosphate A1',K.ADAPTER,state=adapter(A1,'a1',True));b=g.input('a2','Source A2; no invented phosphate',K.ADAPTER,state=adapter(A2,'a2'));enzyme=g.input('t4ligase','SourceT4DNAligase15U',K.CATALYST)
+    paired = g.product('paired_adapters', 'Annealed A1/A2 adapter stock', K.ADAPTER,
+                       state=adapter_duplex(), inferred=True)
+    g.react('anneal_adapters', 'INFERRED — pair A1 and A2 in the reported adapter stock',
+            S.BINDING, ((a, R.TEMPLATE), (b, R.STRUCTURAL)), (paired,),
+            source='Associated manuscript PMC5291818, Methods Step 2 and Key Resources')
     y=g.product('ligated','Source A1/A2-adapter-ligatedDNA classes plus unligatedDNA/adapters/reagents; exact fork/junction geometry unassembled',K.MOLECULAR)
-    g.react('ligate','Source partially complementary A1/A2 annealing then22°Covernightligate;65°C10min',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    g.react('ligate', 'Ligate the annealed A1/A2 stock to dA-tailed genomic fragments',
+            S.LIGATION, ((x,R.TEMPLATE),(paired,R.STRUCTURAL),(enzyme,R.CATALYST)), (y,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'The inferred adapter placement leaves an A2 3′ T compatible with the '
+                'insert dA tail. The sealed junction and residual strand fates remain open.',
+                x.state, paired.state))
     x=cleanup(g,'lig_clean',y,'Source ZymoDNAcleanConcentrator5')
     to=g.input('to','Source alkyneU-bearingTO; Methods165 leadingT versus KeyResources333 unresolved; neither body silently selected',K.OLIGO)
     catalyst=g.input('cu','Source CuBr:TBTA3.3mM/60–65%DMSO',K.CATALYST);y=g.product('tether_mix','Covalently tethered genomicDNA/TO classes plus freeTO/adapters/reagent remnants',K.MOLECULAR)

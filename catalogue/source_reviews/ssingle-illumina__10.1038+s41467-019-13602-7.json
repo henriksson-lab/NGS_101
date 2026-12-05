@@ -70,6 +70,20 @@
       ],
       "oligo_scraper": "/tmp/ssingle-checkpoint-oligos.txt, nine candidate sequences in two files. No unread or missing-sequence claim.",
       "verification": "12/12 focused checks, private build and pairing lint passed. Two source primers pass transcription guard and the existing mixed-sugar input exemption remains. Graph publication gate has remaining_source_and_assembly as its only explicit failure."
+    },
+    {
+      "round": "post-3080",
+      "reviewer": "checkpoint_3080_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Selected K562 native-break Illumina linear extension contact.",
+      "locations": "Published PMC6925131 PDF text 127\u2013140 and 2865\u20132874, Fig. 1 pathway rationale and Illumina linear amplification Methods.",
+      "findings": "The terminal three ribothymidines of the source chimeric primer can pair locally with a polyA window on tailed genomic DNA before extension. The conditional panel preserves primer sugar chemistry and does not assign a full register.",
+      "deferred": [
+        "Full primer register and tail/cap position, complete mixed-sugar and PCR assembly, run geometry and remaining procedural sources."
+      ],
+      "oligo_scraper": "Cached bundle scraped; no new oligo transcription.",
+      "verification": "12 protocol checks, private page build, visible sequence assertion, pairing lint and source-review validation."
     }
   ],
   "unlinked_page_adjudication": {

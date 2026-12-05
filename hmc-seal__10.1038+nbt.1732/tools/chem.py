@@ -46,6 +46,7 @@ SOURCE='Associated manuscriptNIHMS295550/PMC3107705 Results79–95/Fig1–4 and 
 
 PAGE_FILE = "hmc-seal.html"
 GUIDE = "Illumina ChIP-Seq Sample Preparation Guide 11257047 Rev. A, pp. 7–9"
+SEQUENCING_METHOD = "Published Online Methods, Deep sequencing of mouse cerebellum genomic DNA"
 
 def historical_primer_contact():
     # PMC3686501 Table 1, single-end phosphorylated adapter and SE_PCR2.1.
@@ -130,7 +131,13 @@ def protocol_graph():
     forward = g.input("library_forward", "Illumina PCR primer 1.1", K.OLIGO)
     reverse = g.input("library_reverse", "Illumina PCR primer 2.1", K.OLIGO)
     polymerase = g.input("library_polymerase", "Phusion polymerase", K.CATALYST)
-    amplified = g.product("amplified_library", "PCR-amplified adapter-bearing genomic DNA", K.MOLECULAR)
+    amplicon = Scene.duplex([
+        Segment("Left amplification-adapter region", "N" * 8, placeholder=True),
+        insert,
+        Segment("Right amplification-adapter region", "N" * 8, placeholder=True),
+    ], label="Paired library regions; schematic widths and terminal chemistry unassigned")
+    amplified = g.product("amplified_library", "PCR-amplified adapter-bearing genomic DNA",
+                          K.MOLECULAR, state=amplicon)
     g.react("amplify_library", "PCR amplify gel-selected fragments", S.PCR,
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)),
@@ -139,10 +146,18 @@ def protocol_graph():
                 reason="The guide names primer stocks; exact primer and adapter sequences and their binding geometry remain open."))
     x = cleanup(g, "pcr_cleanup", amplified, "MinElute cleanup after PCR")
     qc = g.product("bioanalyzer_sample", "Library aliquot for Bioanalyzer quantification", K.QC)
-    library = g.product("sequence_library", "Library production for dilution and cluster generation", K.LIBRARY)
+    retained = g.product("retained_library", "Cleaned library retained for loading preparation",
+                         K.LIBRARY, state=x.state)
     g.react("allocate_qc", "Take a Bioanalyzer aliquot; retain sequencing library", S.SPLIT,
-            ((x, R.TEMPLATE),), (qc, library), changes_molecule=False)
+            ((x, R.TEMPLATE),), (qc, retained), changes_molecule=False, source=SEQUENCING_METHOD)
     g.mark_terminal(Terminal(qc.id, Disposition.QC, "Online Methods used an Agilent 2100 Bioanalyzer."))
+    dilution = g.input("library_dilution", "Dilute to 6 pM; formulation unassigned",
+                       K.CONDITION, source=SEQUENCING_METHOD)
+    library = g.product("sequence_library", "6 pM library for cluster generation",
+                        K.LIBRARY, state=retained.state)
+    g.react("dilute_library", "Dilute the retained library for cluster generation", S.GENERIC,
+            ((retained, R.TEMPLATE), (dilution, R.CONDITION)), (library,),
+            changes_molecule=False, source=SEQUENCING_METHOD)
     g.sequence(library, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 38},
         limitation="Online Methods reports 38-cycle single-end sequencing, "
         "6 pM loading, and version 4 Cluster Generation and Sequencing Kits. Exact primer geometry remains open."))

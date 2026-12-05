@@ -185,6 +185,20 @@
       ],
       "oligo_scraper": "Defining source bundle scraped. The predecessor chemistry sections were read in the available original HTML.",
       "verification": "15 private tests, six route renders, duplex lint, source audit validation and diff check."
+    },
+    {
+      "round": "post-3080",
+      "reviewer": "checkpoint_3080_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Final library quantification and retained acquisition material in the published human 5TERA3 route.",
+      "locations": "Published PMC8599856.1 PDF text lines 208\u2013215 and 268\u2013272, TERA-Seq library preparation Methods.",
+      "findings": "The workup yields an eluted library, then reserves a 1 \u00b5L aliquot for Qubit DNA HS quantification. The split and assay are now separate graph operations and the retained branch supplies direct RNA sequencing.",
+      "deferred": [
+        "Exact historical sequencing-kit allocation and motor-adapter contact, plus remaining delegated sources."
+      ],
+      "oligo_scraper": "Cached bundle scraped. This workup adds no oligo transcription.",
+      "verification": "15 protocol checks, private page build and visible sequence assertion, pairing lint, analytical branch connectivity check and source-review validation."
     }
   ],
   "implementation_review": {

@@ -10,6 +10,7 @@ from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKin
 from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from seqprimers import read_spec, read_spec_table
 TITLE='CLAPS-seq selected genomic OG preparation'
 PAGE_FILE = 'claps-seq.html'
 AUTHORITY='PublishedPMC8643665main77–129 and published SI TableS1 originalPDFp2/lines33–88; two originals. Independent local chemistry, no PADD/source-family constructor inheritance.'
@@ -250,7 +251,14 @@ def protocol_graph():
     ))
     load_aliquot=g.product('loading_aliquot','Selected qualified library aliquot for pooling/loading; amount unassigned',K.MOLECULAR);load_rem=g.product('loading_remainder','Untransferred qualified library stock; later fate unassigned',K.MOLECULAR);g.react('loading_split','Source qualified libraries pooled; selected aliquot and remaining stock unquantified',S.SPLIT,((x,R.TEMPLATE),),(load_aliquot,load_rem));g.mark_terminal(Terminal(load_rem.id,Disposition.UNRESOLVED,'No whole-stock consumption inferred from pooling.'));x=load_aliquot
     others=g.input('other_qualified_aliquots','Source other qualified sequencing-library aliquots at pool boundary; their stock preparations, identities and volumes unassembled',K.MOLECULAR)
-    lib=g.product('library','Source actual pool of qualified sequencing-library aliquots',K.LIBRARY);g.react('pool','Source actual qualified library pooling; no equimolar or volume claim',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(lib,));g.sequence(lib,SequencingPlan(limitation='SourceHiSeqXorNovaSeq pairedreads/main129; runlengths/wholePCRprimers/readlandingunassembled. N5purpose unassigned; computationaldedup/guaninecoordinatefiltersnotphysicalpurification.'))
+    lib = g.product('library', 'Pool of qualified sequencing-library aliquots', K.LIBRARY)
+    g.react('pool', 'Pool qualified library aliquots', S.POOL,
+            ((x, R.TEMPLATE), (others, R.TEMPLATE)), (lib,))
+    g.sequence(lib, SequencingPlan(
+        limitation='The published Methods specify Illumina HiSeq X or NovaSeq and paired-end '
+                   'alignment. Run lengths, sequencing primer sites and the role of the '
+                   'degenerate adapter positions remain open.',
+    ))
     g.declare_reviewed_scope(
         ('extension_primer','primer_anneal','extension_components','extension_program','extend','exoi_enzyme','exoi',
          'sds','sds_stop','naoh_buffer','release_split','acetate','neutralize',
@@ -260,8 +268,15 @@ def protocol_graph():
     g.add_source_item(SourceItem('pending','Completeextensionreactionformulation/wholeproducts/readlanding unassembled. OnlygenomicCLAPSbranch; controlOGT/ELISA/inputkitroute notmerged.','Twooriginalcappedsourcepass,noconfirmedabsence.'));return g
 
 
+GENOMIC_READS = (
+    read_spec('Read 1', None, 'Genomic CLAPS-seq read pair, first mate', 'include'),
+    read_spec('Read 2', None, 'Genomic CLAPS-seq read pair, second mate', 'include'),
+)
+
+
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return '\n'.join((
         head('CLAPS-seq'),
         '<main class="wrap"><h1>CLAPS-seq</h1>',
@@ -271,6 +286,7 @@ def render_page():
              'geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        read_spec_table(GENOMIC_READS, plan.limitation),
         '</main>',
     ))
 

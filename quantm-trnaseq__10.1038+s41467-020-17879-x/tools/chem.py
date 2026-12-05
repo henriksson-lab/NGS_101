@@ -231,8 +231,18 @@ def protocol_graph():
         'copy of the other handle. That copy can follow the circular DNA arc in the reference '
         'without crossing iSp18. Actual first-copy extent and occupied products remain open.')
     b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=PCRGeometry.unavailable(b.x.state,reason=pcr_contact_scope),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncatedcDNA librarypreparation, wholePCRgeometryunassembled')
-    b.op('agarose','Source2percentagarose/.05mgmlEtBr/100–250bp excision',inputs=(b.stock('etbr','ActualEtBrstain'),b.cond('agarose_condition','Actualsourcegelcut')),product='Sourceexcised100–250bpPCRlibraryfraction; fullinternalproductsunassembled')
-    b.clean('final_extract','SourceQiaquickgelcleanupatRT/alloptionalsteps/ethanol/two75percentwashes/10ulwater',inputs=(b.stock('glycoblue_final','ActualGlycoBluecarrier'),))
+    gel = g.input('agarose_gel', '2% agarose gel with ethidium bromide', K.SELECTION)
+    slices = g.product('agarose_product', 'Excised 100–250 bp amplified-library region',
+                       K.MOLECULAR)
+    rest = g.product('agarose_remainder', 'Gel regions outside the excised window', K.WASTE)
+    g.react('agarose', 'Excise the 100–250 bp amplified DNA region',
+            S.SELECTION, ((b.x, R.TEMPLATE), (gel, R.SELECTION)), (slices, rest),
+            source='Published library preparation Methods.')
+    g.discard(rest, 'The excised gel slices supply the DNA recovery.')
+    b.x = slices
+    b.clean('final_extract', 'Recover DNA from excised gel slices with QIAquick at room temperature')
+    b.clean('final_precipitation', 'Ethanol-precipitate the recovered library and resuspend in 10 µL water',
+            inputs=(b.stock('glycoblue_final', 'Source GlycoBlue carrier'),))
     b.aliquot('final_qc','ActualQubit/DNAHSBioanalyzer/qPCRanalyticalallocations, scheduleunassembled',qc=True)
     b.aliquot('pool_aliquot','ActualqPCR-directedmultiplexingselectedcontribution, amountunassigned')
     other=g.input('other_library_aliquots','Actualotherqualifiedlibrarycontributions; stocks/normalizationvolumesunassembled',K.MOLECULAR)
@@ -254,7 +264,7 @@ def render_page():
         info('The article writes rGrT for one adapter variant. Supplementary Data 1 '
              'lists the corresponding RNA order ending rGrU. The model follows that '
              'published ordering table. The exact ordered stock remains unverified.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         panel(first_pcr_contact().rows(), caption='Forward primer contacts the circular cDNA. '
               'The view covers the local paired interval and leaves subsequent copying open.'),
         panel(indexed_pcr_contact().rows(), caption='INFERRED — the indexed primer can contact '

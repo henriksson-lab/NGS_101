@@ -94,3 +94,13 @@ to the fixed P7T12 tract. The private page now checks this local match.
 This geometry requires copying across the prior strand. The contact view
 leaves the mixed-sugar transition, VN anchor register and native
 full-length PCR assembly open. No reads were sampled.
+
+## Local chimeric primer contact before linear extension
+
+The published principle and Illumina library preparation Methods describe
+linear copying from the polyA-tailed genomic substrate using the
+d(T)50-r(T)3 primer. The private page now computes a local pairing view
+for the three terminal ribothymidines against a DNA polyA window, with
+the primer 3′ hydroxyl identified. This view leaves the full primer
+register, total tail length and terminal cap position open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/)

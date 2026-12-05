@@ -82,3 +82,13 @@ PE DNA ordering sheet. The sheet supports this kit-family feature.
 The CAP study’s exact adapter stock and sealed junction remain open.
 [Skene supplement, Methyl-Specific DNA Chromatography](https://ars.els-cdn.com/content/image/1-s2.0-S1097276510001103-mmc1.pdf)
 [Illumina legacy PE DNA oligo sheet](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
+### Recovery from the CXXC elution pool
+
+The defining Methods delegates concentration and precipitation of the
+pooled CAP eluate to the cited MAP method. The MAP supplement places an
+Amicon Ultra 30 kDa concentration step before ethanol precipitation.
+The model follows the DNA-containing concentrate through precipitation
+and into PCR. The exact CAP recovery and carryover remain open.
+[Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2944787/)
+[Skene et al., supplemental MAP methods](https://ars.els-cdn.com/content/image/1-s2.0-S1097276510001103-mmc1.pdf)
