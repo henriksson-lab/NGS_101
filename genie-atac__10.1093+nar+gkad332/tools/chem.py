@@ -199,17 +199,28 @@ def protocol_graph() -> ProtocolGraph:
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     tagged=graph.product("tagged_fragments","symmetric MEDS-A-tagged accessible fragments",
                          MaterialKind.MOLECULAR,state=_transferred_scene(gap_filled=False))
-    waste=graph.product("tagmentation_waste","non-library tagmentation products",MaterialKind.WASTE)
+    companions=graph.product("tagmentation_companions","Other material in the tagmentation reaction",
+                            MaterialKind.MOLECULAR)
     graph.react("tagment","Tagment accessible chromatin with MEDS-A-only Tn5",
                 StepKind.TAGMENTATION,
                 ((chromatin,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged,waste))
-    graph.discard(waste,"fragments without usable MEDS-A insertions do not reach targeted enrichment")
+                 (tn5,InputRole.CATALYST)),(tagged,companions))
+    column = graph.input("tagmentation_column", "Qiagen MinElute PCR cleanup column",
+                         MaterialKind.SELECTION)
+    eluate = graph.product("purified_tagged_fragments", "MinElute-purified tagmented DNA",
+                           MaterialKind.MOLECULAR, state=tagged.state)
+    removed = graph.product("tagmentation_column_waste", "Removed MinElute fractions",
+                            MaterialKind.WASTE)
+    graph.react("purify_tagmented_dna", "Purify tagmented DNA before linear amplification",
+                StepKind.CLEANUP, ((tagged, InputRole.TEMPLATE), (companions, InputRole.TEMPLATE),
+                                   (column, InputRole.SELECTION)),
+                (eluate, removed), changes_molecule=False)
+    graph.discard(removed, "Excluded during column recovery; fragment-class recovery is unassigned.")
     polymerase=graph.input("polymerase","gap-fill, extension and PCR polymerase",MaterialKind.CATALYST)
     filled=graph.product("gap_filled","gap-filled MEDS-A-tagged fragments",MaterialKind.MOLECULAR,
                          state=_transferred_scene(gap_filled=True))
     graph.react("gap_fill","Fill the 9-base Tn5 gaps",StepKind.EXTENSION,
-                ((tagged,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
+                ((eluate,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
     linear_primer=graph.input("biotin_linear_primer",f"biotinylated {TARGET} linear-extension primer",
                               MaterialKind.OLIGO,state=BIOTIN_LINEAR)
     native_linear=_linear_product_reference()
@@ -301,7 +312,7 @@ def protocol_graph() -> ProtocolGraph:
         limitation=("The terminal MiSeq index shell is inferred: "+_UNPRINTED+
                     ". Index cycles are therefore not represented as acquired reads.")))
     graph.declare_reviewed_scope((
-        "chromatin","meds_a_transposome","tn5","tagment","polymerase","gap_fill",
+        "chromatin","meds_a_transposome","tn5","tagment","tagmentation_column","purify_tagmented_dna","polymerase","gap_fill",
         "biotin_linear_primer","linear_extension","streptavidin_beads","capture","capture_wash","wash_capture",
         "nested_locus_primer","tn5a_primer","allocate_tn5a","nested_polymerase","nested_first_copy","nested_pcr","miseq_i5","miseq_i7",
         "barcoding_pcr","library"),source)

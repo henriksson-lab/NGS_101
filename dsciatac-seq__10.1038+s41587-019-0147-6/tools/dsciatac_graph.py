@@ -81,16 +81,24 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.TAGMENTATION,
                 ((nuclei, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagged,), source=WELLS)
+    other_wells = graph.input("other_tagmented_wells", "Tagmented cells from the other indexed wells",
+                              MaterialKind.MOLECULAR, source=WELLS)
+    pool = graph.product("unwashed_cell_pool", "Combined Tn5-barcoded cells before washing",
+                         MaterialKind.MOLECULAR, source=WELLS)
+    graph.react("pool_indexed_wells", "Pool cells from the separately tagmented wells",
+                StepKind.POOL, ((tagged, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
+                (pool,), source=WELLS, changes_molecule=False)
     wash = graph.input("wash_buffer", "tagmentation buffer without Tn5", MaterialKind.SELECTION, source=WELLS)
     pooled = graph.product("pooled_cells", "pooled, washed Tn5-barcoded cells", MaterialKind.MOLECULAR,
                            source=WELLS)
     wash_waste = graph.product("wash_waste", "wash supernatant", MaterialKind.WASTE, source=WELLS)
-    graph.react("pool_wash", "Pool all wells and wash cells with tagmentation buffer without Tn5",
-                StepKind.CLEANUP, ((tagged, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+    graph.react("pool_wash", "Wash pooled cells with tagmentation buffer without Tn5",
+                StepKind.CLEANUP, ((pool, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
                 (pooled, wash_waste), source=WELLS)
     graph.discard(wash_waste, "wash supernatant is removed")
     D.droplet_library(graph, pooled, protocol="dsciATAC-seq")
     graph.declare_reviewed_scope((
         "nuclei", "indexed_r1_adaptor", "r2_adaptor", "me_complement", "anneal_condition",
-        "anneal_adaptors", "tn5", "load_condition", "load_transposome", "tagment", "wash_buffer", "pool_wash", *D.DROPLET_SCOPE), D.SOURCE)
+        "anneal_adaptors", "tn5", "load_condition", "load_transposome", "tagment", "other_tagmented_wells",
+        "pool_indexed_wells", "wash_buffer", "pool_wash", *D.DROPLET_SCOPE), D.SOURCE)
     return graph.require_publishable()

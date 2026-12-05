@@ -199,7 +199,7 @@ def protocol_graph():
     i7_primer=g.input("index_pcr_reverse","i7 Sample Index Plate N, Set A PN-3000262 primer",
                       MaterialKind.OLIGO,state=Construct(i7_primer_segments()))
     amp=g.input("index_pcr_polymerase","Amp Mix",MaterialKind.CATALYST)
-    library=g.product("index_pcr_product","Sample Index PCR product",MaterialKind.LIBRARY,
+    library=g.product("index_pcr_product","Sample Index PCR product",MaterialKind.MOLECULAR,
                       state=lib_state)
     index_copy = PrimerExtension(
         recovered.chemical_state, i7_primer.state, len(nx.S7),
@@ -225,7 +225,30 @@ def protocol_graph():
             ((copied,InputRole.TEMPLATE),(primer_b,InputRole.STRUCTURAL),
              (i7_primer,InputRole.STRUCTURAL),(amp,InputRole.CATALYST)),(library,),geometry=geometry)
     reviewed.extend(("index_pcr_forward","index_pcr_reverse","index_pcr_polymerase","index_copy","index_pcr"))
-    g.sequence(library,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,
+    selection_source = authority + " Section 4.2, Post Sample Index Double Sided Size Selection."
+    first_beads = g.input("size_selection_first_beads", "SPRIselect for the first cut",
+                          MaterialKind.SELECTION, source=selection_source)
+    transferred = g.product("first_size_cut_supernatant", "Transferred first-cut supernatant",
+                            MaterialKind.MOLECULAR, state=library.state)
+    first_pellet = g.product("first_size_cut_pellet", "First-cut beads left behind", MaterialKind.WASTE)
+    g.react("first_size_cut", "Transfer the supernatant after the first SPRIselect cut",
+            StepKind.SELECTION, ((library, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+            (transferred, first_pellet), source=selection_source, changes_molecule=False)
+    g.discard(first_pellet, "Left behind during the first supernatant transfer.")
+    second_beads = g.input("size_selection_second_beads", "Fresh SPRIselect for the second cut",
+                           MaterialKind.SELECTION, source=selection_source)
+    selected = g.product("selected_library", "Size-selected indexed library eluate",
+                         MaterialKind.LIBRARY, state=library.state)
+    removed = g.product("second_size_cut_waste", "Second-cut supernatant and washes",
+                        MaterialKind.WASTE)
+    g.react("second_size_cut", "Retain the second bead fraction, wash and elute the library",
+            StepKind.SELECTION, ((transferred, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION)),
+            (selected, removed), source=selection_source, changes_molecule=False)
+    g.discard(removed, "Removed while recovering the retained second-cut bead fraction.")
+    g.declare_reviewed_scope(("size_selection_first_beads", "first_size_cut",
+                              "size_selection_second_beads", "second_size_cut", selected.id),
+                             selection_source)
+    g.sequence(selected,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS))
     reviewed.append(library.id)
     g.declare_reviewed_scope(reviewed,authority)

@@ -65,11 +65,28 @@ def protocol_graph():
              ((stained,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
               (tn5,InputRole.CATALYST)),(tagged,twaste))
  graph.mark_terminal(Terminal(twaste.id,Disposition.UNRESOLVED,"Amplification eligibility is not a demonstrated physical discard of candidate insertion products."))
+ edta = graph.input("transposition_edta", "EDTA for the transposition quench",
+                    MaterialKind.CONDITION)
+ stopped = graph.product("quenched_cells", "Tagmented cells after EDTA quench",
+                         MaterialKind.MOLECULAR, state=tagged.state)
+ graph.react("quench_transposition", "Quench bulk tagmentation with EDTA", StepKind.QUENCHING,
+             ((tagged, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (stopped,))
+ pbs = graph.input("sorting_pbs", "PBS for resuspending the cell pellet", MaterialKind.CONDITION)
+ ready = graph.product("sorting_cells", "Tagmented cells resuspended for index sorting",
+                       MaterialKind.MOLECULAR, state=tagged.state)
+ sort_supernatant = graph.product("sorting_prep_supernatant", "Removed post-quench supernatant",
+                                  MaterialKind.WASTE)
+ graph.react("recover_sorting_cells", "Pellet the cells, remove supernatant and resuspend in PBS",
+             StepKind.CLEANUP, ((stopped, InputRole.TEMPLATE), (pbs, InputRole.CONDITION)),
+             (ready, sort_supernatant), changes_molecule=False)
+ graph.discard(sort_supernatant, "Removed before cells are resuspended for index sorting.")
+ graph.declare_reviewed_scope(("transposition_edta", "quench_transposition", "sorting_pbs",
+                               "recover_sorting_cells"), "Published Methods, Pi-ATAC of GM12878 cells")
  sorter=graph.input("index_sort","one-cell-per-indexed-well FACS rule",MaterialKind.SELECTION)
  wells=graph.product("single_cell_wells","one protein-profiled cell per indexed well",MaterialKind.MOLECULAR,state=tagged.state)
  excluded=graph.product("excluded_events","empty wells and multiplet events",MaterialKind.WASTE)
  graph.react("sort","Record protein fluorescence and index-sort one cell per well",StepKind.SELECTION,
-             ((tagged,InputRole.TEMPLATE),(sorter,InputRole.SELECTION)),(wells,excluded))
+             ((ready,InputRole.TEMPLATE),(sorter,InputRole.SELECTION)),(wells,excluded))
  graph.discard(excluded,"empty and multiplet sorting events are excluded")
  proteinase=graph.input("proteinase_k","proteinase K reverse-crosslink reagent",MaterialKind.CATALYST)
  released=graph.product("released_fragments","reverse-crosslinked tagmented fragments",MaterialKind.MOLECULAR,state=wells.state)

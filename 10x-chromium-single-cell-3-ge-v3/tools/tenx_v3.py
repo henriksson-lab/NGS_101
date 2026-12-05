@@ -213,17 +213,25 @@ def protocol_graph():
 
     graph.react("end_prep", "End-repair and dA-tail cDNA fragments", StepKind.END_REPAIR,
                 ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,))
+    transferred = _cleanup(graph, reviewed, "fragment_first_cut",
+                           "Transfer the first-cut cDNA supernatant",
+                           tailed, "SPRIselect, first 0.6X cut", (LARGE,),
+                           kept_label="Transferred cDNA supernatant")
     tailed = _cleanup(graph, reviewed, "fragment_size_selection",
-                      "Double-sided SPRIselect size selection (0.6X, then 0.8X)",
-                      tailed, "SPRIselect reagent, 0.6X then 0.8X", (LARGE, SMALL))
+                      "Recover end-prepared cDNA from the second bead cut",
+                      transferred, "SPRIselect, second 0.8X cut", (SMALL,))
     adapted = _source_ligation(graph, reviewed, tailed)
     adapted = _cleanup(graph, reviewed, "ligation_spri", "Post-ligation SPRIselect cleanup (0.8X)",
                        adapted, "SPRIselect reagent, 0.8X", (SUPERNATANT,))
     indexed = _source_pcr(graph, reviewed, "index_pcr", "Select barcode-bearing end and add sample index",
                           adapted, final, index_primers(), library=True)
+    transferred = _cleanup(graph, reviewed, "index_first_cut",
+                           "Transfer the first-cut indexed DNA supernatant",
+                           indexed, "SPRIselect, first 0.6X cut", (LARGE,),
+                           kept_label="Transferred indexed DNA supernatant")
     library = _cleanup(graph, reviewed, "index_size_selection",
-                       "Double-sided SPRIselect size selection (0.6X, then 0.8X)",
-                       indexed, "SPRIselect reagent, 0.6X then 0.8X", (LARGE, SMALL),
+                       "Recover the indexed library from the second bead cut",
+                       transferred, "SPRIselect, second 0.8X cut", (SMALL,),
                        kind=MaterialKind.LIBRARY, kept_id="library",
                        kept_label="size-selected indexed v3 library")
     graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,

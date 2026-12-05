@@ -198,19 +198,25 @@ def protocol_graph():
     fragments = graph.product("fragments", "sheared cDNA fragments", MaterialKind.MOLECULAR)
     graph.react("fragment", "Shear amplified cDNA to ~200 bp (Covaris)", StepKind.FRAGMENTATION,
                 ((shear_input, InputRole.TEMPLATE), (shearing, InputRole.CONDITION)), (fragments,))
-    size_beads = graph.input("shear_size_selection_beads",
-                             "Double-sided SPRIselect (30 µl, keep supernatant; +10 µl, keep beads)",
+    first_beads = graph.input("shear_first_cut_beads", "SPRIselect for the first cut",
+                              MaterialKind.SELECTION)
+    transferred = graph.product("shear_first_supernatant", "Transferred first-cut supernatant",
+                                MaterialKind.MOLECULAR)
+    large = graph.product("shear_size_selection_large", "First-cut beads left behind",
+                          MaterialKind.WASTE)
+    graph.react("shear_first_cut", "Transfer the first-cut supernatant after shearing",
+                StepKind.SELECTION, ((fragments, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+                (transferred, large), changes_molecule=False)
+    graph.discard(large, "Left behind during the first supernatant transfer.")
+    size_beads = graph.input("shear_size_selection_beads", "Fresh SPRIselect for the second cut",
                              MaterialKind.SELECTION)
-    sized = graph.product("sized_fragments", "size-selected sheared fragments", MaterialKind.MOLECULAR)
-    large = graph.product("shear_size_selection_large", "large fragments bound by the first bead addition",
+    sized = graph.product("sized_fragments", "Size-selected sheared fragments", MaterialKind.MOLECULAR)
+    small = graph.product("shear_size_selection_small", "Second-cut supernatant and washes",
                           MaterialKind.WASTE)
-    small = graph.product("shear_size_selection_small", "small fragments left in the second supernatant",
-                          MaterialKind.WASTE)
-    graph.react("shear_size_selection", "Post-shearing double-sided SPRIselect",
-                StepKind.SELECTION, ((fragments, InputRole.TEMPLATE), (size_beads, InputRole.SELECTION)),
-                (sized, large, small))
-    graph.discard(large, "first-bead pellet is discarded; the supernatant is carried forward")
-    graph.discard(small, "second-bead supernatant is removed; bead-bound fraction is eluted")
+    graph.react("shear_size_selection", "Recover the sheared cDNA from the second bead cut",
+                StepKind.SELECTION, ((transferred, InputRole.TEMPLATE), (size_beads, InputRole.SELECTION)),
+                (sized, small), changes_molecule=False)
+    graph.discard(small, "Removed while the retained beads are washed and the cDNA is eluted.")
     end_mix = graph.input("end_mix", "End Repair & A-tailing enzymes", MaterialKind.CATALYST)
     tailed = graph.product("tailed", "end-repaired dA-tailed cDNA fragments", MaterialKind.MOLECULAR)
     graph.react("end_prep", "End-repair and A-tail: 20 °C 30 min, 65 °C 30 min",
@@ -276,7 +282,7 @@ def protocol_graph():
         "tso", "template_switch", "gem_recovery", "recover", "silane_cleanup",
         "silane_cleanup_beads", "post_rt_spri", "post_rt_spri_beads", "preamp_forward", "preamp_reverse",
         "preamp_polymerase", "preamp", "cdna_spri", "cdna_spri_beads", "allocate_cdna", "covaris", "fragment",
-        "shear_size_selection_beads", "shear_size_selection", "end_mix", "end_prep",
+        "shear_first_cut_beads", "shear_first_cut", "shear_size_selection_beads", "shear_size_selection", "end_mix", "end_prep",
         "r1_adaptor", "ligase", "ligate", "ligation_cleanup_1", "ligation_cleanup_1_beads",
         "ligation_cleanup_2", "ligation_cleanup_2_beads", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr", "si_cleanup_1", "si_cleanup_1_beads", "si_cleanup_2",

@@ -208,11 +208,9 @@ def protocol_graph() -> ProtocolGraph:
     tagmented_product = graph.product(
         "tagmented", "heterologous s5/s7-tagmented cDNA fragments",
         MaterialKind.MOLECULAR, state=tagmented("s5", "s7"))
-    # Legacy end-class validation uses WASTE for non-selected end pairs;
-    # the terminal below independently declares physical recovery unresolved.
     tagment_waste = graph.product(
-        "tagment_waste", "candidate s5/s5, s7/s7 and other non-library Tn5 products",
-        MaterialKind.WASTE)
+        "tagment_waste", "candidate s5/s5, s7/s7 and other Tn5 products in the same reaction",
+        MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment amplified cDNA with Nextera s5/s7 adapters",
                 StepKind.TAGMENTATION,
                 ((tagmentation_input, InputRole.TEMPLATE),
@@ -225,11 +223,6 @@ def protocol_graph() -> ProtocolGraph:
                                      (("s5", "s5"), ("s7", "s7")))),
                     "index_pcr"),
                 relations=(MolecularRelation.END_COMBINATIONS,))
-    graph.mark_terminal(Terminal(tagment_waste.id, Disposition.UNRESOLVED,
-        "Candidate classes lack the intended heterologous P5/P7 library ends. "
-        "The two-primer end-class check does not establish failure to amplify or "
-        "physical removal by the column or later AMPure cleanup."))
-
     zymo = graph.input("zymo", "DNA Clean & Concentrator-5 column; elution in 20 ul RSB",
                        MaterialKind.SELECTION)
     tagmented_clean = graph.product("tagmented_clean", "column-purified tagmented cDNA",
@@ -238,9 +231,10 @@ def protocol_graph() -> ProtocolGraph:
                                MaterialKind.WASTE)
     graph.react("tagment_cleanup", "Purify tagmented cDNA on a Zymo DCC-5 column",
                 StepKind.CLEANUP,
-                ((tagmented_product, InputRole.TEMPLATE), (zymo, InputRole.SELECTION)),
+                ((tagmented_product, InputRole.TEMPLATE), (tagment_waste, InputRole.TEMPLATE),
+                 (zymo, InputRole.SELECTION)),
                 (tagmented_clean, zymo_waste))
-    graph.discard(zymo_waste, "column flow-through and washes discarded")
+    graph.discard(zymo_waste, "Column flow-through and washes are discarded. Recovery by tagmentation end class is unassigned.")
 
     index_polymerase = graph.input(
         "index_polymerase", "Nextera PCR Master Mix (NPM, 15 ul) shared by gap fill and cycling",

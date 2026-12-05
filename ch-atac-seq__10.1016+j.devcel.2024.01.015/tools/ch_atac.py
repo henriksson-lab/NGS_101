@@ -286,10 +286,29 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("pnk","Phosphorylate 5' ends with T4 PNK in the pool",StepKind.PHOSPHORYLATION,
                 ((pool2,InputRole.TEMPLATE),(pnk,InputRole.CATALYST)),(phosphorylated,),
                 source=METHODS)
+    stop_buffer = graph.input("pnk_stop_buffer", "Ice-cold OMNI-ATAC wash buffer",
+                              MaterialKind.CONDITION)
+    stopped = graph.product("pnk_stopped_pool", "Pooled nuclei after stopping the PNK reaction",
+                            MaterialKind.MOLECULAR)
+    graph.react("stop_pnk", "Stop the PNK treatment with cold wash buffer", StepKind.QUENCHING,
+                ((phosphorylated, InputRole.TEMPLATE), (stop_buffer, InputRole.CONDITION)),
+                (stopped,), source=METHODS)
+    recovery = graph.input("pnk_recovery_conditions", "Nuclear filtration and centrifugation",
+                           MaterialKind.CONDITION)
+    recovered = graph.product("recovered_pnk_pool", "Recovered nuclei for redistribution",
+                              MaterialKind.MOLECULAR)
+    excluded = graph.product("pnk_recovery_waste", "Removed strainer residue and supernatant",
+                             MaterialKind.WASTE)
+    graph.react("recover_pnk_nuclei", "Filter and pellet the nuclei before redistribution",
+                StepKind.CLEANUP, ((stopped, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
+                (recovered, excluded), source=METHODS, changes_molecule=False)
+    graph.discard(excluded, "Excluded during filtration and pellet recovery.")
+    graph.declare_reviewed_scope(("pnk_stop_buffer", "stop_pnk", "pnk_recovery_conditions",
+                                  "recover_pnk_nuclei"), METHODS)
     pcr_a=graph.product("pcr_well_a","representative final-index PCR well A input",MaterialKind.MOLECULAR)
     pcr_b=graph.product("pcr_well_b","representative final-index PCR well B input",MaterialKind.MOLECULAR)
     graph.react("pcr_split","Divide dual-barcoded material across final indexed-PCR wells",
-                StepKind.SPLIT,((phosphorylated,InputRole.TEMPLATE),),(pcr_a,pcr_b))
+                StepKind.SPLIT,((recovered,InputRole.TEMPLATE),),(pcr_a,pcr_b))
     # STAR Methods (mmc3 p. e4): in each final well, a gap-fill mix of Ampligase DNA
     # ligase with its buffer, dNTP and T4 DNA polymerase, 37 C 60 min. Placement and
     # reagents are printed. The represented fill product uses the expected end

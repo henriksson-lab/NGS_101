@@ -153,7 +153,7 @@ def protocol_graph():
                                        PCRPrimer("Chromium i7 Sample Index",I7_PRIMER),
                                        statement="CG000185 Rev B appendix Step 4.1 prints both primers; each i7 well is a mix of four 8-nt index oligos."))
     final_beads=g.input("final_size_selection","1.2X SPRIselect",MaterialKind.SELECTION)
-    library=g.product("library","10x 3' v3 Cell Surface Protein library",MaterialKind.LIBRARY,state=lib)
+    library=g.product("purified_feature_library","10x 3' v3 Cell Surface Protein library",MaterialKind.LIBRARY,state=lib)
     final_waste=g.product("final_waste","1.2X SPRI supernatant (primers, short products)",MaterialKind.WASTE)
     g.react("final_cleanup","Post Sample Index PCR 1.2X SPRIselect (4.2)",StepKind.SELECTION,
             ((indexed,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),(library,final_waste),
@@ -161,7 +161,18 @@ def protocol_graph():
     g.discard(final_waste,"removed by the 4.2 bead cleanup")
     reviewed.extend(("index_pcr_forward","index_pcr_reverse","index_pcr_polymerase","index_pcr",
                      "final_size_selection","final_cleanup"))
-    g.sequence(library,SequencingPlan(library=lib,primers=tuple(SEQ_PRIMERS),
+    qc_source = "CG000185 Rev B §4.3, Post Library Construction QC"
+    aliquot = g.product("feature_size_qc", "Feature library aliquot for fragment-size QC",
+                        MaterialKind.QC, state=library.state)
+    sequencing_stock = g.product("library", "Retained Cell Surface Protein library",
+                                 MaterialKind.LIBRARY, state=library.state)
+    g.react("allocate_feature_qc", "Withdraw a fragment-size QC aliquot from the purified library",
+            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (aliquot, sequencing_stock),
+            source=qc_source, changes_molecule=False)
+    g.mark_terminal(Terminal(aliquot.id, Disposition.QC,
+                             "Bioanalyzer or TapeStation measurement supplies the fragment-size estimate."))
+    g.declare_reviewed_scope(("allocate_feature_qc", sequencing_stock.id), qc_source)
+    g.sequence(sequencing_stock,SequencingPlan(library=lib,primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
         read_lengths=dict(READ_LENGTHS)))
     reviewed.append(library.id)

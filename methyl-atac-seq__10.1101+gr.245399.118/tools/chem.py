@@ -98,7 +98,12 @@ def converted_anchor_projection():
 def protocol_graph():
     g=ProtocolGraph('methyl-ATAC-seq',authority=SOURCE,representation='published_instance')
     x=g.input('cells','Source250000 cells; parental/DKO comparison is an experimental branch',K.MOLECULAR,primary=True)
-    x=op(g,'nuclei',x,'Source modified-Omni lysis/wash nuclei, ice3min and500g recovery',S.EXTRACTION,reagent='SourceNP40/Tween/digitonin lysis andRBS wash')
+    x = op(g, 'lyse_cells', x, 'Lyse cells in the modified Omni buffer', S.PERMEABILIZATION,
+           reagent='NP-40, Tween-20 and digitonin lysis buffer',
+           product='Lysate containing permeabilized nuclei')
+    x = clean(g, 'nuclei', x, 'Wash in RSB with Tween-20 and recover the nuclei pellet')
+    g.declare_reviewed_scope(('lyse_cells', 'lyse_cells_reagent', 'nuclei', 'nuclei_condition'),
+                             'Published Methods, modified Omni-ATAC-seq and methyl-ATAC-seq')
     x=clean(g,'nuclei_recovery',x,'Source500g10min4C nuclei recovery')
     for key in ('a','b'):
         a=adapter(key);g.input('me_'+key,'Published methylated ME-'+key.upper()+' oligo; source tokens retained',K.OLIGO,state=a.scene('me_'+key),chemical_state=a)

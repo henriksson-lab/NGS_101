@@ -104,13 +104,16 @@ def protocol_graph():
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
                  (enzyme, InputRole.CATALYST)), (switched,))
-    recovery = graph.input("gem_recovery", "GEM break and cDNA cleanup (conditions in CG000086, not revision-matched)",
-                           MaterialKind.CONDITION)
-    recovered = graph.product("recovered", "recovered barcoded first-strand cDNA",
-                              MaterialKind.MOLECULAR, state=switched.state)
-    graph.react("recover", "Break GEMs and recover cDNA", StepKind.EXTRACTION,
+    recovery_source = TABLE_2B + ", Protocol Steps 1.5 and 4.1 (flanking molecular states)"
+    recovery = graph.input("gem_recovery", "GEM recovery conditions unassigned for the 2017 workflow",
+                           MaterialKind.CONDITION, inferred=True, source=recovery_source)
+    recovered = graph.product("recovered", "Recovered barcoded cDNA for amplification",
+                              MaterialKind.MOLECULAR, state=switched.state,
+                              inferred=True, source=recovery_source)
+    graph.react("recover", "INFERRED — recover barcoded cDNA from GEMs for amplification",
+                StepKind.EXTRACTION,
                 ((switched, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
-                (recovered,), changes_molecule=False)
+                (recovered,), changes_molecule=False, source=recovery_source)
     pf = graph.input("preamp_forward", "cDNA Primer Mix PN-220106 forward (Partial Read 1)",
                      MaterialKind.OLIGO, state=_oligo("Partial Read 1 primer", CDNA_FORWARD, "r1"),
                      source=TABLE_2B + ", Protocol 4.1")
@@ -178,11 +181,12 @@ def protocol_graph():
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
                    read_lengths={"Read 1":26,"Index 1 (i7)":8,"Read 2":98}))
     reviewed += ["rt_primer", "rt", "reverse_transcribe", "tso", "template_switch",
-                 "gem_recovery", "recover", "preamp_forward", "preamp_reverse",
+                 "preamp_forward", "preamp_reverse",
                  "preamp_polymerase", "preamp", "fragmentase", "fragment", "end_mix",
                  "end_prep", "read2_adapter", "ligase", "ligate", "index_forward",
                  "index_reverse", "index_polymerase", "index_pcr", "library"]
     graph.declare_reviewed_scope(reviewed, src)
+    graph.declare_reviewed_scope(("gem_recovery", "recover"), recovery_source)
     graph.annotate(SourceDiscrepancy(
         "preamp", "Two printed lengths for the cDNA Primer Mix reverse primer",
         (SourceClaim("CG000109 Rev D Table 2A, Protocol 4.1 (V(D)J from amplified cDNA), p. 8",

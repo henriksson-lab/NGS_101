@@ -236,6 +236,31 @@ def protocol_graph():
     camp=g.input("cdna_amp","Amp Mix PN-2000047",MaterialKind.CATALYST)
     cdna=g.product("cdna","amplified cell-barcoded cDNA",MaterialKind.MOLECULAR,state=molecule("Multiome cDNA",(role("cell barcode"),role("UMI"),role("cDNA"))))
     g.react("cdna_amplification","Amplify barcoded cDNA",StepKind.PCR,((rna,InputRole.TEMPLATE),(cf,InputRole.STRUCTURAL),(cr,InputRole.STRUCTURAL),(camp,InputRole.CATALYST)),(cdna,),geometry=PCRGeometry.unavailable(rna.state,reason="cDNA Primers PN-2000089 are named but not printed in CG000338 Rev G."))
+    def double_sided_selection(prefix, material_label, sample, section, second_cut, output_kind):
+        source = f"CG000338 Rev G §{section}, double-sided SPRIselect"
+        first = g.input(prefix + "_first_beads", "SPRIselect, first 0.6× cut",
+                        MaterialKind.SELECTION, source=source)
+        transferred = g.product(prefix + "_first_supernatant", f"{material_label} first-cut supernatant",
+                                MaterialKind.MOLECULAR, state=sample.state)
+        pellet = g.product(prefix + "_first_pellet", "First-cut beads left behind", MaterialKind.WASTE)
+        g.react(prefix + "_first_cut", f"Transfer the {material_label} supernatant from the first bead cut",
+                StepKind.SELECTION, ((sample, InputRole.TEMPLATE), (first, InputRole.SELECTION)),
+                (transferred, pellet), source=source, changes_molecule=False)
+        g.discard(pellet, "Left behind during the first supernatant transfer.")
+        second = g.input(prefix + "_second_beads", f"SPRIselect, second {second_cut} cut",
+                         MaterialKind.SELECTION, source=source)
+        selected = g.product(prefix + "_selected_library", f"Size-selected {material_label}",
+                             output_kind, state=sample.state)
+        liquid = g.product(prefix + "_second_waste", "Second-cut supernatant and washes",
+                           MaterialKind.WASTE)
+        g.react(prefix + "_second_cut", f"Recover {material_label} from the second bead cut",
+                StepKind.SELECTION, ((transferred, InputRole.TEMPLATE), (second, InputRole.SELECTION)),
+                (selected, liquid), source=source, changes_molecule=False)
+        g.discard(liquid, "Removed while the retained beads are washed and the library is eluted.")
+        g.declare_reviewed_scope((first.id, prefix + "_first_cut",
+                                  second.id, prefix + "_second_cut", selected.id), source)
+        return selected
+
     frag=g.input("fragmentase","Fragmentation Enzyme/Buffer PN-2000090/2000091",MaterialKind.CATALYST)
     fragment = Construct([Segment("cDNA insert", "XXXX", placeholder=True,
                                   note="Representative region of unknown sequence and length")])
@@ -243,6 +268,8 @@ def protocol_graph():
     tailed = g.product("tailed", "fragmented, end-repaired, A-tailed cDNA",
                        MaterialKind.MOLECULAR, state=prepared)
     g.react("frag_er_at","Fragmentation, end repair and A-tailing (one reaction)",StepKind.FRAGMENTATION,((cdna,InputRole.TEMPLATE),(frag,InputRole.CATALYST)),(tailed,))
+    selected_cdna = double_sided_selection("gex_preligation", "end-prepared cDNA", tailed,
+                                           "7.2", "0.8×", MaterialKind.MOLECULAR)
     adapter_view = Scene()
     adapter_view.strand("Adaptor Oligos PN-2000094", [
         Segment("adapter reagent", "[stock strands and ends unassigned]", placeholder=True),
@@ -252,10 +279,23 @@ def protocol_graph():
     ligase=g.input("ligase","DNA Ligase PN-220110",MaterialKind.CATALYST)
     adapted=g.product("adapted","adaptor-ligated cDNA fragments",MaterialKind.MOLECULAR,
         state=molecule("Multiome GEX pre-index input",(role("adaptor-ligated cDNA; exact physical ends unassigned"),)))
-    g.react("ligate","Adaptor ligation",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry(
-        "unavailable", "unavailable", (tailed.state, adaptor.state),
+    g.react("ligate","Adaptor ligation",StepKind.LIGATION,((selected_cdna,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry(
+        "unavailable", "unavailable", (selected_cdna.state, adaptor.state),
         "CG000338 Rev G §7.1 and §7.3 establish the prepared cDNA and named adapter stock. "
         "Adapter ends and sealed junctions remain unassigned."))
+    ligation_cleanup_source = "CG000338 Rev G §7.4, Post Ligation Cleanup"
+    ligation_beads = g.input("gex_postligation_beads", "SPRIselect for the ligation cleanup",
+                             MaterialKind.SELECTION, source=ligation_cleanup_source)
+    cleaned_adapter_dna = g.product("gex_postligation_eluate", "Recovered adapter-ligated cDNA",
+                                    MaterialKind.MOLECULAR, state=adapted.state)
+    ligation_waste = g.product("gex_postligation_waste", "Post-ligation supernatant and washes",
+                              MaterialKind.WASTE)
+    g.react("clean_gex_ligation", "Wash and elute adapter-ligated cDNA before indexing",
+            StepKind.CLEANUP, ((adapted, InputRole.TEMPLATE), (ligation_beads, InputRole.SELECTION)),
+            (cleaned_adapter_dna, ligation_waste), source=ligation_cleanup_source,
+            changes_molecule=False)
+    g.discard(ligation_waste, "Removed while recovering DNA from the retained beads.")
+    g.declare_reviewed_scope((ligation_beads.id, "clean_gex_ligation"), ligation_cleanup_source)
     reviewed=["nucleus","transposome","tn5","tagment","droplets","partition","rt_primer","rt","reverse_transcribe","tso","template_switch","atac_bead","barcode_atac","quench","quench_gem","recovery_agent","recover_aqueous","gem_waste",
               "silane","recover_silane","gem_spri","recover","preamp_primers","preamp_primers_2","preamp_mix","preamp_fill","preamp_pcr","split","cdna_forward","cdna_reverse","cdna_amp","cdna_amplification","fragmentase","frag_er_at","adaptor","ligase","ligate"]
     # Guide-specific index PCR declarations use the actual precursor states.
@@ -263,24 +303,26 @@ def protocol_graph():
     gex_f=g.input("gex_forward","Dual Index TT Set A i5 primer (physical sequence unassigned)",MaterialKind.OLIGO)
     gex_r=g.input("gex_reverse","Dual Index TT Set A i7 primer (physical sequence unassigned)",MaterialKind.OLIGO)
     gex_pol=g.input("gex_polymerase","Amp Mix PN-2000047/2000131",MaterialKind.CATALYST)
-    gex_library=g.product("gex_library","gene-expression sequencing library",MaterialKind.LIBRARY,state=GEX)
+    gex_library=g.product("gex_library","gene-expression indexing PCR products",MaterialKind.MOLECULAR,state=GEX)
     g.react("gex_pcr","Sample Index PCR with one Dual Index TT Set A pair (§7.5)",StepKind.PCR,
-        ((adapted,InputRole.TEMPLATE),(gex_f,InputRole.STRUCTURAL),(gex_r,InputRole.STRUCTURAL),
-         (gex_pol,InputRole.CATALYST)),(gex_library,),geometry=PCRGeometry.unavailable(adapted.state,
+        ((cleaned_adapter_dna,InputRole.TEMPLATE),(gex_f,InputRole.STRUCTURAL),(gex_r,InputRole.STRUCTURAL),
+         (gex_pol,InputRole.CATALYST)),(gex_library,),geometry=PCRGeometry.unavailable(cleaned_adapter_dna.state,
             reason="RevG §7.5 names Dual Index TT SetA; complete physical primers and the ligated precursor ends remain unassigned. Final-library TruSeq sites do not establish these input coordinates."))
-    g.sequence(gex_library,SequencingPlan(library=GEX,primers=GEX_PRIMERS,
+    gex_selected = double_sided_selection("gex", "gene-expression library", gex_library, "7.6", "0.8×", MaterialKind.LIBRARY)
+    g.sequence(gex_selected,SequencingPlan(library=GEX,primers=GEX_PRIMERS,
         acquired_roles=tuple(p.role for p in GEX_PRIMERS),read_lengths=GEX_READ_LENGTHS))
     atac_f=g.input("atac_forward","SI-PCR Primer B PN-2000128 (catalog-linked)",MaterialKind.OLIGO,
         state=Construct([seg("SI-PCR PrimerB",SI_PCR_PRIMER_B)]),
         source="CG000338 RevG PN-2000128; same-PN oligo printed in CG000168 RevA Appendix")
     atac_r=g.input("atac_reverse","Single Index Kit N SetA i7 primer mix (physical member unassigned)",MaterialKind.OLIGO)
     atac_pol=g.input("atac_polymerase","Amp Mix PN-2000047/2000103",MaterialKind.CATALYST)
-    atac_library=g.product("atac_library","ATAC sequencing library",MaterialKind.LIBRARY,state=ATAC)
+    atac_library=g.product("atac_library","ATAC indexing PCR products",MaterialKind.MOLECULAR,state=ATAC)
     g.react("atac_pcr","Sample Index PCR with SI-PCR PrimerB and Single Index N SetA (§5.1)",StepKind.PCR,
         ((atac,InputRole.TEMPLATE),(atac_f,InputRole.STRUCTURAL),(atac_r,InputRole.STRUCTURAL),
          (atac_pol,InputRole.CATALYST)),(atac_library,),geometry=PCRGeometry.unavailable(atac.state,
             reason="PrimerB is catalog-linked but the complete preamplified ATAC precursor and physical Single Index N primer mixture are unassigned. Final ATAC primer sites cannot stand in for that input."))
-    g.sequence(atac_library,SequencingPlan(library=ATAC,primers=ATAC_PRIMERS,
+    atac_selected = double_sided_selection("atac", "ATAC library", atac_library, "5.2", "1.55×", MaterialKind.LIBRARY)
+    g.sequence(atac_selected,SequencingPlan(library=ATAC,primers=ATAC_PRIMERS,
         acquired_roles=tuple(p.role for p in ATAC_PRIMERS),read_lengths=ATAC_READ_LENGTHS,
         limitation="ATAC24cycle i5 recipe includes spacer8+barcode16; on NextSeq500/550 the guide requires8dark+16sequenced cycles, rather than24reported bases."))
     reviewed.extend(("gex_forward","gex_reverse","gex_polymerase","gex_pcr","gex_library",

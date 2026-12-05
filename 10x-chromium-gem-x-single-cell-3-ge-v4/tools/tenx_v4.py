@@ -140,7 +140,7 @@ def protocol_graph():
                 StepKind.END_REPAIR,
                 ((aliquot, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST)), (tailed,))
     sized = double_sided(graph, tailed, "fragment_size_selection",
-                         "Double-sided SPRIselect 0.6X/0.8X (§3.2)", "sized_fragments",
+                         "Recover end-prepared cDNA from the second bead cut (§3.2)", "sized_fragments",
                          "size-selected A-tailed fragments")
     adapter_view = molecule("Ligation Mix PN-2001109", (role("stock oligos and ends unassigned"),))
     adapter = graph.input("read2_adapter", "Ligation Mix PN-2001109",
@@ -179,7 +179,7 @@ def protocol_graph():
                  (index_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
                     reason="The TT table supplies index pairs, not full physical PCR oligos; exact primer geometry is not declared."))
     library = double_sided(graph, indexed, "library_size_selection",
-                           "Post-sample-index double-sided SPRIselect 0.6X/0.8X (§3.6)", "library",
+                           "Recover indexed library from the second bead cut (§3.6)", "library",
                            "dual-index GEX library", kind=MaterialKind.LIBRARY, state=final)
     graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
@@ -207,12 +207,23 @@ def cleanup(graph, substrate, step_id, label, kept_id, kept_label, waste_label):
 def double_sided(graph, substrate, step_id, label, kept_id, kept_label, *,
                  kind=MaterialKind.MOLECULAR, state=None):
     """Source double-sided SPRIselect: 0.6X binds large species, 0.8X (cumulative) keeps the middle."""
-    beads = graph.input(step_id + "_beads", label, MaterialKind.SELECTION)
+    first = graph.input(step_id + "_first_beads", "SPRIselect, first 0.6X cut",
+                        MaterialKind.SELECTION)
+    transferred = graph.product(step_id + "_supernatant", "Transferred first-cut supernatant",
+                                MaterialKind.MOLECULAR, state=substrate.state)
+    large = graph.product(step_id + "_large", "First-cut beads left behind", MaterialKind.WASTE)
+    graph.react(step_id + "_first", "Transfer the first-cut supernatant", StepKind.SELECTION,
+                ((substrate, InputRole.TEMPLATE), (first, InputRole.SELECTION)),
+                (transferred, large), changes_molecule=False)
+    graph.discard(large, "Left behind during the first supernatant transfer.")
+    second = graph.input(step_id + "_beads", "SPRIselect, second 0.8X cut",
+                         MaterialKind.SELECTION)
     kept = graph.product(kept_id, kept_label, kind, state=substrate.state if state is None else state)
-    large = graph.product(step_id + "_large", "large fragments bound at 0.6X", MaterialKind.WASTE)
-    small = graph.product(step_id + "_small", "small fragments left in the 0.8X supernatant", MaterialKind.WASTE)
+    small = graph.product(step_id + "_small", "Second-cut supernatant and washes",
+                          MaterialKind.WASTE)
     graph.react(step_id, label, StepKind.SELECTION,
-                ((substrate, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (kept, large, small))
-    graph.discard(large, "first-bead pellet is discarded; the supernatant is carried forward")
-    graph.discard(small, "second-bead supernatant is removed; the bead-bound middle fraction is eluted")
+                ((transferred, InputRole.TEMPLATE), (second, InputRole.SELECTION)),
+                (kept, small), changes_molecule=False)
+    graph.discard(small, "Removed while the retained beads are washed and the DNA is eluted.")
+    graph.declare_reviewed_scope((first.id, step_id + "_first"), "CG000731 Rev A, §§3.2 and 3.6")
     return kept

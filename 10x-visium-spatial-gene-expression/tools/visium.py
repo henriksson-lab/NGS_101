@@ -194,12 +194,29 @@ def oligos():
 
 
 def _cleanup(g, key, template, label, *, final=False, double=False):
-    beads=g.input(key+"_beads", label, MaterialKind.SELECTION, source=SOURCE)
-    kept=g.product(key+"_product", label+" retained cDNA", MaterialKind.LIBRARY if final else MaterialKind.MOLECULAR, state=template.state,chemical_state=template.chemical_state)
-    wastes=[g.product(key+"_small", "removed supernatant/short-product fraction", MaterialKind.WASTE)]
-    if double: wastes.append(g.product(key+"_large", "first-cut bead fraction not transferred with supernatant", MaterialKind.WASTE))
-    g.react(key, label, StepKind.CLEANUP, ((template,InputRole.TEMPLATE),(beads,InputRole.SELECTION)), (kept,*wastes), changes_molecule=False)
-    for waste in wastes:g.discard(waste,"physically excluded by the source bead/supernatant transfers")
+    if double:
+        first_beads = g.input(key + "_first_beads", "SPRIselect for the first cut",
+                              MaterialKind.SELECTION, source=SOURCE)
+        transferred = g.product(key + "_supernatant", "Transferred first-cut supernatant",
+                                MaterialKind.MOLECULAR, state=template.state,
+                                chemical_state=template.chemical_state)
+        pellet = g.product(key + "_large", "First-cut beads left behind", MaterialKind.WASTE)
+        g.react(key + "_first_cut", "Transfer the first-cut supernatant", StepKind.CLEANUP,
+                ((template, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+                (transferred, pellet), changes_molecule=False)
+        g.discard(pellet, "Left behind during the first supernatant transfer.")
+        g.declare_reviewed_scope((first_beads.id, key + "_first_cut"), SOURCE)
+        template = transferred
+    beads = g.input(key + "_beads", "SPRIselect for the second cut" if double else label,
+                    MaterialKind.SELECTION, source=SOURCE)
+    kept = g.product(key + "_product", label + " retained cDNA",
+                     MaterialKind.LIBRARY if final else MaterialKind.MOLECULAR,
+                     state=template.state, chemical_state=template.chemical_state)
+    waste = g.product(key + "_small", "Removed supernatant and washes", MaterialKind.WASTE)
+    g.react(key, label, StepKind.CLEANUP,
+            ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+            (kept, waste), changes_molecule=False)
+    g.discard(waste, "Removed while the retained beads are washed and the DNA is eluted.")
     return kept
 
 
@@ -253,7 +270,7 @@ def protocol_graph():
     tailed=g.product("tailed","end-repaired dA-tailed fragments",MaterialKind.MOLECULAR,
                       state=molecule("dA-tailed population",(role("cDNA duplex fragments with3′dA ends"),)))
     g.react("end_prep","End-repair and A-tail in the Step4.1 reaction",StepKind.END_REPAIR,((fragments,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),(tailed,))
-    sized=_cleanup(g,"frag_size_select",tailed,"Step4.2 double-sided SPRIselect selection",double=True)
+    sized=_cleanup(g,"frag_size_select",tailed,"Recover end-prepared cDNA from the second bead cut (§4.2)",double=True)
     adapter=g.input("adapter","PN-2000094 top/bottom adapter",MaterialKind.ADAPTER,state=adapter_scene(),source=SOURCE+" Appendix p71")
     ligase=g.input("ligase","Step4.3 DNA ligase",MaterialKind.CATALYST)
     adapted=g.product("adapted","source barcode-bearing adapter-ligated precursor (no sample indexes)",MaterialKind.MOLECULAR,state=pre_index_scene())
@@ -265,7 +282,7 @@ def protocol_graph():
     reverse=g.input("visium_reverse","Dual Index TT i7 primer pattern",MaterialKind.OLIGO,state=index_primer("i7"),source=SOURCE+" Appendix p71")
     pol=g.input("visium_polymerase","Step4.5 Amp Mix; cycles input-dependent per guide table",MaterialKind.CATALYST)
     indexed=_index_amplification(g,ligclean,forward,reverse,pol)
-    library=_cleanup(g,"index_size_select",indexed,"Step4.6 double-sided SPRIselect0.6X/0.8X;35 µL elution",final=True,double=True)
+    library=_cleanup(g,"index_size_select",indexed,"Recover the indexed library from the second bead cut (§4.6)",final=True,double=True)
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS))
     g.declare_reviewed_scope(("tissue","permeabilization","permeabilize","surface_oligo","tso","rt","reverse_transcribe",

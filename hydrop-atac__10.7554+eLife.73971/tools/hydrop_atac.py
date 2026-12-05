@@ -207,13 +207,23 @@ def protocol_graph() -> ProtocolGraph:
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     tagged=graph.product("tagmented_chromatin","s5/s7-tagmented accessible chromatin",
                          MaterialKind.MOLECULAR,state=tagmented_scene())
-    tag_waste=graph.product("tagment_waste","non-amplifiable tagmentation products",
-                            MaterialKind.WASTE)
+    off_products = graph.product("tagment_waste", "Other tagmentation products in the same reaction",
+                                 MaterialKind.MOLECULAR)
     graph.react("tagment","Tagment nuclei in bulk with s5 and s7 adaptors",
                 StepKind.TAGMENTATION,
                 ((nuclei,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged,tag_waste))
-    graph.discard(tag_waste,"s5/s5 and s7/s7 products are not the modelled amplifiable fragment")
+                 (tn5,InputRole.CATALYST)),(tagged,off_products))
+    bsa = graph.input("post_tagmentation_bsa", "BSA in PBS for nuclear recovery", MaterialKind.CONDITION)
+    recovered = graph.product("recovered_tagged_nuclei", "Tagmented nuclei resuspended in BSA/PBS",
+                              MaterialKind.MOLECULAR, state=tagged.state)
+    supernatant = graph.product("post_tagmentation_supernatant", "Removed pelleting supernatant",
+                                MaterialKind.WASTE)
+    graph.react("recover_tagged_nuclei", "Pellet the tagmented nuclei and resuspend them in BSA/PBS",
+                StepKind.CLEANUP, ((tagged, InputRole.TEMPLATE), (off_products, InputRole.TEMPLATE),
+                                   (bsa, InputRole.CONDITION)), (recovered, supernatant))
+    graph.discard(supernatant, "Removed during nuclear recovery; individual product fates are unassigned.")
+    graph.declare_reviewed_scope(("post_tagmentation_bsa", "recover_tagged_nuclei"),
+                                 "Defining Methods, HyDrop-ATAC library preparation")
     droplets=graph.input("droplet_device","HyDrop droplet generator",MaterialKind.CONDITION)
     productive=graph.product("productive_droplets","droplets containing tagmented nucleus and bead",
                               MaterialKind.MOLECULAR,state=tagmented_scene())
@@ -221,7 +231,7 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.WASTE)
     graph.react("partition","Co-encapsulate tagmented nuclei with barcoded beads",
                 StepKind.PARTITION,
-                ((tagged,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
+                ((recovered,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                  (droplets,InputRole.CONDITION)),(productive,empty))
     graph.discard(empty,"unproductive droplets do not contribute indexed library molecules")
     dtt=graph.input("dtt","DTT hydrogel-solubilization condition",MaterialKind.CONDITION)
