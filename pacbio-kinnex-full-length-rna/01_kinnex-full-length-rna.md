@@ -134,3 +134,14 @@ cleanup to remove excess polymerase before the Revio or Vega run.
 The model follows those operations and shows elution in Loading Buffer.
 Primer bases, the occupied landing site, and sequencer-specific final
 loading remain open. [PacBio procedure checklist, §7](https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-Kinnex-libraries-using-the-Kinnex-full-length-RNA-kit.pdf)
+
+## Eight PCR tube setups and transfers
+
+Rev09 steps 4.1.3–4.1.7 prepare one cDNA master mix, allocate 22.5 µL to
+each of eight tubes, and add 2.5 µL of a distinct primer mix (A–G or HQ)
+to each tube. The schematic now follows each tube's own primer mixture
+and master-mix aliquot into PCR. The two priming roles are inferred from
+PCR. Their actual oligos and contacts remain open. Step 4.2.1 transfers
+23 µL from each finished reaction into the common pool. Master-mix
+overage and any PCR mixture left in the original tubes stay outside the pool.
+[PacBio 103-238-700 Rev09, sections 4.1–4.2](https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-Kinnex-libraries-using-the-Kinnex-full-length-RNA-kit.pdf)

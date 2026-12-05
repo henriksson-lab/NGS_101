@@ -144,48 +144,68 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_41586_2011_BFnature09616_MOESM38_ESM.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM38_ESM.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "restoration_scope_review",
+        "date": "2026-12-05",
+        "locations": "Header lines 1–5",
+        "finding": "Cleavage-site clusters and genomic coordinates derived from mapped 3P tags."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Springer supplementary file"
+      "source_version": "Supplementary Dataset 1",
+      "reason": "Cleavage-site clusters and genomic coordinates derived from mapped 3P tags. Scope checked for library-procedure relevance."
     },
     {
       "id": "source_13",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_41586_2011_BFnature09616_MOESM39_ESM.zip",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM39_ESM.zip",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "restoration_scope_review",
+        "date": "2026-12-05",
+        "locations": "Archive member list and both tables’ headers",
+        "finding": "Original and revised UTR result tables are the archive’s only files."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Springer supplementary file"
+      "source_version": "Supplementary Dataset 2 archive",
+      "reason": "Original and revised UTR result tables are the archive’s only files. Scope checked for library-procedure relevance."
     },
     {
       "id": "source_14",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_41586_2011_BFnature09616_MOESM39_ESM_2010-09-12124B-SupplementaryDataset2.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM39_ESM.zip#nature09616-s3/2010-09-12124B-SupplementaryDataset2.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "restoration_scope_review",
+        "date": "2026-12-05",
+        "locations": "Header lines 1–2",
+        "finding": "WS190/ce6 coordinates for UTRs in Figure 2a."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Springer supplementary file (from the zip)"
+      "source_version": "Supplementary Dataset 2, original",
+      "reason": "WS190/ce6 coordinates for UTRs in Figure 2a. Scope checked for library-procedure relevance."
     },
     {
       "id": "source_15",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_41586_2011_BFnature09616_MOESM39_ESM_supplementalDataset2_revised.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM39_ESM.zip#nature09616-s3/supplementalDataset2_revised.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "restoration_scope_review",
+        "date": "2026-12-05",
+        "locations": "Header lines 1–4",
+        "finding": "Revised UTR output for TargetScanWorm, including genomic UTR sequences."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Springer supplementary file (from the zip)"
+      "source_version": "Supplementary Dataset 2, revised",
+      "reason": "Revised UTR output for TargetScanWorm, including genomic UTR sequences. Scope checked for library-procedure relevance."
     },
     {
       "id": "source_16",
@@ -209,7 +229,7 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "PDF text lines 68\u201377, 383\u2013406, and rendered Figure 1a on page 13, steps 3\u20136.",
+        "locations": "PDF text lines 68–77, 383–406, and rendered Figure 1a on page 13, steps 3–6.",
         "finding": "The source shows primer annealing after bead capture and equilibration, followed by dTTP-only extension into poly(A), RNase H digestion and physical collection. The printed primer spans both arms of the mixed adapter."
       },
       "pass_2": null,
@@ -260,7 +280,7 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Supplementary Figure 2 caption, PDF text lines 1258\u20131267.",
+        "locations": "Supplementary Figure 2 caption, PDF text lines 1258–1267.",
         "finding": "The described histone-transcript RNase H cleavage is a separate blot assay. Its oligos are outside the scope of the modeled library preparation. Other supplement sections were outside this pass."
       },
       "pass_2": null,
@@ -345,7 +365,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Initial adapter-directed tail copying in the associated main PDF and the scope of the separate supplementary histone assay.",
-      "locations": "Main Methods 3P-Seq Libraries and Figure 1a steps 3\u20136; associated Supplementary Figure 2 caption.",
+      "locations": "Main Methods 3P-Seq Libraries and Figure 1a steps 3–6; associated Supplementary Figure 2 caption.",
       "findings": "The private graph displays the full checked adapter-primer contact and the subsequent extension into an eight-base illustrative poly(A) window. Annealing supplies the same primer that extension consumes in the existing complex. No tail width or recovery claims.",
       "deferred": [
         "Exact finishing PCR reverse primer and sequencing primer contacts remain unresolved. No reads sampled."

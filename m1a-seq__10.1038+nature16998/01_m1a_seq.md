@@ -10,7 +10,7 @@ Dominissini et al.(2016), *The dynamic N1-methyladenosine methylome in eukaryoti
 
 🟢 Published SI Note2 establishes RNA-fragment immunoprecipitation, competitive elution using free m1A mononucleoside, then the alkaline m1A→m6A rearrangement control before RT. This is partial rearrangement and reduces stops/mismatch signatures; RNA m1A is rearranged, not removed or deleted from RNA. The source also describes native readthrough with mismatches. Peak centers/troughs approximate positions; a source trough is not guaranteed to identify an exact single chemical residue.
 
-🟢 Associated AM Methods160: fragmentation70°C15min followed by RNA Clean&Concentrator column; anti-m1A pre-coupled ProteinG Dynabeads3h4°C. Two alternative elutions are stated: ProteinaseK/TRIZOL/ethanol, or free-mononucleoside competitive elution. The local graph selects the latter, retaining residual bead-associated material explicitly; it does not blend the alternatives.
+🟢 Associated AM Methods160: fragmentation70°C15min followed by RNA Clean&Concentrator column; anti-m1A pre-coupled ProteinG Dynabeads3h4°C. Two alternative elutions are stated: ProteinaseK/TRIZOL/ethanol, or free-mononucleoside competitive elution. The default graph selects the competitive route, retaining residual bead-associated material. The private model also exposes the separate protease route described below.
 
 The AM rearranges input/IP fragments in50mMNa2CO3/2mMEDTApH10.4,1h at50°C or60°C alternatives; no single temperature is assigned to every library. Column cleanup follows. Historical NEBNext Ultra RNA Library Prep for Illumina supplies first-strand/library processing, but exact edition/internal strand steps/oligos remain unassembled. AM readout names HiSeq2500/TruSeqSRv3; exact cycle count/index/run-primer geometry remains unreviewed. Whole-mRNA expression and PARS/ribosome analyses in the same article are separate experiments, not extra operations in this library.
 
@@ -26,7 +26,7 @@ The required `pending_historical_kit` and `pending_vor` items remain uncovered. 
 
 The limited private fix represents free m1A mononucleoside as an actual molecular competitive-elution reagent rather than a condition. It may remain with the RNA until a later physical cleanup; it is not covalent conversion of RNA. The historical kit likewise contributes physical molecular supplies, with its internal stock packaging, sequences and geometry unassigned. A literal reviewed subset covers the selected fragmentation/IP/elution and optional partial rearrangement only, deliberately leaving the full historical library handoff and final-version applicability unresolved.
 
-Competitive elution remains separate from the ProteinaseK/TRIzol alternative. Total-RNA and poly(A)-RNA inputs are alternatives rather than an invented pool. Alkaline treatment changes selected m1A residues to m6A without removing methyl groups or assuming complete conversion; no Li-method demethylation, AMV recipe or universal RT mismatch is imported. Source50°C/60°C alternatives are not called a publication error.
+The competitive and Proteinase K routes each use their own reagents and physical workups. Total-RNA and poly(A)-RNA inputs are alternatives rather than an invented pool. Alkaline treatment changes selected m1A residues to m6A without removing methyl groups or assuming complete conversion; no Li-method demethylation, AMV recipe or universal RT mismatch is imported. Source50°C/60°C alternatives are not called a publication error.
 
 Only the same two closed originals were used, with no acquisition or expanded reading. Six focused checks and a temporary private graph render pass; no public builder or completion marker was added. Notes status remains a source-scope hold with no absence claim.
 
@@ -85,3 +85,16 @@ a selected duplex cDNA interval. The paired placeholder leaves copy endpoints
 and sequence open. The drawing makes no assignment of RNA fate or kit stock,
 and the study-specific end preparation, adapter and PCR chemistry and final
 published Methods remain open. No sequencing reads were sampled.
+
+## Proteinase K elution alternative
+
+Associated accepted-manuscript Methods line 160 specifies an alternative to
+competitive elution. The private graph can select `elution_method='proteinase_k'`
+independently of the rearrangement setting. Proteinase K digests the
+antibody complexes at 37 °C, the supernatant is collected, RNA is extracted
+with TRIzol and recovered by ethanol precipitation. Each workup consumes the
+recovered fraction from the previous step. The procedure does not assign a
+specific fate to the residual bead material. The branch models the
+manuscript route; published Supplementary Note 2 specifically discusses
+competitive elution. Sample-level route assignments, exact recovery details
+and applicability to the final published Methods remain open.

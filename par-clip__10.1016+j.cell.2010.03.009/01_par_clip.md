@@ -64,3 +64,14 @@ The source fresh on-bead RNase T1 addition is now distinct from the lysate dose.
 The full workflow opens by default so the cited Solexa adapter sequences are visible in their ligation steps. The diagrams mark the adapter polymers as inferred for the 2010 samples. Existing legacy selftest entry points remain; a single wrapper-free page declaration was added to the existing protocol module. No source acquisition or source-obligation exclusion occurred.
 
 The 2026-12-03 visibility recheck compared the defining Methods “PAR-CLIP” library delegation with the predecessor Solexa adapter table and ligation sections. PMC still returns browser verification for the defining chemistry supplement, so assignments to individual 2010 experiments remain open. No public reads were analyzed.
+
+## Recovery of amplified DNA
+
+The selected cellular PAR-CLIP Methods delegate cDNA generation to Hafner
+et al. (2008). Step 28 of that guide describes phenol/chloroform extraction
+and ethanol precipitation after the production PCR. The schematic now shows
+the aqueous DNA fraction from the extraction and the recovered DNA pellet
+from precipitation as separate states, with the other fractions outside the
+library route. Individual PAR-CLIP library settings, marker use, subsequent
+marker removal, size selection and pooling remain open.
+[Cited Hafner et al. library guide, PCR amplification step 28](https://pmc.ncbi.nlm.nih.gov/articles/PMC2847350/)

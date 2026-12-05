@@ -48,33 +48,48 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/epigbs__10.1038+nmeth.3763/nmeth.3763_41592_2016_BFnmeth3763_MOESM157_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3763/MediaObjects/41592_2016_BFnmeth3763_MOESM157_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Figure2 source-data workbook; uninspected, not a full irrelevance/absence audit; conservatively retained relevant pending actual reading",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "bounded_workbook_curation",
+        "date": "2026-12-05",
+        "locations": "Figure 2a and Figure 2b headers, row types and representative records",
+        "finding": "Figure 2a reports insert-size/coverage summaries and Figure 2b methylation context results. No procedural inheritance from the results sheets."
+      },
+      "pass_2": null,
+      "source_version": "original published Springer workbook"
     },
     {
       "id": "workbook160",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/epigbs__10.1038+nmeth.3763/nmeth.3763_41592_2016_BFnmeth3763_MOESM160_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3763/MediaObjects/41592_2016_BFnmeth3763_MOESM160_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "SupplementaryData2 result workbook; uninspected, not a full irrelevance/absence audit; conservatively retained relevant pending actual reading",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "bounded_workbook_curation",
+        "date": "2026-12-05",
+        "locations": "All seven species sheet headers and representative rows (Carrot, Scabiosa, Daphnia, Dandelion, Athal, Fallopia, Mimulus)",
+        "finding": "These sheets report coverage, methylation and DMP results by species and context. No procedural inheritance from the results sheets."
+      },
+      "pass_2": null,
+      "source_version": "original published Springer workbook"
     },
     {
       "id": "workbook161",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/epigbs__10.1038+nmeth.3763/nmeth.3763_41592_2016_BFnmeth3763_MOESM161_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3763/MediaObjects/41592_2016_BFnmeth3763_MOESM161_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "SupplementaryData3 result workbook; uninspected, not a full irrelevance/absence audit; conservatively retained relevant pending actual reading",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "bounded_workbook_curation",
+        "date": "2026-12-05",
+        "locations": "Supplementary Fig 1d rows 2\u201324 and remaining six sheet headers and representative records; searched worksheet text for oligo and preparation terms",
+        "finding": "The Fig. S1d workbook corroborates A members 1\u201312, both PE-PCR primers, unbarcoded common-adapter backbone and use of PstI-compatible TGCA. It records the barcode-generator attribution and contains other methylation, sequencing and conversion result tables. The common adapter row supplies backbone only; Fig. S1a\u2013b supplies barcoded B."
+      },
+      "pass_2": null,
+      "source_version": "original published Springer workbook"
     },
     {
       "id": "gbs_predecessor",
@@ -167,6 +182,20 @@
       ],
       "oligo_scraper": "Reran bundle scraper; no additional oligos in extracted text; large result workbook deferred. Published Fig. S1 oligos were previously checked in the rendered original.",
       "verification": "Nine private graph checks and diff check passed."
+    },
+    {
+      "round": "2026-12-05-epigbs-workbooks",
+      "reviewer": "bounded_workbook_curation",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Original MOESM157, 160 and 161 only. Existing Fig. S1 evidence used for source continuity; no public reads.",
+      "locations": "MOESM157 Fig. 2a\u2013b; MOESM160 seven result tabs; MOESM161 Fig. S1d complete design rows, other sheet headers and representative result rows. Large bundle oligo scan run.",
+      "findings": "The Fig. S1d workbook corroborates both PE-PCR oligos, A barcodes, unbarcoded common backbone and TGCA. The private graph shows a source-qualified PstI digest product with opposed 3\u2032 TGCA ends, feeding ligation.",
+      "deferred": [
+        "Defining full Methods and barcode generator original",
+        "Relevant Lightning kit procedure, post-PCR workup and run assignments"
+      ],
+      "verification": "12 private graph checks including workbook oligo confirmations; source-review validation and diff check."
     }
   ],
   "independent_implementation_recheck": {

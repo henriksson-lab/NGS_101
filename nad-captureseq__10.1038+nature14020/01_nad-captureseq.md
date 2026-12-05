@@ -46,3 +46,15 @@ from that contact can then expose the complement of RTprimerA for the
 reverse primer. This places the A1 and B1 barcodes at distinct primer
 ends without assigning a complete native duplex or full sequencing
 adapter. No sequencing reads were examined.
+
+## Private AdaptorA and first-cDNA schematic
+
+The local schematic models the first adaptor ligation and reverse
+transcription reported in Figure 1. It starts at bead-associated RNA.
+The ligation view shows the selected 3′ hydroxyl meeting the preadenylated
+5′ end of AdaptorA and retains the distal C3 spacer. RTprimerA pairs
+across the whole AdaptorA body with its 3′ end facing the RNA. The cDNA
+retains that primer sequence, with the extent of RNA copying unspecified.
+The full native route still requires the 2015 Methods, particularly for
+the capture workup, cDNA tail chemistry, and final library preparation and
+read geometry. [Figure 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM17_ESM.ppt) · [Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM24_ESM.pdf)

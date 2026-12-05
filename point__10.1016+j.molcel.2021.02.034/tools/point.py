@@ -135,21 +135,33 @@ def seq_graph():
                'Nojima et al. (2016), DOI 10.1038/nprot.2016.012, cell fractionation steps 8–12',
     )
     def material(k,label,kind=K.MOLECULAR):return g.input(k,label,kind)
-    def op(k,label,x,extra=(),kind=S.MAGIC):
+    def op(k,label,x,extra,kind):
         out=g.product(k+'_product',label+' material; exact occupied molecules and recovery unassembled',K.MOLECULAR)
-        g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(extra),(out,),changes_molecule=kind is not S.GENERIC,reason='Source-positive local preparation; molecular input-to-output geometry unassembled.' if kind is S.MAGIC else '')
+        g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(extra),(out,),changes_molecule=kind is not S.GENERIC)
         return out
     def clean(k,label,x,supply):
         kept=g.product(k+'_kept','Actual retained '+label+' fraction; purity/recovery unassigned',K.MOLECULAR)
         waste=g.product(k+'_waste','Physical '+label+' rejects',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),(supply,R.CONDITION if supply.kind is K.CONDITION else R.STRUCTURAL)),(kept,waste));g.discard(waste,'Source physical workup rejects; not a species-specific complete removal claim')
         return kept
-    nun=material('nun_supplies','Actual NUN1 and modified NUN2 supplies: source Tris/HEPES/NaCl/EDTA/glycerol/MgCl2/NP40/urea/Empigen and inhibitor contributions; exact input volumes unassigned')
-    x=op('nun_treat','Resuspend in NUN1; modified NUN2/Empigen treatment on ice10min with gentle inversion',pellet,((nun,R.STRUCTURAL),))
-    pellet=g.product('washed_chromatin','Source400g30s retained chromatin pellet after one PBS wash',K.MOLECULAR)
-    rejects=g.product('chromatin_wash_reject','Actual nonretained supernatant/PBS-wash fractions',K.WASTE)
-    pbs=material('pbs','Actual source PBS wash contribution')
-    g.react('chromatin_recover','400g30s chromatin collection and PBS wash',S.CLEANUP,((x,R.TEMPLATE),(pbs,R.STRUCTURAL)),(pellet,rejects));g.discard(rejects,'Actual source pellet/wash separation')
+    nun1 = material('nun1', 'NUN1 resuspension buffer (Tris, NaCl, EDTA and glycerol)',
+                    K.CONDITION)
+    suspended = op('nun_resuspend', 'Resuspend crude nuclear pellet in NUN1',
+                   pellet, ((nun1, R.CONDITION),), S.GENERIC)
+    nun2 = material('nun2', 'Modified NUN2 with 3% Empigen, urea and NP-40; source '
+                    'HEPES, NaCl, EDTA, MgCl₂ and inhibitors', K.CONDITION)
+    treated = op('nun_treat', 'Treat the suspension with modified NUN2 by gentle '
+                 'inversion and incubate on ice for 10 min', suspended,
+                 ((nun2, R.CONDITION),), S.GENERIC)
+    chromatin = g.product('collected_chromatin', 'Chromatin pellet collected after detergent treatment',
+                          K.MOLECULAR)
+    supernatant = g.product('chromatin_supernatant', 'Supernatant from the 400 × g spin', K.WASTE)
+    g.react('chromatin_recover', 'Collect chromatin at 400 × g for 30 s', S.CLEANUP,
+            ((treated, R.TEMPLATE),), (chromatin, supernatant))
+    g.discard(supernatant, 'Separated supernatant before the pellet wash; composition unassigned.')
+    pbs = material('pbs', 'PBS for the single chromatin pellet wash', K.CONDITION)
+    pellet = clean('chromatin_wash', 'Wash the collected chromatin pellet once in PBS',
+                   chromatin, pbs)
     dnase=material('dnase','Actual0.2U/ul Turbo DNase,37C15min',K.CATALYST)
     db=material('dnase_supplies','Actual source10mMTris7.5/400mMNaCl/100mMMnCl2/2UperulRiboLock contributions; no normalized recipe substitution')
     x=op('digest_dna','Source chromatin DNA digestion37C15min; DNA products remain in mixture',pellet,((dnase,R.CATALYST),(db,R.STRUCTURAL)),S.DIGESTION)
@@ -312,13 +324,13 @@ def seq_graph():
     g.declare_reviewed_scope(("pcr_cleanup_beads", "pcr_cleanup"), cleanup_source)
     return g.require_publishable()
 
-SEQ_SCOPE=tuple("""chromatin nun_supplies nun_treat chromatin_recover pbs dnase dnase_supplies digest_dna clarification_supply clarify net_dilution dilute polii_beads capture net_washes wash_capture directzol_first extract_first fresh_dnase rna_dnase directzol_second extract_second rna_qa_allocate tapestation rna_qa_assay kit_allocate fragmentation fragment_condition fragment kit_reagents kit_end_prepare kit_adapter kit_ligate kit_user_open kit_prepare_beads kit_prepare kit_precursor pcr_polymerase pcr_forward pcr_reverse kit_pcr dna_library load_allocate loaded_library""".split())
+SEQ_SCOPE=tuple("""chromatin nun1 nun_resuspend nun2 nun_treat chromatin_recover collected_chromatin chromatin_supernatant pbs chromatin_wash dnase dnase_supplies digest_dna clarification_supply clarify net_dilution dilute polii_beads capture net_washes wash_capture directzol_first extract_first fresh_dnase rna_dnase directzol_second extract_second rna_qa_allocate tapestation rna_qa_assay kit_allocate fragmentation fragment_condition fragment kit_reagents kit_end_prepare kit_adapter kit_ligate kit_user_open kit_prepare_beads kit_prepare kit_precursor pcr_polymerase pcr_forward pcr_reverse kit_pcr dna_library load_allocate loaded_library""".split())
 
 def render_page():
     from page import head,info
     from protocol_views import assemble_page,WorkflowSection
     g=protocol_graph()
-    return assemble_page(g,(head('POINT-seq'),'<main class="wrap" data-protocol-complete="true"><h1>POINT-seq</h1><p>Pol-II affinity capture enriches nascent RNA from source-prepared nuclear/chromatin material. The selected POINT-seq branch fragments that RNA and produces a directional PCR DNA library for NovaSeq6000.</p><p><a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a> · <a href="01_point.html">Research note</a></p>',info('Published POINT-seq preparation from the nuclear/chromatin pellet boundary. Initial crude-nuclear isolation follows the cited mNET-seq protocol and is not reconstructed here. The source reports fragmented RNA entering the E7760S workflow and a directional PCR DNA library leaving it. The April 2017 vendor manual supports the preparation and PCR stages shown. The standard NEBNext adapter interval is inferred. Companion diagrams check primer contacts in sequence on an E7335 reference. The vendor-reference PCR cleanup is a separate handoff before loading. The study bead choice, adapter set, index and native pairing remain open.'),'<p>Fresh intervening DNase is distinct from the initial chromatin-digestion enzyme. Physical purification rejects, TapeStation analytical material and unassigned RNA/library stocks remain separate. Small-RNA loss is reported during library preparation, rather than declared to occur by RNA fragmentation alone.</p>','<h2>Other POINT branches</h2><p>The defining article also reports unfragmented template-switch POINT-5 and polyadenylated direct-cDNA POINT-nano. Their source-local RNA prefixes remain separate, unresolved models; this schematic completes only POINT-seq. It does not assign direct RNA sequencing or transfer either alternative kit recipe into this branch.</p>','<h2>Source preparation and library handoff</h2>',WorkflowSection('POINT-seq source-selected preparation'),AnnotationSlot.AFTER_WORKFLOW,'</main>'))
+    return assemble_page(g,(head('POINT-seq'),'<main class="wrap" data-protocol-complete="true"><h1>POINT-seq</h1><p>Pol-II affinity capture enriches nascent RNA from source-prepared nuclear/chromatin material. The selected POINT-seq branch fragments that RNA and produces a directional PCR DNA library for NovaSeq6000.</p><p><a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a> · <a href="01_point.html">Research note</a></p>',info('Published POINT-seq preparation from the nuclear/chromatin pellet boundary. Initial crude-nuclear isolation follows the cited mNET-seq protocol and is not reconstructed here. The source reports fragmented RNA entering the E7760S workflow and a directional PCR DNA library leaving it. The April 2017 vendor manual supports the preparation and PCR stages shown. The standard NEBNext adapter interval is inferred. Companion diagrams check primer contacts in sequence on an E7335 reference. The vendor-reference PCR cleanup is a separate handoff before loading. The study bead choice, adapter set, index and native pairing remain open.'),'<p>The first chromatin pellet is collected after modified NUN2 treatment and washed once in PBS before chromatin digestion. The subsequent RNA cleanup uses a fresh DNase treatment. Physical purification rejects, TapeStation analytical material and unassigned RNA/library stocks remain separate. Small-RNA loss is reported during library preparation, rather than declared to occur by RNA fragmentation alone.</p>','<h2>Other POINT branches</h2><p>The defining article also reports unfragmented template-switch POINT-5 and polyadenylated direct-cDNA POINT-nano. Their source-local RNA prefixes remain separate, unresolved models; this schematic completes only POINT-seq. It does not assign direct RNA sequencing or transfer either alternative kit recipe into this branch.</p>','<h2>Source preparation and library handoff</h2>',WorkflowSection('POINT-seq source-selected preparation'),AnnotationSlot.AFTER_WORKFLOW,'</main>'))
 
 def selftest():
     from checks import Check,Source,have

@@ -34,7 +34,14 @@ class SelectedRNA:
             else:bases.append(comp[x])
         return ''.join(reversed(bases))
 
-COMMON_SCOPE=('rna','fragment_reagent','fragment','fragment_cleanup_reagent','fragment_cleanup','antibody_beads','ip','competitor','competitive_elution','elute')
+COMMON_SCOPE = ('rna', 'fragment_reagent', 'fragment', 'fragment_cleanup_reagent',
+                'fragment_cleanup', 'antibody_beads', 'ip')
+COMPETITIVE_SCOPE = ('competitor', 'competitive_elution', 'elute')
+PROTEASE_SOURCE = 'Dominissini et al. 2016, associated accepted manuscript PMC4842015, Methods line 160'
+PROTEASE_SCOPE = ('proteinase_k', 'protease_buffer', 'protease_elution',
+                  'protease_digest', 'recover_supernatant', 'protease_supernatant',
+                  'protease_residual', 'trizol', 'trizol_extract',
+                  'trizol_rna', 'trizol_residual', 'ethanol_recovery_reagent', 'ethanol_recovery')
 REARRANGEMENT_SCOPE=('alkali','dimroth','alkaline_cleanup_reagent','alkaline_cleanup')
 LIBRARY_SCOPE=('rt_primer','rt_enzyme','first_strand','kit','library_prep','library')
 FIRST_STRAND_SOURCE = (
@@ -47,7 +54,37 @@ SECOND_STRAND_SOURCE = (
     '2016 associated manuscript cites this protocol and names NEBNext for first-strand synthesis.'
 )
 
-def graph_for_branch(rearranged=True):
+def protease_elution(g, bound):
+    protease = g.input('proteinase_k', 'Proteinase K, 5 units', K.CATALYST)
+    buffer = g.input('protease_buffer', '5 mM Tris pH 7.5, 1 mM EDTA and 0.25% SDS',
+                     K.CONDITION)
+    digest = g.product('protease_digest', 'Proteinase K digest with released RNA and bead material',
+                       K.MOLECULAR)
+    g.react('protease_elution', 'Digest antibody complexes with Proteinase K for 1.5 h at 37 °C',
+            S.DEPROTEINIZATION, ((bound, R.TEMPLATE), (protease, R.CATALYST), (buffer, R.CONDITION)),
+            (digest,), source=PROTEASE_SOURCE)
+    supernatant = g.product('protease_supernatant', 'RNA-containing supernatant after digestion',
+                            K.MOLECULAR)
+    residual = g.product('protease_residual', 'Residual bead material after supernatant recovery',
+                         K.MOLECULAR)
+    g.react('recover_supernatant', 'Recover the RNA-containing supernatant',
+            S.CLEANUP, ((digest, R.TEMPLATE),), (supernatant, residual),
+            source=PROTEASE_SOURCE)
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Bead fraction outside the collected supernatant.'))
+    trizol = g.input('trizol', 'TRIzol extraction reagent', K.CONDITION)
+    rna = g.product('trizol_rna', 'Recovered RNA-containing extract', K.MOLECULAR)
+    reject = g.product('trizol_residual', 'Other separated extraction fractions', K.WASTE)
+    g.react('trizol_extract', 'Extract RNA from the recovered supernatant with TRIzol',
+            S.EXTRACTION, ((supernatant, R.TEMPLATE), (trizol, R.CONDITION)),
+            (rna, reject), source=PROTEASE_SOURCE)
+    g.discard(reject, 'Physical extraction rejects; composition and yield unassigned.')
+    return clean(g, 'ethanol_recovery', rna, 'ethanol precipitation of the RNA extract')
+
+
+def graph_for_branch(rearranged=True, *, elution_method='competitive'):
+    if elution_method not in {'competitive', 'proteinase_k'}:
+        raise ValueError('Choose the competitive or Proteinase K elution route')
     g=ProtocolGraph('m1A-seq — published SI and associated AM-qualified route',authority=SOURCE,representation='published_instance')
     current=g.input('rna','Source total or polyA RNA alternative inputs, never an implicit physical pool',K.MOLECULAR,primary=True)
     reagent=g.input('fragment_reagent','Source RNA Fragmentation Reagents70°C15min to minimize unintended rearrangement',K.CONDITION)
@@ -58,16 +95,21 @@ def graph_for_branch(rearranged=True):
     g.react('ip','Source m1A immunoprecipitation',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(antibody,R.SELECTION)),(bound,flow))
     g.mark_terminal(Terminal(flow.id, Disposition.UNRESOLVED,
                              'The cited m6A-seq procedure retains this fraction for QC; its local fate is unresolved.'))
-    competitor=g.input('competitor','Source free m1A mononucleoside molecular competitor; dose/packagingunassigned, notcovalentRNAconversion',K.MOLECULAR)
-    out=g.product('eluted','Competitively eluted RNA plus possible m1A competitor/carryover',K.MOLECULAR)
-    residual=g.product('residual_beads','Residual beads, possibly retained RNA and reagent background; partition unassembled',K.MOLECULAR)
-    elution = g.input('competitive_elution', 'Competitive release with free m1A',
-                      K.CONDITION)
-    g.react('elute', 'Competitively elute RNA from the antibody-bound fraction',
-            S.EXTRACTION, ((bound, R.TEMPLATE), (competitor, R.STRUCTURAL),
-                           (elution, R.CONDITION)), (out, residual))
-    current = out
-    g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual bead material disposal/recovery unassembled.'))
+    if elution_method == 'proteinase_k':
+        current = protease_elution(g, bound)
+        g.declare_reviewed_scope(PROTEASE_SCOPE, PROTEASE_SOURCE)
+    else:
+        competitor=g.input('competitor','Source free m1A mononucleoside molecular competitor; dose/packagingunassigned, notcovalentRNAconversion',K.MOLECULAR)
+        out=g.product('eluted','Competitively eluted RNA plus possible m1A competitor/carryover',K.MOLECULAR)
+        residual=g.product('residual_beads','Residual beads, possibly retained RNA and reagent background; partition unassembled',K.MOLECULAR)
+        elution = g.input('competitive_elution', 'Competitive release with free m1A',
+                          K.CONDITION)
+        g.react('elute', 'Competitively elute RNA from the antibody-bound fraction',
+                S.EXTRACTION, ((bound, R.TEMPLATE), (competitor, R.STRUCTURAL),
+                               (elution, R.CONDITION)), (out, residual))
+        current = out
+        g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual bead material disposal/recovery unassembled.'))
+        g.declare_reviewed_scope(COMPETITIVE_SCOPE, SOURCE)
     if rearranged:
         alkali=g.input('alkali','Associated AM50mMNa2CO3/2mMEDTApH10.4,1h at source50°C or60°C alternatives; no single temperature chosen',K.CONDITION)
         out=g.product('rearranged','Selected partial m1A→m6A RNA rearrangement population; RNA residues retained, no assumption complete conversion',K.MOLECULAR)

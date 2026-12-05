@@ -55,8 +55,9 @@ No public sequencing reads were examined during this source review.
 Appendix 2 separates the SDS/Proteinase K incubation from two successive
 organic extractions and the final precipitation. The soluble yeast
 workflow now carries the first aqueous transfer from the phase-lock tube
-into the chloroform re-extraction. Glycogen-assisted precipitation, pellet
-washing and resuspension follow before the library end-repair step. The
+into the chloroform re-extraction. The schematic tracks the glycogen-assisted
+precipitation, the 100% ethanol wash and air-drying and dissolution in 25 µL
+0.1× TE8. The precipitation supernatant and wash liquid leave separately. The
 optional pellet QC branch begins in its own 1× STOP formulation. Selected
 adapter orders, occupied ends and PCR contacts remain open.
 [Article Appendix 2](https://elifesciences.org/articles/21856#app2)

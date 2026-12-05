@@ -17,20 +17,12 @@ def clean(g,key,x,label,*,state=None):
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
-def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None):
-    stock=g.input(key+'_reagent',reagent,K.CATALYST if catalyst else K.CONDITION)
-    y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
-    kwargs={}
-    if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
-    inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
-    if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION,S.REVERSE_TRANSCRIPTION} and not catalyst:
-        enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
-    if kind==S.REVERSE_TRANSCRIPTION:
-        primer=g.input(key+'_primer','SourceRTprimer;exacthistoricalgeometryunassembled',K.OLIGO,state=scene(key+'_primer','[source RT primer]'));inputs.append((primer,R.STRUCTURAL))
-    if kind==S.LIGATION:
-        adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
-    g.react(key,label,kind,inputs,(y,),**kwargs);return y
+def op(g, key, x, label, kind, *, reagent, catalyst=False, product):
+    stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
+    output = g.product(key + '_product', product, K.MOLECULAR)
+    g.react(key, label, kind, ((x, R.TEMPLATE),
+                             (stock, R.CATALYST if catalyst else R.CONDITION)), (output,))
+    return output
 
 def qc_split(g,key,x,label):
     assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
@@ -179,18 +171,45 @@ def protocol_graph():
         "Bartel Lab November 2010 3P-Seq protocol, oligonucleotide list and steps 5b–5d; "
         "linked by the defining Methods."
     )
-    x = op(g, "finishing_phosphate", x, "Prepare RNA 5′ phosphates for adapter ligation",
-           S.END_REPAIR, reagent="T4 polynucleotide kinase in the authors’ detailed protocol",
-           catalyst=True, product="RNA with ligation-competent 5′ ends in the representative route")
+    phosphorylated = Scene()
+    phosphorylated.strand("preadapted RNA", [rna_tail, adapter_body],
+                           mod5="P", mod3="C3 spacer")
+    phosphorylated.ligation_end("preadapted RNA", rna_tail.name,
+                                kind="single-strand", polarity="5-prime", owner="substrate")
+    kinase = g.input("finishing_phosphate_reagent", "T4 polynucleotide kinase",
+                     K.CATALYST, source=finishing_source)
+    prepared = g.product("finishing_phosphate_product",
+                         "Selected 5′-phosphorylated RNA bearing the 3′ adapter",
+                         K.MOLECULAR, state=phosphorylated)
+    g.react("finishing_phosphate", "Phosphorylate the RNA 5′ end", S.END_REPAIR,
+            ((x, R.TEMPLATE), (kinase, R.CATALYST)), (prepared,), source=finishing_source)
+
     five_prime = Segment("Solexa 5′ RNA adapter", "GUUCAGAGUUCUACAGUCCGACGAUC")
+    five_prime_view = Scene()
+    five_prime_view.strand("Solexa adapter", [five_prime], mod3="OH")
+    five_prime_view.ligation_end("Solexa adapter", five_prime.name, kind="single-strand",
+                               polarity="3-prime", owner="adapter")
+    adapter = g.input("finishing_five_prime_adapter", "Bartel Lab Solexa 5′ RNA adapter",
+                      K.ADAPTER, state=five_prime_view, source=finishing_source)
+    ligase = g.input("finishing_five_prime_reagent", "T4 RNA ligase 1",
+                     K.CATALYST, source=finishing_source)
     two_adapter = Scene()
     two_adapter.strand("template", [five_prime, rna_tail, adapter_body],
                        label="Representative RNA flanked by the two source adapters", mod3="C3 spacer")
     two_adapter.junction("template", five_prime.name, rna_tail.name)
-    x = op(g, "finishing_five_prime", x, "Ligate the 5′ Solexa RNA adapter",
-           S.LIGATION, reagent="T4 RNA ligase 1 in the authors’ detailed protocol",
-           product="RNA bearing both adapters and possible accompanying remnants", state=two_adapter)
-    x = clean(g, "finishing_rna_gel", x, "Gel-purify the doubly adapted RNA")
+    two_adapter.junction("template", rna_tail.name, adapter_body.name)
+    joined = g.product("finishing_five_prime_product",
+                       "RNA bearing both adapters and accompanying reaction material",
+                       K.MOLECULAR, state=two_adapter)
+    g.react("finishing_five_prime", "Ligate the Solexa 5′ RNA adapter", S.LIGATION,
+            ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (joined,), source=finishing_source,
+            geometry=AdapterLigationGeometry.known(
+                "single-strand", phosphorylated, five_prime_view,
+                statement="The adapter 3′ hydroxyl joins the phosphorylated RNA 5′ end. "
+                          "The RNA already carries the DNA adapter at its 3′ end."))
+    x = clean(g, "finishing_rna_gel", joined, "Gel-purify the doubly adapted RNA",
+              state=two_adapter)
     rt_sequence = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACG"
     rt_primer = Segment("Source Solexa RT primer", rt_sequence)
     contact = Scene()

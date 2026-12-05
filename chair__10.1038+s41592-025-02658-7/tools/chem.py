@@ -273,12 +273,26 @@ def protocol_graph():
     _pcr(g, "dna_preamp_pcr", "Pre-amplify on beads (72 °C 5 min; 7 cycles)", dna,
          "Pre-Amp Primers", hifi, dna_amp)
     spri = g.input("spriselect", "SPRIselect beads", MaterialKind.SELECTION)
-    dna_clean = g.product("dna_preamp_clean", "1.6× SPRI-purified DNA pre-amplicons", M, state=dna_amp.state)
-    m280_waste = g.product("used_m280", "M-280 beads and SPRI-excluded material", MaterialKind.WASTE)
-    g.react("dna_preamp_cleanup", "Discard M-280 beads; 1.6× SPRI", StepKind.CLEANUP,
-            ((dna_amp, R), (spri, InputRole.SELECTION)), (dna_clean, m280_waste),
+    lost_m280 = g.product("used_m280", "Removed M-280 bead fraction", MaterialKind.WASTE)
+    dna_eluate = g.product("dna_preamp_supernatant", "DNA pre-amplicons recovered off M-280 beads",
+                           M, state=dna_amp.state)
+    g.react("remove_m280_after_preamp", "Remove the M-280 beads on the magnet",
+            StepKind.CLEANUP, ((dna_amp, R),), (dna_eluate, lost_m280),
             changes_molecule=False)
-    g.discard(m280_waste, "beads removed on the magnet; unbound material in SPRI supernatant")
+    g.discard(lost_m280, "M-280 beads and any material still associated with them")
+
+    def spri_recovery(key, label, material, recovered_label):
+        retained = g.product(key + "_retained", recovered_label, M, state=material.state)
+        waste = g.product(key + "_waste", "SPRI supernatant and wash fractions",
+                          MaterialKind.WASTE)
+        g.react(key, label, StepKind.CLEANUP,
+                ((material, R), (spri, InputRole.SELECTION)), (retained, waste),
+                changes_molecule=False)
+        g.discard(waste, "Excluded by the specified SPRI recovery")
+        return retained
+
+    dna_clean = spri_recovery("dna_preamp_cleanup", "Recover DNA pre-amplicons by 1.6× SPRI",
+                              dna_eluate, "40 µL recovered DNA for sample-index PCR")
     dna_idx = g.product("dna_indexed", "sample-indexed ChAIR DNA", M)
     _pcr(g, "dna_index_pcr", "Sample-index PCR (7 cycles)", dna_clean,
          "SI-PCR Primer B + Sample Index N", hifi, dna_idx)
@@ -311,11 +325,17 @@ def protocol_graph():
             changes_molecule=False)
     g.discard(cdna_rej, "SPRI supernatant removed; non-biotinylated DNA fate not stated")
     cdna_amp = g.product("cdna_preamp", "pre-amplified cDNA", M, state=cdna_clean.state)
-    _pcr(g, "cdna_preamp_pcr", "Pre-amplify cDNA (72 °C 5 min; 7 cycles), 1.6× SPRI",
+    _pcr(g, "cdna_preamp_pcr", "Pre-amplify cDNA (72 °C 5 min; 7 cycles)",
          cdna_clean, "Pre-Amp Primers", hifi, cdna_amp)
-    cdna_full = g.product("cdna_amplified", "amplified cDNA (0.6× SPRI)", M)
-    _pcr(g, "cdna_amplification", "cDNA amplification (7 cycles), 0.6× SPRI", cdna_amp,
+    cdna_preamp_clean = spri_recovery(
+        "cdna_preamp_cleanup", "Recover pre-amplified cDNA by 1.6× SPRI",
+        cdna_amp, "35 µL recovered cDNA for amplification")
+    cdna_full = g.product("cdna_amplified", "amplified cDNA", M)
+    _pcr(g, "cdna_amplification", "Amplify cDNA (7 cycles)", cdna_preamp_clean,
          "cDNA Primers", hifi, cdna_full)
+    cdna_full_clean = spri_recovery(
+        "cdna_amplification_cleanup", "Recover amplified cDNA by 0.6× SPRI",
+        cdna_full, "42 µL recovered cDNA for GEX library construction")
     gex_source = "Published ChAIR Supplementary Information steps 78–81; CG000338 Rev G §7"
     prep = g.input("gex_prep_mix", "GEX enzymatic fragmentation and end preparation mix",
                    MaterialKind.CATALYST, source=gex_source)
@@ -326,7 +346,7 @@ def protocol_graph():
                           label="Representative GEX cDNA ends; 5′ modifications unassigned"),
                       inferred=True)
     g.react("gex_end_prep", "INFERRED end geometry — fragment, end-repair and dA-tail the GEX cDNA",
-            StepKind.END_REPAIR, ((cdna_full, R), (prep, C)), (ready,), source=gex_source)
+            StepKind.END_REPAIR, ((cdna_full_clean, R), (prep, C)), (ready,), source=gex_source)
 
     def gex_cleanup(key, label, material, *, sequence_ready=False,
                     waste_label="Physically separated SPRI fractions"):

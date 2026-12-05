@@ -31,11 +31,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/nature14020_41586_2015_BFnature14020_MOESM17_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM17_ESM.ppt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
-      "reason": "Springer supplementary file",
-      "pass_1": null,
+      "source_version": "Published Figure 1 slide",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Embedded figure from MOESM17",
+        "finding": "Shows bead capture, first adaptor ligation, reverse transcription, tailing and second adaptor ligation in sequence."
+      },
       "pass_2": null
     },
     {
@@ -117,9 +121,13 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM24_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published original, selected scope",
-      "reason": "Selected positive scope only; no full original/linked or absence audit.",
-      "pass_1": null,
+      "source_version": "Published Supplementary Table 1",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Rendered MOESM24 p. 1 capture oligonucleotide rows",
+        "finding": "Verifies the AdaptorA activating group, distal C3 spacer and full RTprimerA order."
+      },
       "pass_2": null
     },
     {
@@ -191,7 +199,7 @@
       "scope": "Actual original/deferred linked target or unassigned study component; not a fabricated missing disclosure."
     }
   ],
-  "conclusion": "Capped positive source scope only; no full original/linked or accepted absence audit. Component-only notes; central NAD preparation remains blocked.",
+  "conclusion": "Capped positive source scope only; no full original/linked or accepted absence audit. Private first-adaptor/RT graph; central NAD preparation and the sequencing endpoint remain blocked.",
   "bounded_checks": [
     {
       "round": "2026-10-30-ngs-expansion-23",
@@ -222,6 +230,20 @@
         "Full 2015 Methods and its directly delegated library preparation sources",
         "Full source-version verification before assigning precise reaction or adapter geometry"
       ]
+    },
+    {
+      "round": "2026-12-05-adaptora-first-cdna",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Private AdaptorA ligation and first-strand primer footprint from 2015 published originals.",
+      "locations": "Publisher Figure 1 slide MOESM17 embedded rendered image; original MOESM24 Supplementary Table 1 p. 1, capture oligonucleotide rows and text lines 10–20; publisher defining article page retried for Methods.",
+      "findings": "The figure places first-adaptor ligation on the RNA 3′ end of immobilized captured material. AdaptorA and RTprimerA orders give a fully complementary primer footprint that points into the unknown RNA segment. The private graph shows selected adaptor ligation and first-cDNA production with a labelled inferred view and remains blocked at the unresolved native library.",
+      "oligo_scraper": "Reran 117-hit cached bundle scan. Selected oligo modifications and orders inspected on the rendered publisher PDF.",
+      "deferred": [
+        "Full 2015 Methods unavailable via checked route. Historical capture settings, cDNA tailing and second-adapter geometry, PCR and final sequencing configuration remain open. No public sequence reads sampled."
+      ],
+      "verification": "5 checks and private page build, zero duplex lint issues, notes build, and source review validation. Publication gate reports missing sequencing terminal and uncovered defining methods."
     }
   ],
   "independent_component_recheck": {

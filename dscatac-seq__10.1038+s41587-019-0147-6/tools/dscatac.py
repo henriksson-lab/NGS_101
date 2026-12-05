@@ -144,26 +144,26 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                  (loading, InputRole.CONDITION)), (droplets, cell_free), source=METHODS)
     release_condition = graph.input("bead_release_condition", "37 C 30 min then 85 C 10 min in droplets",
                                     MaterialKind.CONDITION, source=METHODS)
-    released = graph.product("released_droplets", "droplets with bead oligos released from the beads",
+    bead_extension = None if sci else dsc_bead_extension()
+    bead_state = tuple(bead_published_segments()) if sci else bead_extension.primer
+    bead = graph.product("bead_oligo", "Released barcode oligos in the same droplets",
+                         MaterialKind.OLIGO, state=bead_state, inferred=True,
+                         source=SUPP_NOTE + "; 5-prime bead/P5 arm is unpublished")
+    released = graph.product("released_droplets", "Co-present tagmented fragments and bead material",
                              MaterialKind.MOLECULAR, source=SUPP_NOTE)
     graph.react("bead_release", "Release bead oligos into droplets", StepKind.MAGIC,
                 ((droplets, InputRole.TEMPLATE), (release_condition, InputRole.CONDITION)),
-                (released,), source=METHODS,
-                reason="The Supplementary Note says bead oligos are cleaved from the physical bead; "
-                       "the article gives 37 C 30 min and 85 C 10 min first but names neither the "
-                       "cleavage chemistry nor the purpose of 85 C.")
+                (released, bead), source=SUPP_NOTE,
+                reason="The Supplementary Note specifies bead-oligo cleavage and later priming. "
+                       "The two outputs are co-present in the same droplets. The cleavage "
+                       "chemistry and precise thermal stage of release remain unresolved.")
     polymerase = graph.input("pcr_polymerase", "kit droplet PCR polymerase (not named in the article)",
                              MaterialKind.CATALYST)
-    bead_extension = None if sci else dsc_bead_extension()
     selected_reference = None if sci else bead_extension.template
     filled = graph.product("gap_filled_droplets", "droplets with gap-filled tagmented fragments",
                            MaterialKind.MOLECULAR, state=filled_fragment(protocol), inferred=True,
                            chemical_state=selected_reference,
                            source=METHODS + "; 72 C 5 min before denaturation modelled as Tn5 gap fill (purpose not stated)")
-    bead_state = tuple(bead_published_segments()) if sci else bead_extension.primer
-    bead = graph.input("bead_oligo", "released bead oligo (published 3' portion; 5' arm unpublished)",
-                       MaterialKind.OLIGO, state=bead_state, inferred=True,
-                       source=SUPP_NOTE + "; 5-prime bead/P5 arm is unpublished")
     index = graph.input("index_primer",
                         "N7xx sample-index primer (P7-i7-s7; Table 6 lists N701-N729, kit 12009360 identity not stated)",
                         MaterialKind.OLIGO,

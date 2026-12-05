@@ -89,8 +89,8 @@
       "pass_1": {
         "reviewer": "rna_round09_reader",
         "date": "2026-10-29",
-        "locations": "Notes1–3pp1–2; especially Note2competitive elution and partial alkaline rearrangement beforeRT",
-        "finding": "Published SI-qualified partial m1A→m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV."
+        "locations": "Notes1\u20133pp1\u20132; especially Note2competitive elution and partial alkaline rearrangement beforeRT",
+        "finding": "Published SI-qualified partial m1A\u2192m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV."
       },
       "pass_2": null,
       "source_version": "Published SI"
@@ -194,7 +194,7 @@
         "reviewer": "rna_round09_reader",
         "date": "2026-10-29",
         "locations": "Provenance72, Methods144/160 and mismatchanalysis184",
-        "finding": "Published SI-qualified partial m1A→m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV."
+        "finding": "Published SI-qualified partial m1A\u2192m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV."
       },
       "pass_2": null,
       "source_version": "Associated accepted manuscript NIHMS778531; final-VOR procedural applicability unverified"
@@ -206,7 +206,7 @@
       "reviewer": "rna_round09_reader",
       "date": "2026-10-29",
       "locations": "Selected exact source sections above and protocol notes",
-      "finding": "Published SI-qualified partial m1A→m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV. Directly named originals deferred at source cap; no independent second pass."
+      "finding": "Published SI-qualified partial m1A\u2192m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV. Directly named originals deferred at source cap; no independent second pass."
     },
     "pass_2": null
   },
@@ -236,8 +236,8 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Defining/chemistry originals first, no recursive source chase",
-      "locations": "Notes1–3pp1–2; especially Note2competitive elution and partial alkaline rearrangement beforeRT; Provenance72, Methods144/160 and mismatchanalysis184",
-      "findings": "Published SI-qualified partial m1A→m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV.",
+      "locations": "Notes1\u20133pp1\u20132; especially Note2competitive elution and partial alkaline rearrangement beforeRT; Provenance72, Methods144/160 and mismatchanalysis184",
+      "findings": "Published SI-qualified partial m1A\u2192m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV.",
       "deferred": [
         "https://doi.org/10.1038/nature16998",
         "Published SI Note2cited originalm6A-seq procedure (reference50); associated AMMethods160cited predecessor51",
@@ -260,6 +260,20 @@
       ],
       "oligo_scraper": "Mandatory cached-bundle scraper completed during closed preflight. ActualDePACETableS1p17/p18 images checked; rhP5wholemodifiedMain106 source fixture passes. No zero-hit absence inference.",
       "verification": "6focusedchecksPASS; existingDePACEprivatebuilder andtemporarym1Agraph renderPASS; combinedguard5exact0failed0exempt6unassembledinputs; no fullPCR/P7 geometry implied, chemistry36unresolved0contradictory/pairing0. Fullmolecular/sourcecompleteness notclaimed."
+    },
+    {
+      "round": "2026-12-05-protease-elution",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Associated manuscript protease alternative and scope of published Supplementary Note 2. Source bundle oligo scraper run.",
+      "locations": "PMC4842015 accepted manuscript Methods line 160; original MOESM118 Supplementary Note 2 p. 1, lines 20\u201341.",
+      "findings": "Associated manuscript names the separate Proteinase K route, collection of supernatant, TRIzol extraction and ethanol precipitation. Published Supplementary Note 2 describes the competitive route. Private model preserves that default and makes the manuscript alternative inspectable independently.",
+      "deferred": [
+        "Applicability to final published Methods and route assignments",
+        "Historical NEBNext and TruSeq procedure, exact adapter, primer and acquisition geometry"
+      ],
+      "verification": "Six existing checks; direct dependency assertions for both protease comparison graphs, both publication holds, material preview pairing, source registry and diff validation."
     }
   ]
 }

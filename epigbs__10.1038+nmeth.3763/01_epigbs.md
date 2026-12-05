@@ -66,3 +66,24 @@ with the Illumina PE-PCR oligos taken from the paper's supplement. The
 private graph shows these preparation boundaries. The full defining Online
 Methods, kit procedure, and complete post-PCR product geometry remain
 open. [Original author laboratory protocol](https://doi.org/10.1038/protex.2016.006)
+
+## Published workbook check and PstI fragment ends
+
+MOESM157 Figure 2a–b gives insert coverage and methylation summaries. MOESM160
+gives species-level methylation and differential methylation tables. In MOESM161,
+the `Supplementary Fig 1d` sheet includes sequence orders alongside the plotted
+barcode statistics. Rows 10–13 corroborate the unbarcoded common-adapter
+backbone, both PE-PCR primers and both A1 ordering strands. Rows 13–24 list
+12 forward barcode members and their strands. The unbarcoded common adapter
+row does not replace the B adapter orders in published Fig. S1a–b, which have
+a B-end barcode and are drawn with 5-methylcytosines. The remaining workbook
+sheets inspected were result tables. These sources do not assign an A1/B1
+pair to a study sample or specify the missing post-PCR workup.
+
+The private graph now shows the two phosphorylated 5′ ends and the opposite
+3′ TGCA overhangs of a representative two-cut PstI fragment. This fragment
+class uses the reported overhang and canonical PstI cut; the paired genomic
+insert is variable. The digest mixture supplies the cohesive ligation. The
+adapter 5′-OH boundaries remain nicks until repair. Publication stays
+blocked pending the complete defining Methods, relevant kit procedure and
+post-PCR workup and run evidence.

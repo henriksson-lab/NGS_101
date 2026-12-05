@@ -183,7 +183,28 @@ def protocol_graph():
         aqueous = retained
         extraction_scope.extend((key, solvent.id, spin.id))
     g.declare_reviewed_scope(extraction_scope, g.authority)
-    recovered = cleanup(g, 'precipitate', 'Sodium acetate/glycogen/ethanol precipitation; 70% ethanol wash', aqueous, aqueous.state)
+    sodium_acetate = g.input('precipitation_salt', 'Sodium acetate, pH 5.2', K.MOLECULAR)
+    glycogen = g.input('precipitation_carrier', 'Glycogen carrier', K.MOLECULAR)
+    ethanol = g.input('precipitate_condition', '95% ethanol addition and cold incubation', K.CONDITION)
+    pellet = g.product('precipitate_dna', 'Pellet from the aqueous FAIRE fraction', K.MOLECULAR,
+                       state=aqueous.state)
+    precipitation_waste = g.product('precipitate_waste', 'Removed precipitation supernatant', K.WASTE)
+    g.react('precipitate', 'Add sodium acetate, glycogen and ethanol, then collect the pellet',
+            S.CLEANUP, ((aqueous, R.TEMPLATE), (sodium_acetate, R.STRUCTURAL),
+                        (glycogen, R.STRUCTURAL), (ethanol, R.CONDITION)),
+            (pellet, precipitation_waste))
+    g.discard(precipitation_waste, 'Removed after centrifugation')
+    washed_pellet = cleanup(g, 'wash_pellet', 'Wash the pellet with ice-cold 70% ethanol',
+                            pellet, pellet.state)
+    tris = g.input('redissolve_buffer', '50 µL Tris-HCl, pH 7.5', K.CONDITION)
+    recovered = g.product('resuspended_faire', 'Resuspended FAIRE material before RNase A',
+                          K.MOLECULAR, state=washed_pellet.state)
+    g.react('resuspend_pellet', 'Dry the washed pellet in a SpeedVac and resuspend in Tris',
+            S.GENERIC, ((washed_pellet, R.TEMPLATE), (tris, R.CONDITION)),
+            (recovered,), changes_molecule=False)
+    g.declare_reviewed_scope(('precipitation_salt', 'precipitation_carrier', 'wash_pellet_condition',
+                              'wash_pellet', 'redissolve_buffer', 'resuspend_pellet'),
+                             'PMC2710428 Methods, DNA precipitation, JATS line 69')
     rnase = g.input('rnase', 'RNase A, 1h at 37C', K.CATALYST)
     digested = g.product('rnase_treated', 'DNA and RNA digestion products remain together', K.MOLECULAR, state=mixture(('DNA', (role('FAIRE genomic DNA'),)), ('RNA debris', (role('RNA digestion products; physically retained until next cleanup'),))))
     g.react('rna_digest', 'Digest RNA without prematurely discarding its products', S.DIGESTION, ((recovered, R.TEMPLATE), (rnase, R.CATALYST)), (digested,))

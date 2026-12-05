@@ -217,15 +217,39 @@ def protocol_graph():
             (linked,), geometry=geometry)
     x = clean(g, "ligation_wash", linked, "Magnetic wash removes excess splint before RT",
               recovered_state=ligated_fragment(splint_retained=False))
-    x=op(g,'rt',x,'Bead-boundBio-EE primesSSIII55C60min;70C5min',S.REVERSE_TRANSCRIPTION,reagent='SSIII/dNTP/DTT/RNaseOUT',structural=(ee,),product='BiotinylatedfirststrandDNAcopies plusRNA/matrix/primer/reagentremnants')
-    x=clean(g,'rt_wash',x,'MagneticwashafterRT;optionalstorageunmodelled')
-    released=g.product('released','Formamide80C5minreleasedDNA-containingliquid',K.MOLECULAR);matrix=g.product('matrix','Sedimentedmagneticmatrixandassociatedmaterial',K.WASTE)
-    c=g.input('formamide','2xformamideloadingbuffer80C5min/ice/pulsespin',K.CONDITION)
-    g.react('release','Denatureandpulsespinbeforeloadinggel',S.STRAND_SEPARATION,((x,R.TEMPLATE),(c,R.CONDITION)),(released,matrix));g.discard(matrix,'Actualsedimentedmatrix;biotin-bearingDNAcanreleasefromstreptavidinunderharshconditions,no stoichiometricprediction')
+    rt_source = 'Published Supplemental Methods Step 5, Reverse Transcribe'
+    preincubation = g.input('rt_preincubation_mix',
+                             'Water, SSIII buffer, DTT, dNTPs and RNaseOUT', K.CONDITION,
+                             source=rt_source)
+    warmed = g.product('rt_warmed', 'Preincubated bead-associated templates and Bio-EE primer',
+                        K.MOLECULAR, state=bio_ee_scene(extended=True), inferred=True,
+                        source=rt_source)
+    g.react('rt_preincubation', 'Heat at 70 °C, then equilibrate the bead-associated mixture at 55 °C',
+            S.THERMAL_TREATMENT, ((x, R.TEMPLATE), (preincubation, R.CONDITION)),
+            (warmed,), source=rt_source)
+    rt_enzyme = g.input('rt_enzyme', 'SuperScript III added on the block', K.CATALYST,
+                        source=rt_source)
     cdna = Scene()
     cdna.strand("selected cDNA", [Segment("Bio-EE RT primer", END_EXTEND),
                                 Segment("variable copied region", "[cDNA]", placeholder=True)],
-                label="representative size-selected first-strand cDNA", mod5="biotin")
+                label="representative first-strand cDNA", mod5="biotin")
+    transcribed = g.product('rt_product', 'New cDNA extends the existing bead-associated Bio-EE',
+                             K.MOLECULAR, state=cdna, source=rt_source)
+    g.react('rt', 'Extend the bead-bound Bio-EE primer with SuperScript III',
+            S.REVERSE_TRANSCRIPTION, ((warmed, R.TEMPLATE), (warmed, R.SELF_PRIMER),
+                                     (rt_enzyme, R.CATALYST)),
+            (transcribed,), source=rt_source)
+    x = op(g, 'rt_inactivate', transcribed, 'Heat-inactivate reverse transcriptase',
+           S.THERMAL_TREATMENT, reagent='70 °C hold and cooling', state=cdna)
+    x = clean(g, 'rt_wash', x, 'Wash the beads after reverse transcription',
+              recovered_state=cdna)
+    released = g.product('released', 'Formamide-released DNA-containing liquid',
+                         K.MOLECULAR, state=cdna)
+    matrix = g.product('matrix', 'Sedimented magnetic matrix and associated material', K.WASTE)
+    c = g.input('formamide', '2× formamide loading buffer: 80 °C, cool and pulse-spin', K.CONDITION)
+    g.react('release', 'Denature and pulse-spin before loading the gel', S.STRAND_SEPARATION,
+            ((x, R.TEMPLATE), (c, R.CONDITION)), (released, matrix))
+    g.discard(matrix, 'Sedimented matrix; no stoichiometric prediction of DNA release')
     page = g.input("page_gel", "6% denaturing urea PAGE", K.SELECTION)
     gel_slice = g.product("page_slice", "Excised 120–300-base yeast cDNA band",
                           K.MOLECULAR, state=cdna)
@@ -298,7 +322,9 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('Bound-DNAprimer retained as same material throughRT',g.steps['rt'].inputs[2].material,'end_extend')
+    c('RT uses the primer already on the preincubated bead-associated template',
+      [(port.material, port.role) for port in g.steps['rt'].inputs if port.role == R.SELF_PRIMER],
+      [('rt_warmed', R.SELF_PRIMER)])
     c('Capture separates actual unbound fraction',g.terminals['capture_unbound'].disposition,Disposition.DISCARD)
     c('Unusedtwo-thirds retained explicitly',g.terminals['remaining_cdna'].disposition,Disposition.UNRESOLVED)
     c('PCR receives selected physicalaliquot',g.steps['pcr'].inputs[0].material,'pcr_input')

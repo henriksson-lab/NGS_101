@@ -16,7 +16,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/scid-seq__10.1016+j.isci.2018.11.009/j.isci.2018.11.009_supp_mmc1.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Transparent Methods135\u2013185 conjugation,fixation/staining/sorting,DTT release and threePCRs/pooling/cleanup. BulkCELseq2/ChIP procedures distinguished from scID and not used as scID read layout."
+      "inspection_scope": "Transparent Methods135–185 conjugation,fixation/staining/sorting,DTT release and threePCRs/pooling/cleanup. BulkCELseq2/ChIP procedures distinguished from scID and not used as scID read layout."
     },
     {
       "id": "table_s1",
@@ -30,10 +30,11 @@
       "id": "idseq2018",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/s41467-018-04761-0",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Exact downstream barcode sequences explicitly inherited in Transparent Methods;original not read.",
-      "reason": "Retrieval/read deferred by cap."
+      "inspection_scope": "Sample barcoding and sequencing library preparation (cached XML text lines 136–138). The ID-seq volumes, cycling, cleanup and acquisition remain scoped to ID-seq.",
+      "reason": "The defining scID-seq Transparent Methods directly delegates the barcoding sequences.",
+      "source_version": "Published Nature Communications 2018 article (PMC6008431)"
     },
     {
       "id": "conjugation2016",
@@ -43,6 +44,17 @@
       "relevance": "relevant",
       "inspection_scope": "Cited for conjugation;source identity read in article references but original not read.",
       "reason": "Retrieval/read deferred by cap."
+    },
+    {
+      "id": "idseq2018_data3",
+      "role": "linked_material",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6008431.1/41467_2018_4761_MOESM6_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "idseq2018",
+      "source_version": "Published ID-seq Supplementary Data 3, 41467_2018_4761_MOESM6_ESM.xlsx",
+      "inspection_scope": "Ordered-sequence columns of well_barcode and plate_barcode_adapter and FLD0001 in Production_barcode_template.",
+      "reason": "Verified shared terminal arms and variable index widths across ordered rows. Specific well and plate primer members used in scID-seq remain unassigned."
     }
   ],
   "bounded_checks": [
@@ -65,7 +77,7 @@
       "date": "2026-10-28",
       "documents": 3,
       "scope": "scID protein-only post-sort reporter branch;two symbolic well classes expose per-plate pooling, not invented experimental well IDs",
-      "locations": "Defining article Results;Transparent Methods135\u2013185;TableS1antibody_barcode_index_overview first Actin row",
+      "locations": "Defining article Results;Transparent Methods135–185;TableS1antibody_barcode_index_overview first Actin row",
       "findings": "Preamplify15cycles before five-cycle well barcoding;pool perplate,remove oil,purify/ExoI/repurify,then five-cycle platePCR. Source-forward/reverse/Fw_long verified;UMI15 and antibody identity remain separate components,well/plate spans unassigned. BulkRNA/ChIP validation methods are not extra scID outputs.",
       "deferred": [
         "ID-seq2018 original and exact barcode/anchor/primer lists",
@@ -82,7 +94,7 @@
       "date": "2026-10-30",
       "scope": "Bounded source-qualified public-page pass, not full chemistry or absence audit",
       "documents": 3,
-      "locations": "Three selected published originals: mainPMC6249387 ResultsUMI/workflow; TransparentMethodsmmc1 text135\u2013185 with actualPDFp12; TableS1mmc2 originalZIP/XML headers/Actinrow3. No predecessor original or bulkRNA/ChIP recipe adopted.",
+      "locations": "Three selected published originals: mainPMC6249387 ResultsUMI/workflow; TransparentMethodsmmc1 text135–185 with actualPDFp12; TableS1mmc2 originalZIP/XML headers/Actinrow3. No predecessor original or bulkRNA/ChIP recipe adopted.",
       "findings": "The public representation is explicitly **illustrative_example**: two invented symbolic well classes illustrate the source per-well procedure and all-material per-plate pooling. They are not two experimental cell identities or a claim of96occupied wells. The source96wellplate capacity is stated separately. Input cells are already fixed, immunostained and sorted; manufacture/staining of the antibody reporters remains an explicit preparation boundary. Source Actinbarcode1 and UMI15 are separate identity fragments, not an assembled full reporter. DTT is a molecular contribution in the actual1uL releasebuffer under7uL Vaporlock. PCR1adds4uL enzyme/dNTP/buffer/primer mix; PCR2adds1uL buffer/forward/wellreverse mix and uses enzyme/nucleotide carryover. These component ports do not mean fresh independent additions at PCR2. PCR3after two purifications receives a fresh supply interface with enzyme identity/formulation unassigned in the inspected20uL recipe, rather than presumed PCR1enzyme carryover. Final agarose/BioAnalyzer material, retained library, loading aliquot and untransferred stock remain distinct. NextSeq500 alone does not assign a readlength, acquired indexmask, sequencing-primer landing or complete well/plate barcode position. Full ID-seq predecessor strands and exact well/plate primer sequences remain unassembled; the known local amplification primers remain source-exact. No bulk RNA/ChIP validation library is used as an extra scID output. ",
       "oligo_scraper": "/tmp/unlinked-scid6b-scraper.log; original source orders and workbook mapping checked, no absence inference.",
       "deferred": [
@@ -90,11 +102,24 @@
         "Full readgeometry and linked-source/independent audit"
       ],
       "verification": "13focusedPASS;14steps19unresolved0contradictory; gate[]; pagebuild/pairing0."
+    },
+    {
+      "round": "checkpoint-2760-scid-pcr3",
+      "reviewer": "scid_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Inherited barcode order, intermediate PCR2 geometry and both PCR3 contacts.",
+      "locations": "Defining scID-seq published Transparent Methods pp. 6–7, text lines 162–176; ID-seq Published Methods Sample barcoding and sequencing library preparation, XML lines 136–138; ID-seq Supplementary Data 3, Production_barcode_template FLD0001, and all ordered sequences in well_barcode and plate_barcode_adapter.",
+      "findings": "The inherited ordered well primers share a fixed tail and ten variable bases before the PCR2 reverse footprint. The ordered plate primers have a fixed 19-base terminal match on the PCR2 product and a six-base plate index. The illustrated geometry remains an Actin exemplar; study members and occupied plate arrangement remain unassigned.",
+      "deferred": [
+        "Actual scID-seq well and plate orders, acquisition lengths, and loaded sequencing primers. No public sequencing reads sampled."
+      ],
+      "verification": "13 checks, normal wrapper-free public build, zero duplex lint, source-review schema validation, visible-sequence gate and completion marker."
     }
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Transparent Methods says same downstream sequences as ID-seq2018 and conjugation as2016. Component ancestry candidates only pending original reading; no predecessor constructor imported."
+    "notes": "Transparent Methods delegates barcode sequences to ID-seq 2018 and conjugation to the 2016 paper. The ID-seq methods and ordered barcode workbook were inspected. Conjugation review remains pending."
   },
   "missing_claims": [],
   "pending_sources": [

@@ -207,10 +207,28 @@ def full_mrna_graph():
     lysis=inp('lysis_supplies','Source0.1%BSA/PBS or listed Triton/RNase-inhibitor lysis formulation; BSA remains physical component, no free additional dose',K.CONDITION)
     lysate=op('lysis','95°C5min then ice, source single-cell/carrier lysis',cell,((carrier,R.STRUCTURAL),(lysis,R.CONDITION)),S.EXTRACTION,
               state=regions('source lysate','released cellular RNA','carrier RNA'))
-    beads=inp('oligodt_beads','Actual10ul source oligo(dT)25 bead stock in25ul2xRNA Binding Buffer',K.SELECTION)
-    poly=g.product('polya_selected','Bead-selected cellular and polyA carrier RNA',K.MOLECULAR)
-    sup=g.product('polya_supernatant','Nonretained RNA/carrier supernatant in selected mRNA-only route',K.MOLECULAR)
-    g.react('polya_capture','Source E7490 polyA selection;65°C5min,RT10min',S.BINDING,((lysate,R.TEMPLATE),(beads,R.SELECTION)),(poly,sup));g.mark_terminal(Terminal(sup.id,Disposition.UNRESOLVED,'Not followed in this selected mRNA route; dual small-RNA preparation is separate.'))
+    capture_source = 'Published Additional file 4, mRNA isolation, and Methods: whole-transcriptome libraries'
+    capture_oligo = Segment('Bead oligo(dT)25', 'T' * 25)
+    capture_stock = Scene()
+    capture_stock.strand('bead oligo', [capture_oligo], label='NEBNext oligo(dT)25 bead')
+    beads = g.input('oligodt_beads', 'NEBNext E7490 oligo(dT)25 beads in RNA Binding Buffer',
+                    K.SELECTION, state=capture_stock, source=capture_source)
+    capture = Scene()
+    tail = Segment('Representative 25-base poly(A) window', 'A' * 25, inferred=True)
+    capture.strand('selected RNA',
+                   [Segment('RNA and earlier tail residues', '[RNA]', placeholder=True), tail],
+                   label='INFERRED — representative cellular or carrier RNA tail contact')
+    capture.anneal('bead oligo', [capture_oligo], to='selected RNA',
+                   pair=(capture_oligo.name, tail.name), label='Bead-associated oligo(dT)25')
+    capture.note('selected RNA', 'Shown register represents a tail with at least 25 available bases.')
+    poly = g.product('polya_selected', 'Bead-selected cellular and poly(A) carrier RNA', K.MOLECULAR,
+                     state=capture, inferred=True, source=capture_source)
+    sup = g.product('polya_supernatant', 'Nonretained RNA/carrier supernatant', K.MOLECULAR)
+    g.react('polya_capture', 'INFERRED contact — bind poly(A) RNA to oligo(dT)25 beads',
+            S.BINDING, ((lysate, R.TEMPLATE), (beads, R.SELECTION)), (poly, sup),
+            source=capture_source)
+    g.mark_terminal(Terminal(sup.id, Disposition.UNRESOLVED,
+                             'Outside the selected mRNA route; dual small-RNA preparation is separate.'))
     priming=inp('fragment_mix','Actual8ul First-Strand Buffer/random-primer mix; source recipe4ul5xbuffer+1ul random primers+5ulwater preparation, selected8ul only',K.MOLECULAR)
     random= g.product('random_primers','Random-primer component of same8ul supply; whole species unassembled',K.OLIGO)
     buffer= g.product('fragment_buffer','Buffer/water component of same8ul supply',K.CONDITION)

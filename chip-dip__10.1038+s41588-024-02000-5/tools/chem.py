@@ -30,6 +30,8 @@ class B:
 PAGE_FILE = 'chip-dip.html'
 
 AUTHORITY='Published final PerezGoronzy2024 PDF mainMethods3235–3285; publishedSI1 Methods380–587/originalp26; publishedSupplementaryData1(MOESM4) originalZIP/XMLA1–A97. Three originals; AM/preprint excluded.'
+ZYMOSPIN = ('Published Supplementary Information, Library Preparation; Zymo Research DNA Clean & '
+            'Concentrator-5 D4014 guide v1.2.1, Product Contents and Protocol.')
 ANTIBODY_ORDERING='/5phos/TGACTTGNNNNNNNNTATTATGGTAGATCGGAAGAGCGTCGTGTACACAGAGTC/3Bio/'
 WORKBOOK_FIRST='/5phos/TGACTTGNNNNNNNNAACTGTTCCAGATCGGAAGAGCGTCGTGTACACAGAGTC/3Bio/'
 def antibody_scene():
@@ -153,7 +155,41 @@ def protocol_graph():
          (b.stock('pk', 'Source Proteinase K'),))
     b.op('reverse_crosslinks', 'Reverse crosslinks by overnight incubation', S.CHEMICAL_CONVERSION,
          (b.cond('reversal_conditions', 'Source 65 °C incubation'),))
-    b.clean('dna_isolate', 'Isolate DNA on a Zymo IC column', state=tagged_dna())
+    binding_buffer = g.input('dna_binding_buffer', 'Six sample volumes of D4014 DNA Binding Buffer',
+                             K.CONDITION, source=ZYMOSPIN)
+    column = g.input('dna_spin_column', 'Source Zymo-Spin IC column', K.SELECTION, source=ZYMOSPIN)
+    bound_dna = g.product('dna_column_bound', 'Column-retained genomic and antibody-ID DNA classes',
+                          K.MOLECULAR, state=tagged_dna(), inferred=True, source=ZYMOSPIN)
+    load_filtrate = g.product('dna_column_filtrate', 'Separated column load filtrate',
+                              K.WASTE, inferred=True, source=ZYMOSPIN)
+    g.react('dna_column_bind', 'Bind DNA to the Zymo-Spin column using the reported 6× buffer',
+            S.AFFINITY_CAPTURE, ((b.x, R.TEMPLATE), (binding_buffer, R.CONDITION),
+                                 (column, R.SELECTION)), (bound_dna, load_filtrate), source=ZYMOSPIN)
+    g.discard(load_filtrate, 'The D4014 reference workup removes the column load filtrate.')
+    wash = g.input('dna_column_wash_buffer', 'Zymo DNA Wash Buffer from the D4014 reference',
+                   K.CONDITION, source=ZYMOSPIN)
+    washed_dna = g.product('dna_column_wash_kept', 'DNA retained on the washed column',
+                           K.MOLECULAR, state=bound_dna.state, inferred=True, source=ZYMOSPIN)
+    wash_filtrate = g.product('dna_column_wash_waste', 'Separated wash liquid',
+                              K.WASTE, inferred=True, source=ZYMOSPIN)
+    g.react('dna_column_wash', 'Wash the DNA-loaded column with DNA Wash Buffer',
+            S.CLEANUP, ((bound_dna, R.TEMPLATE), (wash, R.CONDITION)),
+            (washed_dna, wash_filtrate), source=ZYMOSPIN)
+    g.discard(wash_filtrate, 'The D4014 reference workup removes the wash filtrate.')
+    water = g.input('dna_elution_water', 'Source 21 µL water', K.CONDITION, source=ZYMOSPIN)
+    eluate = g.product('dna_isolate_kept', 'Recovered genomic and antibody-ID DNA for indexing PCR',
+                       K.MOLECULAR, state=bound_dna.state)
+    spent_column = g.product('dna_spent_column', 'Used column with possible residual DNA',
+                             K.MOLECULAR, inferred=True, source=ZYMOSPIN)
+    g.react('dna_isolate', 'Recover both DNA classes in the 21 µL water eluate', S.CLEANUP,
+            ((washed_dna, R.TEMPLATE), (water, R.CONDITION)), (eluate, spent_column), source=ZYMOSPIN)
+    g.mark_terminal(Terminal(spent_column.id, Disposition.UNRESOLVED,
+                             'The used column is outside the PCR input; its fate remains open.'))
+    b.x = eluate
+    g.declare_reviewed_scope((
+        'dna_binding_buffer', 'dna_spin_column', 'dna_column_bind', 'dna_column_wash_buffer',
+        'dna_column_wash', 'dna_elution_water', 'dna_isolate',
+    ), ZYMOSPIN)
     b.op('pcr', 'Amplify the selected purified aliquot with i5 and i7 primers', S.PCR, (
         b.stock('pcr_mix', 'Q5 Hot-Start High-Fidelity 2× Master Mix'),
         b.stock('pcr_i5', 'Aliquot-specific i5 primer', K.OLIGO, R.STRUCTURAL),
@@ -221,7 +257,7 @@ def protocol_graph():
         'tail_stop', 'dpm_stock', 'dpm_ligase', 'dpm_blockers', 'dpm_tag',
         'tag_plates', 'tag_ligase', 'tag_blockers', 'split_pool', 'library_aliquot',
         'pk', 'deproteinize', 'reversal_conditions', 'reverse_crosslinks',
-        'dna_isolate_condition', 'dna_isolate', 'pcr_mix', 'pcr_i5', 'pcr_i7', 'pcr',
+        'pcr_mix', 'pcr_i5', 'pcr_i7', 'pcr',
         'library_clean_condition', 'library_clean', 'library_gel_condition', 'library_gel',
         'load', 'joint_library',
     ), AUTHORITY)
@@ -241,6 +277,9 @@ def render_page():
         info('Source: <a href="https://doi.org/10.1038/s41588-024-02000-5">Pérez-Goronzy et al. '
              '(2024)</a>, Methods and Supplementary Information. This view follows the '
              'equal-bead-pool preparation and its reported 100/200-cycle Illumina branch.'),
+        info('The Zymo-Spin workup uses the D4014 vendor guide for the column wash. '
+             'The study specifies six volumes of binding buffer and a 21 µL water eluate. '
+             'The study wash settings and recovery of individual DNA species remain open.'),
         AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
         WorkflowSection('Antibody bead preparation, immunoprecipitation and library construction'),
         AnnotationSlot.AFTER_WORKFLOW,

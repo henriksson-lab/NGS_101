@@ -18,6 +18,14 @@ The automatically listed 2020 preprint is superseded and excluded from current c
 
 The graphs retain DNase reaction products as molecular material until clarification/extraction. Their physical pellet, IP flow-through and cleanup rejects are explicit. They do not call DNA digestion products automatic waste, infer nucleotide-resolution RNA ends, or replace the source's modified extraction with an imported mNET-seq constructor.
 
+The published POINT-seq schematic stages the early workup as NUN1
+resuspension, modified NUN2/Empigen treatment on ice, 400 × g chromatin
+collection, and a single PBS wash. The spin supernatant and PBS wash liquid
+are separate from the collected chromatin. The washed pellet feeds the
+initial Turbo DNase digestion. STAR Methods line 489, also printed in
+`mmc2.pdf` Methods lines 1652–1658, establishes the order. The compositions
+of the separated fractions and recovery yields remain unassigned.
+
 ## Three source branches
 
 | Branch | Published preparation | Acquisition | Local model boundary |

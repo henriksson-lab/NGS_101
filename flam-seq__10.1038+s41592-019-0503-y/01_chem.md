@@ -56,3 +56,19 @@ continue to Magbead cleanup (steps 8–11). The model leaves the primer
 sequence, its landing site and the occupancy of individual molecules open.
 The study-specific SMRT Link Sample Setup output and historical loading
 reference in step 16 remain open at this checkpoint.
+
+## The anchored reverse-transcription intermediate
+
+The published Supplementary Information (MOESM1, discussion of terminal
+poly(A) modifications) identifies a G/I tag and a dC tract anchored by three
+terminal Ts. The Supplementary Protocol (MOESM3, Oligonucleotides and
+First-strand cDNA synthesis) supplies RT primer 1 and adds the enzyme and isoTSO
+after the RNA and primer have cooled. The private graph shows a selected local
+AAA/TTT contact at the native poly(A) boundary, with the length, composition and
+register of the G/I tract unresolved. The first strand retains the full RT
+primer 1, including its dC tract and TTT anchor, through cleanup and the
+analytical aliquot split. That state does not establish the functional 2019 PCR
+stock aliases, the opposite handle, or the complete PCR product.
+
+MOESM2 is a reporting summary. MOESM4–8 are the Figure 1–5 results workbooks.
+Their sheet inventories distinguish them from the preparative protocol.

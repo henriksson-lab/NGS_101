@@ -273,8 +273,23 @@ def protocol_graph():
     rna_ivt=g.product('rna_ivt_product','RNAbranch IVTproduct; wholepromoter/template unassembled',K.MOLECULAR)
     g.react('rna_ivt','RNAbranch T7IVT37C15h',S.TRANSCRIPTION,((ds,R.TEMPLATE),(rna_t7,R.CATALYST),(rna_nt,R.STRUCTURAL),(rna_buf,R.CONDITION)),(rna_ivt,))
     rna_clean=_cleanup(g,'rna_ivt_cleanup',rna_ivt,'1.3× AMPure XP')
-    fragmented=_one(g,'rna_fragment','Fragment amplified RNA:70°C3min',S.FRAGMENTATION,rna_clean,'RNA fragmentation reagents; STOP mix on ice',R.CONDITION)
-    rna_fragment_clean=_cleanup(g,'rna_fragment_cleanup',fragmented,'Source AMPure/STOP mixture')
+    fragmented = _one(g, 'rna_fragment', 'Fragment amplified RNA at 70 °C for 3 min',
+                      S.FRAGMENTATION, rna_clean, '10× RNA Fragmentation Reagent', R.CONDITION)
+    stop_solution, stop_beads = _inventory(
+        g, 'rna_fragment_stop_mix', 'Source STOP mix containing water, STOP solution and AMPure XP',
+        (('solution', 'STOP solution in the cleanup mixture', K.CONDITION),
+         ('beads', 'AMPure XP in the same STOP mixture', K.SELECTION)))
+    stopped = g.product('rna_fragment_stopped', 'Quenched RNA fragments with the STOP mixture added',
+                        K.MOLECULAR)
+    g.react('rna_fragment_stop', 'Cool on ice and add the STOP mix', S.QUENCHING,
+            ((fragmented, R.TEMPLATE), (stop_solution, R.CONDITION)), (stopped,))
+    rna_fragment_clean = g.product('rna_fragment_cleanup_kept',
+                                   'Fragmented RNA eluted in 8 µL nuclease-free water', K.MOLECULAR)
+    fragment_waste = g.product('rna_fragment_cleanup_waste', 'Excluded bead cleanup fractions', K.WASTE)
+    g.react('rna_fragment_cleanup', 'Recover fragmented RNA using the AMPure XP in the STOP mix',
+            S.CLEANUP, ((stopped, R.TEMPLATE), (stop_beads, R.SELECTION)),
+            (rna_fragment_clean, fragment_waste))
+    g.discard(fragment_waste, 'Removed during source-declared RNA recovery')
     random=g.input('pe2_n6','PE2-N6 as printed; effective N count unresolved',K.OLIGO,state=random_primer())
     prime=g.input('primescript_enzyme','Actual separate PrimeScriptRTenzyme supply; allocationviews for two branch RTreactions',K.CATALYST)
     prime_nt=g.input('primescript_nt','Actual separate dNTP supply; source1uL10nM each perRT, printed wording retained',K.MOLECULAR)
@@ -328,7 +343,9 @@ def protocol_graph():
         'exo_reagent','exo_product','exo','fractionator','rna_fraction','protein_fraction','fractionate','pe1','pe2',
         'rna_sss_reagent','rna_sss_product','rna_sss','rna_ivt_reagent','rna_ivt_product','rna_ivt',
         'rna_ivt_cleanup_beads','rna_ivt_cleanup_kept','rna_ivt_cleanup_waste','rna_ivt_cleanup',
-        'rna_fragment_reagent','rna_fragment_product','rna_fragment','rna_fragment_cleanup_beads',
+        'rna_fragment_reagent','rna_fragment_product','rna_fragment','rna_fragment_stop_mix',
+        'rna_fragment_stop_mix_components','rna_fragment_stop_mix_solution','rna_fragment_stop_mix_beads',
+        'rna_fragment_stopped','rna_fragment_stop',
         'rna_fragment_cleanup_kept','rna_fragment_cleanup_waste','rna_fragment_cleanup','pe2_n6',
         'rna_cdna','rna_rt','rna_rt_cleanup_beads','rna_rt_cleanup_kept','rna_rt_cleanup_waste','rna_rt_cleanup',
         'rna_pcr_input','rna_qpcr','rna_qpcr_split','rna_kapa','rna_amplified','rna_pcr','rna_final_beads',

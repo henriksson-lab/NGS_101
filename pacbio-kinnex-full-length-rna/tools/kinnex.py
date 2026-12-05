@@ -10,7 +10,8 @@ from adapter_ligation import AdapterLigationGeometry
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
                       smrtbell_sequencing_plan)
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            StepKind, Terminal)
 
 
 def role(name: str, width: int, tag: str | None = None, **kw) -> Segment:
@@ -177,7 +178,6 @@ def protocol_graph():
         "isoseq_reverse", "Iso-Seq cDNA amplification primer (physical oligo sequence unassigned)",
         MaterialKind.OLIGO, source=SOURCE + " (kit reagent role; analysis FASTA is not a full physical oligo specification)")
     cdna_pcr_mix = graph.input("cdna_pcr_mix", "Iso-Seq cDNA PCR mix", MaterialKind.CATALYST)
-    polymerase = graph.input("pcr_polymerase", "Kinnex PCR mix", MaterialKind.CATALYST)
     amplified = graph.product(
         "amplified_cdna", "barcoded full-length cDNA pool", MaterialKind.MOLECULAR,
         state=INSERTS[0], inferred=True, source=SOURCE + " (selected barcode and completed cDNA ends not specified)")
@@ -203,53 +203,82 @@ def protocol_graph():
                   "90 µL beads (86 µL for longer cDNA), 24 µL eluate; ≥25 ng (55 ng "
                   "recommended) enters Kinnex PCR; equal-mass pooling of barcoded cDNA "
                   "to 55 ng is not drawn as a separate step.")
+    kinnex_mix = graph.input("kinnex_pcr_mix", "Kinnex PCR mix for Master Mix 1",
+                             MaterialKind.MOLECULAR)
+    master_water = graph.input("master_mix_water", "PCR-grade water for Master Mix 1",
+                               MaterialKind.CONDITION)
+    master_mix = graph.product("master_mix", "198 µL Kinnex Master Mix 1 including overage",
+                               MaterialKind.MOLECULAR, state=cdna_clean.state)
+    graph.react("prepare_master_mix", "Prepare Master Mix 1 with 55 ng cDNA, Kinnex PCR mix and water",
+                StepKind.GENERIC, ((cdna_clean, InputRole.TEMPLATE), (kinnex_mix, InputRole.STRUCTURAL),
+                                   (master_water, InputRole.CONDITION)), (master_mix,),
+                changes_molecule=False, source=SOURCE + " (step 4.1.3)")
     aliquots = tuple(graph.product(
-        f"aliquot_{i}", f"Kinnex orientation-{i} PCR aliquot",
-        MaterialKind.MOLECULAR, state=INSERTS[i - 1]) for i in range(1, 9))
+        f"aliquot_{i}", f"22.5 µL Master Mix 1 for tube {i}",
+        MaterialKind.MOLECULAR, state=master_mix.state) for i in range(1, 9))
+    master_overage = graph.product("master_mix_overage", "Untransferred Master Mix 1 overage",
+                                   MaterialKind.MOLECULAR, state=master_mix.state)
     graph.react("split_eight",
-                "Make a Kinnex PCR master mix with 55 ng cDNA and aliquot 22.5 µL into eight tubes",
-                StepKind.SPLIT, ((cdna_clean, InputRole.TEMPLATE),), aliquots,
-                changes_molecule=False, source=SOURCE + " (steps 4.1.4–4.1.5)")
-    # Each PCR receives one named primer mix; the mixes' composition is not printed.
-    # Splitting a mix into upstream/downstream primers is an inferred PCR requirement.
-    segmentation_forward = graph.input(
-        "segmentation_forward",
-        "Kinnex primer mixes A–G, HQ: upstream-priming members (inferred; composition not printed)",
-        MaterialKind.OLIGO, inferred=True,
-        source=SOURCE + " (p6 reagent list and step 4.1 name primer mixes A, B, C, D, E, F, G and HQ; primer bases unverified)")
-    segmentation_reverse = graph.input(
-        "segmentation_reverse",
-        "Kinnex primer mixes A–G, HQ: downstream-priming members (inferred; composition not printed)",
-        MaterialKind.OLIGO, inferred=True,
-        source=SOURCE + " (p6 reagent list and step 4.1 name primer mixes A, B, C, D, E, F, G and HQ; primer bases unverified)")
+                "Allocate 22.5 µL Master Mix 1 to each of eight tubes",
+                StepKind.SPLIT, ((master_mix, InputRole.TEMPLATE),), (*aliquots, master_overage),
+                changes_molecule=False, source=SOURCE + " (step 4.1.4)")
+    graph.mark_terminal(Terminal(master_overage.id, Disposition.UNRESOLVED,
+                                 "The guide includes overage in the prepared volume. Its later fate is open."))
     oriented = []
     reviewed = [
         "rna", "rt_primer", "reverse_transcriptase", "reverse_transcribe", "tso",
-        "template_switch", "isoseq_forward", "isoseq_reverse", "pcr_polymerase",
+        "template_switch", "isoseq_forward", "isoseq_reverse",
         "isoseq_pcr", "split_eight", "rt_beads", "rt_cleanup", "full_length_clean",
         "cdna_pcr_mix", "cdna_beads", "cdna_cleanup", "amplified_cdna_clean",
-        "segmentation_forward", "segmentation_reverse",
+        "kinnex_pcr_mix", "master_mix_water", "prepare_master_mix",
     ]
     for i, aliquot in enumerate(aliquots, 1):
+        tube = f"tube_{i}"
+        mix = KINNEX_PRIMER_MIXES[i - 1]
+        mix_source = SOURCE + " (reagent list and steps 4.1.4–4.1.6)"
+        primer_mix = graph.input(tube + "_primer_mix", f"2.5 µL Kinnex primer mix {mix}",
+                                 MaterialKind.MOLECULAR, source=mix_source)
+        template = graph.product(tube + "_template", f"cDNA in tube {i}",
+                                 MaterialKind.MOLECULAR, state=aliquot.state)
+        polymerase = graph.product(tube + "_polymerase", "Catalyst from the Master Mix 1 aliquot",
+                                   MaterialKind.CATALYST)
+        forward = graph.product(tube + "_forward", f"Upstream-priming oligo contribution from mix {mix}",
+                                MaterialKind.OLIGO, inferred=True, source=mix_source)
+        reverse = graph.product(tube + "_reverse", f"Downstream-priming oligo contribution from mix {mix}",
+                                MaterialKind.OLIGO, inferred=True, source=mix_source)
+        setup = tube + "_setup"
+        graph.react(setup, f"Add primer mix {mix} to Master Mix 1 in tube {i}",
+                    StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (primer_mix, InputRole.STRUCTURAL)),
+                    (template, polymerase, forward, reverse), changes_molecule=False, source=mix_source,
+                    reason="Outputs describe components co-present in one tube. Priming roles are inferred.")
         product = graph.product(
             f"oriented_{i}", f"orientation-specific Kinnex PCR product {i}",
             MaterialKind.MOLECULAR, state=INSERTS[i - 1], inferred=True,
             source=SOURCE + " (segmentation-junction bases unverified)")
         step_id = f"orientation_pcr_{i}"
-        mix = KINNEX_PRIMER_MIXES[i - 1]
         graph.react(
             step_id, f"INFERRED — install orientation-{i} segmentation ends by PCR with primer mix {mix} "
                      f"({KINNEX_PCR_CYCLES} cycles)", StepKind.PCR,
-            ((aliquot, InputRole.TEMPLATE),
-             (segmentation_forward, InputRole.STRUCTURAL),
-             (segmentation_reverse, InputRole.STRUCTURAL),
+            ((template, InputRole.TEMPLATE),
+             (forward, InputRole.STRUCTURAL),
+             (reverse, InputRole.STRUCTURAL),
              (polymerase, InputRole.CATALYST)), (product,),
             source=SOURCE + " (step 4.1: 98 °C 3 min; 9 × [98 °C 20 s, 68 °C 30 s, 72 °C 4 min]; 72 °C 5 min)",
             geometry=PCRGeometry.unavailable(
-                INSERTS[i - 1],
+                template.state,
                 reason="The kit fixes the eight primer-mix identities (A–G, HQ); their primer composition and sequences are not printed."))
-        oriented.append(product)
-        reviewed.append(step_id)
+        transfer = graph.product(tube + "_pool_aliquot", f"23 µL from tube {i} for the pool",
+                                 MaterialKind.MOLECULAR, state=product.state)
+        remainder = graph.product(tube + "_remainder", f"Untransferred PCR mixture from tube {i}",
+                                  MaterialKind.MOLECULAR, state=product.state)
+        allocate = tube + "_allocate_pool"
+        graph.react(allocate, f"Transfer 23 µL from PCR tube {i} to the pool",
+                    StepKind.SPLIT, ((product, InputRole.TEMPLATE),), (transfer, remainder),
+                    changes_molecule=False, source=SOURCE + " (step 4.2.1)")
+        graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                     "The guide specifies only the transferred volume. The leftover volume and fate remain open."))
+        oriented.append(transfer)
+        reviewed.extend((primer_mix.id, setup, step_id, allocate))
     pooled = graph.product("pooled_products", "equal-volume pool of eight oriented products",
                            MaterialKind.MOLECULAR, state=oriented_pool_state())
     graph.react("pool_eight", "Pool exactly 23 µL of each of the eight oriented products",

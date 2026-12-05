@@ -180,6 +180,20 @@
       ],
       "scope": "Human cell library only. Positive citation audit, no accepted absence or public read analysis.",
       "verification": "The normal page build, focused protocol checks, pairing lint and direct visible-sequence gate passed."
+    },
+    {
+      "round": "2026-12-05-pcr-dna-recovery",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected cellular PAR-CLIP route, following the named Hafner 2008 PCR product workup.",
+      "locations": "Hafner 2010 PMC2861495 associated author manuscript, Methods PAR-CLIP JATS line 205. Hafner 2008 PMC2847350 associated author manuscript, PCR amplification steps 27–28 and bounds of the subsequent marker-specific and platform-specific sections, extracted lines 1500–1559.",
+      "findings": "The defining methods delegate cDNA preparation to the 2008 guide. Step 28 directly specifies phenol/chloroform extraction and ethanol precipitation of the amplified product. The graph shows the two reference recovery operations and the separated fractions. Study-specific settings and later marker-specific steps remain unassigned.",
+      "oligo_scraper": "Reran the cached defining and predecessor bundle scans. This PCR-product workup adds no oligo.",
+      "deferred": [
+        "Defining study supplement and tables; exact study oligo/enzyme variants, marker/pool/size workup choices, occupied products and sequencing geometry. No public sequence reads sampled."
+      ],
+      "verification": "17 checks, public build, zero duplex lint issues, notes build, and source review validation."
     }
   ]
 }

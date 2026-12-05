@@ -1925,3 +1925,14 @@ into the subsequent precursor before reviewing its primer contacts. Keep
 delegated guide settings and study assignments distinct in the graph and ledger.
 Continue reviewing disabled routes where a separate original can resolve the
 native reaction or give a specific publication blocker.
+
+### Checkpoint 2760 source priorities
+
+Prioritize source material that can resolve a concrete publication blocker.
+Record the distinction between an unread method original, a duplicate export
+and an analysis-only workbook. A published read reference may establish a
+local adapter interval while leaving the full ordered reagent or its terminal
+chemistry open. Show that interval in its actual read orientation and retain
+the source limits on molecular use. For public workflows, prioritize remaining
+reactions where a carried component appears as a fresh supply or a recovered
+fraction bypasses a source-described preparation step.

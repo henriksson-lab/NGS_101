@@ -562,6 +562,20 @@
       ],
       "oligo_scraper": "Ran mandatory original-bundle scraper.",
       "verification": "Seven checks, page build and pairing lint passed."
+    },
+    {
+      "round": "2026-12-05-eight-pcr-allocations",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Rev09 commercial full-length RNA kit PCR tube construction and pool inputs.",
+      "locations": "PacBio 103-238-700 Rev09 August 2026, named reagent list and sections 4.1.3–4.1.7 and 4.2.1 (PDF text lines 990–1091).",
+      "findings": "The guide prepares cDNA Master Mix 1 with overage, apportions 22.5 µL to eight tubes, adds 2.5 µL of one distinct named primer mix to each, and transfers exactly 23 µL of each resulting product to the pool. The graph now tracks the eight specific stocks through PCR and separates source transfers from leftovers. It preserves inferred priming roles within each reagent mix.",
+      "oligo_scraper": "Reran the cached original bundle scan. Priming roles come from the named commercial mixes; no complete stock primer sequence assigned.",
+      "deferred": [
+        "Complete physical Iso-Seq and Kinnex primer oligos, array junctions, terminal-adapter arms and sequencing primer footprint. No public sequence reads sampled."
+      ],
+      "verification": "7 source checks, public build, per-tube graph provenance checks, zero duplex lint issues, notes build, and source review validation."
     }
   ]
 }

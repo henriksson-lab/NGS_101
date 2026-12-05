@@ -76,8 +76,26 @@ class MethylatedAdapterInventory:
     cytosines: str = 'Every C in both source ordering oligos is 5-methyl-C, including barcode/cohesive-end C'
     ends: str = '5primeOH; source oligos unphosphorylated'
 
-def unresolved_scene(label):
-    sc=Scene();sc.strand('population',[Segment('unassembled','['+label+']',placeholder=True)]);return sc
+def psti_fragment():
+    """Representative fragment with a PstI cut at each end and unknown insert."""
+    def strand_parts():
+        return [
+            Segment('PstI paired 5′ boundary', 'G'),
+            Segment('unknown paired insert', 'NN', placeholder=True),
+            Segment('PstI paired 3′ boundary', 'C'),
+            Segment('PstI 3′ overhang', 'TGCA'),
+        ]
+
+    sc = Scene()
+    sc.strand('genomic strand', strand_parts(), mod5='P', mod3='OH')
+    sc.anneal('genomic complement', strand_parts(), to='genomic strand',
+              pair=('unknown paired insert', 'unknown paired insert'), mod5='P', mod3='OH')
+    for strand in ('genomic strand', 'genomic complement'):
+        sc.ligation_end(strand, 'PstI 3′ overhang', kind='cohesive',
+                        polarity='3-prime', owner='substrate')
+    sc.note('genomic strand', 'Representative two-cut fragment. Insert length and digestion yield vary.')
+    return sc
+
 
 def nick_translation_contact(*, repaired=False):
     """The local strand arrangement drawn in published Figure S9."""
@@ -161,13 +179,17 @@ def native_cleanup(g, key, precursor, caption, method, retained, *, state=None):
 def protocol_graph():
     g=ProtocolGraph('epiGBS — source PstI adapter/nick-repair scope',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','Genomic DNA; actual sample/genomic methylation states unassigned, not synthetic adapter methylation',K.MOLECULAR,primary=True)
-    x=opaque(g,'digest',x,'Source PstI restriction-fragment entry; Csp6I branch not a separate protocol',S.DIGESTION)
+    enzyme = g.input('psti', 'PstI restriction enzyme for the selected route', K.CATALYST)
+    fragments = g.product('digest_product', 'PstI digestion mixture with representative fragments',
+                          K.MOLECULAR, state=psti_fragment())
+    g.react('digest', 'Digest genomic DNA with PstI and expose cohesive 3′ ends',
+            S.DIGESTION, ((x, R.TEMPLATE), (enzyme, R.CATALYST)), (fragments,))
     a=g.input('adapter_a','FigS1 methylated unphosphorylated A adapter; selected A1 inventory example',K.OLIGO,state=adapter('A'),chemical_state=MethylatedAdapterInventory('A'))
     b=g.input('adapter_b','FigS1 methylated unphosphorylated B adapter; selected B1 inventory example',K.OLIGO,state=adapter('B'),chemical_state=MethylatedAdapterInventory('B'))
     lig=g.input('ligation_reagent','Source ligation; detailed reagent/conditions unreviewed',K.CATALYST)
     y=g.product('nicked','Source nicked precursor cohort: AA/AB/BA/BB, free adapters, genomic material and other reaction companions',K.MOLECULAR,state=nick_translation_contact(),chemical_state=classes())
-    geometry=AdapterLigationGeometry.known('cohesive',adapter('A'),adapter('B'),unresolved_scene('Full genomic substrates and sealed-side junction products unassembled'),statement='FigS1/S9 establish adapter3primeTGCA and unphosphorylated5primeOH; known adapter end does not assert fully ligated covalent DNA.')
-    g.react('ligate','Source ligation leaves a nick at each adapter5primeOH/genomic3primeOH boundary',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=geometry)
+    geometry=AdapterLigationGeometry.known('cohesive',adapter('A'),adapter('B'),fragments.state,statement='The two PstI product ends carry a 3′ TGCA overhang each. Adapters pair with those ends. Their 5′ hydroxyls leave unsealed nicks on the adapter strands.')
+    g.react('ligate','Source ligation leaves a nick at each adapter5primeOH/genomic3primeOH boundary',S.LIGATION,((fragments,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=geometry)
     contribution = g.product('pool_contribution', 'Aliquot of the individual ligation', K.MOLECULAR)
     remainder = g.product('ligation_remainder', 'Untransferred individual ligation', K.MOLECULAR)
     g.react('select_for_pool', 'Take a subsample of the individual ligation', S.SPLIT,
@@ -244,6 +266,19 @@ def selftest():
     src=Source(sources_root()/'epigbs__10.1038+nmeth.3763'/'nmeth.3763_41592_2016_BFnmeth3763_MOESM158_ESM.pdf.txt','PublishedSI FigS9p11 original rendered; source chemical operation, not absence evidence')
     if have(c,src,label='published SI'):
         t=src.path.read_text();c('source explicitly distinguishes nick repair from bisulfite',all(x in t for x in ['non-phosphorylated adapters','DNA polymerase I','bisulfite']),True)
+    workbook = Source(src.path.with_name(
+        'nmeth.3763_41592_2016_BFnmeth3763_MOESM161_ESM.xlsx.txt'),
+        'Published Fig. S1d workbook rows 10–13')
+    if have(c, workbook, label='original Fig. S1d oligo rows'):
+        rows = [line.split('\t') for line in workbook.path.read_text().splitlines()[9:13]]
+        c('Workbook common adapter is the unbarcoded backbone', rows[0][2:],
+          [revcomp(COMMON), COMMON + 'TGCA'])
+        c('Workbook PCR primer orders', [rows[1][2], rows[2][2]],
+          [il.NEBNEXT_UNIVERSAL_PRIMER, il.PE_PCR_PRIMER_2])
+        c('Workbook A1 order', rows[3][2:],
+          [
+              ''.join(seg.top for seg in strand.segs) for strand in adapter('A').strands.values()
+          ])
     c.report()
 
 if __name__=='__main__':selftest()

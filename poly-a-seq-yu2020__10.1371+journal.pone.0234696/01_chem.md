@@ -78,3 +78,9 @@ establishes the kit’s standard substrate, while the study supplies an
 adapter-primed cDNA and leaves the use of particular kit components at
 that handoff open. The study also leaves the HiSeq/NovaSeq PCR orders,
 cleanup and indexing implementation open in the reviewed Methods.
+
+Figure 6M prints `TGGAATTCTCGGGTGCCAAGGAACTCCAGT` immediately downstream
+of the final ten poly(A) bases in the HiSeq X Ten and NovaSeq spike-in
+reference. The private page shows those 30 adapter bases in the printed
+read orientation. The full ordered oligo and its terminal chemistry remain
+open, as does applicability to the original NextSeq preparation.

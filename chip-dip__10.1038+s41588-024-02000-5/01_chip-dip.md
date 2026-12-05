@@ -79,3 +79,13 @@ specific tag member and the complete genomic and antibody reporter
 ligation products remain open.
 [ChIP-DIP](https://doi.org/10.1038/s41588-024-02000-5)
 [Cited SPRITE Table S5](https://doi.org/10.1016/j.cell.2018.05.024)
+
+## DNA recovery after crosslink reversal
+
+Supplementary Information specifies a Zymo IC column, six sample volumes
+of D4014 binding buffer, and elution in 21 µL water. The period D4014 manual
+supplies the reference column loading and wash operations. The schematic
+keeps the load filtrate, wash filtrate and used column separate from the
+water eluate that supplies indexing PCR. The study's wash settings and
+recovery of individual genomic and antibody-ID molecules remain open.
+[Zymo D4014 guide, version 1.2.1](https://files.zymoresearch.com/protocols/_D4003T_D4003_D4004_D4013_D4014_DNA_Clean_Concentrator_-5_ver_1_2_1_LKN-SW__1.pdf#page=6)

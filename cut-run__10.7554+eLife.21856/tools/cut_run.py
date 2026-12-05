@@ -135,20 +135,37 @@ def protocol_graph() -> ProtocolGraph:
         graph.discard(other,"Excluded during the source aqueous transfer.")
         aqueous=retained
         extraction_scope.extend((key,reagent.id,spin.id))
-    ethanol=graph.input("precipitation_ethanol","Source ethanol precipitation and pellet wash",
-                        MaterialKind.MOLECULAR)
-    glycogen=graph.input("precipitation_glycogen","Glycogen added to the recovery tube",
-                         MaterialKind.MOLECULAR)
-    resuspend=graph.input("precipitation_resuspend","Redissolve dried pellet in 0.1× TE8",
-                          MaterialKind.CONDITION)
-    recovered=graph.product("recovered_dna","Recovered supernatant DNA for library preparation",
-                            MaterialKind.MOLECULAR,state=RELEASED_DNA)
-    waste=graph.product("precipitation_waste","Removed precipitation and wash liquids",
-                        MaterialKind.WASTE)
-    graph.react("precipitate","Precipitate, wash and redissolve the soluble DNA",
-                StepKind.CLEANUP,((aqueous,InputRole.TEMPLATE),(ethanol,InputRole.STRUCTURAL),
-                (glycogen,InputRole.STRUCTURAL),(resuspend,InputRole.CONDITION)),(recovered,waste))
-    graph.discard(waste,"Removed after recovering the DNA pellet.")
+    ethanol = graph.input("precipitation_ethanol", "Ethanol for DNA precipitation",
+                          MaterialKind.MOLECULAR)
+    glycogen = graph.input("precipitation_glycogen", "Glycogen in the recovery tube",
+                           MaterialKind.MOLECULAR)
+    dna_pellet = graph.product("precipitated_dna", "Pelleted soluble DNA with carrier",
+                               MaterialKind.MOLECULAR, state=RELEASED_DNA)
+    waste = graph.product("precipitation_waste", "Removed precipitation supernatant",
+                          MaterialKind.WASTE)
+    graph.react("precipitate", "Add ethanol, chill and collect the DNA pellet",
+                StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (ethanol, InputRole.STRUCTURAL),
+                (glycogen, InputRole.STRUCTURAL)), (dna_pellet, waste))
+    graph.discard(waste, "Removed after pelleting the DNA.")
+
+    wash_ethanol = graph.input("pellet_wash_ethanol", "100% ethanol wash",
+                               MaterialKind.CONDITION)
+    washed_dna = graph.product("washed_dna_pellet", "Washed soluble-DNA pellet",
+                                MaterialKind.MOLECULAR, state=RELEASED_DNA)
+    wash_waste = graph.product("pellet_wash_waste", "Removed ethanol wash",
+                               MaterialKind.WASTE)
+    graph.react("wash_dna_pellet", "Wash the pellet in ethanol and remove the wash",
+                StepKind.CLEANUP, ((dna_pellet, InputRole.TEMPLATE), (wash_ethanol, InputRole.CONDITION)),
+                (washed_dna, wash_waste))
+    graph.discard(wash_waste, "Removed after washing the pellet.")
+
+    resuspend = graph.input("precipitation_resuspend", "25 µL 0.1× TE8",
+                            MaterialKind.CONDITION)
+    recovered = graph.product("recovered_dna", "Recovered supernatant DNA for library preparation",
+                              MaterialKind.MOLECULAR, state=RELEASED_DNA)
+    graph.react("resuspend_dna", "Air-dry and dissolve the washed DNA pellet",
+                StepKind.GENERIC, ((washed_dna, InputRole.TEMPLATE), (resuspend, InputRole.CONDITION)),
+                (recovered,), changes_molecule=False)
     graph.declare_reviewed_scope(extraction_scope,SOURCE)
     pellet_conditions=graph.input("pellet_conditions","Separate Appendix 2 pellet workup beginning "
                                   "in 1× STOP without RNase or glycogen",MaterialKind.CONDITION)
@@ -232,6 +249,8 @@ def protocol_graph() -> ProtocolGraph:
         "spike_in_dna","stop_digest","release_condition","release","fractionation",
         "fractionate","proteinase_k","extraction_sds","extraction_conditions","recover_dna",
         "precipitation_ethanol","precipitation_glycogen","precipitation_resuspend","precipitate",
+        "precipitated_dna","pellet_wash_ethanol","washed_dna_pellet","pellet_wash_waste",
+        "wash_dna_pellet","resuspend_dna",
         "pellet_conditions","pellet_qc_extraction",
         "end_prep_mix","end_prep","library_adapters",
         "dna_ligase","adapter_ligation","library_forward_primer","library_reverse_primer",

@@ -89,3 +89,19 @@ other samples' run specifications remain open. The metadata did not
 require examining any sequencing reads.
 [Original GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM612875) ·
 [ENA experiment XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRX029176)
+
+## The 5′ Solexa adapter ligation
+
+The November 2010 Bartel Lab protocol’s oligonucleotide list and steps
+5b–5d supply the 5′ RNA adapter and the finishing order. Guo et al.,
+Methods, Small-RNA library preparation, confirms phosphorylation of the
+3′-ligated RNA before 5′ ligation. The private model now follows that
+prepared RNA into a single-strand ligation, with the Solexa adapter’s
+3′ hydroxyl joining the phosphorylated RNA 5′ end. Both adapter junctions
+stay visible after gel purification. The native RNA sequence remains
+variable, and this repair leaves the exact reverse PCR contact and
+sequencing primer placement open.
+
+Publisher supplements MOESM38 and MOESM39 contain the cleavage-site
+cluster and UTR result datasets, respectively. Their headers and archive
+inventory identify the coordinates and UTR sequences as analysis output.

@@ -76,9 +76,11 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Bounded repair of visible library reactions for the published human POINT-seq route.",
-      "locations": "Defining STAR Methods, period NEB E7760 guide v1.0 April 2017 sections 4.3–4.8 and FAQ, and cited Nojima 2016 mNET Procedure 8–16.",
+      "locations": "Defining STAR Methods, period NEB E7760 guide v1.0 April 2017 sections 4.3\u20134.8 and FAQ, and cited Nojima 2016 mNET Procedure 8\u201316.",
       "findings": "Shows the inferred regional adapter-derived Read 1 arm before and after PCR. Nojima supplies upstream nuclear fractionation only.",
-      "deferred": ["Exact sample adapter set, first-copy geometry, and acquired sequencing cycles."],
+      "deferred": [
+        "Exact sample adapter set, first-copy geometry, and acquired sequencing cycles."
+      ],
       "verification": "Normal page build, all 10 checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -109,6 +111,20 @@
       ],
       "oligo_scraper": "Repeated /tmp/unlinked11-point-scraper.log; known orientation-analysis oligo is not a full ONT primer and is not a POINT-seq adapter.",
       "verification": "10focusedchecks pass; normalgatepass. Independent reader /tmp/unlinked11-point-review.json found no critical defect in samepublishedsource scope; not an absence pass."
+    },
+    {
+      "round": "2026-12-05-nun-chromatin-workup",
+      "reviewer": "curation",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Positive local check of the source-specific POINT-seq chromatin workup; viewed same published methods in JATS and combined PDF.",
+      "locations": "Published PMC8122139 STAR Methods JATS line 489; mmc2 PDF Methods lines 1652\u20131658. Source bundle scraped.",
+      "findings": "Separate NUN1 resuspension, NUN2 treatment, chromatin spin and PBS wash. Distinguish the spin supernatant and wash liquid from the washed pellet delivered to initial DNase.",
+      "deferred": [
+        "Exact compositions and recovery of workup fractions",
+        "Study adapter and index assignments, PCR occupancy, and run cycles"
+      ],
+      "verification": "10 checks; public build; zero duplex issues; direct workup dependency and visible-sequence gate assertions; source registry and diff validation."
     }
   ],
   "superseded_sources": [

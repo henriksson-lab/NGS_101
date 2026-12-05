@@ -46,20 +46,60 @@ PCR2_FORWARD = PCRGeometry.regional(
               "the study does not identify a specific well primer in this example.")
 
 
+# Published ID-seq Supplementary Data 3, ordered sequences and component columns
+# in well_barcode and plate_barcode_adapter. Only the common arms are fixed here.
+PLATE_FIXED_ARM = il.TRUSEQ_READ2[:-1]
+WELL_PRIMER_ARM = PLATE_FIXED_ARM[-19:]
+WELL_BARCODE = Segment('Unassigned 10-base well barcode', 'N' * 10, placeholder=True,
+                       inferred=True, feature=feature('scid.cell.well', 'cell_barcode',
+                       'combinatorial', group='scid.cell', part='well'))
+WELL_TAIL = Segment('PCR2-derived plate-primer site', revcomp(WELL_PRIMER_ARM), inferred=True)
+ACTIN_WELL_VIEW = Construct([*ACTIN_PCR1_TRACT, WELL_BARCODE, WELL_TAIL],
+                            name='Well-barcoded Actin PCR2 exemplar')
+PLATE_INDEX = Segment('Unassigned 6-base plate index', 'N' * 6, placeholder=True,
+                       inferred=True, feature=feature('scid.cell.plate', 'cell_barcode',
+                       'combinatorial', group='scid.cell', part='plate'))
+PLATE_PRIMER = Construct([
+    Segment('P7 arm', il.P7, inferred=True),
+    PLATE_INDEX,
+    Segment('Fixed arm of the plate reverse primer', PLATE_FIXED_ARM, inferred=True),
+], name='Plate-primer family pattern')
+PCR3 = PCRGeometry.exact(
+    ACTIN_WELL_VIEW, PCRPrimer('Fw_long', FW_LONG, len(FORWARD)),
+    PCRPrimer('Plate reverse primer family', PLATE_PRIMER.top(), len(WELL_PRIMER_ARM),
+              inferred=True),
+    statement='The selected PCR2 exemplar carries the shared fixed plate-primer '
+              'site. Paired footprints are computed while the well and plate '
+              'members and occupancy are unassigned.')
+ACTIN_PLATE_VIEW = Construct([
+    Segment('Forward extension from Fw_long', FW_LONG[:-len(FORWARD)], inferred=True),
+    *ACTIN_WELL_VIEW,
+    Segment('Plate reverse-primer extension', revcomp(PLATE_FIXED_ARM[:-len(WELL_PRIMER_ARM)]),
+            inferred=True),
+    PLATE_INDEX,
+    Segment('P7 reverse complement', revcomp(il.P7), inferred=True),
+], name='Inferred plate-barcoded Actin amplicon exemplar')
+if (PCR3.forward_hit.strand, PCR3.reverse_hit.strand) != ('bottom', 'top'):
+    raise ValueError('The exemplar PCR3 primer footprints must face inward')
+if ACTIN_PLATE_VIEW.top() != (
+        FW_LONG + ACTIN_WELL_VIEW.top()[PCR3.forward_hit.end:PCR3.reverse_hit.start]
+        + revcomp(PLATE_PRIMER.top())):
+    raise ValueError('The exemplar PCR3 amplicon must retain both primer tails and the intervening tract')
+
+
+
 def identity_components():
     sc=Scene()
     sc.strand('antibody',[Segment('Actin barcode1',ACTIN_BARCODE,feature=feature('scid.antibody','feature_barcode','fixed'))],label='source identity fragment')
     sc.strand('umi',[Segment('UMI','N'*UMI_NT,placeholder=True,feature=feature('scid.umi','umi','random'))],label='source UMI width')
-    sc.strand('well',[Segment('well identity','[well barcode]',placeholder=True,
-        feature=feature('scid.cell.well','cell_barcode','combinatorial',group='scid.cell',part='well'))],label='placement/length unassigned')
-    sc.strand('plate',[Segment('plate identity','[plate barcode]',placeholder=True,
-        feature=feature('scid.cell.plate','cell_barcode','combinatorial',group='scid.cell',part='plate'))],label='placement/length unassigned')
+    sc.strand('well',[WELL_BARCODE],label='placement/length unassigned')
+    sc.strand('plate',[PLATE_INDEX],label='placement/length unassigned')
     sc.note('antibody','Separate identity components; not a complete reporter or final library')
     return sc
 
 def cleanup(g,key,template,label,kind=K.MOLECULAR):
     r=g.input(key+'_column','QIAquick PCR Purification Kit',K.SELECTION)
-    out=g.product(key+'_kept',label,kind);w=g.product(key+'_waste','Unretained '+key+' material',K.WASTE)
+    out=g.product(key+'_kept',label,kind,state=template.state);w=g.product(key+'_waste','Unretained '+key+' material',K.WASTE)
     g.react(key,key.replace('_',' '),S.CLEANUP,((template,R.TEMPLATE),(r,R.SELECTION)),(out,w))
     g.discard(w,'Removed during column purification.');return out
 
@@ -74,8 +114,13 @@ def well_branch(g,key,forward,reverse,enzyme,nts,buffer,release):
     pre=g.product(key+'_preamplified','Un-cell-barcoded preamplified reporters in '+key,K.MOLECULAR,state=ACTIN_PREAMP_VIEW,inferred=True)
     g.react(key+'_preamp','INFERRED reporter placement — PCR1 preamplifies before well barcoding',S.PCR,
         ((released,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(pre,),geometry=PCR1)
-    wellprimer=g.input(key+'_well_primer','Distinct reverse well-barcoding primer for '+key+'; sequence/length unassigned',K.OLIGO)
-    tagged=g.product(key+'_barcoded','Well-barcoded antibody reporters in '+key,K.MOLECULAR)
+    wellprimer = g.input(
+        key + '_well_primer', 'Well-specific member unassigned; common reverse primer pattern',
+        K.OLIGO, state=Construct([Segment('Fixed well-primer 5′ arm', WELL_PRIMER_ARM, inferred=True),
+                                  WELL_BARCODE, Segment('Fixed well-primer 3′ arm', REVERSE)],
+                                 name='Well-primer family pattern'), inferred=True)
+    tagged = g.product(key + '_barcoded', 'Well-barcoded antibody reporters in ' + key,
+                       K.MOLECULAR, state=ACTIN_WELL_VIEW, inferred=True)
     well_mix=g.input(key+'_well_mix','ActualsourcePCR2addition:1uL Herculasebuffer/forward/reversewellprimer mix; enzyme/dNTP carryover fromPCR1',K.CONDITION)
     g.react(key+'_well_pcr','INFERRED reporter placement — PCR2 adds the well barcode',S.PCR,
         ((pre,R.TEMPLATE),(forward,R.STRUCTURAL),(wellprimer,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(well_mix,R.CONDITION)),(tagged,),geometry=PCR2_FORWARD,reason='Forward/wellprimer ports are componentviews of the actual1uLfreshPCR2buffer/primeraddition; enzyme/dNTPs refer to carriedPCR1inventory, not fresh extra reagent doses.')
@@ -90,34 +135,42 @@ def protocol_graph():
     buffer=g.input('pcr1_buffer','Source5xHerculasebuffer component of4uLperwellPCR1mix',K.CONDITION)
     release=g.input('release_buffer','Actual source1uL perwell releasebuffer:10mMDTT in15mMTris,pH8.8',K.MOLECULAR)
     a=well_branch(g,'a',fw,rv,enzyme,nts,buffer,release);b=well_branch(g,'b',fw,rv,enzyme,nts,buffer,release)
-    pooled=g.product('pooled','Pooled per-plate well-barcoded reporters',K.MOLECULAR)
+    pooled=g.product('pooled','Pooled per-plate well-barcoded reporters',K.MOLECULAR,
+                     state=ACTIN_WELL_VIEW, inferred=True)
     g.react('plate_pool','Pool well-specific products per plate',S.POOL,((a,R.TEMPLATE),(b,R.TEMPLATE)),(pooled,))
-    aqueous = g.product('aqueous_pool', 'Pooled DNA after Vapor-lock removal', K.MOLECULAR)
+    aqueous = g.product('aqueous_pool', 'Pooled DNA after Vapor-lock removal', K.MOLECULAR,
+                        state=pooled.state, inferred=True)
     oil = g.product('removed_vapor_lock', 'Removed Vapor-lock fraction', K.WASTE)
     g.react('remove_vapor_lock', 'Remove Vapor-lock from the pooled material', S.CLEANUP,
             ((pooled, R.TEMPLATE),), (aqueous, oil), changes_molecule=False)
     g.discard(oil, 'Separated from the pooled DNA before column purification.')
     clean=cleanup(g,'plate_cleanup',aqueous,'QIAquick-purified pooled DNA')
     exo=g.input('exonuclease','ExonucleaseI',K.CATALYST)
-    treated=g.product('exo_treated','Pooled DNA after free-primer digestion',K.MOLECULAR)
+    treated=g.product('exo_treated','Pooled DNA after free-primer digestion',K.MOLECULAR,
+                      state=clean.state,inferred=True)
     g.react('exo','Digest remaining primers with EXO1',S.DIGESTION,((clean,R.TEMPLATE),(exo,R.CATALYST)),(treated,))
     reclean=cleanup(g,'post_exo_cleanup',treated,'Repurified pooled DNA')
     long=g.input('fw_long','Source Fw_long primer',K.OLIGO,state=Construct([Segment('Fw_long',FW_LONG)]))
-    plate=g.input('plate_reverse','Plate-specific reverse primer; exact identity/index unassigned',K.OLIGO)
-    amplified=g.product('plate_amplified','Plate-barcoded library products',K.MOLECULAR)
+    plate = g.input('plate_reverse', 'Plate reverse primer family; selected index unassigned',
+                    K.OLIGO, state=PLATE_PRIMER, inferred=True)
+    amplified = g.product('plate_amplified', 'Plate-barcoded library products', K.MOLECULAR,
+                          state=ACTIN_PLATE_VIEW, inferred=True)
     final_enzyme=g.input('plate_enzyme','FreshPCR3polymerase supply; identity/formulation unassigned in selected20uL source recipe',K.CATALYST)
     final_nt=g.input('plate_nt','RequiredPCR3nucleotide supply; packaging/dose unassigned',K.MOLECULAR)
     final_buffer=g.input('plate_buffer','PCR3buffer supply; formulation/packaging unassigned',K.CONDITION)
-    g.react('plate_pcr','PCR3:5cycles with plate-specific reverse primer',S.PCR,
+    g.react('plate_pcr','INFERRED exemplar — add plate identity in five PCR cycles',S.PCR,
         ((reclean,R.TEMPLATE),(long,R.STRUCTURAL),(plate,R.STRUCTURAL),(final_enzyme,R.CATALYST),(final_nt,R.STRUCTURAL),(final_buffer,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(identity_components(),reason='The cited source lists plate reverse primer choices. Exact sample-to-primer assignments and full intermediate strand geometry remain open.'))
+        geometry=PCR3)
     lib=cleanup(g,'final_cleanup',amplified,'Purified scID protein-reporting library (source expected~185bp)',K.LIBRARY)
     qc=g.product('final_qc','Analytical material for sourceagarose/BioAnalyzer; amounts unassigned',K.QC)
-    retained=g.product('retained_library','Library retained after analytic selection',K.LIBRARY)
+    retained=g.product('retained_library','Library retained after analytic selection',K.LIBRARY,
+                       state=lib.state,inferred=True)
     g.react('select_qc','Reserve source library-characterization material',S.SPLIT,((lib,R.TEMPLATE),),(qc,retained),changes_molecule=False)
     g.mark_terminal(Terminal(qc.id,Disposition.QC,'Expected185bp checked by sourcegel/BioAnalyzer; assaysetup/aliquot amounts outside this preparation model.'))
-    loading=g.product('loading_aliquot','Selected sequencing loading aliquot; volume unassigned',K.LIBRARY)
-    remainder=g.product('library_remainder','Untransferred library stock; amount unassigned',K.LIBRARY)
+    loading=g.product('loading_aliquot','Selected sequencing loading aliquot; volume unassigned',K.LIBRARY,
+                      state=retained.state,inferred=True)
+    remainder=g.product('library_remainder','Untransferred library stock; amount unassigned',K.LIBRARY,
+                        state=retained.state,inferred=True)
     g.react('select_loading','Select library contribution for sequencing',S.SPLIT,((retained,R.TEMPLATE),),(loading,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'No whole-stock loading or returned QC material is assumed.'))
     g.sequence(loading,SequencingPlan(acquisition='unspecified',
@@ -140,10 +193,10 @@ def render_page():
         '<h2>What the known sequences establish</h2>',
         OligoSection('Source amplification primer orders',(
             OligoEntry('Forward',(Segment('Forward',FORWARD),)),OligoEntry('Reverse',(Segment('Reverse',REVERSE),)),OligoEntry('Fw_long',(Segment('Fw_long',FW_LONG),)))),
-        panel(identity_components().rows(),caption='Separate source identity components: Actinbarcode1,15-baseUMI and well/plate identity. The reaction illustrates inferred placement of the Actin tract using the matching ID-seq FLD0001 reporter. The complete final library remains unassigned.'),
+        panel(identity_components().rows(),caption='Separate source identity components: Actinbarcode1,15-baseUMI and well/plate identity. The reaction illustrates inferred placement of the Actin tract using the matching ID-seq FLD0001 reporter. The inferred PCR2 and PCR3 products show the identifier intervals without assigning particular members.'),
         '<h2>Stock and read boundaries</h2>',
         '<p>Each source well has1 µL releasebuffer under7 µL Vapor-lock. PCR1 adds4 µL enzyme/dNTP/buffer/primer mix. PCR2 adds1 µL buffer/primer mix and uses carried enzyme/nucleotides; it does not receive an invented fresh fullPCR mix. All illustrated well products enter the plate pool before oil removal and QIAquick/ExoI cleanup. FreshPCR3reaction supplies remain partly unassigned in the inspected20 µL recipe.</p>',
-        '<p>The source checks an expected185 bp library by agarose/BioAnalyzer and sequences on NextSeq500. Read lengths, loaded sequencing primers, exact well/plate spans and sequencing-index placement remain unassigned. Final analytical material and a selected loading aliquot have explicit retained/untransferred counterparts.</p>',
+        '<p>The source checks an expected185 bp library by agarose/BioAnalyzer and sequences on NextSeq500. The cited ID-seq workbook specifies a 10-base well interval and a six-base plate index in the primer family. Read lengths, loaded sequencing primers and actual chosen indices remain unassigned. Final analytical material and a selected loading aliquot have explicit retained/untransferred counterparts.</p>',
         WorkflowSection('Full illustrated post-sort preparation and molecular limits'),'</div>'))
 
 def selftest():

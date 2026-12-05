@@ -78,3 +78,15 @@ slot/pair counts, not graph-enumerated automatic coverage. Normal gates, source
 transcription, physical-fate checks and full workflow rendering pass with unresolved
 chemistry visible. No sequence-exact final product, assay performance, full independent
 source audit or accepted missing-information claim is asserted.
+
+## Inherited well and plate primer contacts
+
+The defining scID-seq methods use the ID-seq barcoding orders. The ordered
+well primers share a fixed tail and a 10-base variable interval, and the
+ordered plate primers share a fixed 19-base terminal contact with the
+copied PCR2 tail. The schematic carries the inferred Actin PCR2 product
+through pooling and cleanup into PCR3, showing both contacts and the
+six-base plate index interval. The study's approximate 185 bp QC
+expectation applies to the prepared pool. The schematic is a selected
+primer-family example with unresolved well and plate members.
+[Published ID-seq and Supplementary Data 3](https://doi.org/10.1038/s41467-018-04761-0)

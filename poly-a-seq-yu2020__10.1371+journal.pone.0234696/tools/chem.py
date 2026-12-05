@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from protocol_model import role
@@ -191,6 +191,16 @@ def protocol_graph_for(mode='nextseq'):
 def protocol_graph():return protocol_graph_for()
 
 
+def reported_spike_adapter_interval():
+    view = Scene()
+    tail = Segment('Final ten poly(A) bases', TAIL_WINDOW)
+    adapter = Segment('Reported 3′ adapter interval', 'TGGAATTCTCGGGTGCCAAGGAACTCCAGT')
+    view.strand('reported sequence', [tail, adapter],
+                label='Fig. 6M reference in DNA read orientation')
+    view.junction('reported sequence', tail.name, adapter.name, 'Tail-to-adapter boundary')
+    return view
+
+
 def render_page():
     from page import head, info
 
@@ -204,6 +214,11 @@ def render_page():
         reads = ' + '.join(f'{name} {length} nt' for name, length in lengths.items())
         parts.extend((f'<h2>{instrument} · {reads}</h2>',
                       workflow_panel(workflow_from_protocol_graph(graph, 'library'))))
+    parts.append(panel(reported_spike_adapter_interval().rows(),
+                       caption='HiSeq X Ten and NovaSeq spike-in reference, published Fig. 6M'))
+    parts.append(info('Fig. 6M prints the first 30 adapter bases after the final ten poly(A) bases. '
+                      'The panel records the article’s read reference. The complete ordered oligo, '
+                      'terminal modifications and exact RT primer contact remain open.'))
     return '\n'.join((*parts, '</main>'))
 
 

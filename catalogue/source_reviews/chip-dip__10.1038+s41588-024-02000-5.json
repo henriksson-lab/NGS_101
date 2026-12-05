@@ -41,6 +41,22 @@
       "inspection_scope": "Cited Nature Protocols SPRITE preparation, homologous author manuscript PMC12145137 XML lines 146\u2013170, 822\u2013902 and 934; ChIP-DIP SI1 reference 5 and published barcoding/sequencing methods.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "zymo_d4014_v121",
+      "role": "vendor",
+      "locator": "https://files.zymoresearch.com/protocols/_D4003T_D4003_D4004_D4013_D4014_DNA_Clean_Concentrator_-5_ver_1_2_1_LKN-SW__1.pdf",
+      "original": "https://files.zymoresearch.com/protocols/_D4003T_D4003_D4004_D4013_D4014_DNA_Clean_Concentrator_-5_ver_1_2_1_LKN-SW__1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Zymo Research DNA Clean & Concentrator-5 v1.2.1",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Published Supplementary Information, Library Preparation, text lines 520–530. Zymo Research DNA Clean & Concentrator-5 v1.2.1, Product Contents D4014 and Buffer Preparation and Protocol on PDF p. 6.",
+        "finding": "The study reports a Zymo IC column, six sample volumes of D4014 DNA Binding Buffer and a 21 µL water eluate. The period vendor guide establishes the reference load filtrate, column wash and elution sequence. Study wash settings and recovery of individual DNA species remain open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -71,6 +87,20 @@
       ],
       "oligo_scraper": "Cached ChIP-DIP source bundle scanned; 96 variants in published workbook, first sequence checked in original table.",
       "verification": "11 focused tests, protocol build, visible-sequence check, duplex check, note build, source audit and diff check."
+    },
+    {
+      "round": "2026-12-05-d4014-column-workup",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "DNA recovery following Proteinase K and crosslink reversal on the selected preparation.",
+      "locations": "Published Supplementary Information, Library Preparation, text lines 520–530. Zymo Research DNA Clean & Concentrator-5 v1.2.1, Product Contents D4014 and Buffer Preparation and Protocol on PDF p. 6.",
+      "findings": "The study reports a Zymo IC column, six sample volumes of D4014 DNA Binding Buffer and a 21 µL water eluate. The period vendor guide establishes the reference load filtrate, column wash and elution sequence. Study wash settings and recovery of individual DNA species remain open.",
+      "oligo_scraper": "Reran the cached bundle scan. The recovery workup introduces no oligo.",
+      "deferred": [
+        "Exact DPM/split-pool tag occupancy, study kit lot and wash settings, PCR and sequencing footprints, exact primer orders and index use. No public sequence reads sampled."
+      ],
+      "verification": "11 checks, public build, zero duplex lint issues, notes build, and source review validation."
     }
   ],
   "linked_information": {

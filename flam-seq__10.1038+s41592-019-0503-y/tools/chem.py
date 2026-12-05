@@ -12,14 +12,6 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def oligo(g, key, name, bases, **mods):
-    parts = []
-    for i, block in enumerate(bases.split('[BtndT]')):
-        if i: parts.append(Segment('Internal biotin-dT', 'T', note='Source [BtndT]; physical modification not inherited by copies'))
-        if block: parts.append(Segment(key + str(i), block, placeholder=bool(set(block)-set('ACGTU')), note='IUPAC synthesis pattern retained; full landing unassembled'))
-    sc = Scene(); sc.strand(key, parts, **mods)
-    return g.input(key, name, K.OLIGO, state=sc)
-
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
@@ -87,6 +79,40 @@ class AnchoredCopy:
             raise ValueError('Supply an actual resolved source-pattern DNA primer register')
         return primer + 'T'*(self.tail_length-3) + revcomp(self.body.replace('U','T'))
 
+def rt1_segments():
+    return [
+        Segment('RT primer 1 outer handle', RT1[:-22]),
+        Segment('RT primer 1 N10', RT1[-22:-12], placeholder=True),
+        Segment('G/I-targeting dC tract', RT1[-12:-3]),
+        Segment('Terminal dT anchor', RT1[-3:]),
+    ]
+
+
+def primed_rna_reference():
+    """Local anchor on an RNA with a terminal AAA before G/I addition."""
+    reference = Scene()
+    reference.strand('rna', [
+        role('RNA body and preceding poly(A)'),
+        Segment('Terminal native RNA adenosines', 'AAA'),
+        role('Added G/I tail, composition and length unassigned'),
+    ], label='Selected G/I-tailed RNA with terminal AAA at the boundary')
+    primer = rt1_segments()
+    reference.anneal('rt1', primer, to='rna',
+                     pair=(primer[-1].name, 'Terminal native RNA adenosines'),
+                     unpaired=tuple(part.name for part in primer[:-1]),
+                     label='RT primer 1, showing only the resolved dT anchor contact')
+    return reference
+
+
+def first_strand_reference():
+    reference = Scene()
+    reference.strand('cdna', rt1_segments() + [
+        role('Copied RNA toward its 5′ end'),
+        role('Template switch incorporation unresolved'),
+    ], label='Selected first-strand cDNA retaining RT primer 1')
+    return reference
+
+
 def tso_scene():
     sc=Scene();sc.strand('tso',[Segment('5prime iso-dC iso-dG iso-dC','[iso-dC][iso-dG][iso-dC]',placeholder=True,note='Physical noncanonical bases, not ordinary CGC'),Segment('TSO DNA body',TSO_BODY),Segment('terminal RNA GGG','GGG',note='Physical riboguanosines rGrGrG')]);return sc
 
@@ -147,11 +173,26 @@ def protocol_graph():
     x=qc(g,'rna_qc',x,'Source optional1ul Bioanalyzer aliquot; allocated RNA scope')
     x=op(g,'gi_tail',x,'Source GI tailing37C60min followed by stopsolution',S.TAILING,reagent='USBpolyAtail-lengthassay5xtailbuffer/10xtailenzymemix; exactenzyme/nucleotidecompositionunreviewed',product='SourceGI-taggedRNA classes plus original/freeRNA and kit/remnant reagents; no knownGIlength/composition asserted')
     x=clean(g,'gi_clean',x,'Source1.8xRNAbeads/80percentEtOHtwice/elutesupernatant')
-    rt=oligo(g,'rt1','PublishedRTprimer1; N10function unassigned in selected model',RT1)
+    primer = Scene()
+    primer.strand('rt1', rt1_segments())
+    rt = g.input('rt1', 'Published RT primer 1; N10 function unassigned', K.OLIGO, state=primer)
     tso=g.input('iso_tso','PublishedisoTSO with noncanonical5primebases and terminalRNA',K.OLIGO,state=tso_scene())
-    x=op(g,'rna_primer_preheat',x,'SourceRNAplusRTprimer72C3minthen coolto42C; noRTenzyme/TSOyet',reagent='SourceRNA/RTprimerpreheat',structural=(rt,),product='PreheatedRNA/RTprimerpreparation; noenzyme/TSOexposedto72C')
-    first_strand = scene('First-strand cDNA', '[RT primer-derived end — copied RNA — switch end unresolved]')
-    x=op(g,'rt',x,'At42CaddRTmastermix/isoTSO toalreadyprimedRNA; nosecondRTprimeraddition',S.REVERSE_TRANSCRIPTION,reagent='SMARTScribe/dNTPs/DTT/RNaseinhibitor; sourceRTmastermixaddedafterRNA/primerpreheatand42Ccooling',structural=(tso,),product='Selectedfull-lengthfirst-strandDNAclassesplusoriginalRNA,unextendedRTprimer/TSOandkitremnants; fullTSincorporationgeometryunassembled',state=first_strand)
+    heat = g.input('rna_primer_preheat_reagent', '72 °C heat and cooling to 42 °C',
+                   K.CONDITION)
+    primed = g.product('rna_primer_preheat_product',
+                       'Cooled RNA and RT primer preparation with a selected anchor contact',
+                       K.MOLECULAR, state=primed_rna_reference())
+    g.react('rna_primer_preheat', 'Heat the RNA and RT primer, then cool for annealing',
+            S.HYBRIDIZATION, ((x, R.TEMPLATE), (heat, R.CONDITION), (rt, R.STRUCTURAL)),
+            (primed,), source='MOESM3, cDNA synthesis steps 2–4; MOESM1, terminal poly(A) discussion')
+    rt_mix = g.input('rt_reagent', 'SMARTScribe, dNTPs, DTT and RNase inhibitor', K.CATALYST)
+    x = g.product('rt_product',
+                  'Selected first-strand cDNA, with original RNA and free oligos in the preparation',
+                  K.MOLECULAR, state=first_strand_reference())
+    g.react('rt', 'Add the reverse transcription mixture and isoTSO at 42 °C',
+            S.REVERSE_TRANSCRIPTION,
+            ((primed, R.TEMPLATE), (rt_mix, R.CATALYST), (tso, R.STRUCTURAL)),
+            (x,), source='MOESM3, cDNA synthesis steps 1–5')
     x=clean(g,'rt_clean',x,'Source0.6xDNAbeads/80percentEtOHtwice/elutesupernatant')
     x=qc(g,'cdna_qc',x,'Source optional1ul Bioanalyzer aliquot')
     p = g.input('pcr_rv', 'Source Univ. RV Primer; identity relative to PCR primer 1 unresolved',

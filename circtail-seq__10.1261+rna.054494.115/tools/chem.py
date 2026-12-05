@@ -76,7 +76,21 @@ def protocol_graph_for(gene='co1',replicate='a'):
     g=ProtocolGraph('circTAIL-seq '+gene+' primer'+replicate+' — source-selected partial path',authority=SOURCE,representation='published_instance')
     x=g.input('rna','Source5ugDNase-treatedtotalTbruceiRNA;oneindependentbiologicalsample',K.MOLECULAR,primary=True)
     x=op(g,'circle',x,'T4RNAligase200ulovernightRT;25uMATP',S.CIRCULARIZATION,reagent='T4RNAligase/RNaseinhibitor/Tris-acetate/ammonium-acetate/Mg/DTT/ATP',product='RNAcirclespluslinearRNA/intermolecularchimeras/reagents; no perfectintramolecularpuritypredicted')
-    x=clean(g,'rna_clean',x,'pH5.2phenol-chloroform/overnightprecipitation/wash/20ulwater')
+    rna_workup_source = 'Gazestani et al., Methods: Generation of circTAIL amplicon libraries'
+    x = clean(g, 'rna_aqueous', x, 'Extract the ligation mixture with phenol:chloroform at pH 5.2',
+              source=rna_workup_source)
+    x = clean(g, 'rna_precipitate', x, 'Precipitate the RNA overnight and retain the pellet',
+              source=rna_workup_source)
+    x = clean(g, 'rna_pellet_wash', x, 'Wash the RNA pellet and remove the wash liquid',
+              source=rna_workup_source)
+    water = g.input('rna_resuspension_water', '20 µL water', K.CONDITION,
+                    source=rna_workup_source)
+    recovered = g.product('resuspended_rna', 'RNA resuspended for reverse transcription',
+                          K.MOLECULAR, state=x.state, source=rna_workup_source)
+    g.react('resuspend_rna', 'Resuspend the washed RNA pellet in water', S.GENERIC,
+            ((x, R.TEMPLATE), (water, R.CONDITION)), (recovered,),
+            changes_molecule=False, source=rna_workup_source)
+    x = recovered
     x=aliquot(g,'rt_input',x,'Source1ugrecoveredRNAinto20ulRT','RemainingrecoveredRNA;mass/yieldnotinferredfrom5uginput')
     primers=[]
     for target,bases in RT.items():

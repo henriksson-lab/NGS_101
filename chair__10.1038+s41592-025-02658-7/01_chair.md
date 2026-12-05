@@ -61,10 +61,11 @@ sequences ChAIR does not print 🔴.
    beads = **DNA component** (washed 5× 0.5% SDS/2× SSC); supernatant = **cDNA component**
    (1.8× SPRI).
 9. DNA: pre-amplification on beads (NEBNext HF 2×, Pre-Amp Primers, 72 °C 5 min + 7 cycles),
-   beads discarded, 1.6× SPRI; sample-index PCR (SI-PCR Primer B + Sample Index N, 7
+   discard M-280 beads on the magnet, then recover the amplicons by 1.6× SPRI; sample-index PCR (SI-PCR Primer B + Sample Index N, 7
    cycles); 1× SPRI, then 0.55×/0.8× double-sided selection → **ChAIR-DNA** library.
-10. cDNA: same pre-amplification, 1.6× SPRI; cDNA amplification (cDNA Primers, 7 cycles),
-    0.6× SPRI; GEX fragmentation, end repair/A-tailing, adaptor ligation, sample-index PCR
+10. cDNA: same pre-amplification, followed by 1.6× SPRI and transfer of 35 µL to cDNA
+    amplification (cDNA Primers, 7 cycles). Recover the amplified material by 0.6× SPRI
+    and transfer 42 µL for GEX fragmentation, end repair/A-tailing, adaptor ligation, sample-index PCR
     per CG000338 → **ChAIR-RNA** library.
 
 The graph keeps the 10x GEM step and the GEX library construction as warned unmodelled
