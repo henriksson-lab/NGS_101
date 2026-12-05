@@ -116,22 +116,18 @@ def protocol_graph():
          ((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rt,I.CATALYST)),(switched,))
  isp_body=Construct([Segment('ISPCR primer',ISPCR)],name='Published ISPCR primer')
  isp=inp('ispcr','source ISPCR single primer stock',M.OLIGO,isp_body)
- initial_primer=g.product('ispcr_first','First-copy primer contribution',M.OLIGO,state=isp_body)
- later_primer=g.product('ispcr_remaining','Remaining primer from the same ISPCR addition',M.OLIGO,state=isp_body)
- g.react('ispcr_allocation','Account for primer contributions within the one PCR',
-         K.SPLIT,((isp,I.TEMPLATE),),(initial_primer,later_primer))
  kapa=inp('kapa','KAPA HiFi HotStart, source 21-cycle program',M.CATALYST)
  initial=PrimerExtension(native,isp_body,len(ISPCR),
                          'ISPCR first lands on the copied TSO SMART end of the actual single strand.')
  paired=g.product('rna_preamp_duplex','Representative duplex after first copy',M.MOLECULAR,
                   state=native,chemical_state=initial.product())
  g.react('rna_preamp_first','Copy the switched strand within the ISPCR program',
-         K.EXTENSION,((switched,I.TEMPLATE),(initial_primer,I.STRUCTURAL),(kapa,I.CATALYST)),
+         K.EXTENSION,((switched,I.TEMPLATE),(isp,I.STRUCTURAL),(kapa,I.CATALYST)),
          (paired,),geometry=initial)
  rna=g.product('rna_preamp_out','Handle-flanked cytoplasmic cDNA amplicons',M.MOLECULAR,state=native)
  primer=PCRPrimer('ISPCR',ISPCR,anneal_nt=len(ISPCR))
  g.react('rna_preamp','Amplify the duplex within the source 21-cycle ISPCR program',K.PCR,
-         ((paired,I.TEMPLATE),(later_primer,I.STRUCTURAL),(kapa,I.CATALYST)),(rna,),
+         ((paired,I.TEMPLATE),(isp,I.STRUCTURAL),(kapa,I.CATALYST)),(rna,),
          geometry=PCRGeometry.symmetric(native,primer,statement='The same printed ISPCR '
              'primer binds opposing SMART ends after the first copy. Both copies are '
              'within the same polymerase program; the RNA and junction remain symbolic.'))
@@ -194,6 +190,6 @@ def protocol_graph():
  for x,lib in ((rf,RNA_LIB),(df,DNA_LIB)):g.sequence(x,SequencingPlan(library=lib,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('cell','soft_lysis','separate','rt_primer','ssii','rt','tso','switch','ispcr','ispcr_allocation','kapa','rna_preamp_first','rna_preamp','rna_pre_cleanup','rna_pre_cleanup_selection','rna_loaded','rna_tn5','rna_tag','rna_stop','rna_stop_step','rna_i5','rna_i7','rna_q5','rna_extend','rna_index','rna_others','rna_pooling','rna_dcc','rna_dcc_selection','rna_size1','rna_size1_selection','rna_size2','rna_size2_selection','rna_retain','rna_library','pfa','fix','nuclear_glycine','nuclear_quench_beads','quench_nuclear_fix',
+REVIEWED=('cell','soft_lysis','separate','rt_primer','ssii','rt','tso','switch','ispcr','kapa','rna_preamp_first','rna_preamp','rna_pre_cleanup','rna_pre_cleanup_selection','rna_loaded','rna_tn5','rna_tag','rna_stop','rna_stop_step','rna_i5','rna_i7','rna_q5','rna_extend','rna_index','rna_others','rna_pooling','rna_dcc','rna_dcc_selection','rna_size1','rna_size1_selection','rna_size2','rna_size2_selection','rna_retain','rna_library','pfa','fix','nuclear_glycine','nuclear_quench_beads','quench_nuclear_fix',
           'recover_quenched_nucleus','recover_quenched_nucleus_selection','nuc_wash','nuc_wash_selection','nuc_permeabilization','permeabilize','nlaiii','digest','digest_wash','digest_wash_selection','ligase','ligate','ligate_wash','ligate_wash_selection','qp','lyse','meta_adapter','meta_tn5','meta_tag','meta_protease','meta_remove','meta20_primers','meta20_roles','meta_q5','meta_extend','meta_pcr','exo1','exo_step1','meta40_f','meta40_r','meta40_pcr','exo2','exo_step2','dm5','dm7','dna_index','dna_dcc','dna_dcc_selection','dna_others','dna_pooling','dna_cleanup','dna_cleanup_selection','dna_retain','dna_library')
 def oligos():return ('oligo-dT—5′-'+RT_HANDLE+'T30VN-3′','TSO-LNA—5′-'+TSO_DNA+'rGrG+G-3′','ISPCR—5′-'+ISPCR+'-3′','META20-1—5′-'+META20_1+'-3′','19bpME—5′-'+ME19+'-3′','META40-1—5′-'+META40_1+'-3′','META40-2—5′-'+META40_2+'-3′','UDP0001i5—5′-'+UDP5+'-3′','UDP0001i7—5′-'+UDP7+'-3′')

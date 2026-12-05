@@ -6,7 +6,7 @@ sequencing passages) and the published Supplementary Information (MOESM1) Tables
 and 4.  The bioRxiv preprint (10.1101/2020.10.01.322420) is superseded and is not
 used for active claims.
 """
-from chemdraw import Construct, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature
 from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import chain, molecule, role
@@ -133,11 +133,12 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.OLIGO, source=vendor)
     polymerase = graph.input("linear_polymerase", "10x droplet linear-amplification mix",
                              MaterialKind.CATALYST, source=vendor)
+    barcoded_state = Scene()
+    barcoded_state.strand("atac", [CELL, role("ATAC fragment")], label="barcoded ATAC molecules")
+    barcoded_state.strand("pdt", [CELL, TARGET, role("phagemid tag")], label="barcoded PDT molecules")
     barcoded = graph.product(
         "barcoded_products", "cell-barcoded ATAC and phagemid products",
-        MaterialKind.MOLECULAR,
-        state=molecule("droplet-barcoded products", (
-            CELL, TARGET, role("phagemid tag"), role("ATAC fragment"))))
+        MaterialKind.MOLECULAR, state=barcoded_state)
     graph.react("linear_amplification", "Linear PCR applies the droplet barcode to ATAC fragments and PAC-tag RD1",
                 StepKind.EXTENSION,
                 ((occupied, InputRole.TEMPLATE), (bead_primer, InputRole.STRUCTURAL),

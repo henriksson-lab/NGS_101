@@ -227,17 +227,9 @@ def protocol_graph() -> ProtocolGraph:
                                source=krt + " (TSO-PCR / 'Primer for cDNA amplification')",
                                state=Construct([seg("TSO_PCR primer", rt.SMART_HANDLE)]))
     polymerase = graph.input("pcr_polymerase",
-                             "KAPA HiFi HotStart ReadyMix (WTA: 4 cycles at 65 °C + 10–14 cycles at 67 °C, then AMPure XP; "
-                             "library PCR: 72 °C 3 min, 14 cycles at 60 °C)",
+                             "KAPA HiFi HotStart ReadyMix for WTA",
                              MaterialKind.CATALYST, source=star)
     primer_body = smart_primer.state
-    initial_primer = graph.product("initial_smart_primer", "SMART first-copy contribution",
-                                  MaterialKind.OLIGO, state=primer_body)
-    remaining_primer = graph.product("remaining_smart_primer", "remaining SMART primer from the same addition",
-                                    MaterialKind.OLIGO, state=primer_body)
-    graph.react("allocate_smart_primer", "Track contributions from the single SMART primer mix",
-                StepKind.SPLIT, ((smart_primer, InputRole.TEMPLATE),),
-                (initial_primer, remaining_primer))
     initial_copy = PrimerExtension(
         switched_strand, primer_body, len(rt.SMART_HANDLE),
         "The printed SMART primer first binds the TSO-derived cDNA end.", template_mod3="OH")
@@ -251,7 +243,7 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.MOLECULAR, state=paired_view,
                            chemical_state=daughter, inferred=True)
     graph.react("wta_first_copy", "INFERRED — first complementary copy within WTA", StepKind.EXTENSION,
-                ((trimmed, InputRole.TEMPLATE), (initial_primer, InputRole.STRUCTURAL),
+                ((trimmed, InputRole.TEMPLATE), (smart_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (paired,), geometry=initial_copy)
     geometry = PCRGeometry.symmetric(
         switched_strand, PCRPrimer("TSO_PCR primer", rt.SMART_HANDLE, len(rt.SMART_HANDLE)),
@@ -261,8 +253,25 @@ def protocol_graph() -> ProtocolGraph:
     wta = graph.product("wta_cdna", "whole-transcriptome-amplified cDNA", MaterialKind.MOLECULAR,
                         state=Scene.duplex(list(wta_product)), chemical_state=wta_product, inferred=True)
     graph.react("wta_pcr", "Amplify with the single SMART-handle primer", StepKind.PCR,
-                ((paired, InputRole.TEMPLATE), (remaining_primer, InputRole.STRUCTURAL),
+                ((paired, InputRole.TEMPLATE), (smart_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (wta,), geometry=geometry)
+    other_wta = graph.input("other_wta_tubes", "Amplified cDNA from the other WTA tubes",
+                            MaterialKind.MOLECULAR, state=wta.state, source=star)
+    pooled_wta = graph.product("pooled_wta", "Combined WTA products before cleanup",
+                               MaterialKind.MOLECULAR, state=wta.state, source=star)
+    graph.react("pool_wta", "Pool the WTA products from the four tubes", StepKind.POOL,
+                ((wta, InputRole.TEMPLATE), (other_wta, InputRole.TEMPLATE)), (pooled_wta,),
+                changes_molecule=False, source=star)
+    wta_beads = graph.input("wta_cleanup_beads", "AMPure XP for pooled WTA cDNA",
+                            MaterialKind.SELECTION, source=star)
+    purified_wta = graph.product("purified_wta", "Purified WTA cDNA for tagmentation",
+                                 MaterialKind.MOLECULAR, state=wta.state, source=star)
+    wta_excluded = graph.product("wta_cleanup_excluded", "Excluded WTA cleanup fraction",
+                                 MaterialKind.WASTE, source=star)
+    graph.react("wta_cleanup", "Purify pooled WTA cDNA with AMPure XP",
+                StepKind.CLEANUP, ((pooled_wta, InputRole.TEMPLATE), (wta_beads, InputRole.SELECTION)),
+                (purified_wta, wta_excluded), source=star)
+    graph.discard(wta_excluded, "Excluded from the retained cDNA.")
     tn5_adapter = graph.input("tn5_adapter", "identical Tn5 insertion sequence at both ends (s7-ME inferred from N7xx)",
                               MaterialKind.ADAPTER, inferred=True, source=inferred_source)
     tn5 = graph.input("tn5", "customized transposase, TruePrep DNA Library Prep Kit V2 for Illumina (Vazyme)",
@@ -277,7 +286,7 @@ def protocol_graph() -> ProtocolGraph:
                            state=tagged_preview, inferred=True, source=inferred_source)
     graph.react("tagmentation", "INFERRED — Tagment WTA with a single-insertion-sequence TruePrep V2 transposase; the insertion-sequence bases are not printed (s7-ME inferred)",
                 StepKind.TAGMENTATION,
-                ((wta, InputRole.TEMPLATE), (tn5_adapter, InputRole.STRUCTURAL),
+                ((purified_wta, InputRole.TEMPLATE), (tn5_adapter, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagged,), source=inferred_source)
     p5 = graph.input("p5_primer", "published bead-end-selective P5 primer (3′ *A*C)",
                      MaterialKind.OLIGO, source="Han et al. 2018, Supplementary Table S2 P5",
@@ -291,9 +300,11 @@ def protocol_graph() -> ProtocolGraph:
     amplified = graph.product("indexed_mixture",
                               "Indexed PCR products with co-carried internal fragments and other products",
                               MaterialKind.MOLECULAR, state=final, inferred=True, source=inferred_source)
+    library_mix = graph.input("library_pcr_mix", "Selective library PCR mix",
+                              MaterialKind.CATALYST, source=star)
     graph.react("library_pcr", "INFERRED — Select the bead end with P5 + N7xx and PCR-complete the library", StepKind.PCR,
                 ((tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
+                 (p7, InputRole.STRUCTURAL), (library_mix, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     tagged.state, reason="The bead-derived interval precedes PCR. Native Tn5 adapter assembly and complete primer footprints remain open."),
                 source=inferred_source)
@@ -320,7 +331,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "bead_seed", "barcode_oligos", "extension_polymerase", "bead_assembly",
         "rna", "reverse_transcriptase", "reverse_transcription", "tso",
-        "template_switch", "exonuclease_i", "exo_i", "smart_primer", "pcr_polymerase", "allocate_smart_primer", "wta_first_copy", "wta_pcr",
-        "tn5_adapter", "tn5", "tagmentation", "p5_primer", "p7_primer",
-        "library_pcr", "indexed_cleanup_beads", "indexed_cleanup", "library"), source)
+        "template_switch", "exonuclease_i", "exo_i", "smart_primer", "pcr_polymerase", "wta_first_copy", "wta_pcr",
+        "other_wta_tubes", "pool_wta", "wta_cleanup_beads", "wta_cleanup", "tn5_adapter", "tn5", "tagmentation", "p5_primer", "p7_primer",
+        "library_pcr_mix", "library_pcr", "indexed_cleanup_beads", "indexed_cleanup", "library"), source)
     return graph.require_publishable()

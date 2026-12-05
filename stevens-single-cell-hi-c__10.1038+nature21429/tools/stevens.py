@@ -213,6 +213,19 @@ def protocol_graph() -> ProtocolGraph:
             geometry=adapter_geometry())
     ligated=physical_wash(g,"adapter_wash",ligated,"Source washes after adapter ligation and into Pfx buffer")
     native,reverse_reference,first_copy = native_indexing_reference(ligated.state)
+    forward = g.input("pcr_forward", "source-printed PCR forward primer", MaterialKind.OLIGO,
+                      state=primer_scene("PCR forward", PCR_FORWARD))
+    reverse_scene = primer_scene("PCR reverse", PCR_REVERSE)
+    reverse = g.input("pcr_reverse", "source-printed PCR reverse primer", MaterialKind.OLIGO,
+                      state=reverse_scene, chemical_state=reverse_reference)
+    pcr = g.input("pcr_polymerase", "Platinum Pfx DNA polymerase", MaterialKind.CATALYST)
+    dntp = g.input("pcr_dntp", "Nucleotides in the assembled Pfx PCR", MaterialKind.MOLECULAR)
+    buffer = g.input("pcr_buffer", "Pfx buffer and magnesium in the amplification mix",
+                     MaterialKind.CONDITION)
+    pcr_reagents = (
+        (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+        (pcr, InputRole.CATALYST), (dntp, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
+    )
     initial_heat = g.input("pcr_initial_heat", "Source initial PCR denaturation at 94 °C",
                            MaterialKind.CONDITION)
     native_scene = Scene()
@@ -220,32 +233,18 @@ def protocol_graph() -> ProtocolGraph:
     denatured = g.product("pcr_native_strand", native.name, MaterialKind.MOLECULAR,
                            state=native_scene, chemical_state=native, inferred=True)
     g.react("pcr_denature", "Select the representative native strand after initial denaturation",
-            StepKind.THERMAL_TREATMENT, ((ligated, InputRole.TEMPLATE),(initial_heat, InputRole.CONDITION)),
+            StepKind.THERMAL_TREATMENT, ((ligated, InputRole.TEMPLATE), (initial_heat, InputRole.CONDITION), *pcr_reagents),
             (denatured,))
-    forward = g.input("pcr_forward", "source-printed PCR forward primer", MaterialKind.OLIGO,
-                      state=primer_scene("PCR forward", PCR_FORWARD))
-    reverse_scene = primer_scene("PCR reverse", PCR_REVERSE)
-    reverse = g.input("pcr_reverse", "source-printed PCR reverse primer", MaterialKind.OLIGO,
-                      state=reverse_scene, chemical_state=reverse_reference)
-    initiating = g.product("pcr_first_reverse", "Reverse primer contribution to the representative first extension",
-                           MaterialKind.OLIGO, state=reverse_scene, chemical_state=reverse_reference)
-    remaining = g.product("pcr_remaining_reverse", "Reverse primer remaining in the same PCR",
-                          MaterialKind.OLIGO, state=reverse_scene, chemical_state=reverse_reference)
-    g.react("pcr_reverse_allocation", "Account for reverse primer contributions within the source PCR",
-            StepKind.SPLIT, ((reverse, InputRole.TEMPLATE),), (initiating, remaining))
-    pcr = g.input("pcr_polymerase", "Platinum Pfx DNA polymerase", MaterialKind.CATALYST)
     copy = first_copy.product("Representative reverse-primer copy")
     pairedup = g.product("pcr_paired_region", "Inferred paired native region after the first reverse copy",
                          MaterialKind.MOLECULAR, state=native, chemical_state=copy, inferred=True)
     g.react("pcr_first_copy", "INFERRED — extend the reverse primer on the native R arm",
-            StepKind.EXTENSION, ((denatured, InputRole.TEMPLATE), (initiating, InputRole.STRUCTURAL),
-                                 (pcr, InputRole.CATALYST)), (pairedup,), geometry=first_copy)
+            StepKind.EXTENSION, ((denatured, InputRole.TEMPLATE), *pcr_reagents), (pairedup,), geometry=first_copy)
     final = final_library()
     library = g.product("amplified", final.name, MaterialKind.MOLECULAR, state=amplified_scene())
     g.react("library_pcr", "INFERRED — amplify from the paired CAA adapter region in the same 25-cycle PCR",
             StepKind.PCR,
-            ((pairedup, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-             (remaining, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
+            ((pairedup, InputRole.TEMPLATE), *pcr_reagents),
             (library,), geometry=PCRGeometry.exact(
                 native, PCRPrimer("Source forward", PCR_FORWARD, len(il.TRUSEQ_READ1)),
                 PCRPrimer("Source reverse", PCR_REVERSE, first_copy.anneal_nt),
@@ -289,7 +288,7 @@ def protocol_graph() -> ProtocolGraph:
     g.discard(offsize,"Outside the final bead eluate. Exact species recovery remains open.")
     g.sequence(selected, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                                        acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS))
-    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'mboi', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'crosslink_reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'fragment', 'alui_wash', 'alui_wash_selection', 'end_prep', 'agarose', 'tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'pcr_initial_heat', 'pcr_denature', 'pcr_reverse_allocation', 'pcr_first_reverse', 'pcr_remaining_reverse', 'pcr_polymerase', 'pcr_first_copy', 'pcr_paired_region', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'allocate_prepool_qc', 'prepool_bioanalyzer', 'other_pooled_libraries', 'pool_adapter_libraries', 'first_size_selection', 'recover_first_supernatant', 'size_selection', 'recover_size_window', 'library'), CITATION)
+    g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'mboi', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'crosslink_reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'fragment', 'alui_wash', 'alui_wash_selection', 'end_prep', 'agarose', 'tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'pcr_initial_heat', 'pcr_denature', 'pcr_dntp', 'pcr_buffer', 'pcr_polymerase', 'pcr_first_copy', 'pcr_paired_region', 'library_pcr', 'ampure', 'post_pcr_cleanup', 'allocate_prepool_qc', 'prepool_bioanalyzer', 'other_pooled_libraries', 'pool_adapter_libraries', 'first_size_selection', 'recover_first_supernatant', 'size_selection', 'recover_size_window', 'library'), CITATION)
     return g.require_publishable()
 
 SOURCE=CITATION

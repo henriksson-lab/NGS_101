@@ -96,12 +96,28 @@ def protocol_graph():
     g.react('strip_transposase', 'Strip native Nextera transposase from tagmented DNA',
             K.DEPROTEINIZATION, ((tagged,I.TEMPLATE),(pb,I.CONDITION)), (stripped,))
     released=cleanup(g,stripped,'strip_cleanup','Purify tagged DNA with 88 µL SPRI XP, sample:beads 1:1.6')
-    pcr_input=released
-    ip=g.input('index_primers','Original standard Nextera PCR primers; native identities and index widths unassigned',M.OLIGO)
-    ip_reverse=g.input('index_reverse','native opposite index PCR primer',M.OLIGO)
-    ipol=g.input('index_polymerase','Original standard Nextera PCR polymerase',M.CATALYST)
-    lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=FINAL_LIBRARY)
-    g.react('index_pcr','Nine cycles of original standard Nextera PCR',K.PCR,((pcr_input,I.TEMPLATE),(ip,I.STRUCTURAL),(ip_reverse,I.STRUCTURAL),(ipol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(pcr_input.state,reason='Native tagged input, not completed indexed library, is the PCR substrate; native adapter/index primer geometry remains unvalidated.'))
+    epicentre_reference = 'Contemporaneous Epicentre Nextera Lit307 manual, pp. 2 and 7, reference for standard PCR'
+    ip = g.input('index_primers', 'Nextera Primer Cocktail: Primer 1, Primer 2 and Adaptor 1',
+                 M.OLIGO, inferred=True, source=epicentre_reference)
+    ip_reverse = g.input('index_reverse', 'Separate Adaptor 2 contribution; barcode choice open',
+                         M.OLIGO, inferred=True, source=epicentre_reference)
+    ipol = g.input('index_polymerase', 'Nextera PCR enzyme', M.CATALYST,
+                   inferred=True, source=epicentre_reference)
+    buffer = g.input('index_buffer', 'Nextera PCR buffer', M.CONDITION,
+                     inferred=True, source=epicentre_reference)
+    pcr_input = g.product('initially_extended', 'Reference initial extension on purified tagged DNA',
+                          M.MOLECULAR, state=released.state, inferred=True, source=epicentre_reference)
+    pcr_reagents = ((ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL),
+                    (ipol, I.CATALYST), (buffer, I.CONDITION))
+    g.react('index_initial_extension', 'INFERRED — initial extension in the standard Epicentre PCR',
+            K.EXTENSION, ((released, I.TEMPLATE), *pcr_reagents), (pcr_input,),
+            source=epicentre_reference)
+    lib = g.product('indexed', 'indexed cDNA library', M.LIBRARY, state=FINAL_LIBRARY)
+    g.react('index_pcr', 'Nine cycles of original standard Nextera PCR', K.PCR,
+            ((pcr_input, I.TEMPLATE), *pcr_reagents), (lib,),
+            geometry=PCRGeometry.unavailable(
+                pcr_input.state, reason='The historical guide identifies the reference primer stock. '
+                'Study-specific adapter choice and primer contacts remain unvalidated.'))
     g.sequence(lib, SequencingPlan(
         library=FINAL_LIBRARY, acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
         limitation="Supplementary Table 1 lists 50-base single-end GAIIx reads for the "
@@ -109,4 +125,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'template_switch', 'preamp_primers', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'allocate_tagmentation', 'transposome', 'tn_enzyme', 'tagged', 'tagment', 'strip_pb', 'strip_transposase', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'strip_cleanup', 'strip_cleanup_recovered', 'strip_cleanup_waste', 'strip_cleanup_selection')
+REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'template_switch', 'preamp_primers', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'allocate_tagmentation', 'transposome', 'tn_enzyme', 'tagged', 'tagment', 'strip_pb', 'strip_transposase', 'index_primers', 'index_reverse', 'index_polymerase', 'index_buffer', 'initially_extended', 'index_initial_extension', 'indexed', 'index_pcr', 'strip_cleanup', 'strip_cleanup_recovered', 'strip_cleanup_waste', 'strip_cleanup_selection')

@@ -38,21 +38,13 @@ class B:
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
         geometry=PCRGeometry.unavailable(self.x.state or unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.')
         if first_copy is not None:
-            reverse_stock=out[1]
-            first=self.g.product(key+'_first_r','Reverse primer contribution to representative first copy',
-                                 K.OLIGO,state=reverse_stock.state,chemical_state=first_copy.primer)
-            remaining=self.g.product(key+'_remaining_r','Reverse primer remaining in the same PCR',
-                                     K.OLIGO,state=reverse_stock.state,chemical_state=first_copy.primer)
-            self.g.react(key+'_primer_allocation','Account for reverse primer contributions within the source PCR',
-                         S.SPLIT,((reverse_stock,R.TEMPLATE),),(first,remaining))
             copy=first_copy.product('Representative P7-initiated complement')
             paired=self.g.product(key+'_paired','Inferred locally paired molecule after the first P7 copy',
                                   K.MOLECULAR,state=first_copy.template,chemical_state=copy,inferred=True)
             self.g.react(key+'_first_copy','INFERRED — P7-mediated first copy exposes complementary P5',
-                         S.EXTENSION,((self.x,R.TEMPLATE),(first,R.STRUCTURAL),(out[2],R.CATALYST)),
+                         S.EXTENSION, ((self.x, R.TEMPLATE), *ins),
                          (paired,),geometry=first_copy)
             self.x=paired
-            ins[1]=(remaining,R.STRUCTURAL)
             geometry=PCRGeometry.exact(
                 first_copy.template,PCRPrimer('P5',FINAL_P5,len(FINAL_P5)),
                 PCRPrimer('indexed P7',first_copy.primer.top(),first_copy.anneal_nt),
@@ -186,7 +178,8 @@ def protocol_graph():
         native,p7_primer,len(P7_FOOTPRINT),
         'Conditional first P7 extension on a full-length local RT copy of the T7-proximal adapter arm.')
     b.pcr('final_pcr','INFERRED — amplify the paired region in the source 3–5-cycle indexing PCR',
-          oligo(FINAL_P5),p7_scene,first_copy=first_copy)
+          oligo(FINAL_P5), p7_scene, first_copy=first_copy,
+          primer_chemicals={'r': p7_primer})
     b.clean('final_cleanup','Source.8xAMPure/elute20ulTE')
     b.aliquot('qubit','SourceQubitanalyticalallocation amountunassigned',qc=True)
     b.aliquot('loading','SourceNovaSeqloadingallocation amountunassigned')

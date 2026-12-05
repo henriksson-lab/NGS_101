@@ -270,13 +270,6 @@ def protocol_graph() -> ProtocolGraph:
     wta_primer_body = Construct([seg("PIPS_WTA_primer", wta_oligo.sequence, "tso")])
     wta_primer = graph.input("wta_primer", "single PIPS WTA primer stock",
                              MaterialKind.OLIGO, state=wta_primer_body)
-    initial_primer = graph.product("wta_initial_primer", "First-copy contribution from WTA primer stock",
-                                   MaterialKind.OLIGO, state=wta_primer_body)
-    later_primer = graph.product("wta_later_primer", "Remaining WTA primer from the same addition",
-                                 MaterialKind.OLIGO, state=wta_primer_body)
-    graph.react("wta_primer_allocation", "Account for primer consumption within one WTA reaction",
-                StepKind.SPLIT, ((wta_primer, InputRole.TEMPLATE),),
-                (initial_primer, later_primer))
     polymerase = graph.input("polymerase", "Source KAPA HiFi WTA master mix",
                              MaterialKind.CATALYST)
     first_copy = PrimerExtension(
@@ -293,12 +286,12 @@ def protocol_graph() -> ProtocolGraph:
                            chemical_state=copied_strand)
     graph.react("wta_first_copy", "Extend the first primer within the WTA reaction",
                 StepKind.EXTENSION,
-                ((switched, InputRole.TEMPLATE), (initial_primer, InputRole.STRUCTURAL),
+                ((switched, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (paired,), geometry=first_copy)
     wta = graph.product("wta_cdna", "whole-transcriptome-amplified cDNA",
                         MaterialKind.MOLECULAR, state=wta_reference)
     graph.react("wta_pcr", "Amplify paired cDNA within the reported 16-cycle WTA program", StepKind.PCR,
-                ((paired, InputRole.TEMPLATE), (later_primer, InputRole.STRUCTURAL),
+                ((paired, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (wta,),
                 geometry=PCRGeometry.symmetric(
                     native_strand, wta_oligo,
@@ -370,7 +363,7 @@ def protocol_graph() -> ProtocolGraph:
         "barcode_workup", "barcode_cleanup", "cells",
         "partition", "lysis_condition", "lysis", "reverse_transcriptase",
         "reverse_transcription", "tso", "template_switch", "wta_primer",
-        "polymerase", "wta_primer_allocation", "wta_first_copy", "wta_pcr",
+        "polymerase", "wta_first_copy", "wta_pcr",
         "wta_filter", "filter_wta", "ampure_wta", "clean_wta", "tn5_adapter", "tn5", "tagmentation",
         "p5_primer", "p7_primer", "xt_pcr_mix", "library_pcr", "library"), source)
     return graph.require_publishable()

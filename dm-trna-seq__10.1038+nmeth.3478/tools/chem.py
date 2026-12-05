@@ -144,13 +144,6 @@ def protocol_graph():
     reverse = graph.input('pcr_reverse', 'source indexed PCR primer', MaterialKind.OLIGO,
                           state=molecule('indexed PCR primer; selected barcode unassigned', REVERSE_PARTS))
     polymerase = graph.input('pcr_polymerase', 'Phusion-HF (Thermo Scientific)', MaterialKind.CATALYST)
-    first_forward = graph.product('first_forward', 'Multiplex primer for the first copy',
-                                  MaterialKind.OLIGO, state=forward_body)
-    remaining_forward = graph.product('remaining_forward', 'Remaining primer from the same addition',
-                                      MaterialKind.OLIGO, state=forward_body)
-    graph.react('primer_allocation', 'Account for primer contributions within the source PCR',
-                StepKind.SPLIT, ((forward, InputRole.TEMPLATE),),
-                (first_forward, remaining_forward))
     first_copy = PrimerExtension(
         circle_reference, forward_body, len(FORWARD_ANNEAL),
         'INFERRED — the linear view is the copying path within one representative '
@@ -162,12 +155,13 @@ def protocol_graph():
                                   MaterialKind.MOLECULAR, state=first_copy_scene,
                                   chemical_state=copy_reference, inferred=True)
     graph.react('first_copy', 'INFERRED — Copy across the circular junction within the source PCR',
-                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), (first_forward, InputRole.STRUCTURAL),
-                (polymerase, InputRole.CATALYST)), (first_product,), geometry=first_copy)
+                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (first_product,), geometry=first_copy)
     library = graph.product('library', 'indexed DM-tRNA library', MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react('pcr', 'Complete amplification within the source 12-cycle Phusion HF program',
                 StepKind.PCR,
-                ((first_product, InputRole.TEMPLATE), (remaining_forward, InputRole.STRUCTURAL),
+                ((first_product, InputRole.TEMPLATE), (recovered, InputRole.TEMPLATE),
+                 (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(first_copy_scene,
                     reason='Selected index and subsequent paired PCR product are unassigned. '

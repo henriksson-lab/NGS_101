@@ -125,12 +125,8 @@ def protocol_graph():
     r=g.input('library_reverse','six-base indexed reverse; terminal phosphorothioate',MaterialKind.OLIGO,
               state=reverse_body,source='Published Methods410/TableS4')
     pol=g.input('library_polymerase','KAPA HiFi GC buffer; source 5–6-cycle program',MaterialKind.CATALYST)
-    first_forward=g.product('first_forward','First-copy contribution from forward primer addition',
-                            MaterialKind.OLIGO,state=forward_body)
-    later_forward=g.product('later_forward','Forward primer remaining from the same addition',
-                            MaterialKind.OLIGO,state=forward_body)
-    g.react('forward_allocation','Account for primer contributions within the source PCR',
-            StepKind.SPLIT,((f,InputRole.TEMPLATE),),(first_forward,later_forward))
+    reagents = ((f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
+                (pol, InputRole.CATALYST))
     extension=PrimerExtension(native,forward_body,21,
         'The forward site in the RT-left handle supports copying across the circle closure. '
         'The projection spans the uninterrupted DNA tract before iSp18; physical termination '
@@ -140,8 +136,7 @@ def protocol_graph():
     copied=g.product('first_library_copy',first_product.name,MaterialKind.MOLECULAR,
                      state=copy_scene,chemical_state=first_product)
     g.react('first_library_extension','Copy the uninterrupted DNA tract within the source PCR',
-            StepKind.EXTENSION,((used,InputRole.TEMPLATE),(first_forward,InputRole.STRUCTURAL),
-            (pol,InputRole.CATALYST)),(copied,),geometry=extension)
+            StepKind.EXTENSION,((used, InputRole.TEMPLATE), *reagents),(copied,),geometry=extension)
     reverse_footprint=len(MIM_REVERSE[30:])
     indexed_extension=PrimerExtension(first_product,reverse_body,reverse_footprint,
         'The source reverse primer has a 22-base site inside the RT-right copy. '
@@ -159,12 +154,11 @@ def protocol_graph():
     paired=g.product('indexed_library_copy','Paired regional library precursor after reverse extension',
                      MaterialKind.MOLECULAR,state=paired_scene,chemical_state=indexed_copy)
     g.react('indexed_reverse_extension','Extend the indexed reverse primer on the first PCR copy',
-            StepKind.EXTENSION,((copied,InputRole.TEMPLATE),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
+            StepKind.EXTENSION,((copied, InputRole.TEMPLATE), *reagents),
             (paired,),geometry=indexed_extension)
     amp=g.product('amplified','primer-derived PCR product',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     g.react('library_pcr','Complete amplification within the published PCR program',
-            StepKind.PCR,((paired,InputRole.TEMPLATE),(later_forward,InputRole.STRUCTURAL),
-            (r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),
+            StepKind.PCR,((paired, InputRole.TEMPLATE), (used, InputRole.TEMPLATE), *reagents),(amp,),
             geometry=PCRGeometry.unavailable(paired_scene,
                 reason='The regional pair still has an indexed P7 overhang. Later complete duplex '
                        'occupancy, index member and original circle carryover remain open.'))
@@ -173,5 +167,5 @@ def protocol_graph():
     w=g.product('library_cleanup_waste','column/gel/precipitation excluded material',MaterialKind.WASTE)
     g.react('library_purify','Purify and gel-select PCR library',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(lib,w),changes_molecule=False);g.discard(w,'source physical column/gel/precipitation transfers')
     g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))
-    g.declare_reviewed_scope(('native_trna','adapter_precursor','mth','preadenylate','adapter_ligase','adapter_ligation','ligation_gel','ligation_cleanup','rt_oligo','tgirt','reverse_transcription','rna_hydrolysis','hydrolyse_rna','cdna_size_selection','select_cdna','circligase','circularize','circle_aliquot_rule','sample_circles','library_forward','library_reverse','library_polymerase','forward_allocation','first_library_extension','indexed_reverse_extension','library_pcr','library_cleanup','library_purify','library_library'),SOURCE)
+    g.declare_reviewed_scope(('native_trna','adapter_precursor','mth','preadenylate','adapter_ligase','adapter_ligation','ligation_gel','ligation_cleanup','rt_oligo','tgirt','reverse_transcription','rna_hydrolysis','hydrolyse_rna','cdna_size_selection','select_cdna','circligase','circularize','circle_aliquot_rule','sample_circles','library_forward','library_reverse','library_polymerase','first_library_extension','indexed_reverse_extension','library_pcr','library_cleanup','library_purify','library_library'),SOURCE)
     return g.require_publishable()

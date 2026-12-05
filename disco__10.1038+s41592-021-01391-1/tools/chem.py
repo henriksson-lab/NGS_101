@@ -313,24 +313,18 @@ def protocol_graph() -> ProtocolGraph:
     original_beads = graph.product(
         "original_cdna_beads", "bead-bound original cDNA retained in the same PCR tube",
         MaterialKind.MOLECULAR, state=eluted.state, source=proto)
-    remaining_smart = graph.product(
-        "remaining_smart_primer", "SMART PCR primer carried in the same reaction",
-        MaterialKind.OLIGO, state=smart.state, source=proto)
-    remaining_readymix = graph.product(
-        "remaining_kapa_readymix", "KAPA polymerase contribution carried in the same reaction",
-        MaterialKind.CATALYST, source=proto)
     graph.react("first_smart_copy", "First SMART extension within the cDNA PCR",
                 StepKind.EXTENSION,
                 ((eluted, InputRole.TEMPLATE), (smart, InputRole.STRUCTURAL),
                  (kapa_rm, InputRole.CATALYST)),
-                (first_pcr_copy, original_beads, remaining_smart, remaining_readymix),
+                (first_pcr_copy, original_beads),
                 geometry=FIRST_SMART_COPY, source=PUBLISHED_METHODS)
     amplified = graph.product("amplified_cdna", "SMART-amplified cDNA with beads", MaterialKind.MOLECULAR, source=proto,
                               state=molecule("amplified cDNA", (role("bead PCR handle (SMART-primed; inferred)", inferred=True), role("cell barcode"), role("UMI"),
                                                                 role("poly(T)"), role("cDNA"), role("SMART handle"))))
     graph.react("cdna_pcr", "Continue the same SMART PCR (total: 4 cycles at 65 °C anneal + 15–19 cycles at 67 °C)", StepKind.PCR,
                 ((first_pcr_copy, InputRole.TEMPLATE), (original_beads, InputRole.TEMPLATE),
-                 (remaining_smart, InputRole.STRUCTURAL), (remaining_readymix, InputRole.CATALYST)),
+                 (smart, InputRole.STRUCTURAL), (kapa_rm, InputRole.CATALYST)),
                 (amplified,), source=proto,
                 geometry=PCRGeometry.unavailable(
                     first_pcr_copy.state, symmetric_species=True,
@@ -370,16 +364,28 @@ def protocol_graph() -> ProtocolGraph:
                       state=p5_smart_pcr(), source=proto + ", p. 2")
     i7 = graph.input("i7_index_primer", "i7 index primer (Buenrostro et al. 2013 set; bases not printed)",
                      MaterialKind.OLIGO, source=proto)
-    kapa = graph.input("kapa_hifi", "KAPA HiFi polymerase, 5x buffer, dNTP", MaterialKind.CATALYST, source=proto)
+    kapa = graph.input("kapa_hifi", "KAPA HiFi polymerase", MaterialKind.CATALYST, source=proto)
+    pcr_dntp = graph.input("library_pcr_dntp", "Library PCR dNTP stock", MaterialKind.MOLECULAR, source=proto)
+    pcr_buffer = graph.input("library_pcr_buffer", "KAPA HiFi PCR buffer", MaterialKind.CONDITION, source=proto)
+    library_reagents = (
+        (p5s, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
+        (kapa, InputRole.CATALYST), (pcr_dntp, InputRole.STRUCTURAL),
+        (pcr_buffer, InputRole.CONDITION),
+    )
+    extended = graph.product("library_extended", "Tagmented substrate after the initial extension",
+                             MaterialKind.MOLECULAR, state=stopped.state, source=proto)
+    graph.react("library_initial_extension", "Initial extension at 72 °C in the assembled library PCR",
+                StepKind.EXTENSION, ((stopped, InputRole.TEMPLATE), *library_reagents),
+                (extended,), source=proto)
     pcr_product = graph.product("indexed_pcr", "indexed bead-end library PCR product", MaterialKind.MOLECULAR,
                                 state=final, source=proto)
-    graph.react("library_pcr", "72 °C 3 min, 98 °C 30 s, then 16 cycles (63 °C anneal) with P5 SMART PCR + i7 index primer",
-                StepKind.PCR,
-                ((stopped, InputRole.TEMPLATE), (p5s, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
-                 (kapa, InputRole.CATALYST)), (pcr_product,), source=proto,
+    graph.react("library_pcr", "Denature and run 16 cycles (63 °C anneal) with P5 SMART PCR + i7 index primer",
+                StepKind.PCR, ((extended, InputRole.TEMPLATE), *library_reagents),
+                (pcr_product,), source=proto,
                 geometry=PCRGeometry.unavailable(
-                    stopped.state,
-                    reason="P5 SMART PCR is printed, but the bead-end template, Tn5 p7|ME adapter and i7 index-primer bases are not printed in the inspected sources."))
+                    extended.state,
+                    reason="P5 SMART PCR is printed. The native initial-extension product, bead-end contacts "
+                           "and i7 index-primer assignment remain open."))
     ampure2 = graph.input("ampure_07x", "0.7x AMPure XP", MaterialKind.SELECTION, source=proto)
     library = graph.product("library", "DisCo sequencing library", MaterialKind.LIBRARY, state=final, source=proto)
     small2 = graph.product("small_lib_waste", "short products and primers", MaterialKind.WASTE, source=proto)
@@ -395,6 +401,7 @@ def protocol_graph() -> ProtocolGraph:
                   "bead_elution", "elute", "smart_pcr_primer", "kapa_readymix", "first_smart_copy", "cdna_pcr",
                   "bead_removal", "remove_beads", "ampure_06x", "cdna_cleanup", "tn5_p7_me", "tn5",
                   "tagment", "sds_stop", "stop_tn5", "p5_smart_pcr", "i7_index_primer", "kapa_hifi",
+                  "library_pcr_dntp", "library_pcr_buffer", "library_initial_extension",
                   "library_pcr", "ampure_07x", "library_cleanup", "library")
     graph.declare_reviewed_scope(scope, proto + "; positioning/droplet stages also " + article)
     return graph.require_publishable()

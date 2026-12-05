@@ -322,8 +322,10 @@ class PrimerExtension:
                    and graph.materials[port.material].kind is MaterialKind.OLIGO]
         if len(templates) != 1 or not self.matches_reference(self._reference(templates[0]), self.template):
             raise ValueError("the template does not match the declared single-strand copying geometry")
-        if len(primers) != 1 or not self.matches_reference(self._reference(primers[0]), self.primer):
-            raise ValueError("the primer does not match the declared single-strand copying geometry")
+        matching_primers = [primer for primer in primers
+                            if self.matches_reference(self._reference(primer), self.primer)]
+        if len(matching_primers) != 1:
+            raise ValueError("single-strand copying geometry requires exactly one matching primer input")
         scene = templates[0].state
         if isinstance(scene, Scene):
             if len(scene.strands) != 1:

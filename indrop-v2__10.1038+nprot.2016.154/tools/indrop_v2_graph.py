@@ -255,21 +255,15 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((purified, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),
                  (rt2, InputRole.CATALYST)), (converted,), source=MAIN)
+    forward_oligo = Construct([Segment("PE2 primer", PE2_PCR)])
+    reverse_oligo = Construct([Segment("PE1 index 1 primer", PE1_INDEX1)])
     forward = graph.input("pcr_forward", "PE2 primer (P5 side)",
-                          MaterialKind.OLIGO, state=PE2_PCR, source=SOURCE)
+                          MaterialKind.OLIGO, state=forward_oligo, source=SOURCE)
     reverse = graph.input("pcr_reverse", "PE1 primer index 1 (P7 side)",
-                          MaterialKind.OLIGO, state=PE1_INDEX1, source=SOURCE)
+                          MaterialKind.OLIGO, state=reverse_oligo, source=SOURCE)
     pcr_pol = graph.input("pcr_polymerase", "Kapa HiFi HotStart (2 cycles at 55 °C "
                           "annealing, then qPCR-determined 65 °C cycles, typically 8-12; "
                           "Steps 157-161)", MaterialKind.CATALYST, source=MAIN)
-    forward_oligo = Construct([Segment("PE2 primer", PE2_PCR)])
-    reverse_oligo = Construct([Segment("PE1 index 1 primer", PE1_INDEX1)])
-    first_pe1 = graph.product("first_pe1", "first-copy PE1 index 1 contribution",
-                             MaterialKind.OLIGO, state=reverse_oligo)
-    later_pe1 = graph.product("later_pe1", "remaining PE1 index 1 primer from the same mix",
-                             MaterialKind.OLIGO, state=reverse_oligo)
-    graph.react("allocate_pe1", "Track PE1 contributions within a single PCR program", StepKind.SPLIT,
-                ((reverse, InputRole.TEMPLATE),), (first_pe1, later_pe1), source=MAIN)
     copy = PrimerExtension(sense, reverse_oligo, 16,
                            "The representative PE1 primer pairs with the copied PE1 end.", template_mod3="OH")
     daughter = copy.product("First P7-indexed daughter")
@@ -284,7 +278,8 @@ def protocol_graph() -> ProtocolGraph:
     paired = graph.product("paired_index_input", "representative paired cDNA within enrichment PCR",
                            MaterialKind.MOLECULAR, state=paired_view, chemical_state=daughter, inferred=True)
     graph.react("first_index_copy", "INFERRED — first PE1-indexed copy within the source PCR",
-                StepKind.EXTENSION, ((converted, InputRole.TEMPLATE), (first_pe1, InputRole.STRUCTURAL),
+                StepKind.EXTENSION, ((converted, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
+                                     (forward, InputRole.STRUCTURAL),
                                      (pcr_pol, InputRole.CATALYST)), (paired,), geometry=copy, source=MAIN)
     geometry = PCRGeometry.exact(
         sense, PCRPrimer("PE2", PE2_PCR, anneal_nt=18),
@@ -297,7 +292,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Add P5, P7 and sample index by enrichment PCR",
                 StepKind.PCR,
                 ((paired, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (later_pe1, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
+                 (reverse, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
                 (amplified,), geometry=geometry, source=MAIN)
     dilution = graph.input("final_elution_buffer", "25 µL DNA elution buffer added to PCR product",
                            MaterialKind.CONDITION, source=MAIN)
@@ -349,7 +344,7 @@ def protocol_graph() -> ProtocolGraph:
         "second_strand_polymerase", "second_strand", "t7_polymerase", "ivt",
         "zinc_fragmentation", "arna_fragmentation", "arna_stop_mix", "stop_arna_fragmentation",
         "arna_cleanup_magnet", "recover_fragmented_arna", "pe2_n6", "primescript_rt",
-        "second_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase", "allocate_pe1",
+        "second_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase",
         "first_index_copy", "library_pcr", "final_elution_buffer", "adjust_pcr_volume",
         "final_ampure", "final_cleanup", "allocate_final_qc", "final_qc", "library"), MAIN)
     return graph.require_publishable()

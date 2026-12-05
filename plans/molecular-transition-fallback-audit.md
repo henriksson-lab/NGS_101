@@ -1801,3 +1801,22 @@ while native contacts remained open. In the next batch, trace source-described
 reaction mixtures across extension and cycling before replacing any PCR
 fallback. Prioritize cases where a source identifies a shared stock or native
 precursor. Record conditional contacts separately where the substrate remains open.
+
+Checkpoint 2400 tracked co-present primers across several initial holds and
+subsequent cycles. For the next batch, also check whether a graph reuses a
+reagent across separately assembled reactions. GenIE-ATAC is the first
+example. Review citation-dependent indexing geometry against the cited
+original and record access limits before considering public reads.
+
+Methyl-ATAC now uses the same two primer inputs across representative
+first copies and subsequent cycling. For each single-copy geometry, the
+verifier requires exactly one structural oligo to match the declared
+primer. It checks the resulting product while allowing other structural
+oligos to be present in that reaction. Keep evidence for those co-present
+oligos and their stock provenance local to the protocol.
+
+Checkpoint 2420 applied the shared-primer model to the first-copy graphs
+and corrected several intervening purification steps. Continue with
+remaining within-reaction allocation views where the defining or directly
+delegated sources establish a shared stock. Prioritize reactions that
+currently render the wrong molecule as the initial substrate.

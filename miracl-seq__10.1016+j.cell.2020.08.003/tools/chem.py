@@ -190,22 +190,18 @@ def _miracl_graph(spec):
     expected_copy = Construct(complement_segments(list(recovered_strand)))
     if not first_extension.matches_reference(copied, expected_copy):
         raise ValueError("the displayed duplex must preserve the first copy and its identifiers")
-    initial_primer = graph.product(
-        "cdna_reverse_first", "Reverse primer contribution to the representative first copy",
-        MaterialKind.OLIGO, state=cdna_r.state)
-    remaining_primer = graph.product(
-        "cdna_reverse_remaining", "Reverse primer remaining in the same reaction",
-        MaterialKind.OLIGO, state=cdna_r.state)
-    graph.react("cdna_primer_allocation", "Account for primer contributions within the cDNA PCR",
-                StepKind.SPLIT, ((cdna_r, InputRole.TEMPLATE),),
-                (initial_primer, remaining_primer), source=V2_GUIDE)
+    additive = graph.input("cdna_additive", "v2 cDNA Additive (PN-220067)",
+                           MaterialKind.CONDITION, source=V2_GUIDE)
+    cdna_reagents = (
+        (cdna_f, InputRole.STRUCTURAL), (cdna_r, InputRole.STRUCTURAL),
+        (cdna_pol, InputRole.CATALYST), (additive, InputRole.CONDITION),
+    )
     paired = graph.product(
         "paired_cdna", "Representative cDNA duplex when the first copy reaches the bead-derived end",
         MaterialKind.MOLECULAR, state=recovered_strand, chemical_state=copied, inferred=True)
     graph.react("first_cdna_copy", "INFERRED — make the first copy within cDNA amplification",
                 StepKind.EXTENSION,
-                ((recovered, InputRole.TEMPLATE), (initial_primer, InputRole.STRUCTURAL),
-                 (cdna_pol, InputRole.CATALYST)), (paired,), geometry=first_extension,
+                ((recovered, InputRole.TEMPLATE), *cdna_reagents), (paired,), geometry=first_extension,
                 source=V2_GUIDE)
     geometry = PCRGeometry.exact(
         paired.state, PCRPrimer("v2 forward", cdna_f.state.top(), len(cdna_f.state)),
@@ -214,8 +210,7 @@ def _miracl_graph(spec):
                   "reached the bead-derived end. Occupancy of the study's cDNA pool remains open.")
     graph.react("amplify_cdna", "INFERRED — amplify the representative full-length barcoded duplex",
                 StepKind.PCR,
-                ((paired, InputRole.TEMPLATE), (cdna_f, InputRole.STRUCTURAL),
-                 (remaining_primer, InputRole.STRUCTURAL), (cdna_pol, InputRole.CATALYST)),
+                ((paired, InputRole.TEMPLATE), *cdna_reagents),
                 (amplified,), geometry=geometry, source=V2_GUIDE)
     end_mix = graph.input("end_prep_mix", "v2 Fragmentation Mix with enzyme blend and buffer",
                           MaterialKind.CATALYST, source=V2_GUIDE)
@@ -272,7 +267,7 @@ def _miracl_graph(spec):
     reviewed = ["raisin_particles", "overload_condition", "partition", "bead_primer",
                 "reverse_transcriptase", "reverse_transcribe", "template_switch_oligo", "template_switch",
                 "gem_recovery", "recover_cdna", "cdna_forward", "cdna_reverse", "cdna_polymerase",
-                "cdna_primer_allocation", "first_cdna_copy", "amplify_cdna", "end_prep_mix", "prepare_ends",
+                "cdna_additive", "first_cdna_copy", "amplify_cdna", "end_prep_mix", "prepare_ends",
                 "size_selection_beads", "select_cdna", "read2_adapter", "adapter_ligase", "ligate_read2",
                 "library_forward", "library_reverse", "library_polymerase", "library_pcr",
                 "library_library"]

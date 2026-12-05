@@ -192,6 +192,7 @@ def protocol_graph():
          S.CHEMICAL_CONVERSION, reagent='Source historical Zymo D5030T',
          product='Recovered converted population with representative single-strand anchor projection',
          state=single_strand(converted),chemical_state=converted)
+    converted_pool = x
     for key in ('i5','i7'):
         primer=index_primer(key)
         g.input(key,'Published '+key+' PCR primer family; exact study member unassigned',
@@ -199,14 +200,10 @@ def protocol_graph():
     pcr_nt=g.input('pcr_nt','Actual PCR nucleotide functional class; composition unreviewed, no repair 5-mdCTP inherited',K.MOLECULAR)
     pcr_buffer=g.input('pcr_buffer','Actual PfuTurbo Cx reaction-buffer class; recipe unreviewed',K.CONDITION)
     enzyme=g.input('pfu','Source PfuTurbo Cx',K.CATALYST)
-    for which in ('i5','i7'):
-        stock=g.materials[which]
-        for_first=g.product(which+'_copy','Contribution to representative PCR extension',
-                            K.OLIGO,state=stock.state,chemical_state=stock.chemical_state)
-        remaining=g.product(which+'_remaining','Primer remaining in the same PCR',
-                            K.OLIGO,state=stock.state,chemical_state=stock.chemical_state)
-        g.react(which+'_allocation','Account for primer contributions within the source PCR',
-                S.SPLIT,((stock,R.TEMPLATE),),(for_first,remaining))
+    pcr_reagents = (
+        (g.materials['i5'], R.STRUCTURAL), (g.materials['i7'], R.STRUCTURAL),
+        (enzyme, R.CATALYST), (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION),
+    )
     representative=converted
     for which, anchor in (('i7', S7),('i5', S5)):
         primer=index_primer(which)
@@ -225,8 +222,7 @@ def protocol_graph():
         descendant=g.product(which+'_extended',representative.name,K.MOLECULAR,
                              state=state,chemical_state=representative)
         g.react(which+'_extension','INFERRED — extend '+which+' within the source PCR',
-                S.EXTENSION,((x,R.TEMPLATE),(g.materials[which+'_copy'],R.STRUCTURAL),
-                (enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
+                S.EXTENSION, ((x, R.TEMPLATE), *pcr_reagents),
                 (descendant,),geometry=extension)
         x=descendant
     entry_start=representative.span('entry')[0]
@@ -240,9 +236,8 @@ def protocol_graph():
         statement='Local sites on the descendant copied within the same 13-cycle PCR. '
                   'Only the annealing ends are drawn because the index lengths remain unassigned.')
     g.react('pcr','INFERRED — amplify the representative descendant within source 13-cycle PCR',
-            S.PCR,((x,R.TEMPLATE),(g.materials['i5_remaining'],R.STRUCTURAL),
-            (g.materials['i7_remaining'],R.STRUCTURAL),(enzyme,R.CATALYST),
-            (pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amp,),geometry=geometry)
+            S.PCR, ((x, R.TEMPLATE), (converted_pool, R.TEMPLATE), *pcr_reagents),
+            (amp,), geometry=geometry)
     x=clean(g,'final_cleanup',amp,'Source1.8xAMPure cleanup')
     x=qc_split(g,'qubit',x,'SourceQubit measurement and retained sequencing preparation')
     g.sequence(x,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':75},limitation='SourceNextSeq500single-end75bp; exact converted primer/cycle geometry unassembled. Computational exclusion of9nt atbothends does not physically trim DNA.'))

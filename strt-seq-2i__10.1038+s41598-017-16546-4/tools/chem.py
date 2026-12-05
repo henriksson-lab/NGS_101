@@ -39,30 +39,28 @@ def protocol_graph() -> ProtocolGraph:
                                                S.TWO_I_WELL_PRIMER,
                                                placeholder=True)]),
                           chemical_state={"5prime": "biotin"})
-    polymerase = graph.input("indexed_pcr_polymerase", "KAPA HiFi polymerase",
+    polymerase = graph.input("indexed_pcr_polymerase", "KAPA HiFi ReadyMix for indexed PCR",
                              MaterialKind.CATALYST)
     indexed_state = S.two_i_preamp_product()
     grafted = graph.product("well_indexed_cdna", "well-index-grafted cDNA",
                             MaterialKind.MOLECULAR, state=indexed_state)
-    remaining_indexed = graph.product("remaining_indexed_p1b", "Co-present well-indexed primer",
-                                      MaterialKind.OLIGO, state=indexed.state,
-                                      chemical_state=indexed.chemical_state)
-    graph.react("graft_well_index", "Graft P5 and the well index at the TSO end",
-                StepKind.EXTENSION,
-                ((switched, InputRole.TEMPLATE),
-                 (indexed, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (grafted, remaining_indexed))
     p1a_primer = PCRPrimer("DI-PCR-P1A", il.P5[:20])
     p1a = graph.input("p1a_primer", "DI-PCR-P1A", MaterialKind.OLIGO,
                       state=Construct([seg("DI-PCR-P1A", il.P5[:20])]),
                       chemical_state={"5prime": "biotin"})
+    dntp = graph.input("indexed_pcr_dntp", "Supplemental dNTPs in the indexed PCR mix",
+                       MaterialKind.MOLECULAR, source=source + " Methods, indexed PCR")
+    reagents = (
+        (indexed, InputRole.STRUCTURAL), (p1a, InputRole.STRUCTURAL),
+        (polymerase, InputRole.CATALYST), (dntp, InputRole.STRUCTURAL),
+    )
+    graph.react("graft_well_index", "Graft P5 and the well index at the TSO end",
+                StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), *reagents), (grafted,))
     amplified = graph.product("amplified_cdna", "well-indexed amplified cDNA",
                               MaterialKind.MOLECULAR, state=indexed_state)
     graph.react("indexed_pcr", "Amplify with P1A in the well-indexed primer mixture",
                 StepKind.PCR,
-                ((grafted, InputRole.TEMPLATE), (p1a, InputRole.STRUCTURAL),
-                 (remaining_indexed, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (amplified,),
+                ((grafted, InputRole.TEMPLATE), *reagents), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     indexed_state, reason="P1A contacts are checked on the well-index-grafted "
                                           "reference. Occupancy in the two-primer reaction remains open."))
@@ -165,7 +163,7 @@ def protocol_graph() -> ProtocolGraph:
                      state=Construct([seg(p1_primer.name, p1_primer.sequence)]))
     p2 = graph.input("p2_second_pcr", p2_primer.name, MaterialKind.OLIGO,
                      state=Construct([seg(p2_primer.name, p2_primer.sequence)]))
-    second_polymerase = graph.input("second_pcr_polymerase", "KAPA HiFi polymerase",
+    second_polymerase = graph.input("second_pcr_polymerase", "KAPA HiFi ReadyMix for indexed PCR",
                                    MaterialKind.CATALYST)
     extension = PrimerExtension(eluted, p1.state, len(p1_primer.sequence),
                                 "INFERRED P1 first copy of the heat-eluted TSO-end strand on beads.")
@@ -242,7 +240,7 @@ def protocol_graph() -> ProtocolGraph:
         unplaced_reads=(read_spec("Read 1",45,"6-base UMI, 3 G bases and transcript",
                                   "extract_then_include"),)))
     reviewed.extend([
-        "indexed_p1b_primer", "indexed_pcr_polymerase", "graft_well_index",
+        "indexed_p1b_primer", "indexed_pcr_polymerase", "indexed_pcr_dntp", "graft_well_index",
         "p1a_primer", "indexed_pcr", "streptavidin_beads", "capture", "capture_tnt", "wash_capture", "exosap",
         "remove_adapters", "post_digest_buffers", "wash_after_digest", "heat_elution", "strand_elution", "p1_second_pcr",
         "p2_second_pcr", "second_pcr_polymerase", "copy_p1", "second_pcr",

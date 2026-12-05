@@ -226,13 +226,20 @@ def run(check):
     g = ProtocolGraph('first-copy fixture', authority='fixture', required_output=Disposition.CONSTRUCT)
     source = g.input('source','one physical strand',K.MOLECULAR,state=template,primary=True)
     oligo = g.input('oligo','first primer',K.OLIGO,state=primer)
+    second_oligo = g.input('second_oligo', 'co-present primer', K.OLIGO, state=opposite)
     enzyme = g.input('enzyme','polymerase',K.CATALYST)
     copy = g.product('copy','copied strand',K.MOLECULAR,state=first)
-    g.react('extend','copy first strand',S.EXTENSION,((source,R.TEMPLATE),(oligo,R.STRUCTURAL),(enzyme,R.CATALYST)),
+    g.react('extend','copy first strand',S.EXTENSION,((source,R.TEMPLATE),(oligo,R.STRUCTURAL),(second_oligo,R.STRUCTURAL),(enzyme,R.CATALYST)),
             (copy,),geometry=extension)
     g.constructed(copy,'fixture')
-    g.declare_reviewed_scope(('source','oligo','enzyme','extend','copy'),'fixture')
-    check('publication accepts a checked first copy',g.publication_problems(),[])
+    g.declare_reviewed_scope(('source','oligo','second_oligo','enzyme','extend','copy'),'fixture')
+    check('publication accepts a checked first copy with a co-present primer', g.publication_problems(), [])
+    g.materials['oligo'] = replace(oligo, state=opposite)
+    check.raises('first copy rejects zero matching primer inputs', lambda: extension.validate_inputs(g, g.steps['extend']))
+    g.materials['oligo'] = oligo
+    g.materials['second_oligo'] = replace(second_oligo, state=primer)
+    check.raises('first copy rejects ambiguous matching primer inputs', lambda: extension.validate_inputs(g, g.steps['extend']))
+    g.materials['second_oligo'] = second_oligo
     g.materials['copy'] = replace(copy,state=Construct([Segment('substituted output','ACGT')]))
     check('publication rejects an unrelated first-copy output',
           any('no output preserves the primer' in issue for issue in g.publication_problems()), True)

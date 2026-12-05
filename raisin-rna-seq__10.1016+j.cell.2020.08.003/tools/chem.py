@@ -83,12 +83,6 @@ def protocol_graph():
  g.react('template_switch','INFERRED — template-switch copy within same RT incubation',StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,remaining_tso));g.mark_terminal(Terminal(remaining_tso.id,Disposition.UNRESOLVED,'TSO is a separate template reagent; copying does not join the oligo covalently or establish physical disposal.'))
  body=Construct([Segment('SMART PCR primer',RAISIN_PCR_PRIMER)],name='Source SMART PCR primer')
  stock=g.input('preamp_primer','Single source SMART cDNA PCR primer stock',MaterialKind.OLIGO,state=body)
- initial=g.product('initial_smart_primer','SMART primer contributing to the first copy',
-                  MaterialKind.OLIGO,state=body)
- later=g.product('remaining_smart_primer','Remaining SMART primer from the same addition',
-                 MaterialKind.OLIGO,state=body)
- g.react('allocate_smart_primer','Account for primer contributions within the source PCR',
-         StepKind.SPLIT,((stock,InputRole.TEMPLATE),),(initial,later))
  kapa=g.input('preamp_polymerase','KAPA HiFi HotStart ReadyMix; source 21-cycle program',MaterialKind.CATALYST)
  first_copy=PrimerExtension(native,body,len(RAISIN_PCR_PRIMER),
      'The primer first binds the copied TSO site on the native switched single strand.',
@@ -99,7 +93,7 @@ def protocol_graph():
  paired=g.product('paired_preamp','Representative paired intermediate',MaterialKind.MOLECULAR,
                   state=paired_view,chemical_state=second,inferred=True)
  g.react('preamp_first_copy','INFERRED representative first copy within the source PCR',
-         StepKind.EXTENSION,((switched,InputRole.TEMPLATE),(initial,InputRole.STRUCTURAL),
+         StepKind.EXTENSION,((switched,InputRole.TEMPLATE),(stock,InputRole.STRUCTURAL),
          (kapa,InputRole.CATALYST)),(paired,),geometry=first_copy)
  geometry=PCRGeometry.symmetric(native,
      PCRPrimer('Source SMART PCR primer',RAISIN_PCR_PRIMER,anneal_nt=len(RAISIN_PCR_PRIMER)),
@@ -111,7 +105,7 @@ def protocol_graph():
  amplified=g.product('amplified','21-cycle amplified duplex cDNA',MaterialKind.MOLECULAR,
                      state=ampstate,chemical_state=con,inferred=True)
  g.react('preamp','Amplify the paired cDNA within the source 21-cycle program',StepKind.PCR,
-         ((paired,InputRole.TEMPLATE),(later,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),
+         ((paired,InputRole.TEMPLATE),(stock,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),
          (amplified,),geometry=geometry)
  clean = amplified
  for number, suffix in ((1, ''), (2, '_2')):
@@ -137,6 +131,6 @@ def protocol_graph():
  lib=g.product('library','RAISIN indexed XT library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  g.react('library_pcr','Index-amplify actual tagged cDNA targets',StepKind.PCR,((tagged,InputRole.TEMPLATE),(lf,InputRole.STRUCTURAL),(lr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(tagged.state,reason='Actual native tagged strands, not final indexed duplex. Custom XT primer members/widths and native gap/first-copy geometry unassigned.'))
  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','allocate_smart_primer','preamp_polymerase','preamp_first_copy','preamp','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','library'),SOURCE)
+ g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','preamp_polymerase','preamp_first_copy','preamp','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','library'),SOURCE)
  return g.require_publishable()
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

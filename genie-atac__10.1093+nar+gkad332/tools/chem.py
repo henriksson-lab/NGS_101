@@ -216,21 +216,34 @@ def protocol_graph() -> ProtocolGraph:
                                    (column, InputRole.SELECTION)),
                 (eluate, removed), changes_molecule=False)
     graph.discard(removed, "Excluded during column recovery; fragment-class recovery is unassigned.")
-    polymerase=graph.input("polymerase","gap-fill, extension and PCR polymerase",MaterialKind.CATALYST)
-    filled=graph.product("gap_filled","gap-filled MEDS-A-tagged fragments",MaterialKind.MOLECULAR,
-                         state=_transferred_scene(gap_filled=True))
-    graph.react("gap_fill","Fill the 9-base Tn5 gaps",StepKind.EXTENSION,
-                ((eluate,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
-    linear_primer=graph.input("biotin_linear_primer",f"biotinylated {TARGET} linear-extension primer",
-                              MaterialKind.OLIGO,state=BIOTIN_LINEAR)
-    native_linear=_linear_product_reference()
-    linear=graph.product("linear_products","biotinylated locus-to-MEDS-A extension products",
-                         MaterialKind.MOLECULAR,state=_linear_product_scene(native_linear),
-                         chemical_state=native_linear)
-    graph.react("linear_extension",f"Linearly extend from the biotinylated {TARGET} primer",
+    linear_source = "Published Methods, ATAC assay, linear PCR and nested PCR"
+    polymerase = graph.input("polymerase", "KAPA HotStart ReadyMix",
+                             MaterialKind.CATALYST, source=linear_source)
+    linear_primer = graph.input("biotin_linear_primer", f"biotinylated {TARGET} linear-extension primer",
+                                MaterialKind.OLIGO, state=BIOTIN_LINEAR)
+    filled = graph.product("gap_filled", "gap-filled MEDS-A-tagged fragments", MaterialKind.MOLECULAR,
+                           state=_transferred_scene(gap_filled=True))
+    graph.react("gap_fill", "Fill the Tn5 gaps during linear PCR", StepKind.EXTENSION,
+                ((eluate, InputRole.TEMPLATE), (linear_primer, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)), (filled,))
+    native_linear = _linear_product_reference()
+    initial_linear = graph.product("initial_linear_products", "first-round locus-to-MEDS-A products",
+                                   MaterialKind.MOLECULAR, state=_linear_product_scene(native_linear),
+                                   chemical_state=native_linear)
+    graph.react("linear_extension", f"Run the first 50 cycles with the biotinylated {TARGET} primer",
                 StepKind.EXTENSION,
-                ((filled,InputRole.TEMPLATE),(linear_primer,InputRole.STRUCTURAL),
-                 (polymerase,InputRole.CATALYST)),(linear,))
+                ((filled, InputRole.TEMPLATE), (linear_primer, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)), (initial_linear,))
+    kapa_spike = graph.input("kapa_spike", "Non-HotStart KAPA added to the existing reaction",
+                             MaterialKind.CATALYST, source=linear_source)
+    linear = graph.product("linear_products", "biotinylated locus-to-MEDS-A extension products",
+                           MaterialKind.MOLECULAR, state=initial_linear.state,
+                           chemical_state=initial_linear.chemical_state)
+    graph.react("continue_linear_extension", "Continue linear PCR for 50 cycles after the KAPA addition",
+                StepKind.EXTENSION,
+                ((filled, InputRole.TEMPLATE), (initial_linear, InputRole.TEMPLATE),
+                 (linear_primer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (kapa_spike, InputRole.CATALYST)), (linear,))
     beads=graph.input("streptavidin_beads","streptavidin capture beads",MaterialKind.SELECTION)
     captured=graph.product("captured_products","captured locus-to-MEDS-A products",
                            MaterialKind.MOLECULAR,state=linear.state,
@@ -255,12 +268,6 @@ def protocol_graph() -> ProtocolGraph:
     nested=graph.input("nested_locus_primer",f"nested {TARGET} forward oligo",
                        MaterialKind.OLIGO,state=nested_body)
     tn5a=graph.input("tn5a_primer","common Tn5A PCR primer stock",MaterialKind.OLIGO,state=tn5a_body)
-    first_tn5a=graph.product("first_tn5a","Tn5A primer contributing to the first copy",
-                             MaterialKind.OLIGO,state=tn5a_body)
-    later_tn5a=graph.product("later_tn5a","Tn5A primer remaining from the same addition",
-                             MaterialKind.OLIGO,state=tn5a_body)
-    graph.react("allocate_tn5a","Account for Tn5A primer contributions within the nested PCR",
-                StepKind.SPLIT,((tn5a,InputRole.TEMPLATE),),(first_tn5a,later_tn5a))
     nested_polymerase=graph.input("nested_polymerase","PowerUp SYBR Green nested PCR master mix",
                                   MaterialKind.CATALYST)
     extension=PrimerExtension(native_linear,tn5a_body,len(TN5A_PRIMER),
@@ -277,8 +284,8 @@ def protocol_graph() -> ProtocolGraph:
     paired=graph.product("paired_nested_input","Representative paired nested precursor",
                          MaterialKind.MOLECULAR,state=paired_scene,chemical_state=copied_reference)
     graph.react("nested_first_copy","Copy the captured strand within the nested PCR",
-        StepKind.EXTENSION,((washed,InputRole.TEMPLATE),(first_tn5a,InputRole.STRUCTURAL),
-        (nested_polymerase,InputRole.CATALYST)),(paired,),geometry=extension)
+        StepKind.EXTENSION, ((washed, InputRole.TEMPLATE), (tn5a, InputRole.STRUCTURAL),
+        (nested, InputRole.STRUCTURAL), (nested_polymerase, InputRole.CATALYST)),(paired,),geometry=extension)
     geometry=PCRGeometry.exact(native_linear,
         PCRPrimer("Nested locus primer",NESTED_FORWARD,anneal_nt=len(NESTED_LOCUS)),
         PCRPrimer("Tn5A",TN5A_PRIMER,anneal_nt=len(TN5A_PRIMER)),
@@ -292,17 +299,19 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("nested_pcr","Amplify the paired product within the source nested PCR",
                 StepKind.PCR,
                 ((paired,InputRole.TEMPLATE),(nested,InputRole.STRUCTURAL),
-                 (later_tn5a,InputRole.STRUCTURAL),(nested_polymerase,InputRole.CATALYST)),
+                 (tn5a,InputRole.STRUCTURAL),(nested_polymerase,InputRole.CATALYST)),
                 (amplicon,),geometry=geometry)
     i5=graph.input("miseq_i5","MiSeq i5 barcoding primer",MaterialKind.OLIGO,
                    inferred=True,source=inferred_source)
     i7=graph.input("miseq_i7","MiSeq i7 barcoding primer",MaterialKind.OLIGO,
                    inferred=True,source=inferred_source)
+    index_mix=graph.input("index_pcr_mix","PowerUp SYBR Green indexing PCR master mix",
+                          MaterialKind.CATALYST,source="Published Methods, Barcoding and sequencing")
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,
                           inferred=True,source=inferred_source)
     graph.react("barcoding_pcr","Add MiSeq barcodes in a second PCR",StepKind.PCR,
                 ((amplicon,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
-                 (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
+                 (i7,InputRole.STRUCTURAL),(index_mix,InputRole.CATALYST)),(library,),
                 geometry=PCRGeometry.unavailable(nested_product,
                     reason="The paper cites a barcoding PCR (ref 31) but prints neither its primers nor which amplicon end receives P5."))
     graph.sequence(library,SequencingPlan(
@@ -313,7 +322,7 @@ def protocol_graph() -> ProtocolGraph:
                     ". Index cycles are therefore not represented as acquired reads.")))
     graph.declare_reviewed_scope((
         "chromatin","meds_a_transposome","tn5","tagment","tagmentation_column","purify_tagmented_dna","polymerase","gap_fill",
-        "biotin_linear_primer","linear_extension","streptavidin_beads","capture","capture_wash","wash_capture",
-        "nested_locus_primer","tn5a_primer","allocate_tn5a","nested_polymerase","nested_first_copy","nested_pcr","miseq_i5","miseq_i7",
-        "barcoding_pcr","library"),source)
+        "biotin_linear_primer","linear_extension","kapa_spike","continue_linear_extension","streptavidin_beads","capture","capture_wash","wash_capture",
+        "nested_locus_primer","tn5a_primer","nested_polymerase","nested_first_copy","nested_pcr","miseq_i5","miseq_i7",
+        "index_pcr_mix","barcoding_pcr","library"),source)
     return graph.require_publishable()

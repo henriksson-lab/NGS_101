@@ -265,15 +265,14 @@ def protocol_graph() -> ProtocolGraph:
                                MaterialKind.OLIGO,source=oligos,
                                state=Construct([seg("TSO_enrichment_primer",rt.SMART_HANDLE,
                                                     "tso")],name="TSO_enrichment_primer"))
-    preamp_pol=graph.input("preamp_polymerase","cDNA enrichment polymerase",
-                           MaterialKind.CATALYST)
-    initial_primer = graph.product("initial_enrichment_reverse", "first-copy TSO enrichment primer",
-                                  MaterialKind.OLIGO, state=preamp_reverse.state)
-    later_primer = graph.product("later_enrichment_reverse", "remaining TSO enrichment primer from the same mix",
-                                MaterialKind.OLIGO, state=preamp_reverse.state)
-    graph.react("allocate_enrichment_reverse", "Track primer contributions within one source PCR",
-                StepKind.SPLIT, ((preamp_reverse, InputRole.TEMPLATE),),
-                (initial_primer, later_primer))
+    preamp_pol = graph.input("preamp_polymerase", "NEBNext High-Fidelity 2× PCR Master Mix",
+                             MaterialKind.CATALYST)
+    preamp_dye = graph.input("preamp_dye", "SYBR Green for enrichment monitoring",
+                             MaterialKind.CONDITION)
+    enrichment_reagents = (
+        (preamp_forward, InputRole.STRUCTURAL), (preamp_reverse, InputRole.STRUCTURAL),
+        (preamp_pol, InputRole.CATALYST), (preamp_dye, InputRole.CONDITION),
+    )
     initial_copy = PrimerExtension(
         switch_template, preamp_reverse.state, len(rt.SMART_HANDLE),
         "The printed TSO enrichment primer first binds the copied TSO on switched cDNA.", template_mod3="OH")
@@ -286,8 +285,7 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.MOLECULAR, state=paired_view,
                            chemical_state=daughter, inferred=True)
     graph.react("first_enrichment_copy", "INFERRED — first complementary copy within bulk enrichment",
-                StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), (initial_primer, InputRole.STRUCTURAL),
-                                     (preamp_pol, InputRole.CATALYST)), (paired,), geometry=initial_copy)
+                StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), *enrichment_reagents), (paired,), geometry=initial_copy)
     enrichment_geometry = PCRGeometry.exact(
         switch_template, PCRPrimer("Partial-P5", PARTIAL_P5, anneal_nt=len(PARTIAL_P5)),
         PCRPrimer("TSO enrichment primer", rt.SMART_HANDLE, anneal_nt=len(rt.SMART_HANDLE)),
@@ -298,8 +296,7 @@ def protocol_graph() -> ProtocolGraph:
                             state=Scene.duplex(list(enrichment_product)),
                             chemical_state=enrichment_product, inferred=True)
     graph.react("preamp","Enrich full template-switched cDNA in bulk",StepKind.PCR,
-                ((paired,InputRole.TEMPLATE),(preamp_forward,InputRole.STRUCTURAL),
-                 (later_primer,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),
+                ((paired, InputRole.TEMPLATE), *enrichment_reagents),
                 (amplified,),geometry=enrichment_geometry)
     transposome=graph.input("i7_transposome","i7-only Tn5 transposome",MaterialKind.ADAPTER,
                             source=oligos,state=i7_transposome_adapter())
@@ -360,7 +357,7 @@ def protocol_graph() -> ProtocolGraph:
         "fixed_cells","rt_primer","reverse_transcriptase","reverse_transcribe","peer_wells",
         "pool","droplet_device","partition","bead_oligo","bridge","ampligase",
         "barcode_ligation","tso","template_switch","preamp_forward","preamp_reverse",
-        "preamp_polymerase","allocate_enrichment_reverse","first_enrichment_copy","preamp","i7_transposome","tn5","tagment","partial_p5",
+        "preamp_polymerase","preamp_dye","first_enrichment_copy","preamp","i7_transposome","tn5","tagment","partial_p5",
         "indexed_p7","library_polymerase","library_pcr","library"),source)
     graph.annotate(SourceDiscrepancy(
         target="library_pcr", title="P7 index orientation differs within the published oligo table",

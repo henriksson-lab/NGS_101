@@ -260,23 +260,21 @@ def protocol_graph():
     rev = graph.input("rpi_reverse_primer", "RPI plate-indexed reverse primer family (P7–6-nt index–3′-adapter complement)",
                       MaterialKind.OLIGO, state=REVERSE_FAMILY, source=SOURCE + " Supplementary Table 1")
     pol = graph.input("pcr_polymerase", "Q5 Hot Start High-Fidelity 2× Master Mix (10 cycles)", MaterialKind.CATALYST)
-    first = graph.product("first_forward", "Well primer contribution to representative first copy",
-                          MaterialKind.OLIGO, state=FORWARD_FAMILY)
-    remaining = graph.product("remaining_forward", "Well primer remaining in the same PCR",
-                              MaterialKind.OLIGO, state=FORWARD_FAMILY)
-    graph.react("allocate_forward", "Account for forward primer contributions in the same PCR",
-                StepKind.SPLIT, ((fwd, InputRole.TEMPLATE),), (first, remaining))
+    tween = graph.input("pcr_tween", "Tween-20 in the reverse-primer PCR mix",
+                        MaterialKind.CONDITION, source=SOURCE)
+    pcr_reagents = (
+        (fwd, InputRole.STRUCTURAL), (rev, InputRole.STRUCTURAL),
+        (pol, InputRole.CATALYST), (tween, InputRole.CONDITION),
+    )
     extension, copy, duplex, core = indexing_reference(native)
     paired = graph.product("indexed_copied_region", "Inferred paired region after the first well-primer copy",
                            MaterialKind.MOLECULAR, state=duplex, chemical_state=copy, inferred=True)
     graph.react("first_index_copy", "INFERRED — extend the well primer on footprint cDNA",
-                StepKind.EXTENSION, ((cdna, InputRole.TEMPLATE), (first, InputRole.STRUCTURAL),
-                                     (pol, InputRole.CATALYST)), (paired,), geometry=extension)
+                StepKind.EXTENSION, ((cdna, InputRole.TEMPLATE), *pcr_reagents), (paired,), geometry=extension)
     indexed = graph.product("indexed_library", "indexed scRibo-seq library",
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("index_pcr", "INFERRED — amplify the paired region within the same indexing PCR", StepKind.PCR,
-                ((paired, InputRole.TEMPLATE), (remaining, InputRole.STRUCTURAL),
-                 (rev, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (indexed,),
+                ((paired, InputRole.TEMPLATE), *pcr_reagents), (indexed,),
                 geometry=PCRGeometry.exact(
                     core,
                     PCRPrimer("well forward family", FORWARD_FAMILY.top(), FORWARD_FOOTPRINT),
@@ -347,8 +345,7 @@ def protocol_graph():
         "translated_mrna", "mnase", "mnase_digest", "pnk", "end_repair", "adapter_3p",
         "rnl2", "ligate_3p", "rt_primer", "anneal_rt_primer", "adapter_5p", "rnl1", "ligate_5p",
         "reverse_transcriptase", "reverse_transcribe", "well_forward_primer",
-        "rpi_reverse_primer", "pcr_polymerase", "allocate_forward", "first_forward",
-        "remaining_forward", "first_index_copy", "indexed_copied_region", "index_pcr", "page_selection",
+        "rpi_reverse_primer", "pcr_polymerase", "pcr_tween", "first_index_copy", "indexed_copied_region", "index_pcr", "page_selection",
         "size_select", "page_elution_buffer", "elute_page_band", "page_ethanol",
         "precipitate_page_eluate", "library", "other_indexed_wells", "pool_indexed_wells", "concentration_conditions",
         "recover_plate_aqueous", "library_ampure", "clean_plate_pool", "allocate_page"), SOURCE)

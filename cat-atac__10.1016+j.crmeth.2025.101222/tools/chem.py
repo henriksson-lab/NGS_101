@@ -163,7 +163,16 @@ def protocol_graph():
     b.split('index_input','Source5ulselectedfor100ulIndexPCR','Actual5ulIndexPCRtemplate','UntransferredpostFeaturePCRstock, fateunassigned')
     pcr('index_pcr','Source9cycles98C20s/60C30s/72C20s, initial98C45s/final72C1min',None,index_family=True)
     qc('index_qc','Actual1ulprecleanupTapeStationaliquot',1)
-    b.clean('index_cleanup','Source.7x–.8xdouble-sidedSPRI/elute30ul')
+    index_selection_source = 'Supplemental Methods S1, step 8, Sample Index PCR workup'
+    index_supernatant = g.product('index_first_supernatant',
+                                  'Supernatant retained from the first bead cut', K.MOLECULAR)
+    index_large = g.product('index_first_beads', 'Excluded first bead fraction', K.WASTE)
+    g.react('index_first_sp', 'First cut of the 0.7×–0.8× double-sided size selection',
+            S.CLEANUP, ((b.x, R.TEMPLATE), b.cond('index_first_sp_condition', 'First bead cut')),
+            (index_supernatant, index_large), source=index_selection_source)
+    g.discard(index_large, 'The first bead fraction is excluded from the indexed library.')
+    b.x = index_supernatant
+    b.clean('index_cleanup', 'Recover the second bead fraction and elute in 30 µl')
     qc('index_post_qc','Actual1ulpostcleanupTapeStationaliquot',1)
     crispr_chosen=b.split('crispr_pool_input','ActualCRISPRlibraryaliquotforATACCRISPRpool; amountunassigned','SelectedCRISPRpoolaliquot','OtherCRISPRlibrarystock, fateunassigned')
     b.x=atac_finished;atac_chosen=b.split('atac_pool_input','ActualATAClibraryaliquotforATACCRISPRpool; amountunassigned','SelectedATACpoolaliquot','OtherATAClibrarystock, fateunassigned')

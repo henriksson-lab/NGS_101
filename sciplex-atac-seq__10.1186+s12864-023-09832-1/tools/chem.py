@@ -86,7 +86,7 @@ def loading_scene():
   sc.anneal(key+'nontransfer',[Segment(key+'MErev',TN5ME_REV)],to=key,pair=(key+'MErev',key+'ME'),label='5Pnontransfer',mod5='p')
  return sc
 
-def state(*,hashed=False,captured=False,extended=False,tagged=False,copied=False,atac_only=False,hash_only=False):
+def state(*,hashed=False,captured=False,extended=False,tagged=False,copied=False,atac_only=False,hash_only=False,carried_originals=True):
  sc=Scene()
  if copied:
   if not hash_only:
@@ -97,7 +97,7 @@ def state(*,hashed=False,captured=False,extended=False,tagged=False,copied=False
    sc.strand('hash identifiers',[role('samplehash inventory',molecular_feature=HASH,length_bp=10),role('UMI inventory',molecular_feature=UMI,length_bp=8),role('capture-well barcode inventory',molecular_feature=CAPTURE_WELL,length_bp=10)],label='unplaced hash-class features; not an extra freeDNA chain')
    sc.note('hash daughterclass','Physical LNA residues belong to original capture molecules; DNA copying does not reproduce LNA chemistry. Native full primer-end placement is unassigned.')
   sc.strand('PCRwell indexinventory',[role('PCRP5 coordinate',molecular_feature=P5,length_bp=10),role('PCRP7 coordinate',molecular_feature=P7,length_bp=10)],label='unplaced PCRwell coordinates of daughterDNA; sample-specific members unassigned')
-  sc.strand('carried originals',[role('possible freeRNA/originalhash/capture/genomicDNA/primers and non-targetclasses; physical recovery unassigned')],label='independent possible co-carried molecular populations')
+  if carried_originals:sc.strand('carried originals',[role('possible freeRNA/originalhash/capture/genomicDNA/primers and non-targetclasses; physical recovery unassigned')],label='independent possible co-carried molecular populations')
   return sc
  if not hash_only:
   sc.strand('genome',[role('native gapped indexed genomicDNA' if tagged else 'native genomic DNA')],label='independent genomic DNA population')
@@ -197,13 +197,20 @@ def protocol_graph():
                        hash_contacts.statement, state=hash_contacts.rows()))
  g.annotate(DetailView(x.id, 'INFERRED — Nextera arm contacts on a copied ATAC fragment',
                        atac_contacts.statement, state=atac_contacts.rows()))
- product=g.product('amplified','coamplifiedDNA/hashdaughterclasses',M.MOLECULAR,state=state(hashed=True,captured=True,extended=True,tagged=True,copied=True));original=g.product('pcr_originals','originalmodifiedcapture/hash/genomicDNA andnonselectedclasses',M.MOLECULAR,state=x.state)
- g.react('pcr','PCRsource22cycles plusfinal72C5min',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pcrmix,I.CATALYST)),(product,original),geometry=PCRGeometry.unavailable(x.state,reason='The initial extension receives mixed gapped genomic DNA and extended hashes. '
-                  'Formation of complete first copies and the full physical indexed primer contacts '
-                  'remain unresolved. The companion views check local contacts on copied references.'))
- unresolved(original,'PCR doesnot erase originalhash/captureLNA/genomicclasses; component-specificlaterrecoveryunassigned.')
- pcrpeers=inp('pcrwell_peers','independently PCR-indexed otherwell libraries',M.MOLECULAR,product.state)
- x=op('pool_pcr','Pool independentPCRwells',K.POOL,product,product.state,((pcrpeers,I.TEMPLATE),),changes_molecule=False)
+ product = g.product('amplified', 'Co-amplified ATAC and hash daughter classes', M.MOLECULAR,
+                     state=state(copied=True, carried_originals=False))
+ original = g.product('pcr_originals', 'Original capture, hash and genomic DNA classes',
+                      M.MOLECULAR, state=x.state)
+ g.react('pcr', 'Amplify both library classes for 22 cycles, then perform the final extension', K.PCR,
+         ((x, I.TEMPLATE), (f, I.STRUCTURAL), (r, I.STRUCTURAL), (pcrmix, I.CATALYST)),
+         (product, original), geometry=PCRGeometry.unavailable(
+             x.state, reason='The initial extension receives mixed gapped genomic DNA and extended hashes. '
+             'Formation of complete first copies and the full physical indexed primer contacts '
+             'remain unresolved. The companion views check local contacts on copied references.'))
+ pooled_state = state(copied=True)
+ pcrpeers = inp('pcrwell_peers', 'Post-PCR mixtures from the other wells', M.MOLECULAR, pooled_state)
+ x = op('pool_pcr', 'Pool whole post-PCR wells before column cleanup', K.POOL, product, pooled_state,
+        ((original, I.TEMPLATE), (pcrpeers, I.TEMPLATE)), changes_molecule=False)
  column=inp('column_bind_selection','DNA Clean & Concentrator column and DNA binding buffer',M.SELECTION)
  bound=g.product('column_bind_out','Pooled DNA retained on the concentration column',
                  M.MOLECULAR,state=x.state)
