@@ -160,10 +160,22 @@ def protocol_graph():
         kind='cdna'if i<4 else'uei';key=kind+'_pcr'+str(i if i<4 else i-4);b.x=template
         program='95C2min/5cycles95C30s56C30s68C2min/20cycles95C30s68C2min/68C5min'if kind=='cdna'else'95C2min/1cycle95C30s66C30s68C2min/18cycles95C30s68C2min/68C5min'
         b.op(key,'Source'+kind+'PCR '+program,S.PCR,pcr_inputs(b,key,kind),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Wholeoccupiedprimerlanding/heterogeneousampliconproductsunassembled; sourcewholeprimers/blockersretained.'));products.append(b.x)
-    clean_cdna=g.product('clean_cdna_library_stock','ActualsourcecleanedcDNAampliconfamily stock; 4PCRreplicatehandlingunassembled',K.MOLECULAR);clean_uei=g.product('clean_uei_library_stock','ActualsourcecleanedUEIampliconfamily stock;2PCRreplicatehandlingunassembled',K.MOLECULAR);discard=g.product('pcr_cleanup_other','ActualexcludedPCRcleanupfractions',K.WASTE)
-    g.react('pcr_cleanup','Source.75xAMPurecleanup ofPCRproducts; actualreplicatepool/transfer scheduleunassembled',S.MAGIC,tuple((x,R.TEMPLATE)for x in products)+(b.stock('ampure_stock','ActualsourceAMPureXPallocations',K.SELECTION,R.SELECTION),),(clean_cdna,clean_uei,discard),reason='Source4+2PCRtubes and2readoutclasses retained; exactreplicatepooling/fraction-transfer amountsunassembled, notassertedphysicalpoolrecipe.');g.discard(discard,'Actualcleanupfractions; no perfectyield/purityclaim.')
+    cleaned = {}
+    for family, family_products in (('cdna', products[:4]), ('uei', products[4:])):
+        key = family + '_pcr_cleanup'
+        kept = g.product('clean_' + family + '_library_stock',
+                         'Recovered ' + family + ' PCR products; cleanup vessel assignments open',
+                         K.MOLECULAR)
+        excluded = g.product(key + '_excluded', 'Removed ' + family + ' cleanup fractions', K.WASTE)
+        beads = b.stock(key + '_beads', 'Source 0.75× AMPure XP cleanup supplies',
+                        K.SELECTION, R.SELECTION)
+        g.react(key, 'Clean up the ' + family + ' PCR products', S.CLEANUP,
+                (*((product, R.TEMPLATE) for product in family_products), beads),
+                (kept, excluded))
+        g.discard(excluded, 'Physical cleanup fractions excluded from the library')
+        cleaned[family] = kept
     custom=oligo_input(b,'custom_sbs3b_stock','SBS3B','Actualcustomspike-insequencingprimerstock, exactrunallocationunassembled');g.mark_terminal(Terminal(custom.id,Disposition.UNRESOLVED,'SourcecustomSBS3Baddedtosequencerrun; physicalper-library/poolallocationsoutsidepartialgraph, notinventedtwodoses.'))
-    for kind,stock in (('cdna',clean_cdna),('uei',clean_uei)):
+    for kind, stock in cleaned.items():
         b.x=stock;b.split(kind+'_quant','Actualsourceanalyticalquantificationaliquot, method/amountunassembled','Actualremainingproductionlibrary','Actualanalyticalaliquotnotreturned',Disposition.QC)
         b.split(kind+'_load_input','ActualNGSloadingcontribution, pooling/amountunassembled','ActualNGSinput','Actualuntransferredlibrary stock')
         library = g.product(kind + '_library', kind + ' sequencing library', K.LIBRARY)

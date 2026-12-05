@@ -109,7 +109,17 @@ def protocol_graph():
     g.react('label_components','Expose actual source contributor classes; not a documented premix',S.GENERIC,((label_supplies,R.STRUCTURAL),),(brdu,hu,pronase),changes_molecule=False)
     x=op(g,'label','SelectedHU branch:40µg/mlBrdU plus200mMHU25min before pronaseS-release, then45minS-phase',S.MAGIC,x,pop('physical BrdU-bearing newly replicatedDNA plus unlabelledDNA/cellular components; incorporation positions/fractions unassigned'),'Source cell-replication/incubation environment; actual contributors supplied separately',additional=((brdu,R.STRUCTURAL),(hu,R.STRUCTURAL),(pronase,R.CATALYST)))
     x=op(g,'chase','Source400µg/mlthymidine chase;15minlater freshYPD+thymidine; replication continues, harvest times unresolved TableS1',S.MAGIC,x,x.state,'Actual400ug/ml thymidine-containing chase culture; nocodazoleG2/M timing unassembled',K.MOLECULAR,R.STRUCTURAL)
-    x=op(g,'extract','Source genomicDNA extraction envelope:phenol/chloroform,RNaseA,proteinaseK,ethanol; exact internal order unassembled',S.MAGIC,x,pop('recovered BrdU-containingHMWgenomicDNA and possible carryover; extraction physical partitions unassembled'),'source genomic extraction conditions; no flow-cytometry SYTOX or BrdU-IP substitution')
+    x = cleanup(g, 'extract', 'Recover genomic DNA by phenol–chloroform extraction',
+                x, pop('Recovered genomic DNA containing BrdU and possible carryover'))
+    rnase = g.input('workup_rnase', 'Source RNase A; dose and timing unassigned', K.CATALYST)
+    pk = g.input('workup_pk', 'Source proteinase K; dose and timing unassigned', K.CATALYST)
+    digested = g.product('workup_digested', 'DNA and RNA/protein digestion products before precipitation',
+                         K.MOLECULAR, state=x.state)
+    g.react('workup_digest', 'Treat extracted DNA with RNase A and proteinase K',
+            S.DIGESTION, ((x, R.TEMPLATE), (rnase, R.CATALYST), (pk, R.CATALYST)),
+            (digested,), source='Published Methods. Enzyme order and overlap are unassigned.')
+    x = cleanup(g, 'workup_precipitate', 'Recover DNA by ethanol precipitation', digested,
+                digested.state)
     end_repair=g.input('repair_stock','NEBNext End Repair Module E6050',K.CATALYST)
     nick_repair=g.input('nick_repair_stock','NEBNext FFPE Repair Mix M6630 for the genomic input',K.CATALYST)
     body = Segment('BrdU-bearing genomic duplex', 'N' * 24, placeholder=True)

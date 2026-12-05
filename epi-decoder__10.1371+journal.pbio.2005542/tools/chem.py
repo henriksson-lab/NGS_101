@@ -71,11 +71,16 @@ def reporter_pcr_geometry(locus):
 def protocol_graph():
     b=B('Epi-Decoder HO reporter: input and TAP-ChIP barcode libraries',AUTHORITY,'Actual pool of yeast clones: paired HO/KanMX genomic barcodes and one endogenous TAP-tagged protein per clone',state=genomic_reporter());g=b.g
     b.op('crosslink','One-tenth culture volume FixSolution, 20min; source stock1% formaldehyde/50mMHEPES/100mMNaCl/1mMEDTA',S.MAGIC,(b.stock('fix','Actual freshly prepared FixSolution allocation containing formaldehyde and buffer; source final-concentration convention unassigned',K.MOLECULAR,R.STRUCTURAL),b.cond('fix_conditions','Log culture OD660~0.4; actual volume ratio retained without silently interpreting source1% as finalculture concentration')))
-    b.op('quench','125mM final glycine,5min',S.MAGIC,(b.stock('glycine','Actual glycine125mM final',K.MOLECULAR,R.STRUCTURAL),))
+    b.op('quench', 'Quench formaldehyde fixation with glycine', S.QUENCHING,
+         (b.stock('glycine', '125 mM final glycine', K.MOLECULAR, R.STRUCTURAL),
+          b.cond('quench_time', '5 min')))
     b.clean('cells','ColdTBS/.2mMPMSF wash; pellet frozen -80C')
     b.op('lyse','~1.5e9 cells bead-beaten in200ul breakingbuffer',S.MAGIC,(b.stock('lysis_supplies','Actual zirconia/silica beads and100mMTris7.9/20%glycerol/EDTA-freePIC supplies; no presumed premix',K.MOLECULAR,R.STRUCTURAL),))
     b.clean('fa','Two1mlFA washes: HEPES/NaCl/EDTA/Triton/deoxycholate/PIC')
-    b.op('sonicate','BioruptorPICO10min,30s intervals',S.MAGIC,(b.cond('sonication','Source chromatin preparation; full fragments and crosslink occupancy unassembled'),))
+    b.op('sonicate', 'Shear washed chromatin with a Bioruptor PICO', S.FRAGMENTATION,
+         (b.cond('sonication', '10 min, 30 s intervals'),),
+         product='Sheared chromatin and insoluble material before clarification; '
+                 'fragment ends and crosslink occupancy unassigned')
     b.clean('clarify','Clarify4000rpm5min4C, retain chromatin lysate')
     inp=g.product('input100','Actual100ul INPUT chromatin allocation',K.MOLECULAR);ip=g.product('ip1000','Actual1ml chromatin for HO IgG-Sepharose IP',K.MOLECULAR);rem=g.product('chromatin_remainder','Untransferred clarified chromatin; amount unassigned',K.MOLECULAR)
     g.react('chromatin_allocate','Separate source INPUT and IP allocations',S.SPLIT,((b.x,R.TEMPLATE),),(inp,ip,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferred chromatin'))
@@ -161,7 +166,7 @@ def selftest():
 # Deliberately independent of runtime graph traversal.
 def declare_page_scope(g):
     g.declare_reviewed_scope((
-        'source','fix','fix_conditions','crosslink','glycine','quench',
+        'source','fix','fix_conditions','crosslink','glycine','quench_time','quench',
         'cells_condition','cells','lysis_supplies','lyse','fa_condition','fa',
         'sonication','sonicate','clarify_condition','clarify','chromatin_allocate',
         'igg_beads_raw','pbsb_stock','pbsb_parts','igg_prewash','tap_capture',

@@ -109,8 +109,17 @@ def protocol_graph():
             S.LIGATION, ((start, R.TEMPLATE), (oligo, R.STRUCTURAL), preparation), (ligated,),
             geometry=geometry, source=AUTHORITY)
     b.x = ligated
-    enriched=g.product('polya_enriched','Actual selected sourcepolyA-enrichedRNA preparation afternativeendligation',K.MOLECULAR);other=g.product('polya_other','Actual otherRNA/enrichmentworkupfractions, fatesunassigned',K.MOLECULAR)
-    g.react('poly_a_enrich','Source primarypolyAenrichment branch; rRNAdepletionalternative notmerged',S.MAGIC,((b.x,R.TEMPLATE),b.stock('enrichment_preparation','Actual source polyAenrichment preparation; capturearm/wholeworkup formulationunassembled',K.MOLECULAR,R.STRUCTURAL)),(enriched,other),reason='Positive sourcepolyAenrichment afterRNA5Pligation. Exactcapturetechnology/reagents/endclasses/fractionsunassembled; no invented oligo-dT manufacturer recipe.');g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Actualnonselectedenrichmentfraction notimplicitlysequenced.'));b.x=enriched
+    enriched = g.product('polya_enriched', 'Poly(A)-enriched RNA after native-end ligation',
+                         K.MOLECULAR)
+    other = g.product('polya_other', 'Nonretained RNA and workup material; composition unassigned',
+                      K.MOLECULAR)
+    enrichment = b.stock('enrichment_preparation', 'Source poly(A) enrichment preparation; '
+                         'capture reagent and conditions unassigned', K.SELECTION, R.SELECTION)
+    g.react('poly_a_enrich', 'Select polyadenylated RNA before fragmentation', S.SELECTION,
+            ((b.x, R.TEMPLATE), enrichment), (enriched, other),
+            source='Associated manuscript Experimental Procedures, 5′-specific sequencing libraries.')
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Nonretained enrichment fraction'))
+    b.x = enriched
     b.op("fragment", "Fragment poly(A)-enriched RNA after native-end ligation",
          S.FRAGMENTATION, (b.cond("fragment_preparation",
                                   "RNA fragmentation; mechanism and conditions unassigned"),),

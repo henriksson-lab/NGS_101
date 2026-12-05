@@ -142,7 +142,19 @@ def protocol_graph():
         b.clean(k+'_digwash','Three500ulDigwash washes,.05%digitonin')
         b.op(k+'_secondary_bind','100ul secondary-Tn5precomplex,25C1h600rpm',S.MAGIC,((seconds[i],R.STRUCTURAL),),reason='ActualsecondaryAb recruits loadedpA-Tn5; molecule-specificoccupancy/adapter-genomegeometryunassembled.')
         b.clean(k+'_dig300','Three500ulDig300 washes')
-        b.op(k+'_tagment','300ultagmentationbuffer10mMMgCl2inDig300,37C1h600rpm',S.MAGIC,(b.cond(k+'_mg','ActualMgactivationprogramme; existingboundTn5 catalyst carried in priorcomplex, not newexternalenzyme'),),reason='Source adapterintegration near drug-boundchromatin; knownadapterduplexes/5P separate fromunassembledoccupiedgenomicstrand-transferproducts/offproducts. No defaultTn5junction orgenomicsequence borrowed.')
+        tissue = g.product(k + '_targeted_cells', 'Washed targeted cell preparation', K.MOLECULAR)
+        tn5 = g.product(k + '_retained_tn5', 'pA–Tn5 retained from the secondary complex',
+                        K.CATALYST)
+        adapters = g.product(k + '_retained_adapters', 'Loaded DNA adapter components of the '
+                             'retained transposomes', K.ADAPTER)
+        g.react(k + '_tagment_inventory', 'Identify the transposome components carried through washing',
+                S.GENERIC, ((b.x, R.TEMPLATE),), (tissue, tn5, adapters), changes_molecule=False)
+        b.x = tissue
+        b.op(k + '_tagment', 'Activate the retained transposomes to tagment chromatin',
+             S.TAGMENTATION, ((tn5, R.CATALYST), (adapters, R.STRUCTURAL),
+                              b.cond(k + '_mg', '300 µL Dig-300 with 10 mM MgCl₂, '
+                                     '37 °C for 1 h at 600 rpm')),
+             product='Tagmented chromatin and residual material; native junctions unassigned')
         b.clean(k+'_taps','Two500ulTAPS/.2mMEDTA washes')
         pk=components(g,k+'_extraction','Actual150ul extractionbuffer .5mg/mlProteinaseK/.5%SDS/10mMTris8',(('pk','ProteinaseK ofsame150ul extractionbuffer',K.CATALYST,R.CATALYST),('other','ActualSDS/Tris components ofsamebuffer',K.MOLECULAR,R.STRUCTURAL)))
         b.op(k+'_extract','55C1h800rpm extraction',S.DEPROTEINIZATION,pk)
@@ -253,7 +265,7 @@ def declare_page_scope(g):
     ),AUTHORITY)
     sample_targets=(
         'con_a','cell_wash_condition','cell_wash','probe_bind','digwash_condition',
-        'digwash','secondary_bind','dig300_condition','dig300','mg','tagment',
+        'digwash','secondary_bind','dig300_condition','dig300','tagment_inventory','mg','tagment',
         'taps_condition','taps','extraction_stock','extraction_parts','extract',
         'pci_condition','pci','chloroform_condition','chloroform','precip_supply',
         'precipitate','pellet_condition','pellet','pellet_rinse_condition','pellet_rinse','resuspension_stock',

@@ -144,8 +144,10 @@ def protocol_graph():
         x=o.join(k+'_pcr_mix',(x,f,r),'DissolvepurifiedDNAin20µLPlatinumTaqHighFidelityPCRmixture;Q5comparisonisaseparatesourcevariant')
         x=o.clean(k+'_pcr_bead_remove',x,'SourceexplicitremovalofAMPurebeadsbeforePCR;retainsolution')
         x=o.op(k+'_pcr',x,'Source30cyclesPCR95°C15s/60°C1minTP53or63°CKRAS/CTNNB1;targetallocationunreviewed','PlatinumTaqHighFidelity')
-        x=o.opaque(k+'_workup_choice',x,'SourcepostPCRrouteallocationunassembled:Ionbeadorgel;Illuminaprintedtwice1xAMPureandalsoIllumina-gelrecommendation;sourceconditionselectionnotforced')
-        x=o.clean(k+'_purify',x,'ActualsourcephysicalpostPCRpurification,platform/target-specificbeadorMinElutegelrouteunassigned')
+        workup = ('AMPure XP or MinElute gel extraction' if platform == 'Ion' else
+                  'two 1× AMPure XP cleanups, with gel purification also recommended')
+        x = o.clean(k + '_purify', x, 'Recover PCR products by the reported cleanup: ' + workup
+                    + '. The selected sample route is unassigned.')
         if platform=='Ion':x=o.opaque('ion_load',x,'SourceIonPIOT2-200v2orv3emulsionPCR/beadenrichmentOneTouch→IonPISequencing200v2orv3Proton;exacthistoricaltemplategeometryunassembled')
         else:x=o.opaque('illumina_load',x,'SourceIlluminaMiSeqsingle-endlibraryloading;exactindex/readprimerlandingunassembled')
         g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Published'+platform+'acquisitionroute;fullgeometry/cyclesorvariantallocationunassembled. Computationalbarcodefilteringisnotphysicaldiscard.'))

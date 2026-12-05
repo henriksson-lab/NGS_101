@@ -100,9 +100,13 @@ def protocol_graph():
     op('fix','Source1.5percentformaldehydeRT10min',S.CROSS_LINKING,'10mlDMEM/406ul37percentformaldehyde','SourcefixedcellswithDNA/chromatin/proteins; crosslinkoccupancyunassigned')
     op('quench','800ul2.5MGlycineice5min',S.QUENCHING,'Sourceglycine','Quenchedcellpreparation')
     clean('cell_wash','Sourcepellet/wash1mllysisbuffer60mMTrisAc8.3/2mMEDTA/15mMDTT')
-    op('nuclei','Source1mllysisbuffer0.1percentIGEPALice20min',S.MAGIC,'IGEPALlysis;completefractionsunassembled','Sourcenucleipreparationpluscellremnants')
-    clean('nuclei_wash','Sourcepellet/washNEBuffer2.1')
-    op('xsds','Source800ulNEBuffer2.1/0.3percentSDS42C30min500rpm',S.MAGIC,'SDSnucleosome-depletioncomponent','Sourcenucleosome-depletednucleiwithresidualDNA/proteins/remnants; notperfectnakedDNA')
+    op('nuclei', 'Release nuclei from the fixed cell pellet in IGEPAL lysis buffer',
+       S.GENERIC, '1 mL lysis buffer with 0.1% IGEPAL, 20 min on ice',
+       'Whole lysate containing nuclei and other cell material')
+    clean('nuclei_wash', 'Pellet the nuclei and wash with 1× NEBuffer 2.1')
+    op('xsds', 'Heat the recovered nuclei in SDS for nucleosome depletion',
+       S.THERMAL_TREATMENT, '800 µL 1× NEBuffer 2.1 with 0.3% SDS, 42 °C at 500 rpm for 30 min',
+       'Nuclei and other material in the SDS mixture; nucleosome occupancy remains unresolved')
     op('triton','180ul10percentTritonX42C30min500rpm',S.QUENCHING,'SourceTritonX','SourcequenchedSDStreatednuclei')
     clean('post_xsds','Two1mllysisbufferwashes/resuspend20000nucleiul')
     op('bc1','1.5ulnuclei/6.5ulwater/0.7ul50mMMgCl2/1.2ultransposome55C20min',S.TAGMENTATION,'LucigenTn50.2uMstock; source24first-roundwells','Sourcebc1-tagmentedDNAwithinnucleiclasses plusunprocessedsubstrates',('SourceTn5short5P-MErc','SourceTn5long5P-GTCTTG-bc1-ME'))

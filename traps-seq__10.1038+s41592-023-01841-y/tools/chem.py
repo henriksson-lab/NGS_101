@@ -23,7 +23,7 @@ def operations(g):
 
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g):
-    g.declare_reviewed_scope(('detection_dna','antibody_sa_coupling','reporter_assembly','probe','droplet_primers','partition'),SOURCE)
+    g.declare_reviewed_scope(('detection_dna','coupling_conditions','antibody_sa_coupling','reporter_assembly','probe','droplet_primers','partition'),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 
@@ -56,11 +56,17 @@ def protocol_graph():
     dna=g.input('detection_dna','PublishedTable2antiIFNGbarcode1DNA',K.OLIGO,state=DetectionDNA().scene())
     sa=g.input('streptavidin','Source streptavidin for antibody coupling;exact reagent/sites unreviewed',K.MOLECULAR)
     absa=g.product('antibody_sa','Source covalent antibody–streptavidin preparation;unbound reactants may remain',K.MOLECULAR)
-    g.react('antibody_sa_coupling','PublishedSIFig3: antibody covalently coupled to streptavidin before oligo association',S.MAGIC,((antibody,R.TEMPLATE),(sa,R.STRUCTURAL)),(absa,),reason='Narrow covalent Ab–streptavidin relation stated in published caption;exact coupling reagent/site/workup unreviewed.')
+    coupling = g.input('coupling_conditions', 'Source conjugation procedure; reagent and sites unassigned',
+                       K.CONDITION)
+    g.react('antibody_sa_coupling', 'Covalently couple antibody to streptavidin',
+            S.CHEMICAL_CONVERSION,
+            ((antibody, R.TEMPLATE), (sa, R.STRUCTURAL), (coupling, R.CONDITION)),
+            (absa,), source='Published Supplementary Figure 3.')
     reporter=g.product('reporter','Source antibody–streptavidin-associated biotinDNA detection preparation;whole complex geometry unassembled',K.MOLECULAR,state=DetectionDNA().scene())
     g.react('reporter_assembly','Source oligo-barcode association after antibody–streptavidin coupling',S.BINDING,((absa,R.TEMPLATE),(dna,R.STRUCTURAL)),(reporter,),changes_molecule=False)
     probed=g.product('probed','Reporter-probedcapturedsecretion oncells;unboundreporterandbackgroundnotdeclaredremoved',K.MOLECULAR,state=reporter.state)
-    g.react('probe','ReportedDNA-barcodedantibodyprobingofsurfacecapturedproteins',S.MAGIC,((trapped,R.TEMPLATE),(reporter,R.STRUCTURAL)),(probed,),reason='Broadreportedorderonly;sourcecorewash,pulseandtaghandlingoperationsunread,noidealbindingorpurityasserted.')
+    g.react('probe', 'Bind DNA-barcoded detection antibodies to captured surface proteins',
+            S.BINDING, ((trapped, R.TEMPLATE), (reporter, R.STRUCTURAL)), (probed,))
     barcode_primers = g.input(
         "droplet_primers", "Unique barcoded primers in the source droplets", K.OLIGO)
     partitioned = g.product(
@@ -81,7 +87,7 @@ def protocol_graph():
         g.sequence(library, SequencingPlan(
             acquisition='unspecified', limitation=f'GSM6042328 reports {platform}. '
             'Exact adapter, primer and run geometry remain open.'))
-    g.declare_reviewed_scope(('detection_dna','antibody_sa_coupling','reporter_assembly','probe','droplet_primers','partition'),SOURCE)
+    g.declare_reviewed_scope(('detection_dna','coupling_conditions','antibody_sa_coupling','reporter_assembly','probe','droplet_primers','partition'),SOURCE)
     g.add_source_item(SourceItem('defining_methods_unread','Definingpublishedcorecapture/pulse/libraryMethods','Fullarticle notavailablethroughinitialpublisheraccess;do notfillbyCITE-seq/SEC-seqanalogy.'))
     g.add_source_item(SourceItem('other_sources','Exactlibrary/primer/end geometry andlinkedoriginals','SourceSIvalidationandreporterTable2onlyinspected;nodeclarationofmissinginformation.'))
     return g

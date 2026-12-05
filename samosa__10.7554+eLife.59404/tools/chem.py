@@ -154,7 +154,10 @@ def control_purification(g, prefix, source):
 def control_preparations(g, chromatin):
     buffer=g.input('nonmeth_buffer','Actual source nonmethylation-control CutSmart/reaction-buffer contribution, including initialSAM; no EcoGII or replenishingSAM',K.MOLECULAR)
     nonmeth=g.product('nonmeth_reaction','Source nonmethylated-control reaction; native DNA marks unassigned, no EcoGII installation asserted',K.MOLECULAR)
-    g.react('nonmeth_incubation','Source control266: same reaction environment minusEcoGII and SAMreplenishment',S.MAGIC,((chromatin,R.TEMPLATE),(buffer,R.STRUCTURAL)),(nonmeth,),reason='Source-positive control incubation; exact buffering/stock schedule unassembled.')
+    g.react('nonmeth_incubation', 'Incubate the nonmethylation control under the source '
+            'reaction conditions', S.GENERIC, ((chromatin, R.TEMPLATE), (buffer, R.STRUCTURAL)),
+            (nonmeth,), changes_molecule=False,
+            source='Published Methods: matched control buffer without EcoGII or SAM replenishment.')
     purified=control_purification(g,'nonmeth',nonmeth)
     positive=g.product('positive_25ul','Actual25ul approximately500ng of post-purified NONmethylated control for naked-DNA positive preparation',K.MOLECULAR)
     remaining=g.product('nonmeth_stock','Nonmethylated-control material remaining after25ul selection; QA/575ng library allocation and full producer unassembled',K.MOLECULAR)
@@ -163,7 +166,11 @@ def control_preparations(g, chromatin):
     enzyme=g.input('positive_ecogii','Actual source EcoGII contribution for naked-DNA positive, as previously stated; no independent naked-DNA input invented',K.CATALYST)
     sam=g.input('positive_sam','Actual positive-control SAM/buffer supplies per referred recipe; exact allocation packaging unassembled',K.MOLECULAR)
     marked=g.product('positive_marked','Source positive EcoGII-marked naked DNA and unreacted/reagent mixture',K.MOLECULAR)
-    g.react('positive_marking','Source post-purification naked-DNA EcoGII positive reaction',S.MAGIC,((positive,R.TEMPLATE),(enzyme,R.CATALYST),(sam,R.STRUCTURAL)),(marked,),reason='Source266 says methylated as previously stated; full occupied DNA geometry unassembled.')
+    g.react('positive_marking', 'Methylate the purified naked-DNA positive control with EcoGII',
+            S.CHEMICAL_CONVERSION,
+            ((positive, R.TEMPLATE), (enzyme, R.CATALYST), (sam, R.STRUCTURAL)), (marked,),
+            source='Published Methods: apply the preceding EcoGII methylation procedure to '
+                   'the aliquot from the purified control.')
     repurified=control_purification(g,'positive',marked)
     g.mark_terminal(Terminal(repurified.id,Disposition.UNRESOLVED,'Source positive approximately320ng SMRTbell continuation/QA/stock allocations unassembled; independent control preparation retained.'))
 

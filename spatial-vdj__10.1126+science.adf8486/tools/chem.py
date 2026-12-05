@@ -26,7 +26,7 @@ MAIN_COMMON_TARGETS = (
     'source','select10ul','preamp_allocate','preamp_cdna_primers',
     'preamp_kapastock','preamp_components','preamp_programme','preamp',
     'preamp_pool','preamp_clean','preamp_clean_beads','preamp_clean_condition',
-    'concentrate','capture_concentration','capture','capture_ratio','xgen_capture',
+    'concentrate','concentrate_condition','capture_concentration','capture','capture_ratio','xgen_capture',
     'postcapture_cdna_primers','postcapture_kapastock','postcapture_components',
     'postcapture_programme','postcapture','postcapture_clean',
     'postcapture_clean_beads','postcapture_clean_condition','outer_calibration',
@@ -136,7 +136,10 @@ def protocol_graph():
     amp(b,'preamp','Commonpreamplification of separate10ngsubsamples, notpooledbeforePCR',(primer(b,'preamp_cdna_primers','Aggregateactual10xcDNAprimerallocations7.5ulPERPCR acrossvariablearray; number/totalamountunassembled; wholeRevAcDNAprimerordersdeclared'),),PREAMP_PROGRAMME+' Source25ulReadyMix+7.5ulprimers+17.5ulsample/water;98C3min,98C15s/63C30s/72C2min;72C1minfinal.')
     b.op('preamp_pool','Source physical pooling of completedpreamplification subsamples',S.GENERIC,product='ActualpooledpreamplifiedspatialcDNA; parallelreactionmultiplicity/wholeproductsunassembled')
     cleanup(b,'preamp_clean','0.6xSPRIselect; elute40ulQiagenEB')
-    b.op('concentrate','SourceIDTxGenv4optionalAppendixAAMPureconcentrationthenPlateProtocolstep13',S.MAGIC,(b.stock('capture_concentration','ActualAMPureconcentrationpreparation; delegatedamounts/completeconditionsunassembled',K.SELECTION,R.SELECTION),))
+    b.clean('concentrate', 'Concentrate the preamplified cDNA with AMPure XP before capture',
+            extra=(b.stock('capture_concentration', 'AMPure XP concentration supplies. '
+                           'The study cites Appendix A of the IDT xGen v4 protocol.',
+                           K.SELECTION, R.SELECTION),))
     b.op('capture','Source16hovernightIGandTRcohybridization/capture; selectedIG:TR1:3',S.MAGIC,(primer(b,'ig_probes','ActualIGconstantregionDiscoverypool; DataS1 whole pool now declared; end modifications unassembled'),primer(b,'tr_probes','ActualTRA/TRBconstantregionDiscoverypool; TRG/TRDnotincluded, DataS1 whole pool now declared; end modifications unassembled'),primer(b,'capture_blockers','Actualcustomuniversal-adapterblockingoligos; DataS1 whole pool now declared; end modifications unassembled'),b.stock('xgen_capture','ActualIDTxGenHybridizationandWashKit1080584 v4capture/washpreparation; selection/packagingcomponentsunassembled',K.SELECTION,R.SELECTION),b.cond('capture_ratio','TRbaitsequencestriplicatedinorder; equalvolumesofIG/TRproducedpoolsachieve1:3, NOTthreefoldTRpoolvolume.')),
          reason='Published-source hybridization capture established; baitmodifications/selectionligands/wholeboundRNA-derivedDNAgeometry and linkedIDTv4recipeunassembled. No assumed biotin/streptavidin or fresh vendor-default components.')
     amp(b,'postcapture','Selectedsecondexperiment:one14cyclepostcapturePCR',(primer(b,'postcapture_cdna_primers','Actual7.5ulVisiumRevAPN2000089cDNAprimerpreparationperPCR; wholeordersdeclared'),),'Source14cyclesbranch; firstexperiment7+5cyclebranchnotmerged; source25ulKAPAReadyMix/17.5ulsampleandwater, programmeotherwiseasreported.')

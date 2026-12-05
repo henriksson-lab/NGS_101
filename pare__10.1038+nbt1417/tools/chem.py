@@ -144,8 +144,16 @@ def _ligated_tag_scene():
 def protocol_graph():
     g=ProtocolGraph('PARE — sourceSupplementaryFig1end-taglibrary',authority=SOURCE,representation='published_instance')
     x=g.input('rna','SourceRNApreparation, polyadenylateddecayproducts included; exactinputworkupunreviewed',K.MOLECULAR,primary=True)
-    kept=g.product('poly_a_rna','SourceisolatedpolyadenylatedRNApopulation withselectednative5P3OHclasses; methodandpurityunassembled',K.MOLECULAR);other=g.product('poly_a_other','Otherphysicalisolationfractions, exactsourcefateunreviewed',K.MOLECULAR)
-    g.react('poly_a_isolate','SourceFig1step1polyadenylatedRNAisolation',S.MAGIC,((x,R.TEMPLATE),),(kept,other),reason='PublishedsourceestablishespolyAisolation; actualselectionreagents/fractiongeometryunreviewed, nobeadorcaptureassumption.');g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Sourceotherisolationmaterial; nostatedstorage/discardinselectedoriginal.'))
+    kept = g.product('poly_a_rna', 'Retained polyadenylated RNA containing native decay products',
+                     K.MOLECULAR)
+    other = g.product('poly_a_other', 'Nonretained isolation material; composition unassigned',
+                      K.MOLECULAR)
+    selection = g.input('poly_a_selection', 'Source poly(A) isolation; reagent and method unassigned',
+                        K.SELECTION)
+    g.react('poly_a_isolate', 'Isolate polyadenylated RNA before native 5′ adapter ligation',
+            S.SELECTION, ((x, R.TEMPLATE), (selection, R.SELECTION)), (kept, other),
+            source='Published Supplementary Figure 1, step 1.')
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Nonretained material outside the library route'))
     decay = role('native polyadenylated RNA')
     adapter = role('5′ RNA adapter')
     stock = Scene()

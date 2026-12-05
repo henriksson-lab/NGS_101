@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7, TRUSEQ_READ1
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
 from protocol_model import role
@@ -90,13 +91,39 @@ def protocol_graph():
                 S.CLEANUP, ((amplified, R.TEMPLATE), (beads, R.SELECTION)),
                 (recovered, excluded), source=cleanup_source)
     graph.discard(excluded, "Excluded by the guide's physical cleanup")
-    finish = graph.input("gex_reagents", "Guide fragmentation, end repair and adapter reagents", K.MOLECULAR)
-    adapted = graph.product("gex_adapted", "Guide reference for adapter-ligated transcript DNA",
+    end_mix = graph.input("gex_reagents", "Rev E fragmentation, end repair and A-tailing mix",
+                          K.CATALYST)
+    processed = graph.product("gex_processed", "Fragmented and end-prepared cDNA reference",
+                              K.MOLECULAR, inferred=True)
+    graph.react("gex_end_prep", "INFERRED — fragment and prepare cDNA ends in one reaction",
+                S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST)),
+                (processed,), source=GUIDE + ", step 5.1")
+
+    def cleanup(key, label, material, source):
+        selection = graph.input(key + "_beads", "Guide SPRIselect beads", K.SELECTION)
+        kept = graph.product(key + "_kept", "Guide retained DNA fraction", K.MOLECULAR,
+                             inferred=True)
+        excluded = graph.product(key + "_excluded", "Guide nonretained fractions", K.WASTE,
+                                 inferred=True)
+        graph.react(key, label, S.CLEANUP,
+                    ((material, R.TEMPLATE), (selection, R.SELECTION)), (kept, excluded),
+                    source=source)
+        graph.discard(excluded, "Excluded by the guide's physical cleanup")
+        return kept
+
+    selected = cleanup("gex_size", "INFERRED — select end-prepared fragments by size",
+                       processed, GUIDE + ", step 5.2")
+    adapter = graph.input("gex_adapter", "Guide GEX adapter stock", K.ADAPTER)
+    ligase = graph.input("gex_ligase", "Guide ligation mix", K.CATALYST)
+    ligated = graph.product("gex_adapted", "Guide reference for adapter-ligated transcript DNA",
                             K.MOLECULAR, inferred=True)
-    graph.react("gex_finish", "INFERRED — fragment, ligate and recover adapted transcript DNA",
-                S.MAGIC, ((recovered, R.TEMPLATE), (finish, R.STRUCTURAL)), (adapted,),
-                reason="The guide defines the reference adapter and cleanup. Study-specific "
-                       "fragment ends and ligation occupancy remain open.")
+    graph.react("gex_finish", "INFERRED — ligate the GEX adapters", S.LIGATION,
+                ((selected, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                (ligated,), source=GUIDE + ", step 5.3",
+                geometry=AdapterLigationGeometry.unavailable(
+                    "Study-specific fragment ends and occupied ligation junctions remain open."))
+    adapted = cleanup("gex_post_ligation", "INFERRED — clean up the adapter ligation",
+                      ligated, GUIDE + ", step 5.4")
     index_primers = []
     for arm, outer, footprint in (
         ("i5", P5, "ACACTCTTTCCCTACACGACGCTC"),

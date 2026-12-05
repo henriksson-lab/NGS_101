@@ -31,7 +31,7 @@ REVIEWED_SCOPE = (
     'pnk', 'pnk_enzyme', 'pnk_conditions', 'rna3_linker', 'rna3_ligate',
     'rnl2', 'rna3_conditions', 'deadenylase', 'deadenylase_enzyme', 'recjf',
     'recjf_enzyme', 'rna3_occ', 'rna3_occ_conditions', 'rt_transfer', 'rt_primer',
-    'rt_preheat', 'rt_preheat_conditions', 'rt', 'ssiii', 'rt_nts', 'rt_conditions', 'exoi', 'exoi_enzyme',
+    'rt_preheat', 'rt_preheat_conditions', 'rt', 'ssiii', 'rt_nts', 'rt_conditions', 'exoi', 'exoi_enzyme', 'exoi_conditions',
     'rna_hydrolysis', 'hydroxide', 'hydrolysis_conditions', 'cdna_occ',
     'cdna_occ_conditions', 'dna5_transfer', 'dna5_adapter', 'dna5_ligate',
     'rnl1', 'dna5_atp', 'dna5_conditions', 'dna5_occ', 'dna5_occ_conditions',
@@ -241,10 +241,16 @@ def protocol_graph():
                 'The scope of the adjacent ≤37 °C handling warning is ambiguous.')),
        product='RNA and cDNA mixture with the primer already supplied at preheat. '
                'Whole cDNA sequences and actual stop positions are unassigned.')
-    op('exoi','Source1ulExoI37C30min afterRT',S.MAGIC,(reagent('exoi_enzyme','SourceExonucleaseI',K.CATALYST,R.CATALYST),),reason='SourceRTprimerdigestion positive; actualfullsubstrate/offproductpopulationsunassembled.')
-    op('rna_hydrolysis','Source+10ul1MNaOH+10ul.5MEDTA+10ulwater65C15min',S.MAGIC,
-       (reagent('hydroxide','SourceNaOHhydrolysisreactant',K.MOLECULAR,R.STRUCTURAL),reagent('hydrolysis_conditions','SourceNaOH/EDTA/waterheatingconditions')),
-       reason='SourceRNAhydrolysispositive; physicalRNAadducts distinctfromDNAcopies/stops, wholeproductsunassembled.')
+    op('exoi', 'Digest excess RT primer with exonuclease I', S.DIGESTION,
+       (reagent('exoi_enzyme', '1 µL exonuclease I', K.CATALYST, R.CATALYST),
+        reagent('exoi_conditions', '37 °C for 30 min')),
+       product='cDNA, RNA templates and primer digestion products before RNA hydrolysis')
+    op('rna_hydrolysis', 'Hydrolyze RNA templates before cDNA purification',
+       S.CHEMICAL_CONVERSION,
+       (reagent('hydroxide', '10 µL of 1 M NaOH', K.MOLECULAR, R.STRUCTURAL),
+        reagent('hydrolysis_conditions', '10 µL of 0.5 M EDTA and 10 µL water, '
+                '65 °C for 15 min')),
+       product='cDNA, RNA hydrolysis products and residual reagents before column cleanup')
     cleanup('cdna_occ','SourceOCC/elute7ul')
     transfer('dna5_transfer','Source6ulcDNA from7uleluate')
     dna5=g.input('dna5_adapter','Source.3ul80uM5P/N10/22ntbody/3SpC3DNAadaptor',K.ADAPTER,state=dna_adapter_scene(),chemical_state={'five_prime':'P','three_prime':'SpC3','backbone_length':DNA_ADAPTER_LENGTH})

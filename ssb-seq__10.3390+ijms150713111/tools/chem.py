@@ -48,12 +48,20 @@ def protocol_graph():
         x=yy[0];return yy
     op('etoposide','SourceMethods3.1:20uMetoposide37C20min; Figure5caption5min is a different source statement',S.CHEMICAL_CONVERSION,(inp('etoposide_condition','Sourceetoposidetreatment; actual accessibleTop2associatedbreakclasses unassembled'),),product='Source treatedcells; heterogeneous DNA/protein complexes, not a pure set of all genomic SSBs')
     clean('cell_wash','SourcetwiceicecoldPBS')
-    op('lyse','Source10ml10mMTris8/100mMEDTA/.5percentSDS',S.MAGIC,(inp('lysis_conditions','Sourcelysisbuffermix'),),reason='SourceSDSlysispositive; fullcellularsoluble/insolublecomponentscopresentandunassembled, notaseparatedpureDNAproduct.')
+    op('lyse', 'Lyse the washed cells in SDS buffer', S.GENERIC,
+       (inp('lysis_conditions', '10 mL of 10 mM Tris pH 8, 100 mM EDTA and 0.5% SDS'),),
+       product='Whole-cell lysate before proteinase digestion')
     op('pk1','Source200ugmlProteinaseK52Covernight',S.DEPROTEINIZATION,(inp('pk1_enzyme','SourceRocheProteinaseK',K.CATALYST,R.CATALYST),inp('pk1_conditions','Source52Covernight')))
-    clean('extract1','Source2xphenol/1xphenolchloroform; ethanolprecipitationwith2Mammoniumacetate')
+    clean('extract1', 'Recover the aqueous fraction after two phenol extractions and one '
+          'phenol–chloroform extraction')
+    clean('precipitate1', 'Precipitate recovered DNA with ethanol and 2 M ammonium acetate')
     op('rnase','Source5ugpancreaticRNase37C1h',S.DIGESTION,(inp('rnase_enzyme','SourceRochepancreaticRNase',K.CATALYST,R.CATALYST),inp('rnase_conditions','Source37C1h')))
     op('pk2','Sourceadjust.5percentSDS/200ugmlProteinaseK55C1h',S.DEPROTEINIZATION,(inp('pk2_enzyme','SourceRocheProteinaseK secondactualaddition',K.CATALYST,R.CATALYST),inp('pk2_conditions','Source.5percentSDS55C1h')))
-    clean('extract2','Source2xphenol/ethanol2Mammoniumacetate; resuspend1mlTE/RT12hgentlerotation')
+    clean('extract2', 'Recover the aqueous fraction after two phenol extractions')
+    clean('precipitate2', 'Precipitate DNA with ethanol and 2 M ammonium acetate')
+    op('resuspend_dna', 'Resuspend the DNA pellet in TE', S.GENERIC,
+       (inp('resuspension_conditions', '1 mL TE, 12 h at room temperature with gentle rotation'),),
+       product='Recovered high-molecular-weight DNA stock')
     split('qc','Actualgel/NanoDropmeasurements separate fromproductionDNAstock',[('production','RetainedsourceHMWDNAstock',None),('gel','ActualgelsizeQCaliquot; amountunassigned',Disposition.QC),('nanodrop','ActualNanoDropND1000QCaliquot; amountunassigned',Disposition.QC)])
     split('label_input','Selectsource500ugDNAforDIGlabelreaction; controlreaction separate',[('selected','Source500ugDIG-branchDNA',None),('stock','UntransferredHMWDNAstock, mass/fateunassigned',Disposition.UNRESOLVED)])
     op('nick_translation','Source1000U E.coliDNApolI16C40s withDIG/chainterminatornucleotides',S.EXTENSION,

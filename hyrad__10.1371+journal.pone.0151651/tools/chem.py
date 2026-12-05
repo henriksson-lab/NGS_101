@@ -164,7 +164,15 @@ def protocol_graph():
     ref=g.product('rad_reference_aliquot','ActualRADlibraryaliquotforMiSeqSE300reference; amountunassigned',K.MOLECULAR);probe=g.product('rad_probe_rest','ActualremainingRADlibrarystockforprobefactory',K.MOLECULAR)
     g.react('rad_branches','Actualaliquotsequenced/restconvertedtoprobes',S.SPLIT,((x,R.TEMPLATE),),(ref,probe));ref_lib=g.product('rad_reference_library','ActualsourceRADreferenceNGSlibrary; wholemoleculesunassembled',K.LIBRARY);g.react('rad_reference_load','SourcebutterflyRADreferenceMiSeqSE300',S.GENERIC,((ref,R.TEMPLATE),),(ref_lib,),changes_molecule=False);g.sequence(ref_lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 300}, limitation='Butterfly RAD reference MiSeq branch; sequencing primer placement remains open.'));x=probe
     alloc('probe_redigest_input','Actual30ulofremainingRADstockper50ulredigest; replicatecountunassigned')
-    op('adapter_strip','Source50ul/5UMseI/10USbfI37C3h65C20min',(inp('strip_msei','Actualfresh5UMseI',K.CATALYST,R.CATALYST),inp('strip_sbfi','Actualfresh10USbfI',K.CATALYST,R.CATALYST),inp('strip_conditions','ActualCutSmart/sourceconditions')))
+    op('adapter_strip', 'Digest the RAD library to remove adapter-bearing ends',
+       (inp('strip_msei', '5 U MseI', K.CATALYST, R.CATALYST),
+        inp('strip_sbfi', '10 U SbfI-HF', K.CATALYST, R.CATALYST),
+        inp('strip_conditions', '50 µL in CutSmart, 37 °C for 3 h')),
+       kind=S.DIGESTION,
+       product='Redigested bait fragments, adapter-bearing fragments and carryover before cleanup')
+    op('strip_heat', 'Heat-inactivate the restriction digest before bead cleanup',
+       (inp('strip_heat_conditions', '65 °C for 20 min'),),
+       kind=S.THERMAL_TREATMENT)
     clean('strip_clean','Source1.5xAMPure')
     bn=supplies('bionick_supplies','ActualBioNickDNALabelingSysteminventory; packaging/formulationunassembled',[('enzyme',K.CATALYST,R.CATALYST,'PositiveDNA-nicklabelingenzymeclass; exactenzymes/dosesunassembled'),('label',K.MOLECULAR,R.STRUCTURAL,'Actualbiotinlabelingnucleotideclass; exactnucleotide/linkage/amountunassembled'),('other',K.MOLECULAR,R.STRUCTURAL,'RemainingactualBioNicksuppliesunassembled')])
     op('bionick','SourceBioNickbiotinnick-labelDNAbaits, notRNAbaits',bn)

@@ -171,9 +171,13 @@ def seq_graph():
     x=clean('extract_second','Second source Direct-zol RNA purification',x,material('directzol_second','Actual second Direct-zol workup contributions'))
     qa=g.product('rna_qa','Actual source RNA size-analysis aliquot; amount unassigned',K.QC);stock=g.product('rna_stock','Isolated nascent-RNA stock after analytical allocation; amount unassigned',K.MOLECULAR)
     g.react('rna_qa_allocate','Separate actual TapeStation RNA analytical contribution',S.SPLIT,((x,R.TEMPLATE),),(qa,stock))
-    qa_supply=material('tapestation','Actual4150TapeStation high-sensitivity RNA assay supplies')
-    qa_result=g.product('rna_qa_result','Source RNA size-analysis readout; not library production',K.QC)
-    g.react('rna_qa_assay','Source4150TapeStation RNA size analysis',S.MAGIC,((qa,R.TEMPLATE),(qa_supply,R.STRUCTURAL)),(qa_result,),reason='Actual analytical assay; detailed assay chemistry unassembled.');g.mark_terminal(Terminal(qa_result.id,Disposition.QC,'Source analytical fraction'))
+    qa_conditions = material('tapestation', 'Agilent 4150 TapeStation with High Sensitivity '
+                             'RNA ScreenTape', K.CONDITION)
+    qa_result = g.product('rna_qa_result', 'Analytical RNA size profile', K.QC)
+    g.react('rna_qa_assay', 'Measure RNA size on the TapeStation', S.GENERIC,
+            ((qa, R.TEMPLATE), (qa_conditions, R.CONDITION)), (qa_result,),
+            changes_molecule=False, source='Published STAR Methods, POINT RNA purification.')
+    g.mark_terminal(Terminal(qa_result.id, Disposition.QC, 'RNA size analysis'))
     kit_input=g.product('kit_input','Actual selected source POINT-seq RNA input; amount unassigned',K.MOLECULAR);rest=g.product('rna_remainder','Unallocated isolated-RNA stock class; amount/presence/fate unassigned',K.MOLECULAR)
     g.react('kit_allocate','Select actual source library input without assuming full-stock transfer',S.SPLIT,((stock,R.TEMPLATE),),(kit_input,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unallocated RNA stock; no nonzero remainder or disposal assumed'))
     fragment=material('fragmentation','Actual historical E7760S RNA fragmentation contributions; internal formulation unassembled')

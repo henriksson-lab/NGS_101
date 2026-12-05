@@ -96,8 +96,22 @@ def branch_graph(branch='resin'):
                 reference, reason='The publication identifies Pr4-f and Pr3-r, but the model '
                                   'does not establish their complete sequences or binding sites.'))
     g.mark_terminal(Terminal(q.id, Disposition.QC, 'Analytical reaction excluded from sequencing.'))
-    normalized=g.product('normalized','Source normalized/amplified outputDNA forpooling;newcopies distinct fromoriginalprotein-associatedDNA,fullworkupunassembled',K.MOLECULAR)
-    g.react('normalization','Sourceproductionnormalization/amplificationboundaryguidedbyquantitativePCR',S.MAGIC,((production,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),(normalized,),reason='Main specifies analyticalPCR andsource goal ofequalconcentration sequencingoutputs;exactproductioncycles/workupnotfullyassembled,noanalyticaltubeconvertedintolibrary.')
+    production_mix = g.input('production_polymerase', 'Polymerase supply for production PCR; '
+                             'identity and formulation unassigned', K.CATALYST, inferred=True)
+    production_forward = g.input('production_forward', 'Production forward primer; whole order open',
+                                 K.OLIGO, inferred=True)
+    production_reverse = g.input('production_reverse', 'Production reverse primer; whole order open',
+                                 K.OLIGO, inferred=True)
+    normalized = g.product('normalized', 'Production DNA amplified to the target concentration',
+                           K.MOLECULAR)
+    g.react('normalization', 'INFERRED — amplify the retained DNA using qPCR-guided cycle counts',
+            S.PCR, ((production, R.TEMPLATE), (production_forward, R.STRUCTURAL),
+                    (production_reverse, R.STRUCTURAL),
+                    (production_mix, R.CATALYST)), (normalized,),
+            geometry=PCRGeometry.unavailable(
+                reference, reason='The separate analytical qPCR establishes the cycle-selection '
+                                  'strategy. Exact production primers, landing and cycles remain open.'),
+            source='Published Methods, Output DNA normalization and quantification.')
     others = g.input('other_barcoded_libraries', 'DNA from other barcoded experiments', K.MOLECULAR)
     x = g.product('pool_product', 'Physical pool of normalized barcoded DNA', K.MOLECULAR)
     g.react('pool', 'Pool DNA from different barcoded experiments', S.POOL,
@@ -107,7 +121,7 @@ def branch_graph(branch='resin'):
 
 # Independently curated source inventory: main Methods25-59, with actual opaque
 # production/primer/linked-original limits still behind the unassembled item.
-COMMON_SCOPE=tuple('ss_template extension_primer extension_supplies second_strand binding_protein binding qc_allocate qpcr_supplies qpcr pcr_forward pcr_reverse normalization other_barcoded_libraries pool pool_product'.split())
+COMMON_SCOPE=tuple('ss_template extension_primer extension_supplies second_strand binding_protein binding qc_allocate qpcr_supplies qpcr pcr_forward pcr_reverse production_polymerase production_forward production_reverse normalization other_barcoded_libraries pool pool_product'.split())
 RESIN_SCOPE=tuple('amylose resin_capture wash_selection wash maltose_reagent maltose pellet_collect'.split())
 GEL_SCOPE=tuple('emsa_reagent emsa band_selection band elute_gel gel_liquid_selection gel_liquid ethanol_selection ethanol'.split())
 

@@ -235,15 +235,19 @@ def protocol_graph():
     other=g.input('other_libraries','Other source libraries for actualmultiplexedrun; identities,indexmembers,countsunassigned',MaterialKind.LIBRARY)
     pool=g.product('multiplex_pool','Actualsource multiplexed librarypool; compositionunassigned',MaterialKind.LIBRARY)
     g.react('multiplex','Combine distinct source library contributions',StepKind.POOL,((contribution,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
-    aliquot=g.product('loading_aliquot','Selected sequencing loadingaliquot',MaterialKind.LIBRARY)
+    aliquot = g.product('sequencing_input', 'Multiplexed library aliquot loaded on the flow cell',
+                        MaterialKind.LIBRARY)
     pool_rest=g.product('pool_remainder','Untransferred multiplexpool stock; amountunassigned',MaterialKind.LIBRARY)
     g.react('select_loading','Select actualsource pool loadingaliquot',StepKind.SPLIT,((pool,InputRole.TEMPLATE),),(aliquot,pool_rest),changes_molecule=False)
     g.mark_terminal(Terminal(pool_rest.id,Disposition.UNRESOLVED,'Sourceflowcell loading doesnot imply consumption of the entire multiplexpool.'))
-    concentration=g.input('loading_conditions','PublishedsourceHiSeq1000,flowcell10–12pM; exactdilutionvolumes/runprimersunassigned',MaterialKind.CONDITION)
-    loading=g.product('sequencing_input','Actualselected DNA-library flowcell-preparation interface',MaterialKind.LIBRARY)
-    g.react('flowcell_prep','Prepare selected source libraryloading concentration',StepKind.MAGIC,((aliquot,InputRole.TEMPLATE),(concentration,InputRole.CONDITION)),(loading,),changes_molecule=False,reason='Source10–12pMflowcellpreparation; detailedhybridization/runprimerreagents remain unassembled.')
-    g.sequence(loading,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},limitation='PublishedHiSeq1000single-read50bp and10–12pM. Exact historicalkitoligos, indexmask/loadedprimers and wholelibrary geometry unassembled; read-end scoring doesnot validate a primerlanding.'))
-    g.declare_reviewed_scope(('rna','hydrazine','hydrazine_program','hydrazinolysis','glycoblue','precipitation_program','precipitate_hydrazine','aniline','aniline_program','aniline_scission','precipitate_aniline','pnk','pnk_buffer','beta_me','dephosphorylate','extraction_supply','recover_ends','kit_supply','kit_components','kit_3prime_ligation','kit_anneal_rt_primer','kit_finishing_components','kit_5prime_ligation','kit_reverse_transcription','kit_pcr','select_qc','library_qc','select_contribution','library_remainder','other_libraries','multiplex','select_loading','pool_remainder','loading_conditions','flowcell_prep','sequencing_input'),SOURCE)
+    g.sequence(aliquot, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 50},
+        limitation='The published HiSeq 1000 run loaded the multiplexed library at 10–12 pM. '
+                   'Dilution volumes, flow-cell preparation, historical kit oligos, the index '
+                   'mask, loaded primers and whole-library geometry remain unresolved. '
+                   'Read-end scoring does not validate primer placement.'))
+    g.declare_reviewed_scope(('rna','hydrazine','hydrazine_program','hydrazinolysis','glycoblue','precipitation_program','precipitate_hydrazine','aniline','aniline_program','aniline_scission','precipitate_aniline','pnk','pnk_buffer','beta_me','dephosphorylate','extraction_supply','recover_ends','kit_supply','kit_components','kit_3prime_ligation','kit_anneal_rt_primer','kit_finishing_components','kit_5prime_ligation','kit_reverse_transcription','kit_pcr','select_qc','library_qc','select_contribution','library_remainder','other_libraries','multiplex','select_loading','pool_remainder','sequencing_input'),SOURCE)
     return g.require_publishable()
 
 

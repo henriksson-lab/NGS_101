@@ -105,8 +105,33 @@ class SelectedRNA:
 def protein_graph(protein_present=True):
     if type(protein_present)is not bool:raise ValueError('Explicit source protein/no-proteincondition required')
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
-    template=g.input('ivt_template','Source DNAtemplateforrandomRNAinput;exactbody/promoter/endgeometryunreviewed',K.OLIGO,primary=True)
-    x=op('ivt',template,'Sourcein-vitrotranscribedrandomRNA input;selected40nt bindingwindow,fullhandles/IVTconditionsdeferred','SourceIVT reagent contributions; complete RNA-input production/workup remains unreviewed',kind=S.MAGIC,reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
+    ivt_source = 'Published Supplemental Methods §1.2, Preparation of random RNA.'
+    template = g.input('ivt_template', 'RBNS T7 template with a symbolic 40-base random region',
+                       K.OLIGO, primary=True)
+    t7_oligo = g.input('ivt_t7_oligo', 'Source T7 promoter oligo', K.OLIGO)
+    promoter_end = Segment('Template promoter footprint', 'CCCTATAGTGAGTCGT')
+    partner = Segment('T7 oligo paired tract', 'ACGACTCACTATAGGG')
+    promoter = Scene()
+    promoter.strand('template', [
+        Segment('Template flank', 'CCTTGACACCCGAGAATTCCA'),
+        Segment('Random window', 'N' * 40, placeholder=True),
+        Segment('Downstream template flank', 'GATCGTCGGACTGTAGAACT'),
+        promoter_end,
+    ])
+    promoter.anneal('promoter oligo', [Segment('5′ overhang', 'TAAT'), partner],
+                    to='template', pair=(partner.name, promoter_end.name),
+                    unpaired=('5′ overhang',))
+    annealed = g.product('ivt_annealed_template', 'RBNS template with an annealed T7 promoter',
+                         K.MOLECULAR, state=promoter)
+    thermal = g.input('ivt_anneal_conditions', '65 °C for 5 min, then room temperature for 2 min',
+                     K.CONDITION)
+    g.react('ivt_anneal', 'Anneal the T7 oligo to form the promoter duplex', S.HYBRIDIZATION,
+            ((template, R.TEMPLATE), (t7_oligo, R.STRUCTURAL), (thermal, R.CONDITION)),
+            (annealed,), source=ivt_source)
+    x = op('ivt', annealed, 'Transcribe the random RNA pool with T7 RNA polymerase',
+           'T7 RNA polymerase from Ampliscribe or HiScribe; selected kit and conditions unassigned',
+           kind=S.TRANSCRIPTION, reagent_kind=K.CATALYST, reagent_role=R.CATALYST)
+    x = clean('ivt_gel', x, 'Recover transcribed RNA from a 6% TBE–urea polyacrylamide gel')
     input_control,selected=split(g,'input_allocate',x,('SourceRNAinputcomparisonaliquot;actualpreparation/readoutnotassigned','RNA allocatedtoselectedbindingcondition'))
     g.terminals[input_control.id]=Terminal(input_control.id,Disposition.STORED,'RNAinputcomparison retainedindependently;sourceinputlibrarycontinuationunassembled.')
     buffer=g.input('binding_buffer','Actual source binding-buffer allocation; formula and stockvolume unreviewed',K.MOLECULAR)
@@ -164,7 +189,7 @@ def protein_graph(protein_present=True):
 
 # Literal reviewed targets from associated main153-155; neither opaque copying
 # nor known high-level preparation covers the original unassembled source item.
-COMMON_SCOPE=tuple('ivt_template ivt_reagent ivt input_allocate binding_buffer rnase_inhibitor bind streptavidin capture wash_selection wash heat_condition heat_reagent heat collect rna_extract_selection rna_extract rna_precipitate_selection rna_precipitate rt_allocation rt_primer rt_enzyme rt pcr_forward pcr_reverse pcr_mix pcr pcr_product gel_cleanup_selection gel_cleanup gel_cleanup_kept'.split())
+COMMON_SCOPE=tuple('ivt_template ivt_t7_oligo ivt_anneal_conditions ivt_anneal ivt_reagent ivt ivt_gel_selection ivt_gel input_allocate binding_buffer rnase_inhibitor bind streptavidin capture wash_selection wash heat_condition heat_reagent heat collect rna_extract_selection rna_extract rna_precipitate_selection rna_precipitate rt_allocation rt_primer rt_enzyme rt pcr_forward pcr_reverse pcr_mix pcr pcr_product gel_cleanup_selection gel_cleanup gel_cleanup_kept'.split())
 
 def protocol_graph():return protein_graph()
 def selftest():
