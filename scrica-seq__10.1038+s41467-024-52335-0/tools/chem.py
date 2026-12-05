@@ -227,8 +227,16 @@ def protocol_graph():
     g.react("tes_pcr1","Enrich TES fragments with Tn5-i5 and anti-TSO",StepKind.PCR,((tes_fragments,InputRole.TEMPLATE),(tn5_i5,InputRole.STRUCTURAL),(anti_tso,InputRole.STRUCTURAL),(enrich_polymerase,InputRole.CATALYST)),(tes_first,),geometry=PCRGeometry.unavailable(tes_fragments.state,reason="Actual preceding native material is the template. The source-primer-derived endpoint is separate; native gap/end and first-cycle transformations remain bounded."))
     tss_first=_cleanup(g,"purify_tss_pcr1",tss_first,"1x AMPure XP after TSS PCR1",tss_first.state)
     tes_first=_cleanup(g,"purify_tes_pcr1",tes_first,"1x AMPure XP after TES PCR1",tes_first.state)
-    g.react("tss_pcr2","Add the TSS i7-anti-tag1 arm (5 cycles)",StepKind.PCR,((tss_first,InputRole.TEMPLATE),(tn5_i5,InputRole.STRUCTURAL),(i7_anti_tag1,InputRole.STRUCTURAL),(enrich_polymerase,InputRole.CATALYST)),(tss_second,),geometry=PCRGeometry.unavailable(tss_first.state,reason="Actual preceding native material is the template. The source-primer-derived endpoint is separate; native gap/end and first-cycle transformations remain bounded."))
-    g.react("tes_pcr2","Add the TES i7-anti-TSO arm",StepKind.PCR,((tes_first,InputRole.TEMPLATE),(tn5_i5,InputRole.STRUCTURAL),(i7_anti_tso,InputRole.STRUCTURAL),(enrich_polymerase,InputRole.CATALYST)),(tes_second,),geometry=PCRGeometry.unavailable(tes_first.state,reason="Actual preceding native material is the template. The source-primer-derived endpoint is separate; native gap/end and first-cycle transformations remain bounded."))
+    g.react("tss_pcr2","Add the TSS i7-anti-tag1 arm (5 cycles)",StepKind.PCR,((tss_first,InputRole.TEMPLATE),(tn5_i5,InputRole.STRUCTURAL),(i7_anti_tag1,InputRole.STRUCTURAL),(enrich_polymerase,InputRole.CATALYST)),(tss_second,),geometry=PCRGeometry.exact(
+        TSS_PCR1, PCRPrimer("Tn5-i5", TN5_I5, anneal_nt=len(TN5_I5)),
+        PCRPrimer("i7-anti-tag1", I7_ANTI_TAG1, anneal_nt=len(ANTI_TAG1)),
+        statement="Both printed primer arms pair on the selected source-derived preceding PCR product. "
+                  "This checks the local contacts of that class; co-carried products remain unresolved."))
+    g.react("tes_pcr2","Add the TES i7-anti-TSO arm",StepKind.PCR,((tes_first,InputRole.TEMPLATE),(tn5_i5,InputRole.STRUCTURAL),(i7_anti_tso,InputRole.STRUCTURAL),(enrich_polymerase,InputRole.CATALYST)),(tes_second,),geometry=PCRGeometry.exact(
+        TES_PCR1, PCRPrimer("Tn5-i5", TN5_I5, anneal_nt=len(TN5_I5)),
+        PCRPrimer("i7-anti-TSO", I7_ANTI_TSO, anneal_nt=len(ANTI_TSO)),
+        statement="Both printed primer arms pair on the selected source-derived preceding PCR product. "
+                  "This checks the local contacts of that class; co-carried products remain unresolved."))
     tss_second=_cleanup(g,"purify_tss_pcr2",tss_second,"1x AMPure XP after TSS PCR2",tss_second.state)
     tes_second=_cleanup(g,"purify_tes_pcr2",tes_second,"1x AMPure XP after TES PCR2",tes_second.state)
     n5_index=g.input("n5_index","published N5 index-primer pool",MaterialKind.OLIGO,state=Construct([Segment("P5",il.P5),Segment("N5 index","N"*8,"cbc",placeholder=True,feature=I5),*_s5_arm()],name="source N5 pool"))
@@ -236,8 +244,16 @@ def protocol_graph():
     index_polymerase=g.input("index_polymerase","KAPA HiFi index-PCR polymerase",MaterialKind.CATALYST)
     tss_indexed=g.product("tss_indexed","indexed TSS fragments before size separation",MaterialKind.MOLECULAR,state=TSS_LONG)
     tes_indexed=g.product("tes_indexed","indexed TES fragments before size separation",MaterialKind.MOLECULAR,state=TES_LONG)
-    g.react("tss_index_pcr","Index the TSS library with N5/N7 primers (4-10 cycles)",StepKind.PCR,((tss_second,InputRole.TEMPLATE),(n5_index,InputRole.STRUCTURAL),(n7_index,InputRole.STRUCTURAL),(index_polymerase,InputRole.CATALYST)),(tss_indexed,),geometry=PCRGeometry.unavailable(tss_second.state,reason="Actual preceding native material is the template. The source-primer-derived endpoint is separate; native gap/end and first-cycle transformations remain bounded."))
-    g.react("tes_index_pcr","Index the TES library with N5/N7 primers (4-10 cycles)",StepKind.PCR,((tes_second,InputRole.TEMPLATE),(n5_index,InputRole.STRUCTURAL),(n7_index,InputRole.STRUCTURAL),(index_polymerase,InputRole.CATALYST)),(tes_indexed,),geometry=PCRGeometry.unavailable(tes_second.state,reason="Actual preceding native material is the template. The source-primer-derived endpoint is separate; native gap/end and first-cycle transformations remain bounded."))
+    g.react("tss_index_pcr","Index the TSS library with N5/N7 primers (4-10 cycles)",StepKind.PCR,((tss_second,InputRole.TEMPLATE),(n5_index,InputRole.STRUCTURAL),(n7_index,InputRole.STRUCTURAL),(index_polymerase,InputRole.CATALYST)),(tss_indexed,),geometry=PCRGeometry.exact(
+        TSS_PCR2, PCRPrimer("N5 shared arm", nx.ADAPTOR_S5, anneal_nt=len(nx.ADAPTOR_S5)),
+        PCRPrimer("N7 shared arm", nx.ADAPTOR_S7, anneal_nt=len(nx.ADAPTOR_S7)),
+        statement="Both printed primer arms pair on the selected source-derived preceding PCR product. "
+                  "This checks the local contacts of that class; co-carried products remain unresolved."))
+    g.react("tes_index_pcr","Index the TES library with N5/N7 primers (4-10 cycles)",StepKind.PCR,((tes_second,InputRole.TEMPLATE),(n5_index,InputRole.STRUCTURAL),(n7_index,InputRole.STRUCTURAL),(index_polymerase,InputRole.CATALYST)),(tes_indexed,),geometry=PCRGeometry.exact(
+        TES_PCR2, PCRPrimer("N5 shared arm", nx.ADAPTOR_S5, anneal_nt=len(nx.ADAPTOR_S5)),
+        PCRPrimer("N7 shared arm", nx.ADAPTOR_S7, anneal_nt=len(nx.ADAPTOR_S7)),
+        statement="Both printed primer arms pair on the selected source-derived preceding PCR product. "
+                  "This checks the local contacts of that class; co-carried products remain unresolved."))
     size_beads=g.input("size_beads","AMPure XP: 0.55x retains long fragments; 0.55x-0.9x retains short fragments",MaterialKind.SELECTION)
     tss_long=g.product("tss_long","long-fragment TSS library",MaterialKind.LIBRARY,state=TSS_LONG)
     tss_short=g.product("tss_short","short-fragment TSS library",MaterialKind.LIBRARY,state=TSS_SHORT)

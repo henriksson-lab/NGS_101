@@ -170,14 +170,22 @@ def protocol_graph():
     graph.react("run_on","Run on briefly with biotin-NTPs",StepKind.RUN_ON,
                 ((nascent,InputRole.TEMPLATE),(biotin_ntp,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(labelled,))
-    extraction = graph.input('rna_extraction', 'TRIzol and ethanol workup', MaterialKind.CONDITION)
-    extracted = graph.product('extracted_runon_rna', 'RNA recovered from the run-on reaction',
-                              MaterialKind.MOLECULAR)
-    extraction_waste = graph.product('extraction_waste', 'Nonretained extraction material', MaterialKind.WASTE)
-    graph.react('extract_runon', 'Extract and precipitate the nascent RNA', StepKind.EXTRACTION,
+    extraction = graph.input('rna_extraction', 'TRIzol extraction reagent', MaterialKind.CONDITION)
+    aqueous = graph.product('aqueous_runon_rna', 'RNA-containing aqueous fraction', MaterialKind.MOLECULAR)
+    extraction_waste = graph.product('extraction_waste', 'Excluded extraction fractions', MaterialKind.WASTE)
+    graph.react('extract_runon', 'Extract nascent RNA from the run-on reaction', StepKind.EXTRACTION,
                 ((labelled, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
-                (extracted, extraction_waste))
-    graph.discard(extraction_waste, 'Outside the retained RNA fraction.')
+                (aqueous, extraction_waste))
+    graph.discard(extraction_waste, 'Outside the retained aqueous RNA fraction.')
+    ethanol = graph.input('runon_ethanol', '75% ethanol precipitation', MaterialKind.SELECTION)
+    extracted = graph.product('extracted_runon_rna', 'Precipitated run-on RNA for fragmentation',
+                              MaterialKind.MOLECULAR)
+    supernatant = graph.product('runon_precipitation_waste', 'Excluded precipitation material', MaterialKind.WASTE)
+    graph.react('precipitate_runon_rna', 'Precipitate extracted RNA with ethanol', StepKind.CLEANUP,
+                ((aqueous, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)),
+                (extracted, supernatant), changes_molecule=False)
+    graph.discard(supernatant, 'Outside the retained RNA precipitation fraction.')
+    graph.declare_reviewed_scope(("runon_ethanol", "precipitate_runon_rna"), SOURCE)
 
     base = graph.input('hydrolysis_reagent', 'Sodium hydroxide for base hydrolysis',
                        MaterialKind.CONDITION)

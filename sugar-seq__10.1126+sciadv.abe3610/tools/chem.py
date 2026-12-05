@@ -54,7 +54,7 @@ class ReporterComplex:
                             'Their complete bodies and binding occupancy remain open.')
         return sc.rows()
 
-STAINING_SCOPE=('cells','biotin_lpha','native_lpha','lectin_bind','lectin_wash_selection','lectin_wash','antibodies','conjugate_inventory','antibody_stain','antibody_wash_selection','antibody_wash')
+STAINING_SCOPE=('cells','biotin_lpha','native_lpha','lectin_bind','lectin_wash_selection','lectin_wash','antibodies','conjugate_inventory','antibody_stain','antibody_wash_selection','antibody_wash','adjust_cell_loading')
 
 FEATURE_GUIDE = '10x CG000186 Rev A, §7.1 and Appendix p. 87; same-named kit comparator'
 
@@ -102,7 +102,11 @@ def protocol_graph():
     g.react('conjugate_inventory','Component inventory ofactualsourceconjugates, notphysicaldissociation orfreshfreeDNAaddition',S.GENERIC,((adt,R.TEMPLATE),),(ab_component,dna_component),changes_molecule=False)
     tagged=g.product('tagged','Cells bearingglycan/epitope/hashreporters;unboundantibodiesstillpresent',K.MOLECULAR,state=ReporterComplex(True,True))
     g.react('antibody_stain','Source cellhashing/CITE-seq antibodystaining afterlectinwashes',S.BINDING,((x,R.TEMPLATE),(ab_component,R.STRUCTURAL),(dna_component,R.STRUCTURAL)),(tagged,),changes_molecule=False)
-    x=clean('antibody_wash',tagged,'Source poststainingcellwashes;counts/prepare~1000cells/uL')
+    washed = clean('antibody_wash', tagged, 'Wash cells after antibody staining')
+    x = g.product('loading_suspension', 'Counted stained cells adjusted for Chromium loading',
+                  K.MOLECULAR, state=washed.state)
+    g.react('adjust_cell_loading', 'Count cells and adjust the suspension to about 1,000 cells/µL',
+            S.GENERIC, ((washed, R.TEMPLATE),), (x,), changes_molecule=False)
     x=op('gem',x,'Source Chromiumsingle-cell gel-beademulsioncapture/barcoding','Historical5prime VDJFeatureBarcodingkit;exactguide/revisionunreviewed')
     x=op('capture_copy',x,'Source5primeGEX/TCR/featurecapture andcopying continuation;reporterDNAandRNAtemplateclasses distinct','HistoricalRTandcapturecomponents unassembled')
     amplification_source = '10x CG000186 Rev A, §3.1, pp. 41–42; same-named kit comparator'

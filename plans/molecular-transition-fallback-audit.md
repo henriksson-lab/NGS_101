@@ -1772,3 +1772,25 @@ The next batch should prioritize junction-producing ligations and
 circularizations where source-known strand polarity or a retained end can
 be made visible. Follow directly delegated originals before assigning an
 end or a historical kit component.
+
+## Checkpoint 2360 and next round
+
+Every one of the 839 current maintainer catalogue entries appears in a
+molecular-transition round ledger. A ledger entry records the scope of a
+pass. It does not establish that the remaining source or model obligations
+are closed. The catalogue still has 334 disabled protocols.
+
+The next round should prioritize fallback removal where an original and
+the connected precursor can support it. A scan of protocol-owned modules
+under `tools/` found direct calls to `PCRGeometry.unavailable` in 305
+documented entries. Use those hits to locate the steps. A call count is
+a triage signal and can include branches outside the visible route.
+
+Start with scRICA-seq's linked TSS and TES PCR passes. Read the defining
+Methods and Supplementary Data 2 together. Trace the upstream product
+through each primer contact and into the next PCR. Only replace a fallback
+where the evidence establishes the incoming material and the contact.
+Review the disabled queue in parallel when records identify a concrete
+original to retrieve or an assembly gap that can be resolved from
+sources already in hand. Record the exact remaining obligation for
+each affected reaction.

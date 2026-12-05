@@ -31,7 +31,7 @@ def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitat
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
-    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','image','permeabilize_reagent','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','allocate_adt_qc','adt_sequencing_library'),SOURCE)
+    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','allocate_adt_qc','adt_sequencing_library'),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 from dataclasses import dataclass
@@ -121,13 +121,15 @@ def protocol_graph():
     tissue=g.input('section','10um frozen OCT tissue on Visium spatial capture slide',K.BIOLOGICAL,primary=True)
     antibodies=g.input('antibodies','TotalSeq-A antibody panel; source CD4 identity example',K.MOLECULAR,state=tag_inventory())
     antibodies=clean('antibody_buffer_exchange',antibodies,'Optional source >20-antibody pool 50kDa ultrafiltration/3xSSC wash; recover retentate')
-    x=op('fix',tissue,'1% formaldehyde fixation10min;5 SSC dips','Actual source formaldehyde/PBS and SSC contributions',kind=S.CROSS_LINKING)
+    x=op('fix',tissue,'Fix in 1% formaldehyde for 10 min','Formaldehyde in PBS',kind=S.CROSS_LINKING)
+    x = clean('fixation_rinse', x, 'Rinse fixed slide with five dips in 3× SSC')
     x=op('block',x,'Source Fc/RVC blocking15min4C','Actual source blocking mixture; molecular constituents not assigned here',kind=S.BINDING)
     x=op('saponin',x,'Saponin pre-permeabilization10min4C','Source saponin mixture',kind=S.GENERIC)
     block=g.input('polyt_block','Published protected dT25 blocker',K.OLIGO,state=BLOCK.scene())
     stained=g.product('stained','Antibody-bound tissue plus unbound panel/blocker',K.MOLECULAR)
     g.react('stain','Antibody staining90min4C;polyT blocker limits ADT capture during staining',S.BINDING,((x,R.TEMPLATE),(antibodies,R.STRUCTURAL),(block,R.STRUCTURAL)),(stained,))
-    x=clean('stain_wash',stained,'Four antibody washes and20 SSC dips;retain slide/tissue')
+    x = clean('stain_wash', stained, 'Wash the stained wells four times in Wash Buffer')
+    x = clean('stain_ssc_rinse', x, 'Remove the slide from the holder and rinse with 20 dips in 3× SSC')
     x=op('image',x,'Fluorescence imaging;optional coverslip removed in SSC',kind=S.GENERIC)
     x=op('permeabilize',x,'Tissue-removal enzyme/SDS permeabilization;time optimized per tissue','Source enzyme/SDS/SSC')
     x=clean('permeabilization_wash',x,'Three0.1xSSC washes;retain captured slide-associated species')

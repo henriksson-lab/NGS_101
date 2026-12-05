@@ -149,8 +149,18 @@ def protocol_graph():
     # Source reports pooling the conjugate family before this affinity purification; count/individual members unassigned.
     pooled=reaction('conjugate_pool',quenched,'Source family-array conjugate pooling before affinity purification; full member allocation unassembled',S.GENERIC)
     affinity=cleanup(g,'conjugate_affinity',pooled,'Actual pooled conjugate ProtA/G capture overnight/BBS and PBS washes')
-    eluate=reaction('conjugate_elute',affinity,'Source0.1McitratepH2.3 elution then immediate Tris8.8 neutralization',S.CHEMICAL_CONVERSION,(mol('citrate','Actual citrate elution contribution'),mol('neutralization_tris','Actual Tris-HCl neutralization contribution'),cond('elution_condition','Source pH2.3 then8.8 neutralization sequence')))
-    purified=cleanup(g,'zeba_1',eluate,'Actual first Zeba spin exchange into PBS7.4')
+    citrate = g.input('conjugate_citrate', '0.1 M citrate elution buffer, pH 2.3', K.CONDITION)
+    eluate = g.product('conjugate_eluate', 'Acidic antibody–DNA conjugate eluate', K.MOLECULAR)
+    spent_beads = g.product('conjugate_spent_beads', 'Beads excluded after citrate elution', K.WASTE)
+    g.react('conjugate_elute', 'Elute the conjugates from beads with citrate', S.EXTRACTION,
+            ((affinity, R.TEMPLATE), (citrate, R.CONDITION)), (eluate, spent_beads),
+            changes_molecule=False)
+    g.discard(spent_beads, 'The eluate is carried forward separately from the affinity beads.')
+    neutralized = reaction(
+        'conjugate_neutralize', eluate, 'Immediately neutralize the eluate with Tris-HCl',
+        S.QUENCHING, (cond('neutralization_tris', 'Tris-HCl neutralization buffer, pH 8.8'),)
+    )
+    purified = cleanup(g, 'zeba_1', neutralized, 'Actual first Zeba spin exchange into PBS7.4')
     purified=cleanup(g,'zeba_2',purified,'Actual second Zeba spin exchange into PBS7.4')
     conj_qc=g.product('conjugate_qc','Actual source conjugate-DNA agarose analytical check; aliquot amount unassigned',K.QC)
     conjugate_stock=g.product('conjugate_stock','Actual conjugate stock after analytical allocation',K.MOLECULAR)
@@ -241,7 +251,7 @@ def protocol_graph():
     g.add_source_item(SourceItem('unassembled_source','Remaining source and full reporter/read assembly',LIMIT))
     return g
 
-REVIEWED_TARGETS=tuple("""production_templates dbco_tco dna_environment dna_functionalize dna_functionalize_product antibody_family tetrazine_linker bbs antibody_functionalize antibody_functionalize_product conjugation_buffer conjugate conjugated quench_reagent quench_condition conjugate_quench conjugate_quench_product conjugate_pool conjugate_pool_product conjugate_affinity_selection conjugate_affinity conjugate_affinity_kept conjugate_affinity_waste citrate neutralization_tris elution_condition conjugate_elute conjugate_elute_product zeba_1_selection zeba_1 zeba_1_kept zeba_1_waste zeba_2_selection zeba_2 zeba_2_kept zeba_2_waste conjugate_qc_allocate conjugate_qc conjugate_stock cells pfa fix_condition fix fix_product cell_block_mix cell_block cell_block_product stain stained stain_wash_selection stain_wash stain_wash_kept stain_wash_waste well_array first_well other_wells
+REVIEWED_TARGETS=tuple("""production_templates dbco_tco dna_environment dna_functionalize dna_functionalize_product antibody_family tetrazine_linker bbs antibody_functionalize antibody_functionalize_product conjugation_buffer conjugate conjugated quench_reagent quench_condition conjugate_quench conjugate_quench_product conjugate_pool conjugate_pool_product conjugate_affinity_selection conjugate_affinity conjugate_affinity_kept conjugate_affinity_waste conjugate_citrate neutralization_tris conjugate_neutralize conjugate_elute conjugate_eluate zeba_1_selection zeba_1 zeba_1_kept zeba_1_waste zeba_2_selection zeba_2 zeba_2_kept zeba_2_waste conjugate_qc_allocate conjugate_qc conjugate_stock cells pfa fix_condition fix fix_product cell_block_mix cell_block cell_block_product stain stained stain_wash_selection stain_wash stain_wash_kept stain_wash_waste well_array first_well other_wells
 a_dtt a_release_condition a_release a_released a_cell_residual a_release_allocate a_pcr_input a_release_stock b_dtt b_release_condition b_release b_released b_cell_residual b_release_allocate b_pcr_input b_release_stock
 forward pfu pcr1_nts pcr1_buffer_stock pcr1_buffer_inventory pcr1_buffer pcr1_bsa a_well_primer a_spike a_well_pcr a_barcoded b_well_primer b_spike b_well_pcr b_barcoded plate_pool pool first_column_selection first_column first_column_kept first_column_waste exoi primer_digest digested heat exo_inactivation inactive plate_pcr_allocate plate_pcr_input plate_pcr_stock plate_reverse pcr2_pfu pcr2_nts pcr2_buffer_stock pcr2_buffer_inventory pcr2_buffer pcr2_bsa plate_pcr indexed second_column_selection second_column second_column_kept second_column_waste final_primer_digest final_digest pkis_size_selection_selection pkis_size_selection pkis_size_selection_kept pkis_size_selection_waste minelute_selection minelute minelute_kept minelute_waste qa_allocate final_qa final_stock loading_allocate loading library_stock""".split())
 

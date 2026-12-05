@@ -115,12 +115,30 @@ def protocol_graph():
     polymerase = graph.input('engaged_polymerase', 'engaged endogenous RNA polymerase', MaterialKind.CATALYST)
     runon = graph.product('runon_rna', 'affinity-labelled nuclear run-on RNA', MaterialKind.MOLECULAR, state=molecule('labelled run-on RNA', (role('capped or uncapped nascent 5-prime end'), role('labelled run-on 3-prime end'))))
     graph.react('run_on', 'Extend engaged polymerases with ' + label_name, StepKind.RUN_ON, ((nuclei, InputRole.TEMPLATE), (label, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (runon,))
-    preparation = graph.input('rna_preparation','source Trizol RNA extraction and P30 desalting; no fragmentation',MaterialKind.CONDITION)
-    extracted = graph.product('extracted_runon_rna','unfragmented extracted run-on RNA',MaterialKind.MOLECULAR,state=runon.state)
-    preparation_wash = graph.product('rna_preparation_wash','nonretained extraction/desalting material',MaterialKind.WASTE)
-    graph.react('extract_rna','Extract and desalt RNA; omit PRO-seq fragmentation',StepKind.CLEANUP,
-        ((runon,InputRole.TEMPLATE),(preparation,InputRole.CONDITION)),(extracted,preparation_wash))
-    graph.discard(preparation_wash,'Source RNA extraction/desalting retains RNA while removing other fractions; exact molecular composition unassigned.')
+    preparation = graph.input('rna_preparation', 'TRIzol extraction reagent', MaterialKind.CONDITION)
+    aqueous = graph.product('aqueous_runon_rna', 'RNA-containing aqueous fraction',
+                            MaterialKind.MOLECULAR, state=runon.state)
+    preparation_wash = graph.product('rna_preparation_wash', 'Excluded extraction fractions', MaterialKind.WASTE)
+    graph.react('extract_rna', 'Extract unfragmented run-on RNA', StepKind.EXTRACTION,
+                ((runon, InputRole.TEMPLATE), (preparation, InputRole.CONDITION)),
+                (aqueous, preparation_wash))
+    graph.discard(preparation_wash, 'Outside the retained aqueous RNA fraction.')
+    ethanol = graph.input('runon_ethanol', 'Ethanol precipitation', MaterialKind.SELECTION)
+    precipitated = graph.product('precipitated_rna', 'Precipitated run-on RNA',
+                                 MaterialKind.MOLECULAR, state=aqueous.state)
+    supernatant = graph.product('precipitation_waste', 'Excluded precipitation fraction', MaterialKind.WASTE)
+    graph.react('precipitate_rna', 'Precipitate recovered run-on RNA', StepKind.CLEANUP,
+                ((aqueous, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)),
+                (precipitated, supernatant), changes_molecule=False)
+    graph.discard(supernatant, 'Outside the retained RNA fraction.')
+    column = graph.input('p30_column', 'Bio-Rad P-30 desalting column', MaterialKind.SELECTION)
+    extracted = graph.product('extracted_runon_rna', 'Unfragmented desalted run-on RNA',
+                              MaterialKind.MOLECULAR, state=precipitated.state)
+    column_waste = graph.product('desalting_waste', 'Excluded desalting fraction', MaterialKind.WASTE)
+    graph.react('desalt_rna', 'Desalt unfragmented RNA before affinity capture', StepKind.CLEANUP,
+                ((precipitated, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (extracted, column_waste), changes_molecule=False)
+    graph.discard(column_waste, 'Outside the retained RNA fraction.')
     capture_label = 'streptavidin affinity reagent'
     capture = graph.input('runon_capture', capture_label, MaterialKind.SELECTION)
     enriched_view = Scene()
@@ -233,7 +251,7 @@ def protocol_graph():
     graph.discard(excluded,'Original SOM reports PAGE purification; exact excluded molecular species unassigned.')
     graph.sequence(purified,SequencingPlan(library=final,limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope((
-        'nuclei','labelled_ntp','engaged_polymerase','run_on','rna_preparation','extract_rna','runon_capture','enrich_runon',
+        'nuclei','labelled_ntp','engaged_polymerase','run_on','rna_preparation','extract_rna','runon_ethanol','precipitate_rna','p30_column','desalt_rna','runon_capture','enrich_runon',
         'three_prime_adapter','three_prime_ligase','three_prime_ligation','enrich_three_prime_ligated_rna',
         'phosphatase','dephosphorylate','tap','decap','tap_ethanol','recover_tap',
         'five_prime_adapter','five_prime_ligase','five_prime_ligation',

@@ -84,7 +84,15 @@ def protocol_graph():
         channel=components(b,'channel_'+axis,load,[('barcode',K.OLIGO,R.STRUCTURAL,'ActualspatialbarcodecomponentofSAME4.5ulperchannelarray; bodyunassembled'),('linker',K.OLIGO,R.STRUCTURAL,'ActualligationlinkercomponentofSAME4.5ulperchannelarray; bodyunassembled'),('enzyme',K.CATALYST,R.CATALYST,'ActualT4ligasecomponentofSAMEchannelmixtures'),('buffer',K.CONDITION,R.CONDITION,'Actualcopresentchannelbuffer/Triton/inhibitor/water')])
         b.op('barcode_'+axis,'Orthogonalchannel'+axis+'37C30min/images',S.MAGIC,channel,reason='Actualchannelarrayapplication; no pooled80/200solutions orphysicalpixelsplit. Wholeligationgeometryunassembled.');b.clean('wash_barcode_'+axis,'Removechip/clamp/waterwash, retainROI')
     b.op('dapi','300nMDAPI10min/2xwaterwash/images',S.GENERIC,(b.stock('dapi_stock','ActualDAPIstain',K.MOLECULAR,R.STRUCTURAL),))
-    b.op('roi_lyse','100ul.4mgmlPK/EDTA/Tris/NaCl/SDS58C2h/collect60Cnight',S.MAGIC,(b.stock('pk','ActualsourcePK'),b.cond('roi_lysis','SourcewholeROIlysisbuffer')));b.clean('lysate_purify','ZymoDNAcleanconcentrator5/elute100ulwater')
+    b.op('roi_lyse', 'Digest the tissue region with proteinase K', S.DEPROTEINIZATION,
+         (b.stock('pk', 'Source proteinase K'), b.cond('roi_lysis', 'EDTA, Tris, NaCl and SDS lysis buffer')),
+         product='Tissue lysate with DNA and cDNA before collection')
+    b.op('collect_roi_lysate', 'Transfer the lysate from the tissue reservoir to a tube', S.GENERIC,
+         product='Collected lysate before the overnight hold')
+    b.op('hold_roi_lysate', 'Incubate the collected lysate overnight at 60 °C', S.THERMAL_TREATMENT,
+         (b.cond('roi_overnight_condition', '60 °C overnight'),),
+         product='Incubated lysate for column purification')
+    b.clean('lysate_purify', 'Purify incubated lysate on the Zymo column')
     cdna=g.product('bound_cdna','ActualC1-boundcDNA, exactbiotinlocation/yieldunassembled',K.MOLECULAR);gdna=g.product('gdna_supernatant','ActualgDNAsupernatant forHiC, NOTdiscardedwaste',K.MOLECULAR)
     g.react('partition','40ulC1in100ul2xB&W+100ulDNA RT1h/magnet',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('c1','Actual40ulC1',K.SELECTION,R.SELECTION),b.cond('c1_buffer','Source2xB&W/inhibitor')),(cdna,gdna))
     b.x=gdna;b.clean('gdna_purify','ActualsupernatantZymopurify/elute20ul');b.op('gdna_denature','96C5min/ice2min',S.THERMAL_TREATMENT,(b.cond('dna_denature_condition','Actualheatprogramme'),))

@@ -233,12 +233,16 @@ def _chia_graph(spec):
                 "prepare_chromatin_qc", "chromatin_concentration_adjustment", "normalize_chromatin",
                 "gem_condition", "partition", "bead_oligo", "isothermal_polymerase",
                 "amplify"]
-    recovery = graph.input("gem_recovery", "Source GEM release conditions",
-                           MaterialKind.CONDITION)
-    released = graph.product("gem_released", "Pooled barcoded copies released from the GEMs",
-                             MaterialKind.MOLECULAR, state=copied.state)
-    graph.react("recover", "Release barcoded DNA from the GEMs", StepKind.EXTRACTION,
-                ((copied, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (released,))
+    recovery_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §3.1 comparator"
+    recovery = graph.input("gem_recovery", "Guide Recovery Agent; study-specific formulation unassigned",
+                           MaterialKind.CONDITION, inferred=True, source=recovery_guide)
+    released = graph.product("gem_released", "Aqueous pool of barcoded copies released from the GEMs",
+                             MaterialKind.MOLECULAR, state=copied.state, inferred=True)
+    oil = graph.product("gem_oil", "Separated partitioning-oil and recovery-agent phase", MaterialKind.WASTE)
+    graph.react("recover", "INFERRED — recover the aqueous barcoded DNA phase", StepKind.EXTRACTION,
+                ((copied, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (released, oil),
+                changes_molecule=False, source=recovery_guide)
+    graph.discard(oil, "The guide comparator removes this phase before DNA purification.")
     purification = graph.input("gem_purification", "Source post-release DNA purification",
                                MaterialKind.CONDITION)
     recovered = graph.product("recovered", "Purified pool of independent barcoded DNA copies",

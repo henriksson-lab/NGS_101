@@ -259,11 +259,20 @@ def protocol_graph():
     g.react("gem_incubation", "GEM incubation: reverse transcription and ATAC barcoding", StepKind.REVERSE_TRANSCRIPTION,
             ((occupied, InputRole.TEMPLATE), (rna_bead, InputRole.STRUCTURAL), (atac_bead, InputRole.STRUCTURAL),
              (rt, InputRole.CATALYST)), (barcoded,))
+    recovery = g.input("gem_recovery_agent", "Recovery Agent from CG000338 Rev A §3.1",
+                       MaterialKind.CONDITION, source=GUIDE)
+    aqueous = g.product("gem_aqueous", "Retained aqueous phase with barcoded products",
+                        MaterialKind.MOLECULAR, state=pool)
+    oil = g.product("gem_oil_phase", "Recovery Agent and partitioning oil phase", MaterialKind.WASTE)
+    g.react("recover_gem_phase", "Break GEMs and recover the aqueous phase", StepKind.EXTRACTION,
+            ((barcoded, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (aqueous, oil),
+            changes_molecule=False, source=GUIDE)
+    g.discard(oil, "Remove the oil and Recovery Agent phase before adding Silane beads.")
     silane = g.input("silane", "post-GEM silane bead cleanup", MaterialKind.SELECTION)
     recovered = g.product("recovered", "recovered barcoded products", MaterialKind.MOLECULAR, state=pool)
     spent = g.product("silane_waste", "leftover reagents and primers", MaterialKind.WASTE)
-    g.react("silane_cleanup", "Break GEMs and purify with silane beads", StepKind.CLEANUP,
-            ((barcoded, InputRole.TEMPLATE), (silane, InputRole.SELECTION)), (recovered, spent), changes_molecule=False)
+    g.react("silane_cleanup", "Purify aqueous GEM products with Silane beads", StepKind.CLEANUP,
+            ((aqueous, InputRole.TEMPLATE), (silane, InputRole.SELECTION)), (recovered, spent), changes_molecule=False)
     g.discard(spent, "removed in the silane cleanup")
     preamp_primers = g.input("preamp_primers", "10x pre-amplification primers", MaterialKind.OLIGO, inferred=True,
                              source=GUIDE + " (commercial primer sequences not printed)")
@@ -298,7 +307,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "The reported allocations total 95%; the remaining fate is open."))
     reviewed = ["cells", "antibodies", "stain", "lysis", "permeabilize", "transposome", "tn5", "tagment", "droplets",
-                "partition", "rna_bead_primer", "atac_bead_primer", "rt", "gem_incubation", "silane", "silane_cleanup",
+                "partition", "rna_bead_primer", "atac_bead_primer", "rt", "gem_incubation", "gem_recovery_agent", "recover_gem_phase", "silane", "silane_cleanup",
                 "preamp_primers", "adt_additive", "preamp_polymerase", "preamp", "preamp_cleanup_supplies", "purify_preamp", "allocate"]
     cdna_primers = g.input("cdna_primers", "10x cDNA primer mix, forward component", MaterialKind.OLIGO, inferred=True,
                            source=GUIDE + " (commercial primer sequences not printed)")

@@ -224,12 +224,22 @@ def protocol_graph():
     small=g.product("small_fraction","saved protein/hashtag/guide supernatant",MaterialKind.MOLECULAR,state=short_population("saved short fraction"))
     g.react("spri_size_split","Retain large cDNA on beads and short products in supernatant",StepKind.SELECTION,
         ((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(large,small),source=source)
-    clean_beads=g.input("spri_20x","add1.4×to reach2.0×, then second2.0×SPRI",MaterialKind.SELECTION)
-    small_clean=g.product("small_clean","cleaned mixed short-product fraction",MaterialKind.MOLECULAR,state=small.state)
-    waste=g.product("excess_oligos","removed2×SPRI supernatants/ethanol and excess oligos",MaterialKind.WASTE)
-    g.react("spri_cleanup","Purify the mixed short-product fraction twice at2×SPRI",StepKind.CLEANUP,
-        ((small,InputRole.TEMPLATE),(clean_beads,InputRole.SELECTION)),(small_clean,waste),changes_molecule=False,source=source)
-    g.discard(waste,"MOESM3 removes supernatants/ethanol washes; not a modality-specific molecular purification")
+    first_beads = g.input("spri_topup", "Add 1.4× SPRI to reach 2.0×", MaterialKind.SELECTION)
+    first_eluate = g.product("short_first_eluate", "Eluted mixed short-product fraction after first recovery",
+                             MaterialKind.MOLECULAR, state=small.state)
+    first_waste = g.product("spri_topup_waste", "First recovery supernatant and washes", MaterialKind.WASTE)
+    g.react("recover_short_products", "Recover short products by bringing SPRI to 2.0×",
+            StepKind.CLEANUP, ((small, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+            (first_eluate, first_waste), changes_molecule=False, source=source)
+    g.discard(first_waste, "Removed during the initial short-product recovery.")
+    clean_beads = g.input("spri_20x", "Fresh 2.0× SPRI for the eluate", MaterialKind.SELECTION)
+    small_clean = g.product("small_clean", "Cleaned mixed short-product fraction",
+                            MaterialKind.MOLECULAR, state=first_eluate.state)
+    waste = g.product("excess_oligos", "Second SPRI supernatant and washes with excess oligos", MaterialKind.WASTE)
+    g.react("spri_cleanup", "Clean the recovered short-product fraction with fresh 2.0× SPRI",
+            StepKind.CLEANUP, ((first_eluate, InputRole.TEMPLATE), (clean_beads, InputRole.SELECTION)),
+            (small_clean, waste), changes_molecule=False, source=source)
+    g.discard(waste, "Removed during the second cleanup of the mixed short-product fraction.")
     adt_in=g.product("adt_aliquot","protein-tag PCR aliquot of mixed short fraction",MaterialKind.MOLECULAR,state=small_clean.state)
     hto_in=g.product("hto_aliquot","hashtag PCR aliquot of mixed short fraction",MaterialKind.MOLECULAR,state=small_clean.state)
     guide_in=g.product("guide_aliquot","guide PCR aliquot of mixed short fraction",MaterialKind.MOLECULAR,state=small_clean.state)
@@ -299,5 +309,5 @@ def protocol_graph():
         for product,(_,lib,primers) in zip(products,outputs):
             g.sequence(product,SequencingPlan(library=lib,primers=primers,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS,
                 limitation="Selected published HiSeq26/8/39 recipe; NovaSeq alternative R2=91. Bead-derived endpoint and compatible small-RNA sequencing sites are inferred, not an assigned physical reagent mix."))
-    g.declare_reviewed_scope(("cells","droplets","partition","bead_oligo","rt","guide_rt_primer","gem_rt","recover_rt","cdna_primers","tag_additives","cdna_polymerase","cdna_amplification","spri_06x","spri_size_split","spri_20x","spri_cleanup","split_tag_classes","gex_manufacturer","gex_library_prep","gex_library","si_pcr","rpi_primer","d7_primer","next_primer","adt_polymerase","adt_pcr","hto_polymerase","hto_pcr","guide_enrich_gd_add","guide_enrich_polymerase","guide_enrichment","guide_enrich_beads","guide_enrich_cleanup","guide_polymerase","guide_pcr","adt_cleanup_beads","adt_cleanup","adt_library","adt_short_library","hto_cleanup_beads","hto_cleanup","hto_library","guide_cleanup_beads","guide_cleanup","guide_library"),source)
+    g.declare_reviewed_scope(("cells","droplets","partition","bead_oligo","rt","guide_rt_primer","gem_rt","recover_rt","cdna_primers","tag_additives","cdna_polymerase","cdna_amplification","spri_06x","spri_size_split","spri_topup","recover_short_products","spri_20x","spri_cleanup","split_tag_classes","gex_manufacturer","gex_library_prep","gex_library","si_pcr","rpi_primer","d7_primer","next_primer","adt_polymerase","adt_pcr","hto_polymerase","hto_pcr","guide_enrich_gd_add","guide_enrich_polymerase","guide_enrichment","guide_enrich_beads","guide_enrich_cleanup","guide_polymerase","guide_pcr","adt_cleanup_beads","adt_cleanup","adt_library","adt_short_library","hto_cleanup_beads","hto_cleanup","hto_library","guide_cleanup_beads","guide_cleanup","guide_library"),source)
     return g.require_publishable()

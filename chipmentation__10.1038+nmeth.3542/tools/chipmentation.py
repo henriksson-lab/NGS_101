@@ -76,7 +76,8 @@ def protocol_graph():
  ab=inp('antibody','H3K4me1 antibody on magnetic Protein A or Protein G beads; bead identity unassigned',M.SELECTION);bound=g.product('bound','bead-bound ChIP selected chromatin',M.MOLECULAR,state=x.state);flow=g.product('flowthrough','IP supernatant',M.WASTE)
  g.react('chip','Immunoprecipitate target-associated chromatin',K.AFFINITY_CAPTURE,((x,I.TEMPLATE),(ab,I.SELECTION)),(bound,flow));g.discard(flow,'Removed ChIP flowthrough; no complete target/background partition assumed.')
  x=recover('chip_ripa','Wash twice in RIPA and twice in RIPA-500',bound)
- x=recover('pretag_wash','Wash in RIPA-LiCl, then twice in cold 10 mM Tris-Cl',x)
+ x = recover('ripa_licl_wash', 'Wash immunoprecipitated chromatin in RIPA-LiCl', x)
+ x = recover('pretag_wash', 'Wash twice in cold Tris-Cl before adding tagmentation buffer', x)
  stock=g.input('tde1_stock','One 1 µL addition of Illumina Nextera Tagment DNA Enzyme',
                M.MOLECULAR,source='ChIPmentation Methods; Illumina 15027987 Rev. B pp. 9, 21–23: '+TDE_GUIDE)
  loaded=g.product('loaded_ends','Adapter ends loaded with the Tn5 from the same TDE1 stock; native strands unassigned',M.ADAPTER)
@@ -146,5 +147,5 @@ def protocol_graph():
          ((supernatant,I.TEMPLATE),(lower,I.SELECTION)),(lib,unretained))
  g.discard(unretained,'Outside the retained library after the second bead treatment.')
  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','q_nick','qpcr','qamp','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','library'),SOURCE)
+ g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','ripa_licl_wash','ripa_licl_wash_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','q_nick','qpcr','qamp','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','library'),SOURCE)
  return g.require_publishable()

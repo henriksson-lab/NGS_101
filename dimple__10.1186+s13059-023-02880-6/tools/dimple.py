@@ -12,7 +12,7 @@ from cohesive_assembly import FivePrimeFragment
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as R, MaterialKind as K, MolecularRelation,
-                            ProtocolGraph, SequencingPlan, StepKind as S)
+                            Disposition, ProtocolGraph, SequencingPlan, StepKind as S, Terminal)
 from protocol_model import closed_circle, role
 from protocol_views import OligoEntry, OligoSection, WorkflowSection, assemble_page
 import seqprimers as sp
@@ -241,12 +241,24 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(tagged.state,
                 reason="The source names Nextera XT and IDT for Illumina UD indexes, without an assigned exact kit/index product in this model. Adapter sequences, index lengths, PCR sites and fragment endpoints are not filled from another kit recipe."))
     spri = g.input("spriselect", "source SPRISelect library selection", K.SELECTION)
-    ready = g.product("sequencing_library", "selected indexed Kir2.1 fragment family", K.LIBRARY, state=indexed.state)
+    cleaned = g.product("cleaned_indexed", "selected indexed Kir2.1 fragment family", K.MOLECULAR, state=indexed.state)
     removed = g.product("library_waste", "unretained sequencing-library material", K.WASTE)
     g.react("select_library", "Select the indexed sequencing-library products", S.CLEANUP,
-            [(indexed, R.TEMPLATE), (spri, R.SELECTION)], [ready, removed], changes_molecule=False,
+            [(indexed, R.TEMPLATE), (spri, R.SELECTION)], [cleaned, removed], changes_molecule=False,
             relations=(MolecularRelation.STRAND_ORDER,))
     g.discard(removed, "Unretained cleanup classes; fragment-size distributions, end-combination fates and coverage are not assigned from kit family names.")
+    assay = g.product("final_qc", "Qubit HS and TapeStation analytical material", K.QC)
+    retained = g.product("checked_library", "Indexed library retained for pooling", K.MOLECULAR,
+                         state=cleaned.state)
+    g.react("allocate_final_qc", "Reserve material for Qubit and TapeStation checks", S.SPLIT,
+            [(cleaned, R.TEMPLATE)], [assay, retained], changes_molecule=False)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, "Source analytical material."))
+    peers = g.input("other_indexed_samples", "Other independently indexed and checked samples", K.MOLECULAR)
+    ready = g.product("sequencing_library", "Sequencing pool with selected Kir2.1 fragment family shown",
+                      K.LIBRARY, state=retained.state)
+    g.react("pool_libraries", "Pool indexed and checked samples for sequencing", S.POOL,
+            [(retained, R.TEMPLATE), (peers, R.TEMPLATE)], [ready], changes_molecule=False)
+    g.declare_reviewed_scope(("allocate_final_qc", "other_indexed_samples", "pool_libraries"), SOURCE)
     g.sequence(ready, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
         limitation="Source NovaSeq6000 SP300 paired-end acquisition is recorded. SP300 capacity is not converted into per-read cycles. Exact Nextera XT/IDT UD product versions, molecular sequences, index lengths, sample values, fragment endpoints and sequencing-primer geometry remain unassigned; no per-variant coverage or fitness follows from these declarations."))
     # Independent, curator-written source inventory, populated as literal IDs below.

@@ -191,7 +191,8 @@ def protocol_graph():
     b.op('protect','Source12unlabeledcomplements1uMeach/washbuffer1hRT',S.HYBRIDIZATION,protect)
     b.clean('protect_wash','Sourcewashbufferafterunlabeledcomplements')
     b.op('exoi','SourceExoI1Uul1xbuffer37C45min',S.DIGESTION,(b.stock('exoi_enzyme','SourceExoIM0293L'),))
-    b.clean('exoi_wash','SourceTE/TWthen150mMNaOH; retainbeadscDNA/opticalsites')
+    b.clean('exoi_wash', 'Rinse the device with TE/TW after exonuclease treatment')
+    b.clean('exoi_alkaline_rinse', 'Rinse the retained beads with 150 mM NaOH before optical decoding')
     for n,c in enumerate(CODES):
         p=g.input('cy5probe'+str(n+1),'Sourceopticalcycle'+str(n+1)+'200nMCy5probe',K.OLIGO,state=oligo_scene(revcomp(c),mod5='Cy5'));b.op('optical'+str(n+1),'Sourcecyclebackgroundscan/probehybridRT10min/wash/probescan',S.HYBRIDIZATION,((p,R.STRUCTURAL),),product='Sourceprobehybridizedbead/cDNAmixture; exactoccupancyunassigned')
         b.clean('optical_strip'+str(n+1),'Source150mMNaOHRT10minstrip/wash; retainbeads/cDNA, fluorescentprobephysicalreleasedfraction')
@@ -205,7 +206,13 @@ def protocol_graph():
             changes_molecule=False)
     g.discard(pdms, 'The source removes the slab after separating it from the bead pellet.')
     b.x = pellet
-    b.clean('region_wash', 'Wash the extracted beads with NaOH, TE/SDS, TE/TW and water')
+    for key, buffer in (
+        ('region_alkaline_wash', '150 mM NaOH'),
+        ('region_sds_wash', 'TE/SDS'),
+        ('region_tween_wash', 'TE/TW'),
+        ('region_wash', 'nuclease-free water'),
+    ):
+        b.clean(key, f'Wash the extracted regional beads with {buffer}')
     pcrs=b.split('region_two_pcr','Sourceeachregionbeadssplitintotwo50ulPCRs',[('one','First50ulPCRbeadtemplate',None),('two','Second50ulPCRbeadtemplate',None)])
     froms=[]
     for j,templ in enumerate(pcrs):

@@ -284,7 +284,7 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, state=capture_state())
     rejected = graph.product("rejected_mt", "source unboundDNA/capturewashes; exact mtDNA/off-target recovery unassigned",
                              MaterialKind.WASTE)
-    graph.react("capture_mt", "Hybrid-capture mtDNA from the indexed ATAC library (four parallel probe-set reactions)",
+    graph.react("capture_mt", "Hybrid-capture mtDNA from the indexed ATAC library (one of four parallel probe-set reactions)",
                 StepKind.AFFINITY_CAPTURE,
                 ((atac_for_capture, InputRole.TEMPLATE), (probes, InputRole.SELECTION),
                  (blockers, InputRole.CONDITION)),
@@ -303,12 +303,24 @@ def protocol_graph():
                  (mt_reverse, InputRole.STRUCTURAL), (mt_polymerase, InputRole.CATALYST)),
                 (mt_amplified,), geometry=PCRGeometry.unavailable(
                     captured.state, reason="Actualsingle-strand probe-bound indexedDNA retained. The P5 and P7 primers re-amplify the existing flow-cell ends; this compact model does not draw the bead-bound template duplex."))
-    mt_spri = graph.input("mt_spri", "four reactions pooled, 1.6× SPRI", MaterialKind.SELECTION)
+    peer_capture_pcrs = tuple(
+        graph.input(f"mt_peer_pcr_{i}", f"Post-capture PCR product from parallel probe-set well {i}",
+                    MaterialKind.MOLECULAR)
+        for i in range(2, 5)
+    )
+    mt_pool = graph.product("mt_pooled", "Combined products from four capture PCR wells",
+                            MaterialKind.MOLECULAR, state=mt_amplified.state)
+    graph.react("pool_mt_pcrs", "Pool four post-capture PCR products from the same sample", StepKind.POOL,
+                tuple((product, InputRole.TEMPLATE) for product in (mt_amplified, *peer_capture_pcrs)),
+                (mt_pool,), changes_molecule=False)
+    graph.declare_reviewed_scope(("pool_mt_pcrs", *(peer.id for peer in peer_capture_pcrs)),
+                                 "Supplementary ReDeeM protocol MOESM3, step 33")
+    mt_spri = graph.input("mt_spri", "1.6× SPRI for the four-well pool", MaterialKind.SELECTION)
     mt_library = graph.product("mt_library", MT_LIBRARY.name, MaterialKind.LIBRARY,
                                state=MT_LIBRARY)
     mt_waste = graph.product("mt_spri_waste", "SPRI supernatant and washes", MaterialKind.WASTE)
-    graph.react("mt_cleanup", "Pool the four capture PCRs and purify", StepKind.CLEANUP,
-                ((mt_amplified, InputRole.TEMPLATE), (mt_spri, InputRole.SELECTION)),
+    graph.react("mt_cleanup", "Purify the pooled capture PCR products", StepKind.CLEANUP,
+                ((mt_pool, InputRole.TEMPLATE), (mt_spri, InputRole.SELECTION)),
                 (mt_library, mt_waste), changes_molecule=False)
     graph.discard(mt_waste, "bead supernatant and washes are discarded")
     graph.sequence(mt_library, SequencingPlan(

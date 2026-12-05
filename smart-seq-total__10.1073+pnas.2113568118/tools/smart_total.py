@@ -120,11 +120,17 @@ def graph_for_version(version=2,collection=False):
     tso=g.input('tso','Source5′biotin TSO; TableS2 dU/RNA/LNA identity retained',K.OLIGO,chemical_state=TSO.source(version))
     switched=g.product('switched','Conditional TSO-templated cDNA extension; original RNA and free/extended TSO populations retained',K.MOLECULAR,chemical_state={'RNA_retained':True,'tso':TSO.source(version),'copied_TSO_DNA':TSO.source(version).complementary_copy(),'copy_scope':'selected complete TSO-templated path, efficiency/truncation unassigned'})
     g.react('switch','Source template switching; typed TSO is template, not a DNA molecule silently substituted by its sequence',S.TEMPLATE_SWITCHING,((cdna,R.TEMPLATE),(tso,R.STRUCTURAL),(rt,R.CATALYST)),(switched,))
+    heat = g.input('rt_stop_heat', '85 °C for 5 min', K.CONDITION)
+    stopped = g.product('rt_stopped', 'Heat-terminated reverse transcription mixture',
+                        K.MOLECULAR, state=switched.state, chemical_state=switched.chemical_state)
+    g.react('stop_rt', 'Heat-terminate reverse transcription before UDG digestion',
+            S.THERMAL_TREATMENT, ((switched, R.TEMPLATE), (heat, R.CONDITION)),
+            (stopped,), changes_molecule=False)
     udg=g.input('udg','UDG '+('1U37°C30min' if version==1 else '2U37°C60min'),K.CATALYST)
     excised=g.product('abasic_tso','Selected dU base-excision products; TSO backbone retained with AP sites and liberated uracil; cDNA/RNA remain in reaction',K.MOLECULAR,chemical_state={'tso':TSO.source(version).udg(),'liberated_bases':'uracil from selected dU sites; not yet physically removed','cDNA':'copied canonical DNA retained','RNA_retained':True})
-    g.react('udg_excision','Source calls this TSO digestion; local model resolves base excision only, backbone breakdown not inferred',S.DIGESTION,((switched,R.TEMPLATE),(udg,R.CATALYST)),(excised,))
+    g.react('udg_excision','Source calls this TSO digestion; local model resolves base excision only, backbone breakdown not inferred',S.DIGESTION,((stopped,R.TEMPLATE),(udg,R.CATALYST)),(excised,))
     g.mark_terminal(Terminal(excised.id,Disposition.UNRESOLVED,'Remaining TSO/AP processing and source PCR/index/tagmentation branches, physical cleanup, DASH and acquired read plan unassembled. Whole-well 5′ end composition and occupancy remain unassigned.'))
-    g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','udg','udg_excision'],SOURCE)
+    g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','rt_stop_heat','stop_rt','udg','udg_excision'],SOURCE)
     if version==2:g.declare_reviewed_scope(['capping_enzyme','cap_donors'],SOURCE)
     g.add_source_item(SourceItem('unreviewed_remaining_preparation','Whole-well RNA end classes, cDNA/PCR/index branches, DASH and acquired read geometry','Published Methods123–133; SI Supplementary Protocol and TableS2'))
     if version==1:

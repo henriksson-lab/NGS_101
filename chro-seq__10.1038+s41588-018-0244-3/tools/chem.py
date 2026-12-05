@@ -154,11 +154,18 @@ def protocol_graph():
     graph.react("recover_rna", "Stop run-on and recover RNA", StepKind.EXTRACTION,
                 ((labelled, InputRole.TEMPLATE), (trizol, InputRole.CONDITION)), (recovered, removed))
     graph.discard(removed, "is removed during source RNA extraction/precipitation")
-    base = graph.input("hydrolysis_base", "65 °C 40 s heat denaturation, then 0.2 N NaOH on ice 8 min", MaterialKind.CONDITION)
+    heat = graph.input("rna_denaturation_heat", "65 °C for 40 s", MaterialKind.CONDITION)
+    denatured = graph.product("denatured_rna", "Heat-denatured run-on RNA before fragmentation",
+                               MaterialKind.MOLECULAR, state=recovered.state)
+    graph.react("denature_rna", "Heat-denature recovered run-on RNA", StepKind.THERMAL_TREATMENT,
+                ((recovered, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (denatured,),
+                changes_molecule=False)
+    graph.declare_reviewed_scope(("rna_denaturation_heat", "denature_rna"), source)
+    base = graph.input("hydrolysis_base", "0.2 N NaOH on ice for 8 min", MaterialKind.CONDITION)
     fragments = graph.product("rna_fragments", "hydrolysed RNA pool", MaterialKind.MOLECULAR,
                               state=_state("RNA fragments", "RNA fragments, including biotin-containing run-on ends"))
     graph.react("hydrolyse", "Fragment RNA by base hydrolysis (ChRO branch)", StepKind.FRAGMENTATION,
-                ((recovered, InputRole.TEMPLATE), (base, InputRole.CONDITION)), (fragments,))
+                ((denatured, InputRole.TEMPLATE), (base, InputRole.CONDITION)), (fragments,))
     first = _capture_release(graph, "first", fragments)
     adapter3 = graph.input("adapter3", "inferred VRA3, common 3′ adapter of the GEO-cited PRO-seq method",
                            MaterialKind.ADAPTER, source=VRA3_SOURCE)

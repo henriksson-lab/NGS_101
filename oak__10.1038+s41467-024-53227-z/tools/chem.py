@@ -152,8 +152,26 @@ def rna_finish(g,key,template,final):
     p5=g.input(key+"_p5","source partialP5 primer",MaterialKind.OLIGO,state=RNA_PARTIAL_P5)
     i7=g.input(key+"_i7","source representative i7 libraryprimer",MaterialKind.OLIGO,state=Construct([Segment("P7",il.P7),Segment("sample i7",I7_VALUE,feature=LIBRARY_I7),Segment("bindingarm",RNA_LIBRARY_I7[len(il.P7)+10:])] ))
     lp=g.input(key+"_lib_pol","source Chromiumlibrary PCR reagents; formulation/cycle count unassigned",MaterialKind.CATALYST)
-    library=g.product(key+"_library",final.name,MaterialKind.LIBRARY,state=final)
-    g.react(key+"_library_pcr","Complete source RNA-library PCR",StepKind.PCR,((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(lp,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(ligated.state,reason="Actual pre-index adapter-ligated fragments retained; source primer-derived endpoint does not establish native first-cycle assembly."))
+    indexed = g.product(key + "_indexed" if key == "rna" else key + "_library", final.name,
+                        MaterialKind.MOLECULAR if key == "rna" else MaterialKind.LIBRARY, state=final)
+    g.react(key+"_library_pcr","Complete source RNA-library PCR",StepKind.PCR,((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(lp,InputRole.CATALYST)),(indexed,),geometry=PCRGeometry.unavailable(ligated.state,reason="Actual pre-index adapter-ligated fragments retained; source primer-derived endpoint does not establish native first-cycle assembly."))
+    library = indexed
+    if key == "rna":
+        assay = g.product("rna_final_qc", "RNA-only sublibrary analytical material", MaterialKind.QC)
+        retained = g.product("rna_checked_sublibrary", "Indexed sublibrary retained after QC allocation",
+                             MaterialKind.MOLECULAR, state=indexed.state)
+        g.react("rna_allocate_final_qc", "Reserve indexed RNA sublibrary material for QC",
+                StepKind.SPLIT, ((indexed, InputRole.TEMPLATE),), (assay, retained), changes_molecule=False)
+        g.mark_terminal(Terminal(assay.id, Disposition.QC, "Source QC before sequencing pool assembly."))
+        peers = g.input("rna_peer_sublibraries", "Other QC-checked sublibraries with distinct i5/i7 combinations",
+                        MaterialKind.MOLECULAR)
+        library = g.product("rna_library", "RNA-only sequencing pool with one representative sublibrary shown",
+                            MaterialKind.LIBRARY, state=retained.state)
+        g.react("rna_pool_sublibraries", "Pool QC-checked uniquely indexed RNA sublibraries",
+                StepKind.POOL, ((retained, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (library,),
+                changes_molecule=False)
+        g.declare_reviewed_scope(("rna_allocate_final_qc", "rna_peer_sublibraries", "rna_pool_sublibraries"),
+                                 SOURCE)
     name="RNA-only library" if key=="rna" else "Multiome RNA library"
     g.sequence(library,SequencingPlan(library=final,primers=RP,acquired_roles=("Read 1",),read_lengths={"Read 1":28},unplaced_reads=tuple(x for x in READ_SPECS[name] if x.read!="Read 1"),limitation=SEQUENCING_UNAVAILABLE))
 

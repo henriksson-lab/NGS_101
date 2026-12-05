@@ -227,8 +227,16 @@ def protocol_graph():
     g.react("remove_rna", "Digest RNA after first-strand synthesis", S.DIGESTION,
         [(cdna, R.TEMPLATE), (rnase, R.CATALYST)], [clean_cdna, degraded_rna])
     g.discard(degraded_rna, "SOM p8 specifies RNase A followed by QIAquick purification; RNA is not the PCR template.")
+    column = g.input("reporter_cdna_column", "QIAquick PCR Purification column", K.SELECTION)
+    purified_cdna = g.product("purified_reporter_cdna", "Column-recovered reporter cDNA",
+                              K.MOLECULAR, state=clean_cdna.state)
+    column_waste = g.product("reporter_cdna_column_waste", "Excluded column fractions", K.WASTE)
+    g.react("purify_reporter_cdna", "Column-purify the RNase-treated reporter cDNA", S.CLEANUP,
+            [(clean_cdna, R.TEMPLATE), (column, R.SELECTION)], [purified_cdna, column_waste],
+            changes_molecule=False)
+    g.discard(column_waste, "Excluded by QIAquick purification.")
     ngs_polymerase = g.input("ngs_polymerase", "KAPA HiFi HotStart ReadyMix", K.CATALYST)
-    for branch, template, fseq in (("rna", clean_cdna, REPORTER_F), ("input", plasmids, INPUT_F)):
+    for branch, template, fseq in (("rna", purified_cdna, REPORTER_F), ("input", plasmids, INPUT_F)):
         forward = g.input(branch + "_f", branch + " published first-PCR forward", K.OLIGO,
             state=primer(branch + " first-PCR forward", fseq))
         reverse = g.input(branch + "_r", branch + " published first-PCR reverse", K.OLIGO,
@@ -239,6 +247,16 @@ def protocol_graph():
             [(template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (ngs_polymerase, R.CATALYST)], [amplified],
             geometry=(input_pcr_geometry() if branch == "input" else PCRGeometry.unavailable(cdna_scene,
                 reason="Corrected SOM p8 gives the exact primers. The local cDNA reverse-primer motif has the same polarity as the reverse oligo; that oligo requires a complementary strand. The reporter forward spans the mhc16 splice junction; input uses a distinct forward primer. The published forward ends in T; the author-record402..468 splice candidate gives A at that base. No candidate is silently selected or primer repaired.")))
+        if branch == "rna":
+            beads = g.input("reporter_first_pcr_beads", "0.8× AMPure XP", K.SELECTION)
+            recovered = g.product("reporter_first_pcr_eluate", "Recovered reporter first PCR product",
+                                  K.MOLECULAR, state=amplified.state)
+            waste = g.product("reporter_first_pcr_waste", "Excluded bead cleanup fractions", K.WASTE)
+            g.react("purify_reporter_first_pcr", "Purify reporter first-PCR product before indexing",
+                    S.CLEANUP, [(amplified, R.TEMPLATE), (beads, R.SELECTION)], [recovered, waste],
+                    changes_molecule=False)
+            g.discard(waste, "Excluded by the first reporter PCR's AMPure cleanup.")
+            amplified = recovered
         f2 = g.input(branch + "_f2", branch + " NEBNext E7335L second-PCR forward; exact oligo/version unassigned", K.OLIGO)
         r2 = g.input(branch + "_r2", branch + " NEBNext E7335L second-PCR reverse; exact oligo/index unassigned", K.OLIGO)
         state = unknown(branch + " source sequenced-library family; final adapters and index architecture unassigned")
@@ -272,7 +290,8 @@ SOURCE_INVENTORY = (
     "reporter_assay", "make_cdna", "ngs_polymerase", "rna_f", "rna_r", "rna_pcr", "rna_library",
     "input_f", "input_r", "input_pcr", "input_library",
     "poly_a_selection", "select_rna", "dnase", "digest_dna",
-    "recipient_digest", "open_recipient", "rt_primer", "rt", "rnase_a", "remove_rna",
+    "recipient_digest", "open_recipient", "rt_primer", "rt", "rnase_a", "remove_rna", "reporter_cdna_column", "purify_reporter_cdna",
+    "reporter_first_pcr_beads", "purify_reporter_first_pcr",
     "rna_f2", "rna_r2", "rna_index_pcr", "input_f2", "input_r2", "input_index_pcr",
 )
 

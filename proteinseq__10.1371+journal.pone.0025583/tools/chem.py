@@ -234,7 +234,14 @@ def protocol_graph():
     x=clean('gfx',x,'GFX column purification;retained DNA eluate')
     x=clean('egel',x,'2%E-gel selection of199bp product;retain selected DNA fraction')
     x=measure(g,'quantify',x,'Source qPCR quantification of separate analytical aliquot;amount unreviewed')
-    x=op('pool',x,'Pool source groups of12indexes(7groups);actual sample/index assignments unassembled')
+    peers = g.input('other_indexed_reactions',
+                    'Other independently indexed and quantified reactions in the selected group',
+                    K.MOLECULAR)
+    pooled = g.product('pool_product', 'Physical sequencing pool for one reported index group',
+                       K.MOLECULAR, state=x.state)
+    g.react('pool', 'Combine quantified indexed reactions into one sequencing group', S.POOL,
+            ((x, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,), changes_molecule=False)
+    x = pooled
     end(g,x,'Published GAIIx single-end95bases;6bp sample index. Exact reporter/read-primer junction and site geometry unassembled;no arbitrary canonical run layout.')
     return incomplete(g)
 def selftest():
