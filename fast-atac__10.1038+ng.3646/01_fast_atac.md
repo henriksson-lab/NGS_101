@@ -88,3 +88,12 @@ Source scope: Corces2016 published PMC5042844 Online Methods Fast-ATAC assay (so
 Deferred: Exact physical TDE1 loading oligomers/stagger geometry and transposition/gap-fill product relations remain unresolved; Study-specific i5/i7 member assignment remains unassigned; source architecture does not identify a sample well. This bounded check does not establish complete molecular validation or an accepted source-absence claim.
 
 The inherited qPCR is a separate amplification of the 5 µl analytical aliquot, with fresh reagents and the cited primer families. Its result selects the number of cycles for the distinct 45 µl production remainder. The analytical products do not rejoin the library.
+
+### Final-library quantitation
+
+The Fast-ATAC Methods place qPCR quantitation after library cleanup and
+before sequencing. A separate analytical aliquot enters the assay, and the
+retained library feeds the paired-end NextSeq run. This measurement is
+separate from the earlier qPCR that sets production PCR cycles. The final
+assay’s kit, aliquot volume and cycling program remain unspecified.
+[Published Methods](https://www.nature.com/articles/ng.3646)

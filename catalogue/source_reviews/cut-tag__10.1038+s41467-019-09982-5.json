@@ -361,5 +361,10 @@
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3/3 pass; page builds; pairing 0 problems; chemistry 2 established/0 conditional/7 unresolved/0 contradictory; source guard 3 exact checked, 0 failed, 2 inputs without exact states; Markdown built; review schema checked"
     }
-  ]
+  ],
+  "checkpoint_3440": {
+    "source": "Published Nat Commun Methods PDF text 1192–1197 (bulk DNA sequencing and data processing) and 1264–1273 (single-cell sequencing).",
+    "finding": "Separated the TapeStation size QC portion from bulk indexed library retained for pooling, and recorded paired-end insert acquisition. Bulk aliquot volume and cycle/index assignments remain unresolved; the separate single-cell plan does not establish them.",
+    "scope": "Downstream bulk library handoff only. No public sequencing reads sampled."
+  }
 }

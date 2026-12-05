@@ -353,10 +353,24 @@ def protocol_graph():
     graph.discard(short_fragments, "Excluded from the recovered library eluate.")
     selected = graph.product("size_selected_library", "size-selected nano-CT library",
                              MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    qc = graph.product("library_qc", "Qubit and Bioanalyzer analytical material", MaterialKind.QC)
+    qc_source = "Published nano-CT Methods, Single-cell indexing and library preparation."
+    assays = (
+        ("qubit", "Qubit dsDNA HS assay", "Library concentration"),
+        ("bioanalyzer", "Bioanalyzer High Sensitivity DNA kit", "Library size distribution"),
+    )
+    aliquots = tuple(graph.product("library_" + key, "Independent aliquot for " + label,
+                                   MaterialKind.QC) for key, label, _ in assays)
     graph.react("library_qc_allocation", "Reserve material for concentration and size checks",
-                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (selected, qc))
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Outside the sequenced library contribution."))
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (selected, *aliquots),
+                source=qc_source)
+    for (key, label, result_label), aliquot in zip(assays, aliquots):
+        condition = graph.input(key + "_assay", label, MaterialKind.CONDITION, source=qc_source)
+        result = graph.product(key + "_result", result_label, MaterialKind.QC)
+        graph.react("measure_" + key, "Measure " + result_label.lower(), StepKind.GENERIC,
+                    ((aliquot, InputRole.TEMPLATE), (condition, InputRole.CONDITION)),
+                    (result,), changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
+        graph.declare_reviewed_scope((condition.id, "measure_" + key), qc_source)
     graph.sequence(selected, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS))
@@ -370,7 +384,7 @@ def protocol_graph():
         "library_pcr", "first_size_selection_beads", "first_size_selection",
         "first_size_selection_supernatant", "first_size_selection_rejects",
         "second_size_selection_beads", "second_size_selection", "size_selection_eluate",
-        "second_size_selection_rejects", "library_qc_allocation", "library_qc",
+        "second_size_selection_rejects", "library_qc_allocation",
         "size_selected_library"), SOURCE)
     graph.annotate(SourceDiscrepancy(
         target="library_pcr", title="Published and detailed PCR programs differ",

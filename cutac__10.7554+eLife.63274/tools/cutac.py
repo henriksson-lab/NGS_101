@@ -58,7 +58,7 @@ FINAL_LIBRARY = Construct((Segment('P5', il.P5, 'p5', inferred=True),
 FINAL_CAPTION = 'INFERRED — conditional in-house A/B branch and permitted barcoded-i5/Buenrostro-i7 family. The source also allows universal i5 and commercial pAG–Tn5; no sample-specific primer assignment or commercial oligo identity is implied.'
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = 'The original article reports paired-end sequencing on an Illumina HiSeq2500 Turbo flow cell; acquired read/index cycles are unassigned in this model.'
-SEQUENCING_UNAVAILABLE = 'Exact loaded run-primer oligos and index orientation are not declared; a source PCR arm does not establish the loaded sequencing primer.'
+SEQUENCING_UNAVAILABLE = 'The article reports paired-end sequencing on an Illumina HiSeq 2500 two-lane Turbo flow cell. Exact study cycle counts, loaded sequencing primers and index orientation remain unresolved.'
 READ_SPECS = (
     sp.read_spec('Read 1', 'run-specific', 'accessible genomic DNA', 'include'),
     sp.read_spec('Index 1 (i7)', '8 in represented custom family', 'sample index; selected member unassigned', 'demultiplex'),
@@ -189,7 +189,19 @@ def protocol_graph():
     graph.react('cleanup_library', 'Clean up the amplified CUTAC library', StepKind.CLEANUP,
                 ((library, InputRole.TEMPLATE), (clean, InputRole.CONDITION)), (ready, wash))
     graph.discard(wash, 'Source post-PCR cleanup removes wash material; exact molecular recovery is not quantified here.')
-    graph.sequence(ready, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
+    qc_sample = graph.input('qc_sample_volume', '2 µL of eluate for TapeStation', MaterialKind.CONDITION)
+    qc = graph.product('tapestation_aliquot', 'Library aliquot for TapeStation size and concentration QC',
+                       MaterialKind.QC, state=FINAL_LIBRARY, inferred=True)
+    retained = graph.product('retained_indexed_library', 'Indexed library retained for sequencing pool',
+                             MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+    graph.react('sample_library_qc', 'Take 2 µL for Agilent 4200 TapeStation QC', StepKind.SAMPLING,
+                ((ready, InputRole.TEMPLATE), (qc_sample, InputRole.CONDITION)), (retained, qc),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
+        'The aliquot is analyzed by capillary electrophoresis for size distribution and concentration.'))
+    graph.sequence(retained, SequencingPlan(library=FINAL_LIBRARY,
+        acquired_roles=('Read 1', 'Read 2'), limitation=SEQUENCING_UNAVAILABLE))
+    graph.declare_reviewed_scope(('qc_sample_volume', 'sample_library_qc', retained.id), graph.authority)
     graph.declare_reviewed_scope(
         ('target_chromatin', 'tagment', 'release_dna', 'gap_fill', 'pcr', 'cleanup_library', 'cells', 'primary_antibody', 'secondary_antibody', 'loaded_adapter_pool', 'pa_tn5', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'taps_wash', 'washed_beads', 'tagmentation_liquid', 'taps_edta_wash', 'sds_release', 'released_dna', 'pcr_mix', 'gap_filled', 'barcoded_i5', 'barcoded_i7', 'library', 'spri_cleanup', 'sequencing_library', 'pcr_cleanup_wash'), graph.authority)
     return graph.require_publishable()

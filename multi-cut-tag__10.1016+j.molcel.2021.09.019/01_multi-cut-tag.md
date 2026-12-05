@@ -60,3 +60,5 @@ contact leaves the experiment's cell barcode and sample index
 unassigned, and does not establish a full post-GEM duplex. The read
 schedule is 72 cycles each for Read 1 and Read 2, 8 cycles for Index 1
 and 16 cycles for the cell-barcode Index 2. No study reads were sampled.
+
+🟢 The published bulk mouse ESC/TSC method quantifies the cleaned library by Qubit before paired-end NextSeq 500 sequencing. The workflow separates assay material from the retained library; the bulk Methods do not give the assay allocation volume. The detailed supplemental protocol separately describes Fragment Analyzer sizing and allows Qubit or KAPA quantification.

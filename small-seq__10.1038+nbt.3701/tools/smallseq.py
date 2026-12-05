@@ -476,19 +476,33 @@ def protocol_graph():
     graph.react("size_select","Select the small-RNA library size range",StepKind.SELECTION,
                 ((size_input,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(selected,offsize))
     graph.discard(offsize,"off-size molecules are excluded, although the overlapping adapter dimer is not fully removed")
-    sizing = graph.product("selected_pool_sizing", "Bioanalyzer aliquot of the size-selected pool", MaterialKind.QC)
-    quant = graph.product("selected_pool_quantification", "Qubit aliquot of the size-selected pool", MaterialKind.QC)
-    retained = graph.product("measured_pool", "Pool retained after final size and concentration measurements",
+    sizing = graph.product("selected_pool_sizing", "Bioanalyzer aliquot of the size-selected pool",
+                           MaterialKind.MOLECULAR)
+    quant = graph.product("selected_pool_quantification", "Qubit aliquot of the size-selected pool",
+                          MaterialKind.MOLECULAR)
+    retained = graph.product("measured_pool", "Pool retained for sequencing dilution",
                              MaterialKind.LIBRARY,state=final)
     graph.react("allocate_final_qc", "Reserve size-selected pool material for final QC",StepKind.SPLIT,
                 ((selected,InputRole.TEMPLATE),),(sizing,quant,retained),changes_molecule=False)
-    graph.mark_terminal(Terminal(sizing.id,Disposition.QC,"Used to determine average molecular length."))
-    graph.mark_terminal(Terminal(quant.id,Disposition.QC,"Used to determine DNA concentration."))
+    molarity_source = 'Hagemann-Jensen et al. 2018 detailed protocol, Step 36.'
+    measured_values = []
+    for key, aliquot, assay, value_name in (
+        ("bioanalyzer", sizing, "Bioanalyzer fragment sizing", "Average molecular length (bp)"),
+        ("qubit", quant, "Qubit DNA quantification", "Measured DNA concentration (ng/µL)"),
+    ):
+        used = graph.product(f"{key}_assayed_aliquot", f"Used analytical aliquot for {assay}",
+                             MaterialKind.QC)
+        value = graph.product(f"{key}_result", value_name, MaterialKind.CONDITION)
+        graph.react(f"measure_{key}", assay, StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE),),
+                    (used, value), changes_molecule=False, source=molarity_source)
+        graph.mark_terminal(Terminal(used.id, Disposition.QC, "Analytical material outside the sequencing stock."))
+        measured_values.append((value, InputRole.CONDITION))
+    graph.declare_reviewed_scope(("measure_bioanalyzer", "measure_qubit"), molarity_source)
     diluent = graph.input("sequencing_diluent", "Diluent for sequencing molarity",MaterialKind.CONDITION)
     loading_pool = graph.product("loading_pool", "Pool diluted to the required sequencing molarity",
                                  MaterialKind.LIBRARY,state=final)
     graph.react("normalize_pool", "Dilute the measured pool for sequencing",StepKind.GENERIC,
-                ((retained,InputRole.TEMPLATE),(diluent,InputRole.CONDITION)),(loading_pool,),
+                ((retained,InputRole.TEMPLATE),(diluent,InputRole.CONDITION), *measured_values),(loading_pool,),
                 changes_molecule=False)
     graph.sequence(loading_pool,SequencingPlan(
         library=final,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),

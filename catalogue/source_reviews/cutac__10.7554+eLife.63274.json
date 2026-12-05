@@ -294,5 +294,10 @@
       ],
       "oligo_scraper": "Bundle scrape ran (14 collapsed hits in seven representations). This pass retains existing exact source adapters and adds only class-level stagger geometry."
     }
-  ]
+  ],
+  "checkpoint_3440": {
+    "scope": "Downstream QC and sequencing handoff for selected human CUTAC workflow. No public reads sampled.",
+    "sources": "Published eLife v2 Methods, PDF text lines 1027–1037 (cleanup, TapeStation, sequencing and alignment); linked CUT&Tag-direct with CUTAC Version 2, 2020-09-18, steps 50–52.",
+    "finding": "The model now separates the paper’s 2 µL capillary electrophoresis aliquot from the indexed library retained for the sequencing pool. The paired insert reads remain explicit with no study-wide cycle assignments; step 52 PE25 is a recommendation/example."
+  }
 }

@@ -122,7 +122,7 @@ def render_page():
         info('Reference-RNA route from <a href="https://doi.org/10.1101/gr.234807.118">Foley et al.</a> and Supplemental File 2 (January 2019).'),
         info('INFERRED — the switched duplex shows a representative local product with checked PCR sites. Transcript and sample index sequences vary.'),
         WorkflowSection('Reaction workflow'),
-        '<h2>Reference-RNA run</h2><p>NextSeq 500, Read 1 at 86 bases and i7 at 6 bases. Read 1 begins with the five-base UMI and three G bases at the switch junction, followed by transcript-derived sequence. Index member and complete sequencing-primer landing are unassigned.</p>',
+        '<h2>Reference-RNA run</h2><p>NextSeq 500 with High Output v2 (FC-404-2005), Read 1 at 86 bases and i7 at 6 bases. Read 1 begins with the five-base UMI and three G bases at the switch junction, followed by transcript-derived sequence. Index member and complete sequencing-primer landing are unassigned.</p>',
         '<p><a href="01_smart-3seq.html">Research notes</a></p></main>',
     ))
 
@@ -162,13 +162,39 @@ def protocol_graph():
             '10 µL DNA Storage Buffer, 30 s before returning to the magnet',
             'Transferred sequencing-ready library supernatant', 'Residual magnetic bead pellet')
     b.aliquot('tapestation','SourceTapeStationHSsizeQC analyticalamountunassigned',qc=True)
-    b.aliquot('qpcr','SourceqPCRdualprobequantification analyticalamountunassigned',qc=True)
+    qpcr_source = ('Published Smart-3SEQ Methods, Library preparation and sequencing; '
+                   'Quail et al. 2008 (10.1038/nmeth.1270), Quantification, p. 1009.')
+    analytical = g.product('qpcr_selected', 'Separate library aliquot for dual-labeled probe qPCR',
+                           K.MOLECULAR)
+    retained = g.product('qpcr_remainder', 'Library stock retained for normalization', K.MOLECULAR)
+    g.react('qpcr', 'Allocate a separate qPCR aliquot from the purified library', S.SPLIT,
+            ((b.x, R.TEMPLATE),), (analytical, retained), source=qpcr_source)
+    probe = g.input('qpcr_probe', 'Dual-labeled library quantification probe; exact stock unassigned',
+                    K.OLIGO, source=qpcr_source)
+    assay = g.product('qpcr_assay', 'Used qPCR analytical preparation', K.QC)
+    measurement = g.product('qpcr_molarity', 'Amplifiable-library concentration estimate',
+                            K.CONDITION, source=qpcr_source)
+    qf = g.input('qpcr_forward', 'Analytical PCR forward primer; study order unassigned',
+                 K.OLIGO, source=qpcr_source)
+    qr = g.input('qpcr_reverse', 'Analytical PCR reverse primer; study order unassigned',
+                 K.OLIGO, source=qpcr_source)
+    qmix = g.input('qpcr_polymerase', 'Analytical PCR enzyme; formulation unassigned',
+                   K.CATALYST, source=qpcr_source)
+    g.react('measure_qpcr', 'Measure library concentration by dual-labeled probe qPCR',
+            S.PCR, ((analytical, R.TEMPLATE), (qf, R.STRUCTURAL), (qr, R.STRUCTURAL),
+                    (qmix, R.CATALYST), (probe, R.STRUCTURAL)),
+            (assay, measurement), source=qpcr_source,
+            geometry=PCRGeometry.unavailable(
+                None, reason='The study names the dual-labeled probe assay. Study primer and probe '
+                             'orders, contacts and calibration implementation remain open.'))
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material is excluded from sequencing.'))
+    b.x = retained
     peers=g.input('other_quantified_library_stocks','Other quantified library stocks for equimolar mixing',
                   K.MOLECULAR)
     normalized_pool=g.product('equimolar_pool','Sequencing pool mixed according to qPCR measurements',
                               K.MOLECULAR)
     g.react('mix_quantified_libraries','Combine quantified library contributions at equimolar amounts',
-            S.POOL,((b.x,R.TEMPLATE),(peers,R.TEMPLATE)),(normalized_pool,),changes_molecule=False)
+            S.POOL,((b.x,R.TEMPLATE),(peers,R.TEMPLATE),(measurement,R.CONDITION)),(normalized_pool,),changes_molecule=False)
     b.x=normalized_pool
     b.aliquot('loading','Allocate material from the quantified sequencing pool','Actualsequencingpoolaliquot','Untransferredsourcepurifiedindexedpool')
     phix=g.input('phix','Actualsource1%PhiX174DNAcontrolsequencinglibrary, concentration/volumeunassigned',K.MOLECULAR)
@@ -181,7 +207,7 @@ def protocol_graph():
         'source','first_primer','fragment_nt','frag_buffer','fragment','second_primer',
         'anneal_first','smartscribe','rt_inhib','tsrt_buffer','rt_ts','rt_heat_condition','rt_heat','pcr_stock','pcr_components','pcr',
         'other_indexed_pcr','pool','spri1_condition','spri1','respri_condition','respri','spri_elute_condition','spri_elute',
-        'tapestation','qpcr','other_quantified_library_stocks','mix_quantified_libraries','loading','phix','loading_buffer','spike','library_load','library',
+        'tapestation','qpcr','qpcr_probe','qpcr_forward','qpcr_reverse','qpcr_polymerase','measure_qpcr','other_quantified_library_stocks','mix_quantified_libraries','loading','phix','loading_buffer','spike','library_load','library',
     ), AUTHORITY)
     return g.require_publishable()
 

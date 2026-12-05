@@ -15,7 +15,9 @@ ACQUIRED_ROLES = ()
 SEQUENCING_UNAVAILABLE = "Native sequencing primer and index assignments remain unverified in this bounded source pass."
 SEQUENCING_INTRO = ""
 SEQUENCING_ENDING = "Illumina-compatible native cDNA library. Exact native sequencing geometry remains unassigned."
-READ_SPECS = (sp.read_spec('Read 1','50 or 40','Single-end cDNA sequence; Supplementary Table 1 specifies single-end acquisition, with Tn5 rows at 50 nt (GAIIx) or 40 nt (MiSeq).','include'),)
+READ_SPECS = (sp.read_spec(
+    'Read 1', '50', 'Selected human UHR 1 ng library, GSM967572, sequenced single-end on GAIIx. '
+    'The published supplement also lists other libraries sequenced on MiSeq.', 'include'),)
 FINAL_CAPTION = "Source-qualified endpoint; unknown ends do not imply canonical Nextera index architecture."
 DT_SEQUENCE='AAGCAGTGGTATCAACGCAGAGTAC'+'T'*30+'VN'
 DT=(Segment('CDS primer',DT_SEQUENCE,placeholder=True),)
@@ -45,7 +47,7 @@ def cleanup(g, current, ident, label):
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
-    rna=g.input('rna','poly(A) RNA in cell lysate',M.MOLECULAR,state=single('RNA',(role('RNA transcript'),role('native poly(A) tract'))),primary=True)
+    rna=g.input('rna','Poly(A) RNA in the selected 1 ng human reference RNA input',M.MOLECULAR,state=single('RNA',(role('RNA transcript'),role('native poly(A) tract'))),primary=True)
     dt=g.input('dt','Source CDS anchored oligo(dT)30VN',M.OLIGO,state=Construct(DT))
     rt=g.input('rt','MMLV-derived SMARTScribe reverse transcriptase',M.CATALYST)
     first=g.product('first','first-strand cDNA',M.MOLECULAR,state=single('first cDNA',(*DT,role('reverse-transcribed RNA'),role('native untemplated cDNA 3-prime boundary'))))
@@ -68,7 +70,7 @@ def protocol_graph():
     initial_landing.anneal('is_primer', list(PREAMP_PRIMERS),
                            to=next(iter(initial_landing.strands)),
                            pair=('IS PCR primer', 'copied IS primer site'))
-    g.react('preamp','PCR preamplification: 12 cycles at 1 ng, 15 at 100 pg, 18 at 10 pg or single-cell input',K.PCR,((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(pol,I.CATALYST)),(amp,residual_rna),geometry=PCRGeometry.unavailable(switched.state,reason='The actual switched cDNA enters PCR. Native primer occupancy and the geometry of subsequent copies remain unresolved.',symmetric_species=True))
+    g.react('preamp','PCR preamplification: 12 cycles for the selected 1 ng human reference RNA',K.PCR,((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(pol,I.CATALYST)),(amp,residual_rna),geometry=PCRGeometry.unavailable(switched.state,reason='The actual switched cDNA enters PCR. Native primer occupancy and the geometry of subsequent copies remain unresolved.',symmetric_species=True))
     g.annotate(DetailView('preamp', 'INFERRED — IS primer on a complete copied kit handle',
                           'The follow-on guide supplies the primer and kit-handle reference. '
                           'This match depends on retaining the copied interval in the switched strand.',
@@ -120,8 +122,10 @@ def protocol_graph():
                 'Study-specific adapter choice and primer contacts remain unvalidated.'))
     g.sequence(lib, SequencingPlan(
         library=FINAL_LIBRARY, acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
-        limitation="Supplementary Table 1 lists 50-base single-end GAIIx reads for the "
-                   "tagmented mouse-brain dilution samples. " + SEQUENCING_UNAVAILABLE))
+        limitation="Supplementary Table 1 lists 50-base single-end GAIIx reads for "
+                   "the tagmented human UHR 1 ng sample HCT21007. GEO links GSM967572 to "
+                   "SRX160284 and NCBI RunInfo reports one run, SRR522145, with SINGLE "
+                   "layout and a 50-base mean. " + SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 

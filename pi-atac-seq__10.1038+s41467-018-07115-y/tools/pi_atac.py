@@ -128,14 +128,32 @@ def protocol_graph():
  graph.discard(excluded,"Outside the excised interval.")
  recovery=graph.input("gel_recovery","Gel elution, supernatant recovery and Zymo D5205 cleanup",
                       MaterialKind.SELECTION)
- cleaned=graph.product("sequencing_pool","Purified Pi-ATAC pool",MaterialKind.LIBRARY,
+ cleaned=graph.product("purified_pool","Purified Pi-ATAC pool",MaterialKind.LIBRARY,
                        state=library.state)
  residual=graph.product("gel_cleanup_waste","Nonretained gel and cleanup material",MaterialKind.WASTE)
  graph.react("recover_gel_library","Recover the gel eluate and purify the selected DNA",
              StepKind.CLEANUP,((selected,InputRole.TEMPLATE),(recovery,InputRole.SELECTION)),
              (cleaned,residual))
  graph.discard(residual,"Material outside the retained eluate and cleanup fraction.")
- graph.sequence(cleaned,SequencingPlan(
+ quant_source = ("Chen et al., published Methods, Pi-ATAC library purification, "
+                 "quantification, and sequencing (PMC6214962, line 226)")
+ aliquot = graph.product("quantitation_aliquot", "Separate library quantitation sample",
+                         MaterialKind.QC, state=cleaned.state)
+ retained = graph.product("sequencing_pool", "Pi-ATAC pool retained for sequencing",
+                          MaterialKind.LIBRARY, state=cleaned.state)
+ graph.react("allocate_quantitation", "Separate a library quantitation aliquot", StepKind.SPLIT,
+             ((cleaned, InputRole.TEMPLATE),), (retained, aliquot), source=quant_source)
+ chip = graph.input("high_sensitivity_chip", "Agilent High Sensitivity DNA chip",
+                    MaterialKind.CONDITION, source=quant_source)
+ measured = graph.product("quantified_aliquot", "Recovered DNA concentration measured",
+                          MaterialKind.QC)
+ graph.react("quantify_pool", "Quantify the recovered Pi-ATAC pool on the Agilent chip",
+             StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (chip, InputRole.CONDITION)),
+             (measured,), changes_molecule=False, source=quant_source)
+ graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
+ graph.declare_reviewed_scope(("allocate_quantitation", "high_sensitivity_chip", "quantify_pool"),
+                              quant_source)
+ graph.sequence(retained,SequencingPlan(
      library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
      read_lengths={"Read 1":75,"Index 1 (i7)":8,"Index 2 (i5)":8,"Read 2":75},
      read_uses={"Read 1":"include","Index 1 (i7)":"demultiplex",

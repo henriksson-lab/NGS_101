@@ -2303,3 +2303,12 @@ physical acquisition. Keep raw cycle counts distinct from downstream tag
 lengths, and keep published read roles distinct from inferred primer
 placement. Record kit-derived preparation separately when the study does
 not identify the exact revision.
+
+### Checkpoint 3460 source priorities
+
+Prioritize pooled library workflows where the original describes the
+allocation, concentration estimate or size profile used to choose the
+sequencing input. Model measurement results as conditions where the source
+identifies a production decision, and retain separate analytical material
+when only QC is documented. In comparisons across protocol generations,
+use the stated kit revision and keep unresolved run settings explicit.

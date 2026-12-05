@@ -212,10 +212,11 @@ def protocol_graph():
  dna_qc = g.product('dna_bioanalyzer', 'Analytical DNA library sample for Bioanalyzer',
                            M.QC, state=dna.state)
  g.react('allocate_dna_qc', 'Allocate an analytical DNA library sample',
-             K.SPLIT, ((dna, I.TEMPLATE),), (library, dna_qc))
+             K.SPLIT, ((dna, I.TEMPLATE),), (library, dna_qc), changes_molecule=False)
  g.mark_terminal(Terminal(dna_qc.id, Disposition.QC,
-                          'Bioanalyzer High Sensitivity size and concentration assessment.'))
- g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
+                          'Agilent Bioanalyzer High Sensitivity Chip measures library size distribution and concentration. The source does not specify the QC allocation volume.'))
+ g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'include'},
+                      limitation='Illumina NovaSeq 6000 PE150. The DNA pipeline filters acquired Read 2 by linkers 1 and 2 before creating the Cell Ranger ATAC barcode read. INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
  cdna=recover('bound_wash','TwoB&W/Tween washes thenTris/Tween',cdna)
  tso=inp('tso','physical sourceTSO withterminalrGrG+G',M.OLIGO,ss('modifiedTSO',[Segment('TSO',TSO_DNA,note='terminalRNA/RNA/LNA-G; modificationsnotcopied')]))
  cdna=op('switch','On-beadtemplate switch;MaximaHMinus/RT30min/42°C90min',K.TEMPLATE_SWITCHING,cdna,native_state(2,tagged=False,rt=True,switched=True,rna_only=True),((tso,I.STRUCTURAL),(rt,I.CATALYST)))
@@ -281,10 +282,11 @@ def protocol_graph():
  rna_qc = g.product('rna_bioanalyzer', 'Analytical RNA library sample for Bioanalyzer',
                            M.QC, state=tagged.state)
  g.react('allocate_rna_qc', 'Allocate an analytical RNA library sample',
-             K.SPLIT, ((tagged, I.TEMPLATE),), (lib, rna_qc))
+             K.SPLIT, ((tagged, I.TEMPLATE),), (lib, rna_qc), changes_molecule=False)
  g.mark_terminal(Terminal(rna_qc.id, Disposition.QC,
-                          'Bioanalyzer High Sensitivity size and concentration assessment.'))
- g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='SourcePE150;RNARead1maps transcript-derivedDNA,Read2parses spatialA/BandUMI wherepresent. Native finalorderedP5/P7, strand-specificprimerlanding and indexacquisition remainunassigned.'))
+                          'Agilent Bioanalyzer High Sensitivity Chip measures library size distribution and concentration. The source does not specify the QC allocation volume.'))
+ g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'include'},
+                      limitation='Illumina NovaSeq 6000 PE150. RNA preprocessing aligns processed Read 1 and extracts A/B coordinates and the UMI from acquired Read 2. Native ordered P5/P7 ends, physical run-primer contacts and index acquisition remain unassigned.'))
  reviewed=list(REVIEWED_SHARED)
  reviewed+=list(REVIEWED_CUT if CUTTAG else REVIEWED_ATAC)
  g.declare_reviewed_scope(reviewed,SOURCE)

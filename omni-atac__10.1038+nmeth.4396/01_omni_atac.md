@@ -74,8 +74,7 @@ mosaic end. The Online Methods (Sequencing, JATS lines 265–272) state that all
 sequencing used 2 × 75-bp reads on a HiSeq4000 and all low-depth sequencing 2 × 75 bp
 on a MiSeq; pooled libraries for the HiSeq4000 were first PAGE size-selected (>100 bp)
 to remove excess primers. Model correction (2026-10-17): the page previously declared
-no genomic read length; it now uses 75 + 75. 🟡 The Index 1 cycle count is not printed;
-the page shows eight cycles because the Ad2 index is eight bases.
+no genomic read length; it now uses 75 + 75. 🟡 The Index 1 cycle count is unassigned. The eight molecular Ad2 bases do not specify acquired cycles.
 
 ## Not drawn / open
 
@@ -97,3 +96,15 @@ Deferred: Exact in-house Tn5 loading oligos and study-specific index member rema
 The 5 µl aliquot receives its own Ad1/Ad2, master mix and SYBR Green. The analytical PCR calculates primer binding on the already pre-amplified DNA and provides the fluorescence profile used to choose the production cycle count. The cited Buenrostro protocol describes the one-third maximum fluorescence rule. The retained 45 µl uses its original reagents and only returns to the cycler when additional cycles are needed.
 
 [Omni-ATAC Supplementary Protocol 1, p. 3](https://www.encodeproject.org/documents/802ec631-8a97-4b27-8a5a-916d4f49e1a6/%40%40download/attachment/Omni-ATAC-nmeth.4396-S3.pdf#page=3) · [Buenrostro et al., steps 15–17](https://pubmed.ncbi.nlm.nih.gov/25559105/)
+
+
+### Deep-sequencing pool and PAGE recovery
+
+The published Sequencing Methods put the pooled, indexed libraries
+through preparative PAGE before HiSeq 4000 acquisition. The graph now
+combines separately prepared libraries before selecting the region
+above 100 bp. DNA recovered from that gel fraction enters the deep run.
+The study does not supply the gel extraction conditions or individual
+pool contributions in this section. Its low-depth MiSeq run is a
+separate acquisition.
+[Published Omni-ATAC Sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5623106/)

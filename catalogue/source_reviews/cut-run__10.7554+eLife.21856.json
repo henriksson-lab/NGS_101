@@ -363,5 +363,10 @@
       "scope": "Capped re-read of the defining article's yeast Methods, library paragraph and Appendix 2 only; no full chemistry validation and no accepted missing-information claim.",
       "verification": "local suite 5/5 checks pass; page builds; pairing 0 problems; chemistry 11 steps, 0 established/0 conditional/12 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 3 inputs without exact states; Markdown built; review schema (audit_protocol_sources --check) pass"
     }
-  ]
+  ],
+  "checkpoint_3440": {
+    "scope": "Downstream acquisition only, including the human CTCF comparison. No public sequencing reads sampled.",
+    "sources": "Published eLife v3 Methods, Library preparation, sequencing and data processing, PDF text lines 840–851; GEO GSE84474 Series SOFT GSM2247138 sample block, sample instrument and data processing; GSE84474_Cut_and_Run_human_size_selection.rtf, complete body.",
+    "finding": "Recorded the opposite fragment-end uses of the two reported 25-cycle insert acquisitions without assigning primer contacts and distinguished human CTCF paired-end metadata/alignment filters from the separate upstream K562 AMPure workup. Index acquisition and actual run-primer contacts remain open."
+  }
 }

@@ -8,8 +8,8 @@ from batch_ngs import seg
 from chemdraw import Construct, Scene, feature, revcomp
 from tagmentation import loaded_tn5_adapter
 from pcr import PCRGeometry
-from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 
 TITLE = "Multi-CUT&Tag — antibody-coded targeted transposition"
@@ -314,7 +314,19 @@ def protocol_graph():
                 ((amplified, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
                 (bulk_library, pcr_waste), changes_molecule=False)
     graph.discard(pcr_waste, "bead supernatant and washes are discarded")
-    graph.sequence(bulk_library, SequencingPlan(
+    qc_allocation = graph.input("bulk_qc_allocation", "Qubit assay portion; volume unreported",
+                               MaterialKind.CONDITION)
+    qc = graph.product("bulk_qubit_aliquot", "Bulk library material for Qubit quantification",
+                       MaterialKind.QC, state=FINAL_LIBRARY)
+    retained = graph.product("bulk_sequencing_library", "Quantified bulk library retained for sequencing",
+                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    graph.react("bulk_sample_qc", "Allocate bulk library material for Qubit quantification",
+                StepKind.SAMPLING,
+                ((bulk_library, InputRole.TEMPLATE), (qc_allocation, InputRole.CONDITION)),
+                (retained, qc), changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
+        "Bulk STAR Methods report Qubit quantification before NextSeq sequencing."))
+    graph.sequence(retained, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
         read_uses=READ_USES))
@@ -398,7 +410,8 @@ def protocol_graph():
         "his_tag_beads", "purify_complexes", "nuclei", "target_chromatin", "target_washes",
         "wash_unbound", "magnesium",
         "tagment", "split_branches", "stop_extract", "extract_dna", "nebnext_hifi",
-        "gap_fill", "bulk_forward", "bulk_reverse", "bulk_pcr", "ampure_bulk", "bulk_cleanup", "bulk_library",
+        "gap_fill", "bulk_forward", "bulk_reverse", "bulk_pcr", "ampure_bulk", "bulk_cleanup",
+        "bulk_qc_allocation", "bulk_sample_qc", "bulk_sequencing_library",
         "gel_bead_oligo", "single_cell_polymerase", "cell_barcode", "silane_ampure",
         "post_gem_cleanup", "sc_forward", "sc_reverse", "sc_pcr_polymerase", "single_cell_pcr", "ampure_double",
         "single_cell_size_selection", "single_cell_library"), PUBLISHED)

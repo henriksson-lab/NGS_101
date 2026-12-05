@@ -57,7 +57,10 @@ Nextera s5/s7 + mosaic-end components. 🟡
 5. 🟢 **qPCR-limited cycling**: 5 cycles, then an aliquot with SYBR Green (0.6×) is run 20
    cycles to choose the additional cycles for the remaining 45 µL; 10–12 cycles in total.
 6. 🟢 **Cleanup**: Qiagen PCR cleanup, ~30 nM in 20 µL. No size selection; quantified by
-   qPCR (insert distribution 40 bp–1 kb, mean ~120 bp; fragments >2 kb seen).
+   qPCR in a separate final-library assay. The Methods leave its aliquot volume,
+   kit and cycling program unspecified. The insert distribution they report is
+   40 bp–1 kb, with a mean of ~120 bp. Bioanalyzer and gels also detected
+   fragments >2 kb.
 
 ## 5. Final library and reads
 

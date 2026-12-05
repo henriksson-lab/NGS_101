@@ -38,3 +38,5 @@ The audit remains in progress. The original dataset workbook supplies metadata a
 ## Native DNA entering the initial extension
 
 The selected in-house A/B product now shows the two adapter-bearing transfer strands and the recessed 3′ ends created by the canonical Tn5 stagger. The genomic bases are symbolic. The same precursor is carried through the TAPS wash and SDS release to the two initial gap-filling holds named in CUTAC Version 2. Nontransfer adapter-strand occupancy remains unresolved. [CUTAC paper](https://doi.org/10.7554/eLife.63274), [CUTAC Version 2](https://doi.org/10.17504/protocols.io.bmbfk2jn), [primary Tn5 study](https://doi.org/10.1093/nar/26.8.1927)
+
+🟢 Published Methods report a 2 µL aliquot of the cleaned eluate for Agilent 4200 TapeStation analysis, followed by mixing the barcoded libraries for paired-end HiSeq 2500 sequencing on a two-lane Turbo flow cell. Version 2, step 50, specifies capillary electrophoresis for library size distribution and concentration. Its PE25 example and recommendation do not assign cycle counts to every published experiment.

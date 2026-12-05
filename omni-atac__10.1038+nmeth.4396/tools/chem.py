@@ -201,19 +201,35 @@ def protocol_graph():
                 ((amplified, InputRole.TEMPLATE), (final_column, InputRole.SELECTION)),
                 (final, final_waste))
     graph.discard(final_waste, "is removed in the column flow-through and washes")
-    # Online Methods, Sequencing (JATS lines 267-272): pooled libraries for the
-    # HiSeq4000 were PAGE size-selected (>100 bp) to remove excess primers.
+    sequencing_source = 'Published Omni-ATAC Online Methods, Sequencing, JATS lines 265–272.'
+    other_libraries = graph.input("other_indexed_libraries",
+                                  "Other separately prepared libraries in the deep sequencing pool",
+                                  MaterialKind.LIBRARY, source=sequencing_source)
+    pooled = graph.product("deep_library_pool", "Pooled Omni-ATAC libraries before PAGE",
+                           MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    graph.react("pool_libraries", "Pool the indexed libraries before preparative PAGE", StepKind.POOL,
+                ((final, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)), (pooled,),
+                changes_molecule=False, source=sequencing_source)
     page_gel = graph.input("page_gel", "PAGE gel size selection of pooled libraries (>100 bp)",
-                           MaterialKind.SELECTION)
-    selected = graph.product("size_selected", "PAGE-selected pooled Omni-ATAC libraries",
-                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    primer_waste = graph.product("excess_primers", "excess primers (<100 bp)",
+                           MaterialKind.SELECTION, source=sequencing_source)
+    gel_fraction = graph.product("selected_gel_fraction", "Gel fraction containing pooled library DNA >100 bp",
+                                 MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    primer_waste = graph.product("excess_primers", "Excluded gel material, including excess primers",
                                  MaterialKind.WASTE)
-    graph.react("page_select", "Size-select pooled libraries on PAGE before HiSeq4000 sequencing",
+    graph.react("page_select", "Select the pooled library region above 100 bp on PAGE",
                 StepKind.SELECTION,
-                ((final, InputRole.TEMPLATE), (page_gel, InputRole.SELECTION)),
-                (selected, primer_waste))
-    graph.discard(primer_waste, "is left in the gel outside the excised >100-bp region")
+                ((pooled, InputRole.TEMPLATE), (page_gel, InputRole.SELECTION)),
+                (gel_fraction, primer_waste), changes_molecule=False, source=sequencing_source)
+    graph.discard(primer_waste, "Excluded by selecting the library region above 100 bp.")
+    selected = graph.product("size_selected", "Recovered PAGE-purified Omni-ATAC sequencing pool",
+                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    gel_remainder = graph.product("page_recovery_remainder", "Gel material outside the recovered DNA solution",
+                                  MaterialKind.WASTE)
+    graph.react("page_recover", "Recover the selected DNA for deep sequencing", StepKind.CLEANUP,
+                ((gel_fraction, InputRole.TEMPLATE),), (selected, gel_remainder),
+                changes_molecule=False, source=sequencing_source,
+                reason="The article gives the size interval and instrument. The extraction and loading conditions are unassigned.")
+    graph.discard(gel_remainder, "Gel material does not enter the recovered sequencing pool.")
     graph.sequence(selected, SequencingPlan(library=FINAL_LIBRARY,
                                             primers=tuple(SEQ_PRIMERS),acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
         limitation="The defining article specifies2×75 reads; the molecular Ad2 index length does not establish acquired index cycles."))
@@ -225,5 +241,6 @@ def protocol_graph():
         "qpcr_polymerase", "qpcr_dye", "choose_cycles", "library",
         "preamp_remainder", "extra_cycles", "amplified", "final_amplify",
         "final_column", "final_column_waste", "final_cleanup", "page_gel",
-        "size_selected", "excess_primers", "page_select"], source)
+        "size_selected", "excess_primers", "page_select", "other_indexed_libraries",
+        "pool_libraries", "page_recover"], source)
     return graph.require_publishable()

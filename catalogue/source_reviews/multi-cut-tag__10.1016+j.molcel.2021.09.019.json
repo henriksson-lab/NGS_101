@@ -153,5 +153,10 @@
       "scope": "Local representative A/B fragment and source provenance only. No absence conclusion.",
       "verification": "Protocol suite 8/8, page build, pairing lint, source guard, review schema and diff whitespace check."
     }
-  ]
+  ],
+  "checkpoint_3440": {
+    "source": "Published PMC8604773 STAR Methods text lines 163–171, bulk multi-CUT&Tag preparation and sequencing; published mmc1 detailed protocol lines 265 and 314–318.",
+    "finding": "Bulk mouse ESC/TSC Qubit quantification is a dedicated analytical branch from the cleaned indexed library, and the retained library continues to the existing NextSeq acquisition. Allocation volume and optional supplemental workflows remain distinct.",
+    "scope": "Downstream bulk handoff only. No public sequencing reads sampled."
+  }
 }

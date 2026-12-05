@@ -45,3 +45,16 @@ The original Methods use approximately 5 ng of amplified cDNA for
 Nextera library construction. The graph now follows that selected
 portion into tagmentation. Any remaining cDNA and its later use are
 unassigned. [Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3467340/)
+
+### Matched human reference library
+
+Published Supplementary Table 1 identifies s_7_HCT21007-UHR-1ng as a
+tagmented 1 ng Universal Human Reference RNA library with 12 cDNA PCR
+cycles and 50-base single-end GAIIx sequencing. GEO sample GSM967572
+has the matching sample name and links to SRX160284. NCBI RunInfo reports
+one run, SRR522145, with SINGLE layout and a mean read length of 50
+bases. The schematic now selects this human reference sample for its
+molecular and acquisition example. The exact native sequencing primer
+contacts and index acquisition remain open. No reads were sampled.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM967572) ·
+[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX160284)

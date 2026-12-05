@@ -39,8 +39,13 @@ def sequence(g,current,endpoint):
  qc=g.product('library_qc','Analytical sample for library size and concentration',M.QC,state=endpoint)
  g.react('allocate_library_qc','Allocate a sample for fragment analysis (§9)',K.SPLIT,
          ((current,I.TEMPLATE),),(lib,qc))
- g.mark_terminal(Terminal(qc.id,Disposition.QC,
-                          'Vendor recommends TapeStation, Bioanalyzer or a comparable analyzer.'))
+ analyzer=g.input('library_qc_analyzer','TapeStation, Bioanalyzer or comparable fragment analyzer',
+                  M.CONDITION,source=SOURCE+' §9')
+ assessed=g.product('library_qc_result','Analytical size distribution and concentration',M.QC)
+ g.react('measure_library_qc','Assess size distribution and concentration',
+         K.GENERIC,((qc,I.TEMPLATE),(analyzer,I.CONDITION)),(assessed,),
+         changes_molecule=False,source=SOURCE+' §9')
+ g.mark_terminal(Terminal(assessed.id,Disposition.QC,'Measured material remains outside sequencing.'))
  g.sequence(lib,SequencingPlan(library=endpoint,limitation=SEQUENCING_UNAVAILABLE))
  return lib
 
@@ -127,4 +132,4 @@ def protocol_graph():
  sequence(g,final,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('rna','heat','denature','adapter3','ligase3','ligate3','adapter_processing','process_adapter','adapter5','splint','ligase5','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','allocate_library_qc','library')
+REVIEWED=('rna','heat','denature','adapter3','ligase3','ligate3','adapter_processing','process_adapter','adapter5','splint','ligase5','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','allocate_library_qc','library_qc_analyzer','measure_library_qc','library')

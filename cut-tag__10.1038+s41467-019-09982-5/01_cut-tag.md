@@ -67,3 +67,5 @@ The [defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6488672/) place 
 ### Cell capture and antibody handoff
 
 The bench-top Methods put washed cells onto activated ConA beads before the primary incubation in digitonin and EDTA. The diagram now carries the retained cells through the primary and secondary incubations and shows the separate removed liquid fractions before pA–Tn5 recruitment. Prepared ConA beads remain an input. Their upstream activation is delegated to the cited CUT&RUN procedure. These steps depict the bench-top route. The published 96-well route uses a different capture order. [Published CUT&Tag Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6488672/)
+
+🟢 Bulk Methods report Agilent 4200 TapeStation sizing of the cleaned libraries before mixing barcoded libraries for paired-end Illumina sequencing. The bulk QC allocation volume and exact study run geometry remain open. The 25 × 8 × 8 × 25 read plan belongs to the separate single-cell Methods.

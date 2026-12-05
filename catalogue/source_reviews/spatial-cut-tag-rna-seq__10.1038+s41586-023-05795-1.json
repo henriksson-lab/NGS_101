@@ -294,5 +294,10 @@
       "oligo_scraper": "Cached bundle scan and direct Table 4 primer check.",
       "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
     }
-  ]
+  ],
+  "checkpoint_3440": {
+    "source": "Published PMC10076218 Methods text lines 284 and 288–298, Spatial CUT&Tag–RNA-seq and Data preprocessing.",
+    "finding": "Preserved both analytical QC allocations as molecule-preserving. Both plans identify NovaSeq 6000 PE150 and carry source-specific raw read use, separating linker filtering and Cell Ranger reformatting from acquisition. No new primer sites, study index cycles or aliquot volumes inferred.",
+    "scope": "Downstream DNA/RNA read-use and QC handoff; no sequencing reads sampled."
+  }
 }

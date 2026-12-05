@@ -187,7 +187,7 @@ def protocol_graph() -> ProtocolGraph:
                  (decision, InputRole.CONDITION)), (amplified,), geometry=later_geometry, source=source)
     graph.add_input(Material("pcr_cleanup", "Qiagen PCR cleanup column", MaterialKind.SELECTION,
                              source=source))
-    library = Material("atac_library", "indexed ATAC-seq library", MaterialKind.LIBRARY,
+    cleaned = Material("cleaned_atac_library", "cleaned indexed ATAC-seq library", MaterialKind.LIBRARY,
                        state=FINAL_LIBRARY, source=source)
     pcr_waste = Material("pcr_cleanup_waste", "primers and PCR mix removed by the column",
                          MaterialKind.WASTE, source=source)
@@ -195,10 +195,29 @@ def protocol_graph() -> ProtocolGraph:
         "purify_library", "Purify the library (Qiagen PCR cleanup; no size selection)",
         StepKind.CLEANUP,
         (Input(amplified.id, InputRole.TEMPLATE), Input("pcr_cleanup", InputRole.SELECTION)),
-        (library.id, pcr_waste.id), source=source, changes_molecule=False),
-        (library, pcr_waste))
+        (cleaned.id, pcr_waste.id), source=source, changes_molecule=False),
+        (cleaned, pcr_waste))
     graph.mark_terminal(Terminal(pcr_waste.id, Disposition.DISCARD,
                                  "column flow-through and washes are discarded"))
+    quant_source = "Buenrostro et al., Online Methods, Library QC and quantitation (PMC3959825, line 85)"
+    quant_aliquot = graph.product("final_quant_aliquot", "Final-library quantitation aliquot",
+                                  MaterialKind.QC, state=cleaned.state)
+    library = graph.product("atac_library", "Indexed library retained for paired-end sequencing",
+                            MaterialKind.LIBRARY, state=cleaned.state)
+    graph.react("allocate_final_quant", "Separate a final-library quantitation aliquot",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (library, quant_aliquot),
+                source=quant_source)
+    quant_method = graph.input("final_quant_method", "qPCR-based final library quantitation",
+                               MaterialKind.CONDITION, source=quant_source)
+    quantified = graph.product("final_quant_measurement", "Final library concentration measured",
+                              MaterialKind.QC)
+    graph.react("measure_final_quant", "Quantify the cleaned ATAC-seq library",
+                StepKind.GENERIC, ((quant_aliquot, InputRole.TEMPLATE),
+                                   (quant_method, InputRole.CONDITION)), (quantified,),
+                source=quant_source, changes_molecule=False)
+    graph.mark_terminal(Terminal(quantified.id, Disposition.QC, "Separate analytical sample."))
+    graph.declare_reviewed_scope(("allocate_final_quant", "final_quant_method",
+                                  "measure_final_quant"), quant_source)
     graph.mark_terminal(Terminal(library.id, Disposition.SEQUENCING), SequencingPlan(
         FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS),
         read_lengths=READ_LENGTHS))

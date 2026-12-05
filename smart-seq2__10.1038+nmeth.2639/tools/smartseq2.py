@@ -300,16 +300,30 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_final_qc", "Reserve purified library material for sizing and quantification",
                 StepKind.SPLIT,((main_library,InputRole.TEMPLATE),),(chip,qubit,retained),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(chip.id,Disposition.QC,"Used for the High-Sensitivity DNA chip."))
-    graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Used for Qubit quantification before normalization."))
+    qc_source = "Picelli et al. (2014), detailed protocol, steps 36–37."
+    estimates = []
+    for key, aliquot, assay_label, estimate_label in (
+        ("size", chip, "Agilent High Sensitivity DNA chip", "Average fragment size"),
+        ("concentration", qubit, "Qubit dsDNA HS assay", "Library mass concentration"),
+    ):
+        assay = graph.input(f"final_{key}_assay", assay_label, MaterialKind.CONDITION,
+                            source=qc_source)
+        spent = graph.product(f"final_{key}_measured", "Measured analytical aliquot",
+                              MaterialKind.QC)
+        estimate = graph.product(f"final_{key}_estimate", estimate_label, MaterialKind.CONDITION)
+        graph.react(f"measure_final_{key}", "Measure " + estimate_label.lower(),
+                    StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                    (spent, estimate), changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(spent.id, Disposition.QC, "Independent analytical aliquot."))
+        estimates.append((estimate, InputRole.CONDITION))
     normalization = graph.input("normalization", "Dilute purified library to 2 nM",
                                 MaterialKind.CONDITION)
     normalized = graph.product("normalized_library", "Diluted single-library contribution",
                                MaterialKind.LIBRARY, state=final)
     graph.react("normalize_library", "Dilute the indexed library to 2 nM",
                 StepKind.GENERIC,
-                ((retained, InputRole.TEMPLATE), (normalization, InputRole.CONDITION)),
-                (normalized,), changes_molecule=False)
+                ((retained, InputRole.TEMPLATE), (normalization, InputRole.CONDITION), *estimates),
+                (normalized,), changes_molecule=False, source=qc_source)
     peers = graph.input("other_normalized_libraries", "Other purified, diluted indexed libraries",
                         MaterialKind.LIBRARY)
     library = graph.product("library", "Pooled SMART-seq2 libraries for HiSeq 2000",
@@ -334,9 +348,13 @@ def protocol_graph() -> ProtocolGraph:
         "zymo", "tagment_cleanup", "gap_fill",
         "index_forward", "index_reverse", "ppc", "index_polymerase", "index_pcr",
         "final_beads", "final_cleanup", "cleaned_library", "allocate_final_qc", "quantified_library", "normalization",
-        "normalize_library", "other_normalized_libraries", "pool_libraries", "library",
+        "other_normalized_libraries", "pool_libraries", "library",
     ]
     graph.declare_reviewed_scope(reviewed, source)
+    graph.declare_reviewed_scope((
+        "final_size_assay", "measure_final_size", "final_concentration_assay",
+        "measure_final_concentration", "normalize_library",
+    ), qc_source)
     graph.annotate(SourceDiscrepancy(
         "template_switch", "Two published TSO linkers",
         (SourceClaim("Picelli et al. 2013, Supplementary Tables 2 and 4",

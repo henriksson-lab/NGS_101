@@ -100,3 +100,11 @@ the broad order. Its four-column example, separate gel cut ranges and
 alternate extraction kit do not establish those details for the
 published preparation. The graph follows the published cut windows and
 keeps composition of removed column fractions open.
+
+### Post-extraction library quantitation
+
+Step 8 of the linked two-level author protocol measures the ATAC and
+hash gel eluates with Qubit dsDNA BR. The graph shows each measurement
+as inferred after the corresponding published Nucleospin workup. Each
+retained library feeds its own acquisition. The published Methods leave
+the final quantitation method and aliquot volumes unstated.

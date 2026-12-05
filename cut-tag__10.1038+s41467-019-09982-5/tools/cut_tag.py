@@ -223,7 +223,20 @@ def protocol_graph():
     graph.react('post_pcr_cleanup', 'Post-PCR 1.1× AMPure XP clean-up (article bulk Methods)', StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.CONDITION)), (library, cleanup_waste))
     graph.discard(cleanup_waste, 'The article removes the bead supernatant and ethanol washes and elutes the library in 30 µL Tris.')
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
+    qc_allocation = graph.input('qc_allocation', 'TapeStation analysis portion; volume unreported', MaterialKind.CONDITION)
+    qc = graph.product('tapestation_aliquot', 'Library portion analyzed by TapeStation',
+                       MaterialKind.QC, state=FINAL_LIBRARY, inferred=True)
+    retained = graph.product('retained_indexed_library', 'Indexed library retained for the sequencing pool',
+                             MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+    graph.react('size_profile_library', 'Allocate library material to Agilent 4200 TapeStation QC',
+                StepKind.SAMPLING, ((library, InputRole.TEMPLATE), (qc_allocation, InputRole.CONDITION)),
+                (retained, qc),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
+        'The bulk Methods report library size-distribution analysis without specifying the allocated volume.'))
+    graph.sequence(retained, SequencingPlan(library=FINAL_LIBRARY,
+        acquired_roles=('Read 1', 'Read 2'), limitation=SEQUENCING_UNAVAILABLE))
+    graph.declare_reviewed_scope(('qc_allocation', 'size_profile_library', retained.id), graph.authority)
     graph.declare_reviewed_scope(
         ('activated_cona', 'capture_cells', 'primary_buffer', 'bind_primary',
          'secondary_buffer', 'bind_secondary', 'target_chromatin', 'tagment', 'tagmentation_stop', 'extraction_proteinase_k', 'stop_tagmentation', 'extract_dna', 'gap_fill', 'pcr', 'cells', 'primary_antibody', 'secondary_antibody', 'loaded_adapter_pool', 'pa_tn5', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'dna_extraction', 'recovered_dna', 'extraction_waste', 'pcr_mix', 'gap_filled', 'universal_i5', 'barcoded_i7', 'amplified_library', 'post_pcr_cleanup', 'post_pcr_ampure', 'post_pcr_waste', 'library'), graph.authority)

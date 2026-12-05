@@ -211,9 +211,18 @@ def protocol_graph():
     g.react('allocate_library_qc','Reserve sizing and concentration samples from the common pool',K.SPLIT,
             ((final,I.TEMPLATE),(final_internal,I.TEMPLATE)),
             (sizing,quant,retained_tso,retained_internal),changes_molecule=False,source=qc_source)
-    g.mark_terminal(Terminal(sizing.id,Disposition.QC,'Used for Bioanalyzer library quality and size assessment.'))
-    g.mark_terminal(Terminal(quant.id,Disposition.QC,'Used for fluorometric library quantification.'))
-    g.declare_reviewed_scope(('allocate_library_qc',retained_tso.id,retained_internal.id),qc_source)
+    for key, aliquot, assay_label, measurement in (
+        ('sizing', sizing, 'Agilent Bioanalyzer High Sensitivity DNA', 'Library fragment distribution'),
+        ('quantification', quant, 'Qubit fluorometer or equivalent', 'Library concentration'),
+    ):
+        assay = g.input('final_' + key + '_assay', assay_label, M.CONDITION, source=qc_source)
+        result = g.product('final_' + key + '_result', measurement, M.QC)
+        g.react('measure_final_' + key, 'Measure ' + measurement.lower(), K.GENERIC,
+                ((aliquot, I.TEMPLATE), (assay, I.CONDITION)), (result,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Independent analytical material.'))
+        g.declare_reviewed_scope((assay.id, 'measure_final_' + key), qc_source)
+    g.declare_reviewed_scope(('allocate_library_qc', retained_tso.id, retained_internal.id), qc_source)
     g.sequence(retained_internal,SequencingPlan(library=INTERNAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
     g.sequence(retained_tso,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(REVIEWED,SOURCE)

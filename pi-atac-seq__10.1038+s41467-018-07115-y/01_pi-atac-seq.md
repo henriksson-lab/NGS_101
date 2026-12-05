@@ -74,6 +74,8 @@ The original “Pi-ATAC library purification, quantification, and
 sequencing” Methods pool indexed single-cell libraries before PAGE,
 excise the range above 150 bp, and then recover the gel eluate for
 Zymo D5205 cleanup. The model now follows the retained pool through
-those stages before sequencing. The quantification aliquot and
-recovery of individual molecular classes remain unassigned.
+those stages to quantitation on an Agilent High Sensitivity DNA chip.
+A separate analytical aliquot enters the chip assay, and the retained
+pool proceeds to sequencing. The aliquot volume and recovery of
+individual molecular classes remain unassigned.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6214962/)

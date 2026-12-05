@@ -182,14 +182,32 @@ def protocol_graph():
                     statement="Continued PCR uses the actual preamplified remainder with the same primer-family architectures; physical index members remain unassigned."))
     final_column = graph.input("final_column", "QIAGEN MinElute PCR purification column (cited 2015 workflow)",
                                MaterialKind.SELECTION)
-    final = graph.product("library", "purified ATAC sequencing library (20 µl elution)",
+    cleaned = graph.product("cleaned_library", "purified ATAC sequencing library (20 µl elution)",
                           MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     pcr_waste = graph.product("pcr_waste", "removed primers, polymerase and PCR reagents",
                               MaterialKind.WASTE)
     graph.react("final_cleanup", "Purify the amplified library", StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (final_column, InputRole.SELECTION)),
-                (final, pcr_waste))
+                (cleaned, pcr_waste))
     graph.discard(pcr_waste, "is removed during the post-PCR column cleanup")
+    quant_source = "Corces et al., Online Methods, Fast-ATAC sequencing"
+    assay_input = graph.product("library_qpcr_input", "Final-library quantitation aliquot",
+                                MaterialKind.QC, state=cleaned.state)
+    final = graph.product("library", "Fast-ATAC library retained for paired-end sequencing",
+                          MaterialKind.LIBRARY, state=cleaned.state)
+    graph.react("allocate_library_qpcr", "Separate a final-library quantitation aliquot",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (final, assay_input),
+                source=quant_source)
+    assay = graph.input("library_qpcr_method", "qPCR-based final library quantitation",
+                        MaterialKind.CONDITION, source=quant_source)
+    measurement = graph.product("library_qpcr_measurement", "Final library concentration measured",
+                                MaterialKind.QC)
+    graph.react("quantify_library", "Quantify the purified Fast-ATAC library by qPCR",
+                StepKind.GENERIC, ((assay_input, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                (measurement,), source=quant_source, changes_molecule=False)
+    graph.mark_terminal(Terminal(measurement.id, Disposition.QC, "Separate analytical sample."))
+    graph.declare_reviewed_scope(("allocate_library_qpcr", "library_qpcr_method",
+                                  "quantify_library"), quant_source)
     graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY,
                                          primers=tuple(SEQ_PRIMERS),acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS))
     graph.declare_reviewed_scope([

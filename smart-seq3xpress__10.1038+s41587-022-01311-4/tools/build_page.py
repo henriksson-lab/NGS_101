@@ -214,15 +214,32 @@ def index_pcr(graph, released, polymerase):
 
     water = graph.input("library_elution_water", "40 µL ultrapure water", MaterialKind.SELECTION,
                         source=cleanup_source)
-    pooled = graph.product("library", "Eluted pooled 5-prime library", MaterialKind.LIBRARY, state=five)
-    pooled_internal = graph.product("internal_library", "Eluted pooled internal library",
-                                    MaterialKind.LIBRARY, state=internal)
+    eluate = graph.product("eluted_library_pool", "Eluted pooled indexed library",
+                           MaterialKind.LIBRARY, state=reservoir.state)
+    residual = graph.product("elution_beads", "Separated cleanup beads", MaterialKind.WASTE)
     graph.react("elute_library", "Resuspend the washed beads in water and elute the indexed library pool",
                 StepKind.CLEANUP, ((washed, InputRole.TEMPLATE), (water, InputRole.SELECTION)),
-                (pooled, pooled_internal), changes_molecule=False, source=cleanup_source)
+                (eluate, residual), changes_molecule=False, source=cleanup_source)
+    graph.discard(residual, "Cleanup beads separated from the library eluate.")
+
+    qc_source = "Author protocol v1, step 14, Final Library QC."
+    pooled = graph.product("library", "Retained pooled 5-prime library", MaterialKind.LIBRARY, state=five)
+    pooled_internal = graph.product("internal_library", "Retained pooled internal library",
+                                    MaterialKind.LIBRARY, state=internal)
+    sizing = graph.product("final_sizing", "Aliquot for Bioanalyzer fragment sizing", MaterialKind.QC)
+    quantification = graph.product("final_quantification", "Aliquot for Qubit quantification", MaterialKind.QC)
+    graph.react("allocate_final_qc", "Reserve sizing and concentration samples from the pooled library",
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),),
+                (pooled, pooled_internal, sizing, quantification), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(sizing.id, Disposition.QC, "Agilent High Sensitivity DNA chip."))
+    graph.mark_terminal(Terminal(quantification.id, Disposition.QC, "Qubit dsDNA HS or equivalent."))
+    graph.declare_reviewed_scope(("allocate_final_qc",), qc_source)
     for material, construct in ((pooled, five), (pooled_internal, internal)):
         graph.sequence(material, SequencingPlan(library=construct, primers=SEQ_PRIMERS,
-                       acquired_roles=tuple(p.role for p in SEQ_PRIMERS)))
+                       acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
+                       limitation="Published Methods report NextSeq 500 or MGI acquisition. "
+                                  "This graph ends at the Illumina-compatible library before any conversion. "
+                                  "Experiment-specific read cycles remain unassigned."))
 
 
 def render_page():

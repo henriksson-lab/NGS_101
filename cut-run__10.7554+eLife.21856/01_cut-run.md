@@ -77,3 +77,5 @@ Appendix 2 divides the digestion-buffer suspension into eight time-point aliquot
 ## ConA equilibration and nuclei capture
 
 The yeast Methods and Appendix 2 distinguish bead equilibration from the later binding of nuclei. The diagram now carries the equilibrated ConA beads into the magnetic nuclei capture and shows the decanted supernatant. The selected Appendix 2 buffer uses calcium and manganese for lectin activity. The Methods also report an equilibration buffer with magnesium, and both sources say magnesium can be omitted. Later calcium activation of tethered MNase remains a separate operation. [Published yeast Methods and Appendix 2](https://elifesciences.org/articles/21856#app2)
+
+🟢 The deposited human CTCF sample [GSM2247138](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2247138) (SRX1963097) corroborates paired 25 bp HiSeq 2500 acquisition independently of the yeast extraction shown in the schematic. Its hg19 and fly-spike alignment settings are computational. The separate human size-selection RTF places its AMPure separation before library construction.

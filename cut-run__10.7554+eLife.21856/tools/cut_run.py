@@ -274,7 +274,15 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.unavailable(ligated.state,
                     reason="The cited adapter families share the depicted interval in their amplified library products. The exact ordered PCR primers and first-copy pairing remain open."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
-                   read_lengths=READ_LENGTHS,limitation=SEQUENCING_UNAVAILABLE))
+                   read_lengths=READ_LENGTHS,
+                   read_uses={"Read 1": "released DNA from one fragment end",
+                              "Read 2": "released DNA from the opposite fragment end"},
+                   limitation=SEQUENCING_UNAVAILABLE))
+    graph.annotate(Highlight("cut_run_library", "Human acquisition cross-check",
+        "GEO GSM2247138 (SRX1963097), the human CTCF sample, records HiSeq 2500 paired 25 bp reads "
+        "mapped to hg19 and separately to fly spike-in. Its Bowtie2 fragment-length thresholds are "
+        "computational alignment settings. The separate K562 total-DNA protocol places AMPure "
+        "selection before library construction."))
     graph.annotate(Highlight("fractionate","Other extraction branches are distinct",
         "Appendix 3 uses a separate K562 protocol with 4°C leaching or whole-reaction DNA extraction. "
         "Its Option B and the yeast total-DNA route use 0.5× AMPure, retain the SUPERNATANT and exclude bead-bound large DNA. "

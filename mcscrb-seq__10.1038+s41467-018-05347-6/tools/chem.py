@@ -120,14 +120,28 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_preamp_qc", "Reserve separate cDNA samples for concentration and sizing",
                 StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (picogreen, bioanalyzer, measured),
                 changes_molecule=False, source=input_scope)
-    graph.mark_terminal(Terminal(picogreen.id, Disposition.QC, "Source Quant-iT PicoGreen dsDNA assay."))
-    graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC, "Source high-sensitivity DNA assay."))
+    measured_conditions = []
+    for key, aliquot, assay_label, measurement in (
+        ("picogreen", picogreen, "Quant-iT PicoGreen dsDNA Assay Kit", "cDNA mass concentration"),
+        ("bioanalyzer", bioanalyzer, "Agilent High Sensitivity DNA chip", "cDNA fragment distribution"),
+    ):
+        assay = graph.input(key + "_assay", assay_label, MaterialKind.CONDITION, source=input_scope)
+        result = graph.product(key + "_measurement", measurement, MaterialKind.CONDITION)
+        spent = graph.product(key + "_measured_sample", "Analytical material after measurement",
+                              MaterialKind.QC)
+        graph.react(key + "_measure", "Measure " + measurement, StepKind.GENERIC,
+                    ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (spent, result),
+                    changes_molecule=False, source=input_scope)
+        graph.mark_terminal(Terminal(spent.id, Disposition.QC, "Independent analytical material."))
+        graph.declare_reviewed_scope((assay.id, key + "_measure"), input_scope)
+        measured_conditions.append((result, InputRole.CONDITION))
     selected_input = graph.product("nextera_input", "Selected 0.8 ng amplified cDNA",
                                    MaterialKind.MOLECULAR, state=measured.state)
     rest = graph.product("preamp_remaining_stock", "Material outside the selected Nextera input",
                          MaterialKind.MOLECULAR)
     graph.react("allocate_nextera_cdna", "Select the reported cDNA input for Nextera XT",
-                StepKind.SPLIT, ((measured, InputRole.TEMPLATE),), (selected_input, rest),
+                StepKind.SPLIT, ((measured, InputRole.TEMPLATE), *measured_conditions),
+                (selected_input, rest),
                 changes_molecule=False, source=input_scope)
     graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
                                  "Untransferred amount and fate remain open."))

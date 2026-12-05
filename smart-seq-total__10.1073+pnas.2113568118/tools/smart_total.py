@@ -426,7 +426,13 @@ def full_v2_graph():
         g.react(key+'_library_qc', 'Allocate aliquots for library QC and quantification',
                 S.SPLIT, ((p, R.TEMPLATE),), (fragment_qc, quantification, remaining),
                 changes_molecule=False)
-        g.mark_terminal(Terminal(fragment_qc.id, Disposition.QC, 'Assay aliquot volume unassigned.'))
+        analyzer = inp(key+'_fragment_analyzer', 'AATI Fragment Analyzer capillary electrophoresis',
+                       K.CONDITION)
+        trace = g.product(key+'_fragment_trace', 'Analytical fragment-size profile', K.QC)
+        g.react(key+'_measure_fragments', 'Assess the library fragment distribution',
+                S.GENERIC, ((fragment_qc, R.TEMPLATE), (analyzer, R.CONDITION)),
+                (trace,), changes_molecule=False, source=SOURCE)
+        g.mark_terminal(Terminal(trace.id, Disposition.QC, 'Assay aliquot remains separate.'))
         kit = inp(key+'_kapa', 'KAPA library quantification kit KK4923', K.CONDITION)
         concentration = g.product(key+'_measured_concentration',
                                   'Plate-specific concentration estimated by analytical qPCR',
@@ -463,7 +469,7 @@ def full_v2_graph():
     # Fixed source-declared eight plate groups, independently reviewed preparation inventory.
     for i in range(1,9):
         k='plate'+str(i)
-        g.declare_reviewed_scope(tuple(k+s for s in ('_contributions','_pool_inventory','_pool','_pool_cleanup_beads','_pool_cleanup','_guides','_cas9','_cas9_buffer','_dash','_proteinase_supply','_proteinase','_dash_cleanup_beads','_dash_cleanup','_pippin','_size_select','_library_qc','_kapa','_measure_concentration','_normalization','_normalize','_pool_aliquot')),SOURCE)
+        g.declare_reviewed_scope(tuple(k+s for s in ('_contributions','_pool_inventory','_pool','_pool_cleanup_beads','_pool_cleanup','_guides','_cas9','_cas9_buffer','_dash','_proteinase_supply','_proteinase','_dash_cleanup_beads','_dash_cleanup','_pippin','_size_select','_library_qc','_fragment_analyzer','_measure_fragments','_kapa','_measure_concentration','_normalization','_normalize','_pool_aliquot')),SOURCE)
     g.annotate(Highlight('plate1_dash','Main and general SI DASH recipes differ','Main selected route: proteinase K50°C15min and1.2xAMPure. SI general DASH protocol:56°C10min and0.8x/1xSPRI; its printed88+88+704uL entries sum880uL while total prints1140uL. This model uses main v2 branch conditions; SI general bulk stock recipe is not silently merged.'))
     return g
 

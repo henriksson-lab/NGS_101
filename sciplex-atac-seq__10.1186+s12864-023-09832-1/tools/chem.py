@@ -13,7 +13,7 @@ TITLE='sciPlex-ATAC-seq — native two-level route'
 NOTES='01_sciplex_atac_seq.html'
 SOURCE='Booth et al., <a href="https://doi.org/10.1186/s12864-023-09832-1">BMCGenomics2023 Methods169–197/247–271 and published SupplementaryTable4</a>; linked author two-level protocol, printedID87966, modified4Oct2023.'
 SUMMARY='Sample hashes are independent DNA oligos retained in nuclei; extended capture molecules and tagmented genomic DNA receive independent first-well components before common PCR-well indexing and separate gel recovery.'
-CAVEAT=('Selected published two-level route; the three-level experiment is distinct and outside this graph. <b>Published/linked-source discrepancies:</b> published Methods179 prints TTT+TTT…TTTVN and defines + as LNA on the following base (nine modified Ts after the initial unmodified T3); linked author protocol ID87966 pp3–4 prints unmodified T30VN. The graph uses the published formulation; sample-specific choice is unassigned. Published Methods197 uses hash199bp/ATAC~200–3000bp; linked protocol step8 uses~200bp/300–1200bp. The published windows and separate Nucleospin eluates (50 µL ATAC, 25 µL hash) are modeled. Linked protocol step 8 uses Zymoclean and states 50 µL EB. Published sequencing Methods261 assigns hashRead1 toUMI+PCRP5index andIndex2 to capture-well index; the printed capture oligo instead places its own wellindex afterUMI at a compatibleR1 site, with PCRP5index atIndex2. The source run lengths are retained without assigning these disputed cycles to a molecular barcode. The illustrated hash extension retains the copied S7 handle and hash ID for a representative full copy. Separate reference views show local Nextera handle contacts on copied hash and ATAC molecules. The ordered hash copy reference starts from the conditional extended capture strand; traversal of the physical LNA and VN junction remains unverified. Complete PCR-primer strands and first-cycle ATAC gap geometry remain unassigned.')
+CAVEAT=('Selected published two-level route; the three-level experiment is distinct and outside this graph. <b>Published/linked-source discrepancies:</b> published Methods179 prints TTT+TTT…TTTVN and defines + as LNA on the following base (nine modified Ts after the initial unmodified T3); linked author protocol ID87966 pp3–4 prints unmodified T30VN. The graph uses the published formulation; sample-specific choice is unassigned. Published Methods197 uses hash199bp/ATAC~200–3000bp; linked protocol step8 uses~200bp/300–1200bp. The published windows and separate Nucleospin eluates (50 µL ATAC, 25 µL hash) are modeled. Linked protocol step 8 uses Zymoclean and states 50 µL EB. Its post-extraction Qubit measurement is shown as inferred on each published gel eluate. Published sequencing Methods261 assigns hashRead1 toUMI+PCRP5index andIndex2 to capture-well index; the printed capture oligo instead places its own wellindex afterUMI at a compatibleR1 site, with PCRP5index atIndex2. The source run lengths are retained without assigning these disputed cycles to a molecular barcode. The illustrated hash extension retains the copied S7 handle and hash ID for a representative full copy. Separate reference views show local Nextera handle contacts on copied hash and ATAC molecules. The ordered hash copy reference starts from the conditional extended capture strand; traversal of the physical LNA and VN junction remains unverified. Complete PCR-primer strands and first-cycle ATAC gap geometry remain unassigned.')
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE=''
@@ -251,8 +251,28 @@ def protocol_graph():
   g.discard(reject,'Physical extraction reject from this slice.')
   return library
 
- atac=extract_slice('atac',atac_slice,'50')
- hashes=extract_slice('hash',hash_slice,'25')
+ quant_source = 'Linked two-level author protocol, protocols.io ID 87966, step 8'
+ qubit = g.input('gel_eluate_qubit', 'Qubit dsDNA BR assay',
+                 M.CONDITION, source=quant_source, inferred=True)
+
+ def quantify_library(name, library):
+  aliquot = g.product(name+'_qc_aliquot', name+' concentration assay sample', M.QC,
+                      state=library.state, inferred=True)
+  retained = g.product(name+'_sequencing_pool', name+' library retained for a separate run',
+                       M.LIBRARY, state=library.state)
+  g.react(name+'_qc_split', 'INFERRED — allocate a '+name+' concentration assay sample',
+          K.SPLIT, ((library,I.TEMPLATE),), (retained,aliquot), source=quant_source)
+  measured = g.product(name+'_qc_measured', name+' concentration measured', M.QC, inferred=True)
+  g.react(name+'_quantitation', 'INFERRED — quantify the '+name+' gel eluate by Qubit',
+          K.GENERIC, ((aliquot,I.TEMPLATE),(qubit,I.CONDITION)), (measured,),
+          source=quant_source, changes_molecule=False)
+  g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical sample.'))
+  g.declare_reviewed_scope((name+'_qc_split',name+'_quantitation',retained.id),quant_source)
+  return retained
+
+ atac=quantify_library('atac',extract_slice('atac',atac_slice,'50'))
+ hashes=quantify_library('hash',extract_slice('hash',hash_slice,'25'))
+ g.declare_reviewed_scope(('gel_eluate_qubit',),quant_source)
  g.sequence(atac,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':51,'Read 2':51,'Index 1 (i7)':18,'Index 2 (i5)':18},limitation='Sourcecustomsequencingprimerinventory shownabove. I1=8+27dark+10 andI2=10+21dark+8;18acquiredbases each. Complete nativeprimerlanding/endstructureunassigned; no samplehash isagenomicinsertsegment.'))
  g.sequence(hashes,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':18,'Index 1 (i7)':10,'Index 2 (i5)':10},limitation='SourcehashRead2≥16,Read1=18,index1/index2=10. PublishedUMI/P5-versuscapture-well assignmentconflictswithorderedcapturegeometry; cycles arenotassignedtobarcodeuntilresolved. Complete nativeprimerlandingunassigned.'))
  g.declare_reviewed_scope(REVIEWED,SOURCE);return g.require_publishable()
