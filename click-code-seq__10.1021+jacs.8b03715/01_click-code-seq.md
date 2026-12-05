@@ -90,3 +90,15 @@ starts immediately before those eight bases. The lesion-associated base
 follows the locator. The contact is a reference calculation, and the
 original run oligo and sample index assignments remain open.
 [Published supporting information, pp. S7–S8 and Table S1](https://doi.org/10.1021/jacs.8b03715.s001)
+
+### Delegated yeast genomic DNA extraction
+
+The yeast Methods name Roche's DNA Isolation Kit for Cells and Tissues.
+The matching kit manual, catalogue 11814770001, version 09 (September 2017),
+pp. 12–13, describes lysis and protease treatment, RNase treatment,
+precipitation of protein, transfer of the DNA-bearing supernatant, and
+alcohol recovery of genomic DNA. The graph follows these preparations
+into the study's Covaris shearing step. The paper does not name its kit
+revision or specify how its antioxidants were allocated within individual
+kit operations, so the kit-derived steps are inferred.
+[Roche kit manual, pp. 12–13](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/195/967/11814770001.pdf#page=12)

@@ -43,7 +43,7 @@ TITLE = 'Excision-seq — source-limited uracil pre/post-digestion branches'
 NOTES = '01_excision-seq.html'
 SOURCE = '<a href="https://doi.org/10.1101/gr.174052.114">Bryan et al. (2014)</a>; published PMC4158761, Results/Figure1 and Methods. Detailed Supplemental Methods remain uninspected.'
 CAVEAT = 'Selected uracil branches only. UDG, abasic and gap classes are schematic source events without genomic coordinates, exact termini or conversion efficiency. Detailed Supplemental Methods, source-printed enzyme identity and complete library geometry remain unresolved. Broken DNA is not physically discarded simply because it cannot seed the represented PCR. UVDE/photolyase branches remain separate and unassembled.'
-READOUT = 'Source names Illumina MiSeq/HiSeq2000. Predigestion read starts report the removed base immediately upstream; post-digestion coverage reports relative survival/amplification and is inversely related to modified-base content. Exact run/adapter/index geometry is unassembled.'
+READOUT = 'The article names MiSeq and HiSeq 2000. For the selected yeast preparations, the archive lists Genome Analyzer II (predigestion) and MiSeq (post-digestion), both single-end. Predigestion read starts report the removed base immediately upstream; post-digestion coverage reports relative survival/amplification and is inversely related to modified-base content. Exact run/adapter/index geometry is unassembled.'
 SUPPLEMENT = 'https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1'
 PREVIEWS = (('Predigestion uracil branch', 'pre_output'), ('Post-digestion uracil branch', 'post_output'))
 PREPARATION_SOURCE = "Bryan et al. 2014, Figure 1A–B and Results"
@@ -194,11 +194,15 @@ def protocol_graph():
     post_library = g.product('post_output','Amplicons from intact strands plus unassigned physical carryover',
                              K.LIBRARY,state=post_product)
     g.react('post_pcr_boundary','INFERRED — copy of an intact strand that can seed amplification',S.MAGIC,((interrupted,R.TEMPLATE),(amplification,R.CONDITION)),(post_library,),reason='PCR-competent intact strands are preferentially amplified; broken DNA remains physical material. Exact PCR and any actual workup await Supplemental Methods.')
-    for product in (pre_library, post_library):
+    for product, run, instrument in (
+        (pre_library, 'SRR1015389', 'Genome Analyzer II'),
+        (post_library, 'SRR1015390', 'MiSeq'),
+    ):
         g.sequence(product, SequencingPlan(
-            limitation='Methods report Illumina MiSeq or HiSeq 2000. Per-library '
-                       'instrument, read layout and primer/index geometry remain unassigned.',
-            acquisition='unspecified'))
+            acquired_roles=('Read 1',),
+            limitation=f'Single-end Illumina {instrument} in archive run {run}. '
+                       'Read length and primer/index geometry remain open.',
+        ))
     g.declare_reviewed_scope(('pre_dna','post_dna','pre_output','post_output','udg','base_excision','gap_enzyme','gap_creation','pre_recipe','pre_library_boundary','shear_condition','shear','post_adapter_boundary','post_digest','post_pcr_recipe','post_pcr_boundary'),g.authority)
     g.declare_reviewed_scope(('pre_repair_mix', 'pre_repaired', 'pre_end_repair',
                               'pre_tail_mix', 'pre_tailed', 'pre_a_tail', 'pre_adapter',

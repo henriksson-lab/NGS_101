@@ -17,3 +17,16 @@ recovery. The guide specifies separate handling if distinct barcoded
 reverse primers are used. The Squires study's actual primer assignments
 remain open.
 [Applied Biosystems Rev. F manual](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_065852.pdf)
+
+## Templated-bead handoff
+
+The Applied Biosystems SOLiD 3 Templated Bead Preparation Guide
+(PN 4407421 Rev. B, pp. 8–11) is the bead guide cited by the Whole
+Transcriptome Analysis kit manual. It describes amplification onto
+P1 beads in emulsion, recovery of washed beads, P2-mediated enrichment
+and 3′ end modification before deposition. The private page now follows
+this reference through the bead preparation. The selected strand uses
+the standard primer pair from the Whole Transcriptome guide. The study's
+adapter mix, exact kit revisions, and sequencing-primer placement
+remain open.
+[Applied Biosystems bead guide](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/4407421b.pdf)

@@ -3,6 +3,20 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "minelute_pcr_purification_2008",
+      "role": "vendor",
+      "locator": "https://www.b2b-qiagen.com/ca/resources/download.aspx?id=fa2ed17d-a5e8-4843-80c1-3d0ea6c2287d&lang=en",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "QIAGEN MinElute Handbook, March 2008",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Cover and pp. 18–19, MinElute PCR Purification Kit spin protocol",
+        "finding": "The kit named after preparative PCR in the defining Methods uses PB-assisted membrane binding, PE washes and elution. Workup handoff is inferred for each independent size fraction. Exact study handbook edition and elution buffer choice remain open."
+      }
+    },
+    {
       "id": "published_main",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/chip-bs-seq__10.1101+gr.133728.111/gr.133728.111_PMC3371717.xml.txt",

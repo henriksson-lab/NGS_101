@@ -5,14 +5,17 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             Disposition, SequencingPlan, SourceItem, StepKind, Terminal)
 from protocol_model import molecule, role
 
+PAGE_FILE = "rna-bs-seq-squires2012.html"
 SOURCE = "Squires et al. 2012, doi:10.1093/nar/gks144, Materials and Methods"
 KIT = "Applied Biosystems SOLiD Whole Transcriptome Analysis Kit, PN 4409491 Rev. F"
+BEAD_GUIDE = "Applied Biosystems SOLiD 3 Templated Bead Preparation Guide, PN 4407421 Rev. B, pp. 8–11"
 P1 = "CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT"
 P2 = "CTGCCCCGGGTTCCTCATTCTCTGTGTAAGAGGCTGCTGTACGGCCAAGGCG"
 
@@ -124,7 +127,44 @@ def protocol_graph():
                 (amplified,), changes_molecule=False, source=KIT)
     library = recover(graph, "library", "Reference PureLink cleanup of amplified cDNA",
                       amplified,kind=MaterialKind.LIBRARY)
-    graph.sequence(library, SequencingPlan(
+    p1_beads = graph.input("p1_beads", "SOLiD P1 DNA beads", MaterialKind.SELECTION,
+                          source=BEAD_GUIDE, inferred=True)
+    epcr_polymerase = graph.input("epcr_polymerase", "SOLiD ePCR kit polymerase",
+                                  MaterialKind.CATALYST, source=BEAD_GUIDE, inferred=True)
+    epcr_forward = graph.input("epcr_forward", "SOLiD ePCR primer 1",
+                               MaterialKind.OLIGO, state=p1.state, source=KIT, inferred=True)
+    epcr_reverse = graph.input("epcr_reverse", "SOLiD ePCR primer 2",
+                               MaterialKind.OLIGO, source=BEAD_GUIDE, inferred=True)
+    bead_strand = Scene()
+    bead_strand.strand("bead template", [
+        Segment("P1-derived end", P1, inferred=True),
+        Segment("Insert and unresolved inner adapter intervals", "XXXX...XXXX", placeholder=True),
+        Segment("Opposing primer-derived end", revcomp(P2), inferred=True),
+    ], label="Reference bead-associated strand", mod5="P1 bead")
+    emulsion = graph.product("templated_emulsion", "Reference emulsion with templated and untemplated beads",
+                             MaterialKind.MOLECULAR, state=bead_strand, source=BEAD_GUIDE,
+                             inferred=True)
+    graph.react("emulsion_pcr", "INFERRED — amplify library DNA onto P1 beads",
+                StepKind.PCR, ((library, InputRole.TEMPLATE), (p1_beads, InputRole.SELECTION),
+                               (epcr_forward, InputRole.STRUCTURAL), (epcr_reverse, InputRole.STRUCTURAL),
+                               (epcr_polymerase, InputRole.CATALYST)), (emulsion,),
+                geometry=PCRGeometry.unavailable(
+                    library.state, reason="The guide names the P1 beads and ePCR primers. "
+                    "The study's physical template and full ePCR sites remain unresolved."),
+                source=BEAD_GUIDE)
+    beads = recover(graph, "washed_beads", "Break the emulsion and recover washed beads", emulsion)
+    enriched = recover(graph, "enriched_beads", "Select templated beads by P2-mediated enrichment",
+                       beads, selection=True)
+    td_t = graph.input("bead_tdt", "Terminal transferase for the bead-bound 3′ end",
+                       MaterialKind.CATALYST, source=BEAD_GUIDE, inferred=True)
+    dutp = graph.input("bead_dutp", "Guide dUTP bead-linker substrate",
+                       MaterialKind.MOLECULAR, source=BEAD_GUIDE, inferred=True)
+    prepared = graph.product("prepared_beads", "Reference templated beads prepared for deposition",
+                             MaterialKind.LIBRARY, source=BEAD_GUIDE, inferred=True)
+    graph.react("bead_3prime", "INFERRED — modify bead-bound strands at the 3′ end for deposition",
+                StepKind.TAILING, ((enriched, InputRole.TEMPLATE), (td_t, InputRole.CATALYST),
+                                   (dutp, InputRole.STRUCTURAL)), (prepared,), source=BEAD_GUIDE)
+    graph.sequence(prepared, SequencingPlan(
         acquisition="unspecified", limitation="The study reports SOLiD v3 templated beads "
         "and 50-nt color-space reads. The exact study bead and sequencing primer "
         "geometry remains open."))
@@ -133,6 +173,18 @@ def protocol_graph():
         "The historical Rev. F kit manual is a reference. Squires et al. names the kit "
         "without recording the adapter mix or revision."))
     return graph
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head("Squires RNA-BS-seq"), '<main class="wrap"><h1>Squires RNA-BS-seq</h1>',
+        info("Private SOLiD kit reference. INFERRED — the displayed strand uses the standard "
+             "primer pair. The study adapter mix, bead protocol revision and read-primer "
+             "contact remain open."),
+        workflow_panel(workflow_from_protocol_graph(graph, "prepared_beads")),
+        '<p><a href="01_pending_review.html">Research notes</a></p></main>',
+    ))
 
 
 def selftest():

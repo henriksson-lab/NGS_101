@@ -15,17 +15,18 @@ def tab_path(base):
  return BasePath(paths[base])
 GLUCOSYLATION_MIN=60
 OXIDATION_2012_MIN=90
+H1_DEPOSIT = 'GSE36173 GSM882246, H1 human ES cells (paired-end), Extraction protocol'
 H1_LIBRARY_SOURCE = 'Source-author US9611510B2, H1 controls and Library Generation, endogenous human DNA'
 TITLE='TAB-seq — TET-assisted bisulfite sequencing'
 NOTES='01_tab_seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.cell.2012.04.027">Yu et al., Cell2012</a>, ExperimentalProcedures144–146; authors\' later published2012 detailed protocol PMC3641661 is a separately scoped companion reference.'
 SUMMARY='βGT protects5hmC as5gmC; mTet1 oxidizes5mC to5caC. After bisulfite conversion and DNA copying, original5hmC positions preferentially reportC while C/5mC positions reportT.'
-CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native WGBS adapter/index/primer assembly and acquisition remain unassigned; The authors’ whole-genome protocol cites Illumina guide 15021861 Rev A, which remains inaccessible. A separate reference shows the geometry in Rev B. No canonical TruSeq shell or fixed index width is substituted. The source authors’ H1 whole-genome library example specifies MethylCode conversion and an analytical qPCR aliquot to set cycle count before PfuTurbo Cx Hotstart production PCR; the original Cell supplement remains open.'
+CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native adapter, index and primer geometry and cycle lengths remain unassigned. The authors’ whole-genome protocol cites Illumina guide 15021861 Rev A, which remains inaccessible. A separate reference shows the geometry in Rev B. No canonical TruSeq shell or fixed index width is substituted. The source authors’ H1 whole-genome library example specifies MethylCode conversion and an analytical qPCR aliquot to set cycle count before PfuTurbo Cx Hotstart production PCR; the original Cell supplement remains open.'
 FINAL_LIBRARY=Construct([role('native WGBS endA; sequence/geometry unassigned'),role('daughter DNA:original5hmC can readC; originalC/5mC can readT'),role('native opposite/index end; identity/count/width unassigned')],name='TAB native WGBS readout reference')
 FINAL_CAPTION='Native endpoint roles; original modification is not copied as a glucose group onto daughter DNA.'
 SEQ_PRIMERS=()
-SEQUENCING_INTRO='The authors\'2012 whole-genome companion protocol names HiSeq2000; defining2012 study cycle allocation and native read/index roles remain unassigned here.'
-SEQUENCING_UNAVAILABLE='Selected historical WGBS native adapters, primer landing and index/read acquisition remain unassigned.'
+SEQUENCING_INTRO='The study deposit GSM882246 identifies its H1 sample as paired-end on HiSeq 2000.'
+SEQUENCING_UNAVAILABLE='The selected H1 sample is paired-end. Exact read lengths, index acquisition and native primer contacts remain unassigned.'
 SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
 SHOW_READ_CONTENT=False
 READ_SPECS=tuple(sp.read_spec(r,'unassigned','Native whole-genome read/index acquisition not assigned by this scoped reconstruction','undetermined') for r in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
@@ -211,7 +212,7 @@ def protocol_graph():
  r=g.input('reverse','native whole-genome library primerB; index member/width unassigned',MaterialKind.OLIGO)
  pol=g.input('polymerase','PfuTurbo Cx Hotstart DNA polymerase in the H1 whole-genome library reference',
              MaterialKind.CATALYST, inferred=True, source=H1_LIBRARY_SOURCE)
- library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=sites('copied',True))
+ library=g.product('library','Amplified H1 library before gel purification',MaterialKind.LIBRARY,state=sites('copied',True))
  originals=g.product('originals','modified original genomic/control strands and byproducts; recovery unassigned',MaterialKind.MOLECULAR,state=converted.state)
  g.react('library_pcr','INFERRED — Amplify converted adapter-bearing templates in the H1 reference',
          StepKind.PCR,((retained,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
@@ -229,7 +230,28 @@ def protocol_graph():
      wgbs_rev_b_primer_contacts(),
  ))
  g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCR readout doesnot establish destruction/removal of modified original strands or spike controls.'))
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_UNAVAILABLE))
+ gel = g.input('post_pcr_gel_stock', '2% agarose gel purification',
+                MaterialKind.CONDITION, source=H1_DEPOSIT)
+ purified = g.product('purified_library', 'Gel-purified H1 library',
+                      MaterialKind.LIBRARY, state=library.state)
+ gel_waste = g.product('post_pcr_gel_waste', 'Fractions outside the recovered gel product',
+                       MaterialKind.WASTE)
+ g.react('purify_pcr_library', 'Gel-purify the amplified library', StepKind.CLEANUP,
+         ((library, InputRole.TEMPLATE), (gel, InputRole.CONDITION)),
+         (purified, gel_waste), source=H1_DEPOSIT)
+ g.discard(gel_waste, 'The recovered library proceeds to quantification and sequencing.')
+ final_qc = g.product('final_qpcr_aliquot', 'Analytical material for final KAPA library qPCR',
+                      MaterialKind.QC, state=purified.state)
+ final = g.product('sequencing_library', 'Quantified H1 library retained for paired-end sequencing',
+                   MaterialKind.LIBRARY, state=purified.state)
+ g.react('allocate_final_qpcr', 'Allocate an aliquot for final library quantification',
+         StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (final, final_qc),
+         changes_molecule=False, source=H1_DEPOSIT)
+ g.mark_terminal(Terminal(final_qc.id, Disposition.QC, 'The study reports KAPA qPCR on the cleaned library.'))
+ g.declare_reviewed_scope(('post_pcr_gel_stock', 'purify_pcr_library', 'allocate_final_qpcr',
+                           'sequencing_library'), H1_DEPOSIT)
+ g.sequence(final, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
+                                  limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 

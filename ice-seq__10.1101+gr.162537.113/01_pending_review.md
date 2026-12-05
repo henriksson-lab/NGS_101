@@ -18,3 +18,13 @@ dA-ligated PE strand and Primer 1.0 on its copy. Those contacts apply to
 the displayed legacy adapter orders. The native stock and final read
 geometry remain unresolved.
 [Illumina legacy PE oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
+## Paired-end acquisition and reference primer sites
+
+The human-brain study reports 75 nt from each end on the Genome Analyzer II.
+The private graph connects the second gel recovery to that acquisition.
+The legacy Illumina PE ordering table supplies the primer pair used to
+check opposite-end contacts on the calculated reference amplicon. The
+reference leaves actual study-library sequence, stock identity and
+instrument primer placement open.
+[Study Methods and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC3941116/) · [Illumina legacy PE oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)

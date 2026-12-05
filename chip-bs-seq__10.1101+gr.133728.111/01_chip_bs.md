@@ -102,3 +102,13 @@ The full-issue article PDF gives the dated publisher supplemental index URL
 on its final metadata page. HTTPS and HTTP retrieval of that index failed
 during this pass, so the linked attachments remain uninspected.
 [Publisher supplemental index](https://genome.cshlp.org/content/suppl/2012/03/30/gr.133728.111.DC1)
+
+### Post-PCR MinElute cleanup
+
+The defining Methods specifies the MinElute PCR Purification Kit between
+preparative PCR and final gel selection. The March 2008 handbook's spin
+protocol supports PB-assisted DNA retention, PE washing, and elution.
+Each size fraction now follows its own retained material through this
+workup. The study's handbook edition, elution buffer choice and exact
+fraction recovery remain unassigned.
+[QIAGEN MinElute Handbook, pp. 18–19](https://www.b2b-qiagen.com/ca/resources/download.aspx?id=fa2ed17d-a5e8-4843-80c1-3d0ea6c2287d&lang=en#page=19)

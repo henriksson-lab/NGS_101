@@ -64,3 +64,14 @@ branches now designate their assay outputs as analytical materials.
 The aliquot operations preserve the drawn material and the remaining
 production stocks continue separately. No public sequencing reads
 were sampled.
+
+## Closed chromatin before USER treatment
+
+Supplementary Figure 1C depicts the two hairpin adapters ligated to
+opposite ends of a chromatin fragment. The private schematic traces the
+continuous backbone of that representative Bar1 product and shows it
+again in the purified ChIP DNA. The USER-opened view preserves the same
+unknown genomic insert and its CviKI-1 boundary bases. This reference
+does not assign a Bar1 sample or quantify which ligation products were
+recovered. Exact study PCR stocks and occupied contacts remain open.
+[Published article and supplementary materials](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)

@@ -26,6 +26,20 @@
       }
     },
     {
+      "id": "roche_extraction_v09",
+      "role": "vendor",
+      "locator": "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/195/967/11814770001.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Roche 11814770001 version 09, September 2017",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Cover and pp. 12–13, Procedure for Isolation of DNA from Gram-negative Bacteria or Yeast",
+        "finding": "The yeast instructions describe the retained lysate and DNA-bearing supernatant, protein precipitation, and DNA alcohol recovery. The defining yeast method names the matching kit without a catalogue number or revision and reports antioxidant additions. This period guide supports the inferred workup classes. Exact edition and local reagent allocation remain open."
+      }
+    },
+    {
       "id": "study_geo",
       "role": "other",
       "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE112212",

@@ -60,3 +60,15 @@ primer orders and annealing registers remain unresolved. The source
 reports NovaSeq paired-end 150-base acquisition.
 [Published article and Supplementary Protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/)
 · [NEB E7645 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf)
+
+### Reference i5 contact on the production template
+
+Supplementary Table S1 prints the Ad2T body. The i5 table in the NEB
+E7600 manual, revision 6.0 (June 2024), supplies a comparison primer arm
+that pairs with all 33 bases of that body on the selected ligated
+strand. The private schematic checks this contact and preserves the
+Ad2T terminal block. The manual postdates the study. Its primer identity
+and indexed portion are unassigned to the experiment, and the actual
+i7 contact and full PCR geometry remain open.
+[Published Supplementary Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/)
+· [NEB E7600 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf)

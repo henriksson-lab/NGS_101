@@ -104,3 +104,10 @@ private schematic checks the primer's 3′ suffix against the complement
 of the full A arm on a conditional first copy. The native copy extent,
 study barcode assignments, and complete products remain open.
 [Published article and supplements](https://doi.org/10.1038/nmeth.3763)
+
+The conditional first copy starts with the complete primer B order from
+the same Figure S1d workbook. Its new tract starts at the copied B barcode
+and continues through the unresolved converted insert to the A adapter,
+preserving the barcode identities. The derived A arm receives primer A in
+the same view. This molecular example assumes extension reaches the end of
+the selected template. [Published article and supplements](https://doi.org/10.1038/nmeth.3763)

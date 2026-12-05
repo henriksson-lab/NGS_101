@@ -24,7 +24,7 @@ Capped pass: at most10minutes/3originals, published supplements preferred over a
 
 ### Readout and linked sources
 
-Computational trimming to70nt bacterial/165nt human reads and the ±3nt CpG call window are separate from physical sequencing cycles and exact priming geometry. Methylation estimates are fitted computational quantities, not chemical conversion yields. SourceDesign64 explicitly uses the earlier mTAG component (Kriukiene2013); exact original/version was not followed or imported. Ado-6-azide synthesis Masevicius2016 and historical kit/vendor originals remain direct pending targets. No recipe is inherited from RRBS, NOMe or matching endpoints.
+Computational trimming to70nt bacterial/165nt human reads and the ±3nt CpG call window are separate from physical sequencing cycles and exact priming geometry. Methylation estimates are fitted computational quantities, not chemical conversion yields. The associated TOP-seq design and Step 1 cite the earlier mTAG labeling component. The published Kriukienė et al. Results and Methods identify eM.SssI as Q142A/N370A and describe transfer of the azide-bearing side chain to DNA cytosine. The graph uses that catalyst identity with the TOP-seq conditions. The predecessor proceeds to DBCO–biotin conjugation and affinity capture. TOP-seq follows its own oligo tethering route. [Published mTAG original](https://www.nature.com/articles/ncomms3190) Ado-6-azide synthesis Masevicius2016 and historical kit/vendor originals remain direct pending targets. No recipe is inherited from RRBS, NOMe or matching endpoints.
 
 ## Supplement scopes and actual access barriers
 

@@ -9,6 +9,7 @@ from nextera import S5,S7,ME
 from pcr import PCRGeometry
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from protocol_model import role
+from restriction import DPNII
 AUTHORITY='PublishedPMC8979432main143/147/151/153/157; publishedS4Tableactualp1. Closed2originals.'
 PCR_HOLD_SOURCE = ('HiCuT published Library amplification; matching fill-in and extension holds '
                    'in the EpiCypher CUT&Tag Protocol v1.4 (10 June 2020), §VI step 38a–b.')
@@ -76,7 +77,14 @@ def protocol_graph():
        product='Restriction digest after heat inactivation, ready for overhang fill-in')
     fill=components('fill_master','Actual35ulendfillingmaster; printedlistedamountsnotnormalized',[
         ('polymerase',K.CATALYST,R.CATALYST,'Actual5ulDNApolymeraseI'),('nts',K.MOLECULAR,R.STRUCTURAL,'Actual18.75ul.4mMPLAINdATP andprinted.75ul dTTP/dGTP/dCTP10mMeach; wording/balanceunassigned; nobiotin'),('other',K.CONDITION,R.CONDITION,'Actualmastermixremainingcomposition/volumebalanceunassigned')])
-    op('fill','Sourceplainnucleotidefill37C2–3hrotation; notbiotinlabeling',fill)
+    filled_end = Scene.duplex([
+        Segment('DpnII end', DPNII.site, inferred=True),
+        Segment('adjacent DNA', 'XXX...XXX', placeholder=True),
+    ], label='Representative filled DpnII end')
+    op('fill', 'INFERRED — fill restriction overhangs with unmodified dNTPs',
+       fill, kind=S.EXTENSION, state=filled_end,
+       product='Restriction digest after fill-in, with a representative blunt DpnII end',
+       source='HiCuT, In situ contact generation; Hi-C 3.0, Basic Protocol steps 13–17')
     lig=components('ligation_master','ONEactual332.5ulligationmaster:60buffer/50Triton/6BSA/2.5ligase/214water',[
         ('ligase',K.CATALYST,R.CATALYST,'Actual2.5ul400UulT4DNAligase'),('bsa',K.MOLECULAR,R.STRUCTURAL,'Actual6ul10mgmlBSAcopresentcarrier'),('conditions',K.CONDITION,R.CONDITION,'Actual60ul10xbuffer/50ul10percentTriton/214ulwater')])
     op('contact_ligate','SourceRT2–3hendoverendrotation',lig)

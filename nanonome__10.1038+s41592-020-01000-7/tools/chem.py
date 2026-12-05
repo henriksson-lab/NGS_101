@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
@@ -142,7 +142,24 @@ class NOMePopulation:
         mark_scope = ('native endogenous methylation' if self.stage=='nuclei' else
                       'native CpG and introduced GpC methylation')
         genomic = [role('genomic DNA with '+mark_scope+'; positions unassigned')]
-        if self.stage in {'end_repaired', 'end_prepared'}:
+        if self.stage in {'nuclei', 'methylated'}:
+            # Results and Figure 1b explicitly identify GCG as the overlapping motif.
+            upstream = Segment('Unknown genomic flank before GCG', 'XXXX', placeholder=True)
+            downstream = Segment('Unknown genomic flank after GCG', 'XXXX', placeholder=True)
+            mark = ('Native 5mC may already occupy this cytosine.'
+                    if self.stage == 'nuclei' else
+                    'After labeling, 5mC can be native, introduced, or both. An unmarked site may remain.')
+            center = Segment('Cytosine shared by GpC and CpG', 'C', note=mark)
+            parts = (upstream, Segment('GpC-side G', 'G'), center,
+                     Segment('CpG-side G', 'G'), downstream)
+            opposite = complement_segments(parts)
+            sc.strand('genomic', parts, label='Representative source-defined GCG context')
+            sc.anneal('opposite', opposite, to='genomic',
+                      pair=(opposite[2].name, center.name),
+                      label='Opposite genomic strand; modification state unassigned')
+            sc.note('genomic', 'GCG stays present on the physical library molecule. '
+                               'Only provenance assignment is excluded in downstream analysis.')
+        elif self.stage in {'end_repaired', 'end_prepared'}:
             insert = Segment('genomic duplex', 'N' * 24, placeholder=True,
                              note=mark_scope + '; individual marks remain unassigned')
             parts = [insert]

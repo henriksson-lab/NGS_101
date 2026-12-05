@@ -21,6 +21,36 @@
       "inspection_scope": "PublishedS4TableactualPDFp1 wholeuniversali5Sequencecell including55+6ntwrap; whole12uniquei7primerorderings and identicalduplicatedi7_11/12rows; originalrenderindependentlyinspected.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "rao_insitu",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.cell.2014.11.021",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Rao et al. 2014, associated manuscript PMC5635824",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-05",
+        "locations": "Results, In Situ Hi-C overview; JATS text line 90",
+        "finding": "In-nucleus ligation after filling 5′ restriction overhangs. Local HiCuT replaces modified nucleotide and downstream capture."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "lafontaine_hic3",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1002/cpz1.198",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Lafontaine et al. 2021, published Current Protocols e198",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-05",
+        "locations": "Basic Protocol steps 13–17 and Commentary on DpnII–DdeI fill-in",
+        "finding": "Dual digest supports the contact-preparation ancestry. The predecessor biotin-14-dATP does not apply to HiCuT, which lists plain dATP."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

@@ -112,3 +112,13 @@ example leaves the exact primer bodies and binding footprints unresolved.
 The companion’s Oregon State link for Rev A and the associated PMC
 supplement route still failed retrieval in this pass.
 [Illumina WGBS guide Rev B, p. 17](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf#page=17)
+
+### Paired-end H1 library finishing
+
+The study's GSM882246 sample record confirms the H1 adapter ligation and
+MethylCode preparation and specifies post-PCR agarose gel purification
+followed by KAPA library qPCR. The graph follows the retained library
+through both workups into paired-end HiSeq 2000 acquisition. The exact
+library primer and adapter orders, run cycle lengths and index acquisition
+remain unresolved.
+[GSM882246, H1 human ES cells (paired-end)](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM882246)

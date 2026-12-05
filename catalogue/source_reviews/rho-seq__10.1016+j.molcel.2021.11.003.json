@@ -9,6 +9,14 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884\u2013886;nofinalbody/SIequivalence."
+    },
+    {
+      "id": "star_protocols",
+      "role": "detailed_protocol",
+      "locator": "Published STAR Protocols 3, 101369, https://doi.org/10.1016/j.xpro.2022.101369",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Same-author companion. Key Resources and library preparation steps 11–14 qualify local primer-contact references; study-specific index and full-version applicability remain unassigned."
     }
   ],
   "bounded_checks": [
@@ -25,6 +33,20 @@
       ],
       "verification": "38focusedchecks(NJU9/2OMe12/Rho17)pass;guard4exact0failed4independentlyverifiedRhoterminal-ddCformattingexceptions(twouniqueorderings)5unassembledinputsover3graphs. Scopedchemistry0established/122unresolved/0contradictory;notcompletevalidation.",
       "oligo_scraper": "Mandatorybundle runs:NJU351candidates/10files(one16MBresulttableskippednormalcap),2OMe54/3,Rho14/1. Onlyselectedoriginalpointersweresourceevidence."
+    },
+    {
+      "round": "post-3100",
+      "reviewer": "checkpoint_3100_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected S. pombe R+/R− endogenous library primer contacts, conditional companion reconstruction.",
+      "locations": "Associated study PMC8792297 JATS library preparation line 288 and Key Resources 884–886; published STAR Protocols 101369 Key Resources p. 7 and library steps 11–14.",
+      "findings": "The RT primer contacts the RNA adapter via its 3′ tract, with one free 5′ base. The three adjacent bases copied by RT combine with the RT-derived sequence to supply the universal PCR primer site after the indexed copy.",
+      "deferred": [
+        "Study index, actual occupied precursor/amplicon, precise read primer geometry and defining published version/supplements."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped. Companion orders checked against the publisher PDF Key Resources rows.",
+      "verification": "17 protocol checks, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
     }
   ],
   "linked_information": {

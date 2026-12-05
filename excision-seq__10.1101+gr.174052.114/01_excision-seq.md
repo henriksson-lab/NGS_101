@@ -138,3 +138,14 @@ from the published Figure 1B example before and after adapter ligation.
 This tracks the illustrated uracil-containing DNA through library
 preparation while leaving termini and adapter contacts open.
 [Published Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/#F1)
+
+
+The ENA run report for SRP031833 identifies both selected yeast uracil
+libraries as single-end. The predigestion example, GSM1243342/SRR1015389,
+is listed as Genome Analyzer II in the archive, whereas the article
+generally lists MiSeq and HiSeq 2000. The post-digestion example,
+GSM1243343/SRR1015390, is listed as MiSeq. The schematic uses these
+sample-specific records. Actual read lengths and primer sites remain open.
+The Supplemental Methods are still needed before sequence data can be sampled.
+[Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE51361) ·
+[ENA run report](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP031833&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model)

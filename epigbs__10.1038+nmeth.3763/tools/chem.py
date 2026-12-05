@@ -249,23 +249,31 @@ def protocol_graph():
         x.id, 'INFERRED — PE-PCR 2 contact on a selected converted strand',
         'The B-side adapter body supplies the PE-PCR 2 site. The reciprocal primer needs a later copy.',
         state=first_pcr_contact()))
-    a_body = adapter('A').strands['top'].segs[0]
-    copied_a = Segment('Complement copied from the A arm', revcomp(a_body.top), inferred=True)
+    selected_strand = x.state.strands['selected A-to-B converted strand']
+    copied_parts = [
+        Segment('Copy of ' + part.name, 'XXXX' if part.placeholder else revcomp(part.top),
+                placeholder=part.placeholder, inferred=True, feature=part.feature)
+        for part in reversed(selected_strand.segs[:-1])
+    ]
+    copied_a = copied_parts[-1]
     primer_a = il.NEBNEXT_UNIVERSAL_PRIMER
     contact = Segment('PE-PCR 1 paired 3′ arm', primer_a[-len(copied_a.top):], inferred=True)
     tail = Segment('PE-PCR 1 unpaired 5′ tail', primer_a[:-len(copied_a.top)], inferred=True)
     copied_reference = Scene()
-    copied_reference.strand('Conditional PE-PCR 2 copy', [
-        Segment('Copied genomic interval and A-side barcode', 'XXXX', placeholder=True),
-        copied_a,
-    ])
-    copied_reference.anneal('PE-PCR 1', [tail, contact], to='Conditional PE-PCR 2 copy',
+    copied_strand = 'Conditional PE-PCR 2 copy'
+    initiating_primer = Segment('Incorporated PE-PCR 2 primer', il.PE_PCR_PRIMER_2, inferred=True)
+    copied_reference.strand(copied_strand, [initiating_primer, *copied_parts],
+                            label='Conditional full traversal of the selected A/B template')
+    copied_reference.junction(copied_strand, initiating_primer.name, copied_parts[0].name,
+                              'First copied region follows the PE-PCR 2 3′ end')
+    copied_reference.anneal('PE-PCR 1', [tail, contact], to=copied_strand,
                             pair=(contact.name, copied_a.name), unpaired=(tail.name,))
     g.annotate(DetailView(
         x.id, 'INFERRED — PE-PCR 1 contact after copying the A arm',
-        'If PE-PCR 2 extension reaches the full protected A arm, this copied strand can '
-        'receive PE-PCR 1. The source primer body is checked against the copied arm. '
-        'Native copy extent and complete PCR products remain open.',
+        'The conditional strand starts with the complete PE-PCR 2 primer and copies the '
+        'selected B barcode, unknown genomic interval and protected A arm in that order. '
+        'If extension reaches the full A arm, its copied complement receives PE-PCR 1. '
+        'This example leaves native completion, other products and run geometry open.',
         state=copied_reference))
     primers=[]
     for key,body in [('primer1',il.NEBNEXT_UNIVERSAL_PRIMER),('primer2',il.PE_PCR_PRIMER_2)]:

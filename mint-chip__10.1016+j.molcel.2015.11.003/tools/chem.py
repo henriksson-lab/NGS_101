@@ -1,8 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,complement_segments,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene,Segment,complement_segments,revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
@@ -97,6 +97,43 @@ def pcr1_forward_contact():
     ], to='reference', pair=('PCR1_for footprint', 'candidate copied SBS3 arm'),
        unpaired=('forward free tail',))
     return sc
+
+
+def pcr1_reverse_contact():
+    """Conditional reverse contact on the daughter copied from first-strand cDNA."""
+    copied_adapter = pcr1_forward_contact().strands['reference'].segs
+    cdna = Construct((*first_strand_cdna().strands['cDNA'].segs, *copied_adapter))
+    forward = Construct((Segment('PCR1_for', TRUSEQ_READ1),))
+    forward_copy = PrimerExtension(
+        cdna, forward, len(copied_adapter[0]),
+        'Conditional PCR1 forward extension through the RT-primer arm.',
+    ).product()
+    reverse = Construct((Segment('PCR1_rev', TRUSEQ_READ2),))
+    return PrimerExtension(
+        forward_copy, reverse, len(RT_PRIMER_ARM),
+        'PCR1_rev pairs with the complement of the RT-primer arm after forward extension.',
+    )
+
+
+PAGE_FILE = 'mint-chip.html'
+
+
+def render_page():
+    from page import head, info
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    title = 'Mint-ChIP — private pooled library schematic'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_mint-chip.html">Research notes</a></p>',
+        info('The PCR1 contact is conditional on copying through both adapter-derived '
+             'regions. Exact occupied contacts, assay index assignments and sequencing '
+             'primer geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'assay_library_pool')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
 
 
 def indexed_library_reference():
@@ -214,6 +251,10 @@ def protocol_graph():
                  reason='PCR1_for can contact a copied SBS3 arm if retained in the IVT RNA and copied by RT. '
                         'PCR1_rev matches the RT-primer arm in the same orientation and requires its complementary copy. '
                         'Exact occupied contacts and full products remain open.'))
+        reverse_contact = pcr1_reverse_contact()
+        g.annotate(DetailView(name + '_pcr1', 'INFERRED — PCR1 reverse contact after forward extension',
+                              reverse_contact.statement + ' The actual molecular occupancy remains open.',
+                              reverse_contact.rows()))
         b.clean(name+'_postpcr1','1× SPRI, retain DNA above 100 bp')
         b.split(name+'_pcr2_input','Actual 2–40 ng from PCR1 DNA stock',
                 'Actual 2–40 ng PCR2 input','Untransferred PCR1 stock; fate unassigned')

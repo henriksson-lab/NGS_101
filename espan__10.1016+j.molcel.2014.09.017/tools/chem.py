@@ -6,9 +6,11 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan, DetailView, AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+from illumina import TRUSEQ_READ2
+from protocol_views import render_annotations
 from page import head, info
 
 def mixture(*species):
@@ -40,7 +42,7 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>'])
     return '\n'.join(parts)
 
 def pop(label):
@@ -65,6 +67,21 @@ SOURCE='Associated manuscript NIHMS667987 Results strand-marking paragraph, Meth
 CAVEAT='Source-known serial proteinChIP and BrdU-IP retain strand-linked nascentDNA before the citedMeyer2012 ssDNA library. No generic ChIP/ancientDNA recipe, oligo or end chemistry is substituted. Original correction and detailed published preparation remain unresolved; no complete final-version equivalence assumed.'
 READOUT='Source HiSeq2000/2500 paired-end acquisition; exact cycles/primers/library polymers unassembled. Physical BrdU is retained through source-known selection; Watson/Crick counts and origin-relative leading/lagging bias are computational, not direct chemical strand labels or perfect target occupancy.'
 PREVIEWS=(('Original yeast serial selection','library'),)
+def meyer_copy_reference():
+    """Check the cited predecessor’s CL9 contact on a CL78-2-marked strand."""
+    marker = Segment('CL78-2 DNA body', 'AGATCGGAAG', inferred=True)
+    template = Construct((
+        Segment('Predecessor ssDNA insert', 'X' * 12, placeholder=True),
+        marker,
+    ), name='Meyer CL78-2 ligation reference')
+    copying_primer = Construct((Segment('CL9', TRUSEQ_READ2, inferred=True),))
+    return PrimerExtension(
+        template, copying_primer, len(marker),
+        'The ten-base CL78-2 DNA body pairs with the 3′ end of CL9.',
+        template_mod3='Ten C3 spacers and TEG–biotin',
+    )
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     cells=g.input('cells','Original individually prepared yeastW303 strains, not pooledgenotypes',K.BIOLOGICAL,state=pop('yeastchromatin/cellular material; exact DNA/protein populations unassigned'),primary=True)
@@ -123,6 +140,13 @@ def protocol_graph():
                           (copy_enzyme, R.CATALYST)), (duplex,),
             source='eSPAN Results, Fig. 1A; Meyer et al. 2012 Fig. 1 and Fig. S2. '
                    'Local primer, enzyme identity and occupied junction remain unresolved.')
+    reference = meyer_copy_reference()
+    g.annotate(DetailView(
+        'copy_marked', 'INFERRED — CL9 contact in the cited Meyer preparation',
+        reference.statement + ' Table S2 describes the predecessor oligos. '
+        'The eSPAN oligo orders and occupied contacts remain open.',
+        reference.rows(),
+    ))
     adapter=g.input('library_adapter','Subsequent sequencing adaptor for the duplex continuation',K.ADAPTER)
     joining=g.input('library_ligase','Catalyst for the subsequent adaptor ligation',K.CATALYST)
     lib=g.product('library','Source strand-specific ssDNA-derived sequencing library',K.LIBRARY,

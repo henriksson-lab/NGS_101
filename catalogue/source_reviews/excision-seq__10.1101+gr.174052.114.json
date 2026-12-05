@@ -23,6 +23,21 @@
       "relevance": "relevant",
       "reason": "Publisher printed this exact supplemental landing page in final PDF p. 10. Legacy landing route and alternate route did not yield a readable methods body in this pass. The table/attachment itself remains unidentified.",
       "inspection_scope": "PublishedmainMethodsStrainsandoligonucleotides andExcision-seqlibrarymethods explicitly cite SupplementalMethods; mainJATSlinkattributes/ZIPmembers inspected, no actualmethodsbody identified."
+    },
+    {
+      "id": "yeast_run_report",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP031833&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ENA archive report for SRP031833",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-05",
+        "locations": "Rows SRR1015389/GSM1243342 and SRR1015390/GSM1243343, linked to defining GSE51361",
+        "finding": "Both runs are single-end. Archive lists Genome Analyzer II for the selected predigestion sample and MiSeq for the selected post-digestion sample. No read sequences retrieved."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

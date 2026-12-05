@@ -3,6 +3,20 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "h1_paired_end_deposit_gsm882246",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM882246",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "GSE36173 GSM882246, H1 human ES cells (paired-end)",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Title, Treatment protocol, Extraction protocol, Instrument model and Series; lines 24–44 and 63–67",
+        "finding": "The original sample deposit names paired-end H1 HiSeq 2000 acquisition. The extracted library method corroborates methylated Illumina adapter ligation, MethylCode, PfuTurbo Cx and initial qPCR-guided cycling, and specifies final agarose purification and KAPA qPCR. Adapter bodies, primer sites, read lengths and index acquisition remain open. No reads were sampled."
+      }
+    },
+    {
       "id": "original",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/tab-seq__10.1016+j.cell.2012.04.027/j.cell.2012.04.027_PMC3589129.xml.txt",

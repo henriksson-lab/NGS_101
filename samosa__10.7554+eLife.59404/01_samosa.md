@@ -57,3 +57,13 @@ replenishment after 15 min. The same reaction mixture and enzyme carry
 into the second stage. The following RNase A reaction carries RNA
 cleavage products forward until cleanup. The model leaves methylation
 occupancy and the amount of residual RNA unassigned.
+
+## SMRTbell adapter working preparation
+
+The published v2 K562 Methods specify a 100 µM adapter stock and a
+20 µM working solution in Tris–NaCl buffer. The private model now
+follows the working solution into the reported annealing program
+and then into ligation. The exact ordered adapter and amount consumed
+in ligation remain open. The methods do not establish the historical
+kit revision or adapter–insert junction.
+[Published v2 Methods](https://elifesciences.org/articles/59404v2)

@@ -204,12 +204,33 @@ def protocol_graph():
     g.react('add_extraction_additives', 'Add Desferal and butylated hydroxytoluene before extraction',
             S.GENERIC, ((pellet, R.TEMPLATE), (desferal, R.STRUCTURAL), (bht, R.STRUCTURAL)),
             (treated,), changes_molecule=False, source=SI_SOURCE)
+    guide = 'QIAGEN DNeasy Blood & Tissue Handbook 07/2006 pp. 25–27, cultured cells'
     extraction_kit = g.input('extraction_kit', 'QIAGEN DNeasy Blood & Tissue Kit', K.CONDITION)
+    protease = g.input('extraction_proteinase_k', 'Proteinase K for the cultured-cell lysate',
+                       K.CATALYST, source=guide, inferred=True)
+    lysate = g.product('mef_lysate', 'Cultured-cell lysate containing genomic DNA',
+                       K.MOLECULAR, state=OGState('input'), inferred=True)
+    g.react('lyse_mefs', 'INFERRED — lyse treated cells with Proteinase K and kit lysis buffer',
+            S.EXTRACTION, ((treated, R.TEMPLATE), (extraction_kit, R.CONDITION),
+                           (protease, R.CATALYST)), (lysate,), source=guide)
+    column = g.input('extraction_column', 'DNeasy spin column with ethanol-adjusted loading',
+                     K.SELECTION, source=guide, inferred=True)
+    bound = g.product('bound_genomic_dna', 'Genomic DNA retained on the DNeasy membrane',
+                      K.MOLECULAR, state=lysate.state, inferred=True)
+    flow = g.product('extraction_flow', 'Discarded membrane flow-through', K.WASTE)
+    g.react('bind_genomic_dna', 'INFERRED — retain genomic DNA on silica',
+            S.CLEANUP, ((lysate, R.TEMPLATE), (column, R.SELECTION)), (bound, flow), source=guide)
+    g.discard(flow, 'The membrane retains DNA for washing and elution.')
+    buffers = g.input('extraction_buffers', 'AW1 and AW2 washes followed by AE elution',
+                      K.CONDITION, source=guide, inferred=True)
     dna = g.product('dna', 'Extracted WT-MEF genomic DNA for Covaris shearing',
-                    K.MOLECULAR, state=OGState('input'))
-    g.react('extract_dna', 'Recover genomic DNA from the treated cell preparation',
-            S.EXTRACTION, ((treated, R.TEMPLATE), (extraction_kit, R.CONDITION)), (dna,),
-            source=SI_SOURCE)
+                    K.MOLECULAR, state=bound.state)
+    washes = g.product('extraction_washes', 'Removed membrane wash fractions', K.WASTE)
+    g.react('extract_dna', 'INFERRED — wash the membrane and elute genomic DNA',
+            S.CLEANUP, ((bound, R.TEMPLATE), (buffers, R.CONDITION)), (dna, washes), source=guide)
+    g.discard(washes, 'Only the eluted genomic DNA feeds Covaris fragmentation.')
+    g.declare_reviewed_scope(('extraction_proteinase_k', 'lyse_mefs', 'extraction_column',
+                              'bind_genomic_dna', 'extraction_buffers', 'extract_dna'), guide)
     shear=g.input('sonication','Covaris S2 sonication near 150 bp per SI',K.CONDITION)
     fragmented=g.product('fragmented','fragmented DNA before labeling',K.MOLECULAR,state=dna.state)
     g.react('shear','Fragment genomicDNA before chemical tagging',S.FRAGMENTATION,((dna,R.TEMPLATE),(shear,R.CONDITION)),(fragmented,))
@@ -248,10 +269,11 @@ def protocol_graph():
             S.SPLIT, ((ready, R.TEMPLATE),), (qubit, library_input))
     g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit concentration assay.'))
     library = swift_library(g, library_input)
-    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=READOUT))
+    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                     read_lengths={'Read 1': 125, 'Read 2': 125}, limitation=READOUT))
     g.declare_reviewed_scope((
         'cells', 'harvest_centrifugation', 'harvest', 'desferal', 'bht',
-        'add_extraction_additives', 'extraction_kit', 'extract_dna', 'sonication', 'shear', 'prelabel_concentrate_condition', 'prelabel_concentrate_step',
+        'add_extraction_additives', 'extraction_kit', 'sonication', 'shear', 'prelabel_concentrate_condition', 'prelabel_concentrate_step',
         'prelabel_condition', 'prelabel_step', 'oxidant', 'btn', 'reaction', 'tag',
         'tag_cleanup_condition', 'tag_cleanup_step', 'beads', 'capture', 'naoh', 'release',
         'release_exchange_condition', 'release_exchange_step',

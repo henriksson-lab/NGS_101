@@ -105,7 +105,7 @@ def protocol_graph():
     g=ProtocolGraph('TOP-seq',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','Source human or S.aureus genomicDNA; methylation state/site positions unassigned',K.MOLECULAR,primary=True)
     x=op(g,'sonicate',x,'Source Bioruptor peak150–200bp',S.FRAGMENTATION,reagent='source sonication/EB')
-    methylase=g.input('mtag_enzyme','Actual source eM.SssI0.5–1uM contribution',K.CATALYST)
+    methylase=g.input('mtag_enzyme','Engineered M.SssI (Q142A/N370A in the cited mTAG original)',K.CATALYST)
     donor=g.input('mtag_donor','Actual source Ado6azide200uM contribution; cofactor chemical form from selected source, no nucleotide replacement',K.MOLECULAR)
     tnb=g.input('tnb','Actual source TNB reaction-buffer allocation, with BSA0.1mg/ml copresent',K.MOLECULAR)
     bsa=g.product('mtag_bsa','BSA0.1mg/ml component of same actual TNB buffer allocation',K.MOLECULAR)

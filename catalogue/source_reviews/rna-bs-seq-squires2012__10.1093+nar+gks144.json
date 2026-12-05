@@ -18,6 +18,15 @@
       "relevance": "relevant",
       "discovered_from": "paper",
       "reason": "Same named kit manual, with study adapter mix and actual revision unspecified. Read pp. 9–18, 25–27."
+    },
+    {
+      "id": "solid_bead_guide",
+      "role": "linked_material",
+      "locator": "Applied Biosystems PN 4407421 Rev. B, https://assets.thermofisher.com/TFS-Assets/LSG/manuals/4407421b.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "solid_manual",
+      "reason": "Rev. F refers to this guide by part number. Rev. B pp. 8–11 cover the reference bead handoff; actual study revision remains unassigned."
     }
   ],
   "linked_information": {
@@ -38,6 +47,20 @@
       ],
       "scope": "Ordinary human cellular RNA library preparation. No reads sampled and no absence claim.",
       "verification": "Three private model checks, source review schema, notes build and diff check."
+    },
+    {
+      "round": "post-3100",
+      "reviewer": "checkpoint_3100_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Historical SOLiD Whole Transcriptome reference and its linked bead-preparation guide.",
+      "locations": "Whole Transcriptome Analysis Kit 4409491 Rev. F Appendix A pp. 25–27, Fig. 8 and standard primer table; SOLiD 3 Templated Bead Preparation Guide 4407421 Rev. B identity and Chapter 2 pp. 8–11, Figs. 3–8.",
+      "findings": "The private reference now follows the standard-pair library through amplification onto P1 beads, emulsion break and wash, P2-mediated enrichment and 3′ modification before acquisition. The cited bead workflow narrows the source blocker.",
+      "deferred": [
+        "Exact study adapter mix, study kit revisions, physical ePCR and sequencing-primer contacts, and remaining source scope."
+      ],
+      "oligo_scraper": "Cached bundle scraped; no new oligo letters assigned.",
+      "verification": "3 protocol checks, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
     }
   ]
 }

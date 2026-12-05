@@ -91,3 +91,10 @@ carries that sequence into the released strand. The labelled template
 is depicted separately at the duplex stage and remains on the bead
 side of the release. Genomic sequence, actual stall outcomes and
 whole library PCR/read geometry remain open.
+
+For the paper's alternative E7600S kit, the vendor reference i5 arm has the
+same contact on Ad2T. A complete first extension would create a site for
+33 bases at the E7600 i7 primer's 3′ end. One additional base of the vendor
+i7 arm lies outside that local footprint. The 2024 manual supplies the
+reference arms. The historical primer pair and native occupancy remain open.
+[NEB E7600 manual v6.0, pp. 11–12](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf?rev=cb9607f8d9b9466a834ef3c206ff2600#page=11)

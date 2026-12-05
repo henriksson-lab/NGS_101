@@ -23,12 +23,12 @@ def protocol_graph():
         product = g.product(key + '_material', output_label or label + '; retained mixture and carryover unquantified', K.MOLECULAR, state=state)
         g.react(key, label, kind, ((material, R.TEMPLATE), (reagent, R.CATALYST if enzyme else (R.STRUCTURAL if molecular_reagent else R.CONDITION)))+tuple(additional), (product,), **kw)
         return product
-    def recover(key, material, label, *, molecular_reagent=False, retained_label=None):
-        reagent = g.input(key + '_procedure', label, K.MOLECULAR if molecular_reagent else K.SELECTION)
+    def recover(key, material, label, *, molecular_reagent=False, retained_label=None, source=None):
+        reagent = g.input(key + '_procedure', label, K.MOLECULAR if molecular_reagent else K.SELECTION, source=source)
         retained = g.product(key, retained_label or 'Physically recovered source preparation; exact recovery and purity unassigned',
                              K.MOLECULAR, state=material.state)
         waste = g.product(key + '_waste', 'Source-separated fractions; exact molecular composition unassigned', K.WASTE)
-        g.react(key + '_step', label, S.CLEANUP, ((material, R.TEMPLATE), (reagent, R.STRUCTURAL if molecular_reagent else R.SELECTION)), (retained, waste))
+        g.react(key + '_step', label, S.CLEANUP, ((material, R.TEMPLATE), (reagent, R.STRUCTURAL if molecular_reagent else R.SELECTION)), (retained, waste), source=source)
         g.discard(waste, 'Source physical separation; no ideal depletion or recovery claim.')
         return retained
     chromatin = g.input('chromatin', 'Prepared source chromatin for H3K27me3 capture',
@@ -167,7 +167,19 @@ def protocol_graph():
         enzyme = g.input(branch + '_polymerase', 'Source1.25UPfuTurboCx Hotstart per25ul preparative reaction; cycle count chosen from analytical gels, not universally22', K.CATALYST)
         product = g.product(branch + '_pcr', 'Actual eight-PCR reaction collection with new DNA, residual original templates/carrier and reagents; no one-product cloning', K.MOLECULAR)
         g.react(branch + '_amplify', 'Source allocate3ul per eight independent25ul preparativePCR reactions BEFORE amplification; modified templates distinct from copies', S.PCR, ((pcr_input, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)), (product,), geometry=PCRGeometry.unavailable(pcr_input.state, reason='Exact historical LPX primers, methylated adapter topology and full product strands unreviewed.'))
-        product = recover(branch + '_column', product, 'MinElute PCR purification')
+        minelute = 'QIAGEN MinElute Handbook 03/2008, PCR Purification Kit spin protocol, pp. 18–19'
+        bound_pcr = recover(branch + '_column_bound', product,
+                            'INFERRED — load the PCR product with PB and retain DNA on MinElute',
+                            retained_label='PCR-derived DNA retained on the MinElute membrane',
+                            source=minelute)
+        product = recover(branch + '_column', bound_pcr,
+                          'INFERRED — wash the retained DNA with PE and collect the eluate',
+                          retained_label='MinElute-purified PCR library for final gel selection',
+                          source=minelute)
+        g.declare_reviewed_scope((
+            branch + '_column_bound_procedure', branch + '_column_bound_step',
+            branch + '_column_procedure', branch + '_column_step',
+        ), minelute)
         product = recover(branch + '_final_gel', product, 'Source final gel purification without added carrier; no perfect carrier depletion asserted')
         lib = g.product(branch + '_library', 'Source'+branch+' library after gel/qc/Quant-iT; exact duplex/end geometry unassembled', K.LIBRARY)
         gel_qa=g.product(branch+'_final_gel_qa','Source final analytical-gel material; amount unassigned',K.QC)

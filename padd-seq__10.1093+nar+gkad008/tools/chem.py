@@ -2,12 +2,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_ARM_READ2,TRUSEQ_READ1
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 TITLE='PADD-seq selected PolII/CPD route with NVP-2'
 AUTHORITY='Published PMC10085696 main91–115/129; published SI TableS1 originalp2 and SupplementaryProtocol160–413, PCRtableoriginalp16 viewed; two originals. H3K9ac/cisplatin and Input/ChIP-seq controls separate.'
@@ -104,6 +104,37 @@ def sealed_ad2_scene(*, show_splint=True):
     return scene
 
 
+def vendor_i5_contact(sealed):
+    """Check only the common i5 priming arm against the source Ad2T junction."""
+    strand = sealed.strands['sealed']
+    arm = Construct((Segment('E7600 common i5 arm', TRUSEQ_READ1, inferred=True,
+                             note='Reference phosphorothioate bond before terminal T'),))
+    return PrimerExtension(
+        Construct(strand.segs, name='Selected O3P-to-Ad2T strand'), arm,
+        len(TRUSEQ_READ1), 'The common E7600 i5 arm pairs with the printed Ad2T body.',
+        template_mod3=strand.mod3,
+    )
+
+
+PAGE_FILE = 'padd-seq.html'
+
+
+def render_page():
+    from page import head, info
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_padd-seq.html">Research notes</a></p>',
+        info('Private schematic. The i5 contact uses a later vendor reference; the '
+             'study kit, PCR occupancy and i7 contact remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','Source three15cmdishes~3e7humanfibroblasts; selected PolII/CPD+NVP-2 route',K.BIOLOGICAL,primary=True)
@@ -184,6 +215,13 @@ def protocol_graph():
         x.state, reason='The production aliquot retains the local O3P-to-Ad2T strand, represented for '
         'one compatible ligation class. Supplementary Protocol step 53 gives the i5/i7 roles and '
         'Q5 mix. The specific primer orders and contacts on the selected fibroblast preparation remain open.'))
+    i5_reference = vendor_i5_contact(production.state)
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — common E7600 i5 arm on the Ad2T body',
+        i5_reference.statement + ' E7600 v6.0 (June 2024) is a vendor reference. '
+        'The study i5 stock, i7 contact and full PCR geometry remain open.',
+        i5_reference.rows(),
+    ))
     c=g.input('size1_condition','Sourceadd50ulTEthen40ulbeads,RT>=5min/magnet',K.CONDITION);sup=g.product('size1_supernatant','Source transferredsupernatant afterfirstsizebinding',K.MOLECULAR);big=g.product('size1_beads','Separatedfirstbead-boundfraction;laterfateunassigned',K.MOLECULAR)
     g.react('size1','Source firstsizecut retainsSUPERNATANT',S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(sup,big));g.mark_terminal(Terminal(big.id,Disposition.UNRESOLVED,'Source transferssupernatant; firstboundfractionlaterfateunassigned.'));x=sup
     clean('size2','Sourceadd50ulfreshbeadstotransferredsupernatant,RT>=5min;discardsecondsupernatant,two200ul70percentEtOHwashes,elute16ulTris8;target~300–1000bp')

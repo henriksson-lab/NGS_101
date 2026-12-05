@@ -2110,3 +2110,14 @@ workflow, then work through its defining figure, methods, or listed
 ordered oligos. Verify the repaired path and the visible-sequence gate
 together. Record any remaining gate using the actual unresolved source
 or physical assignment.
+
+### Checkpoint 3100 source priorities
+
+Prioritize disabled entries with visible sequence in a private reaction
+and a named publication blocker. Work on the actual blocked contact,
+junction, acquisition, or unread procedural original before adding
+more detail elsewhere. When a named original is already cached, check
+its identity and the precise methods or table supporting the claim.
+Record whether the fix closes the publication blocker. If it only
+narrows the blocker, keep the protocol disabled and name the next
+source or assignment needed.

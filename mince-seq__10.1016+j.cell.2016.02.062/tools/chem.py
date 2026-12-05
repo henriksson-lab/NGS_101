@@ -71,6 +71,8 @@ SOURCE = ('MINCE-seq associated manuscript NIHMS772603, Fig. 1B and Methods; '
           'library and October 2015 Illumina legacy oligo reference.')
 SUPPLEMENT = 'https://ars.els-cdn.com/content/image/1-s2.0-S0092867416302124-mmc1.pdf'
 HENIKOFF = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/'
+HENIKOFF_PCR = 'Henikoff et al. 2011, Solexa Sequencing and Analysis, p. 18323'
+HENIKOFF_SI = 'https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf'
 PE_GUIDE = 'Illumina Paired-End Sample Preparation Guide, PE-930-1001, 1005063 Rev. B, pp. 16–19'
 ILLUMINA_LEGACY = ('https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/'
                    'illumina-adapter-sequences_1000000002694-00.pdf')
@@ -178,8 +180,15 @@ def protocol_graph():
         amplified = g.product(branch+'_amplified', 'Representative amplified legacy library', K.MOLECULAR,
                                state=inferred_adapter_interval(), inferred=True, source=SOURCE)
         pcr_id = branch+'_library_pcr'
+        pcr_conditions = g.input(
+            branch+'_library_pcr_conditions',
+            'Reference Henikoff PCR: 60 °C extension and 10–25 µL reactions. '
+            'The selected MINCE-seq programme and volume remain unassigned.',
+            K.CONDITION, inferred=True, source=HENIKOFF_PCR)
+        g.declare_reviewed_scope((pcr_conditions.id,), HENIKOFF_PCR)
         g.react(pcr_id, 'INFERRED reference — amplify the adapter-ligated preparation', S.PCR,
-                ((clean,R.TEMPLATE),(fwd,R.STRUCTURAL),(rev,R.STRUCTURAL),(pol,R.CATALYST)),(amplified,),
+                ((clean,R.TEMPLATE),(fwd,R.STRUCTURAL),(rev,R.STRUCTURAL),(pol,R.CATALYST),
+                 (pcr_conditions,R.CONDITION)),(amplified,), source=HENIKOFF_PCR,
                 geometry=PCRGeometry.unavailable(clean.state, reason='Native primer contacts and complete template ends remain open.'))
         cleaned = cleanup(g, branch+'_post_pcr', 'INFERRED reference — AMPure cleanup after PCR',
                           amplified, amplified.state)
@@ -198,7 +207,7 @@ def protocol_graph():
                        'and sample-to-lane assignments remain open.'))
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem('library_geometry','Exact source-specific library geometry',
-                                 'The 2011 Henikoff SI Experimental Procedures and study-specific '
+                                 'The 2011 Henikoff SI Experimental Procedures (' + HENIKOFF_SI + ') and study-specific '
                                  'adapter, primer and index assignments remain open.'))
     return g
 

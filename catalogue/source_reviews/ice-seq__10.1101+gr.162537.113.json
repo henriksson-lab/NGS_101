@@ -76,6 +76,20 @@
       ],
       "oligo_scraper": "Ran on external source bundle. No targeted-validation assay primer used for the sequencing library.",
       "verification": "4 focused tests, private build, pairing lint, docs and scope review."
+    },
+    {
+      "round": "post-3100",
+      "reviewer": "checkpoint_3100_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Human-brain ICE-seq acquisition and local legacy PE sequencing-primer reference.",
+      "locations": "Published PMC3941116 PDF text lines 192–197 and 1515–1532; Illumina Adapter Sequences #1000000002694 v22, legacy PE DNA adapter, PCR primer and Read 1/Read 2 primer rows.",
+      "findings": "The recovered 300-bp library feeds the stated Genome Analyzer II 2×75 nt acquisition. Both legacy PE read primers land at opposite ends of the inferred reference amplicon.",
+      "deferred": [
+        "Exact historical adapter stock and acquisition contacts for the physical study library; complete original scope and assembly."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped. Legacy PE orders checked in the vendor table.",
+      "verification": "4 protocol checks, explicit acquisition and two full read-primer contacts, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
     }
   ]
 }

@@ -50,3 +50,16 @@ in that step. The local oligo bodies, annealing position and enzyme identity
 remain unassigned. The cited Viggiani BrdU-IP procedure was located but
 its full steps require publisher sign-in.
 [Cited BrdU-IP original](https://doi.org/10.1101/pdb.prot5385)
+
+## Cited strand-copying primer contact
+
+Meyer et al. 2012 Supplementary Figure S2 and Table S2 identify the
+CL78-2 strand marker and CL9 extension primer. Their printed sequences
+pair over the ten-base DNA portion of CL78-2. The private eSPAN
+schematic shows that contact in the cited method and labels the
+non-nucleotide spacers and TEG–biotin beyond it. The eSPAN-specific
+oligo identities and occupied contact remain open. PubMed still
+identifies the correction by issue and page, and the proposed DOI
+did not return a readable correction in this pass.
+[Meyer et al. supplement](https://reich.hms.harvard.edu/sites/reich.hms.harvard.edu/files/inline-files/Meyer_Science_Supp_DenisovaSeq.pdf) ·
+[eSPAN PubMed record](https://pubmed.ncbi.nlm.nih.gov/25449133/)

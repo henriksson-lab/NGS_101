@@ -57,6 +57,21 @@
       "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM) Original alias not inspected/equated to available publisher supplement.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "mtag_original",
+      "role": "predecessor",
+      "locator": "https://www.nature.com/articles/ncomms3190",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "2013 published Nature Communications article, DOI 10.1038/ncomms3190",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-05",
+        "locations": "Results, General approach for covalent capture of genomic CpG sites and Fig. 1; Methods, mTAG-directed biotin labelling and enrichment of DNA (publisher text 821–826 and 882–886). TOP-seq accepted manuscript Step 1 and design.",
+        "finding": "The cited catalyst is Q142A/N370A engineered M.SssI. Method inheritance covers azide labeling. Preserve local TOP-seq reaction conditions and distinct oligo tethering. Predecessor capture, adaptors and readout do not apply."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

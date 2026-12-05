@@ -95,3 +95,13 @@ and the two adjacent seals on one representative junction. The rest of
 the leader and its motor attachment geometry, the exact study kit
 revision, and the occupancy of individual genomic ends remain open.
 [Oxford Nanopore patent, SQK-LSK108 AMX 1D example](https://patents.google.com/patent/US11085078B2/en)
+
+### Overlapping GpC and CpG context
+
+The Results explicitly identify GCG as the context in which native CpG
+methylation and introduced GpC methylation can affect the same cytosine.
+The private schematic shows this intact duplex motif before and after
+labeling. The motif remains in the physical DNA and the modification state
+of a particular molecule is unassigned. The study excludes these sites
+from the downstream methylation-origin analysis.
+[Associated manuscript, Results and Figure 1b](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)

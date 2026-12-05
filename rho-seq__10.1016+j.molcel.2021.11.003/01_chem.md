@@ -56,3 +56,17 @@ full terminal contact is not established by the copied RT primer alone.
 The private reference preserves that limit and leaves the study index
 unassigned.
 [STAR Protocols Key Resources](https://pmc.ncbi.nlm.nih.gov/articles/PMC9092995/)
+
+## Universal PCR primer contact after the indexed copy
+
+The companion STAR Protocols Key Resources table lists the RNA adapter
+and the RT, indexed PCR and universal PCR primers. A local calculation
+pairs the RT primer’s 3′ tract to the RNA adapter while leaving its first
+5′ base free. RT can copy the remaining three adapter bases adjacent to
+the priming site. After indexed-primer copying, those bases and the
+copied RT primer together supply the universal primer's 3′ contact.
+
+The private page shows the two PCR contacts in order for the reference
+strand. The study index, actual primer occupancy, completed products,
+and exact run primer geometry are still unresolved.
+[Published companion protocol, Key Resources and steps 11–14](https://pmc.ncbi.nlm.nih.gov/articles/PMC9092995/pdf/#page=8)

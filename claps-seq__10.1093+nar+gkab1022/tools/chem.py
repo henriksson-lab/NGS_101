@@ -118,15 +118,19 @@ def first_pcr_copy_reference(ligated):
     return scene
 
 
-def index_primer_contact(first_copy):
+def index_primer_contact(first_copy, *, dual_index=False):
     copied = first_copy.strands['Conditional first copy'].segs
     terminal = copied[-1]
     reference = Scene()
     reference.strand('Selected first copy', copied)
     primer = Segment('Indexed primer terminal footprint', TRUSEQ_READ2[-len(terminal):],
-                     inferred=True, note='E7335 reference terminal phosphorothioate bond')
-    reference.anneal('Local E7335 indexed primer', (primer,), to='Selected first copy',
-                     pair=(primer.name, terminal.name))
+                     inferred=True, note='Vendor reference terminal phosphorothioate bond')
+    family = 'E7600 i7' if dual_index else 'E7335 indexed primer'
+    upstream = [Segment('Remaining i7 landing-arm base', TRUSEQ_READ2[:-len(terminal)],
+                        inferred=True)] if dual_index else []
+    reference.anneal(f'Local {family}', (*upstream, primer), to='Selected first copy',
+                     pair=(primer.name, terminal.name),
+                     unpaired=tuple(segment.name for segment in upstream))
     return reference
 
 
@@ -248,6 +252,14 @@ def protocol_graph():
         'The vendor reference shown is the shared terminal footprint. The remainder of '
         'the primer and the selected index are outside this local contact.',
         index_primer_contact(first_copy),
+    ))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — E7600 i7 on the copy of the Extension Primer',
+        'NEB E7600 v6.0 pp. 11–12 shows a common i5 arm with the same Ad2T contact '
+        'as the E7335 reference. If that first extension completes, the i7 primer '
+        'can pair along the copied Extension Primer. One base of its 34-base arm '
+        'extends beyond that footprint. The historical primer pair remains open.',
+        index_primer_contact(first_copy, dual_index=True),
     ))
     load_aliquot=g.product('loading_aliquot','Selected qualified library aliquot for pooling/loading; amount unassigned',K.MOLECULAR);load_rem=g.product('loading_remainder','Untransferred qualified library stock; later fate unassigned',K.MOLECULAR);g.react('loading_split','Source qualified libraries pooled; selected aliquot and remaining stock unquantified',S.SPLIT,((x,R.TEMPLATE),),(load_aliquot,load_rem));g.mark_terminal(Terminal(load_rem.id,Disposition.UNRESOLVED,'No whole-stock consumption inferred from pooling.'));x=load_aliquot
     others=g.input('other_qualified_aliquots','Source other qualified sequencing-library aliquots at pool boundary; their stock preparations, identities and volumes unassembled',K.MOLECULAR)

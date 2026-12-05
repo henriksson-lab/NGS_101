@@ -32,6 +32,20 @@
       "reason": "ACS Figshare record 4643818 identifies resource DOI 10.1021/jacs.6b12604, supplement DOI 10.1021/jacs.6b12604.s001 and publisher-verified MD5 8e45e3752c45fff130cc545da31054a8; pp. S2–S3 inspected."
     },
     {
+      "id": "dneasy_cultured_cells",
+      "role": "vendor",
+      "locator": "https://owl.fish.washington.edu/halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/Qiagen_DNeasy_Blood_and_Tissue.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "QIAGEN DNeasy Blood & Tissue Handbook, July 2006",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Cover and pp. 25–27, Purification of Total DNA from Animal Blood or Cells, step 1c and steps 2–7",
+        "finding": "The matching kit manual supplies the cultured-cell lysis, column retention, washing and recovery operations, shown as inferred against the kit named in the final supplement. Study revision, allocation across columns, and deviations remain open."
+      }
+    },
+    {
       "id": "swift_1s_plus",
       "role": "linked_material",
       "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf",

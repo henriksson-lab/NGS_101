@@ -76,3 +76,17 @@ remain open. No reads were sampled.
 The journal-hosted Cell Volume 165 supplement is now archived. Its independent “Sequencing” subsection reports FHCRC cluster generation and 25 cycles per end on an Illumina HiSeq 2500. The private S2 pulse graph declares the two 25-base genomic reads for its independent input and streptavidin pull-down library contributions. This source gives the study sequencing configuration directly. The earlier GSE76120 chase-sample check remains specific to that chase sample. [Published Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S0092867416302124-mmc1.pdf)
 
 The published supplement also contains a separate tandem H3-MINCE-ChIP procedure and Tables S1–S2 for spike-in and qPCR primers. Those sequences do not establish the pulse library adapter and primer orders. The cited Henikoff 2011 main paper identifies its Illumina kit and short-fragment modifications. Its detailed SI Experimental Procedures, the selected study adapters and primer contacts, index acquisition and sample-to-lane assignments remain open. No reads were sampled.
+
+## Short-fragment library PCR source
+
+The MINCE-seq Results cite Henikoff et al. 2011 for the library
+preparation applied to both input and pull-down DNA. The 2011 “Solexa
+Sequencing and Analysis” section identifies a 60 °C extension and
+10–25 µL PCR reactions in its modification of PE-930-1001. Both
+private library branches now record those conditions as predecessor
+references. MINCE-seq’s actual programme, volumes and oligo orders
+remain open. The linked 2011 SI PDF did not open through either the
+PMC or publisher link in this pass.
+[MINCE-seq Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC4855302/) ·
+[Henikoff et al. 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/) ·
+[Linked SI PDF](https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf)

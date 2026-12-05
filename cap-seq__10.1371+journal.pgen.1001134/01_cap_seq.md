@@ -92,3 +92,10 @@ The model follows the DNA-containing concentrate through precipitation
 and into PCR. The exact CAP recovery and carryover remain open.
 [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2944787/)
 [Skene et al., supplemental MAP methods](https://ars.els-cdn.com/content/image/1-s2.0-S1097276510001103-mmc1.pdf)
+
+Skene’s Solexa preparation specifies a single Finnzymes Phusion 2× premix.
+The period F-531/F-532 product sheet identifies polymerase, nucleotides and
+reaction buffer as components of that stock. The graph carries all three
+components into PCR from one supply. The study’s exact premix formulation
+and historical sequencing procedure revision remain open.
+[Finnzymes Phusion master mix product sheet](https://web.as.uky.edu/biology/faculty/mirabito/BIO%20510%202009/pdf%20files/neb%20F-531.pdf)

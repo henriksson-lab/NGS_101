@@ -100,3 +100,13 @@ sites and sequencing-primer placement remain open.
 ```
 {{scene: chem.indexed_library_reference()}}
 ```
+
+### PCR1 reverse primer contact
+
+The published Table S2 reverse primer ends with the RT-primer arm.
+The private schematic checks its 20-base match to the complementary
+arm on the daughter produced by conditional forward extension.
+The reference assumes that the initial cDNA retained the SBS3-derived
+contact and that extension copied through to the RT-primer arm.
+The actual occupancy and full PCR1 product remain open.
+[Published Supplemental Information, Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)

@@ -242,11 +242,23 @@ def protocol_graph():
          x,pop('end-prepared marked genomic DNA; individual strand termini unassigned'),
          'PacBio end-repair reagents',K.CATALYST,R.CATALYST)
     ds=mixture(('source SMRTbell adapter',(role('annealed hairpin adapter; exact sequence and end geometry unassigned'),)))
-    adapter_stock=g.input('adapter_stock','Source unique PacBio SMRTbell adapter stock',K.ADAPTER)
-    anneal_condition=g.input('adapter_temperature','Source SMRTbell adapter working-stock annealing program',K.CONDITION)
-    donor=g.product('adaptor','Annealed SMRTbell adapter working stock',K.ADAPTER,state=ds)
-    g.react('anneal_adaptor','Anneal the SMRTbell adapter working stock',S.THERMAL_TREATMENT,
-            ((adapter_stock,R.TEMPLATE),(anneal_condition,R.CONDITION)),(donor,))
+    adapter_source = 'Published eLife.59404 v2, SAMOSA on K562-derived oligonucleosomes'
+    adapter_stock = g.input('adapter_stock', 'Source unique PacBio SMRTbell adapter, 100 µM stock',
+                            K.ADAPTER)
+    anneal_buffer = g.input('adapter_buffer', '10 mM Tris-HCl pH 7.5 and 100 mM NaCl',
+                            K.CONDITION)
+    diluted = g.product('adaptor_diluted', '20 µM adapter working preparation before annealing',
+                        K.ADAPTER)
+    g.react('dilute_adaptor', 'Prepare the 20 µM adapter working solution', S.GENERIC,
+            ((adapter_stock, R.TEMPLATE), (anneal_buffer, R.CONDITION)), (diluted,),
+            changes_molecule=False, source=adapter_source)
+    anneal_condition = g.input('adapter_temperature', '85 °C for 5 min, room temperature for '
+                               '30 s, then hold at 4 °C', K.CONDITION)
+    donor = g.product('adaptor', 'Annealed 20 µM SMRTbell adapter working stock',
+                      K.ADAPTER, state=ds)
+    g.react('anneal_adaptor', 'Anneal the SMRTbell adapter working stock', S.THERMAL_TREATMENT,
+            ((diluted, R.TEMPLATE), (anneal_condition, R.CONDITION)), (donor,),
+            source=adapter_source)
     enzyme=g.input('ligase','Source manufacturer SMRTbell ligation reagents',K.CATALYST)
     ligated=g.product('ligated','source SMRTbell-ligatedDNA preparation',K.LIBRARY,state=SMRTbellPreparation('possible unligated DNA, free adapters and reagents'))
     g.react('ligate','Source SMRTbell ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, ds),'Historical SMRTbell end/hairpin assembly unreviewed; no source-absence assertion.'))

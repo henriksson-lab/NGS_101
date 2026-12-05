@@ -134,3 +134,15 @@ The adapter and primer bodies and drawn lengths remain symbolic. Enzyme W4
 and Buffer W3 are identified by the manual. It does not specify which other
 stock supplies the primer body.
 [Swift 1S Plus manual, pp. 5 and 7](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf#page=7)
+
+### Delegated WT-MEF DNA recovery
+
+The supplement names QIAGEN DNeasy Blood & Tissue extraction for the
+antioxidant-treated cell pellet. The July 2006 handbook's cultured-cell
+spin-column procedure supports the inferred lysate, silica-retained DNA,
+and washed-column eluate that feeds Covaris fragmentation. The study's
+kit revision, column allocation and any deviations from the handbook
+remain unassigned. The supplement directly reports paired-end 125-cycle
+acquisition, which is now recorded for both read roles.
+[QIAGEN handbook, pp. 25–27](https://owl.fish.washington.edu/halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/Qiagen_DNeasy_Blood_and_Tissue.pdf#page=25)
+[ACS Supporting Information, pp. S2–S3](https://doi.org/10.1021/jacs.6b12604.s001)

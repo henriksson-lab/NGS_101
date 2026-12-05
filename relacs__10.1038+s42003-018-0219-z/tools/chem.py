@@ -1,11 +1,13 @@
 """Private source-qualified RELACS barcoded nuclei and ChIP preparation."""
 from pathlib import Path
+from dataclasses import replace
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import NEBNEXT_HAIRPIN, NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
 from hairpin import Hairpin
+from protocol_model import closed_circle
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -24,15 +26,15 @@ def barcoded_hairpin(bc):
                    bc+left+'U'+right+revcomp(bc)+'T',21,overhang_3_len=1)
 
 
-def opened_chromatin():
+def opened_chromatin(fragment):
     """Derive the representative two-ended precursor shown in Supplementary Fig. 1C."""
     barcode = BARCODES[0]
     hairpin = barcoded_hairpin(barcode)
     opened = hairpin.user_open_at(hairpin.sequence.index("U"))
     right_stem = hairpin.right_stem[:-len(barcode)]
     left_stem = hairpin.left_stem[len(barcode):]
-    insert = Segment("chromatin insert", "XXXXXXXX", placeholder=True)
-    other, = complement_segments([insert])
+    insert = tuple(fragment)
+    other = tuple(complement_segments(insert))
 
     def strand(body):
         return [
@@ -40,7 +42,7 @@ def opened_chromatin():
             Segment("5′ stem", right_stem),
             Segment("5′ barcode", revcomp(barcode), feature=NUCLEAR_BARCODE),
             Segment("adapter T", hairpin.overhang_3, note="Source PS bond before this T"),
-            body,
+            *body,
             Segment("insert A", "A"),
             Segment("3′ barcode", barcode, feature=NUCLEAR_BARCODE),
             Segment("3′ stem", left_stem),
@@ -50,10 +52,10 @@ def opened_chromatin():
     scene = Scene()
     scene.strand("top", strand(insert), mod5="phosphate", mod3="phosphate",
                  label="INFERRED USER-opened precursor, representative Bar1")
-    scene.anneal("bottom", strand(other), to="top", pair=(other.name, insert.name),
+    scene.anneal("bottom", strand(other), to="top", pair=(other[1].name, insert[1].name),
                  unpaired=("5′ fork arm", "3′ fork arm"), mod5="phosphate", mod3="phosphate")
     for name in ("top", "bottom"):
-        body = insert.name if name == "top" else other.name
+        body = (insert if name == "top" else other)[0].name
         scene.junction(name, "adapter T", body)
         scene.junction(name, "insert A", "3′ barcode")
     scene.note("top", "The insert width is schematic. The source figure shows the "
@@ -99,6 +101,40 @@ def hairpin_scene(barcode=None, *, folded=True):
     if folded:
         sc.ligation_end('hairpin','terminal3T',kind='cohesive',polarity='3-prime',text='Source3Tprotrusion/5Psinglehairpin compatiblewithsource3AdA-tailedchromatin; occupiedwholejunctionunassembled')
     return sc
+
+def barcoded_chromatin(fragment, folded_adapter):
+    """Fully ligated representative from Supplementary Fig. 1C step 1."""
+    hairpin = tuple(folded_adapter.strands['hairpin'].segs)
+    adenylate = Segment('insert 3′ dA', 'A', inferred=True)
+    second_hairpin = tuple(replace(part, name=part.name + " on second hairpin") for part in hairpin)
+    other_adenylate = replace(adenylate, name="reciprocal insert 3′ dA")
+    top = tuple(fragment)
+    reciprocal = tuple(complement_segments(top))
+    return closed_circle(
+        'Bar1 chromatin with two sealed hairpins',
+        (*top, adenylate, *hairpin, *reciprocal, other_adenylate, *second_hairpin),
+        closure_label='INFERRED — continuous backbone through both ligated hairpins',
+    )
+
+
+PAGE_FILE = 'relacs.html'
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'RELACS — private H3K27ac library schematic'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_relacs.html">Research notes</a></p>',
+        info('Supplementary Figure 1C supports the closed and then USER-opened '
+             'representative. Bar1 illustrates one published adapter order. '
+             'Actual molecular occupancy and PCR and sequencing contacts remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('wholemoleculesunassembled','[unassembled]',placeholder=True)]);return sc
@@ -189,8 +225,9 @@ def protocol_graph():
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Unused adapter stock.'))
     lig=components('ligation_master','Actual15ulNEBNextUltraIIligationmastermix',[
         ('ligase',K.CATALYST,R.CATALYST,'Actualligasecomponentclassofsame15ulstock'),('other',K.MOLECULAR,R.STRUCTURAL,'Othercopresentligationmasterco-componentsunassembled')])
-    op('barcode_ligate','Source1.2ulhairpin+15ulligmaster+.5enhancer30C15min20C15min',((used,R.STRUCTURAL),)+lig+(inp('lig_enhancer','Actual.5ulligationenhancer',K.MOLECULAR,R.STRUCTURAL),),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',tailed,used.state,statement='SourceSI1known5P/hairpin3T/PS-protectedterminalT compatiblewithsource3Arecipientclass; fulloccupiedchromatinjunctionsunassembled.'))
-    op('inhibit_ligase','Source4.7ul3MNaClperwell',ports=(inp('lig_stop','Actual4.7ul3MNaCl'),),kind=S.GENERIC)
+    closed = barcoded_chromatin(restriction_fragment, used.state)
+    op('barcode_ligate','INFERRED — representative doubly sealed hairpin product; source1.2ulhairpin+15ulligmaster+.5enhancer30C15min20C15min',((used,R.STRUCTURAL),)+lig+(inp('lig_enhancer','Actual.5ulligationenhancer',K.MOLECULAR,R.STRUCTURAL),),kind=S.LIGATION,state=closed,geometry=AdapterLigationGeometry.known('cohesive',tailed,used.state,statement='SourceSI1known5P/hairpin3T/PS-protectedterminalT compatiblewithsource3Arecipientclass; population occupancy and alternate ligation products remain open.'))
+    op('inhibit_ligase','Source4.7ul3MNaClperwell',ports=(inp('lig_stop','Actual4.7ul3MNaCl'),),kind=S.GENERIC,state=closed)
     other=g.input('other_barcoded_nuclei','Otheractualindependentlybarcoded/inhibitednucleicontributions; samplecount/barcodes/quantitiesunassigned; upstreampreparationoutside singledetailedbranch',K.MOLECULAR)
     pool=g.product('pooled_nuclei','Actualpooledbarcodednuclei',K.MOLECULAR);g.react('pool_nuclei','Physicallypoolactualindependentlybarcodednucleicontributions',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool
     pellet1=g.product('pellet_first','Actual5000g10min20Cnucleipellet',K.MOLECULAR);super1=g.product('super_first','ActualfirstsupernatantRETAINEDforrescue',K.MOLECULAR)
@@ -215,14 +252,14 @@ def protocol_graph():
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, 'Residual bead material after elution.'))
     x = eluate
     op('de_crosslink','SourceRNaseAtreatment/de-crosslink/proteolysis37C30min65C4h',(inp('rnasea','ActualRNaseA',K.CATALYST,R.CATALYST),inp('proteolysis','Actualsourceproteolyticreagentclass; dose/packagingunassembled',K.CATALYST,R.CATALYST),inp('de_crosslink_conditions','ActualChIPsourceprogramme')))
-    clean('chip_dna','SourceQiagenMinElutefinal20ul')
+    clean('chip_dna','SourceQiagenMinElutefinal20ul', state=closed)
     alloc('pcr_input','Actual18ulof20ulChIPDNA','Actualnominal2ulof20ulChIPDNAuntransferred')
     pc=components('pcr_master','ONEactual25ulNEBNextUltraIIPCRmaster',[
         ('polymerase',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclasscopresentinsame25ulstock'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclasscopresentinsame25ulstock'),('conditions',K.CONDITION,R.CONDITION,'ActualPCRbufferco-components')])
     user=g.input('user','Actual3ulUSERenzyme',K.CATALYST)
     primers=components('primer_supplies','Actual2ul10uMuniversal+2ul10uMindexedprimerstocks, aggregateinventorynotpremix',[
         ('universal',K.OLIGO,R.STRUCTURAL,'ActualuniversalPCRprimer; wholeordernotassembledinselectedpass'),('indexed',K.OLIGO,R.STRUCTURAL,'ActualindexedChIPPCRprimer; wholebody/indexidentityunassigned')],prepared=False)
-    opened=g.product('user_open_product','Source opened hairpin DNA plus co-present USER and unreacted classes',K.MOLECULAR,state=opened_chromatin(),inferred=True)
+    opened=g.product('user_open_product','Source opened hairpin DNA plus co-present USER and unreacted classes',K.MOLECULAR,state=opened_chromatin(restriction_fragment),inferred=True)
     carried=[];carryports=[]
     for m,role in pc+primers:
         c=g.product('carried_'+m.id,'SAMEphysicalcomponentcarriedthrough37CUSERincubation; nofreshaddition: '+m.label,m.kind)

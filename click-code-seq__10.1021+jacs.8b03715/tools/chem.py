@@ -20,6 +20,7 @@ from protocol_model import role
 
 PAGE_FILE = "click-code-seq.html"
 SOURCE = "Wu, McKeague and Sturla, doi:10.1021/jacs.8b03715, Supporting Information, yeast genomic DNA methods and Table S1"
+ROCHE_YEAST_GUIDE = "Roche 11 814 770 001, version 09 (September 2017), pp. 12–13, yeast procedure"
 P5_SECOND = il.P5[:19]
 P7_SECOND = il.P7[:19]
 P5_UNI_SUFFIX = "GCCGTCGAC"
@@ -58,9 +59,42 @@ def prepare_yeast_fragments(graph, ape, polymerase):
     yeast = graph.input("yeast_cells", "Cultured BY4741 yeast", MaterialKind.BIOLOGICAL, primary=True)
     kit = graph.input("extraction_kit", "Roche DNA Isolation Kit for Cells and Tissues",
                       MaterialKind.CONDITION)
-    dna = graph.product("extracted_yeast_dna", "Extracted yeast genomic DNA", MaterialKind.MOLECULAR)
-    graph.react("extract_yeast_dna", "Extract genomic DNA", StepKind.EXTRACTION,
-                ((yeast, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (dna,), source=SOURCE)
+    protease = graph.input("extraction_pk", "Proteinase K kit solution", MaterialKind.CATALYST,
+                           source=ROCHE_YEAST_GUIDE, inferred=True)
+    lysate = graph.product("yeast_lysate", "Homogenized yeast lysate after protease treatment",
+                           MaterialKind.MOLECULAR, inferred=True)
+    graph.react("lyse_yeast", "INFERRED — homogenize in lysis buffer and treat with Proteinase K",
+                StepKind.EXTRACTION, ((yeast, InputRole.TEMPLATE), (kit, InputRole.CONDITION),
+                                      (protease, InputRole.CATALYST)),
+                (lysate,), source=ROCHE_YEAST_GUIDE)
+    rnase = graph.input("extraction_rnase", "RNase kit solution", MaterialKind.CATALYST,
+                        source=ROCHE_YEAST_GUIDE, inferred=True)
+    digested = graph.product("yeast_after_rnase", "Lysate after RNA digestion", MaterialKind.MOLECULAR,
+                             inferred=True)
+    graph.react("digest_yeast_rna", "INFERRED — treat the lysate with RNase before clearing protein",
+                StepKind.DIGESTION, ((lysate, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)),
+                (digested,), source=ROCHE_YEAST_GUIDE)
+    precipitant = graph.input("protein_precipitant", "Kit protein precipitation solution",
+                              MaterialKind.CONDITION, source=ROCHE_YEAST_GUIDE, inferred=True)
+    cleared = graph.product("cleared_yeast_lysate", "DNA-bearing supernatant", MaterialKind.MOLECULAR,
+                            inferred=True)
+    protein_waste = graph.product("yeast_protein_pellet", "Separated protein pellet", MaterialKind.WASTE)
+    graph.react("clear_yeast_lysate", "INFERRED — transfer the supernatant after protein precipitation",
+                StepKind.CLEANUP, ((digested, InputRole.TEMPLATE), (precipitant, InputRole.CONDITION)),
+                (cleared, protein_waste), source=ROCHE_YEAST_GUIDE)
+    graph.discard(protein_waste, "The cleared supernatant feeds DNA precipitation.")
+    recovery = graph.input("yeast_dna_recovery", "Isopropanol precipitation and ethanol wash",
+                           MaterialKind.CONDITION, source=ROCHE_YEAST_GUIDE, inferred=True)
+    dna = graph.product("extracted_yeast_dna", "Resuspended yeast genomic DNA", MaterialKind.MOLECULAR)
+    recovery_waste = graph.product("yeast_extraction_waste", "Removed recovery fractions", MaterialKind.WASTE)
+    graph.react("extract_yeast_dna", "INFERRED — recover and resuspend the precipitated DNA",
+                StepKind.CLEANUP, ((cleared, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
+                (dna, recovery_waste), source=ROCHE_YEAST_GUIDE)
+    graph.discard(recovery_waste, "Recovered DNA continues to the study-specific Covaris shearing step.")
+    graph.declare_reviewed_scope((
+        "extraction_pk", "lyse_yeast", "extraction_rnase", "digest_yeast_rna",
+        "protein_precipitant", "clear_yeast_lysate", "yeast_dna_recovery", "extract_yeast_dna",
+    ), ROCHE_YEAST_GUIDE)
     fragments = graph.product("yeast_fragments", "Sheared yeast genomic DNA", MaterialKind.MOLECULAR)
     sonication = graph.input("shearing_conditions", "Covaris S220 in Tris–EDTA", MaterialKind.CONDITION)
     graph.react("shear_yeast_dna", "Shear in Tris–EDTA with a Covaris S220", StepKind.FRAGMENTATION,
@@ -84,7 +118,7 @@ def prepare_yeast_fragments(graph, ape, polymerase):
                 source=SOURCE)
     graph.discard(excluded, "Only the recovered DNA proceeds to lesion marking.")
     graph.declare_reviewed_scope((
-        "yeast_cells", "extraction_kit", "extract_yeast_dna", "shearing_conditions", "shear_yeast_dna",
+        "yeast_cells", "extraction_kit", "shearing_conditions", "shear_yeast_dna",
         "pretreat_abasic_sites", "blocking_ddntps", "block_background_ends",
         "monarch_kit", "purify_blocked_dna",
     ), SOURCE)
@@ -381,7 +415,7 @@ def protocol_graph():
                                   "q5", "second_pcr", "final_beads", "final_cleanup",
                                   "final_library"), SOURCE)
     graph.add_source_item(SourceItem("library_completion", "Full defining methods and study-specific run geometry",
-                                     "Published defining full text, historical extraction-kit instructions, source-specific "
+                                     "Published defining full text, exact extraction-kit revision and local antioxidant additions, source-specific "
                                      "physical adapter and index assignments, and MiSeq primer geometry"))
     return graph
 

@@ -192,12 +192,20 @@ def protocol_graph():
  g.discard(sup, 'Precipitation supernatant; class-specific purity and recovery unassigned.')
  primer_a = g.input("primer_a", "Adapter-complementary PCR primer at end A", M.OLIGO)
  primer_b = g.input("primer_b", "Adapter-complementary PCR primer at end B", M.OLIGO)
- polymerase = g.input("polymerase", "Phusion PCR premix from the cited Solexa preparation", M.CATALYST)
+ premix = g.input("pcr_premix", "One Phusion 2× premix from the cited Solexa preparation",
+                  M.MOLECULAR)
+ polymerase = g.product("polymerase", "Phusion polymerase in the premix", M.CATALYST)
+ nucleotides = g.product("pcr_nucleotides", "Nucleotides in the premix", M.MOLECULAR)
+ conditions = g.product("pcr_conditions", "Buffer in the premix", M.CONDITION)
+ g.react("pcr_premix_components", "Identify components of the same PCR premix", K.GENERIC,
+         ((premix, I.TEMPLATE),), (polymerase, nucleotides, conditions),
+         changes_molecule=False, source=source)
  amplified = g.product("amplified", "Amplified CAP library", M.MOLECULAR,
                        state=dna_state(enriched=True, amplified=True))
  g.react("library_pcr", "Amplify the recovered adapter-ligated DNA", K.PCR,
          ((recovered, I.TEMPLATE), (primer_a, I.STRUCTURAL), (primer_b, I.STRUCTURAL),
-          (polymerase, I.CATALYST)), (amplified,),
+          (polymerase, I.CATALYST), (nucleotides, I.STRUCTURAL),
+          (conditions, I.CONDITION)), (amplified,),
          geometry=PCRGeometry.unavailable(recovered.state,
                                           reason="The recovered CAP adapter DNA is the PCR template. "
                                                  "The conditional legacy PE primer views leave both "
@@ -229,6 +237,7 @@ def protocol_graph():
      "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "klenow", "a_tail", "tail_workup", "recover_tailed",
      "adapters", "ligase", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",
      "immobilize", "binding_buffer", "bind", "wash_buffer", "wash", "elution", "elute",
-     "concentration_filter", "concentrate", "concentration_precipitation", "precipitate", "primer_a", "primer_b", "polymerase",
+     "concentration_filter", "concentrate", "concentration_precipitation", "precipitate", "primer_a", "primer_b", "pcr_premix", "pcr_premix_components",
+     "polymerase", "pcr_nucleotides", "pcr_conditions",
      "library_pcr", "pcr_cleanup_column", "purify_pcr", "gel", "gel_select", "library"), source)
  return g.require_publishable()

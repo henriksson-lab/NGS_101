@@ -70,3 +70,15 @@ separates the DdeI/DpnII digestion from a 65 °C heat-inactivation hold
 before adding the DNA polymerase I fill-in mix. The schematic now shows the
 digested chromatin passing through that hold before fill-in. Occupied cut
 sites, fragment classes and any residual enzyme activity remain unassigned.
+
+
+## Predecessor contact chemistry
+
+The cited in situ Hi-C and Hi-C 3.0 papers establish overhang fill-in followed
+by ligation in nuclei. Hi-C 3.0 uses DdeI and DpnII with biotin-14-dATP.
+HiCuT specifies both enzymes but uses unmodified dATP in its local fill reaction
+and passes the contact substrate into directed tagmentation. The graph shows one
+representative blunt DpnII end with its filled GATC sequence. The actual joined
+genomic fragments, cleavage sites and loaded adapter structures remain open.
+[In situ Hi-C](https://doi.org/10.1016/j.cell.2014.11.021) ·
+[Hi-C 3.0](https://doi.org/10.1002/cpz1.198)
