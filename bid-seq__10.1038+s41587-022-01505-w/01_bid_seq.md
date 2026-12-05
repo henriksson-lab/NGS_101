@@ -76,3 +76,15 @@ Actual occupied RNA/ligation products, full historical SR/NEBNext PCR/index
 polymers and acquired index footprint remain unassembled in the preparation graph.
 No successor procedure or current-kit recipe is substituted. Input and treated
 libraries are not assigned an invented physical pool or QC aliquot.
+
+
+## Shared adapters and separate RT preparations
+
+The published Methods place the same SR RT primer annealing treatment
+after input dilution and treated-RNA column recovery. The graph follows
+the shared adapter-bearing RNA into both preparations, then shows the
+primer paired to the retained 3′ adapter before SuperScript IV addition.
+The selected cDNA scaffold survives RNase H, the heat step, and DNA
+column cleanup into the separate PCR allocations. The supplementary
+workbook primers in Tables 21 and 22 belong to separate perturbation
+and validation assays. The production PCR orders remain unresolved.

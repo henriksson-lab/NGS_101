@@ -72,12 +72,34 @@ def protocol_graph():
  uncollected=g.product("uncaptured","section material not collected in this cap",MaterialKind.MOLECULAR)
  g.react("microdissect","Laser-microdissect one profile into its own cap",StepKind.SELECTION,((profile,InputRole.TEMPLATE),(cap,InputRole.SELECTION)),(isolated,uncollected))
  g.mark_terminal(Terminal(uncollected.id,Disposition.UNRESOLVED,"Not collected in this cap; physical disposal of other section material is unassigned."))
- lysis=g.input("wga4_lysis","WGA4 ProteinaseK/lysis-fragmentation buffer;50°C4h,99°C4min",MaterialKind.CATALYST)
- lysed=g.product("lysed","deproteinized profile DNA",MaterialKind.MOLECULAR,state=profile.state)
- g.react("lyse","Lyse the profile in its cap",StepKind.DEPROTEINIZATION,((isolated,InputRole.TEMPLATE),(lysis,InputRole.CATALYST)),(lysed,))
+ wga_source = 'Beagrie et al., published Methods, Whole genome amplification'
+ lysis=g.input("wga4_lysis","WGA4 Proteinase K",MaterialKind.CATALYST)
+ lysis_buffer = g.input('wga4_lysis_buffer', 'Water and WGA4 single-cell lysis/fragmentation buffer',
+                        MaterialKind.CONDITION, source=wga_source)
+ lysed=g.product("lysed","Profile lysate in the inverted cap",MaterialKind.MOLECULAR,state=profile.state)
+ g.react("lyse", "Lyse the profile in its inverted cap",
+         StepKind.DEPROTEINIZATION, ((isolated, InputRole.TEMPLATE), (lysis, InputRole.CATALYST),
+                                     (lysis_buffer, InputRole.CONDITION)), (lysed,),
+         source=wga_source)
+ transfer = g.input('wga_cap_transfer', 'Cool, invert the plate and centrifuge',
+                    MaterialKind.CONDITION, source=wga_source)
+ well_lysate = g.product('wga_well_lysate', 'Profile lysate collected in its own PCR well',
+                         MaterialKind.MOLECULAR, state=lysed.state)
+ g.react('transfer_profile_lysate', 'Move the cooled cap lysate into the corresponding PCR well',
+         StepKind.GENERIC, ((lysed, InputRole.TEMPLATE), (transfer, InputRole.CONDITION)),
+         (well_lysate,), changes_molecule=False, source=wga_source)
+ heat = g.input('wga_lysis_heat', 'Heat inactivation followed by cooling on ice',
+                MaterialKind.CONDITION, source=wga_source)
+ inactivated = g.product('wga_inactivated_lysate', 'Heat-inactivated profile lysate',
+                          MaterialKind.MOLECULAR, state=lysed.state)
+ g.react('inactivate_profile_lysis', 'Heat-inactivate the lysate before WGA template preparation',
+         StepKind.THERMAL_TREATMENT, ((well_lysate, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+         (inactivated,), changes_molecule=False, source=wga_source)
+ g.declare_reviewed_scope(('wga4_lysis_buffer', 'wga_cap_transfer', 'transfer_profile_lysate',
+                           'wga_lysis_heat', 'inactivate_profile_lysis'), wga_source)
  wga=g.input("wga4_reagent","WGA4 library buffer,stabilisation solution,library-preparation enzyme",MaterialKind.CONDITION)
  prepared=g.product("prepared","WGA4 library-prepared profile DNA",MaterialKind.MOLECULAR,state=nuclear_profile_scene("prepared",amplified=True))
- g.react("prepare","Prepare WGA4 templates at95°C4min then16/24/37°C20min each,75°C5min",StepKind.MAGIC,((lysed,InputRole.TEMPLATE),(wga,InputRole.CONDITION)),(prepared,),reason="The source names WGA4 reagents/times and30bp end adapters; native adapter attachment and oligo geometry are unassigned.")
+ g.react("prepare","Prepare WGA4 templates at95°C4min then16/24/37°C20min each,75°C5min",StepKind.MAGIC,((inactivated,InputRole.TEMPLATE),(wga,InputRole.CONDITION)),(prepared,),reason="The source names WGA4 reagents/times and30bp end adapters; native adapter attachment and oligo geometry are unassigned.")
  f=g.input("wga_forward","WGA4 forward primer role; physical pool/species unassigned",MaterialKind.OLIGO)
  r=g.input("wga_reverse","WGA4 opposing primer role; physical pool/species unassigned",MaterialKind.OLIGO)
  pol=g.input("wga_polymerase","WGA DNA polymerase plus amplification master mix; supplier PCR program",MaterialKind.CATALYST)

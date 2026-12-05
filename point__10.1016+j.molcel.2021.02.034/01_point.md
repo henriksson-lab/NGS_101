@@ -113,3 +113,5 @@ dT. A conditional panel checks that dT against one cDNA 3′ dA end
 before ligation. The study's actual adapter member and sealed
 junction remain open.
 [NEBNext Multiplex Oligos manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)
+
+The original chromatin digest contains Turbo DNase, RiboLock and the stated digestion buffer. The centrifuged soluble fraction continues to NET-2E dilution, while the insoluble residue leaves the preparation. Figure S1 compares RNA sizing of digested chromatin, IgG and Pol II immunoprecipitates. The selected routine POINT-seq aliquot is 50 ng as reported in the source comparison with POINT-nano. [Published STAR Methods, Results and Supplementary Figure S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC8122139/).

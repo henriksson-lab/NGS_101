@@ -55,9 +55,9 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_PMC6904561.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/PMC6904561.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
+      "reason": "Published PDF m6ACE-seq library preparation and analysis, text 1987–2013. Verified the distinct primer anneal before reverse transcription and its scope across both recovered RNA routes.",
       "pass_1": null,
       "pass_2": null
     },

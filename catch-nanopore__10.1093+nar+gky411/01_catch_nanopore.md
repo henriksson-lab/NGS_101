@@ -4,7 +4,7 @@ Defining [published original](https://doi.org/10.1093/nar/gky411).
 
 ## Sources inspected
 
-🟢 Published JATS Methods54–70, Figure1 caption42 and native target Results78–80. External `nar_gky411_PMC6101500.xml.txt`. The published supplement `nar_gky411_supp_gky411_supplemental_files.pdf` is available, but its full chemistry review is deferred. Primer scraping was run; source genomic targets and guides were not adopted.
+🟢 Published JATS Methods54–70, Figure1 caption42 and native target Results78–80. External `nar_gky411_PMC6101500.xml.txt`. The published supplement’s Figures S1–S5 and Tables S1–S4 were checked for their scope. Figures S2 and S5 and Table S2 distinguish the human nanopore preparations by size selection. Table S1 identifies the primers as separate Sanger-validation reagents. Primer scraping was run; source genomic targets and guides were not adopted.
 
 ## Mechanism and scope
 
@@ -34,3 +34,13 @@ preparation then ligates the 1D² adapter followed by a second adapter mix.
 The study’s wording leaves the applicability of the separate end-prep
 step and the actual human-library ligation termini open.
 [Historical Oxford Nanopore guide, mirrored vendor original](https://nanopore.yilimart.com/static/images/media/1D%5E2%20sequencing%20of%20genomic%20DNA%20%28with%20SQK-LSK308%29.pdf)
+
+The published human Methods distinguish two preparations after debranching
+and bead cleanup. One proceeds directly to the nanopore kit. The other
+undergoes low-melting agarose separation, upper-band recovery by agarase,
+and another bead cleanup before library construction. Figure S5 and Table
+S2 of the published supplement document the corresponding size-selection
+comparison. Table S1 applies to PCR followed by Sanger validation of
+selected variants, outside the human nanopore library preparation and the
+native branch depicted in the schematic.
+[Published supplement](https://pmc-oa-opendata.s3.amazonaws.com/PMC6101500.1/gky411_supplemental_files.pdf)

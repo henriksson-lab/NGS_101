@@ -15,6 +15,19 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3326/MediaObjects/41587_2015_BFnbt3326_MOESM33_ESM.pdf; original PDF MOESM33, Table1 pp3–4 and Table13 pp60–62",
       "availability": "available",
       "relevance": "relevant"
+    },
+    {
+      "id": "published_readout_figures",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3326/MediaObjects/41587_2015_BFnbt3326_MOESM32_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-05",
+        "locations": "Published Supplementary Figures 4 and 5 captions and Supplementary Figure 14 caption; associated PMC4785103 Data analysis lines 137–141.",
+        "finding": "Readout distinguishes experimental-sample indexes from ordered combination barcodes. Normalized comparisons use paired controls and then average fold changes over order permutations within each replicate. Figure 5 reports agreement among permutations rather than a physical barcode collapse."
+      }
     }
   ],
   "bounded_checks": [

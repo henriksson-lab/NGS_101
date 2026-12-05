@@ -59,9 +59,14 @@
       "id": "emriboseq_endoseq",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nprot.2015.099",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Published predecessor identified; original not inspected in capped pass; GLOE source explicitly contrasts reaction order, so no constructor inheritance."
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-05",
+        "locations": "Reijns et al., Nature Protocols 2015 DOI 10.1038/nprot.2015.099, PMC4876909 author manuscript Overview and Fig. 1 (rendered lines 104–113), Procedure steps 24–46 and target-end ligation after denaturation.",
+        "finding": "Sonication and first-adapter ligation precede blocking pre-existing 3′ OH and generating target ends with RNase H2 or an EndoSeq endonuclease. This is a comparator for the selected GLOE-seq route, which tags existing 3′ OH before fragmentation. No reagent or sequence inheritance applies."
+      }
     }
   ],
   "linked_information": {
@@ -118,6 +123,20 @@
       ],
       "oligo_scraper": "Ran the full protocol bundle and verified the physical custody and transfers directly in published Methods S1.",
       "verification": "10 focused checks, source guard, page build, pairing lint, review schema and diff check passed."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3060",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Cited EndoSeq comparator procedure and applicability to the GLOE-seq selected route",
+      "locations": "Published GLOE-seq PMC7276987 JATS lines 113–127 and 504–506 (results comparison and benchmark); Reijns et al. 2015 PMC4876909 author manuscript overview/Fig. 1 and quoted procedure sections for sonication, distal ligation, 3′ end blocking, endonuclease and capture.",
+      "findings": "The pending cited original is inspected and recorded. Its ordered end-blocking and later endonuclease-derived ligation are comparison evidence. No chemistry is inherited into the GLOE-seq graph.",
+      "deferred": [
+        "Independent second reading and other unfinished source obligations remain outside this scoped review. No reads analyzed."
+      ],
+      "verification": "Normal local tests and build, duplex lint, source guard, source review validator and diff check",
+      "oligo_scraper": "Scanned cached defining bundle. This scoped comparator closure adds no oligo order."
     }
   ]
 }

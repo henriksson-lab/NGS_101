@@ -68,3 +68,13 @@ for the recovered supernatant, so the view uses the human study settings.
 The earlier Churchman 2011 “cDNA synthesis” section names its yeast
 oLSC003 and custom oLSC006 roles. It does not assign the human forward
 PCR primer or the human Table S1 probe orders. [Mayer Extended Experimental Procedures](https://www.cecerelab.com/_files/ugd/594009_59c7fec32bcc42cf8c824804675fe319.pdf) · [Ingolia 2012](https://pmc.ncbi.nlm.nih.gov/articles/PMC3535016/) · [Churchman 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3880149/)
+
+## Scope of the cited Ingolia supplemental figures
+
+Rendered Supplementary Figure 1 of Ingolia et al. 2012 compares
+gene-expression measurements across ribosome-profiling lysis buffers.
+Supplementary Figure 2 compares footprint read lengths and reading-frame
+distributions. Neither figure supplies a step in the inherited cDNA
+depletion procedure. The 2015 Human NET-seq Table S1 remains the source
+needed to assign the study’s depletion probes.
+[Ingolia 2012 predecessor and supplemental figure captions](https://pmc.ncbi.nlm.nih.gov/articles/PMC3535016/)

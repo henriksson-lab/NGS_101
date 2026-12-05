@@ -54,6 +54,9 @@ def end_classes(*, ligated=False):
     sc.strand("nm", nm_parts, mod5="phosphate",
               label="INFERRED — representative ligated class" if ligated else "Selected Nm-ended class",
               mod3="adapter end unassigned" if ligated else "OH")
+    if ligated:
+        sc.junction("nm", nm_parts[0].name, nm_parts[1].name,
+                    "INFERRED bond from the retained RNA 3′ end to the adapter 5′ end")
     sc.strand("n", [role("shortened susceptible RNA", inferred=True)],
               label="Selected blocked end class", mod5="phosphate", mod3="phosphate")
     sc.note("nm", "Conditional classes only. Molecule identities, ligation occupancy and yields remain unassigned.")

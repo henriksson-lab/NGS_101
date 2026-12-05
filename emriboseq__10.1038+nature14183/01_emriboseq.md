@@ -96,3 +96,12 @@ DNA by ethanol precipitation before size selection with 1.2 volumes of
 AMPure XP. The workflow carries the recovered DNA from the first
 operation into the second, then allocates material for NanoDrop and end
 preparation. Recovery and the actual retained size distribution remain open.
+
+### Original Ion sequencing chips
+
+The published Supplementary Table 2 footnote identifies Ion PGM 318
+and Ion Proton PI chips. Both platform classes include RNase H2
+libraries. The schematic records both chips without assigning a
+specific run to the representative molecular route. Run primers and
+flow settings remain open.
+[Published article and supplements](https://doi.org/10.1038/nature14183)

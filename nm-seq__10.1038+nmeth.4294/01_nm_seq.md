@@ -81,3 +81,13 @@ order. Historical oligo identities, exact conditions and occupied joins
 remain open.
 [Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4294/MediaObjects/41592_2017_BFnmeth4294_MOESM3_ESM.pdf)
 [NEB small RNA manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf)
+
+### Scope of the differential ligation validation
+
+Supplementary Note 1 compares modified and unmodified model RNAs
+after oxidation and elimination without dephosphorylation. It supports
+showing a ligation junction for the selected retained Nm-ended class
+and a blocked 3′ phosphate on the shortened class. The model
+reaction uses a fluorescent validation adapter. The preparative
+adapter's identity and full order remain open.
+[Published supplemental figures and notes](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4294/MediaObjects/41592_2017_BFnmeth4294_MOESM1_ESM.pdf)

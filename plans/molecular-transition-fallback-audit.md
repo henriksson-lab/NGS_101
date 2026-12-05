@@ -2090,3 +2090,13 @@ ligation-ready substrate into the retained product and the next
 primer-binding step. Keep native run assignments open where the original
 supports only a conditional contact, and carry the precise blocker into
 the next pass.
+
+### Checkpoint 3060 source priorities
+
+Prioritize incomplete protocols where the open source checklist identifies
+a specific accessible original that may resolve an endpoint, primer
+contact, or workup. Include documented protocols with pending source
+evidence and disabled protocols with a plausible route to publication.
+Prefer work that closes a named verifier requirement. Recheck that
+conditional diagrams remain tied to the exact reference edition and
+that library status follows the physical material through acquisition.

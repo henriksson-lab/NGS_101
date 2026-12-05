@@ -100,3 +100,17 @@ The 5′/3′ discrepancy remains visible on the schematic.
 The preparation uses the article's conditions. The current supplier
 document supports cut geometry and does not establish historical buffer
 or activator allocations, adapter seals or product fractions.
+
+## Scope of the cited tag-generation methods
+
+The original 2b-RAD Figure 1A describes uniform restriction tags from
+BsaXI, compatible three-base adapter overhangs and PCR-added sample
+barcodes. This establishes the design precedent. MethylRAD’s FspEI
+enzyme and four-base adapter window come from its own published methods
+and supplement. [Original 2b-RAD paper](https://webdoc.agsci.colostate.edu/mckaylab/publications/wang_etal_2012.pdf#page=2)
+
+Cohen-Karni et al., Figures 3–4 and Table 1, characterize FspEI among
+modification-dependent enzymes cutting at offset positions. Their
+activator experiments establish context-dependent recognition effects.
+The standard MethylRAD workflow retains the reagent inventory printed
+in its own Methods. [Cited enzyme characterization](https://pmc.ncbi.nlm.nih.gov/articles/PMC3131316/)

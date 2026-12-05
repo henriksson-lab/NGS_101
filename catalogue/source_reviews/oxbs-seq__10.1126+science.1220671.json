@@ -71,9 +71,14 @@
       "id": "detailed_protocol_pdf",
       "role": "detailed_protocol",
       "locator": "/husky/henriksson/NGS101_papers/sources/oxbs-seq__10.1126+science.1220671/24008380.pdf.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Validated Babraham institutional PDF of later Nature Protocols original recovered; existing JATS readers remain recorded separately. Full PDF and linked Supplementary Table2 still require located inspection."
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-05",
+        "locations": "Babraham-hosted publisher PDF of Booth et al. Nature Protocols 2013, rendered printed p. 1849 (PDF p. 9), Steps 28–36; Step 22 text p. 1847–1848 context.",
+        "finding": "The rendered Step 32 table verifies microlitre units, 2 µl converted DNA and 1.5 µl primer cocktail per 50 µl PCR, plus separate water, Pfu buffer, dNTPs and polymerase. Steps 34–36 distinguish PCR cleanup, optional QC instrumentation, sequencing and later computational assessment. No specific primer order is given in this table."
+      }
     },
     {
       "id": "supp_figure1",
@@ -186,7 +191,9 @@
       "scope": "Bounded repair of the separately labelled 2013 reference workflow.",
       "locations": "2013 reference workflow Step 7 and rendered Supplementary Table 2, MOESM16 p. 1; directly cited Illumina 15026486 Rev. C.",
       "findings": "Shows the published Q38 sequencing-control duplex in its spike-in step and distinguishes primer-supplied 5mC from extension 5hmC. The reference workflow is separate from original oxRRBS.",
-      "deferred": ["Original Science supplementary methods, original oxRRBS library details, and 2013 genomic index selection."],
+      "deferred": [
+        "Original Science supplementary methods, original oxRRBS library details, and 2013 genomic index selection."
+      ],
       "verification": "Normal page build, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -231,6 +238,20 @@
         "Strand-specific control reconstruction and Steps23–31 digestionQC"
       ],
       "verification": "Peer re-inspected corrected implementation, 0 additional originals. No further critical issue found in this scope; parent focused suite/page/chemistry/sourceguard/schema and pairing pass."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3060",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Matched oxBS and BS 2013 reference library PCR allocations",
+      "locations": "Booth et al. Nature Protocols 2013, DOI 10.1038/nprot.2013.115, pending Babraham-hosted publisher PDF 24008380.pdf, rendered p. 1849 (PDF p. 9) and text lines 899–980, Steps 32–36.",
+      "findings": "The graph now allocates each branch’s 2 µl converted DNA separately and retains source eluate outside that allocation. Two primer roles come from one cocktail addition. Explicit Pfu buffer/water and dNTP stocks feed both PCR reactions without assigning historical primer bodies.",
+      "deferred": [
+        "Actual historical primer constituents and library geometry, partition of the remaining eluates into analytical QC, and original 2012 SOM remain open. No reads analyzed."
+      ],
+      "verification": "Normal page build and duplex lint, focused two-branch graph checks, source guard, source review validator and diff check",
+      "oligo_scraper": "Scanned cached defining bundle (zero hits); the rendered source table discloses a cocktail name, not component sequences."
     }
   ]
 }

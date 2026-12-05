@@ -13,10 +13,15 @@
     {
       "id": "published_si",
       "role": "supplement",
-      "locator": "external nar_gky411_supp_gky411_supplemental_files.pdf",
-      "availability": "available",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6101500.1/gky411_supplemental_files.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Scraper run; full chemistry review deferred."
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-05",
+        "locations": "Published supplement identity, Figure S1–S5 captions, Table S1 and S2 headings and scope, and Tables S3–S4 headings; published JATS Methods lines 64–72.",
+        "finding": "Figures and Table S2 compare output from the distinct human library routes, including optional size selection. Table S1 documents separate PCR primers for Sanger variant validation. The selected native nanopore adapter geometry stays open."
+      }
     }
   ],
   "bounded_checks": [

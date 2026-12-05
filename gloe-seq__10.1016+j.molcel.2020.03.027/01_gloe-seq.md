@@ -40,11 +40,21 @@ Methods S1 p4. `*` is a phosphorothioate bond; NH2 is the 3′ amino modificatio
 
 ## Ancestry and boundaries
 
-🟢 Results “Development”: Gansauge et al.2017 random-splinter/T4DNA-ligase approach is an explicitly cited molecular inspiration, applied here to intact heat-denatured DNA. It does not establish inheritance of all their library reagents or adapter sequences. EndoSeq/emRiboSeq use a related splinter approach, but Results “Comparison” explicitly distinguishes order: GLOE proximal ligation precedes fragmentation; EndoSeq fragmentation/distal ligation precede lesion conversion and denaturation. This is a comparison, not wholesale recipe inheritance. OK-seq is a biological readout comparison, not a parent supplying GLOE chemistry.
+🟢 Results “Development”: Gansauge et al.2017 random-splinter/T4DNA-ligase approach is an explicitly cited molecular inspiration, applied here to intact heat-denatured DNA. It does not establish inheritance of all their library reagents or adapter sequences. OK-seq supplies a biological readout comparison.
+
+The cited Reijns et al. protocol sonicates DNA and ligates its first
+adapter before blocking pre-existing 3′ hydroxyls with terminal
+transferase and ddATP. Endonuclease treatment then creates new ends
+for splinter-mediated capture. GLOE-seq compares against that workflow
+and captures existing 3′ hydroxyls before sonication. The cited
+protocol therefore explains what the comparison measures. The
+GLOE-seq preparation continues to follow its own Methods S1.
+
+[Reijns et al. 2015, Overview and Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4876909/)
 
 ## Deferred, without absence claims
 
-Full exact reaction validation, including native-end splint geometry across random sequence classes, bead-release chemistry and distal cohesive junction; individual run/index configurations; linked Gansauge2017 and emRiboSeq originals; second reader. These are model/inspection tasks, not established omissions from the publication. A source-complete universal dual-index model is not justified by this capped pass.
+Full exact reaction validation, including native-end splint geometry across random sequence classes, bead-release chemistry and distal cohesive junction; individual run/index configurations; independent second reading. These are model/inspection tasks, not established omissions from the publication. A source-complete universal dual-index model is not justified by this capped pass.
 
 ### Retained AMPure beads through distal ligation
 

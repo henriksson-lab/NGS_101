@@ -109,11 +109,26 @@ def protocol_graph():
         ((inactive,R.TEMPLATE),(barcode,R.TEMPLATE),(reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION),(tween,R.STRUCTURAL),(peg,R.STRUCTURAL)),(pool,))
     daughters=tuple(g.product('daughter_'+str(i),'Actual equal daughter portion '+str(i)+' of mixed mother droplets; not a cloned PCR product',K.MOLECULAR)for i in range(1,5))
     g.react('split_four','Source physically splits mixed mother droplets into four equal PCR-stable portions BEFORE cycling',S.SPLIT,((pool,R.TEMPLATE),),daughters)
+    exchange_source = ('Shahi et al., Published Methods, Droplet SOE-PCR and Droplet formation, '
+                       'and Figure 4b for the daughters entering the PCR workflow')
+    fc40 = g.input('soe_fc40_oil', 'FC40 fluorinated oil with PEG-PFPE surfactant',
+                   K.CONDITION, source=exchange_source)
+    exchanged = tuple(
+        g.product(f'cycled_input_{i}', f'Daughter {i} in the PCR oil phase', K.MOLECULAR)
+        for i in range(1, 5)
+    )
+    removed_oil = g.product('removed_carrier_oil', 'Former emulsion oil removed during exchange',
+                            K.WASTE)
+    g.react('exchange_soe_oil', 'Exchange the carrier oil before cycling the daughter droplets',
+            S.CLEANUP, (*((daughter, R.TEMPLATE) for daughter in daughters), (fc40, R.CONDITION)),
+            (*exchanged, removed_oil), changes_molecule=False, source=exchange_source)
+    g.discard(removed_oil, 'Separated external oil. The four aqueous droplet lineages continue.')
+    g.declare_reviewed_scope(('soe_fc40_oil', 'exchange_soe_oil'), exchange_source)
     p5=g.input('p5','Source-written 20-base P5 primer',K.OLIGO,state=Construct([Segment('P5',P5_PRIMER)]))
     p7=g.input('p7','Source-written P7 primer',K.OLIGO,state=Construct([Segment('P7',P7_PRIMER)]))
     linked_daughters = []
     linked_view = linked_product_view()
-    for i, daughter in enumerate(daughters, 1):
+    for i, daughter in enumerate(exchanged, 1):
         antibody_copy = g.product(f'soe_antibody_{i}', f'Antibody-tag contributor in daughter {i}', K.MOLECULAR)
         barcode_copy = g.product(f'soe_barcode_{i}', f'Cell-barcode contributor in daughter {i}', K.MOLECULAR)
         g.react(f'soe_{i}', f'Begin SOE-PCR within daughter {i}', S.PCR,
@@ -214,7 +229,8 @@ def selftest():
     c('Conjugates are protein/DNA complexes',g.materials['conjugates'].kind,K.MOLECULAR)
     c('Four daughter portions exist before PCR',len(g.steps['split_four'].outputs),4)
     for i in range(1, 5):
-        c(f'SOE uses daughter {i}', g.steps[f'soe_{i}'].inputs[0].material, f'daughter_{i}')
+        c(f'SOE uses daughter {i} after the oil exchange',
+          g.steps[f'soe_{i}'].inputs[0].material, f'cycled_input_{i}')
         c(f'Overlap stays in daughter {i}', tuple(port.material for port in g.steps[f'extend_soe_{i}'].inputs[:2]),
           (f'soe_antibody_{i}', f'soe_barcode_{i}'))
     c('Aqueous fractions meet at emulsion break',

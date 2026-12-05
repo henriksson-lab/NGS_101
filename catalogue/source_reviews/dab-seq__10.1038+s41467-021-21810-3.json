@@ -24,7 +24,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/protocolsio_dab-seq-single-cell-dna-and-antibody-sequencing-8epv5z96jv1b.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Cover identity only:Version2,28Oct2020,10.17504/protocols.io.bn4ymgxw, matching article citedDOI. Chemistry not read; cannot stand as completed bench-protocol review."
+      "inspection_scope": "Printed Version 2, DOI 10.17504/protocols.io.bn4ymgxw, steps 26–40, pp. 8–13. Verified the retained DNA and antibody fractions, blocked capture probe, distinct PCR families, library cleanup, and custom Read 1 order. The exact delegated vendor revision remains open."
     },
     {
       "id": "aml_v1",
@@ -39,17 +39,17 @@
       "id": "moesm2",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/s41467-021-21810-3_supp_41467_2021_21810_MOESM2_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Identified as reporting summary; comprehensive chemistry-relevance review deferred."
+      "inspection_scope": "Reporting Summary p. 2, Antibodies and Validation; corroborates the antibody reagent use and delegates identities to Table 2. Contains reporting and validation context, with no affected reaction inherited from it."
     },
     {
       "id": "moesm3",
       "role": "other",
       "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/s41467-021-21810-3_supp_41467_2021_21810_MOESM3_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Identified from opening material as peer-review/response file, not used as bench-protocol authority. Full linked-information disposition deferred."
+      "inspection_scope": "Peer-review responses to Reviewer 1 comments 2–4 (text lines 98–162). Confirms the author-added detailed protocol DOI and distinguishes in-droplet amplification from library amplification. Quantitative discussion is outside the model."
     },
     {
       "id": "source_data",

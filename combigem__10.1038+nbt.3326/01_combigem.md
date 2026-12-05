@@ -140,3 +140,15 @@ prefixes have an additional source-dependent regression check.
   do not follow from sequence-compatible assembly declarations.
 - A second independent source reader and complete linked-source inventory remain
   pending. No confirmed-missing information is claimed.
+
+## From sequenced barcodes to combination-level measurements
+
+The associated Methods (PMC4785103, Data analysis, lines 137–141) first
+use the sample index to assign reads and normalize the combination
+barcode counts within each sample. Within each replicate, the analysis
+compares normalized counts against the paired control, then averages
+the fold changes of different barcode orders that encode the same
+combination. Supplementary Figures 4 and 5 distinguish replicate
+correlation from agreement between order permutations. The assignment
+to an unordered combination happens in the analysis after sequencing.
+[Published supplementary figures](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3326/MediaObjects/41587_2015_BFnbt3326_MOESM32_ESM.pdf)

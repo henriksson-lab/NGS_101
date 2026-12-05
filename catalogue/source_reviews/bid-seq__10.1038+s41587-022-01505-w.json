@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "rna_round05_reader",
         "date": "2026-10-28",
-        "locations": "Results81\u2013113, limitations209, Methods231\u2013237, processing281; non-manuscript provenance",
+        "locations": "Results81–113, limitations209, Methods231–237, processing281; non-manuscript provenance",
         "finding": "Source-qualified limited local model and notes; uninspected sections remain open; no absence conclusion."
       },
       "pass_2": null
@@ -29,7 +29,7 @@
       "pass_1": {
         "reviewer": "rna_round05_reader",
         "date": "2026-10-28",
-        "locations": "Original title/DOI and FigS1 caption264\u2013266 only; graphical panels unreviewed",
+        "locations": "Original title/DOI and FigS1 caption264–266 only; graphical panels unreviewed",
         "finding": "Source-qualified limited local model and notes; uninspected sections remain open; no absence conclusion."
       },
       "pass_2": null
@@ -39,10 +39,14 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_PMC10017504.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/PMC10017504.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-05",
+        "locations": "Published PDF, Methods, text lines 2827–2877 (adapter ligation through amplification). This is the PDF representation of original_1.",
+        "finding": "The same source adapter-bearing RNA stock splits before bisulfite. The retained branches separately anneal the printed SR RT primer before SSIV, and both follow RNase H and DNA-column recovery into amplification."
+      },
       "pass_2": null
     },
     {
@@ -182,10 +186,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM3_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM3_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-05",
+        "locations": "MOESM3 workbook sheet inventory, Supplementary Tables 21 and 22 at text lines 31949–31985.",
+        "finding": "Table 21 provides perturbation and assay oligos, and Table 22 supplies CMC-assisted RT-qPCR oligos. Neither applies to the two production libraries. Other workbook tables are outside this source scope."
+      },
       "pass_2": null
     },
     {
@@ -284,7 +292,7 @@
       "date": "2026-10-28",
       "documents": 2,
       "scope": "Defining originals/chemistry supplements first; source-qualified local molecular relations only",
-      "locations": "Results81\u2013113, limitations209, Methods231\u2013237, processing281; non-manuscript provenance; Original title/DOI and FigS1 caption264\u2013266 only; graphical panels unreviewed",
+      "locations": "Results81–113, limitations209, Methods231–237, processing281; non-manuscript provenance; Original title/DOI and FigS1 caption264–266 only; graphical panels unreviewed",
       "findings": "Upstream ligation geometry; exact applicable NEBNext index/PCR oligos and read plan; conversion/dropout/calibration models; original SI panels/tables.",
       "deferred": [
         "https://doi.org/10.1038/s41596-023-00917-5"
@@ -297,19 +305,33 @@
       "date": "2026-11-17",
       "documents": 1,
       "scope": "Bounded defining-source molecular presentation; not whole occupied reaction or absence certification.",
-      "locations": "PublishedPMC10017504Results87\u2013103,Methods231\u2013243; actualadapter/primer paragraphs233\u2013237; mandatory scraper.",
+      "locations": "PublishedPMC10017504Results87–103,Methods231–243; actualadapter/primer paragraphs233–237; mandatory scraper.",
       "findings": "Ten visible molecular steps; conditional RNA3/RNA5 adapter cores and exact SR RT footprint, source-derived complementary core preserves both random-window identities and inline code. Source AGPsiGA model context illustrates alternative deletion/nondeletion cDNA without removing RNA residue.",
       "deferred": [
         "Whole occupied RNA adduct/ligation products and motif-specific rates",
         "Historical SR/NEBNext PCR/index polymers and acquired final footprint/mask"
       ],
       "verification": "15 focused checks pass; page builds; source guard no failures; pairing0."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3060",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Both selected BID-seq library RNA/cDNA handoffs and adjacent supplemental oligo applicability",
+      "locations": "Published Dai et al. PDF text lines 2827–2877, confirming defining JATS Methods; published MOESM3 workbook Tables 21 and 22 and sheet inventory.",
+      "findings": "The shared adapter-bearing RNA remains visible through the physical split, input dilution or treated cleanup, and a distinct SR RT annealing step. The representative cDNA/end features persist from RT through RNase H and physical cleanup into the existing PCR aliquots.",
+      "deferred": [
+        "Complete historical PCR/index primer orders, strand geometry and acquired index cycles. The inspected validation primers do not apply to the production libraries. No reads analyzed."
+      ],
+      "verification": "15 local checks, source guard, public build/duplex lint, direct two-branch contact/state/publication checks, source review validator and diff check",
+      "oligo_scraper": "Scanned cached defining bundle and checked assembly oligos in the published Methods, plus the workbook headers that identify the validation context."
     }
   ],
   "unlinked_page_implementation": {
     "date": "2026-10-30",
     "result": "page_ready",
-    "source_scope": "s41587-022-01505-w_PMC10017504.xml.txt231\u2013237 fullactualRNAfragmentation/endwork/3and5adapterligation/input-treatedsplit/BS/desulfonation/RT-RNaseH/cDNAstock/PCR/gel/SE100. ExistingMOESM1.pdf.txt264\u2013267 publishedcaptiononly; graphicalpanels notadopted fromcaption. No detailed2024successor/RBSreferences/vendor/otheroriginalopens. Existingreview identifiesnon-manuscriptpublishedoriginal.",
+    "source_scope": "s41587-022-01505-w_PMC10017504.xml.txt231–237 fullactualRNAfragmentation/endwork/3and5adapterligation/input-treatedsplit/BS/desulfonation/RT-RNaseH/cDNAstock/PCR/gel/SE100. ExistingMOESM1.pdf.txt264–267 publishedcaptiononly; graphicalpanels notadopted fromcaption. No detailed2024successor/RBSreferences/vendor/otheroriginalopens. Existingreview identifiesnon-manuscriptpublishedoriginal.",
     "originals_read": 2,
     "source_cap": 3,
     "source_investigation_closed": true,

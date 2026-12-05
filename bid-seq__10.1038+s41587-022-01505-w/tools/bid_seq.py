@@ -166,8 +166,9 @@ class Preparation:
         if geometry is not None:kw['geometry']=geometry
         if kind is S.GENERIC:kw['changes_molecule']=False
         self.g.react(self.key(k),label,kind,((self.x,R.TEMPLATE),)+tuple(extra),(out,),**kw);self.x=out
-    def clean(self,k,label,extra=()):
-        out=self.g.product(self.key(k)+'_kept','Actual retained '+label+' fraction; recovery unassigned',K.MOLECULAR);waste=self.g.product(self.key(k)+'_waste','Actual excluded '+label+' workup fractions',K.WASTE)
+    def clean(self,k,label,extra=(),*,state=None):
+        out=self.g.product(self.key(k)+'_kept','Actual retained '+label+' fraction; recovery unassigned',K.MOLECULAR,
+                           state=self.x.state if state is None else state);waste=self.g.product(self.key(k)+'_waste','Actual excluded '+label+' workup fractions',K.WASTE)
         self.g.react(self.key(k),label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(extra),(out,waste));self.g.discard(waste,'Physical source workup reject; not a guarantee of purity');self.x=out
 
 def pcr_supplies(b):
@@ -196,22 +197,39 @@ def protocol_graph():
         statement='INFERRED productive donor and acceptor ends on the source RNA5 adapter and PNK-treated RNA.',
     ), state=template_scene(five=True))
     b.clean('rna5_cleanup','RNA cleanup; actual10µl eluate',(b.material('rna5_column','Actual RNA cleanup materials',K.SELECTION),))
-    input_rna=g.product('input_rna','Actual 1.5µl of10µl preparedRNA for input library',K.MOLECULAR);treated=g.product('treated_rna','Actual 8.5µl of10µl preparedRNA for treated library',K.MOLECULAR)
+    input_rna=g.product('input_rna','Actual 1.5µl of10µl preparedRNA for input library',K.MOLECULAR,state=b.x.state)
+    treated=g.product('treated_rna','Actual 8.5µl of10µl preparedRNA for treated library',K.MOLECULAR,state=b.x.state)
     g.react('source_split','Actual shared10µlRNA allocation:1.5µlinput and8.5µltreated',S.SPLIT,((b.x,R.TEMPLATE),),(input_rna,treated))
     for prefix,start in (('input_',input_rna),('treated_',treated)):
         c=Preparation(g,start,prefix)
         if prefix=='treated_':
-            c.op('bisulfite','Add45µlfreshBIDBSreagent;70°C3h',S.CHEMICAL_CONVERSION,(c.material('bs_reagent','Actual fresh 2.4MNa2SO3/0.36MNaHSO3 reagent; molecular reactants'),c.cond('bs_conditions','Source70°C3h')),chemical_state={'RNA_selected_site':'Ψ-BS adduct retains RNA residue/backbone; conversion/degradation fractions unassigned'})
+            c.op('bisulfite','Add45µlfreshBIDBSreagent;70°C3h',S.CHEMICAL_CONVERSION,(c.material('bs_reagent','Actual fresh 2.4MNa2SO3/0.36MNaHSO3 reagent; molecular reactants'),c.cond('bs_conditions','Source70°C3h')),chemical_state={'RNA_selected_site':'Ψ-BS adduct retains RNA residue/backbone; conversion/degradation fractions unassigned'},state=start.state)
             c.clean('bs_capture','Column binding/firstwash',(c.material('bs_binding','Actual75µlwater/270µlRNAbindingbuffer/400µlethanol; column and200µlwash contributions'),))
-            c.op('desulfonate','Actual200µlRNA DesulphonationBuffer oncolumn1h roomtemperature',S.CHEMICAL_CONVERSION,(c.material('desulfonation_reagent','Actual source column desulfonation reagent; composition unassembled'),c.cond('desulfonation_condition','Source1h roomtemperature')),chemical_state={'RNA_selected_site':'SourceΨ-BS selected adduct path, RNA not deleted'})
+            c.op('desulfonate','Actual200µlRNA DesulphonationBuffer oncolumn1h roomtemperature',S.CHEMICAL_CONVERSION,(c.material('desulfonation_reagent','Actual source column desulfonation reagent; composition unassembled'),c.cond('desulfonation_condition','Source1h roomtemperature')),chemical_state={'RNA_selected_site':'SourceΨ-BS selected adduct path, RNA not deleted'},state=c.x.state)
             c.clean('bs_cleanup','Two700µlwashes/elute10.5µl',(c.material('bs_wash','Actual source RNAwashbuffer andwater'),))
-        else:c.op('dilute','Dilute actual1.5µlinput to10.5µl',S.GENERIC,(c.material('dilution_water','ActualRNase-free water addition to10.5µl'),))
-        rp=g.input(prefix+'rt_primer','Actual 1 µl2µM SR RT primer;65°C2min/ice annealing',K.OLIGO,state=Construct([Segment('source RT primer',RT_PRIMER)]))
-        c.op('rt','SSIV50°C1h after source primerannealing',S.REVERSE_TRANSCRIPTION,((rp,R.STRUCTURAL),c.cat('ssiv','Actual 1 µlSuperScriptIV'),c.material('rt_nts','Actual 2 µl10 mM dNTP'),c.material('rt_dtt','Actual 1 µl100mMDTT'),c.material('rt_inhibitor','Actual 0.5µlRNaseOUT'),c.cond('rt_buffer','Actual 4 µl5xSSIVbuffer')),chemical_state={'RNA_site':'Ψ-BS'if prefix=='treated_'else'Ψ','RNA_retained':True,'cDNA':'Treated selected adduct can yield a skipped complementary base or nondeletion copy; background/unconverted/motif fractions unassigned. RNA itself is not physically deleted.'})
-        c.op('rnase_h','Add1µlRNaseH37°C20min',S.DIGESTION,(c.cat('rnaseh_enzyme','Actual 1 µlRNaseH'),),chemical_state={'cDNA':'Selected deletion/nondeletionDNA classes remain distinct from RNA residue chemistry','RNA_fragments':'Copresent until physical DNA-column workup'})
-        c.op('heat','70°C5min',S.THERMAL_TREATMENT,(c.cond('heat_conditions','Actual source70°C5min'),))
-        c.clean('dna_cleanup','DNA cleanup;20µlstockstored−80°C',(c.material('dna_column','Actual DNA Clean and Concentrator materials',K.SELECTION),))
+        else:c.op('dilute','Dilute actual1.5µlinput to10.5µl',S.GENERIC,(c.material('dilution_water','ActualRNase-free water addition to10.5µl'),),state=start.state)
+        rp = g.input(prefix+'rt_primer', '1 µL of 2 µM source SR RT primer', K.OLIGO,
+                     state=Construct([Segment('source RT primer', RT_PRIMER)]))
+        c.op('rt_anneal', 'INFERRED contact — anneal SR RT primer to the retained adapter-bearing RNA',
+             S.HYBRIDIZATION, ((rp, R.STRUCTURAL),
+                               c.cond('rt_anneal_conditions', '65 °C for 2 min, then move to ice')),
+             state=template_scene(five=True, primer=True))
+        c.op('rt', 'Reverse-transcribe the primed RNA with SuperScript IV', S.REVERSE_TRANSCRIPTION,
+             ((rp,R.STRUCTURAL),c.cat('ssiv','Actual 1 µl SuperScript IV'),
+              c.material('rt_nts','Actual 2 µl 10 mM dNTP'),c.material('rt_dtt','Actual 1 µl 100 mM DTT'),
+              c.material('rt_inhibitor','Actual 0.5 µl RNaseOUT'),c.cond('rt_buffer','Actual 4 µl 5× SSIV buffer')),
+             state=cdna_scene(), chemical_state={'RNA_site':'Ψ-BS' if prefix=='treated_' else 'Ψ',
+                 'RNA_retained':True,'cDNA':'Selected treated adduct can yield a skipped or copied base; unconverted and background classes remain unresolved.'})
+        c.op('rnase_h', 'Add RNase H and digest at 37 °C for 20 min', S.DIGESTION,
+             (c.cat('rnaseh_enzyme','Actual 1 µl RNase H'),), state=cdna_scene(debris=True),
+             chemical_state={'cDNA':'Selected deletion and nondeletion cDNAs remain distinct from RNA chemistry.',
+                             'RNA_fragments':'Copresent until physical DNA-column workup'})
+        c.op('heat', 'Heat the digestion mixture at 70 °C for 5 min', S.THERMAL_TREATMENT,
+             (c.cond('heat_conditions','Actual source 70 °C for 5 min'),),state=c.x.state)
         reference=cdna_scene()
+        c.clean('dna_cleanup','DNA cleanup; 20 µl stock stored at −80 °C',
+                (c.material('dna_column','Actual DNA Clean and Concentrator materials',K.SELECTION),),
+                state=reference)
         selected=g.product(prefix+'pcr_template','Actual 4 µl of20µlcDNAstock for one representative sourcePCR allocation',K.MOLECULAR,state=reference);rest=g.product(prefix+'cdna_stock','Nominal16µluntransferred cDNA stock; actual further PCR count unassigned',K.MOLECULAR)
         g.react(prefix+'pcr_allocate','Actual 4 µl perPCR allocation from20µlstock; no invented replicate count',S.SPLIT,((c.x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'UntransferredsourcecDNAstock; no disposalorcloning'));c.x=selected
         forward=g.input(prefix+'pcr_forward','Actual sourceSR Primerfor Illumina functionalclass; whole historical orderunassembled',K.OLIGO);reverse=g.input(prefix+'pcr_reverse','Actual sourceNEBNextindexedprimer functional class; whole body/member unassembled',K.OLIGO,chemical_state={'sample_index':'Sourceindexedprimerclass, exactvalue/width/coordinate unassigned'})
@@ -226,7 +244,7 @@ def protocol_graph():
     return g.require_publishable()
 
 COMMON_SCOPE=tuple("""rna fragment fragment_product fragment_buffer fragment_cleanup fragment_cleanup_kept fragment_cleanup_waste fragment_column end_repair end_repair_product pnk_first pnk_buffer phosphorylate phosphorylate_product pnk_second pnk_atp end_cleanup end_cleanup_kept end_cleanup_waste end_column rna3_adapter rna3_ligation rna3_ligation_product rnl2 rnl2_peg rnl2_inhibitor rnl2_buffer deadenylate deadenylate_product deadenylase recjf_digest recjf_digest_product recjf rna3_cleanup rna3_cleanup_kept rna3_cleanup_waste rna3_column rna5_adapter rna5_ligation rna5_ligation_product rnl1 rnl1_atp rnl1_peg rnl1_buffer rna5_cleanup rna5_cleanup_kept rna5_cleanup_waste rna5_column source_split input_rna treated_rna""".split())
-BRANCH_SCOPE=tuple("""rt_primer ssiv rt_nts rt_dtt rt_inhibitor rt_buffer rt rt_product rnase_h rnase_h_product rnaseh_enzyme heat heat_product heat_conditions dna_cleanup dna_cleanup_kept dna_cleanup_waste dna_column pcr_allocate pcr_template cdna_stock pcr_forward pcr_reverse pcr_supplies pcr_supplies_inventory pcr_supplies_enzyme pcr_supplies_nts pcr_supplies_buffer pcr pcr_product gel gel_kept gel_waste gel_material loading_allocate loading library_stock""".split())
+BRANCH_SCOPE=tuple("""rt_primer rt_anneal rt_anneal_product rt_anneal_conditions ssiv rt_nts rt_dtt rt_inhibitor rt_buffer rt rt_product rnase_h rnase_h_product rnaseh_enzyme heat heat_product heat_conditions dna_cleanup dna_cleanup_kept dna_cleanup_waste dna_column pcr_allocate pcr_template cdna_stock pcr_forward pcr_reverse pcr_supplies pcr_supplies_inventory pcr_supplies_enzyme pcr_supplies_nts pcr_supplies_buffer pcr pcr_product gel gel_kept gel_waste gel_material loading_allocate loading library_stock""".split())
 TREATED_SCOPE=tuple("""bisulfite bisulfite_product bs_reagent bs_conditions bs_capture bs_capture_kept bs_capture_waste bs_binding desulfonate desulfonate_product desulfonation_reagent desulfonation_condition bs_cleanup bs_cleanup_kept bs_cleanup_waste bs_wash""".split())
 
 def render_page():

@@ -104,3 +104,5 @@ reaction, library coverage, abundance balance or functional effect.
   abundance balance, cellular phenotype or a clinical variant interpretation.
 - A second independent source reader and complete linked-source inventory remain
   pending. No confirmed-missing information is claimed.
+
+The original Kir2.1 sequencing route quantifies recovered genomic DNA before selecting the PCR input. The gel-recovered amplicons then supply a Qubit aliquot and a separate Nextera XT input. Additional file 6 identifies the two genomic PCR primer orders. Their actual occupied coordinates and native Nextera contacts remain open. [Published Methods and Additional file 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC9951526/).

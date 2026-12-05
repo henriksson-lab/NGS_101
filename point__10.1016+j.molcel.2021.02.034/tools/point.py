@@ -162,12 +162,31 @@ def seq_graph():
     pbs = material('pbs', 'PBS for the single chromatin pellet wash', K.CONDITION)
     pellet = clean('chromatin_wash', 'Wash the collected chromatin pellet once in PBS',
                    chromatin, pbs)
-    dnase=material('dnase','Actual0.2U/ul Turbo DNase,37C15min',K.CATALYST)
-    db=material('dnase_supplies','Actual source10mMTris7.5/400mMNaCl/100mMMnCl2/2UperulRiboLock contributions; no normalized recipe substitution')
-    x=op('digest_dna','Source chromatin DNA digestion37C15min; DNA products remain in mixture',pellet,((dnase,R.CATALYST),(db,R.STRUCTURAL)),S.DIGESTION)
-    x=clean('clarify','13000rpm10min soluble digested-chromatin supernatant',x,material('clarification_supply','Actual source clarification operation; no additional reagent dose',K.CONDITION))
-    net=material('net_dilution','Actual NET2E tenfold dilution:50mMTris7.4/150mMNaCl/0.05percentNP40/3percentEmpigen stock')
-    x=op('dilute','Dilute soluble fraction tenfold in ice-cold NET2E',x,((net,R.STRUCTURAL),),S.GENERIC)
+    chromatin_source = 'Published POINT STAR Methods, POINT methodology and library prep; Supplementary Figure S1B–D'
+    dnase = material('dnase', 'Turbo DNase (0.2 U/µL)', K.CATALYST)
+    dnase_buffer = material('dnase_supplies', 'Tris-HCl, NaCl and MnCl₂ digestion buffer',
+                            K.CONDITION)
+    inhibitor = material('dnase_ribolock', 'RiboLock RNase inhibitor (2 U/µL)')
+    digested = g.product('digest_dna_product', 'Chromatin after DNA digestion in the presence of RNase inhibitor',
+                         K.MOLECULAR)
+    g.react('digest_dna', 'Digest chromatin DNA at 37 °C for 15 minutes',
+            S.DIGESTION, ((pellet, R.TEMPLATE), (dnase, R.CATALYST),
+                          (inhibitor, R.STRUCTURAL), (dnase_buffer, R.CONDITION)),
+            (digested,), source=chromatin_source)
+    soluble = g.product('clarify_kept', 'Soluble chromatin recovered from the digest',
+                        K.MOLECULAR)
+    residual = g.product('clarify_waste', 'Separated insoluble chromatin residue',
+                         K.WASTE)
+    spin = material('clarification_supply', 'Centrifuge at 13,000 rpm for 10 minutes', K.CONDITION)
+    g.react('clarify', 'Collect the soluble digested-chromatin supernatant',
+            S.CLEANUP, ((digested, R.TEMPLATE), (spin, R.CONDITION)), (soluble, residual),
+            source=chromatin_source)
+    g.discard(residual, 'Excluded insoluble material. The soluble fraction enters immunocapture preparation.')
+    net = material('net_dilution', 'Ice-cold NET-2E buffer containing 3% Empigen BB',
+                   K.CONDITION)
+    x = op('dilute', 'Dilute the soluble fraction tenfold in NET-2E',
+           soluble, ((net, R.CONDITION),), S.GENERIC)
+    g.declare_reviewed_scope(('dnase_ribolock',), chromatin_source)
     antibody=material('polii_beads','Actual10ug antiPolII antibody on200ul Dynabeads anti-mouseIgG for POINT-seq; ready-conjugated source reagent class',K.SELECTION)
     kept = g.product('captured', 'Bead-associated Pol II and nascent RNA complexes', K.MOLECULAR)
     waste = g.product('ip_reject', 'IP flow-through', K.WASTE)
@@ -190,8 +209,8 @@ def seq_graph():
             ((qa, R.TEMPLATE), (qa_conditions, R.CONDITION)), (qa_result,),
             changes_molecule=False, source='Published STAR Methods, POINT RNA purification.')
     g.mark_terminal(Terminal(qa_result.id, Disposition.QC, 'RNA size analysis'))
-    kit_input=g.product('kit_input','Actual selected source POINT-seq RNA input; amount unassigned',K.MOLECULAR);rest=g.product('rna_remainder','Unallocated isolated-RNA stock class; amount/presence/fate unassigned',K.MOLECULAR)
-    g.react('kit_allocate','Select actual source library input without assuming full-stock transfer',S.SPLIT,((stock,R.TEMPLATE),),(kit_input,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unallocated RNA stock; no nonzero remainder or disposal assumed'))
+    kit_input=g.product('kit_input','Selected 50 ng POINT-seq RNA input',K.MOLECULAR);rest=g.product('rna_remainder','Unallocated isolated-RNA stock class; amount/presence/fate unassigned',K.MOLECULAR)
+    g.react('kit_allocate','Allocate the reported 50 ng input for POINT-seq library preparation',S.SPLIT,((stock,R.TEMPLATE),),(kit_input,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unallocated RNA stock; no nonzero remainder or disposal assumed'))
     fragment=material('fragmentation','Actual historical E7760S RNA fragmentation contributions; internal formulation unassembled')
     fc=material('fragment_condition','Source90C10min physical fragmentation conditions',K.CONDITION)
     x=op('fragment','90C10min RNA fragmentation targeting150–200nt; physical fragments retained',kit_input,((fragment,R.STRUCTURAL),(fc,R.CONDITION)),S.FRAGMENTATION)

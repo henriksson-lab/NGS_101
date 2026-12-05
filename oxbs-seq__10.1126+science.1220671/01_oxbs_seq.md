@@ -109,3 +109,14 @@ before amplification. The diagram shows uracil after desulfonation
 and preserves the distinct 5hmC-derived product in the ordinary BS
 branch. The study’s exact handbook revision is unspecified. The 2012 oxRRBS workflow remains separate.
 [QIAGEN EpiTect Bisulfite Handbook](https://abcdocz.com/doc/261396/sample-andamp%3B-assay-technologies-epitect-bisulfite-handbook)
+
+
+## Converted DNA allocated to PCR
+
+Step 32 of the 2013 detailed protocol specifies a 2 µl contribution
+from each converted DNA eluate per 50 µl PCR. The graph now allocates
+those contributions separately from the retained eluates and identifies
+the two primer roles in the same TruSeq cocktail. The printed PCR
+recipe also specifies Pfu buffer, water, dNTPs and polymerase. The
+historical primer orders and division of remaining eluates among QC
+or other reactions stay unresolved.

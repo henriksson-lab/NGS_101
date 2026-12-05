@@ -11,6 +11,7 @@ from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry, PCRPrimer
 from page import head, info
 from protocol_views import WorkflowSection, assemble_page
+import seqprimers as sp
 
 def mixture(*species):
     sc = Scene()
@@ -29,11 +30,22 @@ def cleanup(g, ident, source, template, state):
 def render_page():
     import html
     g = protocol_graph()
+    ion_reference = sp.SeqPrimer(
+        'Read 1', 'Ion Proton standard-primer reference', PRIMER_A,
+        'Life Technologies US20190048335A1, Example 1, SEQ ID 7',
+    )
+    contact = sp.locate(LIBRARY, ion_reference, min_anneal=len(PRIMER_A))
+    if contact is None:
+        raise ValueError('The Ion Proton reference primer must fully pair with the selected library')
     return assemble_page(g, (
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + html.escape(TITLE) + '</h1>',
         '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE), info(CAVEAT),
         '<h2>Source ordering oligos</h2>', *oligos(),
-        WorkflowSection('Selected A1 library preparation'), info(READOUT), '</main>'))
+        WorkflowSection('Selected A1 library preparation'), info(READOUT),
+        sp.diagram(LIBRARY, (ion_reference,), caption='INFERRED — Ion Proton primer compatibility'),
+        info('The Life Technologies standard-primer example pairs at the A end and reads toward '
+             'the A1 sample code. This reference leaves the original loading and trimming unassigned.'),
+        '</main>'))
 
 PAGE_FILE = 'cpd-seq.html'
 TITLE = 'CPD-seq — lesion-derived 3-prime ends with nonbiotin strand release'

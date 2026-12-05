@@ -46,12 +46,27 @@
       "id": "predecessor",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nmeth.2023",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Identifiedfromdefiningpublishedmainreference13; predecessororiginalnotopened thispass.",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Developmentalrelationship doesnotauthorizewholeSOLiDrecipe/conditions/ends/readoutinheritance."
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-05",
+        "locations": "Published author-lab PDF, Figure 1A caption, and MethylRAD defining JATS lines 60 and 70–74.",
+        "finding": "The original supplies the restriction-tag, cohesive-adapter and indexing design precedent. Its BsaXI/three-base adapter implementation is separate from the MethylRAD FspEI/four-base workflow."
+      }
+    },
+    {
+      "id": "mspji_family",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3131316/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-05",
+        "locations": "Cohen-Karni et al. Results, Sequence Recognition Determination, Figures 3 and 4 and Table 1.",
+        "finding": "FspEI cleavage products support the selected family cut-offset model. Substrate context and oligonucleotide activator affect the predecessor assay; this does not establish a MethylRAD activator addition or exact occupied sites."
+      }
     }
   ],
   "bounded_checks": [

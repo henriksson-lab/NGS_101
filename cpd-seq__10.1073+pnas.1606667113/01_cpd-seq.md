@@ -47,3 +47,16 @@ as inferred local products, with genomic bases and product fractions
 unassigned. The cited 1989 review was located by DOI. The displayed end
 chemistry comes from the independently accessible mechanistic literature.
 [T4 endonuclease V mechanism](https://www.jbc.org/article/S0021925819788917/pdf)
+
+## Conditional Ion Proton sequencing contact
+
+The cited Ding et al. EndoSeq protocol, Experimental Design and step 84,
+establishes Ion-compatible adapters and points to the instrument
+manufacturer for sequencing. Life Technologies publication
+US20190048335A1, Example 1, identifies its standard Ion Proton sequencing
+primer as SEQ ID NO. 7. That sequence matches the printed CPD-seq primer A
+and binds in full to the complementary A end of the selected library,
+pointing toward the inline sample code. The resulting panel is a
+compatibility check. The original run primer, barcode handling and cycle
+allocation remain open.
+[Life Technologies Ion Proton sequencing example](https://patents.google.com/patent/US20190048335A1/en)

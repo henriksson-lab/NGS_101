@@ -204,18 +204,43 @@ def protocol_graph():
             geometry=SourceAssemblyGeometry("Kir2.1 transfer ends and complete donor/recipient maps unassigned",
                 "The published source names a separate BsmBI transfer. CATG/GGGT values explicitly assigned to OPRM1/TRPV1 are not assigned to Kir2.1 by similarity."))
     samples = g.input("samples", "source post-assay sample context; biological state unassigned", K.BIOLOGICAL, primary=True)
-    genomic = g.product("genomic", "recovered genomic DNA; genotype unassigned", K.MOLECULAR,
-                        state=Construct((role("source genomic DNA"),)))
-    g.react("assay_boundary", "Unexpanded cell assay and genomic recovery boundary", S.MAGIC,
-            [(transferred, R.TEMPLATE), (samples, R.TEMPLATE)], [genomic],
-            reason="The source downstream assay/sorting and DNA extraction are an explicit unmodelled boundary. No integration, cellular selection mechanism, genotype, functional effect or quantitative recovery is established by this graph.")
+    recovery_source = ('Macdonald et al., published Methods, Sequencing library preparation and '
+                       'genomic DNA extraction; Additional file 6, Table S3, primers for amplifying samples')
+    sorted_cells = g.product('sorted_cells', 'Source sorted cell preparation', K.BIOLOGICAL)
+    g.react('assay_boundary', 'Unexpanded cell assay and sorting boundary', S.MAGIC,
+            ((transferred, R.TEMPLATE), (samples, R.TEMPLATE)), (sorted_cells,),
+            reason='The assay and sorting supply cells for DNA extraction. Passage through this '
+                   'boundary does not assign individual cell genotypes.')
+    micro_kit = g.input('genomic_extraction_kit', 'Zymo genomic DNA Micro kit',
+                        K.CONDITION, source=recovery_source)
+    genomic = g.product('genomic', 'Recovered genomic DNA; genotype unassigned', K.MOLECULAR,
+                        state=Construct((role('source genomic DNA'),)))
+    g.react('extract_genomic', 'Recover genomic DNA from the sorted cells',
+            S.EXTRACTION, ((sorted_cells, R.TEMPLATE), (micro_kit, R.CONDITION)),
+            (genomic,), source=recovery_source)
+    nanodrop = g.product('genomic_nanodrop', 'NanoDrop quantification aliquot', K.QC)
+    quantified = g.product('quantified_genomic', 'Remaining quantified genomic DNA stock',
+                           K.MOLECULAR, state=genomic.state)
+    g.react('allocate_genomic_qc', 'Take a NanoDrop sample from the genomic DNA',
+            S.SPLIT, ((genomic, R.TEMPLATE),), (nanodrop, quantified),
+            changes_molecule=False, source=recovery_source)
+    g.mark_terminal(Terminal(nanodrop.id, Disposition.QC, 'Used for genomic DNA quantification.'))
+    target_aliquot = g.product('genomic_target_aliquot', '1.5 µg genomic PCR template',
+                               K.MOLECULAR, state=genomic.state)
+    genomic_stock = g.product('remaining_genomic', 'Remaining quantified genomic DNA',
+                              K.MOLECULAR, state=genomic.state)
+    g.react('allocate_target_dna', 'Take 1.5 µg of quantified genomic DNA for PCR',
+            S.SPLIT, ((quantified, R.TEMPLATE),), (target_aliquot, genomic_stock),
+            changes_molecule=False, source=recovery_source)
+    g.mark_terminal(Terminal(genomic_stock.id, Disposition.UNRESOLVED,
+                             'Genomic stock outside the source PCR aliquot.'))
     tf = g.input("target_f", "cell_line_for_3", K.OLIGO, state=Construct((bp("target forward", TARGET_F),)))
     tr = g.input("target_r", "P2A_cell_line_rev", K.OLIGO, state=Construct((bp("target reverse", TARGET_R),)))
     target = Construct((bp("forward primer-written end", TARGET_F), role("enriched Kir2.1 variant-bearing region"),
                         bp("reverse primer-written end", revcomp(TARGET_R))), "target-enriched amplicon family")
     enriched = g.product("target_amplicon", target.name, K.MOLECULAR, state=target)
     g.react("enrich_target", "Amplify the source Kir2.1 genomic target", S.PCR,
-            [(genomic, R.TEMPLATE), (tf, R.STRUCTURAL), (tr, R.STRUCTURAL), (polymerase, R.CATALYST)], [enriched],
+            [(target_aliquot, R.TEMPLATE), (tf, R.STRUCTURAL), (tr, R.STRUCTURAL), (polymerase, R.CATALYST)], [enriched],
             geometry=PCRGeometry.unavailable(genomic.state,
                 reason="Written target primers are source-exact; their complete genomic coordinates and recovered target genotypes remain unassigned."))
     clean = g.product("target_clean", "gel-isolated target amplicons", K.MOLECULAR, state=target)
@@ -224,12 +249,31 @@ def protocol_graph():
             [(enriched, R.TEMPLATE), (gel, R.SELECTION)], [clean, target_waste], changes_molecule=False,
             relations=(MolecularRelation.STRAND_ORDER,))
     g.discard(target_waste, "Physical gel rejection is distinct from later computational rejection of unexpected sequence variants.")
+    qubit = g.product('target_qubit', 'Qubit HS aliquot of the gel eluate', K.QC)
+    measured = g.product('measured_target', 'Quantified gel-amplified DNA stock',
+                         K.MOLECULAR, state=clean.state)
+    g.react('allocate_target_qubit', 'Take a Qubit sample from the gel eluate',
+            S.SPLIT, ((clean, R.TEMPLATE),), (qubit, measured), changes_molecule=False,
+            source=recovery_source)
+    g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Used for amplicon quantification.'))
+    tagment_input = g.product('tagment_input', '1 ng gel-purified target amplicons',
+                             K.MOLECULAR, state=clean.state)
+    remaining_target = g.product('remaining_target', 'Untaken target amplicon stock',
+                                 K.MOLECULAR, state=clean.state)
+    g.react('allocate_tagment_input', 'Take 1 ng of quantified amplicons for Nextera XT',
+            S.SPLIT, ((measured, R.TEMPLATE),), (tagment_input, remaining_target),
+            changes_molecule=False, source=recovery_source)
+    g.mark_terminal(Terminal(remaining_target.id, Disposition.UNRESOLVED,
+                             'Target amplicons outside the source tagmentation aliquot.'))
+    g.declare_reviewed_scope(('genomic_extraction_kit', 'extract_genomic',
+                              'allocate_genomic_qc', 'allocate_target_dna',
+                              'allocate_target_qubit', 'allocate_tagment_input'), recovery_source)
     tn5 = g.input("nextera_xt", "source Nextera XT library-preparation component", K.CATALYST)
     adapters = g.input("kit_adapters", "source kit adapters; exact sequences/version unassigned", K.ADAPTER)
     tagged = g.product("tagged", "tagmented fragment population; endpoints/adapters unassigned", K.MOLECULAR,
                        state=Construct((role("tagged variant-bearing fragment classes"),)))
     g.react("tagment", "Prepare Nextera XT fragments from enriched amplicons", S.TAGMENTATION,
-            [(clean, R.TEMPLATE), (adapters, R.STRUCTURAL), (tn5, R.CATALYST)], [tagged])
+            [(tagment_input, R.TEMPLATE), (adapters, R.STRUCTURAL), (tn5, R.CATALYST)], [tagged])
     i5 = g.input("index_i5", "IDT for Illumina UD i5 reagent; exact product unassigned", K.OLIGO,
                  state=Construct((role("i5 index reagent sequence/length unassigned"),)))
     i7 = g.input("index_i7", "IDT for Illumina UD i7 reagent; exact product unassigned", K.OLIGO,

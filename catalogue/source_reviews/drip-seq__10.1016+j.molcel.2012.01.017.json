@@ -52,9 +52,9 @@
       "id": "publisher_mmc1",
       "role": "supplement",
       "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276512000834-mmc1.pdf; j.molcel.2012.01.017_1-s2.0-S1097276512000834-mmc1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "bounded_scope": "FigS5 caption lines73–87 inspected. Full document and OCR-bearing page8 remain uninspected in this capped pass; this is not either independent complete absence-audit pass."
+      "bounded_scope": "Published figure captions S1–S7, rendered PDF p. 8 (Fig. S5), and Supplemental Experimental Procedures headings and plasmid-validation sections. S5A uses antibody pull-down with explicit input, flow-through, three wash lanes and elution in the validation assay. S5B uses a separate MBP–RNaseH1/amylose validation route. The supplemental procedures do not assign either set of validation-specific fractions or their reagent identities to the genomic Ntera2 library."
     },
     {
       "id": "publisher_mmc2",

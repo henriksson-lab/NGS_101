@@ -114,9 +114,15 @@
       "id": "peer_review_file",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/codec__10.1038+s41588-023-01376-0/s41588-023-01376-0_supp_41588_2023_1376_MOESM3_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "discovered_from": "bae2023"
+      "discovered_from": "bae2023",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-05",
+        "locations": "Published MOESM3 peer-review file, text lines 119–133, 585–607 and 717–735.",
+        "finding": "Review and response place the quadruplex in the main CODEC construction and discuss downstream hybridization capture/blocker limitations. Relevant to interpreting the source and variant scope; it supplies no new assembly reaction or source order for the selected genomic route. Uninspected sections remain outside this bounded pass."
+      }
     },
     {
       "id": "preprint2021",
@@ -258,6 +264,20 @@
         "The ordered xGen 1077677 primers and complete contiguous extension product. A separate 2024 protocol supplies possible universal oligo alternatives for a sibling pack size, which does not establish ordered stock identity."
       ],
       "verification": "Five protocol checks, page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3060",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Four-oligo adapter preparation and retained assembly in the selected genomic CODEC route",
+      "locations": "Bae et al. Nature Genetics 2023, published PMC10181940 JATS Methods CODEC line 210; publisher MOESM1 Supplementary Table 5, text lines 479–518; published MOESM3 peer-review file text lines 119–133, 585–607 and 717–735.",
+      "findings": "The graph now uses four exact set 1 oligo inputs, an annealing step and dilution of the same assembled adapter state to 500 nM before ligation. The pending peer-review source has a scoped reading recorded. Its hybridization capture discussion does not govern this selected genomic route.",
+      "deferred": [
+        "Ordered xGen amplification primers, exact whole post-extension PCR precursor and other sample/adapter branches remain unresolved. No reads analyzed."
+      ],
+      "verification": "5 local checks, source guard, public build/duplex lint, direct stocks/assembly/ligation/publication assertions, source review validator and diff check",
+      "oligo_scraper": "Scanned cached bundle and verified set 1 oligo order and modifications with Supplementary Table 5."
     }
   ]
 }

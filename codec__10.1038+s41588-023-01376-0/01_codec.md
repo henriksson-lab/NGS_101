@@ -121,3 +121,12 @@ symbolic. The bridge strands are shown in the adapter inventory, and their full
 three-dimensional arrangement is outside this junction view. The complete
 post-extension chain boundaries and ordered xGen 1077677 primer sequences
 remain open.
+
+
+## Adapter assembly before genomic DNA ligation
+
+The CODEC Methods anneal the four matched oligos from Supplementary
+Table 5 before diluting the assembled adapter for ligation. The graph
+now shows the four set 1 stocks entering annealing, followed by
+dilution of the assembled stock from 5 µM to 500 nM. The same
+sequence-checked quadruplex flows into ligation.

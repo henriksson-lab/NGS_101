@@ -32,9 +32,15 @@
       "id": "publisher_supplement",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/emriboseq__10.1038+nature14183/nature14183_41586_2015_BFnature14183_MOESM113_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisherfilefetchedlaterduringstandardbundlecompletion;notindependentlyreadwithinthiscappedpass. No wholeequivalencewithmanuscriptsupplementclaimed."
+      "reason": "Publisher supplement Tables 1–3 inspected for preparation or run evidence.",
+      "pass_1": {
+        "reviewer": "checkpoint_3060_source_reader",
+        "date": "2026-12-05",
+        "locations": "Publisher supplementary PDF pp. 1–3, Tables 1–3, especially Table 2 rows and footnotes a–c",
+        "finding": "Table 2 identifies Ion PGM 318 and Ion Proton PI chips for the sequencing runs and labels the endonuclease treatment. Tables 1 and 3 list datasets and strains."
+      }
     },
     {
       "id": "extended_figures",

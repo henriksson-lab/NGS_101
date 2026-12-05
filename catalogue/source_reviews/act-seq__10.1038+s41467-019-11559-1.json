@@ -54,9 +54,14 @@
       "id": "addgene",
       "role": "linked_material",
       "locator": "https://www.addgene.org/121137/",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Article explicitly names expression vector; plasmid original not inspected within cap. Protein identity comes from article, not invented sequence.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-05",
+        "locations": "Addgene 121137 depositor record, Purpose, Publication, and Gene/Insert sections; defining PMC6702168 Methods line 81.",
+        "finding": "The named pET15bpATnp deposit encodes the His6-tagged Protein A–Tn5 fusion. This resolves the input identity for the modeled chromatin assay. Plasmid reconstruction is outside the selected route."
+      },
       "discovered_from": "article"
     },
     {

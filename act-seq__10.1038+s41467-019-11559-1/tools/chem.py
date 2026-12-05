@@ -56,8 +56,10 @@ def protocol_graph():
  prepared=g.product('permeabilized','permeabilized cells',K.MOLECULAR,state=cells.state)
  g.react('permeabilize','Permeabilize and prepare 1000-cell aliquots',S.PERMEABILIZATION,((cells,R.TEMPLATE),(perm,R.CONDITION)),(prepared,))
  pool=g.input('adapters','corrected source adapter pool A/B, annealed with phosphorylated pMENTS',K.ADAPTER,state=adapters())
- enzyme=g.input('pa_tnp','Protein A–Tn5 fusion PA-Tnp; binding protein',K.MOLECULAR)
- catalytic=g.input('tn5_activity','Tn5 catalytic activity in targeted PA-Tnp',K.CATALYST)
+ enzyme=g.input(
+     'pa_tnp', 'Purified His₆-tagged Protein A–Tn5 fusion from pET15bpATnp',
+     K.MOLECULAR, source='Published ACT-seq Methods and Addgene deposit 121137.',
+ )
  antibody=g.input('antibody','target-specific antibody',K.SELECTION)
  loaded=g.product('loaded','adapter-loaded PA-Tnp',K.MOLECULAR,state=adapters())
  g.react('load','Load complex adapters: 10 min at 25 C',S.BINDING,((pool,R.TEMPLATE),(enzyme,R.STRUCTURAL)),(loaded,))
@@ -75,8 +77,16 @@ def protocol_graph():
  same_state.strand('aa',[role('A/A-bearing fragment')],label='possible A/A class')
  same_state.strand('bb',[role('B/B-bearing fragment')],label='possible B/B class')
  same=g.product('same_ends','INFERRED — same-end classes; fates unassigned',K.MOLECULAR,state=same_state,inferred=True)
- # The washed composite is both the genomic substrate and the carrier of loaded adapters.
- g.react('tagment','INFERRED — end classes after source-reported Mg-activated tagmentation',S.TAGMENTATION,((target,R.TEMPLATE),(target,R.STRUCTURAL),(catalytic,R.CATALYST),(mg,R.CONDITION)),(tagged,same))
+ # The catalyst is already present in the washed complex.
+ ready = g.product('tagmentation_input', 'Washed chromatin and adapter-loaded fusion',
+                   K.MOLECULAR, state=target.state)
+ catalytic = g.product('tn5_activity', 'Tn5 catalytic function of the retained fusion', K.CATALYST)
+ g.react('target_components', 'Identify the transposase already present on washed chromatin',
+         S.GENERIC, ((target,R.TEMPLATE),), (ready,catalytic), changes_molecule=False,
+         source='Published ACT-seq Methods and Addgene deposit 121137.')
+ g.react('tagment','INFERRED — end classes after source-reported Mg-activated tagmentation',
+         S.TAGMENTATION,((ready,R.TEMPLATE),(ready,R.STRUCTURAL),(catalytic,R.CATALYST),
+                         (mg,R.CONDITION)),(tagged,same))
  g.mark_terminal(Terminal(same.id,Disposition.UNRESOLVED,'End classes are logical possibilities of the declared pool. Their abundance and physical fate are unassigned; no absolute same-primer amplification prohibition is asserted.'))
  edta=g.input('stop_edta','Bulk Methods: EDTA contribution',K.MOLECULAR)
  sds=g.input('stop_sds','Bulk Methods: SDS contribution',K.MOLECULAR)
@@ -130,7 +140,7 @@ def protocol_graph():
  outside=g.product('outside_band','material outside excised gel band and purification washes',K.WASTE)
  g.react('gel_select','Gel-excise desired fragment range; QIAquick purification',S.CLEANUP,((amplified,R.TEMPLATE),(gel,R.CONDITION)),(library,outside));g.discard(outside,'Source excises desired gel fragments; universal size range not assigned.')
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','magnesium','tagged','same_ends','tagment','stop_edta','stop_sds','stop_pk','stop_incubation','stop','extraction_solvent','extraction_condition','aqueous_dna','recovered','extraction_waste','extract','precipitation_ethanol','resuspension_buffer','precipitate','phusion_mix','phusion_components','phusion','phusion_nts','phusion_buffer','pcr_water','assemble_pcr','pcr_setup','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','library','outside_band','gel_select'),g.authority)
+ g.declare_reviewed_scope(('cells','permeabilization','permeabilized','permeabilize','adapters','pa_tnp','tn5_activity','antibody','loaded','load','antibody_complex','complex_antibody','target_binding','targeted','unbound','target','target_components','magnesium','tagged','same_ends','tagment','stop_edta','stop_sds','stop_pk','stop_incubation','stop','extraction_solvent','extraction_condition','aqueous_dna','recovered','extraction_waste','extract','precipitation_ethanol','resuspension_buffer','precipitate','phusion_mix','phusion_components','phusion','phusion_nts','phusion_buffer','pcr_water','assemble_pcr','pcr_setup','filled','initial_extension','p5_primer','p7_primer','amplified','pcr','gel','library','outside_band','gel_select'),g.authority)
  return g.require_publishable()
 
 def render_page():

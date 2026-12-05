@@ -39,10 +39,10 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nm-seq__10.1038+nmeth.4294/nmeth.4294_41592_2017_BFnmeth4294_MOESM1_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4294/MediaObjects/41592_2017_BFnmeth4294_MOESM1_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "reason": "Scoped chemistry review of the model reactions.",
+      "pass_1": {"reviewer": "checkpoint_3060_source_reader", "date": "2026-12-05", "locations": "Supplementary Note 1 and Fig. 1c–d cross-references, text lines 119–126; associated manuscript validation Methods line 121", "finding": "Supports difference in ligation eligibility after a final oxidation/elimination without dephosphorylation. The fluorescent oligo belongs to the validated model assay."},
       "pass_2": null
     },
     {

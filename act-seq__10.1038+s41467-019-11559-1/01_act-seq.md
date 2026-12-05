@@ -68,3 +68,13 @@ cleanup, 18 PCR cycles and a stated gel range. Those settings remain scoped
 to that source. The selected workflow uses the article's extraction, 15
 cycles and unspecified gel range.
 [Research Square v1, pp. 5–6](https://www.researchsquare.com/article/nprot-7399/latest.pdf)
+
+## Identity of the retained transposase
+
+The article specifies pET15bpATnp as the expression vector and nickel-bead
+purification of the resulting fusion. The original Addgene 121137 record
+identifies the deposited insert as His₆-tagged Protein A–Tn5. The graph
+now traces the catalytic function through the loaded fusion and washed
+chromatin into Mg-activated tagmentation. The two views of the retained
+complex represent the substrate and its associated catalyst.
+[Addgene 121137 depositor record](https://www.addgene.org/121137/)

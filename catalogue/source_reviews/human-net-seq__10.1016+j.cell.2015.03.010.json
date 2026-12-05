@@ -203,17 +203,29 @@
       "id": "ingolia_moesm443",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nprot.2012.086_41596_2012_BFnprot2012086_MOESM443_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Validated original recovered; source-specific relevance and linked-source reading pending, no exclusion by filename."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Rendered figure covers ribosome-profiling buffer comparisons outside the inherited depletion step.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-05",
+        "locations": "Rendered published Ingolia 2012 Supplementary Figure 1, all panels and caption; predecessor JATS lines 847–856.",
+        "finding": "Compares ribosome-profiling gene-expression measurements across lysis buffers. Outside the inherited human NET-seq cDNA depletion chemistry."
+      }
     },
     {
       "id": "ingolia_moesm444",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nprot.2012.086_41596_2012_BFnprot2012086_MOESM444_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Validated original recovered; source-specific relevance and linked-source reading pending, no exclusion by filename."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Rendered figure covers ribosome-profiling buffer comparisons outside the inherited depletion step.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-05",
+        "locations": "Rendered published Ingolia 2012 Supplementary Figure 2, all panels and caption; predecessor JATS lines 847–856.",
+        "finding": "Compares footprint read-length and reading-frame distributions across lysis buffers. Outside the inherited human NET-seq cDNA depletion chemistry."
+      }
     }
   ],
   "linked_information": {
@@ -349,7 +361,7 @@
   "pending_linked_sources": [
     "Identified TableS1 NIHMS680477-supplement-6.pdf remains PMC download-gated; TDM Cloud has no attachments.",
     "Full2011 original and supplement figures now available but not yet completely read or independently scoped.",
-    "Ingolia2012 original supplemental figures now available; no relevance exclusion from filename. Galaxy archive is inspected ZIP inventory only (single ribosome-footprinting-galaxy.dat698664960bytes); unexpanded. Source describes analysis workflow, not inherited molecular reaction.",
+    "Ingolia 2012 Galaxy archive is inspected ZIP inventory only (single ribosome-footprinting-galaxy.dat698664960bytes); unexpanded. Source describes analysis workflow, not inherited molecular reaction.",
     "Original source-linked GSE61332 metadata and chemistry-relevant vendor/appendix scope not fully inventoried; no data-download or entire-repository absence claim."
   ],
   "current_model_independent_check": {

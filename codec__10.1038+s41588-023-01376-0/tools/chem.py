@@ -202,9 +202,37 @@ def _local_graph(d, final, primers):
                 ((end_prepped, InputRole.TEMPLATE), (pre_beads, InputRole.SELECTION)),
                 (repaired, end_prep_waste), source=methods)
     graph.discard(end_prep_waste, "removed in the 1.8x bead supernatant")
-    adapter = graph.input("codec_adapter", "four-oligo CODEC adapter quadruplex (annealed 85 °C 3 min, -1 °C/min to 20 °C, 12 h RT; 500 nM in ligation)",
-                          MaterialKind.ADAPTER, state=codec_adapter_scene(),
-                          source=source + "; Supplementary Table 5")
+    adapter_source = source + "; Methods 'CODEC' and Supplementary Table 5"
+    adapter_state = codec_adapter_scene()
+    oligo_stocks = []
+    for key, strand in adapter_state.strands.items():
+        stock_view = Scene()
+        stock_view.strand(key, strand.segs, label=strand.label, mod5=strand.mod5, mod3=strand.mod3)
+        oligo_stocks.append(graph.input("adapter_" + key, "100 µM " + strand.label,
+                                        MaterialKind.OLIGO, state=stock_view, source=adapter_source))
+    anneal_conditions = graph.input(
+        "adapter_anneal_conditions",
+        "5 µM each oligo in low TE and 100 mM NaCl. Heat at 85 °C for 3 min, "
+        "cool at 1 °C/min to 20 °C, incubate 12 h at room temperature",
+        MaterialKind.CONDITION, source=adapter_source)
+    annealed = graph.product("annealed_codec_adapter", "Annealed CODEC quadruplex stock, stored at −20 °C",
+                             MaterialKind.ADAPTER, state=adapter_state)
+    graph.react("anneal_codec_adapter", "Anneal the four matched CODEC adapter oligos",
+                StepKind.HYBRIDIZATION,
+                ((oligo_stocks[0], InputRole.TEMPLATE),
+                 *((stock, InputRole.STRUCTURAL) for stock in oligo_stocks[1:]),
+                 (anneal_conditions, InputRole.CONDITION)),
+                (annealed,), source=adapter_source)
+    dilution = graph.input("adapter_diluent", "Adapter dilution buffer with Tris–HCl, EDTA and NaCl",
+                           MaterialKind.CONDITION, source=adapter_source)
+    adapter = graph.product("codec_adapter", "CODEC adapter quadruplex diluted to 500 nM",
+                            MaterialKind.ADAPTER, state=annealed.state)
+    graph.react("dilute_codec_adapter", "Dilute the annealed adapter stock for ligation",
+                StepKind.GENERIC, ((annealed, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+                (adapter,), changes_molecule=False, source=adapter_source)
+    graph.declare_reviewed_scope(
+        (*(stock.id for stock in oligo_stocks), "adapter_anneal_conditions", "anneal_codec_adapter",
+         "adapter_diluent", "dilute_codec_adapter"), adapter_source)
     ligase = graph.input("ligase", "NEBNext Ultra II ligation mix (ligation extended to 1 h)", MaterialKind.CATALYST)
     deadenylase = graph.input("deadenylase", "5′-deadenylase added to ligation", MaterialKind.CATALYST,
                              source="Bae et al. 2023 CODEC Methods; NEB M0331S")

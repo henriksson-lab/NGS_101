@@ -120,3 +120,11 @@ their association after the heat step was not assigned. The original
 terminal ddC is retained on its source strand; the cDNA carries the
 corresponding primer base. The conditional view preserves the N7B UMI.
 The historical TruSeq PCR primer orders and occupied contacts remain open.
+
+### Primer annealing before reverse transcription
+
+The published library preparation anneals the RT primer to the recovered
+adapter-bearing RNA before adding SuperScript III. The input and enriched
+branches now show this contact separately, then carry each annealed
+preparation into reverse transcription.
+[Published library preparation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6904561/)

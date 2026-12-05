@@ -82,3 +82,12 @@ association and do not establish the 2012 sample identities.
 The graph now tracks co-captured RNA separately at the DNA library
 handoff, with physical separation, survival and degradation unresolved.
 [2013 study](https://doi.org/10.1101/gr.158436.113) · [Later GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE45530)
+
+### Scope of the supplemental pull-down diagrams
+
+Published Supplementary Figure S5A shows the in vitro S9.6 validation
+with input, flow-through, three wash lanes and elution. S5B shows the
+MBP–RNaseH1/amylose route used in the separate validation. The selected
+genomic DRIP-seq preparation follows the defining genomic Methods.
+Its exact bead stock, wash count and downstream adaptor orders remain
+open. [Published supplemental Figure S5, p. 8](https://ars.els-cdn.com/content/image/1-s2.0-S1097276512000834-mmc1.pdf#page=8)
