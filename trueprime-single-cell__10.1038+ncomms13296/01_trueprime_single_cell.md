@@ -26,3 +26,14 @@ The exact NEBNext workflow used by GATC remains unidentified. The
 deposit metadata identifies the paired run. Its read sequences were
 left unsampled while the applicable library-preparation source remains
 unresolved.
+
+### From cultured cells to the selected WGA input
+
+The published Single-cell WGA Methods describe an initial PBS rinse,
+trypsin-EDTA detachment, resuspension in culture medium, pelleting and
+a second PBS wash. The recovered cells are serially diluted and
+counted before dispensing and visual inspection. The local schematic
+now follows a selected 2.5 µl single-cell well into L2 lysis and
+tracks the removed wash liquids separately. Other allocations remain
+outside the selected path.
+[Published Single-cell WGA Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5141293/)

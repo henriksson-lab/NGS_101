@@ -159,7 +159,21 @@ def protocol_graph():
         joined=g.product(pair+'_paired','Sourcepairedtechnicaltube material '+pair,K.MOLECULAR)
         g.react(pair+'_pool','Pool two technical PCRtubes as one source recoverypair',S.POOL,((amplified[pair+'a'],R.TEMPLATE),(amplified[pair+'b'],R.TEMPLATE)),(joined,),changes_molecule=False,
             reason='Anonymous slots are named by pair membership, not patient or experimental tube IDs. Four independent paired pools; no all-eight pooling followed by splitting.')
-        rec=_cleanup(g,pair+'_recover',joined,'ActualsourceExtractionAgent/water; aqueous transfer','Sourcepaired aqueous DNA/tag recovery')
+        extraction_agent = g.input(pair + '_recover_reagent', 'Mission Bio Extraction Agent',
+                                   K.CONDITION)
+        extracted = g.product(pair + '_extraction_mix', 'Paired material treated with Extraction Agent',
+                              K.MOLECULAR)
+        g.react(pair + '_treat_emulsion', 'Treat pooled barcoding droplets with Extraction Agent',
+                S.EXTRACTION, ((joined, R.TEMPLATE), (extraction_agent, R.CONDITION)),
+                (extracted,), changes_molecule=False)
+        water = g.input(pair + '_recovery_water', 'Water added after Extraction Agent', K.CONDITION)
+        rec = g.product(pair + '_recover_kept', 'Transferred aqueous DNA and antibody-tag fraction',
+                        K.MOLECULAR)
+        residue = g.product(pair + '_recover_waste', 'Material left in the extraction tube', K.WASTE)
+        g.react(pair + '_recover', 'Add water and transfer the aqueous fraction to a LoBind tube',
+                S.EXTRACTION, ((extracted, R.TEMPLATE), (water, R.CONDITION)), (rec, residue),
+                changes_molecule=False)
+        g.discard(residue, 'Excluded by aqueous-phase transfer; composition unassigned.')
         selection=g.input(pair+'_size_beads','Actual0.75xAMPureXP perrecoveredpair',K.SELECTION)
         dna=g.product(pair+'_dna_beads','SourceDNApanel fraction bound to beads',K.MOLECULAR)
         protein=g.product(pair+'_protein_supernatant','Source short antibody fraction retained in supernatant',K.MOLECULAR)
@@ -231,7 +245,7 @@ def protocol_graph():
         'barcoded_beads','reverse_panel','polymerase','polymerase_components','barcoding_oil','encapsulate_barcoding','distribute_tubes','uv',
         'capture_probe','streptavidin','capture_condition','denature','p5','dna_p7','antibody_p7','library_mix','library_mix_components','phix',
     )+tuple(key+suffix for key in ('p1a','p1b','p2a','p2b','p3a','p3b','p4a','p4b') for suffix in ('_photorelease','_joint_pcr'))
-     +tuple(pair+suffix for pair in ('p1','p2','p3','p4') for suffix in ('_pool','_recover_reagent','_recover','_size_beads','_size_split','_dna_wash_reagent','_dna_wash','_add_probe','_denature','_hybridize','_capture','_capture_wash','_wash_capture'))
+     +tuple(pair+suffix for pair in ('p1','p2','p3','p4') for suffix in ('_pool','_recover_reagent','_treat_emulsion','_recovery_water','_recover','_size_beads','_size_split','_dna_wash_reagent','_dna_wash','_add_probe','_denature','_hybridize','_capture','_capture_wash','_wash_capture'))
      +tuple(pair+'_'+assay+suffix for pair in ('p1','p2','p3','p4') for assay in ('dna','antibody') for suffix in ('_select_template','_template_remainder','_library_pcr','_final_cleanup_reagent','_final_cleanup','_select_qc','_size_qc','_quantity_qc','_select_contribution','_library_remainder','_control_mix','_select_loading','_loading_remainder','_loading')),SOURCE)
     return g.require_publishable()
 

@@ -80,15 +80,31 @@ def _gotcha_graph(d, final):
                  (locus_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)),
                 (barcoded,))
+    recovery_source = source + " Methods, scATAC-seq with GoT-ChA, modified post-GEM step 3.2"
+    post_gem_beads = graph.input("post_gem_spri", "SPRIselect for post-GEM cleanup",
+                                 MaterialKind.SELECTION)
+    elution = graph.input("post_gem_eluent", "45.5 µL Elution Solution I for bead elution",
+                          MaterialKind.CONDITION)
+    post_gem = graph.product("post_gem_eluate", "Recovered post-GEM mixed DNA eluate",
+                             MaterialKind.MOLECULAR, state=barcoded.state)
+    post_gem_waste = graph.product("post_gem_waste", "Removed SPRIselect fractions",
+                                   MaterialKind.WASTE)
+    graph.react("recover_post_gem", "Recover barcoded DNA from the post-GEM SPRIselect beads",
+                StepKind.CLEANUP,
+                ((barcoded, InputRole.TEMPLATE), (post_gem_beads, InputRole.SELECTION),
+                 (elution, InputRole.CONDITION)), (post_gem, post_gem_waste),
+                changes_molecule=False, source=recovery_source)
+    graph.discard(post_gem_waste, "Outside the recovered post-GEM eluate.")
     atac = graph.product("atac_branch", "parent scATAC branch", MaterialKind.MOLECULAR,
-                         state=barcoded.state)
+                         state=post_gem.state)
     target = graph.product("target_branch", "target-enrichment aliquot", MaterialKind.MOLECULAR,
-                           state=barcoded.state)
-    graph.react("split_branches", "Post-GEM SPRIselect eluate (45.5 µL): 5 µL to GoT-ChA, 40 µL to ATAC",
-                StepKind.SPLIT, ((barcoded, InputRole.TEMPLATE),), (atac, target),
+                           state=post_gem.state)
+    graph.react("split_branches", "Allocate 5 µL of eluate to GoT-ChA and 40 µL to ATAC",
+                StepKind.SPLIT, ((post_gem, InputRole.TEMPLATE),), (atac, target),
                 changes_molecule=False)
     reviewed = ["cells", "bead_primer", "locus_primer", "locus_rev_primer", "extension_polymerase",
-                "barcode_extension", "split_branches"]
+                "barcode_extension", "post_gem_spri", "post_gem_eluent", "recover_post_gem",
+                "split_branches"]
     atac_final = Construct([role("P5 / 10x scATAC end"), CELL,
                             role("accessible-chromatin insert"), SAMPLE,
                             role("P7 / 10x scATAC end")], name="GoT-ChA parent ATAC endpoint roles")
@@ -130,20 +146,41 @@ def _gotcha_graph(d, final):
                 ((enriched, InputRole.TEMPLATE), (spri, InputRole.CONDITION)),
                 (purified, spri_waste), changes_molecule=False)
     graph.discard(spri_waste, "removed by 1.2X SPRIselect clean-up")
-    beads = graph.input("streptavidin", "Dynabeads M-280 Streptavidin (SSPE washes, 15 min RT binding)",
-                        MaterialKind.SELECTION)
-    captured = graph.product("captured_target", "streptavidin-captured genotype amplicon",
-                             MaterialKind.MOLECULAR, state=enriched.state)
-    uncaptured = graph.product("uncaptured_target", "unbound material removed by SSPE and Tris washes",
+    capture_source = source + " Methods, scATAC-seq with GoT-ChA, genotype library construction"
+    beads = graph.input("streptavidin", "Dynabeads M-280 Streptavidin stock", MaterialKind.MOLECULAR)
+    sspe = graph.input("streptavidin_sspe", "1× SSPE", MaterialKind.CONDITION)
+    ready_beads = graph.product("prepared_streptavidin_beads", "M-280 beads after three SSPE washes",
+                                MaterialKind.SELECTION)
+    prep_waste = graph.product("streptavidin_prep_waste", "Removed bead-preparation wash liquids",
+                                MaterialKind.WASTE)
+    graph.react("prepare_streptavidin", "Wash the M-280 bead stock three times with SSPE",
+                StepKind.CLEANUP, ((beads, InputRole.TEMPLATE), (sspe, InputRole.CONDITION)),
+                (ready_beads, prep_waste), changes_molecule=False, source=capture_source)
+    graph.discard(prep_waste, "Removed before the prepared beads meet the DNA.")
+    bound = graph.product("bound_target", "Streptavidin-bound genotype amplicon",
+                          MaterialKind.MOLECULAR, state=enriched.state)
+    uncaptured = graph.product("uncaptured_target", "Separated capture supernatant",
                                MaterialKind.WASTE)
-    graph.react("capture", "Bind biotinylated amplicons to M-280 streptavidin; wash 2× SSPE, 1× 10 mM Tris",
+    graph.react("capture", "Bind biotinylated amplicons to prepared M-280 beads for 15 min",
                 StepKind.AFFINITY_CAPTURE,
-                ((purified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
-                (captured, uncaptured))
-    graph.discard(uncaptured, "does not carry the selected biotinylated target amplicon")
+                ((purified, InputRole.TEMPLATE), (ready_beads, InputRole.SELECTION)),
+                (bound, uncaptured), source=capture_source)
+    graph.discard(uncaptured, "Capture supernatant leaves the retained bead preparation.")
+    post_capture = graph.input("streptavidin_tris_water", "10 mM Tris-HCl and resuspension water",
+                               MaterialKind.CONDITION)
+    captured = graph.product("captured_target", "Washed genotype amplicon beads resuspended in water",
+                             MaterialKind.MOLECULAR, state=enriched.state)
+    wash_waste = graph.product("streptavidin_sample_waste", "Removed SSPE and Tris wash liquids",
+                               MaterialKind.WASTE)
+    graph.react("wash_captured_target", "Wash the captured DNA twice in SSPE and once in Tris, then resuspend",
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (sspe, InputRole.CONDITION),
+                                   (post_capture, InputRole.CONDITION)),
+                (captured, wash_waste), changes_molecule=False, source=capture_source)
+    graph.discard(wash_waste, "Removed before on-bead indexing PCR.")
     reviewed.extend(("nested_forward", "nested_reverse", "nested_polymerase",
                      "nested_pcr", "nested_spri", "nested_spri_cleanup", "purified_target",
-                     "nested_spri_waste", "streptavidin", "capture"))
+                     "nested_spri_waste", "streptavidin", "streptavidin_sspe",
+                     "prepare_streptavidin", "capture", "streptavidin_tris_water", "wash_captured_target"))
     index_forward = graph.input("genotype_forward", "P5 primer", MaterialKind.OLIGO,
                                 state=single("P5", (Segment("P5", P5),)))
     index_reverse = graph.input(

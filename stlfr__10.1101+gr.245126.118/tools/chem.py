@@ -116,18 +116,25 @@ def protocol_graph():
     current=wash(g,'wash_sds',deprot,'Magnet;low-saltwash thenNEB2wash')
     udg=g.input('udg','10UUDG',MaterialKind.CATALYST)
     ape1=g.input('ape1','30UAPE1;37°C30min',MaterialKind.CATALYST)
-    processed=g.product('capture_digested','capture-oligo-digested native lineage',MaterialKind.MOLECULAR,state=native_state('processed'))
-    hydro=g.product('capture_hydrolysate','dU/base-excision cleavage products; survival unassigned',MaterialKind.MOLECULAR)
-    g.react('digest_capture','Digest excesscapture oligos usingUDG/APE1',StepKind.DIGESTION,((current,InputRole.TEMPLATE),(udg,InputRole.CATALYST),(ape1,InputRole.CATALYST)),(processed,hydro))
-    g.mark_terminal(Terminal(hydro.id,Disposition.UNRESOLVED,'Base excision/cleavage is not physical discard; selected route doesnot add dual-transposonExoI at this stage.'))
-    current=wash(g,'wash_udg',processed,'Magnet;high-saltwash thenlow-saltwash')
+    processed = g.product('capture_digested', 'Bead-associated DNA and capture-oligo digestion products',
+                          MaterialKind.MOLECULAR, state=native_state('processed'))
+    g.react('digest_capture', 'Digest excess capture oligos with UDG and APE1',
+            StepKind.DIGESTION, ((current, InputRole.TEMPLATE), (udg, InputRole.CATALYST),
+                                 (ape1, InputRole.CATALYST)), (processed,))
+    current = wash(g, 'udg_magnetic_recovery', processed,
+                   'Collect beads magnetically and remove the digestion supernatant')
+    current = wash(g, 'udg_high_salt', current, 'Wash the recovered beads with high-salt buffer')
+    current = wash(g, 'wash_udg', current, 'Wash the recovered beads with low-salt buffer')
     ssb=g.input('ssb','ETSSB;37°C30min',MaterialKind.MOLECULAR)
     bound=g.product('ssb_bound','SSB-associated native DNA; protein not a DNA strand segment',MaterialKind.MOLECULAR,state=current.state)
     g.react('bind_ssb','BindETSSB before3′branch ligation',StepKind.BINDING,((current,InputRole.TEMPLATE),(ssb,InputRole.STRUCTURAL)),(bound,))
     branch=g.input('branch_adapter','source5′PBranchT / BranchB withphysical3′ddG',MaterialKind.ADAPTER,state=branch_scene())
     joined=g.product('branch_ligated','native3′branch ligation precursor',MaterialKind.MOLECULAR,state=native_state('branch'))
     g.react('branch_ligation','LigateBranchT5′phosphate to recessedgenomic3′OH;RT2h',StepKind.LIGATION,((bound,InputRole.TEMPLATE),(branch,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(joined,),geometry=S.branch_adapter_geometry())
-    current=wash(g,'wash_branch',joined,'Magnet;high-saltwash thenPCRbufferwash')
+    current = wash(g, 'branch_magnetic_recovery', joined,
+                   'Collect beads magnetically and remove the branch ligation supernatant')
+    current = wash(g, 'branch_high_salt', current, 'Wash the recovered beads with high-salt buffer')
+    current = wash(g, 'wash_branch', current, 'Wash the recovered beads with PCR buffer')
     p1=g.input('pcr1','sourceworkbook PCR1',MaterialKind.OLIGO,state=Construct([Segment('PCR1',S.PCR1)],name='PCR1'))
     p2=g.input('pcr2','sourcebranch PCR2',MaterialKind.OLIGO,state=Construct([Segment('PCR2',S.PCR2)],name='PCR2'))
     pol=g.input('polymerase','sourcePfuCx; programme variants disclosed separately',MaterialKind.CATALYST)
@@ -144,7 +151,12 @@ def protocol_graph():
     library=g.product('library','reportedDNB sequencing material; physicalassembly unassigned',MaterialKind.LIBRARY,state=native_readout_state('DNA nanoball/repeated-copy population'))
     g.react('dnb','Amplify reportedcircle intoDNB material',StepKind.EXTENSION,((circle,InputRole.TEMPLATE),(priming,InputRole.STRUCTURAL),(dnb_enzyme,InputRole.CATALYST)),(library,))
     g.sequence(library,SequencingPlan(acquisition='unspecified',limitation=SOURCE_LIMITATION))
-    g.declare_reviewed_scope(REVIEWED,SOURCE)
+    g.declare_reviewed_scope(REVIEWED, SOURCE)
+    g.declare_reviewed_scope((
+        'udg_magnetic_recovery', 'udg_magnetic_recovery_condition', 'udg_high_salt',
+        'udg_high_salt_condition', 'branch_magnetic_recovery', 'branch_magnetic_recovery_condition',
+        'branch_high_salt', 'branch_high_salt_condition',
+    ), "Original Protocol Exchange, selected branch route steps 71–76")
     g.annotate(SourceDiscrepancy("barcoded_bead", "Published common-adapter variants",
         (SourceClaim("Original Protocol Exchange Supplementary Figure 1",
                      "/52-Bio/AAAAAAAACCCGTAGCCATGTCGTTCTG; 8A linker and a different common-primer region."),

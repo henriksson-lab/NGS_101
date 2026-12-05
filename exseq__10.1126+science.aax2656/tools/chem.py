@@ -82,7 +82,7 @@ READOUT_SCOPE = ('anneal_sequencing_primer', 'in_situ_oligos', 'ligate_fluoresce
                  'solid_cycle_wash_buffer', 'solid_wash_cleavage', 'solid_religate',
                  'solid_wash_ligation', 'solid_image_next',
                  'strip_primer', 'strip_solution', 'strip_wash', 'wash_stripped_specimen', 'digest_hydrogel',
-                 'periodate', 'gel_digestion_condition', 'extract_amplicons', 'elution_supplies',
+                 'periodate', 'gel_digestion_condition', 'disperse_hydrogel', 'vortex_condition', 'extract_amplicons', 'elution_supplies',
                  'second_strand', 'second_strand_supply',
                  'duplex_cleanup', 'duplex_cleanup_supply', 'tagment', 'xt_adapter',
                  'xt_transposase', 'ex_situ_library', 'index_forward', 'index_reverse',
@@ -246,12 +246,22 @@ def protocol_graph():
             (stripped, rinse), source=strip_source)
     g.discard(rinse, 'Discarded wash fractions; completeness of primer removal unresolved')
     b.x = stripped
-    b.op('digest_hydrogel', 'Digest the hydrogel and disperse the specimen',
+    b.op('digest_hydrogel', 'Digest the hydrogel with sodium meta-periodate',
          kind=S.CHEMICAL_CONVERSION,
          ins=(b.stock('periodate', 'Source sodium meta-periodate'),
-              b.cond('gel_digestion_condition', 'Periodate hydrogel digestion followed by vortexing')),
-         product='Digested hydrogel preparation; molecular recovery unresolved')
-    released = g.product('ex_situ_amplicons', 'Purified single-stranded ex-situ amplicons', K.MOLECULAR)
+              b.cond('gel_digestion_condition', 'Periodate hydrogel digestion conditions')),
+         product='Digested hydrogel before mechanical dispersal', source=strip_source)
+    b.op('disperse_hydrogel', 'Vortex the digested hydrogel before extracting DNA',
+         kind=S.GENERIC, ins=(b.cond('vortex_condition', 'Vortex mixing'),),
+         product='Dispersed digested hydrogel containing amplicons',
+         changes_molecule=False, source=strip_source)
+    interval = Segment('Amplicon DNA interval', 'X' * 24, placeholder=True,
+                       note='Representative interval; sequence and length vary')
+    recovered_view = Scene()
+    recovered_view.strand('amplicon', [interval], label='Recovered single-stranded amplicon')
+    duplex_view = Scene.duplex([interval], label='Amplicon duplex after second-strand synthesis')
+    released = g.product('ex_situ_amplicons', 'Purified single-stranded ex-situ amplicons',
+                         K.MOLECULAR, state=recovered_view)
     residual = g.product('residual_sample', 'Material outside the recovered amplicon fraction', K.MOLECULAR)
     g.react('extract_amplicons', 'Extract and purify amplicons from the digested hydrogel', S.EXTRACTION,
             ((b.x, R.TEMPLATE), b.stock('elution_supplies', 'Source Genomic DNA Clean & Concentrator',
@@ -263,8 +273,10 @@ def protocol_graph():
          kind=S.EXTENSION,
          ins=(b.stock('second_strand_supply', 'NEBNext second-strand synthesis supply',
                       K.CATALYST, R.CATALYST),),
-         product='Source duplex DNA preparation; occupied strands and ends unresolved')
-    clean = g.product('duplex_clean', 'Recovered ex-situ duplex DNA', K.MOLECULAR)
+         product='Duplex DNA preparation; exact ends unresolved',
+         state=duplex_view, source=strip_source)
+    clean = g.product('duplex_clean', 'Recovered ex-situ duplex DNA', K.MOLECULAR,
+                      state=duplex_view)
     excluded = g.product('duplex_cleanup_waste', 'Excluded duplex DNA purification fractions', K.WASTE)
     g.react('duplex_cleanup', 'Purify the ex-situ duplex DNA', S.CLEANUP,
             ((b.x, R.TEMPLATE), b.stock('duplex_cleanup_supply',
@@ -346,8 +358,9 @@ def selftest():
     c('RCAnucleotidescontributewithoutfreshsecondstock',any(i.material=='rca_nucleotides' and i.role==R.STRUCTURAL for i in g.steps['rca'].inputs),True)
     c('Primer stripping follows optical sequencing',
       g.steps['strip_primer'].inputs[0].material, 'in_situ_sequencing_product')
-    c('Amplicon recovery uses the digested hydrogel preparation',
-      g.steps['extract_amplicons'].inputs[0].material, 'digest_hydrogel_product')
+    c('Amplicon recovery follows dispersal of the digested hydrogel',
+      (g.steps['disperse_hydrogel'].inputs[0].material, g.steps['extract_amplicons'].inputs[0].material),
+      ('digest_hydrogel_product', 'disperse_hydrogel_product'))
     c('Residualgelnotautomaticallydiscarded',g.terminals['residual_sample'].disposition,Disposition.UNRESOLVED)
     c('Second-strand synthesis uses the recovered amplicons',
       g.steps['second_strand'].inputs[0].material, 'ex_situ_amplicons')

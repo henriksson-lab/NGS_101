@@ -29,3 +29,10 @@ sequencing plan. This follows the 50 µm mouse hippocampal specimen.
 The separate 15 µm slice used MiSeq 2 × 300, and the optical in-situ
 rounds have their own acquisition. Index acquisition remains unassigned.
 [Published supplementary methods, Ex situ sequencing](https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf#page=26)
+
+The ex-situ workflow separates periodate digestion of the hydrogel from
+mechanical dispersal before DNA recovery. The recovered amplicon is shown
+as single-stranded. The NEBNext second-strand reaction creates the duplex
+that carries through the next column cleanup into tagmentation. The views
+leave the amplicon sequence, length and exact ends open.
+[Published supplementary Methods, Ex situ sequencing](https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf#page=26)

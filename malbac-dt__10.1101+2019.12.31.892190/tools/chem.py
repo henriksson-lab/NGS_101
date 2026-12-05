@@ -12,6 +12,11 @@ SOURCE='<a href="https://doi.org/10.1073/pnas.2206938119">Chapman, Lee et al., P
 SUMMARY='Barcoded poly(T) reverse transcription, excess-primer digestion and MALBAC-style amplification precede Tru2-primer completion and source-specific library preparation. Original Nextera and automated TruePrep routes remain distinct.'
 CAVEAT='The original-plate RT panel shows a local poly(A)/oligo(dT) window, with complete tract and primer lengths unassigned. INFERRED region order — inspected published passages name primer species and barcode/UMI roles but their native strands, internal order, junctions and selected kit/index geometry remain unassigned. No full canonical Nextera shell,8nt index, P7 end or exact customRead2 primer is inferred from names. Published Sequence Processing gives a20nt consensus UMI pattern; this does not establish the physical primer region order. Relevant linked protocol identity remains unresolved; no missing-information claim is accepted.'
 
+AUTOMATED_WORKUP_REFERENCE = (
+    "Tan et al. 2021, DOI 10.1016/j.cell.2020.12.032, STAR Methods, MALBAC-DT; "
+    "conditional reference from a separate automated preparation using TruePrep."
+)
+
 WELL='malbac_dt_well'
 INNER=feature('malbac_inner','cell_barcode','unknown',group=WELL,part='inner RT3-An row/well barcode')
 OUTER=feature('malbac_outer','cell_barcode','unknown',group=WELL,part='outer Tru2-Gn-RT column barcode; automated uses one member')
@@ -109,7 +114,7 @@ def protocol_graph():
         finished=g.product(key+'_finished','Tru2-completed cDNA population',MaterialKind.MOLECULAR,state=state('Tru2-primer-derived',outer=True,rna=True,other=True))
         g.react(key+'_tru2_pcr','Add source Tru2 primer and amplify5morecycles',StepKind.PCR,((amp,InputRole.TEMPLATE),(tru2,InputRole.STRUCTURAL),(common,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(finished,),geometry=PCRGeometry.unavailable(amp.state,reason='Actual incoming MALBAC cDNA population retained. Native Tru2/GAT binding and first-copy assembly are unassigned; completed product is not the template.'))
         recovered = g.product(key + '_recovered', 'cDNA recovered for the source kit',
-                              MaterialKind.MOLECULAR, state=finished.state)
+                              MaterialKind.MOLECULAR, state=finished.state, inferred=key == 'automated')
         if key == 'original':
             contribution = g.product('original_well_contribution', 'One 1 µL original-plate well aliquot',
                                      MaterialKind.MOLECULAR, state=finished.state)
@@ -135,12 +140,44 @@ def protocol_graph():
                     (recovered, waste), changes_molecule=False)
             g.discard(waste, 'Source physical workup; class-specific recovery remains unassigned.')
         else:
-            workup = g.input('automated_beads', 'Automated preparation details delegated to ref. 33',
-                             MaterialKind.CONDITION)
-            g.react('automated_pool', 'Automated input recovery remains source-delegated',
-                    StepKind.MAGIC, ((finished, InputRole.TEMPLATE), (workup, InputRole.CONDITION)),
-                    (recovered,), reason='Automated summary names downstream TruePrep but does not '
-                                          'establish original-plate pooling or AMPure cleanup.')
+            well = g.product('automated_well_contribution', 'Representative automated well contribution',
+                             MaterialKind.MOLECULAR, state=finished.state, inferred=True)
+            well_stock = g.product('automated_well_remainder', 'Untransferred automated well stock',
+                                   MaterialKind.MOLECULAR, inferred=True)
+            g.react('automated_pool_allocate', 'INFERRED — withdraw a contribution from the automated well',
+                    StepKind.SPLIT, ((finished, InputRole.TEMPLATE),), (well, well_stock),
+                    source=AUTOMATED_WORKUP_REFERENCE, changes_molecule=False)
+            g.mark_terminal(Terminal(well_stock.id, Disposition.UNRESOLVED,
+                                     'Well stock outside the represented contribution.'))
+            peers = g.input('automated_other_wells', 'Contributions from other automated wells',
+                            MaterialKind.MOLECULAR, inferred=True, source=AUTOMATED_WORKUP_REFERENCE)
+            pool = g.product('automated_combined_wells', 'Combined automated well contributions',
+                             MaterialKind.MOLECULAR, state=finished.state, inferred=True)
+            g.react('automated_pool', 'INFERRED — pool automated well contributions', StepKind.POOL,
+                    ((well, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pool,),
+                    source=AUTOMATED_WORKUP_REFERENCE, changes_molecule=False)
+            cleanup_input = g.product('automated_cleanup_input', 'Selected part of the pool for bead recovery',
+                                      MaterialKind.MOLECULAR, state=finished.state, inferred=True)
+            pool_stock = g.product('automated_pool_remainder', 'Pool material outside cleanup allocation',
+                                   MaterialKind.MOLECULAR, inferred=True)
+            g.react('automated_cleanup_allocate', 'INFERRED — allocate pooled cDNA for bead purification',
+                    StepKind.SPLIT, ((pool, InputRole.TEMPLATE),), (cleanup_input, pool_stock),
+                    source=AUTOMATED_WORKUP_REFERENCE, changes_molecule=False)
+            g.mark_terminal(Terminal(pool_stock.id, Disposition.UNRESOLVED,
+                                     'Pool stock outside the represented purification.'))
+            beads = g.input('automated_beads', '0.8× AMPure in the automated reference',
+                            MaterialKind.SELECTION, inferred=True, source=AUTOMATED_WORKUP_REFERENCE)
+            waste = g.product('automated_bead_waste', 'Separated supernatant and wash fractions',
+                              MaterialKind.WASTE, inferred=True)
+            g.react('automated_pool_cleanup', 'INFERRED — recover the automated cDNA by AMPure',
+                    StepKind.CLEANUP,
+                    ((cleanup_input, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered, waste), source=AUTOMATED_WORKUP_REFERENCE, changes_molecule=False)
+            g.discard(waste, 'Outside the recovered DNA preparation in the reference workup.')
+            g.declare_reviewed_scope((
+                'automated_pool_allocate', 'automated_other_wells', 'automated_pool',
+                'automated_cleanup_allocate', 'automated_beads', 'automated_pool_cleanup',
+            ), AUTOMATED_WORKUP_REFERENCE)
         adapter=g.input(key+'_transposome','VazymeTruePrep native loaded adapter' if key=='automated' else 'original Nextera native loaded adapter',MaterialKind.ADAPTER)
         tn5=g.input(key+'_tn5','source-kit Tn5',MaterialKind.CATALYST)
         tagged=g.product(key+'_tagged','native pre-PCR tagged barcode-retaining cDNA classes',MaterialKind.MOLECULAR,state=state('source-kit tagged',outer=True,rna=True,other=True,tagged=True))
@@ -156,8 +193,8 @@ def protocol_graph():
         g.mark_terminal(Terminal(carried.id,Disposition.UNRESOLVED,'PCR does not itself physically remove carriedRNA, primers or nonselected copies. Subsequent kit recovery is not reconstructed from inspected source scope.'))
         g.sequence(library,SequencingPlan(library=endpoint,acquired_roles=('Read 1','Read 2') if key=='automated' else (),read_lengths={'Read 1':150,'Read 2':150} if key=='automated' else {},limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(Highlight('original_malbac','Printed loop/PCR schedule remains source-qualified','Original program says Goto2 ten times and Goto13 seventeen times; the exact iteration interpretation is unresolved rather than silently choosing17or18PCRcycles. Automated15+5cycles is a distinct positive source statement.'))
-    g.annotate(Highlight('automated_pool','Historical source boundary','Published2022 source supersedes preprint. Original Nextera/S7XXreplacement is not transferred to the automatedTruePrep/customRead2 route. Native RNA and hydrolysates are carried without declaring physical disappearance; computational UMI/barcode filters are not separations.'))
+    g.annotate(Highlight('automated_pool','Historical source boundary','The K562 methods identify the TruePrep route. A separate automated MALBAC-DT implementation supports this inferred pooling and bead recovery. The K562 transfer volumes and exact kit setup remain unresolved.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('cells','source_routes','original_rt_primer','original_rt','original_reverse_transcribe','original_exo','original_rt_bn','original_exo_digest','original_gat7n','original_gatcom','original_pol','original_looping','original_malbac','original_tru2','original_tru2_pcr','original_pool_allocate','original_other_wells','original_beads','original_pool','original_pool_cleanup','original_transposome','original_tn5','original_tagment','original_library_f','original_library_r','original_library_pol','original_library_pcr','original_library','automated_rt_primer','automated_rt','automated_reverse_transcribe','automated_exo','automated_rt_bn','automated_exo_digest','automated_gat7n','automated_gatcom','automated_pol','automated_malbac','automated_tru2','automated_tru2_pcr','automated_beads','automated_pool','automated_transposome','automated_tn5','automated_tagment','automated_library_f','automated_library_r','automated_library_pol','automated_library_pcr','automated_library')
+REVIEWED=('cells','source_routes','original_rt_primer','original_rt','original_reverse_transcribe','original_exo','original_rt_bn','original_exo_digest','original_gat7n','original_gatcom','original_pol','original_looping','original_malbac','original_tru2','original_tru2_pcr','original_pool_allocate','original_other_wells','original_beads','original_pool','original_pool_cleanup','original_transposome','original_tn5','original_tagment','original_library_f','original_library_r','original_library_pol','original_library_pcr','original_library','automated_rt_primer','automated_rt','automated_reverse_transcribe','automated_exo','automated_rt_bn','automated_exo_digest','automated_gat7n','automated_gatcom','automated_pol','automated_malbac','automated_tru2','automated_tru2_pcr','automated_transposome','automated_tn5','automated_tagment','automated_library_f','automated_library_r','automated_library_pol','automated_library_pcr','automated_library')

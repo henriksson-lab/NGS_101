@@ -51,15 +51,43 @@ def protocol_graph():
     cells=graph.input('cells','living K562 cells during pulse',MaterialKind.BIOLOGICAL,state=molecule('cells',(role('cellular RNA populations'),)),primary=True)
     label=graph.input('four_su','4-thiouridine pulse; graph concentration unassigned',MaterialKind.MOLECULAR)
     polymerase=graph.input('cellular_rna_polymerase','cellular RNA polymerases',MaterialKind.CATALYST)
-    labelled=graph.product('labelled_rna','RNA pool with and without pulse-incorporated labels',MaterialKind.MOLECULAR,state=rna_pool('4sU'))
+    labelled=graph.product('labelled_rna','K562 cells with pulse-labelled and unlabelled RNA',
+                           MaterialKind.BIOLOGICAL,state=rna_pool('4sU'))
     graph.react('pulse_label','Pulse-label newly synthesized RNA',StepKind.TRANSCRIPTION,
         ((cells,InputRole.TEMPLATE),(label,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(labelled,))
-    extraction=graph.input('rna_extraction','source modified RNeasy RNA extraction',MaterialKind.CONDITION)
+    harvest=graph.input('harvest_conditions','Cold cell pelleting and PBS rinse',MaterialKind.CONDITION)
+    pellet=graph.product('washed_cell_pellet','Washed K562 cell pellet',MaterialKind.BIOLOGICAL,
+                         state=labelled.state)
+    media=graph.product('removed_media','Aspirated culture medium and PBS rinse',MaterialKind.WASTE)
+    graph.react('harvest_cells','Pellet and rinse the pulse-treated cells',StepKind.CLEANUP,
+        ((labelled,InputRole.TEMPLATE),(harvest,InputRole.CONDITION)),(pellet,media),
+        changes_molecule=False)
+    graph.discard(media,'Aspirated during cell harvest before RNA isolation.')
+    extraction=graph.input('rna_extraction','Modified RNeasy lysis with BME-supplemented RLT',MaterialKind.CONDITION)
+    lysate=graph.product('cell_lysate','K562 lysate containing pulse-labelled and unlabelled RNA',
+                         MaterialKind.MOLECULAR,state=labelled.state)
+    graph.react('lyse_cells','Lyse the washed K562 cell pellet',StepKind.PERMEABILIZATION,
+        ((pellet,InputRole.TEMPLATE),(extraction,InputRole.CONDITION)),(lysate,))
+    column=graph.input('rneasy_column','RNeasy spin column with ethanol-assisted binding',MaterialKind.SELECTION)
+    bound=graph.product('rna_on_column','RNA retained on the RNeasy membrane',
+                        MaterialKind.MOLECULAR,state=lysate.state)
+    flowthrough=graph.product('column_flowthrough','RNeasy column loading flow-through',MaterialKind.WASTE)
+    graph.react('bind_rna','Bind total RNA to the spin column',StepKind.AFFINITY_CAPTURE,
+        ((lysate,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(bound,flowthrough),
+        changes_molecule=False)
+    graph.discard(flowthrough,'Removed after column loading; RNA recovery remains unquantified.')
+    rinse=graph.input('rneasy_washes','RW1, BME-supplemented RPE and additional ethanol wash',
+                      MaterialKind.CONDITION)
+    dry=graph.product('rna_on_dry_column','RNA retained on the washed, dried membrane',
+                      MaterialKind.MOLECULAR,state=bound.state)
+    wash=graph.product('extraction_wash','RNeasy discarded wash fractions',MaterialKind.WASTE)
+    graph.react('wash_rna_column','Wash the column and dry the membrane',StepKind.CLEANUP,
+        ((bound,InputRole.TEMPLATE),(rinse,InputRole.CONDITION)),(dry,wash),changes_molecule=False)
+    graph.discard(wash,'Removed during the source RNeasy washing and drying sequence.')
+    water=graph.input('rneasy_elution_water','DEPC-treated water for column elution',MaterialKind.CONDITION)
     isolated=graph.product('isolated_rna','isolated total RNA',MaterialKind.MOLECULAR,state=labelled.state)
-    wash=graph.product('extraction_wash','nonretained extraction fractions',MaterialKind.WASTE)
-    graph.react('extract_rna','Extract total RNA without affinity enrichment',StepKind.CLEANUP,
-        ((labelled,InputRole.TEMPLATE),(extraction,InputRole.CONDITION)),(isolated,wash))
-    graph.discard(wash,'Source extraction discards flow-through/washes; RNA molecular recovery is not quantified here.')
+    graph.react('extract_rna','Elute total RNA from the washed membrane',StepKind.EXTRACTION,
+        ((dry,InputRole.TEMPLATE),(water,InputRole.CONDITION)),(isolated,),changes_molecule=False)
     chemistry=graph.input('recoding_chemistry','NaIO4 oxidation with TFEA nucleophilic substitution',MaterialKind.CONDITION)
     recoded=graph.product('recoded_rna','RNA pool after recoding; C* analogue is not canonical C',MaterialKind.MOLECULAR,state=rna_pool('C*'))
     graph.react('recode','Oxidize and recode 4sU sites to cytidine analogues',StepKind.CHEMICAL_CONVERSION,
@@ -153,7 +181,9 @@ def protocol_graph():
     graph.discard(kit_wash2,'Dated manual final purification removes wash fractions; exact discarded molecular species unassigned.')
     graph.sequence(final_clean,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),
                         read_lengths={"Read 1":150,"Read 2":150},limitation=SEQUENCING_UNAVAILABLE))
-    graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label','rna_extraction','extract_rna',
+    graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label',
+        'harvest_conditions','harvest_cells','rna_extraction',
+        'lyse_cells','rneasy_column','bind_rna','rneasy_washes','wash_rna_column','rneasy_elution_water','extract_rna',
         'recoding_chemistry','recode','rnaclean','cleanup_recoding','post_recoding_reduction','reduce','cleanup_reduction',
         'allocate_kit_input','kit_input_conditioning','random_primer','lnatso','rt','reverse_transcribe','pcr1_forward','pcr1_reverse','pcr_polymerase',
         'pcr1','zapr','rprobes','deplete_rrna','pcr2_master_mix','pcr2_components','pcr2','library','kit_cleanup_beads','cleanup_pcr1','cleanup_pcr1_again','cleanup_pcr2','final_clean'),graph.authority)

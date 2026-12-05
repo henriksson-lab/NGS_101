@@ -42,3 +42,13 @@ Deferred: TruSeq DNA Sample Preparation Kit v2 original, exact supplied adapter/
 
 
 🟡 The displayed PCR template uses only the paired regions retained after I-SceI cuts L1 and L3. The full P1 and P3 sequences in Supplementary Table 5 match opposite strands and face into the insert. The graph follows the representative amplicon through gel extraction, XhoI digestion and a second gel extraction before TruSeq preparation. The single-stranded cut ends and exact genomic insert remain outside the PCR view. [NEB I-SceI cleavage definition](https://www.neb.com/en-us/products/r0694-i-scei)
+
+## Trimmed insert before Illumina preparation
+
+The published Illumina branch gel-purifies the P1/P3 amplicons, cuts their
+terminal linker sequences with XhoI, then gel-purifies the retained
+inserts. The insert view derives the two 5′ cohesive ends from the
+cut sites in the published primer sequences and carries that duplex
+through gel recovery. The TruSeq v2 end-conditioning and library
+construction details remain open.
+[Published article and Supplementary Table 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC3651036/)

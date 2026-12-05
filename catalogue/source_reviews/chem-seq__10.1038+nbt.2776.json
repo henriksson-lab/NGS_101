@@ -44,8 +44,8 @@
       "pass_1": {
         "reviewer": "checkpoint_2700_source_reader",
         "date": "2026-12-05",
-        "locations": "Lee et al. Purification of DNA steps 33–42; Chem-seq associated PDF in vivo and in vitro Methods text lines 365–366 and 403–405",
-        "finding": "Both Chem-seq capture routes delegate physical DNA purification. Apply aqueous extraction and precipitation/recovery from steps 36–40 downstream of the local nuclease and protease treatment. The delegate’s later microarray preparation is outside this handoff."
+        "locations": "Lee et al. Purification of DNA steps 33\u201342; Chem-seq associated PDF in vivo and in vitro Methods text lines 365\u2013366 and 403\u2013405",
+        "finding": "Both Chem-seq capture routes delegate physical DNA purification. Apply aqueous extraction and precipitation/recovery from steps 36\u201340 downstream of the local nuclease and protease treatment. The delegate\u2019s later microarray preparation is outside this handoff."
       }
     }
   ],
@@ -58,7 +58,9 @@
       "scope": "Bounded repair of the visible sequencing-library workflow for human chromatin.",
       "locations": "Defining reference 33 and Marson published paper p. 530; WO2010017518A2 section 166; Illumina Adapter Sequences v00 Legacy Genomic DNA p. 29.",
       "findings": "Shows the inferred legacy Read 1 adapter interval in the product of PCR on linker-ligated DNA. Native ligation geometry and first-copy binding remain open.",
-      "deferred": ["Lee 2006 detailed extraction source, Marson supplementary methods, and exact study adapter and primer assignments."],
+      "deferred": [
+        "Lee 2006 detailed extraction source, Marson supplementary methods, and exact study adapter and primer assignments."
+      ],
       "verification": "Normal page and notes built, all 21 local checks passed, and pairing lint and the visible-sequence gate passed."
     },
     {
@@ -92,6 +94,20 @@
       ],
       "oligo_scraper": "Mandatoryexistingbundlescraper0hits/0representations; actualpublishedSI5p3chemicalligandcontext rechecked.",
       "verification": "21focusedPASS; wrapperfreepagebuildPASS; publication_problems=[]; duplexlint0; sourceguardcombined4exact0failed0exemptions; 17steps/17unresolved/0contradictory. Regression verifiesa newunreviewedinput remainsa publicationerror."
+    },
+    {
+      "round": "2026-12-05-jq1-postcapture-washes",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 1,
+      "scope": "Associated defining manuscript, the selected JQ1 routes only. Bundle scraper run.",
+      "locations": "PMC4189815 associated manuscript PDF in vivo and in vitro JQ1 Methods lines 353\u2013379.",
+      "findings": "Distinguish five sequential post-capture washes and their liquid fractions from the in vitro pre-capture bead-loading washes. Final retained beads feed SDS elution.",
+      "deferred": [
+        "Recovery and carryover by molecular class",
+        "Exact final-version equivalence and historical downstream primer contacts"
+      ],
+      "verification": "21 checks, public build, both route flow and sequence assertions, duplex lint, source registry and diff validation."
     }
   ],
   "linked_information": {

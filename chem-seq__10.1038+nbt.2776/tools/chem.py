@@ -36,7 +36,7 @@ class Trace:
 
 
 # Explicitly reviewed source inventory: fixed target groups, NOT derived from graph keys.
-REVIEWED_COMMON = ('cells', 'bio_jq1', 'quench', 'tris_quench', 'quench_conditions', 'cell_pellet', 'cell_pellet_conditions', 'pellet_wash', 'pellet_wash_conditions', 'cell_lysis', 'cell_lysis_conditions', 'nuclei', 'nuclei_conditions', 'sonication', 'sonication_conditions', 'clarification', 'clarify_conditions', 't1_beads', 'bead_bsa', 'bead_preparation_conditions', 'prepare_beads', 'capture', 'capture_washes', 'capture_washes_conditions', 'elute', 'elution_conditions', 'reverse_crosslinks', 'reverse_conditions', 'rnase', 'rnase_enzyme', 'pk', 'proteinase_k', 'sequencing_allocation', 'ngs_finishing_inventory', 'ngs_finishing', 'library_forward', 'library_reverse', 'library_polymerase', 'library_pcr', 'library')
+REVIEWED_COMMON = ('cells', 'bio_jq1', 'quench', 'tris_quench', 'quench_conditions', 'cell_pellet', 'cell_pellet_conditions', 'pellet_wash', 'pellet_wash_conditions', 'cell_lysis', 'cell_lysis_conditions', 'nuclei', 'nuclei_conditions', 'sonication', 'sonication_conditions', 'clarification', 'clarify_conditions', 't1_beads', 'bead_bsa', 'bead_preparation_conditions', 'prepare_beads', 'capture', 'elute', 'elution_conditions', 'reverse_crosslinks', 'reverse_conditions', 'rnase', 'rnase_enzyme', 'pk', 'proteinase_k', 'sequencing_allocation', 'ngs_finishing_inventory', 'ngs_finishing', 'library_forward', 'library_reverse', 'library_polymerase', 'library_pcr', 'library')
 REVIEWED_IN_VIVO = ('drug_fix', 'fa', 'drug_fix_conditions')
 REVIEWED_IN_VITRO = ('fix', 'fa', 'fix_conditions', 'bead_loading_wash', 'loading_wash_bsa', 'loading_wash_conditions')
 def reviewed_inventory(g, route):
@@ -78,7 +78,24 @@ def preparation_graph(route='in_vivo'):
     else:g.react('prepare_beads','AMsourcePBS/0.5percentBSApreblock; nopreblockwashasserted',S.BINDING,prep_ports,(prepared,),changes_molecule=False)
     bound=g.product('captured_chromatin','ActualselectedT1/biotinligand/protein/chromatinheterogeneouscomplexpreparation',K.MOLECULAR,chemical_state={'biotin_streptavidin':'Affinitycaptureclass','probe_target':'NoncovalentBETbindingclass','protein_DNA':'Sourcefixedchromatinclasses','exact_occupancy':'unassembled'});unbound=g.product('unbound_chromatin','Actualexcludedunboundsonicatefraction',K.WASTE)
     g.react('capture','AMsource16to20h4Cchemicalaffinitychromatincapture',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(prepared,R.SELECTION)),(bound,unbound));g.discard(unbound,'Sourceunboundcapturefractionexcluded, notperfectspecificity');b.x=bound
-    b.cleanup('capture_washes','Source2xsonicationbuffer/1x500mMNaClsonication/1xLiClbuffer/1xTRIS.1mMEDTA')
+    wash_source = 'Associated PMC4189815 Methods, in vivo and in vitro JQ1 bead recovery'
+    capture_washes = (
+        ('capture_sonication_wash_1', 'First sonication-buffer wash', 'Sonication buffer'),
+        ('capture_sonication_wash_2', 'Second sonication-buffer wash', 'Sonication buffer'),
+        ('capture_high_salt_wash', 'High-salt sonication-buffer wash', 'Sonication buffer with 500 mM NaCl'),
+        ('capture_licl_wash', 'LiCl wash', 'LiCl wash buffer'),
+        ('capture_tris_wash', 'Final Tris–EDTA wash', 'Tris with 0.1 mM EDTA'),
+    )
+    for key, label, buffer in capture_washes:
+        conditions = g.input(key + '_buffer', buffer, K.CONDITION)
+        retained = g.product(key + '_kept', 'Bead-associated preparation after ' + label.lower(),
+                             K.MOLECULAR, chemical_state=bound.chemical_state)
+        excluded = g.product(key + '_excluded', 'Removed liquid from ' + label.lower(), K.WASTE)
+        g.react(key, label, S.CLEANUP, ((b.x, R.TEMPLATE), (conditions, R.CONDITION)),
+                (retained, excluded), source=wash_source, changes_molecule=False)
+        g.discard(excluded, 'Separated wash liquid; molecular recovery remains unassigned.')
+        g.declare_reviewed_scope((key, conditions.id), wash_source)
+        b.x = retained
     eluate=g.product('protein_dna_eluate','Actualsourceprotein-DNAeluate; fullprobe/beadcarryoverunassembled',K.MOLECULAR);residual=g.product('residual_beads','ActualresidualT1beads/retainedmaterial',K.MOLECULAR)
     g.react('elute','AMsourceTris8/10mMEDTA/10percentSDS65C15min',S.EXTRACTION,((b.x,R.TEMPLATE),b.inp('elution_conditions','Actualsource10percentSDSnotAT7519onepercent')),(eluate,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residualbead/ligandmaterialfateunassigned'));b.x=eluate
     b.op('reverse_crosslinks','AMsourceeluateovernight65Ccrosslinkreversal',ports=(b.inp('reverse_conditions','Actualsourceovernight65C'),),kind=S.CHEMICAL_CONVERSION,product='Sourceintendedcrosslink-reversedDNA/protein/ligandclasses; exactbondchanges/completenessunassembled')

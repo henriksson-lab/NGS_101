@@ -311,24 +311,43 @@ def _local_graph(d, final, primers):
                 StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
                 (cleaned, cleanup_waste), source=source + " (Procedure Steps 132–143)")
     graph.discard(cleanup_waste, "1× AMPure supernatant removed")
-    size_beads = graph.input("size_beads", "AMPure XP beads at 0.6× then 1.2× of the 100 µL sample volume",
-                             MaterialKind.SELECTION, source=source + " (Procedure Steps 144–148)")
+    upper_beads = graph.input("upper_size_beads", "60 µL AMPure XP for the 100 µL input",
+                              MaterialKind.SELECTION, source=source + " (Procedure Step 144)")
+    supernatant = graph.product("size_selection_supernatant", "Transferred supernatant from the 0.6× step",
+                                MaterialKind.MOLECULAR, state=final)
+    large = graph.product("large_fragments", "Large fragments bound at 0.6× AMPure", MaterialKind.WASTE)
+    graph.react("remove_large_fragments", "Discard the first bead fraction and transfer the supernatant",
+                StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (upper_beads, InputRole.SELECTION)),
+                (supernatant, large), changes_molecule=False,
+                source=source + " (Procedure Steps 144–147)")
+    graph.discard(large, "0.6× AMPure beads with the larger unwanted fragments are discarded (Step 147)")
+    lower_beads = graph.input("lower_size_beads", "120 µL AMPure XP, relative to the original 100 µL input",
+                              MaterialKind.SELECTION, source=source + " (Procedure Step 148)")
+    bound = graph.product("bead_bound_selected_library", "Library fraction bound to the second bead addition",
+                          MaterialKind.MOLECULAR, state=final)
+    small = graph.product("small_fragments", "Small fragments left in the second supernatant", MaterialKind.WASTE)
+    graph.react("capture_selected_fragments", "Bind library fragments from the transferred supernatant",
+                StepKind.SELECTION, ((supernatant, InputRole.TEMPLATE), (lower_beads, InputRole.SELECTION)),
+                (bound, small), changes_molecule=False, source=source + " (Procedure Steps 148–152)")
+    graph.discard(small, "Discard supernatant after the second AMPure binding (Step 152)")
     library = graph.product("library_library", "cfMeDIP-seq sequencing library (20 µL low TE)",
                             MaterialKind.LIBRARY, state=final)
-    large = graph.product("large_fragments", "large fragments bound at 0.6× AMPure", MaterialKind.WASTE)
-    small = graph.product("small_fragments", "small fragments left unbound at 1.2× AMPure", MaterialKind.WASTE)
-    graph.react("dual_size_selection", "Dual size selection: 0.6× AMPure XP (discard beads), then 1.2× AMPure XP on the supernatant; elute in 20 µL low TE (Steps 144–156)",
-                StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (size_beads, InputRole.SELECTION)),
-                (library, large, small), source=source + " (Procedure Steps 144–156)")
-    graph.discard(large, "0.6× AMPure beads with the larger unwanted fragments are discarded (Step 147)")
-    graph.discard(small, "supernatant of the 1.2× AMPure binding is removed (Step 152)")
+    washes = graph.product("size_selection_washes", "Ethanol washes from the retained bead fraction",
+                           MaterialKind.WASTE)
+    wash_and_elute = graph.input("size_selection_elution", "80% ethanol washes and low TE elution",
+                                 MaterialKind.CONDITION, source=source + " (Procedure Steps 152–156)")
+    graph.react("elute_selected_library", "Wash the second bead fraction and elute in 20 µL low TE",
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (wash_and_elute, InputRole.CONDITION)),
+                (library, washes), changes_molecule=False, source=source + " (Procedure Steps 152–156)")
+    graph.discard(washes, "Removed during the two ethanol washes and bead drying.")
     plan = SequencingPlan(library=final,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
             limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING)
     graph.sequence(library, plan)
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "amplified",
                      "mix_pcr", "pcr_water", "split_pcr", "library_pcr", "library_pcr_second", "pool_pcr", "ampure", "cleaned", "cleanup_waste", "ampure_cleanup",
-                     "size_beads", "library_library", "large_fragments", "small_fragments",
-                     "dual_size_selection"))
+                     "upper_size_beads", "remove_large_fragments", "lower_size_beads",
+                     "capture_selected_fragments", "size_selection_elution", "elute_selected_library", "library_library",
+                     "large_fragments", "small_fragments"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 

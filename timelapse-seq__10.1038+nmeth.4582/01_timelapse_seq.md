@@ -57,3 +57,12 @@ The source audit remains in progress. Unassigned experimental kit choices are mo
 ## ZapR-to-PCR2 handoff, 2026-12-04
 
 The original-generation SMARTer Pico manual 112216, §§V.D.8 and V.E.1–2 (pp. 15–16), directs addition of fresh PCR2 master mix to the existing ZapR tubes. The inferred kit workflow now carries intact indexed and cleaved ribosomal cDNA in the same tube, with the fresh SeqAmp and universal primer pair derived from the added stock. The first subsequent physical separation in this portion of the workflow is the final bead cleanup. The report names the kit and ribosomal-cDNA depletion for this K562 branch. Actual working revision, primer sequences, complete sites, individual fragment recovery, and study indices remain open. No reads were sampled. [Defining K562 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5831505/) · [Dated vendor manual](https://manuals.plus/m/fa0d970016b83cb070dba8c79d0f92b6efcf3bab7ff2ce4ba5361703a491b5dd.pdf)
+
+## Modified RNeasy extraction
+
+The published K562 mRNA Methods and Supplementary Protocol (MOESM3,
+steps 3–11) place column binding, washing and drying before water
+elution. The schematic now shows the two RNA classes through harvest, cell
+lysis, column binding, membrane washing and elution. It tracks loading
+flow-through and washes separately. The extra ethanol wash is specific
+to this modified workup. Recovery of either RNA class remains unquantified.

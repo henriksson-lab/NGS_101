@@ -82,3 +82,13 @@ within the physical PCR1 aliquot. The representative views leave
 copy-length variation and unselected molecular classes unassigned.
 Phosphorothioate bonds remain attached to original primers and to
 molecules that directly incorporate them.
+
+## Flow-cell handoff before DraI digestion
+
+The published STAR Methods distinguish loading the HDMI-DraI seed,
+generating clusters, and reading HDMI coordinates in the first MiSeq run.
+The run stops after that first read, preserving the Read1-DraI duplex
+on the retrieved flow cell. Three water washes precede DraI digestion.
+The schematic carries the DNA-bearing flow cell through retrieval and
+washing, with a separate discarded wash fraction. The surface-bound
+cluster amplification and strand preparation remain unresolved.

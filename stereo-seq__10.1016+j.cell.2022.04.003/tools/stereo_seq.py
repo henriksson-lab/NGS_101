@@ -8,8 +8,8 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            StepKind, Terminal)
 
 TITLE="Stereo-seq"
 NOTES="01_stereo-seq.html"
@@ -324,12 +324,17 @@ def protocol_graph():
     pcr_input.strand("chip cDNA", [Segment("Chip-associated cDNA", "[chip-associated cDNA]",
                                           placeholder=True)],
                      label="Representative template-switched cDNA on the washed chip")
-    processed = g.product("processed", "Exonuclease-I-treated cDNA chip", MaterialKind.MOLECULAR,
-                          state=pcr_input)
-    digest = g.product("digest", "Exonuclease-sensitive material", MaterialKind.WASTE)
+    exo_treated = g.product("exo_treated_chip", "Exonuclease-I-treated chip and digestion products",
+                            MaterialKind.MOLECULAR, state=pcr_input)
     g.react("exo_treatment", "Treat the chip with Exonuclease I", StepKind.DIGESTION,
-            ((cleaned, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (processed, digest))
-    g.discard(digest, "Source digestion/washes; exact molecular identities are not resolved.")
+            ((cleaned, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (exo_treated,))
+    ssc = g.input("post_exo_ssc", "0.1× SSC chip wash", MaterialKind.CONDITION)
+    processed = g.product("processed", "Washed chip after Exonuclease I treatment",
+                          MaterialKind.MOLECULAR, state=pcr_input)
+    digest = g.product("digest", "Removed post-Exonuclease I wash material", MaterialKind.WASTE)
+    g.react("post_exo_wash", "Wash the treated chip once with SSC", StepKind.CLEANUP,
+            ((exo_treated, InputRole.TEMPLATE), (ssc, InputRole.CONDITION)), (processed, digest))
+    g.discard(digest, "Removed by the wash; exact molecular composition remains open.")
     primer = g.input("cdna_primer", "Published cDNA PCR primer", MaterialKind.OLIGO,
                      state=Construct([Segment("cDNA PCR primer", CDNA_PCR_PRIMER)]))
     kapa = g.input("kapa", "KAPA HiFi HotStart ReadyMix polymerase", MaterialKind.CATALYST)
@@ -341,12 +346,32 @@ def protocol_graph():
                 processed.state, symmetric_species=True,
                 reason="The source reports one cDNA PCR primer species. Its complete binding "
                        "geometry on the chip-derived cDNA and subsequent copies remains unresolved."))
+    qc = g.product("cdna_qc_aliquot", "Amplified cDNA aliquot for Qubit", MaterialKind.QC)
+    stock = g.product("measured_cdna_stock", "Amplified cDNA stock after Qubit allocation",
+                      MaterialKind.MOLECULAR)
+    g.react("allocate_cdna_qc", "Allocate a cDNA aliquot for concentration measurement",
+            StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (qc, stock), changes_molecule=False)
+    reagent = g.input("qubit_assay", "Qubit dsDNA assay", MaterialKind.CONDITION)
+    qc_used = g.product("cdna_qc_spent", "Spent amplified-cDNA assay aliquot", MaterialKind.QC)
+    concentration = g.product("cdna_concentration", "Measured amplified cDNA concentration",
+                              MaterialKind.CONDITION)
+    g.react("measure_cdna", "Measure the amplified cDNA concentration with Qubit", StepKind.GENERIC,
+            ((qc, InputRole.TEMPLATE), (reagent, InputRole.CONDITION)), (qc_used, concentration),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(qc_used.id, Disposition.QC, "Analytical material outside the library."))
+    tagment_input = g.product("tagment_input", "Selected 20 ng amplified cDNA", MaterialKind.MOLECULAR)
+    reserve = g.product("untagmented_stock", "Amplified cDNA outside the selected input",
+                        MaterialKind.MOLECULAR)
+    g.react("allocate_tagmentation", "Select 20 ng of amplified cDNA for tagmentation",
+            StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
+            (tagment_input, reserve), changes_molecule=False)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Amount and fate of any reserve are unassigned."))
     tn5 = g.input("tn5", "In-house Tn5 transposase", MaterialKind.CATALYST)
     loaded = g.input("loaded_adapter", "Source-matched Tn5 loading adapter; identity unassigned", MaterialKind.ADAPTER,
                      inferred=True)
     fragmented = g.product("fragmented", "Tn5-fragmented spatial cDNA", MaterialKind.MOLECULAR)
     g.react("fragment", "Fragment amplified cDNA with in-house Tn5", StepKind.TAGMENTATION,
-            ((amplified, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (fragmented,))
+            ((tagment_input, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (fragmented,))
     sds = g.input("sds", "SDS stop condition", MaterialKind.CONDITION)
     stopped = g.product("stopped", "Stopped fragmentation reaction", MaterialKind.MOLECULAR)
     g.react("stop", "Stop fragmentation with SDS", StepKind.QUENCHING,
@@ -409,7 +434,7 @@ def protocol_graph():
         "pepsin", "decoded_dnb", "capture_extension", "hybridize_capture",
         "surface_ligase", "extend_surface",
         "tissue_rna", "capture_rna", "reverse_transcriptase", "reverse_transcribe",
-        "tso", "template_switch", "tissue_removal", "remove_tissue", "exo1", "exo_treatment",
-        "cdna_primer", "kapa", "amplify", "tn5", "loaded_adapter", "fragment", "sds", "stop",
+        "tso", "template_switch", "tissue_removal", "remove_tissue", "exo1", "exo_treatment", "post_exo_ssc", "post_exo_wash",
+        "cdna_primer", "kapa", "amplify", "allocate_cdna_qc", "qubit_assay", "measure_cdna", "allocate_tagmentation", "tn5", "loaded_adapter", "fragment", "sds", "stop",
         "library_f", "library_r", "library_pcr", "cleanup_beads", "cleanup_library", "library_splint", "library_closure_ligase", "close_library", "mda_primer", "form_dnbs", "library"), SOURCE)
     return g.require_publishable()

@@ -70,10 +70,39 @@ def protocol_graph():
     labelled=graph.product('labelled_rna','RNA classes distinguished by pulse-label incorporation',MaterialKind.MOLECULAR,state=rna_pool())
     graph.react('pulse_label','Metabolically label newly synthesized RNA',StepKind.TRANSCRIPTION,
         ((cells,InputRole.TEMPLATE),(label,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(labelled,))
-    trizol=graph.input('rna_isolation','TRIzol isolation, DNase I (NEB), phenol–chloroform extraction, 0.3 M NaAc precipitation',MaterialKind.CONDITION)
-    ready=graph.product('rna_for_conversion','DNase-treated total RNA',MaterialKind.MOLECULAR,state=labelled.state)
-    graph.react('rna_isolation_step','Isolate and DNase-treat total RNA',StepKind.EXTRACTION,
-        ((labelled,InputRole.TEMPLATE),(trizol,InputRole.CONDITION)),(ready,))
+    trizol = graph.input('rna_isolation', 'TRIzol extraction reagent', MaterialKind.CONDITION)
+    extracted = graph.product('extracted_rna', 'RNA isolated from the labelled HEK293 sample',
+                              MaterialKind.MOLECULAR, state=labelled.state)
+    isolation_waste = graph.product('rna_isolation_waste', 'Material outside the retained RNA fraction',
+                                    MaterialKind.WASTE)
+    graph.react('rna_isolation_step', 'Isolate total RNA with TRIzol', StepKind.EXTRACTION,
+                ((labelled, InputRole.TEMPLATE), (trizol, InputRole.CONDITION)),
+                (extracted, isolation_waste))
+    graph.discard(isolation_waste, 'Outside the isolated RNA fraction.')
+    dnase = graph.input('total_rna_dnase', 'DNase I', MaterialKind.CATALYST)
+    treated = graph.product('dnase_treated_rna', 'RNA and DNA digestion products',
+                            MaterialKind.MOLECULAR, state=extracted.state)
+    graph.react('digest_residual_dna', 'Digest residual DNA in the RNA preparation',
+                StepKind.DIGESTION, ((extracted, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)),
+                (treated,))
+    solvent = graph.input('phenol_chloroform', 'Phenol–chloroform', MaterialKind.CONDITION)
+    aqueous = graph.product('post_dnase_aqueous', 'RNA-containing aqueous fraction',
+                            MaterialKind.MOLECULAR, state=treated.state)
+    excluded = graph.product('post_dnase_extraction_waste', 'Separated extraction fractions',
+                             MaterialKind.WASTE)
+    graph.react('extract_after_dnase', 'Recover the RNA-containing aqueous fraction',
+                StepKind.EXTRACTION, ((treated, InputRole.TEMPLATE), (solvent, InputRole.CONDITION)),
+                (aqueous, excluded))
+    graph.discard(excluded, 'Separated during phenol–chloroform extraction.')
+    acetate = graph.input('rna_acetate', 'Sodium acetate precipitation condition', MaterialKind.CONDITION)
+    ready = graph.product('rna_for_conversion', 'Recovered DNase-treated RNA for conversion',
+                          MaterialKind.MOLECULAR, state=aqueous.state)
+    supernatant = graph.product('rna_precipitation_supernatant', 'Separated precipitation supernatant',
+                                MaterialKind.WASTE)
+    graph.react('precipitate_rna', 'Precipitate and recover total RNA',
+                StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (acetate, InputRole.CONDITION)),
+                (ready, supernatant), changes_molecule=False)
+    graph.discard(supernatant, 'Separated when the precipitated RNA is recovered.')
     chemistry=graph.input('recoding_chemistry','OsO4 in ammonium chloride buffer, 3 h room temperature (Supporting Fig. 1: 450 µM OsO4, 180 mM NH4Cl for synthetic RNAs); pH and cellular-RNA concentration unassigned',MaterialKind.CONDITION,source=RECODING_SOURCE)
     recoded=graph.product('recoded_rna','RNA with representative native cytidine conversion',MaterialKind.MOLECULAR,state=rna_pool(True))
     graph.react('recode','Convert 4sU to native cytidine with OsO4/NH4Cl',StepKind.CHEMICAL_CONVERSION,
@@ -127,6 +156,7 @@ def protocol_graph():
         ((pool,InputRole.TEMPLATE),),(library,),reason='SI: "Library preparation from the amplicon pool and sequencing using the Illumina HighSeq platform was performed by GATC Biotech"; no adapter, index, end-processing or cycle information is printed.')
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label','rna_isolation','rna_isolation_step',
+        'total_rna_dnase','digest_residual_dna','phenol_chloroform','extract_after_dnase','rna_acetate','precipitate_rna',
         'recoding_chemistry','recode','random_hexamers','goscript','reverse_transcribe','amplicon_forward','amplicon_reverse','pcr_polymerase',
         'amplicon_pcr','agarose_gel','select_gel_band','gel_recovery','recover_amplicons','other_purified_amplicons','pool_amplicons','library_preparation','library'),graph.authority)
     return graph.require_publishable()

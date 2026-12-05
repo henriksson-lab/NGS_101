@@ -1974,3 +1974,28 @@ For disabled previews with usable sequence evidence, identify the
 publication gate failures on the existing graph before revisiting sources.
 Keep partially resolved contacts in the underlying molecular context and
 carry concrete acquisition blockers in the source review.
+
+### Checkpoint 2840 source priorities
+
+Start with the remaining fallback uses in TruePrime single-cell and
+Stereo-seq. Review DAb-seq in place of the deferred Meta3C source scope.
+Compare each transition with the relevant original
+methods and carry source-described intermediates through to the next
+reaction. Retain the source limit where the exact precursor or contact is
+unknown.
+
+The latest local presentation scan also surfaced TCP-seq, DAb-seq, ExSeq,
+SiC-seq and TT-seq. Use these rankings to find reactions whose source
+supports a stronger molecular depiction. Rebuild a page before using the
+scan to judge whether a particular repair improved it.
+
+### Checkpoint 2860 source priorities
+
+Prioritize remaining opaque handoffs in SLAM-seq, FragSeq and GAM.
+For each one, distinguish an unresolved molecular contact from a
+source-described physical operation that can be represented now.
+Revisit disabled entries with available originals in parallel, starting
+with a source that bears directly on the missing sequence or endpoint.
+The source registry still lists 41 such disabled entries. An available
+file is a lead to inspect, and its relevance must be established from
+the original.

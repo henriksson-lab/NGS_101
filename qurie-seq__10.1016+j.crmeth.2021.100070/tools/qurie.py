@@ -135,17 +135,32 @@ def _branch_finish(g,prefix,template,p1,p2):
     # Source explicitly consumes a qPCR aliquot to determine the final PCR cycles.
     reserve=g.product(prefix+'_pcr_input','Actual9.5uL retained template for '+prefix+' library PCR',K.MOLECULAR,
                       state=template.state)
-    qc=g.product(prefix+'_qpcr','Actual0.5uL qPCR calibration aliquot for '+prefix+' PCR cycle selection',K.QC)
+    qc=g.product(prefix+'_qpcr','0.5 µL '+prefix+' qPCR calibration aliquot',K.MOLECULAR,
+                 state=template.state)
     g.react(prefix+'_qpcr_split','Reserve aliquot for qPCR cycle determination',S.SPLIT,
             ((template,R.TEMPLATE),),(reserve,qc))
-    g.mark_terminal(Terminal(qc.id,Disposition.QC,'Actual0.5uL analytic template; source separate qPCR uses10uL2xKAPA/EvaGreen/PE1-PE2. Detailed analytic assay continuation is outside this graph; the aliquot is not returned to finalPCR.'))
-    enzyme,nts,buffer=_inventory(g,prefix+'_kapa','Actual branch KAPA HiFi HotStart PCR mix; final reaction12.5uL2x',(
+    enzyme,nts,buffer=_inventory(g,prefix+'_kapa','2× KAPA HiFi HotStart PCR mix for '+prefix,(
         ('enzyme','Polymerase component of same branch KAPA supply',K.CATALYST),
         ('nt','Nucleotide component of same branch KAPA supply',K.MOLECULAR),
         ('buffer','Buffer component of same branch KAPA supply',K.CONDITION)))
+    dye = g.input(prefix+'_evagreen', 'EvaGreen dye for analytical qPCR', K.CONDITION)
+    assay_mix = g.product(prefix+'_qpcr_product', prefix+' analytical qPCR reaction', K.MOLECULAR)
+    g.react(prefix+'_run_qpcr', 'Run '+prefix+' calibration qPCR with KAPA, PE1/PE2 and EvaGreen',
+            S.PCR, ((qc,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),
+                    (enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(dye,R.CONDITION)),
+            (assay_mix,), geometry=PCRGeometry.unavailable(
+                qc.state, reason='The calibration aliquot has the same unresolved primer geometry as the production template.'))
+    signal = g.product(prefix+'_qpcr_signal', prefix+' qPCR fluorescence assessment', K.QC)
+    cycles = g.product(prefix+'_cycle_count', prefix+' production cycle count selected by qPCR', K.CONDITION)
+    g.react(prefix+'_assess_qpcr', 'Use '+prefix+' qPCR to choose the production cycle count',
+            S.GENERIC, ((assay_mix,R.TEMPLATE),), (signal,cycles), changes_molecule=False)
+    g.mark_terminal(Terminal(signal.id,Disposition.QC,'Analytical reaction readout used for cycle selection.'))
+    g.declare_reviewed_scope(
+        tuple(prefix+suffix for suffix in ('_evagreen','_run_qpcr','_assess_qpcr')),
+        'Defining STAR Methods, mRNA and protein library preparation, calibration qPCR.')
     amplified=g.product(prefix+'_amplified',prefix+' PE1/PE2-amplified library material',K.MOLECULAR)
     g.react(prefix+'_pcr','Amplify '+prefix+' branch with PE1/PE2',S.PCR,
-        ((reserve,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(amplified,),
+        ((reserve,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(cycles,R.CONDITION)),(amplified,),
         geometry=PCRGeometry.unavailable(
             reserve.state,
             reason="The purified first-strand contribution is shown. Both occupied "

@@ -180,6 +180,36 @@ def protocol_graph() -> ProtocolGraph:
     def prod(ident_, label, parts, kind=MaterialKind.MOLECULAR):
         return graph.product(ident_, label, kind, state=molecule(label, parts))
 
+    def recover_droplet_cdna(prefix, emulsion):
+        conditions = inp(prefix + "_rt_stop_conditions", "Source heat inactivation after droplet RT",
+                         MaterialKind.CONDITION)
+        stopped = graph.product(prefix + "_stopped_emulsion", "Post-RT emulsion after enzyme inactivation",
+                                MaterialKind.MOLECULAR, state=emulsion.state)
+        step(prefix + "_stop_droplet_rt", "Heat-inactivate the droplet RT reaction",
+             StepKind.THERMAL_TREATMENT,
+             ((emulsion, InputRole.TEMPLATE), (conditions, InputRole.CONDITION)), (stopped,))
+        breaker = inp(prefix + "_emulsion_breaker", "Perfluorooctanol for emulsion breaking",
+                      MaterialKind.CONDITION)
+        aqueous = graph.product(prefix + "_aqueous_cdna", "Barcoded cDNA and hydrogel beads in the supernatant",
+                                MaterialKind.MOLECULAR, state=emulsion.state)
+        residual = graph.product(prefix + "_emulsion_residual", "Bottom phase after emulsion breaking",
+                                 MaterialKind.WASTE)
+        step(prefix + "_break_emulsion", "Break the emulsion and recover the cDNA-containing supernatant",
+             StepKind.CLEANUP, ((stopped, InputRole.TEMPLATE), (breaker, InputRole.CONDITION)),
+             (aqueous, residual), changes_molecule=False)
+        graph.discard(residual, "Bottom phase excluded before filtration.")
+        column = inp(prefix + "_droplet_filter", "Centrifugal filter for removal of hydrogel beads",
+                     MaterialKind.SELECTION)
+        flowthrough = graph.product(prefix + "_droplet_flowthrough", "Filtered barcoded cDNA",
+                                    MaterialKind.MOLECULAR, state=emulsion.state)
+        retained_beads = graph.product(prefix + "_filtered_beads", "Hydrogel beads retained by the filter",
+                                       MaterialKind.WASTE)
+        step(prefix + "_filter_cdna", "Filter out the hydrogel beads and retain the cDNA flow-through",
+             StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+             (flowthrough, retained_beads), changes_molecule=False)
+        graph.discard(retained_beads, "Retained on the filter; cDNA recovery is unassigned.")
+        return flowthrough
+
     def select_library(prefix, amplified):
         beads = inp(prefix + "_size_beads", "0.6–0.8× SPRIselect dual-size selection",
                     MaterialKind.SELECTION)
@@ -217,12 +247,13 @@ def protocol_graph() -> ProtocolGraph:
          StepKind.REVERSE_TRANSCRIPTION,
          ((ivt_cells, InputRole.TEMPLATE), (v1, InputRole.STRUCTURAL),
           (maxima, InputRole.CATALYST)), (ivt_first,))
+    recovered_ivt = recover_droplet_cdna("ivt", ivt_first)
     sss = inp("ivt_second_strand_module", "NEBNext Ultra II non-directional second strand synthesis module",
               MaterialKind.CATALYST)
     ivt_ds = prod("ivt_ds_cdna", "double-stranded T7-promoter cDNA",
                   (role("T7 promoter"), role("PE1 Read 1 site"), *first_parts))
     step("ivt_second_strand", "Second-strand synthesis (2.5 h 16 °C, 20 min 65 °C)",
-         StepKind.EXTENSION, ((ivt_first, InputRole.TEMPLATE), (sss, InputRole.CATALYST)),
+         StepKind.EXTENSION, ((recovered_ivt, InputRole.TEMPLATE), (sss, InputRole.CATALYST)),
          (ivt_ds,))
     t7 = inp("ivt_t7_polymerase", "HiScribe T7 High Yield RNA synthesis kit", MaterialKind.CATALYST)
     arna = prod("ivt_rna", "amplified antisense RNA",
@@ -324,6 +355,7 @@ def protocol_graph() -> ProtocolGraph:
          StepKind.TEMPLATE_SWITCHING,
          ((ts_first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
           (ts_rt_enzyme, InputRole.CATALYST)), (switched,))
+    recovered_ts = recover_droplet_cdna("ts", switched)
     fwd = inp("ts_cdna_fwd", "cDNA FWD primer", MaterialKind.OLIGO)
     rev = inp("ts_cdna_rev", "cDNA REV primer", MaterialKind.OLIGO)
     kapa2 = inp("ts_kapa", "2× KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
@@ -331,7 +363,7 @@ def protocol_graph() -> ProtocolGraph:
                      (role("Read 1 site"), *first_parts, role("TSO complement")))
     step("ts_cdna_pcr", "Amplify cDNA (14 cycles), 0.8× SPRI",
          StepKind.PCR,
-         ((switched, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
+         ((recovered_ts, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
           (rev, InputRole.STRUCTURAL), (kapa2, InputRole.CATALYST)), (amplified,),
          geometry=PCRGeometry.unavailable(
              amplified.state, reason="Table S1 prints cDNA FWD/REV; their landing is not drawn "

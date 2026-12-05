@@ -151,3 +151,12 @@ unbound liquid and the later PBS washes separately. The resuspended
 bead-bound antibody products feed library PCR, and the recovered DNA
 panel follows its own branch.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC7952600/)
+
+## Recovery from paired barcoding emulsions
+
+The published library preparation Methods (PMC7952600 JATS line 164)
+place Mission Bio Extraction Agent treatment before water addition and
+aqueous transfer to a fresh LoBind tube. The schematic follows those
+two operations for each recovery pair. Both classes of barcoded product
+enter the AMPure size split in the transferred aqueous fraction. The
+material left in the extraction tube has unassigned composition.

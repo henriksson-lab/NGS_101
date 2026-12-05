@@ -144,6 +144,31 @@ def released_pcr_geometry():
     )
 
 
+def xhoi_retained_insert():
+    """Representative P1/P3 insert after C^TCGAG cleavage at both tags."""
+    site = "CTCGAG"
+    def retained_tag(primer, name, feature_id):
+        _, recognition_site, flank = primer.partition(site)
+        if not recognition_site or site in flank:
+            raise ValueError(f"{name} must have one XhoI site")
+        return Segment(name, site[1:] + flank, "cbc",
+                       feature=feature(feature_id, "feature_barcode", "fixed"))
+
+    proximal = retained_tag(BLESS_PCR_PROXIMAL, "proximal tag", "proximal_break_end")
+    distal = retained_tag(BLESS_PCR_DISTAL, "distal tag", "distal_fragment_end")
+    insert = Segment("genomic insert", "X" * 24, placeholder=True,
+                     note="Sequence and length vary")
+    # The 5′ TCGA overhang is on opposite strands at the two ends.
+    proximal_pair = Segment("paired proximal tag", revcomp(proximal.top[4:]))
+    distal_pair = Segment("paired distal tag", revcomp(distal.top[4:]))
+    view = Scene.duplex(
+        [proximal, insert, distal_pair], on=insert.name,
+        bottom=[distal, *complement_segments([insert]), proximal_pair],
+        label="Selected XhoI-trimmed duplex",
+    )
+    return view
+
+
 def protocol_graph():
     key = 'bless'
     source = SOURCE
@@ -265,17 +290,14 @@ def protocol_graph():
                 (purified, excluded))
     graph.discard(excluded, "Only the extracted amplicon fraction enters XhoI digestion.")
     xhoi = graph.input("xhoi", "XhoI tag-trimming nuclease", MaterialKind.CATALYST)
-    trimmed = graph.product("trimmed", "XhoI-treated amplicon mixture", MaterialKind.MOLECULAR,
-                            state=molecule("XhoI-treated amplicon classes", (
-                                role("break insert with proximal and distal end tags"),
-                                role("cut linker remnants"))))
-    graph.react("trim_tags", "Cut with XhoI while retaining end-identifying tags",
+    trimmed_view = xhoi_retained_insert()
+    trimmed = graph.product("trimmed", "Selected digested insert with excised ends in the mixture",
+                            MaterialKind.MOLECULAR, state=trimmed_view)
+    graph.react("trim_tags", "Cut with XhoI to expose tagged 5′ cohesive ends",
                 StepKind.DIGESTION,
                 ((purified, InputRole.TEMPLATE), (xhoi, InputRole.CATALYST)), (trimmed,))
     kit_input = graph.product("kit_input", "Gel-purified break inserts after XhoI",
-                              MaterialKind.MOLECULAR,
-                              state=molecule("Trimmed BLESS inserts", (
-                                  role("proximal tag"), role("genomic insert"), role("distal tag"))))
+                              MaterialKind.MOLECULAR, state=trimmed_view)
     excluded = graph.product("trim_gel_excluded", "Material excluded from the trimmed fraction",
                              MaterialKind.WASTE)
     graph.react("purify_trimmed", "Recover trimmed inserts by gel extraction", StepKind.CLEANUP,

@@ -111,3 +111,14 @@ strand-selection process and historical DNBSEQ-Tx reagent geometry open.
 This reference concerns chip CID decoding. The later sequencing-library
 MDA primer is a separate reaction with unresolved native initiation.
 [Published chip preparation](https://doi.org/10.1016/j.cell.2022.04.003) · [Author-linked MOSTA procedure](https://db.cngb.org/stomics/assets/html/stereo.seq.html) · [MGI platform topology](https://us.global-mgitech.com/technologies/dnbseq-technology/)
+
+## Post-Exonuclease wash and tagmentation allocation
+
+The published STAR Methods place one SSC wash after Exonuclease I
+treatment. The chip, separated from the wash liquid, supplies the cDNA
+PCR. The amplified cDNA then supplies a separate Qubit aliquot and a
+retained stock. The measurement determines the volume needed for the
+reported 20 ng input to Tn5. The graph leaves the analytical aliquot
+outside the library and the amount and fate of any leftover stock
+unassigned. The author-linked MOSTA protocol corroborates measurement of
+the PCR product, with its own aliquot and downstream cleanup details.

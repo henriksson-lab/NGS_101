@@ -378,6 +378,20 @@
         "Historical DNBSEQ-Tx manual and executed template closure/selection, RCA primer/occupancy and surface register; separate library MDA initiation and Tn5/library-read geometry. No public sequence reads sampled."
       ],
       "verification": "4 protocol checks, public build with local CID contact, direct derived strand and direction check, zero duplex lint issues, notes build, and source review validation."
+    },
+    {
+      "round": "2026-12-05-exo-wash-and-tagment-allocation",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 2,
+      "scope": "Published Cell source and author-linked MOSTA Qubit handoff. Bundle scraper run.",
+      "locations": "Cambridge Cell PDF STAR Methods lines 1702–1711 and author-linked MOSTA stereo.seq.html text lines 778–818.",
+      "findings": "Separate the post-Exonuclease-I SSC wash from digestion. Follow Qubit concentration measurement and the retained 20 ng production allocation into Tn5.",
+      "deferred": [
+        "Analytical aliquot volume and stock remainder for the published route",
+        "In-house Tn5 loading adapter and native library MDA initiation"
+      ],
+      "verification": "Four checks, standard public build, flow and sequence assertions, duplex lint, source registry and diff validation."
     }
   ]
 }

@@ -9,7 +9,8 @@ from batch_page import render
 from chemdraw import Construct, Scene, Segment
 from checks import Check
 from protocol_model import molecule, role
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 
 
 PAGE_FILE = "trueprime-single-cell.html"
@@ -126,9 +127,52 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
 
 def protocol_graph() -> ProtocolGraph:
     graph = ProtocolGraph(TITLE, authority=SOURCE)
-    cell = graph.input("single_cell", "one visually inspected HEK293 cell in 2.5 µl PBS",
-                       MaterialKind.BIOLOGICAL, primary=True,
-                       state=molecule("intact HEK293 cell", (role("genomic DNA in intact cell"),)))
+    preparation = SOURCE + " Methods, Single-cell WGA"
+    culture = graph.input("cultured_cells", "Cultured HEK293 cells", MaterialKind.BIOLOGICAL,
+                          primary=True)
+    pbs = graph.input("cell_pbs", "1× PBS for washing and dilution", MaterialKind.CONDITION)
+    rinsed = graph.product("rinsed_cells", "PBS-washed HEK293 cells", MaterialKind.BIOLOGICAL)
+    first_wash = graph.product("initial_pbs_waste", "Removed initial PBS wash", MaterialKind.WASTE)
+    graph.react("rinse_cells", "Rinse the HEK293 cells in PBS", StepKind.CLEANUP,
+                ((culture, InputRole.TEMPLATE), (pbs, InputRole.CONDITION)),
+                (rinsed, first_wash), source=preparation, changes_molecule=False)
+    graph.discard(first_wash, "The initial rinse leaves the cells for detachment.")
+    trypsin = graph.input("cell_trypsin", "Trypsin-EDTA", MaterialKind.CATALYST)
+    suspended = graph.product("detached_cells", "Detached cells in the preparation",
+                              MaterialKind.BIOLOGICAL)
+    graph.react("detach_cells", "Detach cells with trypsin-EDTA", StepKind.DIGESTION,
+                ((rinsed, InputRole.TEMPLATE), (trypsin, InputRole.CATALYST)),
+                (suspended,), source=preparation)
+    medium = graph.input("cell_resuspension_medium", "Culture medium for resuspension",
+                         MaterialKind.CONDITION)
+    washed = graph.product("washed_cell_suspension", "Pelleted and PBS-washed cells",
+                           MaterialKind.BIOLOGICAL)
+    wash_waste = graph.product("cell_pellet_waste", "Removed culture medium and wash liquid",
+                               MaterialKind.WASTE)
+    graph.react("wash_detached_cells", "Resuspend in culture medium, pellet and wash with PBS",
+                StepKind.CLEANUP,
+                ((suspended, InputRole.TEMPLATE), (medium, InputRole.CONDITION),
+                 (pbs, InputRole.CONDITION)), (washed, wash_waste),
+                changes_molecule=False, source=preparation)
+    graph.discard(wash_waste, "Removed while the cell pellet is retained.")
+    diluted = graph.product("diluted_cells", "Counted, diluted cell suspension for dispensing",
+                            MaterialKind.BIOLOGICAL)
+    graph.react("prepare_cell_dilution", "Serially dilute in PBS, count cells and adjust the suspension",
+                StepKind.GENERIC, ((washed, InputRole.TEMPLATE), (pbs, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False, source=preparation)
+    inspection = graph.input("cell_inspection", "Dispense 2.5 µl aliquots and visually inspect wells",
+                             MaterialKind.CONDITION)
+    cell = graph.product("single_cell", "Visually inspected single HEK293 cell in 2.5 µl PBS",
+                         MaterialKind.BIOLOGICAL,
+                         state=molecule("intact HEK293 cell", (role("genomic DNA in intact cell"),)))
+    other = graph.product("other_cell_allocations", "Material outside the illustrated single-cell well",
+                          MaterialKind.BIOLOGICAL)
+    graph.react("allocate_single_cell", "Select an inspected single-cell well for lysis",
+                StepKind.SAMPLING,
+                ((diluted, InputRole.TEMPLATE), (inspection, InputRole.CONDITION)),
+                (cell, other), source=preparation, changes_molecule=False)
+    graph.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
+                                 "The schematic follows one selected well."))
     l2 = graph.input("buffer_l2", "2.5 µl lysis Buffer L2", MaterialKind.CONDITION)
     lysate = graph.product("cell_lysate", "lysed single cell", MaterialKind.MOLECULAR,
                            state=molecule("single-cell lysate", (role("released genomic DNA"),)))
@@ -146,7 +190,9 @@ def protocol_graph() -> ProtocolGraph:
     amplified = add_amplification(graph, template, authority=SOURCE, duration="3 or 6 h")
     add_reported_sequencing(graph, amplified, authority=SOURCE)
     graph.declare_reviewed_scope([
-        "single_cell", "buffer_l2", "lyse", "buffer_n", "neutralize",
+        "cultured_cells", "cell_pbs", "rinse_cells", "cell_trypsin", "detach_cells",
+        "cell_resuspension_medium", "wash_detached_cells", "prepare_cell_dilution",
+        "cell_inspection", "allocate_single_cell", "buffer_l2", "lyse", "buffer_n", "neutralize",
         "tth_primpol", "wga_dntps", "prime", "phi29", "amplify", "inactivation_condition", "inactivate",
         "ethanol_precipitation", "precipitate", "precipitated_wga", "precipitation_supernatant", "fragmentation_condition",
         "fragment", "library_prep",

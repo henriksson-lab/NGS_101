@@ -109,3 +109,16 @@ recovered fraction into tagmentation and tracks the untransferred well
 stock and bead workup fractions separately. The automated K562 route
 uses a distinct TruePrep preparation. Its summary does not give the
 original-plate recovery details.
+
+## Conditional automated-plate recovery
+
+Tan et al. describe a separate automated MALBAC-DT preparation that
+shares the K562 report’s 15-cycle amplification, five further
+Tru2-G-RT cycles, TruePrep library construction, and custom Read 2.
+Their STAR Methods describe pooling well contributions, taking part
+of the pool, and purifying it with 0.8× AMPure before TruePrep. The
+schematic shows that sequence of physical operations as an inference
+for the K562 workflow. The defining paper leaves the K562 transfer
+volumes and exact workup assignment unresolved. Its reference 33
+does not identify the automated methods source.
+[Tan et al., STAR Methods](https://sunneyxielab.org/data/publications/2021/tan2021cell.pdf#page=22)

@@ -15,7 +15,7 @@ The original publisher PDF was read from the author-hosted copy listed in `ref/M
 
 🟢 The defining paper's supplementary methods (`aad9841-Schwalb-SM.pdf`), retrieved from
 the supplementary-material mirror listed in `ref/MANIFEST.md`. The RNA-seq methods state:
-500 µM 4sU for 5 min; spike-in addition during TRIzol extraction; BioRuptor fragmentation at
+500 µM 4sU for 5 min; centrifugation to collect the cells; spike-in addition during TRIzol extraction; BioRuptor fragmentation at
 240 ng/µl for one 30 s ON / 30 s OFF cycle; labelled-RNA purification; 2 U Turbo DNase; NuGEN
 Ovation Human Blood RNA-seq kit; HiSeq 1500. The processing section reports paired-end 50-base
 reads and an additional six-base barcode read.

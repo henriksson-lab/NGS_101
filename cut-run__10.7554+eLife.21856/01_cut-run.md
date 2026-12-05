@@ -61,3 +61,13 @@ precipitation, the 100% ethanol wash and air-drying and dissolution in 25 µL
 optional pellet QC branch begins in its own 1× STOP formulation. Selected
 adapter orders, occupied ends and PCR contacts remain open.
 [Article Appendix 2](https://elifesciences.org/articles/21856#app2)
+
+## Washes before MNase activation
+
+The selected soluble yeast route follows the published Appendix 2
+sequence. On the mouse-primary route, an HNT-Pi wash follows each
+antibody binding. Two HNT-Pi washes follow Protein A–MNase binding,
+then the retained nuclei are washed and resuspended in digestion buffer
+before calcium activation. The schematic tracks each removed wash
+fraction. The separate K562 centrifugation route remains outside
+this workflow.

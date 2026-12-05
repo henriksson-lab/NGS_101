@@ -52,3 +52,15 @@ The source does not establish exact per-sample kit conditions. The
 vendor control's input-specific handling does not enter the model.
 The LSK308 branch and linked SeqCap and 10x protocol scopes remain open.
 No public reads were sampled.
+
+## Chromium v2 expression-library handoff
+
+The published Methods allocate 30 µL of amplified cDNA to the short-read
+library, or 35 µL for the tumor sample. The remainder goes to targeted
+capture. Chromium 3′ v2 guide CG00052 Rev E describes fragmentation and
+end preparation, double-sided SPRI size selection, adaptor ligation,
+post-ligation cleanup, sample-index PCR and final size selection. The
+expression branch now follows that order as a guide reference. The study's
+exact guide revision, complete adaptor orders and selected index remain
+unassigned.
+[10x Chromium Single Cell 3′ v2 guide, steps 3.1–3.6](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/d65ff7b9bb5e88c2bb9e15e58f280e18/CG00052_SingleCell3_ReagentKitv2UserGuide_RevE.pdf#page=45)

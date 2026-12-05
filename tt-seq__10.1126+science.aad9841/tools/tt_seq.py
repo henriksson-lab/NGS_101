@@ -121,6 +121,17 @@ def protocol_graph():
                 StepKind.TRANSCRIPTION,
                 ((cells,InputRole.TEMPLATE),(s4u,InputRole.STRUCTURAL),
                  (rnap,InputRole.CATALYST)),(labelled,))
+    harvest_condition = graph.input("harvest_spin", "Centrifugation after the 4sU pulse",
+                                    MaterialKind.CONDITION)
+    harvested = graph.product("harvested_cells", "Collected pulse-labelled cells",
+                              MaterialKind.BIOLOGICAL)
+    spent_medium = graph.product("spent_medium", "Medium separated at cell harvest",
+                                 MaterialKind.WASTE)
+    graph.react("harvest", "Harvest pulse-labelled cells by centrifugation",
+                StepKind.CLEANUP, ((labelled, InputRole.TEMPLATE),
+                                   (harvest_condition, InputRole.CONDITION)),
+                (harvested, spent_medium), changes_molecule=False)
+    graph.discard(spent_medium, "Separated from the harvested cells before extraction.")
     trizol = graph.input("trizol", "TRIzol extraction reagent", MaterialKind.CONDITION)
     spike = graph.input(
         "rna_spike_ins", "Defined mixture of three labelled and three unlabelled ERCC RNA controls",
@@ -132,7 +143,7 @@ def protocol_graph():
                                        MaterialKind.WASTE)
     graph.react("extract_rna", "Extract RNA with TRIzol and add the spike-in mixture",
                 StepKind.EXTRACTION,
-                ((labelled, InputRole.TEMPLATE), (trizol, InputRole.CONDITION),
+                ((harvested, InputRole.TEMPLATE), (trizol, InputRole.CONDITION),
                  (spike, InputRole.SPIKE_IN)), (extracted, extraction_residue))
     graph.discard(extraction_residue, "Material outside the retained RNA fraction.")
     to_fragment = graph.product("to_fragment", "Total RNA portion assigned to fragmentation",
@@ -320,7 +331,7 @@ def protocol_graph():
                                           primers=tuple(SEQ_PRIMERS),
                                           read_lengths={"Read 1":50,"Index 1 (i7)":6,"Read 2":50}))
     graph.declare_reviewed_scope((
-        "cells","s4u","rna_polymerase","pulse_label","trizol","rna_spike_ins","extract_rna",
+        "cells","s4u","rna_polymerase","pulse_label","harvest_spin","harvest","trizol","rna_spike_ins","extract_rna",
         "split_rna","fragmentation_condition",
         "fragment","biotin_reagent","biotinylate","turbo_dnase","dnase",
         "rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase",

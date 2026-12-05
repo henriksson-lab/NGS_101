@@ -107,3 +107,16 @@ aqueous-phase transfer and gel filtration. The workflow shows those operations
 as the inferred handoff from PDD to library finishing. Exact execution in the
 2016 libraries, including reagent formulations, PCR oligos and cycling, remains
 open. [Detailed TCP-seq protocol](https://doi.org/10.1038/nprot.2016.189)
+
+### Footprint RNA preparation before cDNA
+
+The authors’ 2017 detailed protocol (steps 63–86) describes
+deblocking and recovering the isolated footprint RNA, preparing
+its ends with T4 PNK, adding a 3′ poly(A) tail, and recovering
+the tailed RNA by phase transfer and gel filtration. The
+schematic shows these as inferred stages after the selected
+SSU fraction. The defining 2016 paper reports sequencing reads
+with poly(A) tracts. That observation does not assign the detailed
+reagents or the historical cDNA primer and closure geometry.
+[2016 article](https://www.nature.com/articles/nature18647)
+· [2017 detailed protocol](https://doi.org/10.1038/nprot.2016.189)

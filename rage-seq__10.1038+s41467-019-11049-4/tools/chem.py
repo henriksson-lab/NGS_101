@@ -1,6 +1,6 @@
 from protocol_handoff import declare_input_origin
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Highlight
@@ -186,10 +186,67 @@ def protocol_graph():
     p2 = _pcr(graph, "post_capture2_pcr", "double-captured receptor cDNA (0.6–2 kb)", c2, "20 cycles", "1 µM", reviewed)
     long_library = lsk108_library(graph, p2)
     graph.sequence(long_library, SequencingPlan(library=LONG_LIBRARY,acquisition="unspecified",limitation="SourceMinION1D:R9.4.1FLO-MIN106,threecell-lineR9.5.1FLO-MIN107; Albacore2.2.7. HistoricalONTadapter/motor/endassembly bounded."))
-    short=graph.product("expression_library",SHORT_LIBRARY.name,MaterialKind.LIBRARY,state=SHORT_LIBRARY)
-    graph.react("expression_library_prep", "Standard Chromium 3′ v2 shearing and Illumina library construction",
-                StepKind.MAGIC, ((expression, InputRole.TEMPLATE),), (short,),
-                reason="Methods states the remainder of the Chromium 3′ v2 protocol was followed (shearing, Illumina library construction); this page does not redraw that vendor chemistry.")
+    guide = "10x Chromium Single Cell 3′ Reagent Kits v2, CG00052 Rev E, steps 3.1–3.6"
+
+    def expression_cleanup(key, label, material, *, state=None, library_id=None):
+        beads = graph.input(key + "_beads", "Reference SPRIselect allocation", MaterialKind.SELECTION)
+        recovered = graph.product(library_id or key + "_kept", label,
+                                  MaterialKind.LIBRARY if library_id else MaterialKind.MOLECULAR,
+                                  state=state, inferred=True)
+        waste = graph.product(key + "_waste", "Physically excluded workup fractions", MaterialKind.WASTE)
+        graph.react(key, "INFERRED — " + label, StepKind.CLEANUP,
+                    ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered, waste), changes_molecule=False, source=guide)
+        graph.discard(waste, "Removed by the guide workup; class-specific recovery remains open.")
+        graph.declare_reviewed_scope((key, beads.id, recovered.id), guide)
+        return recovered
+
+    enzymes = graph.input("expression_frag_enzymes", "Reference fragmentation and end-prep enzyme blend",
+                          MaterialKind.CATALYST, inferred=True)
+    interior = Segment("cDNA insert interval", "X" * 24, placeholder=True)
+    fragment_state = dA_tailed_scene(EndPreparedDuplex(Construct([interior]), overhang_inferred=True))
+    fragments = graph.product("expression_fragments", "Reference fragmented, end-prepared cDNA",
+                              MaterialKind.MOLECULAR, state=fragment_state, inferred=True)
+    graph.react("expression_fragment", "INFERRED — Fragment cDNA, repair its ends and add dA",
+                StepKind.FRAGMENTATION, ((expression, InputRole.TEMPLATE), (enzymes, InputRole.CATALYST)),
+                (fragments,), source=guide)
+    selected = expression_cleanup("expression_size_select", "Select the fragmented cDNA by double-sided SPRI",
+                                  fragments, state=fragment_state)
+    adapter = graph.input("expression_adapter", "Reference Chromium v2 adaptor mix",
+                          MaterialKind.ADAPTER, inferred=True)
+    ligase = graph.input("expression_ligase", "Reference DNA ligase", MaterialKind.CATALYST, inferred=True)
+    ligated_state = Scene()
+    ligated_state.strand("ligated fragment", [role("Adaptor-bearing expression cDNA; native ends open")])
+    ligated = graph.product("expression_ligated", "Reference adaptor-bearing cDNA",
+                            MaterialKind.MOLECULAR, state=ligated_state, inferred=True)
+    graph.react("expression_ligate", "INFERRED — Ligate the kit adaptors to the selected cDNA",
+                StepKind.LIGATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                                    (ligase, InputRole.CATALYST)),
+                (ligated,), source=guide, geometry=AdapterLigationGeometry.unavailable(
+                    "The stock strands and occupied junctions remain unassigned.", fragment_state))
+    precursor = expression_cleanup("expression_ligation_cleanup", "Recover adaptor-ligated cDNA", ligated,
+                                   state=ligated_state)
+    forward = graph.input("expression_index_forward", "Reference SI-PCR primer",
+                          MaterialKind.OLIGO, inferred=True)
+    reverse = graph.input("expression_index_reverse", "Reference Chromium i7 sample-index primer",
+                          MaterialKind.OLIGO, inferred=True)
+    polymerase = graph.input("expression_index_polymerase", "Reference amplification master mix",
+                             MaterialKind.CATALYST, inferred=True)
+    indexed = graph.product("expression_indexed", "Reference indexed expression library",
+                            MaterialKind.MOLECULAR, state=SHORT_LIBRARY, inferred=True)
+    graph.react("expression_index_pcr", "INFERRED — Amplify and index the expression library", StepKind.PCR,
+                ((precursor, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (indexed,), source=guide, geometry=PCRGeometry.unavailable(
+                    precursor.state, reason="Actual guide revision, index choice and native primer contacts remain open."))
+    short = expression_cleanup("expression_library_cleanup",
+                               "Recover the indexed expression library by double-sided SPRI",
+                               indexed, state=SHORT_LIBRARY, library_id="expression_library")
+    graph.declare_reviewed_scope((
+        "expression_frag_enzymes", "expression_fragment", "expression_adapter", "expression_ligase",
+        "expression_ligate", "expression_index_forward", "expression_index_reverse",
+        "expression_index_polymerase", "expression_index_pcr",
+    ), guide)
     graph.sequence(short, SequencingPlan(library=SHORT_LIBRARY,acquired_roles=("Read 1","Read 2"),limitation="NextSeq500 source150bps paired-end, >50000 raw reads/cell; exact per-read/index cycle allocation and native read geometry unassigned."))
     graph.declare_reviewed_scope(REVIEWED_TARGETS, source)
     graph.declare_reviewed_scope((
@@ -207,4 +264,4 @@ def captured_state(label):
     sc.strand("background",[role("carried off-target cDNA; quantitative capture specificity unassigned")],label="independent retained background")
     return sc
 
-REVIEWED_TARGETS=("cdna","split","pre_capture_pcr_r1","pre_capture_pcr_tso","pre_capture_pcr_kapa","pre_capture_pcr","ampure","ampure_cleanup","capture1_probes","capture1","post_capture1_pcr_r1","post_capture1_pcr_tso","post_capture1_pcr_kapa","post_capture1_pcr","capture2_probes","capture2","post_capture2_pcr_r1","post_capture2_pcr_tso","post_capture2_pcr_kapa","post_capture2_pcr","expression_library_prep","expression_library")
+REVIEWED_TARGETS=("cdna","split","pre_capture_pcr_r1","pre_capture_pcr_tso","pre_capture_pcr_kapa","pre_capture_pcr","ampure","ampure_cleanup","capture1_probes","capture1","post_capture1_pcr_r1","post_capture1_pcr_tso","post_capture1_pcr_kapa","post_capture1_pcr","capture2_probes","capture2","post_capture2_pcr_r1","post_capture2_pcr_tso","post_capture2_pcr_kapa","post_capture2_pcr")

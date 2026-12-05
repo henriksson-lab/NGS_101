@@ -62,3 +62,14 @@ precursor. The 5′ end groups, native adaptor stock and sealed junctions
 remain unassigned. The predecessor's PCR and sequencing settings stay
 with that source.
 [Cited predecessor's sequencing preparation](https://patents.google.com/patent/WO2010017518A2/en)
+
+## Post-capture JQ1 bead washes
+
+The associated manuscript specifies the same sequence of bead washes
+after chromatin capture for both JQ1 routes. It uses two washes with
+sonication buffer, then one each with high-salt sonication buffer, LiCl
+buffer, and Tris–EDTA. The retained beads continue to the next wash and
+then to SDS elution. The graph records the five wash liquids separately.
+The ex vivo protocol's four PBS/BSA washes occur earlier, after probe
+loading and before chromatin capture. Exact molecular recovery remains
+unassigned.

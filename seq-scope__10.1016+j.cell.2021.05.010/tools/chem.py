@@ -115,13 +115,20 @@ def _local_graph():
     exact = sc.graph_states()
     seed = graph.input("seed", "HDMI-DraI ssDNA seed library (IDT Ultramer)",
                        MaterialKind.OLIGO, state=native("seed"), primary=True)
-    flow_cell = graph.input("flow_cell", "MiSeq v3 flow cell and on-instrument cluster reagents",
+    flow_cell = graph.input("flow_cell", "MiSeq v3 flow cell",
                             MaterialKind.CONDITION)
+    loaded = graph.product("loaded_seed", "HDMI-DraI seed delivered to the flow cell",
+                           MaterialKind.MOLECULAR, state=seed.state)
+    graph.react("load_hdmi_seed", "Load 100 pM HDMI-DraI seed onto the MiSeq",
+                StepKind.GENERIC, ((seed, InputRole.TEMPLATE), (flow_cell, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False)
+    cluster_reagents = graph.input("cluster_reagents", "On-instrument MiSeq cluster reagents",
+                                 MaterialKind.CONDITION)
     clusters = graph.product("clusters", "HDMI clusters on the MiSeq flow cell",
                              MaterialKind.MOLECULAR,
                              state=native("clusters"))
-    graph.react("cluster", "Load 100 pM HDMI-DraI and generate clusters on the MiSeq",
-                StepKind.MAGIC, ((seed, InputRole.TEMPLATE), (flow_cell, InputRole.CONDITION)),
+    graph.react("cluster", "Generate clusters by solid-phase amplification on the MiSeq",
+                StepKind.MAGIC, ((loaded, InputRole.TEMPLATE), (cluster_reagents, InputRole.CONDITION)),
                 (clusters,),
                 reason="Native bridge amplification and strand linearisation remain unassigned within the inspected source scope; no platform recipe is supplied.")
     read1_drai = graph.input("read1_drai", "Read1-DraI custom Read 1 primer", MaterialKind.OLIGO,
@@ -131,16 +138,30 @@ def _local_graph():
     decoded = graph.product("decoded", "coordinate-decoded clusters with Read1-DraI duplex",
                             MaterialKind.MOLECULAR,
                             state=native("decoded"))
-    graph.react("first_seq", "1st-Seq: read the HDMI with Read1-DraI and retrieve the flow cell",
+    graph.react("first_seq", "1st-Seq: read the HDMI with Read1-DraI",
                 StepKind.EXTENSION,
                 ((clusters, InputRole.TEMPLATE), (read1_drai, InputRole.STRUCTURAL),
                  (sbs, InputRole.CATALYST)), (decoded,))
+    retrieved = graph.product("retrieved_flow_cell", "Retrieved flow cell with decoded clusters",
+                              MaterialKind.MOLECULAR, state=decoded.state)
+    graph.react("retrieve_flow_cell", "Retrieve the flow cell after the first read",
+                StepKind.GENERIC, ((decoded, InputRole.TEMPLATE),),
+                (retrieved,), changes_molecule=False)
+    wash = graph.input("pre_drai_water", "Nuclease-free water for three flow-cell washes",
+                       MaterialKind.CONDITION)
+    washed = graph.product("washed_flow_cell", "Washed flow cell with decoded clusters",
+                           MaterialKind.MOLECULAR, state=retrieved.state)
+    wash_waste = graph.product("pre_drai_wash_waste", "Flow-cell water washes", MaterialKind.WASTE)
+    graph.react("wash_before_drai", "Wash the retrieved flow cell three times",
+                StepKind.CLEANUP, ((retrieved, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+                (washed, wash_waste), changes_molecule=False)
+    graph.discard(wash_waste, "Removed before DraI, with composition and carryover unassigned")
     drai = graph.input("drai", "DraI (NEB R0129), 1× CutSmart, 37 °C overnight", MaterialKind.CATALYST)
     cut = graph.product("drai_cut", "clusters with exposed 3′ oligo-dT", MaterialKind.MOLECULAR,
                         state=native("cut"))
     graph.react("drai_digest", "DraI cuts TTT|AAA to remove the P5 end and expose oligo-dT",
                 StepKind.DIGESTION,
-                ((decoded, InputRole.TEMPLATE), (drai, InputRole.CATALYST)), (cut,))
+                ((washed, InputRole.TEMPLATE), (drai, InputRole.CATALYST)), (cut,))
     exo1 = graph.input("exo1_array", "Exonuclease I (NEB M2903), 37 °C 45 min", MaterialKind.CATALYST)
     trimmed = graph.product("exo1_array_kept", "Read1-DraI-protected HDMI strands",
                             MaterialKind.MOLECULAR, state=native("trimmed"))
@@ -319,7 +340,9 @@ def _local_graph():
         "The label/base identity is computed against the canonical Illumina sequences.",
         "The paper may label the ends by their side in the final library (TR1 side = P5 after "
         "PCR); it does not say so."))
-    r.extend(("disassembly_condition","disassemble","pcr2_aliquot_condition","aliquot_pcr2","seed", "flow_cell", "cluster", "read1_drai", "first_seq_sbs", "first_seq",
+    r.extend(("disassembly_condition","disassemble","pcr2_aliquot_condition","aliquot_pcr2","seed", "flow_cell",
+              "load_hdmi_seed", "cluster_reagents", "cluster", "read1_drai", "first_seq_sbs", "first_seq",
+              "retrieve_flow_cell", "pre_drai_water", "wash_before_drai",
               "drai", "drai_digest", "exo1_array", "exo1_array_digest", "naoh_array",
               "denature_array", "tissue", "rna_release", "release_rna", "capture", "maxima",
               "reverse_transcribe", "exo1_tissue", "exo1_tissue_digest", "proteinase_k",

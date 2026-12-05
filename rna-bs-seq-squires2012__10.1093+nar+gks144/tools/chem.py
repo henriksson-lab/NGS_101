@@ -8,7 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceItem, StepKind)
+                            Disposition, SequencingPlan, SourceItem, StepKind, Terminal)
 from protocol_model import molecule, role
 
 SOURCE = "Squires et al. 2012, doi:10.1093/nar/gks144, Materials and Methods"
@@ -95,15 +95,33 @@ def protocol_graph():
         Segment("Insert and unresolved inner adapter intervals","XXXX...XXXX",placeholder=True),
         Segment("Opposing primer-derived end",revcomp(P2),inferred=True),
     ],label="INFERRED — product of the Rev. F kit primer pair")
-    amplified = graph.product("amplified", "Amplified SOLiD cDNA library", MaterialKind.LIBRARY,
-                              state=reference,source=KIT,inferred=True)
-    graph.react("amplify", "Amplify the selected cDNA with SOLiD kit PCR primers",
-                StepKind.PCR, ((selected, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
-                               (p2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(
-                    selected.state, reason="Rev. F lists the nonmultiplexed primer pair. "
-                    "The study's adapter mix, first-strand primer footprints and actual use "
-                    "of that pair remain unresolved."))
+    slices = tuple(graph.product(f"gel_slice_{index}", f"Central cDNA gel slice {index}",
+                                 MaterialKind.MOLECULAR, state=selected.state,
+                                 inferred=True, source=KIT)
+                   for index in (1, 2))
+    reserve = graph.product("outer_gel_slices", "Outer cDNA gel slices reserved in the kit guide",
+                            MaterialKind.MOLECULAR, state=selected.state, inferred=True, source=KIT)
+    graph.react("allocate_gel_slices", "INFERRED — allocate the two central gel slices separately",
+                StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (*slices, reserve),
+                changes_molecule=False, source=KIT)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.STORED, "Optional backup gel slices in Rev. F."))
+    products = []
+    for index, gel_slice in enumerate(slices, 1):
+        amplified = graph.product(f"amplified_{index}", f"Reference in-gel PCR product {index}",
+                                  MaterialKind.MOLECULAR, state=reference, source=KIT, inferred=True)
+        graph.react(f"amplify_{index}", f"INFERRED — amplify central gel slice {index}",
+                    StepKind.PCR, ((gel_slice, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
+                                   (p2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (amplified,), geometry=PCRGeometry.unavailable(
+                        gel_slice.state, reason="Rev. F lists the standard primer pair. The study's "
+                        "adapter mix, native binding sites and use of that pair remain unresolved."),
+                    source=KIT)
+        products.append(amplified)
+    amplified = graph.product("amplified", "Combined standard-kit in-gel PCR products",
+                              MaterialKind.MOLECULAR, state=reference, source=KIT, inferred=True)
+    graph.react("combine_pcr_products", "INFERRED — combine the standard-primer PCR products",
+                StepKind.POOL, tuple((product, InputRole.TEMPLATE) for product in products),
+                (amplified,), changes_molecule=False, source=KIT)
     library = recover(graph, "library", "Reference PureLink cleanup of amplified cDNA",
                       amplified,kind=MaterialKind.LIBRARY)
     graph.sequence(library, SequencingPlan(
@@ -124,8 +142,9 @@ def selftest():
     check = Check()
     check("Prepared RNA moves into adapter hybridization without another fragmentation",
           graph.steps["hybridize"].inputs[0].material, "ready")
-    check("PCR geometry uses the gel-selected cDNA state",
-          graph.steps["amplify"].geometry.template is graph.materials["selected_cdna"].state, True)
+    check("Independent PCR reactions use the central gel slices",
+          tuple(graph.steps[f"amplify_{index}"].inputs[0].material for index in (1, 2)),
+          ("gel_slice_1", "gel_slice_2"))
     check("Source-limited model does not pass publication",
           graph.publishable, False)
     check.report()

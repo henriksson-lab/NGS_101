@@ -91,3 +91,12 @@ Model boundaries: Kit revision and physical adaptor/primer sequences/sites; nati
 
 
 🟡 The production graph follows the 44 µL IP eluate into the prepared reaction, through two separate PCR tubes, and into the pool before bead purification. Both primer geometry references retain the single-stranded IP mixture. Filler and other nonlibrary material can carry through the PCR pool into cleanup. Exact primer pairing and component recovery remain open. (Procedure Steps 129–134.)
+
+## Physical handoff in dual size selection
+
+The published Procedure, steps 144–156, transfers the first
+AMPure supernatant to a fresh tube and discards the original beads.
+The second bead addition is 120 µL relative to the original 100 µL
+input. The graph follows the second bead-bound fraction through
+washing and low-TE elution, with separate fates for material
+excluded in the first bead fraction, second supernatant and washes.

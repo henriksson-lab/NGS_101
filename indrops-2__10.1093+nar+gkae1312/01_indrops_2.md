@@ -62,3 +62,14 @@ after indexing PCR. The graph now follows each independent PCR
 product through physical size selection to its retained sequencing
 library. Recovery of individual fragment classes remains open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11724362/)
+
+## Recovery of barcoded cDNA from droplets
+
+The published inDrops encapsulation Methods and Supplementary Protocols
+1 and 2 describe heat inactivation, emulsion breaking and transfer of
+the cDNA-containing supernatant to a centrifugal filter. The hydrogel
+beads stay on the filter, while the barcoded cDNA flows through. Both
+branches now show these independent workups before their distinct
+downstream reactions. The rejected bottom phase and filter-retained
+beads are separate fractions. Exact molecular recovery remains
+unassigned.

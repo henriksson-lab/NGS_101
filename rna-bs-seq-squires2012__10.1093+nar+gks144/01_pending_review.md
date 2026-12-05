@@ -9,3 +9,11 @@ The same-kit Applied Biosystems preparation manual supplies the reference handof
 ## Rev. F kit PCR ends, 2026-12-04
 
 The same-kit Applied Biosystems SOLiD Whole Transcriptome Analysis protocol, PN 4409491 Rev. F, Appendix A (printed p. 27, PDF p. 33), lists its two standard PCR primers. Their 5′→3′ orders are `CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT` and `CTGCCCCGGGTTCCTCATTCTCTGTGTAAGAGGCTGCTGTACGGCCAAGGCG`. The first primer corresponds to SOLiD emulsion PCR primer P1. The reference model now shows the corresponding ends of a selected amplified duplex through PureLink cleanup. This is a conditional standard kit pair. The study's specific kit revision, adapter mix, use of barcoded alternatives, first-strand primer contacts and templated-bead chemistry remain open. No reads were sampled. [Defining library Methods](https://doi.org/10.1093/nar/gks144) · [Applied Biosystems Rev. F manual](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_065852.pdf)
+
+The Rev. F standard-primer reference uses the two central gel slices in
+separate in-gel PCRs, with the outer slices available as backup. The
+reference combines the two standard-primer products before PureLink
+recovery. The guide specifies separate handling if distinct barcoded
+reverse primers are used. The Squires study's actual primer assignments
+remain open.
+[Applied Biosystems Rev. F manual](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_065852.pdf)
