@@ -157,6 +157,22 @@ def protocol_graph():
     ligation_product.note("molecule", "Figure S1A shows the loop-shaped ligation product. "
                           "The exact occupied adapter contacts and junctions remain open.")
     op('ligate','20C1h',S.LIGATION,'30ulLigationMasterMix/1ulEnhancer/3ul5primeDeadenylase','Sourcequadruplexadapter-ligatedandunligatedDNA; fullgeometryunassembled',('2.5ul500nMMethylCODECquadruplex;eacholigo5uM40ullowTE100mMNaCl85C3min→20C→RT12h; sourceTableS1mC/5P/terminalPS/DDD preserved as knownunassembled inventory',),geometry=local_ligation(x.state),state=ligation_product)
+    bridge = Scene()
+    bridge.strand("brid5-1", [Segment("brid5 paired terminal tract",
+                                     "GCTAGACTCTGACGTGTTGATCCTCGAAGC", inferred=True)])
+    bridge.anneal("brid7-1", [
+        Segment("brid7 adjacent tract", "GTT", inferred=True),
+        Segment("brid7 paired terminal tract", "GCTTCGAGGATCAACACGTCAGAGTCTAGC",
+                inferred=True),
+    ], to="brid5-1", pair=("brid7 paired terminal tract", "brid5 paired terminal tract"),
+        unpaired=("brid7 adjacent tract",))
+    g.annotate(DetailView(
+        "ligate", "INFERRED — paired terminal tracts of the bridge oligos",
+        "Figure S1A shows the central bridge interval as a duplex. Table S1 supplies "
+        "the two complementary terminal tracts. GTT is adjacent on brid7-1 and lies "
+        "outside this checked contact. The remaining fold and USER action stay open.",
+        state=bridge,
+    ))
     clean('ligation_clean','Source0.9xAMPure/elute40ul')
     op('user','USER1.5ul37C30min',S.DIGESTION,'USERenzyme','SourceUSER-cleaved adapter substrates plusunprocessedDNA/fragments/reagents; exactcleavagegeometryunassembled')
     op('copy','Source41.5ulUSERmixture+10ulbuffer+1ulPhi29+47ulwater+2ul10mMdNTP;30C20min',S.EXTENSION,'Phi29M0269L/dATP/dGTP/dTTP/5hydroxymethyl-dCTP equally','Selected annealed products with linked copies and native DNA',state=linked_strands(annealed=True))

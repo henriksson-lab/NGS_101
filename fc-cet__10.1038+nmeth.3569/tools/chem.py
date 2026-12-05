@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, feature, revcomp, iupac_complement, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
@@ -98,17 +98,22 @@ ANCHOR_G_COUNT = 9
 
 
 def telp_anchor_contact():
-    # The predecessor describes H at the primer's genomic junction. Only
-    # the fixed G:C interval is aligned here because the adjacent base varies.
     view = Scene()
     tail = Segment('fixed poly(C) interval', 'C' * ANCHOR_G_COUNT)
+    anchor_base = 'H'
+    genomic_last = Segment('compatible terminal genomic base', iupac_complement(anchor_base),
+                           placeholder=True,
+                           note='D is A, G or T at the genomic side of this conditional junction.')
     anchor = Segment('TELP anchor G tract', 'G' * ANCHOR_G_COUNT)
-    view.strand('template', [role('genomic DNA'), tail, role('remaining variable 3′ tail')],
+    anchor_end = Segment('TELP anchor 3′ H', anchor_base, placeholder=True,
+                         note='H is A, C or T. An occupied pair must be complementary.')
+    view.strand('template', [role('genomic DNA'), genomic_last, tail,
+                             role('remaining variable 3′ tail')],
                 label='Selected anchor-compatible TELP template')
-    view.anneal('anchor', [anchor], 'template', (anchor.name, tail.name),
-                label='TELP anchor paired G tract')
-    view.note('anchor', 'The primer has a 3′ H at the junction. Its genomic partner and '
-                        'actual occupancy in fC-CET remain unassigned.')
+    view.anneal('anchor', [anchor, anchor_end], 'template', (anchor.name, tail.name),
+                label='TELP anchor with its genomic-side 3′ pairing constraint')
+    view.note('anchor', 'The original TELP method uses a biotin-labeled anchor. '
+                        'The historical fC-CET stock and actual genomic partner remain unassigned.')
     return view
 
 

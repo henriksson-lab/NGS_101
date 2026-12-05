@@ -79,3 +79,15 @@ the local methylated A/B adapter-loading step. Exact stock occupancy after
 loading remains open. The cited Adey–Shendure assembly procedure still
 needs review for its stated scope. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6581052/)
 [Picelli 2014, Results and Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4248319/)
+
+
+## Local Klenow repair contact
+
+Spektor et al. Figure 1B–C shows discontinuities after tagmentation and
+copying during Klenow end repair. The model draws one selected ME-A end
+using the printed methylated adapter and a recessed genomic strand
+opposite the nine-base Tn5 gap. The next state follows that same strand
+through the genomic gap and into the adapter copy. The Methods use
+5-methyl-dCTP in this reaction, so any newly incorporated C in the
+depicted copy is 5mC. The opposite fragment end and MErev occupancy are
+outside this local view.

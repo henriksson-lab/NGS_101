@@ -3,6 +3,35 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "illumina_chip_inventory",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/sequencing/sequencing_kits/chip-seq_dna_sample_prep_kit/contents_storage.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3020_source_reader",
+        "date": "2026-12-05",
+        "locations": "Kit Contents and Storage, Adapter Oligo Mix and PCR primers",
+        "finding": "Lists adapter stock 1000521 and PCR primer stocks 1000537 and 1000538. Does not specify bases."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "period_illumina_se_reference",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3686501/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published methods chapter, PMC3686501",
+      "pass_1": {
+        "reviewer": "checkpoint_3020_source_reader",
+        "date": "2026-12-05",
+        "locations": "Table 1, SE_P_Adapt1 and SE_PCR2.1",
+        "finding": "Provides a historical single-end comparator for a conditional adapter junction and primer contact. Its applicability to the specific hmC-Seal stock remains open."
+      },
+      "pass_2": null
+    },
+    {
       "id": "pierce_monomeric_avidin_guide",
       "role": "vendor",
       "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0011221_Pierce_Monomeric_Avidin_UG.pdf#page=2",

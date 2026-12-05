@@ -8,7 +8,7 @@ from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from protocol_model import role
 from restriction import DPNII, Digest
 
@@ -278,9 +278,12 @@ def protocol_graph():
     g.react('stubby_ligate', 'Ligate the methylated Stubby adapter to the prepared DNA',
             S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
                          (buffer, R.CONDITION)), (ligated,),
-            geometry=AdapterLigationGeometry.unavailable(
-                'The selected DNA substrate has opposing 3′ dA overhangs. The historical Stubby '
-                'adapter ends and exact joined structure remain unassigned.', dna.state, adapter_view),
+            geometry=reported_adapter_end(
+                'Methylated Stubby adapter', kind='cohesive', polarity='3-prime',
+                terminal_sequence='T', substrate_scenes=(dna.state,), inferred=True,
+                statement='The period xGen Stubby guide specifies TA ligation. This supports a '
+                          'candidate terminal dT opposite the shown dA. Exact adapter strands '
+                          'and the sealed study product remain open.'),
             source=endprep_source)
     dna = ligated
     g.declare_reviewed_scope(

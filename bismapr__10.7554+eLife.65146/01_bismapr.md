@@ -104,3 +104,5 @@ vendor workflow describes a separate USER treatment.
 [NEB E7600 manual, pp. 2–3](https://www.neb.com/en/en/-/media/nebus/files/manuals/manuale7600#page=3)
 
 The published library method adds Enzymatics UDG to the same amplification mixture as the Q5 polymerase and dual-index barcode primers. The graph shows the two chemical events within that mixture. Uracil excision products stay in the reaction until the reported post-PCR MinElute cleanup. [BisMapR, Library preparation and sequencing](https://elifesciences.org/articles/65146).
+
+The current E7600 v6.0_6/24 order supports a 12-base-pair stem and terminal 3′ dT adjoining a phosphorothioate linkage. A conditional view pairs this dT with one of the prepared duplex’s 3′ dA overhangs. The BisMapR paper names E7600 but leaves the study revision, occupied junction and primer members unresolved. The current guide uses USER, whereas the study explicitly adds Enzymatics UDG to its PCR mixture. [NEB E7600 manual, pp. 2–3](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf).

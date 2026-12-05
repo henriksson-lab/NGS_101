@@ -36,7 +36,7 @@ def render_page():
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              info('Private incomplete model. ' + CAVEAT)]
     if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
+        parts.extend(['<h2>FUS primer reference</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     parts.extend([info(READOUT), '</main>'])
@@ -87,6 +87,23 @@ SOURCE='<a href="https://doi.org/10.1016/j.jmb.2020.02.014">Defining article</a>
 CAVEAT='Nondenaturing bisulfite selects exposed DNA C-to-U chemical footprints; PCR-derived reference-orientedC-to-T is not physical RNA mutation or loss. Genomic DNA extraction follows the cited DRIP procedure with the study’s shortened proteinase K treatment. Optional S9.6 handling remains unresolved. Historical PacBio001-143-835-08 and original primerTableS2 remain unreviewed/gated. Direct-lysis conversion is a distinct source branch withD5020, not interchangeable withD5030extracted-DNA branch.'
 READOUT='Source PacBioRSII6h movies, selected long amplicons and SMRTbell templates; no syntheticUMI, samplebarcode or standard short-read geometry is inferred.'
 PREVIEWS=(("Source-qualified molecular operation route","assessed_library"),)
+
+
+FUS_V1_PRIMERS = (
+    ("FUS forward", "TTTCACATTTGCATTTTCTCTGTT"),
+    ("FUS reverse", "GAAAACTCTCTACCTTCCTGATCG"),
+)
+FUS_V1_TABLE = "https://www.biorxiv.org/content/10.1101/640094v1.supplementary-material"
+
+
+def oligos():
+    """Version-qualified reference for the FUS locus shown in both papers."""
+    return [
+        info(f'<a href="{FUS_V1_TABLE}">May 2019 preprint v1, Table S2, p. 12</a>. '
+             'The accepted article also shows a native FUS amplicon in Figure 1. '
+             'The published ordering table and exact template contact remain unresolved.'),
+        *(oligo(name + " (preprint v1)", [Segment(name, seq)]) for name, seq in FUS_V1_PRIMERS),
+    ]
 
 @dataclass(frozen=True)
 class FootprintDNA:

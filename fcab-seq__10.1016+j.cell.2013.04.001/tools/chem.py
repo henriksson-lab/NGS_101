@@ -82,25 +82,40 @@ class FormylDNA:
     def modifications(self):return {i:'EtONH2-protected5fCoxime' if self.protected else '5fC' for i in self.sites}
     def source_reported_class(self):return {i:'C-like' if self.protected else 'T-like' for i in self.sites}
 
-def conversion_window(label, base, note):
-    window = Scene()
+def conversion_window(label, base, note, *, duplex=False):
+    flank_5 = Segment('Unknown upstream DNA', 'X' * 8, placeholder=True)
     site = Segment('Site originally carrying 5fC', base, note=note)
-    window.strand('selected genomic strand', (
-        Segment('Unknown upstream DNA', 'X' * 8, placeholder=True),
-        site,
-        Segment('Unknown downstream DNA', 'X' * 8, placeholder=True),
-    ), label=label)
+    flank_3 = Segment('Unknown downstream DNA', 'X' * 8, placeholder=True)
+    parts = (flank_5, site, flank_3)
+    if duplex:
+        return Scene.duplex(parts, label=label)
+    window = Scene()
+    window.strand('selected genomic strand', parts, label=label)
     return window
 
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
-    dna=g.input('dna','SourcegenomicDNA, selecteddeepampliconroute; native5fCsitesunassigned',K.MOLECULAR,state=pop('source5fC/othercytosine-containinggenomicDNA'),primary=True)
+    input_duplex = conversion_window(
+        'Representative genomic duplex with a 5fC site', 'C',
+        'The C symbol marks the physical 5-formylcytosine position. Neighboring bases remain unassigned.',
+        duplex=True,
+    )
+    dna = g.input('dna', 'Genomic DNA for endogenous-locus fCAB sequencing',
+                  K.MOLECULAR, state=input_duplex, primary=True)
     x=op(g,'sonicate','Source sonicatedgenomicDNA average400bp; synthetic76mer/ChIPDNA areseparatesubstrates',S.FRAGMENTATION,dna,dna.state,'sourcesonication')
     prot=g.product('protected_input','SourcealiquotselectedforEtONH2',K.MOLECULAR,state=x.state);bs=g.product('bs_input','SourceordinaryBScomparisonaliquot',K.MOLECULAR,state=x.state)
     g.react('compare_split','Sourceprotectedversusordinarybisulfitecomparisonpreparations',S.SPLIT,((x,R.TEMPLATE),),(prot,bs))
     protection=g.input('protection_programme','Source100mMMESpH5 and37C2h condition; physical EtONH2 supplied separately',K.CONDITION)
-    prot=op(g,'protect','Source10mMO-ethylhydroxylamine/100mMMESpH5,37C2h',S.CHEMICAL_CONVERSION,prot,pop('5fCoxime-protectedDNA pluspossibleunprotected5fC/othercytosines/reagentremnants'),'Actual source O-ethylhydroxylamine contribution10mM; no NaBH4reduction/5hmCsubstitution',K.MOLECULAR,R.STRUCTURAL,extra_inputs=((protection,R.CONDITION),))
+    protected_duplex = conversion_window(
+        'Representative protected genomic duplex', 'C',
+        'Physical O-ethylhydroxylamine-protected 5fC oxime at the original 5fC position.',
+        duplex=True,
+    )
+    prot = op(g, 'protect', 'Protect 5fC with O-ethylhydroxylamine',
+              S.CHEMICAL_CONVERSION, prot, protected_duplex,
+              'O-ethylhydroxylamine, the molecular contributor to the oxime',
+              K.MOLECULAR, R.STRUCTURAL, extra_inputs=((protection, R.CONDITION),))
     prot=cleanup(g,'protect_cleanup','SourceQiagennucleotideremovalkit',prot,prot.state)
     for branch,current in (('protected',prot),('ordinary',bs)):
         branch_protected = branch == 'protected'
@@ -121,7 +136,7 @@ def protocol_graph():
         polymerase = g.input(branch+'_polymerase', 'Amplification polymerase; study enzyme unassigned', K.CATALYST)
         duplex = Scene.duplex([
             Segment('Forward primer-derived region', 'N' * 8, placeholder=True),
-            Segment('Copied bisulfite interval', 'N' * 12, placeholder=True),
+            Segment('Copied endogenous locus, such as Epcam or Ace', 'N' * 12, placeholder=True),
             Segment('Reverse primer-derived region', 'N' * 8, placeholder=True),
         ], label='Selected '+branch+' bisulfite amplicon; widths schematic')
         amplicons = g.product('amplify_'+branch+'_product', branch+' endogenous-locus bisulfite amplicons',

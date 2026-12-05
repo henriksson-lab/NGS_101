@@ -5,7 +5,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Terminal,Disposition
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -20,12 +20,14 @@ CAVEAT='This is a source-limited partial model from full main text,not a complet
 
 
 GEO_METHOD = "GSM2186611, GM12878 cisplatin Damage-seq replicate 1, depositor Extraction protocol"
+AD1_DONOR = "GATCGGAAGAGCACACGTCTGAACTCCAGTCA"
+BIO3 = "TGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
 AD2_DONOR = Segment("Ad2 donor body", "AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT", inferred=True)
 AD2_SPLINT = Segment("Ad2 paired splint body", "ACACTCTTTCCCTACACGACGCTCTTCCGATCT", inferred=True)
 
 
 def ad1_stock():
-    donor = "GATCGGAAGAGCACACGTCTGAACTCCAGTCA"
+    donor = AD1_DONOR
     partner = "GACTGGTTCCAATTGAAAGTGCTCTTCCGATCT"
     opposite = revcomp(partner[:-1])
     paired = next(i for i, (a, b) in enumerate(zip(donor, opposite)) if a != b)
@@ -44,6 +46,23 @@ def ad1_stock():
                       text="3′ dT extends beyond the paired core; preceding bond is phosphorothioate")
     return view
 
+
+
+def bio3_contact():
+    # The donor's phosphorylated 5′ end adjoins the added genomic dA.
+    # Retain this supported local model without selecting either deposited primer route.
+    tail = Segment("Genomic dA", "A", inferred=True)
+    donor = Segment("Ad1 donor", AD1_DONOR, inferred=True)
+    primer = Segment("Bio3 donor-binding body", BIO3[:-1], inferred=True)
+    tip = Segment("Bio3 3′ dT", BIO3[-1], inferred=True)
+    if revcomp(BIO3) != tail.top + donor.top:
+        raise ValueError("The Bio3 primer must complement the sealed genomic dA–Ad1 interval")
+    view = Scene()
+    view.strand("ligated template", (tail, donor), mod3="SpC3")
+    view.anneal("Bio3 reference primer", (primer, tip), to="ligated template",
+                pair=(primer.name, donor.name), mod5="biotin")
+    view.junction("ligated template", tail.name, donor.name, "Inferred genomic dA–Ad1 seal")
+    return view
 
 def ad2_stock():
     view = Scene()
@@ -203,6 +222,13 @@ def protocol_graph():
  templates=g.product('remaining_templates','Original templates and possible free primer remain in preparation',K.MOLECULAR,state=DamageState('template'))
  g.react('extend','INFERRED — representative Q5 stall beside a Pt-linked GG site',S.EXTENSION,((selected,R.TEMPLATE),(primer,R.STRUCTURAL),(q5,R.CATALYST),(extension_supply,R.STRUCTURAL)),(stalled,unblocked,templates),
          source='Published Hu et al., Results and Figure 1A. Figure 2A–D assigns the enriched upstream GG and preferred A immediately before it.')
+ g.annotate(DetailView(
+     'extend', 'INFERRED — Bio3 contact on the sealed genomic dA–Ad1 end',
+     'The depositor lists Bio3 and the alternative Bio3U route. The Bio3 3′ base pairs '
+     'to the added genomic dA immediately before the Ad1 donor. This conditional '
+     'view establishes the local contact and leaves the replicate-specific choice open.',
+     bio3_contact(),
+ ))
  beads=g.input('streptavidin','Streptavidin-coated beads; exact separation conditions await SI',K.SELECTION)
  recovered=g.product('extension_products','Selected biotin-extension product pool; associated template/free-primer fates unassigned',K.MOLECULAR,state=DamageState('associated'))
  nonselected=g.product('extension_flowthrough','Nonretained capture fraction',K.MOLECULAR,state=molecule('unretainedfraction',(role('nonretainedmaterial;cannotassigneveryoriginaltemplatehere'),)))
@@ -285,7 +311,7 @@ def render_page():
   '<p>Genomic DNA is fragmented, end-repaired and given a first adapter. Anti-Pt enrichment selects damaged strands after denaturation. A biotinylated adapter-binding primer is extended with Q5; streptavidin recovery is followed by a second adapter and indexed PCR.</p>',
   caveat('The main article and Figure 1 establish the preparation order. INFERRED — the stall panel '
          'uses a representative A–GG context supported by Figure 2. The detailed SI Appendix remains '
-         'behind the recorded download gate. The original cisplatin sample metadata specifies Ad2. Other oligo orders, '
+         'behind the recorded download gate. The original cisplatin sample metadata specifies the adapters and two possible extension primers. The Bio3 landing view is conditional. Other oligo orders, '
          'occupied genomic bases, separation details, sequencing platform and run mask remain open.'),
   '<h2>Keep molecular background separate from read filtering</h2>',
   table(('Material or output','Interpretation'),(
@@ -296,6 +322,7 @@ def render_page():
    ('Lesion coordinate','The source places the lesion immediately upstream of the aligned boundary read. This readout interpretation does not locate a Pt group in the new DNA strand.'))),
   '<h2>Sequencing scope</h2>',info(SEQUENCING_ENDING),PlanLimitationSection('library'),
   WorkflowSection('Source-qualified preparation and unresolved molecular fates'),
+  AnnotationSlot.AFTER_WORKFLOW,
   '<p>The distinct Pt-XR-seq branch in the same paper uses different chemistry and is outside this graph.</p></div>'))
 
 

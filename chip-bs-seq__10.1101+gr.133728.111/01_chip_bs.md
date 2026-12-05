@@ -87,3 +87,18 @@ design. It does not identify its SEQ ID 7 and 8 as the LPX 1.1 and 2.1 pair
 named in the Brinkman Methods. Gu et al. 2011 Figure 4 is an identified
 predecessor adapter diagram whose original image still needs review. Neither
 reference establishes an exact ChIP-BS primer body or binding site here.
+
+## Local seal after methylated-adapter ligation
+
+Brinkman Methods line 144 establishes dA tailing followed by ligation to the
+preannealed ATDBio adapters. Smith et al. 2009, “End Repair and Adapter
+Ligation of DNA Fragments” and “Size Selection of Adapter-Ligated Fragments,”
+describes the dT overhang and the forked adapter architecture. The inferred
+product now shows both strand seals around one paired dA/dT junction and an
+adjacent paired adapter window with unknown sequence. The distal fork,
+full ATDBio orders and LPX landing remain open.
+
+The full-issue article PDF gives the dated publisher supplemental index URL
+on its final metadata page. HTTPS and HTTP retrieval of that index failed
+during this pass, so the linked attachments remain uninspected.
+[Publisher supplemental index](https://genome.cshlp.org/content/suppl/2012/03/30/gr.133728.111.DC1)

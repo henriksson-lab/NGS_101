@@ -142,6 +142,20 @@
       ],
       "verification": "8 local checks, source guard, private build/duplex lint, focused graph checks, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle (zero hits); the adaptation tracks source-named regions and adds no exact bases."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3020",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Representative native and copied genomic base pairing for the bulk IMR90 directional library",
+      "locations": "Kelly et al. Genome Research 2012, PMC3514679 JATS lines 123–133, directional bisulfite library and adapter-adjacent nonconversion discussion; cited Berman et al. Nature Genetics 2012, associated manuscript Methods p. 7, rendered lines 222–227.",
+      "findings": "The private diagram shows source-described complementary G opposite the selected native cytosine classes through adapter ligation, then illustrative T:A/C:G copied duplexes after PCR. Bisulfite DNA between those stages remains single-stranded. Adapter placeholder pairing and exact primer contacts remain unassigned. Berman supports fully methylated adapter cytosines in the predecessor, with no order oligos in the inspected Methods.",
+      "deferred": [
+        "Lister 2009 supplemental original was inaccessible via the inspected links. Exact NOMe-seq adapter and primer species, linked-source coverage and publication hold remain open. No reads analyzed."
+      ],
+      "verification": "8 local checks, source guard, private build/duplex lint, focused pairing and hold checks, source review validator and diff check",
+      "oligo_scraper": "Scanned cached defining bundle (zero hits); paired bases are derived from complementarity in the selected genomic examples."
     }
   ],
   "local_validation": {

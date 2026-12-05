@@ -9,7 +9,7 @@ from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import dA_tailed_scene, ligation_product_scene, repair_and_dA_tail
 from page import head, info
 
 def mixture(*species):
@@ -178,14 +178,24 @@ def protocol_graph():
                 'Representative adapter proximal strand', kind='cohesive', polarity='3-prime',
                 terminal_sequence='T', inferred=True, substrate_scenes=(tail_state,),
                 statement='KR0961 specifies a 3′ dTMP overhang on compatible duplex adapters. '
-                          'The study-supplied adapter body, stock identity and sealed junction remain open.')
+                          'The study-supplied adapter body and stock identity remain open. The product shows the guide-compatible local contact.')
             adapter = g.input(branch + '_adapter', 'Separately supplied adapter for this library',
                               K.ADAPTER, state=geometry.scenes[0], inferred=True, source=KAPA_GUIDE)
-            adapted_state = Scene.duplex(
-                insert.segments, label='Genomic duplex interval of a selected adapter-bearing product')
-            adapted_state.note('top', 'Adapter-derived ends lie beyond this interval. Their exact '
-                               'strands and sealed junctions remain unresolved.')
-            adapted = g.product(branch + '_adapted', 'Selected adapter-bearing fragment',
+            adapter_left = Segment('Left adapter duplex window', 'X' * 8, placeholder=True,
+                                   inferred=True)
+            adapter_right = Segment('Right adapter duplex window', 'X' * 8, placeholder=True,
+                                    inferred=True)
+            d_t = Segment('Adapter-derived dT at the left contact', 'T', inferred=True)
+            d_a = Segment('Insert-derived dA at the right contact', 'A', inferred=True)
+            local_product = Construct((adapter_left, d_t, *insert, d_a, adapter_right))
+            adapted_state = ligation_product_scene(
+                local_product, insert.segments[0].name, d_a.name,
+                label='INFERRED — guide-compatible sealed dA/dT contacts',
+            )
+            adapted_state.note('top', 'The local reference joins the dA-tailed insert and '
+                               'compatible dT adapters. Study adapter bodies, index sequences '
+                               'and actual sealing remain unassigned.')
+            adapted = g.product(branch + '_adapted', 'Representative fragment with guide-compatible local seals',
                                 K.MOLECULAR, state=adapted_state, inferred=True, source=KAPA_GUIDE)
             g.react(branch + '_ligation', 'INFERRED — ligate adapters to end-prepared DNA',
                     S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),

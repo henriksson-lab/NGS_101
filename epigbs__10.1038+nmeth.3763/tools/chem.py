@@ -249,6 +249,24 @@ def protocol_graph():
         x.id, 'INFERRED — PE-PCR 2 contact on a selected converted strand',
         'The B-side adapter body supplies the PE-PCR 2 site. The reciprocal primer needs a later copy.',
         state=first_pcr_contact()))
+    a_body = adapter('A').strands['top'].segs[0]
+    copied_a = Segment('Complement copied from the A arm', revcomp(a_body.top), inferred=True)
+    primer_a = il.NEBNEXT_UNIVERSAL_PRIMER
+    contact = Segment('PE-PCR 1 paired 3′ arm', primer_a[-len(copied_a.top):], inferred=True)
+    tail = Segment('PE-PCR 1 unpaired 5′ tail', primer_a[:-len(copied_a.top)], inferred=True)
+    copied_reference = Scene()
+    copied_reference.strand('Conditional PE-PCR 2 copy', [
+        Segment('Copied genomic interval and A-side barcode', 'XXXX', placeholder=True),
+        copied_a,
+    ])
+    copied_reference.anneal('PE-PCR 1', [tail, contact], to='Conditional PE-PCR 2 copy',
+                            pair=(contact.name, copied_a.name), unpaired=(tail.name,))
+    g.annotate(DetailView(
+        x.id, 'INFERRED — PE-PCR 1 contact after copying the A arm',
+        'If PE-PCR 2 extension reaches the full protected A arm, this copied strand can '
+        'receive PE-PCR 1. The source primer body is checked against the copied arm. '
+        'Native copy extent and complete PCR products remain open.',
+        state=copied_reference))
     primers=[]
     for key,body in [('primer1',il.NEBNEXT_UNIVERSAL_PRIMER),('primer2',il.PE_PCR_PRIMER_2)]:
         primers.append(g.input(key,'FigS1b historical Illumina PE-PCR oligo; no modern index inferred',K.OLIGO,state=Construct([Segment('source PCR primer',body)])))

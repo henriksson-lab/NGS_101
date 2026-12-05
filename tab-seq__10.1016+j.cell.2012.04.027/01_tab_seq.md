@@ -103,3 +103,12 @@ PCR cycle count. The inferred H1 route shows the analytical allocation
 separately from the retained PCR template. No assay volume, primer
 contact or fixed cycle count is assigned.
 [Source-author patent, H1 Library Generation](https://patents.google.com/patent/US9611510B2/en)
+
+Illumina WGBS guide 15021861 Rev B, “Enrich DNA Fragments,” specifies two
+adapter-end primer functions in one TruSeq DNA Sample Prep v2 PCR Primer
+Cocktail. The reference panel shows the two regional contacts on separate
+denatured adapter-bearing strands with symbolic lengths and bases. The H1
+example leaves the exact primer bodies and binding footprints unresolved.
+The companion’s Oregon State link for Rev A and the associated PMC
+supplement route still failed retrieval in this pass.
+[Illumina WGBS guide Rev B, p. 17](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf#page=17)

@@ -81,3 +81,12 @@ them in water and heats the suspension. It then pellets the beads immediately
 on a magnetic rack and transfers the single-stranded library supernatant.
 The graph follows these separate preparations through to Vent indexing.
 [ACS Supporting Information, p. S7](https://ndownloader.figshare.com/files/12533270)
+
+### Read 1 starts at the copied locator
+
+The published yeast Methods put the locator in the first eight cycles.
+The standard TruSeq Read 1 primer matches the modeled indexed duplex and
+starts immediately before those eight bases. The lesion-associated base
+follows the locator. The contact is a reference calculation, and the
+original run oligo and sample index assignments remain open.
+[Published supporting information, pp. S7–S8 and Table S1](https://doi.org/10.1021/jacs.8b03715.s001)

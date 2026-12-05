@@ -14,7 +14,7 @@ def scene(name,text):
 
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -35,7 +35,7 @@ def qc_split(g,key,x,label):
     assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
     kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.LIBRARY if x.kind is K.LIBRARY else K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
-from nextera import ADAPTOR_S5,ADAPTOR_S7,ME_RC,S5,S7
+from nextera import ADAPTOR_S5,ADAPTOR_S7,ME_RC,S5,S7,TAGMENTATION_GAP
 from illumina import P5,P7
 SOURCE='Spektor et al.2019 DOI10.1101/gr.245399.118 published PMC6581052 Methods102–116; published Supplemental TableS3 (original rendered) and FigS1–S6 captions.'
 # Tokens transcribed from rendered TableS3, not inferred from all cytosines.
@@ -95,6 +95,33 @@ def converted_anchor_projection():
         Segment('repair-copied B anchor', protected_b_copy, inferred=True),
     ], name='Representative converted A-to-B single strand')
 
+def repair_contact(*, filled):
+    """Selected ME-A end in Figure 1B–C, with the opposite end outside the view."""
+    original = adapter("a")
+    arm = Segment("Transferred methylated ME-A", original.sequence,
+                  note=f"Table S3 5mC positions (0-based): {original.methyl_c}")
+    gap = Segment("Genomic span opposite the Tn5 gap", "X" * TAGMENTATION_GAP, placeholder=True)
+    genomic = Segment("Genomic duplex interior", "XXXXXX", placeholder=True)
+    other_genomic = Segment("Opposite genomic interior", "xxxxxx", placeholder=True)
+    bottom = [other_genomic]
+    if filled:
+        copied_arm = revcomp(original.sequence)
+        bottom.extend((
+            Segment("New genomic fill-in", "x" * TAGMENTATION_GAP, placeholder=True),
+            Segment("New ME-A complement", copied_arm, inferred=True,
+                    note="Any C in this newly written strand is supplied as 5mC."),
+        ))
+    sc = Scene()
+    sc.strand("transferred", (arm, gap, genomic),
+              label="INFERRED — selected transferred strand and adjacent genomic interval")
+    sc.anneal("recessed", bottom, to="transferred", pair=(other_genomic.name, genomic.name),
+              label="Extended complement after Klenow" if filled else "Recessed genomic 3′ end")
+    if not filled:
+        sc.mark("transferred", gap.name, "Genomic interval opposite the 9-base gap")
+        sc.note("recessed", "The MErev companion strand is outside this genomic primer–template view.")
+    return sc
+
+
 def protocol_graph():
     g=ProtocolGraph('methyl-ATAC-seq',authority=SOURCE,representation='published_instance')
     x=g.input('cells','Source250000 cells; parental/DKO comparison is an experimental branch',K.MOLECULAR,primary=True)
@@ -140,13 +167,13 @@ def protocol_graph():
     loaded_other=g.product('loaded_other','Other actual7ul loaded-stock material, including unreacted/buffer companions',K.MOLECULAR)
     g.react('loaded_components','Expose same actual loaded-stock components, not new free Tn5/adaptor doses',S.GENERIC,((selected,R.STRUCTURAL),),(loaded_enzyme,loaded_adapters,loaded_other),changes_molecule=False)
     spike=g.input('lambda','Source0.01ng unmethylated lambda DNA conversion control',K.MOLECULAR)
-    y=g.product('tagged','Tagmented chromatin/lambda with methylated adapter strands, other end combinations and physical Tn5 companions; no endpoint composition predicted',K.MOLECULAR)
+    y=g.product('tagged','Tagmented chromatin/lambda with methylated adapter strands, other end combinations and physical Tn5 companions; no endpoint composition predicted',K.MOLECULAR,state=repair_contact(filled=False))
     g.react('tagment','Source7ul methylated transposome37C30min',S.TAGMENTATION,((x,R.TEMPLATE),(loaded_adapters,R.STRUCTURAL),(loaded_enzyme,R.CATALYST),(loaded_other,R.STRUCTURAL),(spike,R.SPIKE_IN)),(y,))
     sds=g.input('sds_buffer','Actual5volumesSDSlysisbuffer(100mMTris7.4/50mMNaCl/10mMEDTA/.5percentSDS), source totalvolume unassigned',K.MOLECULAR)
-    x=op(g,'proteinase',y,'SourceSDS/100ugPK55C30min inactivation',S.DEPROTEINIZATION,reagent='Actual100ugProteinaseK',catalyst=True,additional=((sds,R.STRUCTURAL),))
+    x=op(g,'proteinase',y,'SourceSDS/100ugPK55C30min inactivation',S.DEPROTEINIZATION,reagent='Actual100ugProteinaseK',catalyst=True,additional=((sds,R.STRUCTURAL),),state=y.state)
     carrier = g.input('glycoblue', 'GlycoBlue precipitation carrier', K.MOLECULAR)
     precipitation = g.input('precipitate_condition', 'Isopropanol precipitation', K.CONDITION)
-    recovered = g.product('precipitate_kept', 'Recovered DNA precipitate with carrier', K.MOLECULAR)
+    recovered = g.product('precipitate_kept', 'Recovered DNA precipitate with carrier', K.MOLECULAR, state=x.state)
     supernatant = g.product('precipitate_waste', 'Excluded precipitation supernatant', K.WASTE)
     g.react('precipitate', 'Recover DNA by isopropanol precipitation', S.CLEANUP,
             ((x, R.TEMPLATE), (carrier, R.STRUCTURAL), (precipitation, R.CONDITION)),
@@ -156,7 +183,7 @@ def protocol_graph():
     first_beads = g.input('large_fragment_beads', 'AMPure XP, first 0.5× selection', K.SELECTION)
     smaller_fraction = g.product('size_select_supernatant',
                                  'Supernatant after removal of large-fragment bead fraction',
-                                 K.MOLECULAR)
+                                 K.MOLECULAR, state=x.state)
     large_fraction = g.product('size_select_large', 'First bead fraction enriched for larger fragments',
                                K.WASTE)
     g.react('remove_large_fragments', 'Remove the large-fragment bead fraction at 0.5×',
@@ -167,7 +194,7 @@ def protocol_graph():
     x=clean(g,'size_select',smaller_fraction,'Recover DNA at the final 1.8× AMPure XP ratio')
     fill_nt=g.input('fill_nt','Actual0.5mM each dATP,dGTP,dTTP,5-methyl-dCTP molecular contribution',K.MOLECULAR)
     fill_buffer=g.input('fill_buffer','Actual1xNEBBuffer2',K.CONDITION)
-    x=op(g,'fill',x,'SourceKlenowexo-minus37C30min end repair with5-methyl-dCTP',S.END_REPAIR,reagent='Actual5UKlenowexo-minus',catalyst=True,additional=((fill_nt,R.STRUCTURAL),(fill_buffer,R.CONDITION)),product='End-repaired DNA with synthetic5mC in newly copied C positions; original biological marks and companion material retained, exact gaps unassembled')
+    x=op(g,'fill',x,'INFERRED contact — Klenow exo− end repair with 5-methyl-dCTP',S.END_REPAIR,reagent='Actual5UKlenowexo-minus',catalyst=True,additional=((fill_nt,R.STRUCTURAL),(fill_buffer,R.CONDITION)),product='End-repaired DNA with synthetic5mC in newly copied C positions; original biological marks and companion material retained, other ends unresolved',state=repair_contact(filled=True))
     x=clean(g,'fill_cleanup',x,'Source1.8xAMPure cleanup')
     selection = 'Published Methods and Supplemental Figure S6A'
     qc_input = g.product('saved_ten_percent_assay', 'Ten percent of end-repaired DNA reserved for QC',

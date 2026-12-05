@@ -88,8 +88,11 @@ def qc_split(g,key,x,label):
     kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 SOURCE='Yan et al.2022 DOI10.1101/gr.277080.122 published PMC9808626 mainMethods148–164; SupplementalMaterials protocolsteps1–7, originalSIp8 andmainp2088 rendered.'
-NAME_BOUNDARY='Mainp2088 printsEndoVI(M0304); SIprotocolp8 printsEndoIV(M0304). SelectedSI name retained; manufacturer original unreviewed. Main adapterE7536 versusSI E7165/E7140 not silently reconciled.'
+NAME_BOUNDARY='Mainp2088 printsEndoVI(M0304); SIprotocolp8 printsEndoIV(M0304). The model follows SI Endo IV, corroborated by the NEB M0304 catalogue. Main adapterE7536 versusSI E7165/E7140 not silently reconciled.'
 HAIRPIN='CCACGACGACGACGACGAGCGTTAGGCTCGTCGTCGTCGTCGUGGT'
+HAIRPIN_STEM_LENGTH = 20
+INCISION_SOURCE = ("Published Supplemental Protocol Step 4 and original Figure 1A. "
+                   "NEB M0304 Endonuclease IV technical catalogue, p. 120, describes the local AP incision termini.")
 @dataclass(frozen=True)
 class UracilHairpin:
     sequence:str=HAIRPIN
@@ -103,7 +106,7 @@ class UracilHairpin:
         return sc
 
     def folded_end(self):
-        stem_length = 20
+        stem_length = HAIRPIN_STEM_LENGTH
         sc = Scene()
         sc.strand('5′ arm', [Segment('5′ stem', self.sequence[:stem_length], inferred=True)],
                   mod5='phosphate')
@@ -114,6 +117,33 @@ class UracilHairpin:
         sc.note('5′ arm', 'The arms belong to the same oligo and are joined by the five-base loop.')
         sc.ligation_end('3′ arm', 'terminal dT', kind='cohesive', polarity='3-prime')
         return sc
+
+    def incised_stem(self):
+        """Regional view of the selected UDG/Endo IV product at one hairpin."""
+        stem_start = len(self.sequence) - HAIRPIN_STEM_LENGTH - 1
+        incision = self.sequence.index('U')
+        facing_site = HAIRPIN_STEM_LENGTH - 1 - (incision - stem_start)
+        arm = self.sequence[:HAIRPIN_STEM_LENGTH]
+        outer_arm = Segment('Opposite stem toward the genomic end', arm[:facing_site], inferred=True)
+        gap_partner = Segment('Base opposite the excised dU', arm[facing_site], inferred=True)
+        inner_arm = Segment('Opposite stem toward the loop', arm[facing_site + 1:], inferred=True)
+        before = Segment('Loop-side stem ending at the nick', self.sequence[stem_start:incision],
+                         inferred=True)
+        after = Segment('Genomic-side stem after the excised base', self.sequence[incision + 1:-1],
+                        inferred=True)
+        view = Scene()
+        view.strand('opposite stem', (outer_arm, gap_partner, inner_arm),
+                    label='INFERRED — retained complementary hairpin stem')
+        view.anneal('loop-side fragment', (before,), to='opposite stem',
+                    pair=(before.name, inner_arm.name), mod3='OH',
+                    label='Loop-side arm with the primer-ready 3′ OH')
+        view.anneal('genomic-side fragment', (after,), to='opposite stem',
+                    pair=(after.name, outer_arm.name), mod5='dRP',
+                    label='Genomic-side arm with 5′ deoxyribose phosphate')
+        view.note('opposite stem', 'The unpaired base faces the excised dU position. This local view omits '
+                                   'the hairpin loop, the distal hairpin, and the ligated genomic DNA.')
+        return view
+
 
 @dataclass(frozen=True)
 class OriginalCopyPair:
@@ -208,7 +238,7 @@ def graph_for_scope(targeted=False):
     g.react('hairpin_mix_components','SameactualsourceM0367mixfunctions, notextrafreshdoses',S.GENERIC,((mix,R.TEMPLATE),),(cat,other,buffer),changes_molecule=False)
     selected_product = Dumbbell(insert, h.sequence, h.sequence,
                                name='Representative sealed two-hairpin product',
-                               left_stem_length=20, right_stem_length=20,
+                               left_stem_length=HAIRPIN_STEM_LENGTH, right_stem_length=HAIRPIN_STEM_LENGTH,
                                overhang_inferred=True)
     y=g.product('dumbbell_mix','Selected two-hairpin closed class and ligation companions',
                 K.MOLECULAR,state=selected_product,inferred=True)
@@ -222,7 +252,11 @@ def graph_for_scope(targeted=False):
     x=op(g,'exonucleases',x,'SourceExoIII+ExoVII37C1h digest incompletely protected species',S.DIGESTION,reagent='Actual2.5ulExoIII100Uul+2.5ulExoVII10Uul+5ul10xCutsmart to40ulDNA',product='Closed selectedDNAclass plus digestedDNA products and any incompletely digested material; no perfect enrichment asserted')
     x=clean(g,'exo_cleanup',x,'SourceZymo80ntcleanup afterexonuclease')
     x=selected(g,'nick_allocation',x,'Actual39ulfrom40ulcolumneluate forsource48ulUDG/EndoIVreaction')
-    x=op(g,'nick',x,'SourceSI UDG/EndoIV37C15min; printednameboundary retained',S.DIGESTION,reagent='SourceUDGM0280/printedSI EndoIVM0304; '+NAME_BOUNDARY,product='Uracil excision/incision-containing DNA classes, base/cleavageproducts and enzymes retained')
+    x = op(g, 'nick', x, 'INFERRED — excise and incise the hairpin dU',
+           S.DIGESTION, reagent='UDG M0280 and Endonuclease IV M0304, as printed in Step 4',
+           product='Incised hairpin classes plus enzymes and reaction companions',
+           state=h.incised_stem())
+    g.declare_reviewed_scope(('nick_reagent', 'nick_components', 'nick'), INCISION_SOURCE)
     x=op(g,'nick_translate',x,'SourceDNAPolI/5-mdCTP20C30min added directly without purification',S.EXTENSION,reagent='Actual1ulDNApolI+0.5ul10mMd(A,G,T)TPmix+0.5ul10mM5-mdCTP, freshdirectadditions',product='Translation/replacement reaction mixture; selected original/protectedcopy class shown with displacedDNA products. Opposingnick encounter creates source half-dumbbell classes; fullcut geometry unresolved', state=open_duplex_end())
     x=op(g,'a_tail',x,'INFERRED — Taq adds dA at the open end at 65 °C for 30 min',S.TAILING,reagent='Actual2ulTaqM0267+1ul100mMdATPaddedto50ulPolImix; sourceprintsfinal2mM andnextcleanup50ul, conventionunassembled', state=open_duplex_end(tailed=True))
     tail_source = "Published Supplemental protocol, Step 4, Nick translation and dA tailing"

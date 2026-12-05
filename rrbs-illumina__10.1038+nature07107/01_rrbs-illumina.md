@@ -74,7 +74,7 @@ primer set nor a genomic coordinate is assigned to this digest.
 [2005 Methods and Figure 1](https://doi.org/10.1093/nar/gki901)
 [NEB MspI cleavage specification](https://www.neb.com/products/r0106-mspi)
 
-The private PCR view checks the historical primer 2.1 match across the selected insert-derived dA and retained methylated donor arm. Adapter C denotes 5mC in this conditional view. The genomic U illustrates a separate converted base outside the primer contact. The actual study strands, opposite contact and full amplification remain unresolved. [Illumina Adapter Sequences, v22, p. 99](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
+The private PCR view checks the historical primer 2.1 match across the selected insert-derived dA and retained methylated donor arm. Adapter C denotes 5mC in this conditional view. The genomic U illustrates a separate converted base outside the primer contact. Native occupancy of either primer and full study amplification remain unresolved. [Illumina Adapter Sequences, v22, p. 99](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
 
 
 ## MspI fragment ends before adapter ligation
@@ -95,3 +95,12 @@ then precipitates it with ethanol. The schematic carries the DNA-containing
 fraction through those two recoveries into adapter ligation. The exact
 recovery and carryover by fragment class remain unassigned.
 [RRBS library preparation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2896277/)
+
+### Reciprocal PCR contact on a conditional first copy
+
+The historical primer 1.1 has a 3′ suffix equal to the full 33-base
+candidate long adapter strand. The model pairs that suffix to the
+complement that would be produced if extension from the opposite junction
+traversed the long arm. The remaining 5′ primer sequence is unpaired.
+The study-specific adapter and extent of extension remain open.
+[Illumina sequence letter, p. 10](https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10)

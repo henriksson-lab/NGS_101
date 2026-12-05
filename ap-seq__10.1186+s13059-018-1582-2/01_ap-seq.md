@@ -68,3 +68,5 @@ unresolved. No public sequencing reads were sampled.
 [NEB M0309, Kit Components and Product Notes](https://www.neb.com/products/m0309-precr-repair-mix)
 
 The streptavidin beads are washed in 1 M NaCl in TE, then suspended in 2 M NaCl in TE for DNA capture. After capture, the salt washes remove liquid from the DNA-bound beads. A separate suspension in TE feeds PreCR. The selected DNA state carries through each physical handoff. [Published AP-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6284305/).
+
+The named KK8504 kit data sheet supports a local product with paired dA/dT adapter contacts. The schematic now shows the corresponding regional ligation boundaries in each DNA library branch. The separately supplied adapter bodies, study index members and actual sealing remain unresolved. The printed M13 oligos apply to the synthetic control assay. [KAPA KR0961 v5.16, pp. 1–2 and 11](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf).

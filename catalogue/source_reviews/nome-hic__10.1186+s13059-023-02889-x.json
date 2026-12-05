@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "idt_stubby_2019_guide",
+      "role": "vendor",
+      "locator": "https://idtsfblobstage.blob.core.windows.net/sitefinity/docs/default-source/protocol/idt_xgen-stubby-adapter-and-udi-primer-pairs-quick-reference-guide.pdf#page=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "IDT NGS-10178-QR 11/2019",
+      "pass_1": {
+        "reviewer": "checkpoint_3020_source_reader",
+        "date": "2026-12-05",
+        "locations": "p. 1, use and methylation notes; compared with defining Additional file 1 lines 119–139",
+        "finding": "Supports conditional terminal dT for the named Stubby TA ligation family. Exact stock oligo bodies and study junction remain unassigned."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source_1",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_PMC10018866.pdf",

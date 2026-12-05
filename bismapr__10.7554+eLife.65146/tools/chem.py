@@ -4,13 +4,13 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, feature, revcomp, complement_segments, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import NEBNEXT_HAIRPIN
+from illumina import NEBNEXT_HAIRPIN, NEBNEXT_HAIRPIN_MODEL
 from page import head, info
 
 def mixture(*species):
@@ -31,6 +31,30 @@ def end_boundary(label):
     sc = molecule('unassembled ligation-ready geometry', (role(label),))
     return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
 
+def current_e7600_contact():
+    """Vendor reference for one adapter end, without assigning the study stock."""
+    adapter = NEBNEXT_HAIRPIN_MODEL
+    insert = Segment('Genomic insert window', 'X' * 12, placeholder=True)
+    genomic_opp = complement_segments([insert])[0]
+    da = Segment('Insert 3′ dA', 'A', inferred=True)
+    opposing_da = Segment('Opposing insert 3′ dA', 'A', inferred=True)
+    left = Segment('E7600 5′ stem', adapter.left_stem)
+    right = Segment('E7600 3′ stem', adapter.right_stem)
+    dt = Segment('E7600 terminal 3′ dT', adapter.overhang_3,
+                 note='Linked to the preceding base through a phosphorothioate bond.')
+    view = Scene()
+    view.strand('insert', (insert, da), label='Selected dA-tailed duplex')
+    view.anneal('opposing insert strand', (genomic_opp, opposing_da), to='insert',
+                pair=(genomic_opp.name, insert.name))
+    view.anneal('hairpin 3′ stem', (right, dt), to='insert', pair=(dt.name, da.name),
+                label='Current E7600 adapter paired at the compatible junction')
+    view.anneal('hairpin 5′ stem', (left,), to='hairpin 3′ stem', pair=(left.name, right.name),
+                mod5='P')
+    view.note('hairpin 5′ stem', 'The two adapter stems belong to a single oligo. '
+                                 'The distal loop includes dU and is outside this view.')
+    return view
+
+
 def render_page():
     import html
     g = protocol_graph()
@@ -48,6 +72,8 @@ def render_page():
              'The historical adapter order and sealed junction remain unverified.'),
         oligo('E7600 hairpin, current reference', [Segment('ordered hairpin', NEBNEXT_HAIRPIN)],
               five="5′-P-", three="-3′"),
+        panel(current_e7600_contact().rows(),
+              caption='INFERRED — conditional end contact for the current E7600 adapter'),
     ])
     parts.extend([info(READOUT), '</main>'])
     return '\n'.join(parts)

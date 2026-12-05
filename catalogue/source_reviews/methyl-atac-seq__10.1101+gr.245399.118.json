@@ -78,7 +78,7 @@
       "pass_1": {
         "reviewer": "round15_source_reader",
         "date": "2026-10-29",
-        "locations": "PublishedVORPMC6581052 mainMethods102\u2013116, analysis140; selected preparation source and sequencing; genotype/chip/RNA comparator recipes distinguished.",
+        "locations": "PublishedVORPMC6581052 mainMethods102–116, analysis140; selected preparation source and sequencing; genotype/chip/RNA comparator recipes distinguished.",
         "finding": "Positive selectedsourcefacts read; exact scope/versionlimits in note, no absence claim."
       },
       "pass_2": null,
@@ -95,7 +95,7 @@
       "pass_1": {
         "reviewer": "round15_source_reader",
         "date": "2026-10-29",
-        "locations": "PublishedFigS1\u2013S6 captions, especiallyS5 titration andS6 before/afterconversionQC; no exhaustive numericalplot review.",
+        "locations": "PublishedFigS1–S6 captions, especiallyS5 titration andS6 before/afterconversionQC; no exhaustive numericalplot review.",
         "finding": "Positive selectedsourcefacts read; exact scope/versionlimits in note, no absence claim."
       },
       "pass_2": null,
@@ -112,7 +112,7 @@
       "pass_1": {
         "reviewer": "round15_source_reader",
         "date": "2026-10-29",
-        "locations": "PublishedTablesS1\u2013S3; S3 oligos extractedlines96\u2013102 and renderedoriginalp1; S1 sample inventory/S2 validationprimer inventory, not active library inputs.",
+        "locations": "PublishedTablesS1–S3; S3 oligos extractedlines96–102 and renderedoriginalp1; S1 sample inventory/S2 validationprimer inventory, not active library inputs.",
         "finding": "Positive selectedsourcefacts read; exact scope/versionlimits in note, no absence claim."
       },
       "pass_2": null,
@@ -153,7 +153,7 @@
     "pass_1": {
       "reviewer": "round15_source_reader",
       "date": "2026-10-29",
-      "locations": "PublishedVORPMC6581052 mainMethods102\u2013116, analysis140; selected preparation source and sequencing; genotype/chip/RNA comparator recipes distinguished.; PublishedTablesS1\u2013S3; S3 oligos extractedlines96\u2013102 and renderedoriginalp1; S1 sample inventory/S2 validationprimer inventory, not active library inputs.; PublishedFigS1\u2013S6 captions, especiallyS5 titration andS6 before/afterconversionQC; no exhaustive numericalplot review.",
+      "locations": "PublishedVORPMC6581052 mainMethods102–116, analysis140; selected preparation source and sequencing; genotype/chip/RNA comparator recipes distinguished.; PublishedTablesS1–S3; S3 oligos extractedlines96–102 and renderedoriginalp1; S1 sample inventory/S2 validationprimer inventory, not active library inputs.; PublishedFigS1–S6 captions, especiallyS5 titration andS6 before/afterconversionQC; no exhaustive numericalplot review.",
       "finding": "Direct named linkedpredecessors/vendors deferred at cap; no recursion or accepted absence."
     },
     "pass_2": null
@@ -184,7 +184,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Bounded max10min/3originals; selectedoriginals only; samearticlePDF/XML oneoriginal.",
-      "locations": "PublishedVORPMC6581052 mainMethods102\u2013116, analysis140; selected preparation source and sequencing; genotype/chip/RNA comparator recipes distinguished.; PublishedTablesS1\u2013S3; S3 oligos extractedlines96\u2013102 and renderedoriginalp1; S1 sample inventory/S2 validationprimer inventory, not active library inputs.; PublishedFigS1\u2013S6 captions, especiallyS5 titration andS6 before/afterconversionQC; no exhaustive numericalplot review.",
+      "locations": "PublishedVORPMC6581052 mainMethods102–116, analysis140; selected preparation source and sequencing; genotype/chip/RNA comparator recipes distinguished.; PublishedTablesS1–S3; S3 oligos extractedlines96–102 and renderedoriginalp1; S1 sample inventory/S2 validationprimer inventory, not active library inputs.; PublishedFigS1–S6 captions, especiallyS5 titration andS6 before/afterconversionQC; no exhaustive numericalplot review.",
       "findings": "Physicalmodification/copy/readout andphysicalfraction distinctions retained; deferredgeometry explicit.",
       "deferred": [
         "Main Methods, Tn5 production and assembly; Adey and Shendure 2012",
@@ -199,7 +199,7 @@
       "reviewer": "cap_repair",
       "date": "2026-12-03",
       "documents": 3,
-      "locations": "Spektor original PMC6581052 PDF Fig. 1/Results lines 90\u2013119 and methyl-ATAC Methods lines 473\u2013493; original Supplemental Table S3 pp. 1 and text lines 89\u2013110; Corces original PMC5623106 JATS Online Methods, lysis/transposition lines 292\u2013320.",
+      "locations": "Spektor original PMC6581052 PDF Fig. 1/Results lines 90–119 and methyl-ATAC Methods lines 473–493; original Supplemental Table S3 pp. 1 and text lines 89–110; Corces original PMC5623106 JATS Online Methods, lysis/transposition lines 292–320.",
       "oligo_scraper": "Bundle scraper reviewed with original Table S3. Primer family and protected adapter tokens verified against the source.",
       "findings": "Bounded inferred A/B single-strand projection retains the 14-base A anchor and methyl-dCTP-synthesized complement of the 15-base B anchor. Two successive primer extensions inside the stated PCR produce the selected paired descendant for an anchor-only PCR geometry. Corces supplies preceding lysis/transposition context, with Spektor controlling downstream cleanup, conversion and PCR.",
       "deferred": [
@@ -209,6 +209,20 @@
       ],
       "scope": "Private graph and local conditional PCR anchor geometry. No public reads analyzed and no publication/absence decision.",
       "verification": "Protocol suite 12 PASS; primer-extension rows, two-strand descendant and PCR footprints verified directly; Markdown and source-review schema checked."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3020",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Selected methylated ME-A end during tagmentation and Klenow gap repair",
+      "locations": "Spektor et al. Genome Research 2019, published PMC6581052 Figure 1B–C rendered PDF p. 2 and Methods JATS line 112; published Supplementary Table S3, extracted lines 94–106; cited Adey–Shendure 2012, DOI 10.1101/gr.136242.111, published PDF p. 2 Figure 1 and nine-base repair interval description.",
+      "findings": "The selected local ME-A transferred end is drawn with the recessed genomic 3′ end opposite the Tn5 gap. Product state pairs the extended strand through the nine-base genomic region and the ME-A body. Newly incorporated C is marked as 5mC from the local nucleotide mix. The source-specific Klenow recipe is retained rather than inheriting the predecessor polymerase/ligase workflow.",
+      "deferred": [
+        "MErev occupancy, complete other end classes and exact experimental index positions remain open. Existing private graph publication hold remains active."
+      ],
+      "verification": "14 local checks, 3 source oligo checks, focused state and pairing checks, temporary rendered workflow duplex lint, source review validator and diff check",
+      "oligo_scraper": "Scanned cached defining bundle and checked Table S3 hits against the printed source and existing source transcription test."
     }
   ],
   "unlinked_page_adjudication": {
@@ -219,23 +233,23 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/methyl-atac-seq__10.1101+gr.245399.118/gr.245399.118_PMC6581052.xml.txt",
         "version": "Published defining main",
-        "sections": "Identity1\u20135; Methods102\u2013116",
+        "sections": "Identity1–5; Methods102–116",
         "scope": "ActualTn5factory/phosphate/methylatedoligoassemblies, source250000celllysis/7ulloadedstock/lambdacontrol,PK/SPRI/5mdCTPfill/10percentQC/bisulfite/13PCR/NextSeqSE75; OmniQ5recipe separate."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/methyl-atac-seq__10.1101+gr.245399.118/gr.245399.118_supp_supp_gr.245399.118_Supplemental_Table_S1-S3.pdf",
-        "version": "Published supplementalTablesS1\u2013S3",
-        "sections": "Text96\u2013106; actualoriginalPDFp1 rendered /tmp/unlinked-multi37-matac-table1.png",
+        "version": "Published supplementalTablesS1–S3",
+        "sections": "Text96–106; actualoriginalPDFp1 rendered /tmp/unlinked-multi37-matac-table1.png",
         "scope": "WholeS3modifiedoligoorderingincludingwrappedinternal/iMe-dC/token,5P-MErev,i5/i7sourceNexterafamilies. S1samplereplicates/S2genotyping scopeonly, no experimentalindexassignment."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/methyl-atac-seq__10.1101+gr.245399.118/gr.245399.118_supp_supp_gr.245399.118_Supplemental_Fig_S1-S6.pdf.txt",
         "version": "Published sourcefigure supplement",
-        "sections": "SelectedtextcaptionsS5/S6lines20\u201328",
+        "sections": "SelectedtextcaptionsS5/S6lines20–28",
         "scope": "Tn5titration andactualpreconverted10percentTaqQCvsPfuTurboCxconvertedlibrary; no fullplotnumericalaudit."
       }
     ],
-    "scope": "ActualindependentA/Bduplexfactory\u2192loadedstock\u21927ulallocation\u2192copresentTn5/adaptorclasses; no reusedfreeTn5. ActualPK/SDS/5mdCTPfill/PCRsupplies andSE75; originalpending item retained.",
+    "scope": "ActualindependentA/Bduplexfactory→loadedstock→7ulallocation→copresentTn5/adaptorclasses; no reusedfreeTn5. ActualPK/SDS/5mdCTPfill/PCRsupplies andSE75; originalpending item retained.",
     "missing_claims": [],
     "normal_gate": [
       "authoritative source item 'pending' is not accounted for",

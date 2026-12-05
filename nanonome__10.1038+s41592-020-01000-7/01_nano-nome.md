@@ -84,3 +84,14 @@ The private schematic uses that recovery path as a kit-family inference.
 The study's exact genomic instructions and adapter junction remain open.
 [Associated Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
 [ONT SQK-LSK108 lambda control instructions, p. 4](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf#page=4)
+
+## Local leader-adapter contact
+
+The nanoNOMe Nanopore sequencing Methods name the LSK-SQK108 genomic kit,
+dA-tailed genomic DNA, and Blunt/TA ligation. An Oxford Nanopore example
+in US11085078B2 explicitly identifies a dT overhang on AMX 1D supplied
+with SQK-LSK108. The schematic infers the complementary 3′ dA/dT contact
+and the two adjacent seals on one representative junction. The rest of
+the leader and its motor attachment geometry, the exact study kit
+revision, and the occupancy of individual genomic ends remain open.
+[Oxford Nanopore patent, SQK-LSK108 AMX 1D example](https://patents.google.com/patent/US11085078B2/en)

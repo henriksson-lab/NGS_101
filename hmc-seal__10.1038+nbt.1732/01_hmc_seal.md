@@ -65,3 +65,14 @@ After the second pass, the study concentrates and purifies the eluate for
 library preparation. The workup mechanism is inferred from the matching kit
 guide. The study's historical revision and exact fraction handling remain open.
 [Pierce Monomeric Avidin Kit guide, p. 2](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0011221_Pierce_Monomeric_Avidin_UG.pdf#page=2)
+
+### Historical primer 2.1 contact
+
+Illumina's ChIP kit lists adapter stock 1000521 and PCR primer stocks
+1000537 and 1000538. The cited Rev. A guide names primers 1.1 and 2.1.
+A period methods chapter prints a compatible single-end adapter and
+PCR primer 2.1. The private page checks their conditional contact
+across the insert-derived dA and adjacent adapter, while leaving the
+study's native stock and contact unassigned.
+[Illumina kit inventory](https://support.illumina.com/sequencing/sequencing_kits/chip-seq_dna_sample_prep_kit/contents_storage.html)
+[Period sequence comparator, Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC3686501/)

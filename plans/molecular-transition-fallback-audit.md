@@ -2069,3 +2069,13 @@ locate the exact source section that could resolve it. Where an
 original supports a product class or a retained strand but leaves the
 study-specific junction open, show that evidence and keep the open
 boundary visible.
+
+### Checkpoint 3020 source priorities
+
+Prioritize disabled schematics that still fail the visible-sequence gate and
+have a named primary sequence table, exact kit revision, or directly cited
+predecessor to inspect. Start with the missing molecular handoff that blocks
+publication. Verify the source sequence in its original and compute its
+contact on the correct incoming material before placing it in a reaction.
+Record the concrete unresolved requirement when the sequence belongs to an
+assay-only route or the study's use of the candidate cannot be established.

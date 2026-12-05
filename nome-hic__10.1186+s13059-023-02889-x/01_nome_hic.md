@@ -102,3 +102,12 @@ the isolated nuclei, washing them in isolation buffer and pelleting again.
 The recovered nuclei undergo SDS permeabilization, then receive Triton X-100
 and water to stop permeabilization before DpnII digestion. Both library
 branches inherit the resulting preparation.
+
+### Stubby adapter end at library ligation
+
+The defining supplement names the methylated IDT Stubby adapter after
+dA tailing. IDT's November 2019 guide describes TA ligation and places
+bisulfite conversion between ligation and library PCR. The schematic
+uses this guide to show the inferred 3′ dT end facing the dA-tailed
+substrate. The study stock's full strands and the sealed junction remain open.
+[IDT NGS-10178-QR, p. 1](https://idtsfblobstage.blob.core.windows.net/sitefinity/docs/default-source/protocol/idt_xgen-stubby-adapter-and-udi-primer-pairs-quick-reference-guide.pdf#page=1)

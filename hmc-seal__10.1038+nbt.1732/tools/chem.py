@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -46,6 +46,20 @@ SOURCE='Associated manuscriptNIHMS295550/PMC3107705 Results79–95/Fig1–4 and 
 
 PAGE_FILE = "hmc-seal.html"
 GUIDE = "Illumina ChIP-Seq Sample Preparation Guide 11257047 Rev. A, pp. 7–9"
+
+def historical_primer_contact():
+    # PMC3686501 Table 1, single-end phosphorylated adapter and SE_PCR2.1.
+    arm = 'GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG'
+    primer = 'CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT'
+    junction = Segment('Candidate adapter next to insert-derived dA', 'A' + arm, inferred=True)
+    paired = Segment('Candidate primer 2.1', primer, inferred=True)
+    reference = Scene()
+    reference.strand('candidate ligated strand', [
+        Segment('genomic flank', 'XXXX', placeholder=True), junction])
+    reference.anneal('candidate primer 2.1', [paired], to='candidate ligated strand',
+                      pair=(paired.name, junction.name))
+    return reference
+
 
 def protocol_graph():
     g=ProtocolGraph('hmC-Seal',authority=SOURCE,representation='published_instance')
@@ -147,6 +161,9 @@ def render_page():
         info("Private preview. INFERRED — end preparation follows the title-matching "
              "Illumina guide 11257047 Rev. A. The study prints 111257047 Rev. A. "             "The historical study lot and exact primer geometry remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "sequence_library")),
+        info('Reference only. Legacy single-end primer 2.1 matches the candidate adapter '
+             'and insert-derived dA. The study stock and native primer contact remain open.'),
+        panel(historical_primer_contact().rows(), caption='INFERRED — legacy primer 2.1 contact'),
         '</main></body></html>',
     ))
 

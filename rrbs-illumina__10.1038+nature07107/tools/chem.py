@@ -275,6 +275,25 @@ def protocol_graph():
         'lies outside the contact. Native primer 1.1 occupancy and full products remain open.',
         reference,
     ))
+    copied_arm = Segment('Complement copied from the candidate long adapter arm',
+                         revcomp(ADAPTER_LONG), inferred=True)
+    primer_contact = Segment('Primer 1.1 contact', PCR_FORWARD[-len(copied_arm.top):],
+                             inferred=True)
+    primer_tail = Segment('Primer 1.1 unpaired 5′ tail', PCR_FORWARD[:-len(copied_arm.top)],
+                          inferred=True)
+    opposite_reference = Scene()
+    opposite_reference.strand(
+        'Conditional PCR copy', [copied_arm, Segment('Copied genomic flank', 'XXXX', placeholder=True)])
+    opposite_reference.anneal(
+        'PCR Primer 1.1', [primer_tail, primer_contact], to='Conditional PCR copy',
+        pair=(primer_contact.name, copied_arm.name), unpaired=(primer_tail.name,))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — primer 1.1 on a conditional PCR copy',
+        'If extension from the opposite donor arm copies through the full candidate long arm, '
+        'primer 1.1 can pair through its 3′ suffix on that new strand. This view does not '
+        'assign the native study adapter or the extent of extension in the preparation.',
+        opposite_reference,
+    ))
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, BisulfiteState('copied', adapters=True))
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
     stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied',adapters=True,debris=True))

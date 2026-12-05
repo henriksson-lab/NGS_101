@@ -90,3 +90,15 @@ restriction conditions and separate direct-lysis branch are independent of
 the predecessor extraction.
 
 [Sanz and Chédin, Nature Protocols 2019, steps 3–9](https://doi.org/10.1038/s41596-019-0159-1)
+
+
+## Version-qualified FUS primer reference
+
+The May 2019 preprint v1 supplementary PDF prints a pair of FUS
+primers in Table S2 on p. 12. Figure 1 of both the preprint and the
+accepted 2020 article identifies FUS as the native SMRF-seq amplicon
+without S9.6 enrichment. The private page transcribes the earlier pair
+as a reference for that locus. The published primer workbook and
+converted-template contact remain unverified.
+
+[May 2019 preprint v1 supplementary material](https://www.biorxiv.org/content/10.1101/640094v1.supplementary-material)

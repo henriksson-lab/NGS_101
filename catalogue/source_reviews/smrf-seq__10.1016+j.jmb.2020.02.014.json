@@ -189,6 +189,20 @@
       ],
       "verification": "17 local checks, source guard, private build/duplex lint, focused graph checks, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle (zero hits). The scoped extraction has no structural oligo inputs."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3020",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Version-qualified sequence evidence for the native human FUS amplicon",
+      "locations": "Accepted Malig et al. PMC7669280 JATS Methods line 144 and Figure 1 caption lines 628–630; May 2019 bioRxiv v1 main PDF Fig. 1 caption text lines 1094–1106; separate v1 supplementary PDF 640094_media-1.pdf Table S2 rendered p. 12, FUS forward/reverse row, text caption line 4304.",
+      "findings": "The accepted article and v1 identify the same native FUS locus example without S9.6 enrichment. v1 Table S2 is the accessible sequence source and its pair is now transcribed in a version-qualified reference panel. Relevance to the FUS locus is established; identical primer use in the final study and exact converted-template footprints remain unverified.",
+      "deferred": [
+        "Publisher ScienceDirect and PMC supplement routes did not expose a readable final primer table in this pass. The original Table S2, exact binding sites and publication gate remain open. No public sequencing or alignment data examined."
+      ],
+      "verification": "17 local checks, source guard, private build/duplex lint, direct rendered reference and publication hold checks, source review validator and diff check",
+      "oligo_scraper": "Ran the cached bundle scraper (0 sequence hits). The preprint p. 12 original graphical table was visually inspected and OCR was used as a transcription check."
     }
   ],
   "unlinked_page_adjudication": {

@@ -103,3 +103,16 @@ leaves any remaining stock unresolved. It also tracks the explicitly
 methylated adapter intervals after ligation, through bisulfite treatment
 and column recovery, and into the PCR-derived library. The physical
 junctions and complete oligo sequences remain unspecified.
+
+
+## Opposite base in the directional library
+
+Kelly et al. distinguish a bisulfite-C strand from the complementary
+genotype-G strand. The schematic now shows the corresponding C:G pair
+before conversion and the representative T:A and C:G daughter duplexes
+after PCR. The intervening uracil-bearing DNA is drawn as a strand, with
+no reconstructed native primer contact. The article discusses
+adapter-adjacent reannealing as a possible source of incomplete
+conversion. The cited Berman method supports methylated adapter
+cytosines, but the inspected Methods do not identify their order or
+exact NOMe-seq ligation geometry.

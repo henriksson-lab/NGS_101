@@ -96,3 +96,11 @@ column and before the final washes and elution. The private model follows the
 eluate into PCR. This workup is inferred from the kit documentation and the
 exact study edition remains open. [Companion protocol](https://doi.org/10.1038/protex.2016.006)
 [Zymo instruction manual, pp. 4–5](https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=fa4576680568fec3729b4f1b54011fe790149c71&prid=original&vid=dc360b467c7a6ceee078c3b662a545cf71eaea87#page=5)
+
+### Reciprocal priming on the copied strand
+
+Figure S1d gives the PCR primer A order and the A adapter body. The
+private schematic checks the primer's 3′ suffix against the complement
+of the full A arm on a conditional first copy. The native copy extent,
+study barcode assignments, and complete products remain open.
+[Published article and supplements](https://doi.org/10.1038/nmeth.3763)

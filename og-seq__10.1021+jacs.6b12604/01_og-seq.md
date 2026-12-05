@@ -123,3 +123,14 @@ oxidation. Genomic DNA extracted with the QIAGEN DNeasy Blood & Tissue Kit
 then supplies Covaris fragmentation. The study supplement specifies these
 operations but does not state the extraction kit edition.
 [ACS Supporting Information, p. S2](https://ndownloader.figshare.com/files/7563712)
+
+## Extension primer region
+
+The historical Swift DL-IL1SP-12/48 manual's Protocol Overview and Extension
+sections place complementary copying after Adaptase attaches the truncated
+3′ adapter. The extension panel draws the inferred local primer contact at
+that adapter and the copy across the intervening tail into genomic DNA.
+The adapter and primer bodies and drawn lengths remain symbolic. Enzyme W4
+and Buffer W3 are identified by the manual. It does not specify which other
+stock supplies the primer body.
+[Swift 1S Plus manual, pp. 5 and 7](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf#page=7)

@@ -88,6 +88,23 @@ def wgbs_rev_b_contact(*, sealed=False):
     return scene
 
 
+
+def wgbs_rev_b_primer_contacts():
+    """Two symbolic first-cycle contacts in separately denatured reference strands."""
+    contact = Segment("Adapter-end priming window", "XXXXXXXX", placeholder=True)
+    paired_primer, = complement_segments((contact,))
+    scene = Scene()
+    for side in ("first", "opposite"):
+        template_name = f"{side} reference strand"
+        scene.strand(template_name,
+                     (role("Other adapter end"), role("Bisulfite-treated insert"), contact),
+                     label=f"{side.capitalize()} reference strand, written 5′ to 3′")
+        scene.anneal(f"{side} primer function", (paired_primer,), to=template_name,
+                     pair=(paired_primer.name, contact.name),
+                     label=f"{side.capitalize()} primer function from the same cocktail")
+        scene.note(template_name, "The contact window and primer lengths are symbolic.")
+    return scene
+
 def clean(g,key,template,label):
  reagent=g.input(key+'_reagent',label,MaterialKind.SELECTION)
  kept=g.product(key+'_retained','recovered '+template.label,MaterialKind.MOLECULAR,state=template.state)
@@ -204,6 +221,13 @@ def protocol_graph():
              'but leaves the two PCR footprints open. Rev B describes two primer functions at adapter '
              'ends in a single cocktail; the cited Rev A and original study primer orders remain open.'),
          source=H1_LIBRARY_SOURCE)
+ g.annotate(DetailView(
+     'library_pcr', 'INFERRED — Illumina WGBS Rev B reference primer contacts',
+     'Rev B places the two primer functions of the TruSeq v2 PCR Primer Cocktail at the adapter '
+     'ends. These are symbolic local contacts after template denaturation. The cited Rev A '
+     'and the two H1 assay primer bodies and footprints remain open.',
+     wgbs_rev_b_primer_contacts(),
+ ))
  g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCR readout doesnot establish destruction/removal of modified original strands or spike controls.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(REVIEWED,SOURCE)

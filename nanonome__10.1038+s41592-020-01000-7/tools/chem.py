@@ -79,7 +79,7 @@ CAVEAT = (
     'Selected approximately 10 kb SQK-LSK108 route. The end-preparation view shows an '
     'inferred phosphorylated, dA-tailed duplex. Native and introduced 5mC share the same '
     'chemical identity, and the source excludes GCG from provenance assignment. '
-    'Exact historical kit revision, adapter geometry and final-version applicability remain open.'
+    'The local dA/dT contact is inferred from a same-kit Oxford Nanopore adaptor example. Full adapter geometry, study kit revision and final-version applicability remain open.'
 )
 ACQUISITION = (
     "The Methods report native reads on FLO-MIN106 or PRO-002 flow cells, "
@@ -114,6 +114,22 @@ class MethylatedDNA:
         if right=='G':return 'HCG endogenous context'
         return 'other context'
 
+
+AMX_CONTACT_SOURCE = (
+    "nanoNOMe Nanopore sequencing Methods and Oxford Nanopore US11085078B2, "
+    "SQK-LSK108 AMX 1D dT-overhang example."
+)
+
+
+def amx_ligation_end():
+    view = Scene()
+    tip = Segment("AMX 3′ dT", "T", inferred=True)
+    view.strand("leader", (role("Leader adapter body; order unassigned"), tip),
+                label="INFERRED — regional AMX 1D leader end")
+    view.ligation_end("leader", tip.name, kind="cohesive", polarity="3-prime", owner="adapter",
+                      text="Inferred dT complementary to genomic dA")
+    return view
+
 @dataclass(frozen=True)
 class NOMePopulation:
     stage:str
@@ -125,8 +141,7 @@ class NOMePopulation:
         sc=Scene()
         mark_scope = ('native endogenous methylation' if self.stage=='nuclei' else
                       'native CpG and introduced GpC methylation')
-        identity = ('leader DNA-linked genomic library' if self.stage=='library' else 'genomic DNA')
-        genomic = [role(identity+' with '+mark_scope+'; positions unassigned')]
+        genomic = [role('genomic DNA with '+mark_scope+'; positions unassigned')]
         if self.stage in {'end_repaired', 'end_prepared'}:
             insert = Segment('genomic duplex', 'N' * 24, placeholder=True,
                              note=mark_scope + '; individual marks remain unassigned')
@@ -139,6 +154,14 @@ class NOMePopulation:
             sc.strand('genomic', parts, label='representative genomic strand', mod5='p')
             sc.anneal('reciprocal', parts, to='genomic', pair=(insert.name, insert.name),
                       unpaired=free_end, label='reciprocal genomic strand', mod5='p')
+        elif self.stage == 'library':
+            insert = Segment("Native genomic duplex window", "N" * 24, placeholder=True,
+                             note=mark_scope + "; individual marks remain unassigned")
+            tail = Segment("Genomic dA paired with adapter dT", "A", inferred=True)
+            leader = Segment("Paired leader window", "XXXX", placeholder=True)
+            sc = Scene.duplex((insert, tail, leader), label="INFERRED — local sealed leader junction")
+            sc.junction("top", tail.name, leader.name, "Genomic 3′ dA to leader 5′ end")
+            sc.junction("bottom", insert.name + "'", tail.name + "'", "Leader 3′ dT to genomic 5′ end")
         else:
             sc.strand('genomic', genomic, label='genomic DNA, no C-to-T base conversion')
         sc.strand('other',[role('proteinase peptides and possible other DNA/RNA/carryover' if self.stage in {'proteolyzed','sheared','end_repaired','end_prepared','library'} else 'source nuclear proteins/RNA and other material')],label='other physical material')
@@ -171,15 +194,23 @@ def protocol_graph():
             ((repaired,R.TEMPLATE),(end_mix,R.CATALYST)),(tailed,))
     current=tailed
     current=cleanup(g,'end_cleanup','Source1xAMPureXP after end preparation',current,current.state)
-    donor_scene=Scene();donor_scene.strand('leader',[role('source leader DNA adaptor; exact polymer/end geometry unreviewed')],label='leader DNA component only')
+    donor_scene = amx_ligation_end()
     stock=g.input('leader_motor','Actual source LSK-SQK108 adaptor supply:leaderDNA and associated motorprotein; molecular packaging/occupancy unassembled',K.MOLECULAR)
-    donor=g.product('leader_adapter','DNA component of same actual source adaptor supply; whole polymer/end geometry unassembled',K.ADAPTER,state=donor_scene)
+    donor=g.product('leader_adapter','DNA component of same actual source adaptor supply; whole polymer unassembled',K.ADAPTER,state=donor_scene, inferred=True, source=AMX_CONTACT_SOURCE)
     motor=g.product('motor_component','Motor-protein component of same actual adaptor supply; not a nucleotide strand or fresh independent motor addition',K.MOLECULAR)
     g.react('adapter_components','Expose DNA and protein components of one actual supplied adaptor stock',S.GENERIC,((stock,R.TEMPLATE),),(donor,motor),changes_molecule=False,reason='Source explicitly describes leader DNA and motor proteins in supplied sequencing adaptors. Inventory views of the same stock, not a separation or independently prepared protein dose.')
     ligase=g.input('ligase','source NEBBlunt/TALigaseMasterMix',K.CATALYST)
-    library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',K.LIBRARY,state=NOMePopulation('library'))
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(current.state.scene(), donor_scene), 'The genomic duplex has representative reciprocal 3′ dA ends. Native leader adapter termini and the sealed junction remain unresolved.')
-    g.react('ligate','Source leaderDNA/motor adaptor ligation',S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.STRUCTURAL),(ligase,R.CATALYST)),(library,),geometry=geometry)
+    library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',
+                      K.LIBRARY,state=NOMePopulation('library'), inferred=True, source=AMX_CONTACT_SOURCE)
+    geometry=AdapterLigationGeometry.known(
+        'cohesive', current.state.scene(), donor_scene,
+        statement='The selected genomic DNA has 3′ dA ends. The Oxford Nanopore AMX 1D example '
+                  'identifies a complementary dT overhang in SQK-LSK108. Only the local inferred '
+                  'contact is assigned. Full adapter orders and study kit revision remain open.',
+    )
+    g.react('ligate','INFERRED — ligate the leader at a genomic dA–adapter dT contact',
+            S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.STRUCTURAL),
+                        (ligase,R.CATALYST)),(library,),geometry=geometry,source=AMX_CONTACT_SOURCE)
     bead_bound = cleanup(g, 'library_bind', 'Bind ligated DNA to 0.4× AMPure XP beads',
                          library, library.state, kind=K.LIBRARY)
     abb_washed = cleanup(g, 'library_wash', 'INFERRED — wash retained beads with kit ABB',
@@ -197,7 +228,7 @@ def protocol_graph():
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         limitation=ACQUISITION + ' The source loaded greater than 400 ng per flow cell. '
-                   'The leader adapter junction and kit revision remain unresolved.'))
+                   'Full leader adapter orders and the study kit revision remain unresolved.'))
     # Literal associated-main operational scope; no graph-enumerated coverage.
     g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_stock','shear','end_prep_stock','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)
     g.declare_reviewed_scope(

@@ -9,6 +9,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 import illumina as il
+import seqprimers as sp
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
@@ -387,6 +388,11 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    library = graph.materials["final_library"].state
+    read1 = sp.TRUSEQ["R1"]
+    contact = sp.locate(library, read1)
+    if contact is None or not contact.reads.startswith(P5_UNI_SUFFIX[:-1]):
+        raise ValueError("The reference Read 1 contact must lead into the eight locator bases")
     return "\n".join([
         head("Click-code-seq"), '<main class="wrap"><h1>Click-code-seq</h1>',
         '<p><a href="01_click-code-seq.html">Research notes</a></p>', info(SOURCE),
@@ -396,6 +402,9 @@ def render_page():
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, "final_library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        info("The modeled Read 1 contact starts the read at the eight locator bases, "
+             "as reported by the yeast Methods. The physical run oligo remains unassigned."),
+        sp.diagram(library, (read1,), caption="INFERRED — standard Read 1 reference contact"),
         "</main>",
     ])
 

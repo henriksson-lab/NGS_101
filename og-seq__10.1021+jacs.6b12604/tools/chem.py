@@ -48,7 +48,7 @@ PAGE_FILE='og-seq.html'
 TITLE='OG-seq — oxidative biotin tagging and complementary-strand readout'
 NOTES='01_og-seq.html'
 SOURCE='<a href="https://doi.org/10.1021/jacs.6b12604">Ding et al. (2017)</a>; associated accepted manuscriptPMC5440228 main24–36 and ACS Supporting Information DOI 10.1021/jacs.6b12604.s001, pp. S2–S3.'
-CAVEAT='Selected WT-MEF enrichment route. OG-containing and complementary DNA are separate molecules. Tagging creates an oxidized-OG/amine-biotin conjugate, not unchanged OG; the ACS Supporting Information specifies the WT-MEF genomic labeling and sample workup. No quantitative tagging/capture or perfect purity is predicted. Source sequencing uses complementary DNA released from captured molecules. A historical Swift 1S Plus manual supplies the library reaction order. Complete adapter/primer sequences and the study’s index and read layout remain unassigned.'
+CAVEAT='Selected WT-MEF enrichment route. OG-containing and complementary DNA are separate molecules. Tagging creates an oxidized-OG/amine-biotin conjugate, not unchanged OG; the ACS Supporting Information specifies the WT-MEF genomic labeling and sample workup. No quantitative tagging/capture or perfect purity is predicted. Source sequencing uses complementary DNA released from captured molecules. A historical Swift 1S Plus manual supplies the library reaction order. The extension panel depicts an inferred regional primer contact with symbolic bases and lengths. Complete adapter/primer sequences and the study’s index and read layout remain unassigned.'
 READOUT=('Source HiSeq 125-cycle paired-end v4, with enrichment at roughly 150 bp resolution. '
          'Supporting Information reports an Illumina HiSeq 125-cycle paired-end v4 run. '
          'Reads reflect the complementary strand. The historical Swift guide predicts an untrimmed '
@@ -62,8 +62,11 @@ INSERT = role('complement-derived mouse genomic interval')
 TAIL = role('variable Adaptase tail')
 FIRST_STUB = role('3′ truncated adapter')
 SECOND_STUB = role('5′ truncated adapter')
+EXTENSION_CONTACT = Segment("3′ truncated adapter contact window", "XXXXXXXX", placeholder=True)
+EXTENSION_PRIMER = complement_segments((EXTENSION_CONTACT,))[0]
 KIT_SCOPE = (
-    'denaturation', 'denature', 'adaptase_mix', 'adaptase', 'extension_mix', 'extension',
+    'denaturation', 'denature', 'adaptase_mix', 'adaptase', 'extension_mix',
+    'extension_primer', 'extension_buffer', 'extension',
     'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligation_enzyme', 'ligate_second',
     'ligation_cleanup_condition', 'ligation_cleanup_step', 'index_reagents', 'index_components',
     'index_forward', 'index_reverse', 'pcr_mix', 'index_pcr',
@@ -71,24 +74,26 @@ KIT_SCOPE = (
 )
 
 
+
 def _extension_duplex(*, ligated=False):
-    """Local genomic pairing within the extension product of the selected mouse strand."""
+    """Regional geometry, with symbolic lengths for the insert, tail and primer contact."""
     window = Segment("representative paired mouse genomic interval", "X" * 18, placeholder=True)
+    tail_window = Segment("Adaptase tail window", "XXXX", placeholder=True)
     genomic_end = role("genomic 5′ boundary; exact end unassigned")
     prefix = (SECOND_STUB, genomic_end) if ligated else (genomic_end,)
     scene = Scene()
-    scene.strand("recovered genomic strand", (*prefix, window, TAIL, FIRST_STUB),
+    scene.strand("recovered genomic strand", (*prefix, window, tail_window, EXTENSION_CONTACT),
                  label="Adaptase-tagged strand representing released mouse DNA")
-    copy, = complement_segments((window,))
-    scene.anneal("extension copy", (copy,), to="recovered genomic strand",
-                 pair=(copy.name, window.name), label="Internal window of the ligation-assisting copy")
-    scene.note("extension copy", "Only the internal pairing interval is shown. "
-               "The copy's terminal extent and ligation register remain unassigned.")
+    genomic_copy, tail_copy, _ = complement_segments((window, tail_window, EXTENSION_CONTACT))
+    scene.anneal("extension copy", (EXTENSION_PRIMER, tail_copy, genomic_copy),
+                 to="recovered genomic strand", pair=(EXTENSION_PRIMER.name, EXTENSION_CONTACT.name),
+                 label="Primer-derived strand copying the tail and genomic interval")
+    scene.note("extension copy", "Lengths and sequences are symbolic. The primer is paired locally "
+               "at the truncated 3′ adapter. The genomic 5′ register remains unassigned.")
     if ligated:
         scene.junction("recovered genomic strand", SECOND_STUB.name, genomic_end.name,
                        "sealed 5′ attachment; junction bases unassigned")
     return scene
-
 
 def swift_library(g, template):
     def stage(key, title, kind, prior, reagent_key, reagent_label, reagent_kind, reagent_role,
@@ -107,12 +112,17 @@ def swift_library(g, template):
                   S.TAILING, ready, 'adaptase_mix', 'Proprietary Adaptase enzymes and reagents', K.CATALYST,
                   R.CATALYST, (INSERT, TAIL, FIRST_STUB))
     extended_state = _extension_duplex()
-    extension = g.input('extension_mix', 'Swift Extension enzyme and reagents; component sequences unassigned',
-                        K.CATALYST)
+    extension = g.input('extension_mix', 'Swift Extension Enzyme W4', K.CATALYST)
+    primer = g.input('extension_primer', 'Extension primer contribution; stock assignment unverified',
+                     K.OLIGO, state=mixture(('Regional extension primer', (EXTENSION_PRIMER,))))
+    buffer = g.input('extension_buffer', 'Swift Buffer W3 and Extension reaction conditions',
+                     K.CONDITION)
     extended = g.product('extension_product', 'source extension mixture', K.MOLECULAR,
                          state=extended_state)
-    g.react('extension', 'Copy the tagged strand to prepare for the second ligation', S.EXTENSION,
-            ((ready, R.TEMPLATE), (extension, R.CATALYST)), (extended,), source=KIT_SOURCE)
+    g.react('extension', 'INFERRED contact — extend from the truncated 3′ adapter',
+            S.EXTENSION, ((ready, R.TEMPLATE), (primer, R.STRUCTURAL),
+                          (extension, R.CATALYST), (buffer, R.CONDITION)), (extended,),
+            source=KIT_SOURCE)
     ready = cleanup(g, 'extension_cleanup', 'Post-extension SPRI cleanup', extended, extended.state)
 
     adapter_view = mixture(('Swift second adapter stock', (role('adapter strands and ends unassigned'),)))

@@ -126,3 +126,15 @@ antibody-bead fraction passes through PEXU, PEX, IP buffer and TE washes.
 The eluted DNA is extracted and precipitated before Q5 extension. The model
 traces these fractions without assigning recovery or binding efficiency.
 [Study sample GSM2186611, Extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)
+
+## Conditional Bio3 landing at Ad1
+
+The original GSM2186611 Extraction protocol prints a 5′-biotinylated
+Bio3 primer, `TGACTGGAGTTCAGACGTGTGCTCTTCCGATCT`, and lists Bio3U as
+the alternative for subtractive hybridization. Computing the complement
+places Bio3 across the phosphorylated Ad1 strand and the genomic dA
+immediately before it. The terminal primer dT pairs with that added dA,
+so the local contact crosses the inferred ligation seal. The depositor
+describes both options without identifying a replicate-specific choice.
+The reference view leaves that choice and the complete library open.
+[Study sample GSM2186611, Extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)

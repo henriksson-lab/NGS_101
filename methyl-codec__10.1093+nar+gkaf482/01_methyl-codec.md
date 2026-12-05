@@ -51,3 +51,12 @@ intervals through oxidation and bead purification. The Supplementary
 Methods add 4 µL formamide to the 16 µL oxidation eluate before heating
 and cooling. This separates the strands while preserving the covalent
 links. The central adapter fold and USER cleavage sites remain unresolved.
+
+### Paired terminal tracts in the adapter bridge
+
+Supplementary Figure S1A shows the central adapter bridge as a duplex.
+The private schematic checks 30 complementary bases from the printed
+brid5-1 and brid7-1 terminal tracts in Supplementary Table S1. It shows
+the adjacent brid7-1 GTT outside the checked contact. The intervening
+fold and USER cleavage geometry remain open.
+[Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/)

@@ -9,7 +9,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
@@ -78,14 +78,21 @@ def reference_scene(stage, *, adapted=False):
     for ident, label, value in [
         ('unmarked', label, base),
         ('marked', 'selected m5C class; methylation origin not determined from C alone', 'C')]:
-        parts = [Segment('genomic flank', '[genomic flank]', placeholder=True),
+        parts = [Segment('genomic flank', 'XXXX', placeholder=True),
                  Segment('physical base', value, inferred=stage == 'sulphonated'),
-                 Segment('genomic flank', '[genomic flank]', placeholder=True)]
+                 Segment('genomic flank', 'XXXX', placeholder=True)]
         if adapted:
             adapter = 'Adapter-derived segment' if stage == 'copied' else 'Methylated adapter segment'
             parts = [Segment('5′ ' + adapter, '[adapter end]', placeholder=True), *parts,
                      Segment('3′ ' + adapter, '[opposite adapter end]', placeholder=True)]
         sc.strand(ident, parts, label=label)
+        if stage in {"marked", "copied"}:
+            complementary = complement_segments(parts)
+            paired_base = next(seg for seg in complementary if seg.name == "physical base'")
+            unknown_ends = (complementary[0].name, complementary[-1].name) if adapted else ()
+            sc.anneal(ident + "_opposite", complementary, to=ident,
+                      pair=(paired_base.name, "physical base"), unpaired=unknown_ends,
+                      label="Complementary genomic strand" if stage == "marked" else "Complementary PCR copy")
         if ident == 'marked':
             sc.note(ident, 'Physical base is ' + ('newly copied C' if stage == 'copied' else '5mC') + '; selected idealized relation, not conversion yield.')
         elif stage == 'sulphonated':
@@ -213,7 +220,7 @@ def protocol_graph():
             ((ready, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (pcr, R.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(
                 ready.state,
-                reason='The incoming view shows representative bisulfite base classes. '
+                reason='The incoming view shows representative bisulfite base classes with source adapter regions. '
                        'Historical adapter and primer sequences, strand assembly and exact kit edition remain unresolved.'))
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
                                      limitation='IMR90 source HiSeq2000 single-end76; complete library/run-primer/index geometry unassembled. Separate GBM paired-end50/100 runs are not merged into this plan.'))

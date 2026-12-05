@@ -42,8 +42,7 @@ The fC-CET manuscript specifies one on-bead MightyAmp extension before indexed N
 The publisher’s TELP PDF, Materials and Methods and Figure 1, specifies an
 anchor ending in nine G bases followed by H at the genomic junction. The
 private preview aligns the fixed nine G:C pairs for a compatible template
-using the model’s strand geometry. The terminal H and its variable genomic
-partner remain outside the checked interval. This reference view leaves
+using the model’s strand geometry. The terminal H now pairs with its complementary IUPAC class D on a compatible genomic template. The selected partner base remains unresolved. This reference view leaves
 occupation of particular fC-CET molecules open. The fC-CET manuscript’s
 library method (JATS line 129) changes the extension and amplification setup,
 so TELP Figure 4 does not establish the adapted library’s PCR contacts or
@@ -64,3 +63,5 @@ do not establish the genomic TELP finishing primers or run layout.
 [Published article and supplements](https://www.nature.com/articles/nmeth.3569)
 
 After alkaline denaturation, the tagged single strand remains on streptavidin beads through separate NaOH, binding-and-wash buffer and TE washes. The dissociated opposite strand enters the first removed wash fraction, and the final washed beads feed DTT release. [Xia et al., AI-mediated enrichment](https://pmc.ncbi.nlm.nih.gov/articles/PMC4626315/).
+
+The TELP original identifies a biotin-labeled anchor whose 3′ end consists of nine G bases followed by H. The reference now shows H at the genomic side of the junction, together with the compatible genomic class D. The defining fC-CET supplement’s model and qPCR orders belong to the separate validation assays. Neither assigns the actual fC-CET anchor stock or PCR contacts. [Peng et al., TELP Methods and Figure 1](https://academic.oup.com/nar/article-pdf/43/6/e35/17434177/gku818.pdf).

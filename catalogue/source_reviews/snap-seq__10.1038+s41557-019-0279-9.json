@@ -97,6 +97,20 @@
       ],
       "verification": "14 local checks, 7 source oligo checks, private build/duplex lint, focused graph checks, source review validator and diff check",
       "oligo_scraper": "Scanned cached bundle and verified the primer body and Me notation against the publisher Table 1."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3020",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "AP-facing P5 ligation contact in the selected native HeLa library route",
+      "locations": "Liu et al. 2019 associated manuscript PMC6589398, rendered PDF p. 14 Figure 2c steps vi–vii and JATS lines 55 and 111–113; publisher Supplementary Information MOESM1 Table 1, PDF text lines 651–662 (custom P5 orders).",
+      "findings": "The figure depicts a terminal A on the extension-derived strand opposite the AP-facing original phosphate. The printed P5 duplex has a single complementary 3′ dT, now checked in a local base-pair Scene with the figure-derived A. The extension-derived terminal base is retained in the pre-ligation copy view.",
+      "deferred": [
+        "The installation mechanism for A, complete Klenow-product duplex geometry and sealed junction, native PCR and run structures, and final publisher-version/kit comparison remain open. No reads analyzed."
+      ],
+      "verification": "14 local checks, 7 source oligo checks, private build/duplex lint, direct A/T paired-contact and publication hold checks, source review validator and diff check",
+      "oligo_scraper": "Scanned cached bundle and verified P5 strands against publisher Supplementary Table 1."
     }
   ],
   "pending_linked_targets": [

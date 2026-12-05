@@ -57,7 +57,7 @@ PAGE_FILE='snap-seq.html'
 TITLE='snAP-seq — hot AP-site cleavage followed by negative biotin selection'
 NOTES='01_snap-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41557-019-0279-9">Liu et al. (2019)</a>; associated accepted manuscriptPMC6589398 Methods105–115 and publisherSI Table1/adapter and extraction Methods.'
-CAVEAT='Native HeLa AP route; glycosylase pretreatments, syntheticN10 controls and TruSeq input route remain separate. HIPS/CuAAC reacts with source aldehyde classes before selection; no perfect reaction yield/specificity asserted. Room-temperature alkali washes away complementary DNA, while HOT alkali releases AP-cleavage products. The second capture keeps the UNBOUND supernatant. Me notation and source P5top leadingG are preserved; full chemical structures, historical kit revision, sealed junctions and final strand/run geometry remain open. The pre-ligation substrate ends are inferred from the documented Ultra II kit-family chemistry. A separate P7 adapter reference illustrates a conditional reverse PCR contact.'
+CAVEAT='Native HeLa AP route; glycosylase pretreatments, syntheticN10 controls and TruSeq input route remain separate. HIPS/CuAAC reacts with source aldehyde classes before selection; no perfect reaction yield/specificity asserted. Room-temperature alkali washes away complementary DNA, while HOT alkali releases AP-cleavage products. The second capture keeps the UNBOUND supernatant. Me notation and source P5top leadingG are preserved; full chemical structures, historical kit revision, sealed junctions and final strand/run geometry remain open. The pre-ligation substrate ends are inferred from the documented Ultra II kit-family chemistry. INFERRED — the AP-facing dA/dT contact follows Figure 2c and Supplementary Table 1; the route that installs the A is unresolved. A separate P7 adapter reference illustrates a conditional reverse PCR contact.'
 READOUT='Supplementary Table 4 reports Read 1 and Read 2 for the HeLa genomic libraries. Source MiSeq/NextSeq; exact run lengths and final strand/index-cycle layout unassembled. Source reads accumulate one nucleotide downstream of captured AP sites, not at an unchanged tagged base. Source controlN10 deduplication is not assigned to genomic libraries.'
 PREVIEWS=(('Native HeLa AP enrichment and library route','library_loading'),('Prepare first capture beads','first_beads'),('Prepare negative-selection beads','second_ready'))
 P7_TOP=il.TRUSEQ_READ2
@@ -92,8 +92,25 @@ def p5_adapter():
                  pair=('P5 body complement', 'P5 paired body'), label='source P5bottom',
                  mod5='phosphate')
     scene.overhang('top', 'P5 terminal dT', polarity='3-prime', text='P5 3′ dT overhang')
-    scene.note('top', 'Adapter end derived from the published oligos. Exact Klenow-product end and sealed junction remain unresolved.')
+    scene.note('top', 'Adapter end derived from the published oligos. Figure 2c depicts a corresponding A on the selected extension product. The sealed junction remains unresolved.')
     return scene
+
+
+def ap_facing_copy_end():
+    """Limit the Figure 2c contact to the AP-facing ends of the selected duplex."""
+    sc = Scene()
+    copied = Segment("Genomic copy near the AP boundary", "XXXX", placeholder=True)
+    original = Segment("Original genomic interval", "xxxx", placeholder=True)
+    terminal_a = Segment("Figure 2c terminal A", "A", inferred=True)
+    sc.strand("copy", (copied, terminal_a), label="INFERRED — AP-facing end of the P7-initiated copy")
+    sc.anneal("original", (original,), to="copy", pair=(original.name, copied.name),
+              mod5="phosphate", label="AP-cleaved original genomic strand")
+    sc.overhang("copy", terminal_a.name, polarity="3-prime", owner="substrate",
+                text="3′ dA depicted in Figure 2c")
+    terminal_t = Segment("P5 terminal dT", P5_TOP[-1])
+    sc.anneal("P5 contact", (terminal_t,), to="copy", pair=(terminal_t.name, terminal_a.name),
+              label="Only the P5 terminal nucleotide is shown at this contact")
+    return sc
 
 
 def p7_pcr_reference():
@@ -144,7 +161,8 @@ class APHistory:
         elif self.stage=='copied':
             sc.strand('template',[role('AP-cleavage-derived genomic template; source P7 end context unassembled'),role('source P7 sample index; full strand position unassembled',molecular_feature=INDEX)],label='original template retained during copying',mod5='source AP-cleavage5-prime phosphate')
             sc.strand('new_copy', [Segment('Retained P7 primer', P7_TOP),
-                                   role('New genomic copy; extent and duplex geometry unassigned')],
+                                   role('New genomic copy; extent and duplex geometry unassigned'),
+                                   Segment('AP-facing terminal A depicted in Figure 2c', 'A', inferred=True)],
                       label='Klenow product before custom P5 ligation', mod5='Me(source primer notation)')
         else:
             sc.strand('library',[role('source P5-derived end; full geometry unassembled'),role('AP-boundary-derived genomic DNA'),role('P7-derived end with source6nt index; exact placement unassigned',length_bp=None,molecular_feature=INDEX)],label='source copied/PCR library roles')
@@ -261,8 +279,14 @@ def protocol_graph():
     lig_buffer=g.product('p5_mix_buffer','Copresent master-stock reaction-buffer components; exact formulation unassembled',K.CONDITION)
     g.react('p5_mix_inventory','Same prepared Blunt/TA stock components; no extra independent dose',S.GENERIC,((lig_stock,R.TEMPLATE),),(lig,lig_buffer),changes_molecule=False)
     ligated=g.product('p5_ligated','source customP5-bearing DNA; full sealed geometry unassembled',K.MOLECULAR,state=APHistory('p5_ligated'))
-    g.react('ligate_p5','Attach customP5 without importing another library geometry',S.LIGATION,((clean,R.TEMPLATE),(p5,R.STRUCTURAL),(lig,R.CATALYST),(lig_buffer,R.CONDITION)),(ligated,),geometry=AdapterLigationGeometry.known(
-        'cohesive', p5_adapter(), statement='Publisher SI Table 1 and adaptor annealing methods establish the P5 3′ dT adapter end. Exact extension product ends remain unresolved.'))
+    g.react('ligate_p5', 'INFERRED — ligate P5 at the depicted AP-facing dA/dT contact', S.LIGATION,
+            ((clean, R.TEMPLATE), (p5, R.STRUCTURAL), (lig, R.CATALYST), (lig_buffer, R.CONDITION)),
+            (ligated,), geometry=AdapterLigationGeometry.known(
+                'cohesive', ap_facing_copy_end(), p5.state,
+                statement='Figure 2c depicts a terminal A opposite the original AP-derived 5′ phosphate '
+                          'after primer extension. Publisher Supplementary Table 1 establishes the '
+                          'complementary 3′ dT on P5. Exact installation of the A, junction completion '
+                          'and other product classes remain unresolved.'))
     clean=cleanup(g,'p5_clean','1.5xAMPure cleanup',ligated,ligated.state)
     forward=g.input('pcr_forward','source library forwardPCR primer',K.OLIGO,state=reagent('ForwardPCR',PCR_FORWARD))
     reverse=g.input('pcr_reverse','source library reversePCR primer',K.OLIGO,state=reagent('ReversePCR',PCR_REVERSE))

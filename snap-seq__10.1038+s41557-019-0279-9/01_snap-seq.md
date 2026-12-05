@@ -107,3 +107,13 @@ The schematic tracks the primed preparation into extension and keeps the
 Table 1 Me-tagged P7 primer at the 5′ end of the new strand. The complete
 native primer footprint, copied genomic interval and timing after enzyme
 addition remain unresolved.
+
+
+## AP-facing P5 ligation contact
+
+Figure 2c depicts an A at the AP-facing end of the new P7-initiated
+strand, opposite the AP-derived phosphate on the original strand.
+Publisher Supplementary Table 1 supplies the custom P5 strands and
+their 3′ dT overhang. The private page relates those two depicted
+terminal bases in a local ligation-ready view. The mechanism that
+installs the A and the complete sealed junction remain unresolved.
