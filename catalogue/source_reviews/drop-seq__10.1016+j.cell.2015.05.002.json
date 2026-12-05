@@ -161,6 +161,21 @@
       ],
       "verification": "4 checks, 5 guarded oligos, build and pairing",
       "oligo_scraper": "Scanned cached bundle and verified original supplemental methods"
+    },
+    {
+      "round": "molecular-transition-checkpoint-2960",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected SeqB route from productive emulsion to bulk reverse transcription",
+      "locations": "Macosko et al., Cell 2015 published Experimental Procedures p. 1212, Drop-Seq Procedure (article copy in mmc7.pdf.txt lines 903–914); published Supplemental Experimental Procedures in mmc1.pdf.txt lines 90–128, Droplet Generation, Droplet Breakage, and opening of Reverse Transcription and Exonuclease I Treatment.",
+      "findings": "The study breaks droplets with SSC and perfluoro-1-octanol, washes with fresh SSC, transfers the aqueous phase and pellets the beads, then washes that pellet with SSC and Maxima RT buffer. The graph now routes the recovered, washed bead pellet into bulk RT with the same bead-primer–RNA pairing and explicit discarded fractions.",
+      "deferred": [
+        "RT-to-Exonuclease I bead wash in mmc1.pdf.txt lines 128–130 is described by the source but still implicit in the graph.",
+        "Original NextSeq index-read cycle count and separate Table S6 absence-audit follow-up are outside this handoff."
+      ],
+      "verification": "4 protocol checks, 5 guarded oligos, public build and duplex lint, focused graph handoff check",
+      "oligo_scraper": "Scanned the cached defining-source bundle and reviewed its Table S6 bead hits. The handoff adds no bases."
     }
   ]
 }

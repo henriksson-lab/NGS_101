@@ -191,8 +191,38 @@ def protocol_graph():
                         (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (library,),
          geometry=PCRGeometry.unavailable(
              copied.state, reason="Native RP1/RPIX/RTP footprints and early-cycle products remain open."))
- library=clean("final_cleanup1","FirstAMPure50µlbeads/50µlPCR;30µlrecovery",library)
- library=clean("final_cleanup2","SecondAMPure39µlbeads;10µlrecovery",library)
+ cleanup_source = SOURCE + " Supplementary Protocol, Bead Cleanup of PCR Products"
+ ethanol_wash = inp("final_ethanol_wash", "Freshly prepared 80% ethanol", MaterialKind.CONDITION)
+ elution = inp("final_resuspension_buffer", "Illumina Resuspension Buffer", MaterialKind.CONDITION)
+ cleanup_scope = [ethanol_wash.id, elution.id]
+ for number, bead_volume, resuspend_volume, recover_volume in ((1, 50, 32.5, 30), (2, 39, 12.5, 10)):
+  key = f"final_cleanup{number}"
+  beads = inp(key + "_selection", f"{bead_volume} µL AMPure XP beads", MaterialKind.SELECTION)
+  bound = out(key + "_bound", "Magnet-retained library bound to beads", library.state, MaterialKind.LIBRARY)
+  washout = out(key + "_waste", "Removed binding supernatant", None, MaterialKind.WASTE)
+  g.react(key, f"Bind library to AMPure beads and remove the supernatant, cleanup {number}",
+          StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+          (bound, washout), source=cleanup_source)
+  g.discard(washout, "Removed after magnetic bead capture.")
+  for wash in (1, 2):
+   wash_step = f"{key}_wash{wash}"
+   washed = out(wash_step + "_kept", "Washed bead-bound library", library.state, MaterialKind.LIBRARY)
+   discarded = out(wash_step + "_waste", "Removed ethanol wash", None, MaterialKind.WASTE)
+   g.react(wash_step, f"Wash the bead-bound library with ethanol, wash {wash}",
+           StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (ethanol_wash, InputRole.CONDITION)),
+           (washed, discarded), source=cleanup_source)
+   g.discard(discarded, "Removed after ethanol washing.")
+   bound = washed
+   cleanup_scope.append(wash_step)
+  library = out(key + "_out", f"Recovered {recover_volume} µL library eluate",
+                library.state, MaterialKind.LIBRARY)
+  spent = out(key + "_spent_beads", "Excluded AMPure beads", None, MaterialKind.WASTE)
+  g.react(key + "_elute", f"Air-dry beads, resuspend in {resuspend_volume:g} µL and collect the eluate",
+          StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (elution, InputRole.CONDITION)),
+          (library, spent), source=cleanup_source)
+  g.discard(spent, "Magnet-retained beads excluded from the eluate transfer.")
+  cleanup_scope.append(key + "_elute")
+ g.declare_reviewed_scope(cleanup_scope, cleanup_source)
  qc_source = SOURCE + " Supplementary Protocol, Check library amount and quality"
  concentration = out("library_qubit", "Qubit concentration aliquot", library.state, MaterialKind.QC)
  sizing = out("library_bioanalyzer", "Bioanalyzer fragment-size aliquot", library.state, MaterialKind.QC)

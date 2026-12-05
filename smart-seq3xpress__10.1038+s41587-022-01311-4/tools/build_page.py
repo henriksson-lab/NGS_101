@@ -191,15 +191,35 @@ def index_pcr(graph, released, polymerase):
                 ((library, InputRole.TEMPLATE), (other, InputRole.TEMPLATE),
                  (peers, InputRole.TEMPLATE)), (reservoir,), changes_molecule=False)
 
-    beads = graph.input("library_beads", "Homemade 22% PEG bead suspension, 0.7:1", MaterialKind.SELECTION)
-    pooled = graph.product("library", "Pooled, bead-purified 5-prime library", MaterialKind.LIBRARY, state=five)
-    pooled_internal = graph.product("internal_library", "Pooled, bead-purified internal library",
+    cleanup_source = "Author protocol v1, pp. 28–29, pooled library cleanup (10.17504/protocols.io.yxmvmk1yng3p/v1)"
+    beads = graph.input("library_beads", "22% PEG cleanup beads, 0.7:1 beads to sample",
+                        MaterialKind.SELECTION, source=cleanup_source)
+    bound = graph.product("library_bead_pellet", "Magnet-retained beads carrying the indexed library pool",
+                          MaterialKind.MOLECULAR, state=reservoir.state)
+    supernatant = graph.product("library_supernatant", "Unbound supernatant", MaterialKind.WASTE)
+    graph.react("library_cleanup", "Bind the reservoir pool to PEG beads and collect the beads on a magnet",
+                StepKind.CLEANUP, ((reservoir, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (bound, supernatant), changes_molecule=False, source=cleanup_source)
+    graph.discard(supernatant, "Removed while the beads remain on the magnet.")
+
+    ethanol = graph.input("library_ethanol", "Fresh 80% ethanol", MaterialKind.SELECTION,
+                          source=cleanup_source)
+    washed = graph.product("library_washed_beads", "Washed and air-dried beads carrying the indexed pool",
+                           MaterialKind.MOLECULAR, state=bound.state)
+    washes = graph.product("library_wash_waste", "Removed ethanol washes", MaterialKind.WASTE)
+    graph.react("wash_library_beads", "Wash the retained beads twice and air-dry the pellet",
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)),
+                (washed, washes), changes_molecule=False, source=cleanup_source)
+    graph.discard(washes, "Removed from the retained bead pellet.")
+
+    water = graph.input("library_elution_water", "40 µL ultrapure water", MaterialKind.SELECTION,
+                        source=cleanup_source)
+    pooled = graph.product("library", "Eluted pooled 5-prime library", MaterialKind.LIBRARY, state=five)
+    pooled_internal = graph.product("internal_library", "Eluted pooled internal library",
                                     MaterialKind.LIBRARY, state=internal)
-    supernatant = graph.product("library_supernatant", "Bead supernatant and washes", MaterialKind.WASTE)
-    graph.react("library_cleanup", "Purify the recovered reservoir pool with 0.7:1 PEG beads", StepKind.CLEANUP,
-                ((reservoir, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
-                (pooled, pooled_internal, supernatant), changes_molecule=False)
-    graph.discard(supernatant, "Removed on the magnet; removal of primers and short products is not quantified.")
+    graph.react("elute_library", "Resuspend the washed beads in water and elute the indexed library pool",
+                StepKind.CLEANUP, ((washed, InputRole.TEMPLATE), (water, InputRole.SELECTION)),
+                (pooled, pooled_internal), changes_molecule=False, source=cleanup_source)
     for material, construct in ((pooled, five), (pooled_internal, internal)):
         graph.sequence(material, SequencingPlan(library=construct, primers=SEQ_PRIMERS,
                        acquired_roles=tuple(p.role for p in SEQ_PRIMERS)))
@@ -320,7 +340,18 @@ def protocol_graph() -> ProtocolGraph:
         "transposome", "tn5", "tagment", "gap_fill", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr_buffer", "index_dntps", "index_pcr", "library", "internal_library", "lysis", "rt_buffer",
         "diluted_cdna", "cdna_remainder", "dilution_water", "dilute", "cdna_transfer_volume", "sample_diluted_cdna", "td_buffer", "sds", "tn5_released", "strip_tn5",
-        "indexed_library", "indexed_internal", "other_indexed_wells", "pool_plates", "library_beads", "library_cleanup"), SOURCE)
+        "indexed_library", "indexed_internal", "other_indexed_wells", "pool_plates", "library_beads", "library_cleanup", "library_bead_pellet",
+        "library_ethanol", "wash_library_beads", "library_washed_beads", "library_elution_water",
+        "elute_library"), SOURCE)
+    graph.annotate(SourceDiscrepancy(
+        "pool_plates", "Pooling centrifuge pulse",
+        (SourceClaim("Final paper Methods, sequence library preparation",
+                     "The reservoir pooling pulse reaches approximately 200 × g."),
+         SourceClaim("Author protocol v1, pp. 27–28, spin-out pooling",
+                     "The centrifuge pulse is capped at 100 × g.")),
+        "The schematic shows a gentle spin-out without specifying the acceleration.",
+        "Both versions describe transfer of the indexed wells into a common reservoir.",
+        "The source values differ and the selected diagram does not assign a study-specific setting."))
     graph.annotate(SourceDiscrepancy(
         "index_pcr", "Index length and the published processing example",
         (SourceClaim("Author protocol v1, p33, bcl2fastq example",

@@ -107,7 +107,48 @@ def protocol_graph():
     amp=g.product('amplified_library','standard plate indexed library',MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
     g.react('index_pcr','INFERRED adapter interval — complete XT library in 13 cycles',StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(tagged.state,reason='Actual pre-PCR tagged strands, not final duplex, enter PCR. The mosaic end is assigned regionally; historical PCR oligo members and exact first-cycle geometry remain open.'))
     library=cleanup(g,'post_pcr',amp,'1.2×AMPureXP;24µlTE elution',library=True)
-    g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),read_lengths={'Read 1':76},limitation=SEQUENCING_ENDING))
+    qc_source = "Published Hayashi et al. Methods, Sequencing, PMC5809388 JATS line 202"
+    sample_for_qc = g.product('multina_aliquot', 'Analytical aliquot for MultiNA DNA-12000',
+                              MaterialKind.QC)
+    individual_stock = g.product('individual_library_stock', 'Indexed library stock retained for pooling',
+                                 MaterialKind.LIBRARY,state=library.state)
+    g.react('allocate_multina','Reserve library material for the MultiNA assay',StepKind.SPLIT,
+            ((library,InputRole.TEMPLATE),),(sample_for_qc,individual_stock),source=qc_source)
+    assay_kit = g.input('multina_kit','MultiNA DNA-12000 kit and reference marker',MaterialKind.CONDITION)
+    spent = g.product('multina_spent','Analyzed MultiNA sample',MaterialKind.QC)
+    estimate = g.product('multina_estimate','Individual library length and yield estimate',
+                         MaterialKind.CONDITION)
+    g.react('measure_multina','Evaluate library length and yield with MultiNA',StepKind.GENERIC,
+            ((sample_for_qc,InputRole.TEMPLATE),(assay_kit,InputRole.CONDITION)),
+            (spent,estimate),changes_molecule=False,source=qc_source)
+    g.mark_terminal(Terminal(spent.id,Disposition.QC,'Separate analytical material.'))
+    contribution = g.product('pool_contribution','Selected 200 fmol library contribution',
+                             MaterialKind.LIBRARY,state=library.state)
+    remainder = g.product('individual_library_remainder','Individual stock outside the pool',
+                          MaterialKind.LIBRARY,state=library.state)
+    g.react('allocate_pool_contribution','Allocate the library contribution using the MultiNA estimate',
+            StepKind.SPLIT,((individual_stock,InputRole.TEMPLATE),(estimate,InputRole.CONDITION)),
+            (contribution,remainder),source=qc_source)
+    g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stock outside the pool.'))
+    other_libraries = g.input('other_indexed_libraries','Other prepared indexed libraries',
+                              MaterialKind.LIBRARY,primary=True)
+    pooled = g.product('pooled_library','Pooled Nextera XT libraries',MaterialKind.LIBRARY,state=library.state)
+    g.react('pool_libraries','Combine the selected indexed library contributions',StepKind.POOL,
+            ((contribution,InputRole.TEMPLATE),(other_libraries,InputRole.TEMPLATE)),(pooled,),
+            changes_molecule=False,source=qc_source)
+    size_sample = g.product('pooled_size_aliquot','Pooled Bioanalyzer sizing aliquot',MaterialKind.QC)
+    quant_sample = g.product('pooled_quant_aliquot','Pooled KAPA quantification aliquot',MaterialKind.QC)
+    retained_pool = g.product('sequencing_pool','Pool retained for NextSeq sequencing',
+                              MaterialKind.LIBRARY,state=library.state)
+    g.react('allocate_pool_qc','Reserve pooled Bioanalyzer and KAPA assay aliquots',StepKind.SPLIT,
+            ((pooled,InputRole.TEMPLATE),),(size_sample,quant_sample,retained_pool),source=qc_source)
+    g.mark_terminal(Terminal(size_sample.id,Disposition.QC,'Bioanalyzer High-Sensitivity DNA assay.'))
+    g.mark_terminal(Terminal(quant_sample.id,Disposition.QC,'KAPA library quantification assay.'))
+    g.declare_reviewed_scope((
+        'allocate_multina','multina_kit','measure_multina','allocate_pool_contribution',
+        'other_indexed_libraries','pool_libraries','allocate_pool_qc','sequencing_pool',
+    ),qc_source)
+    g.sequence(retained_pool,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),read_lengths={'Read 1':76},limitation=SEQUENCING_ENDING))
     g.annotate(Highlight('rt_ramda','One coupled amplification reaction','Supplementary Note1 describes RT, DNaseI nicking and gp32-assisted strand displacement within the same reaction; graph ordering does not invent separate nicking/RT reagent additions. NativeRNA and nuclease products are not physically discarded by catalysis.'))
     g.annotate(Highlight('index_pcr','Other source variants remain separate','Advanced plate uses14PCRcycles, altered gp32/incubation and second-strand conditions; C1 is a separate IFC method. Neither is merged into this standard13cycle recipe. The printed C1 gDNA-digestion130°C wording is outside this selected variant and remains a deferred original-PDF check.'))
     g.declare_reviewed_scope(('sample','initial_heat','denature','dnase','ercc','digest_gdna','first_nsr','oligo_dt','rt','gp32','rt_program','rt_ramda','second_nsr','klenow','second_strand','pre_tagment_selection','pre_tagment','xt_transposome','xt_tn5','tagment','xt_forward','xt_reverse','xt_pcr','index_pcr','post_pcr_selection','post_pcr','post_pcr_retained'),SOURCE)

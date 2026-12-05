@@ -98,3 +98,5 @@ not become part of the sequenced cDNA circle or its RCA product.
 ## RNA–cDNA handoff review, 3 December 2026
 
 The workflow keeps the RNA paired to the representative first-strand cDNA through immobilization. RNase and RNase H then remove the RNA before circularization. The paired placeholder region represents the copied span without assigning a transcript sequence or length.
+
+The detailed procedure rinses away the RNase reaction before circularization. A PBS wash then removes the circularization mix before primer annealing. The primer-bound specimen goes through a warm hybridization-buffer wash and successive SSC and PBS washes before Phi29 amplification. [Lee et al., Procedure Steps 6–13](https://pmc.ncbi.nlm.nih.gov/articles/PMC4327781/).

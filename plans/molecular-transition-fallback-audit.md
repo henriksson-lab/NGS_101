@@ -2041,3 +2041,12 @@ visible reaction where an original can verify an incoming substrate
 and its outgoing product, or establish that a delegated operation can
 be split into checked stages. Record conditional vendor comparisons at
 the corresponding reaction and preserve the unresolved native geometry.
+
+### Checkpoint 2960 source priorities
+
+Start with documented layouts that still collapse a physical handoff
+or assign a molecular product from a reference sequence alone. Trace
+the selected material through the original procedure and verify the
+rendered reaction as well as the graph. For disabled protocols, look
+first for an original that can resolve a named verifier issue, and
+record which parts still prevent publication.

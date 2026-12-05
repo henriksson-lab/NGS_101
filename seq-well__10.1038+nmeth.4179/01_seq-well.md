@@ -91,3 +91,9 @@ by tagmentation and a Neutralization Buffer hold before PCR reagents
 are added in the same tube. The graph now shows the neutralization
 step and carries the tagmented fragments through it without a physical
 separation. [Original article and detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC5376227/)
+
+The published Master Protocol v1.0 separates the initial array
+wash, membrane removal, inverted-array bead recovery, and a second
+centrifugation of the collected suspension. The schematic now follows
+that material chain through the retained bead suspension used for RT.
+[Published article and supplements](https://doi.org/10.1038/nmeth.4179)

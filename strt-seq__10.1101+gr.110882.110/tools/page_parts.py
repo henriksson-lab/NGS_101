@@ -311,21 +311,45 @@ def graph_for(protocol: str) -> ProtocolGraph:
                  (capture, InputRole.SELECTION)), (bound, unbound),
                 changes_molecule=False)
     graph.discard(unbound, "not retained by streptavidin capture")
+    bead_workup_scope = source + "; Methods, Sample preparation for high-throughput sequencing"
+
+    def wash_bead_bound_cdna(key, template, label):
+        buffer = graph.input(key + "_buffer", "Source fresh EBT wash buffer",
+                             MaterialKind.CONDITION, source=bead_workup_scope)
+        kept = graph.product(key + "_kept", "cDNA retained on the washed streptavidin beads",
+                             MaterialKind.MOLECULAR, state=template.state)
+        removed = graph.product(key + "_removed", "Separated enzyme, buffer and released material",
+                                MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((template, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+                    (kept, removed), changes_molecule=False, source=bead_workup_scope)
+        graph.discard(removed, "Excluded with the source washes.")
+        graph.declare_reviewed_scope((key, buffer.id), bead_workup_scope)
+        return kept
+
     dnase = graph.input("dnase_i", "DNase I", MaterialKind.CATALYST)
-    fragments = graph.product("fragments", "bead-bound cDNA fragments",
+    manganese = graph.input("dnase_manganese", "Source MnCl₂-supplemented DNase I buffer",
+                            MaterialKind.CONDITION, source=bead_workup_scope)
+    fragments = graph.product("fragments", "Bead-bound cDNA fragments and co-present digestion material",
                               MaterialKind.MOLECULAR,
                               state=Construct([seg("5′ cDNA fragment", "X" * 36,
                                                    placeholder=True)]))
     graph.react("fragment", "Fragment bead-bound cDNA", StepKind.FRAGMENTATION,
-                ((bound, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)),
-                (fragments,))
+                ((bound, InputRole.TEMPLATE), (dnase, InputRole.CATALYST),
+                 (manganese, InputRole.CONDITION)),
+                (fragments,), source=bead_workup_scope)
+    graph.declare_reviewed_scope(("dnase_manganese",), bead_workup_scope)
+    washed_fragments = wash_bead_bound_cdna(
+        "wash_dnase", fragments, "Stop fragmentation with five EBT washes")
     repair = graph.input("end_repair_enzymes", "end-repair enzyme mix",
                          MaterialKind.CATALYST)
     repaired = graph.product("repaired_fragments", "end-repaired cDNA fragments",
                              MaterialKind.MOLECULAR, state=fragments.state)
     graph.react("end_repair", "End-repair cDNA fragments", StepKind.END_REPAIR,
-                ((fragments, InputRole.TEMPLATE),
+                ((washed_fragments, InputRole.TEMPLATE),
                  (repair, InputRole.CATALYST)), (repaired,))
+    washed_repair = wash_bead_bound_cdna(
+        "wash_end_repair", repaired, "Wash end-repaired DNA on the beads twice with EBT")
     da_enzyme = graph.input("da_tailing_enzyme", "dA-tailing polymerase",
                             MaterialKind.CATALYST)
     da_product = repair_and_dA_tail(fragments.state)
@@ -333,8 +357,10 @@ def graph_for(protocol: str) -> ProtocolGraph:
                            MaterialKind.MOLECULAR,
                            state=dA_tailed_scene(da_product))
     graph.react("da_tail", "Add 3′ dA overhangs", StepKind.TAILING,
-                ((repaired, InputRole.TEMPLATE),
+                ((washed_repair, InputRole.TEMPLATE),
                  (da_enzyme, InputRole.CATALYST)), (tailed,))
+    washed_tail = wash_bead_bound_cdna(
+        "wash_da_tail", tailed, "Wash dA-tailed DNA on the beads twice with EBT")
     adapter = graph.input("p2_adapter", "P2 forked adapter", MaterialKind.ADAPTER,
                           state=strt_p2_adapter_scene())
     ligase = graph.input("dna_ligase", "T4 DNA ligase", MaterialKind.CATALYST)
@@ -345,7 +371,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
         statement="The printed P2 adapter exposes a 3′-T for the cDNA 3′-dA.")
     sali = graph.input("sali", "SalI-HF in the same ligation mix", MaterialKind.CATALYST)
     graph.react("ligate_p2", "Ligate the P2 adapter in the combined ligase/SalI mix", StepKind.LIGATION,
-                ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                ((washed_tail, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST), (sali, InputRole.CATALYST)),
                 (ligated,), geometry=geometry)
     selected = graph.product("tso_end_fragments", "bead-bound TSO-end fragments",

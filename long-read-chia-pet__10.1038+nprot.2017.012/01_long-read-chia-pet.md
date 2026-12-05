@@ -85,3 +85,13 @@ to QC and continues with the remaining DNA for capture of the
 biotinylated bridge. This is separate from the final library checks
 after size selection.
 [Cited long-read ChIA-PET protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)
+
+### Two ChIP eluates before crosslink reversal
+
+Steps 39–42 recover two supernatants from the same proximity-ligation
+beads. The first is collected after incubation in ChIP Elution Buffer.
+The second is collected after washing those beads in Buffer EB. Both
+eluates are combined before Proteinase K treatment and crosslink reversal.
+The schematic tracks the initial discarded ligation liquid separately
+and leaves the final bead residue outside the transferred eluate.
+[Defining protocol, Steps 39–42](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)

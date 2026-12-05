@@ -295,14 +295,22 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(tag_waste.id,Disposition.UNRESOLVED,
         "No separation of fragments lacking the hairpin end is described; they co-purify "
         "on AMPure beads and enter PCR, where they lack the Read 1 handle bound by the P5 primer."))
-    beads=graph.input("ampure_tagment","Zymo DNA binding buffer stop, then 1.5x AMPure XP beads",
-                      MaterialKind.SELECTION)
+    recovery_source = "Cao et al. (2019), sci-RNA-seq3 Methods, tagmentation paragraph"
+    stop_buffer = graph.input("tagment_stop_buffer", "Zymo DNA binding buffer",
+                              MaterialKind.CONDITION, source=recovery_source)
+    stopped = graph.product("stopped_tagmentation", "Tagmented cDNA in the stopped mixture",
+                            MaterialKind.MOLECULAR, state=tagged.state, inferred=True)
+    graph.react("stop_tagmentation", "Stop tagmentation with DNA binding buffer",
+                StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE),
+                                     (stop_buffer, InputRole.CONDITION)),
+                (stopped,), source=recovery_source)
+    beads = graph.input("ampure_tagment", "1.5× AMPure XP beads", MaterialKind.SELECTION)
     bound=graph.product("bead_bound_tagmented","bead-bound tagmented cDNA",
                         MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
     tag_sup=graph.product("tagment_supernatant","AMPure supernatant and washes",
                           MaterialKind.WASTE)
-    graph.react("tagment_cleanup","Stop tagmentation and purify each well on AMPure beads",
-                StepKind.CLEANUP,((tagged,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+    graph.react("tagment_cleanup","Purify the stopped reaction on AMPure beads",
+                StepKind.CLEANUP,((stopped,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
                 (bound,tag_sup))
     graph.discard(tag_sup,"supernatant and washes removed from the beads")
     user=graph.input("user_enzyme","USER enzyme (NEB) in the bead elution; 37 C, 15 min",
@@ -316,9 +324,20 @@ def protocol_graph() -> ProtocolGraph:
     graph.annotate(DetailView(released.id,"Hairpin arm cleaved from the cDNA",
         "USER excises the dU. The two new ends are 3′ phosphate on the detached arm and 5′ phosphate on the cDNA. "
         "The arm stays in the eluate.",slot=AnnotationSlot.AFTER_WORKFLOW))
-    graph.mark_terminal(Terminal(released.id,Disposition.UNRESOLVED,
-        "Only the beads are removed after USER; the released arm stays in the eluate that "
-        "enters PCR. It carries no PCR primer site; no physical removal is described."))
+    elution = graph.input("post_user_elution_buffer", "Additional elution buffer after USER",
+                          MaterialKind.CONDITION, source=recovery_source)
+    eluate = graph.product("post_user_eluate", "Recovered cDNA and released hairpin arm",
+                           MaterialKind.MOLECULAR, state=opened.state, inferred=True)
+    residual_beads = graph.product("post_user_beads", "Excluded AMPure beads",
+                                   MaterialKind.WASTE)
+    graph.react("transfer_user_eluate", "Remove AMPure beads and transfer the USER eluate",
+                StepKind.CLEANUP, ((opened, InputRole.TEMPLATE), (released, InputRole.TEMPLATE),
+                                   (elution, InputRole.CONDITION)), (eluate, residual_beads),
+                source=recovery_source)
+    graph.discard(residual_beads, "Magnet-retained beads. Member-specific carryover is unassigned.")
+    graph.declare_reviewed_scope(("tagment_stop_buffer", "stop_tagmentation",
+                                  "post_user_elution_buffer", "transfer_user_eluate"),
+                                 recovery_source)
     p5=graph.input("p5_primer","indexed P5 PCR primer",MaterialKind.OLIGO,
                    state=tuple(p5_primer()))
     p7=graph.input("p7_primer","indexed P7 PCR primer",MaterialKind.OLIGO,
@@ -331,7 +350,7 @@ def protocol_graph() -> ProtocolGraph:
                          chemical_state=selected,inferred=True)
     graph.react("initial_extension","INFERRED — fill the selected Tn5 gap during the 72 °C, 5-minute initial hold",
                 StepKind.EXTENSION,
-                ((opened,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
+                ((eluate,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(filled,))
     final=final_library()
     amplified=graph.product("amplified_library","per-well PCR product",MaterialKind.MOLECULAR,

@@ -303,16 +303,47 @@ def protocol_graph() -> ProtocolGraph:
              (Input(tagged.id, InputRole.TEMPLATE),
               Input("capture_splint", InputRole.STRUCTURAL),
               Input("barcode_bead_oligo", InputRole.STRUCTURAL)), (captured,))
+    add_input("droplet_breaker", "Source perfluoro-octanol droplet-breaking reagent",
+              MaterialKind.CONDITION)
+    recovered = mol("harvested_barcode_beads", "Barcode beads harvested from the broken droplets",
+                    captured.state)
+    separated_emulsion = mol("emulsion_residue", "Nonretained emulsion and free liquid",
+                             kind=MaterialKind.WASTE)
+    add_step("harvest_beads", "Break the droplets with perfluoro-octanol and harvest the beads",
+             StepKind.EXTRACTION,
+             (Input(captured.id, InputRole.TEMPLATE),
+              Input("droplet_breaker", InputRole.CONDITION)), (recovered, separated_emulsion))
+    graph.discard(separated_emulsion, "Outside the transferred bead fraction.")
     add_input("nextera_r1_bk", "Nextera-R1-bk blocking oligo (/5Phos/ … /3InvdT/)",
               MaterialKind.OLIGO, state=NEXTERA_R1_BK)
     add_input("nextera_ad2_bk", "Nextera-Ad2-bk blocking oligo (/5Phos/ … /3InvdT/)",
               MaterialKind.OLIGO, state=NEXTERA_AD2_BK)
-    blocked = mol("washed_beads", "harvested beads washed with blocking oligos")
-    add_step("block", "Break droplets; wash beads in 6X SSC with blocking oligos",
-             StepKind.HYBRIDIZATION,
-             (Input(captured.id, InputRole.TEMPLATE),
+    add_input("blocking_ssc", "6× SSC for the source blocker wash", MaterialKind.CONDITION)
+    blocked = mol("blocked_beads", "Beads after incubation with blocking oligos in 6× SSC")
+    blocker_liquid = mol("blocker_wash_liquid", "Separated liquid from the blocking wash",
+                          kind=MaterialKind.WASTE)
+    add_step("block", "Wash harvested beads with blocking oligos in 6× SSC",
+             StepKind.CLEANUP,
+             (Input(recovered.id, InputRole.TEMPLATE),
               Input("nextera_r1_bk", InputRole.STRUCTURAL),
-              Input("nextera_ad2_bk", InputRole.STRUCTURAL)), (blocked,))
+              Input("nextera_ad2_bk", InputRole.STRUCTURAL),
+              Input("blocking_ssc", InputRole.CONDITION)), (blocked, blocker_liquid))
+    graph.discard(blocker_liquid, "Removed from the retained bead preparation.")
+    wash_material = blocked
+    for key, buffer, label in (
+        ("wash_ssc_again", "Fresh 6× SSC", "Wash the blocked beads again with 6× SSC"),
+        ("wash_rt_buffer", "Reverse-transcription buffer", "Wash the beads once with RT buffer"),
+    ):
+        buffer_key = key + "_stock"
+        add_input(buffer_key, buffer, MaterialKind.CONDITION)
+        retained_beads = mol(key + "_kept", "Barcode bead fraction retained after the buffer wash")
+        wash_liquid = mol(key + "_removed", "Separated buffer and carried material",
+                         kind=MaterialKind.WASTE)
+        add_step(key, label, StepKind.CLEANUP,
+                 (Input(wash_material.id, InputRole.TEMPLATE),
+                  Input(buffer_key, InputRole.CONDITION)), (retained_beads, wash_liquid))
+        graph.discard(wash_liquid, "Removed during the source wash.")
+        wash_material = retained_beads
 
     add_input("tso", "Template Switch Oligo (rGrGrG 3′ end)", MaterialKind.OLIGO, state=TSO)
     add_input("reverse_transcriptase", "reverse transcriptase", MaterialKind.CATALYST)
@@ -325,7 +356,7 @@ def protocol_graph() -> ProtocolGraph:
     add_step("rt_ligation", "One RT/ligation mix on the beads: RT with template switching, "
              "gap fill and splint-side ligation (RT 30 min, then 42 °C 90 min)",
              StepKind.REVERSE_TRANSCRIPTION,
-             (Input(blocked.id, InputRole.TEMPLATE),
+             (Input(wash_material.id, InputRole.TEMPLATE),
               Input("tso", InputRole.STRUCTURAL),
               Input("reverse_transcriptase", InputRole.CATALYST),
               Input("gap_fill_polymerase", InputRole.CATALYST),
@@ -513,7 +544,9 @@ def protocol_graph() -> ProtocolGraph:
 
     reviewed_targets = (
         "nucleus", "loaded_tn5_adapters", "tde1", "tagment", "capture_splint",
-        "barcode_bead_oligo", "capture", "nextera_r1_bk", "nextera_ad2_bk", "block",
+        "barcode_bead_oligo", "capture", "droplet_breaker", "harvest_beads",
+        "nextera_r1_bk", "nextera_ad2_bk", "blocking_ssc", "block",
+        "wash_ssc_again_stock", "wash_ssc_again", "wash_rt_buffer_stock", "wash_rt_buffer",
         "tso", "reverse_transcriptase", "gap_fill_polymerase", "t7_ligase", "rt_ligation",
         "exonuclease_i", "exo_i", "allocate_preamp_beads", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
         "preamp_column", "purify_preamp", "split_halves", "spri_06x", "rna_pre_selection", "rna_enrich",

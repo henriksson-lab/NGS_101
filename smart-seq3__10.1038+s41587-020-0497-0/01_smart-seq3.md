@@ -48,3 +48,9 @@ normalization plate, and then transfers 1 µL at 100 pg/µL into
 tagmentation. The graph follows those two transfers and the dilution
 between them. Reserve volumes and optional QC remain unassigned.
 [Author protocol V.3](https://doi.org/10.17504/protocols.io.bcq4ivyw)
+
+Author protocol steps 9–10 measure a separate cDNA aliquot using
+QuantiFluor and dsDNA standards. The fluorescence-derived concentration
+sets the water addition for the normalization aliquot. The analytical
+material stays outside the tagmentation branch.
+[Author protocol](https://doi.org/10.17504/protocols.io.bcq4ivyw)

@@ -3,7 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
@@ -126,6 +126,7 @@ def protocol_graph():
     b.x=assay;b.op('histone_ab','Actual H3K4me3 antibody1:100 overnight4C',S.BINDING,(b.stock('histone_stock','ActualH3K4me3 antibody',K.MOLECULAR,R.STRUCTURAL),))
     bound=g.product('histone_bound','Actual serial histone ChIP retained fraction',K.MOLECULAR);flow=g.product('histone_flow','Actual serial ChIP nonretained fraction',K.WASTE)
     g.react('histone_capture','Source20ulProteinA for rabbitpolyclonal; ProteinG mouseH3K36me3 alternative not merged',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('histone_beads','Actual20ulProteinA Dynabeads',K.SELECTION,R.SELECTION),b.cond('histone_capture_cond','4C15min')),(bound,flow));g.discard(flow,'Actual nonretained serialChIP fraction');b.x=bound;b.clean('histone_wash','OnceWash(noDigitonin)+.05percentTween20');selected=b.x
+    serial_source = "PMC6475595 associated manuscript, Methods, CUT&RUN.ChIP, line 123"
     for name,start in (('histone',selected),('input',inp)):
         b.x=start
         extra=[b.stock(name+'_pk','Actual.2mgmlProteinaseK'),b.stock(name+'_second_reference','Actual5–50pgmlS.pombe mostlymononucleosomeDNA after MNase; second reference stock',K.MOLECULAR,R.SPIKE_IN),b.cond(name+'_extraction_buffer','Source.1percentSDS/.2mgmlPK matched input; ChIP150mMNaCl/10mMEDTA/2mMEGTA')]
@@ -134,8 +135,20 @@ def protocol_graph():
              product='DNA-bearing mixture with proteolysis products before solvent extraction')
         b.clean(name+'_pci', 'Recover aqueous DNA after buffered 25:24:1 phenol–chloroform–isoamyl alcohol extraction')
         b.clean(name+'_chloroform', 'Re-extract the recovered aqueous phase with one volume of chloroform in a phase-lock tube')
-        b.clean(name+'_ethanol','Fresh2ul2mgmlglycogen/2–2.5volEtOH overnight-20C,13000rpm10min4C/100percentEtOHwash/airdry',extra=(b.stock(name+'_precip_carrier','Actual fresh4ug glycogen',K.MOLECULAR,R.STRUCTURAL),))
-        b.op(name+'_elute','Source25ul.1xTE resuspend',S.GENERIC,(b.cond(name+'_te','1mMTris8/.1mMEDTA'),))
+        b.clean(name + '_ethanol', 'Precipitate recovered DNA with ethanol and collect the pellet',
+                extra=(b.stock(name + '_precip_carrier', 'Fresh glycogen precipitation carrier',
+                               K.MOLECULAR, R.STRUCTURAL),))
+        b.clean(name + '_pellet_wash', 'Rinse the DNA pellet in 100% ethanol and remove the wash')
+        b.op(name + '_elute', 'Air-dry and dissolve the washed DNA pellet in 0.1× TE',
+             S.GENERIC, (b.cond(name + '_te', 'Tris–EDTA resuspension buffer'),),
+             product='Recovered DNA from this branch', source=serial_source)
+        g.declare_reviewed_scope((
+            name + '_extract', name + '_pk', name + '_second_reference',
+            name + '_extraction_buffer', name + '_pci', name + '_pci_condition',
+            name + '_chloroform', name + '_chloroform_condition', name + '_ethanol',
+            name + '_ethanol_condition', name + '_precip_carrier', name + '_pellet_wash',
+            name + '_pellet_wash_condition', name + '_elute', name + '_te',
+        ), serial_source)
         prepared, ligation, joined = library_geometry()
         b.op(name+'_end_prep','INFERRED — KAPA end repair and 3′ dA tailing', S.END_REPAIR,
              (b.stock(name+'_end_prep_mix','KAPA end-preparation mix'),),
@@ -163,6 +176,19 @@ def protocol_graph():
                        'Exact adapter strands, native primer contacts and the index cycle mask remain open.',
         ))
     g.add_source_item(SourceItem('native_serial_scope','Main Methods123 native targetedMNase release followedbyphysicalhistoneChIP, with savedinput. FA applies to first referenceDNA source, not experimental yeast nuclei.','MouseantiFLAG extracted1:2 00 not silently normalized; source pAMN360ugml1:400 descriptor retained.'))
+    g.cover_source_item(SourceCoverage('native_serial_scope', 'modelled', 'split_released'))
+    g.declare_reviewed_scope(('warm_release', 'warm_release_conditions', 'flag_peptide',
+                              'release', 'release_separate', 'split_released',
+                              'histone_ab', 'histone_stock', 'histone_capture',
+                              'histone_beads', 'histone_capture_cond', 'histone_wash',
+                              'histone_wash_condition', 'histone_extract_glycogen'),
+                             serial_source)
+    g.add_source_item(SourceItem(
+        'native_library_sequences', 'Study-specific TruSeq/KAPA adapter and primer assignments',
+        'The associated Methods, Library preparation and sequencing, names TruSeq and KAPA. '
+        'Skene et al. 2018 Steps 38–41 points to the kit instructions and describes cycling. '
+        'The selected ordered oligos, occupied PCR sites and native adapter duplex remain unassigned.',
+    ))
     return g
 
 

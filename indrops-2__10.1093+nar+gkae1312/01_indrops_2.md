@@ -73,3 +73,12 @@ branches now show these independent workups before their distinct
 downstream reactions. The rejected bottom phase and filter-retained
 beads are separate fractions. Exact molecular recovery remains
 unassigned.
+
+## TS ligation cleanup and indexing input
+
+The template-switching workflow now carries barcode-end and internal
+fragments into the same ligation mixture. After the 0.8× SPRIselect
+cleanup, the protocol recovers 40 µL and takes 20 µL into indexing
+PCR. The other half stays separate. PCR requires the appropriate
+primer sites, while the cleanup can retain different fragment classes.
+[Published TS library Methods and Supplementary Protocol 2, steps 7–8](https://pmc.ncbi.nlm.nih.gov/articles/PMC11724362/)

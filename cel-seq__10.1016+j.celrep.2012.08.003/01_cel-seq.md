@@ -456,3 +456,5 @@ a 6 µL aliquot of the stopped, diluted 3′ adapter-ligation reaction.
 The model now follows that portion into RTP priming and keeps the
 remaining ligated RNA as a separate output. The original protocol permits
 storing the remainder at −80 °C. [Original protocol, pp. 9–10](https://ars.els-cdn.com/content/image/1-s2.0-S2211124712002288-mmc4.pdf)
+
+Both original post-PCR AMPure cleanups carry the magnet-retained beads through two ethanol washes and transfer the library eluate after resuspension. The first transfer feeds the second bead cleanup. The second transfer supplies the final QC aliquots and retained sequencing library. [Original CEL-Seq supplemental protocol, Bead Cleanup of PCR Products](https://doi.org/10.1016/j.celrep.2012.08.003).

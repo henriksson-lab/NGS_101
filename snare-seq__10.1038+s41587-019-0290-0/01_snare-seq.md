@@ -96,3 +96,13 @@ The column eluate is the sequencing library, with gel exclusions and
 column workup fractions tracked separately. The source does not assign
 a specific column model in this paragraph.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC6893138/)
+
+### Bead recovery and buffer exchange before RT–ligation
+
+The original sequencing library Methods (PMC6893138, text line 68)
+break the droplets with perfluoro-octanol and collect the barcode beads.
+The first wash contains both blocking oligos in 6× SSC. A second 6× SSC
+wash and an RT buffer wash precede resuspension in the shared
+reverse-transcription and ligation mix. The schematic now follows the
+retained beads through each transfer and tracks the removed liquids
+separately.

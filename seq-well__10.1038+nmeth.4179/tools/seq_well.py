@@ -194,17 +194,49 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.HYBRIDIZATION,
                 ((lysate, InputRole.TEMPLATE), (beads, InputRole.STRUCTURAL),
                  (hyb, InputRole.CONDITION)), (captured,))
-    recover = graph.input("bead_removal", "membrane removal, 1000 × g bead spin-off and collection",
+    removal_source = MASTER + ", Bead Removal steps 1–13, pp. 18–21"
+    wash = graph.input("bead_recovery_wash_buffer", "Array wash buffer", MaterialKind.CONDITION)
+    washed_wells = graph.product("washed_wells", "Washed wells with captured beads",
+                                 MaterialKind.MOLECULAR, state=captured.state)
+    hybridization_waste = graph.product("hybridization_waste", "Removed hybridization buffer",
+                                        MaterialKind.WASTE)
+    graph.react("wash_wells_for_recovery", "Replace the hybridization buffer and rock the array",
+                StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+                (washed_wells, hybridization_waste), source=removal_source)
+    graph.discard(hybridization_waste, "Removed before taking off the membrane.")
+    open_wells = graph.product("open_wells", "Unsealed array retaining the capture beads",
+                               MaterialKind.MOLECULAR, state=captured.state)
+    removed_membrane = graph.product("removed_membrane", "Peeled polycarbonate membrane",
+                                     MaterialKind.WASTE)
+    graph.react("peel_membrane", "Peel the membrane from the washed array",
+                StepKind.CLEANUP, ((washed_wells, InputRole.TEMPLATE),),
+                (open_wells, removed_membrane), source=removal_source, changes_molecule=False)
+    graph.discard(removed_membrane, "Removed before inverting and spinning the array.")
+    recover = graph.input("bead_removal", "Inverted array on a lifter slip in wash buffer",
                           MaterialKind.SELECTION)
+    suspension = graph.product("recovered_bead_suspension", "Beads recovered in wash buffer",
+                                MaterialKind.MOLECULAR, state=captured.state)
+    array_waste = graph.product("array_waste", "Array and lifter slip after bead recovery",
+                                MaterialKind.WASTE)
+    graph.react("spin_off_beads", "Spin beads out of the inverted array and collect the suspension",
+                StepKind.CLEANUP, ((open_wells, InputRole.TEMPLATE), (recover, InputRole.SELECTION)),
+                (suspension, array_waste), source=removal_source)
+    graph.discard(array_waste, "Removed after rinsing and collecting the dislodged beads.")
+    pelleting = graph.input("bead_pelleting", "Conical tube centrifugation and buffer removal",
+                            MaterialKind.CONDITION)
     recovered = graph.product("recovered_beads", "recovered beads carrying hybridized mRNA",
                               MaterialKind.MOLECULAR, state=captured.state)
-    array_waste = graph.product("array_waste", "array, membrane and lysate/wash buffers",
-                                MaterialKind.WASTE)
-    graph.react("recover_beads", "Remove the membrane and spin beads out of the array",
+    excess_buffer = graph.product("excess_bead_recovery_buffer", "Aspirated wash buffer",
+                                  MaterialKind.WASTE)
+    graph.react("recover_beads", "Pellet the collected beads and transfer them in retained wash buffer",
                 StepKind.CLEANUP,
-                ((captured, InputRole.TEMPLATE), (recover, InputRole.SELECTION)),
-                (recovered, array_waste))
-    graph.discard(array_waste, "removed with the array and wash buffer")
+                ((suspension, InputRole.TEMPLATE), (pelleting, InputRole.CONDITION)),
+                (recovered, excess_buffer), source=removal_source)
+    graph.discard(excess_buffer, "Aspirated before the retained suspension is transferred.")
+    graph.declare_reviewed_scope((
+        "bead_recovery_wash_buffer", "wash_wells_for_recovery", "peel_membrane",
+        "spin_off_beads", "bead_pelleting",
+    ), removal_source)
     tso_input = graph.input("tso", "template-switching oligo (Supplementary Table 1, oligo 2)",
                             MaterialKind.OLIGO, state=tuple(tso()))
     reverse_transcriptase = graph.input(

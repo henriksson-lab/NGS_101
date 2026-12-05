@@ -242,7 +242,10 @@ The consequences:
 2. **Droplets**: cell and bead suspensions at 4.1 mL/h each, oil 14 mL/h, 125 µm co-flow
    device, ~125 µm (~1 nL) drops; > 95 % of bead-occupied drops had one bead.
 3. **Breakage**: oil removed, 30 mL 6× SSC, 600 µL perfluoro-1-octanol, shake, spin; kept on
-   ice; washes in 6× SSC and 5× Maxima H⁻ RT buffer.
+   ice. Wash with fresh 6× SSC, transfer the aqueous phase and pellet the RNA-bearing beads
+   again. Wash this pellet twice with 6× SSC and once with 5× Maxima H⁻ RT buffer before
+   resuspending it in the bulk RT mix. The schematic carries the annealed RNA forward on the
+   recovered beads and sends the removed liquids to waste.
 4. **RT with template switching** (200 µL per ≤ 90,000 beads): 1× Maxima RT buffer, 4 %
    Ficoll PM-400, 1 mM dNTPs, 1 U/µL RNase inhibitor, 2.5 µM Template_Switch_Oligo,
    10 U/µL Maxima H⁻ RT; room temperature 30 min, then **42 °C** 90 min (Seq-Well: 52 °C).

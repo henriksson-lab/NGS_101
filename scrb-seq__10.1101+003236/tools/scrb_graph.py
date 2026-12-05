@@ -67,8 +67,31 @@ def graph_for(protocol: str) -> ProtocolGraph:
     source = "https://doi.org/" + PAPERS[protocol][0]
     graph = ProtocolGraph(protocol, authority=source)
     prime, switched_state = rt_scenes(protocol)
-    mrna = graph.input("mrna", "polyadenylated RNA from one well",
-                       MaterialKind.BIOLOGICAL, state=prime, primary=True)
+    pre_rt_scope = source + "; Supplementary Information p. 2, SCRB-Seq of sorted single cells"
+    rna = Scene()
+    rna.strand("mRNA", prime.strands["mRNA"].segs, label="Representative cellular RNA")
+    frozen = graph.input("mrna", "Frozen sorted-cell preparation in one well",
+                         MaterialKind.BIOLOGICAL, state=rna, primary=True)
+    thaw_conditions = graph.input("cell_thaw_conditions", "Source five-minute thaw at room temperature",
+                                  MaterialKind.CONDITION)
+    thawed = graph.product("thawed_cell", "Thawed well material", MaterialKind.BIOLOGICAL,
+                           state=frozen.state)
+    graph.react("thaw_cell", "Thaw the sorted-cell preparation",
+                StepKind.THERMAL_TREATMENT,
+                ((frozen, InputRole.TEMPLATE), (thaw_conditions, InputRole.CONDITION)),
+                (thawed,), changes_molecule=False, source=pre_rt_scope)
+    ercc = graph.input("ercc_spike_in", "Diluted ERCC RNA Spike-In Mix",
+                       MaterialKind.BIOLOGICAL, source=pre_rt_scope)
+    with_spike = Scene()
+    with_spike.strand("mRNA", rna.strands["mRNA"].segs, label="Representative cellular RNA")
+    with_spike.strand("ERCC", [seg("ERCC RNA species", "[ERCC RNA]", placeholder=True)])
+    mrna = graph.product("spiked_well", "One thawed well with added ERCC RNA",
+                         MaterialKind.MOLECULAR, state=with_spike)
+    graph.react("add_ercc", "Add ERCC RNA to the well before reverse transcription",
+                StepKind.GENERIC, ((thawed, InputRole.TEMPLATE), (ercc, InputRole.SPIKE_IN)),
+                (mrna,), changes_molecule=False, source=pre_rt_scope)
+    graph.declare_reviewed_scope(("cell_thaw_conditions", "thaw_cell", "ercc_spike_in", "add_ercc"),
+                                 pre_rt_scope)
     oligo_dt = graph.input("barcoded_oligo_dt", "barcoded oligo-dT E3V6NEXT",
                            MaterialKind.OLIGO,
                            state=S.FULL_HANDLE + "N" * (S.BARCODE_LEN + S.UMI_LEN)

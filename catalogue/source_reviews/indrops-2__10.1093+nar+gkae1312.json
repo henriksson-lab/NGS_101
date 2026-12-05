@@ -191,6 +191,20 @@
         "Native PCR contacts and detailed branch-specific post-filter workups"
       ],
       "verification": "Standard public build, both graph endpoints and flow assertions, duplex lint, sequence gate, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2940",
+      "reviewer": "indrops2_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Template-switching branch, physical class retention and ligation-to-indexing handoff.",
+      "locations": "Published NAR PDF TS library preparation, lines 382–407. Published Supplementary Protocol 2 steps 6–8, lines 422–475.",
+      "findings": "The fragmented preparation enters ligation as a mixture. The 0.8× SPRIselect recovery and 20 µL indexing aliquot from the 40 µL recovery now have separate steps. No internal class is removed before ligation.",
+      "deferred": [
+        "Actual class-specific recovery, exact native primer occupancy and unallocated stock fate. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper.",
+      "verification": "Normal construction self-test and public build, visible sequence and publication gate, direct branch handoff assertions and zero duplex lint."
     }
   ]
 }

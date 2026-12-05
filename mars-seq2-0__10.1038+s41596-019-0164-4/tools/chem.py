@@ -191,9 +191,23 @@ def protocol_graph():
          (anneal_mix,prepared_adapter),changes_molecule=False)
  g.declare_reviewed_scope(("adapter_heat_condition","prepare_plate_adapter_contact"),
                           "MARS-seq2.0 protocol, steps 44–46")
- ligase=inp("rna_ligase","T4 RNA ligase 1 with DMSO, ATP and PEG")
+ ligation_source = "Published MARS-seq2.0 protocol, steps 46–48"
+ ligase=inp("rna_ligase","T4 RNA ligase 1 stock")
+ atp=inp("ligation_atp","Fresh ATP for the ligation master mix",MaterialKind.MOLECULAR)
+ ligation_conditions=inp("ligation_buffer","T4 ligation buffer, DMSO and PEG",MaterialKind.MOLECULAR)
+ mixed_ligase=out("ligation_mix_enzyme","Ligase contribution from the prepared master mix",None,MaterialKind.CATALYST)
+ mixed_atp=out("ligation_mix_atp","ATP contribution from the same master mix",None)
+ mixed_conditions=out("ligation_mix_conditions","Buffer, DMSO and PEG from the same master mix",None,MaterialKind.CONDITION)
+ g.react("assemble_ligation_mix","Prepare one plate-adapter ligation master mix",
+         StepKind.GENERIC,((ligation_conditions,InputRole.TEMPLATE),(ligase,InputRole.CATALYST),
+                           (atp,InputRole.STRUCTURAL)),
+         (mixed_ligase,mixed_atp,mixed_conditions),changes_molecule=False,source=ligation_source)
+ g.declare_reviewed_scope(("ligation_atp","ligation_buffer","assemble_ligation_mix"),ligation_source)
  geom=AdapterLigationGeometry("unavailable","unavailable",(adapter_state(),),"Source-positive DNA donor5′phosphate/3′C3block; complete facing fragmented-RNA end geometry remains unassigned, without inferring a ligation-ready3′OH population.")
- arna=op("ligate_pool_adapter","Ligate native pool-adapter DNA to fragmented RNA",StepKind.LIGATION,((anneal_mix,InputRole.TEMPLATE),(prepared_adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),ligated_state(),geometry=geom)
+ arna=op("ligate_pool_adapter","Ligate native pool-adapter DNA to fragmented RNA",StepKind.LIGATION,
+         ((anneal_mix,InputRole.TEMPLATE),(prepared_adapter,InputRole.STRUCTURAL),
+          (mixed_ligase,InputRole.CATALYST),(mixed_atp,InputRole.STRUCTURAL),
+          (mixed_conditions,InputRole.CONDITION)),ligated_state(),geometry=geom)
  if IS_MARS2: arna=clean("ligation_cleanup","1.5×SPRI ligation-product recovery",arna)
  rt2=inp("rt2","source-written second RT primer",MaterialKind.OLIGO,RT2)
  rt2mix=inp("affinityscript","AffinityScript42°C2min/45°C50min/85°C5min" if IS_MARS2 else "AffinityScript42°C2min/50°C45min/85°C5min")

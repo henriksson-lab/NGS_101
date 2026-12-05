@@ -248,23 +248,35 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(cdna_sup, "unbound material removed with the bead supernatant")
     note("cdna_ampure", "cdna_cleanup", "cdna_cleanup_supernatant")
 
-    t7 = graph.input("t7_polymerase", "MEGAscript T7 enzyme mix and NTPs (37 °C, 13 h)",
-                     MaterialKind.CATALYST)
+    ivt_scope = source + "; Additional file 4, IVT (Ambion kit)"
+    ivt_mix = graph.input("ivt_master_mix", "Prepared MEGAscript T7 master solution",
+                          MaterialKind.MOLECULAR, source=ivt_scope)
+    t7 = graph.product("t7_polymerase", "T7 polymerase fraction of the prepared mix",
+                        MaterialKind.CATALYST)
+    ntps = graph.product("ivt_ntps", "ATP, GTP, CTP and UTP from that same mix",
+                          MaterialKind.MOLECULAR)
+    buffer = graph.product("ivt_buffer", "T7 reaction buffer from that same mix",
+                            MaterialKind.CONDITION)
+    graph.react("identify_ivt_components", "Identify components of the prepared T7 mix",
+                StepKind.GENERIC, ((ivt_mix, InputRole.TEMPLATE),), (t7, ntps, buffer),
+                changes_molecule=False, source=ivt_scope)
     arna = graph.product("arna", "Linearly amplified antisense RNA with the carried cleanup beads",
                          MaterialKind.MOLECULAR, state=C.arna(protocol, design))
+    copied_templates = graph.product("ivt_retained_templates", "Co-present pooled duplex cDNA templates",
+                                     MaterialKind.MOLECULAR, state=clean_duplex.state)
     graph.react("ivt", "Linearly amplify pooled barcoded cDNA by T7 IVT",
                 StepKind.TRANSCRIPTION,
-                ((clean_duplex, InputRole.TEMPLATE), (t7, InputRole.CATALYST)),
-                (arna,))
-    note("t7_polymerase", "ivt")
-
+                ((clean_duplex, InputRole.TEMPLATE), (t7, InputRole.CATALYST),
+                 (ntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)),
+                (arna, copied_templates), source=ivt_scope)
+    graph.declare_reviewed_scope(("ivt_master_mix", "identify_ivt_components", "ivt"), ivt_scope)
     exosap = graph.input("exosap_it", "ExoSAP-IT (37 °C, 15 min)", MaterialKind.CATALYST)
-    treated = graph.product("exosap_arna", "aRNA, primer digestion products and prior beads in the same reaction",
+    treated = graph.product("exosap_arna", "aRNA, cDNA templates, primer digestion products and prior beads in the same reaction",
                             MaterialKind.MOLECULAR, state=C.arna(protocol, design))
     graph.react("exosap", "Digest carried-over primers with ExoSAP-IT",
                 StepKind.DIGESTION,
-                ((arna, InputRole.TEMPLATE), (free_primers, InputRole.TEMPLATE),
-                 (exosap, InputRole.CATALYST)), (treated,))
+                ((arna, InputRole.TEMPLATE), (copied_templates, InputRole.TEMPLATE),
+                 (free_primers, InputRole.TEMPLATE), (exosap, InputRole.CATALYST)), (treated,))
     note("exosap_it", "exosap", "exosap_arna")
 
     shear = graph.input("fragmentation_condition",

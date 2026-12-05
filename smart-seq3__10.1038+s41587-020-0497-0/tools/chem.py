@@ -119,12 +119,29 @@ def protocol_graph():
             (amp, residual_rna), geometry=PREAMP_GEOMETRY, source=SOURCE)
     g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,'RNA is not converted into cDNA or physically discarded by PCR. Native thermal fate and carryover through subsequent bead cleanups remain unassigned.'))
     clean=cleanup(g,amp,'cdna_cleanup','Selected optional cDNA cleanup: 0.6:1 PEG/Sera-Mag beads')
+    assay_source = "Author Smart-seq3 protocol, steps 9–10, DNA concentration measurement and normalization"
+    assay_sample = g.product('normalization_assay_aliquot', '1 µL cDNA for the fluorometric assay', M.QC)
+    remaining_stock = g.product('cdna_after_assay_sampling', 'Cleaned cDNA stock after withdrawing the assay aliquot',
+                                M.MOLECULAR, state=clean.state)
+    g.react('allocate_normalization_assay', 'Take a separate 1 µL sample for QuantiFluor',
+            K.SPLIT, ((clean, I.TEMPLATE),), (assay_sample, remaining_stock), source=assay_source)
+    dye = g.input('quantifluor_dye', 'QuantiFluor dsDNA dye diluted in TE', M.CONDITION)
+    standards = g.input('quantifluor_standards', 'dsDNA calibration standards in a separate plate', M.MOLECULAR)
+    spent = g.product('normalization_assay_spent', 'Analyzed QuantiFluor sample and standards', M.QC)
+    estimate = g.product('cdna_concentration_estimate', 'cDNA concentration estimated from calibrated fluorescence',
+                         M.CONDITION)
+    g.react('measure_cdna_concentration', 'Read fluorescence and estimate the cDNA concentration',
+            K.GENERIC, ((assay_sample, I.TEMPLATE), (dye, I.CONDITION), (standards, I.STRUCTURAL)),
+            (spent, estimate), source=assay_source, changes_molecule=False)
+    g.mark_terminal(Terminal(spent.id, Disposition.QC, 'The analytical plate stays outside the library workflow.'))
+    g.declare_reviewed_scope(('allocate_normalization_assay', 'quantifluor_dye', 'quantifluor_standards',
+                              'measure_cdna_concentration'), assay_source)
     normalization_input = g.product('normalization_aliquot', '1 µL of cleaned cDNA for normalization',
                                     M.MOLECULAR, state=clean.state)
     reserve = g.product('cleaned_cdna_reserve', 'Cleaned cDNA outside the normalization aliquot',
                         M.MOLECULAR, state=clean.state)
     g.react('allocate_normalization', 'Transfer 1 µL of cDNA to the normalization plate',
-            K.SPLIT, ((clean, I.TEMPLATE),), (normalization_input, reserve))
+            K.SPLIT, ((remaining_stock, I.TEMPLATE),), (normalization_input, reserve))
     g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                              'Remainder includes material outside the represented normalization path.'))
     water = g.input('normalization_water', 'Water volume calculated from the measured cDNA concentration',
@@ -132,7 +149,7 @@ def protocol_graph():
     normalized = g.product('normalized_cdna', 'cDNA normalized to 100 pg/µL',
                            M.MOLECULAR, state=clean.state)
     g.react('normalize_cdna', 'Dilute the cDNA to 100 pg/µL',
-            K.GENERIC, ((normalization_input, I.TEMPLATE), (water, I.CONDITION)),
+            K.GENERIC, ((normalization_input, I.TEMPLATE), (water, I.CONDITION), (estimate, I.CONDITION)),
             (normalized,), changes_molecule=False)
     aliquot = g.product('tagmentation_aliquot', '1 µL normalized cDNA for tagmentation',
                         M.MOLECULAR, state=clean.state)

@@ -406,3 +406,12 @@ The original Methods select a 200–400 bp range on a 2% E-Gel and
 then recover that DNA with QIAquick Gel Extraction. The graph now
 shows the gel-selected material entering a distinct recovery step
 before sequencing. [Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3129258/)
+
+### Bead washes between fragmentation, repair and ligation
+
+The original Methods (PMC3129258, Sample preparation for high-throughput
+sequencing, text lines 1287–1293) specify DNase I fragmentation in
+manganese-containing buffer, five EBT washes to stop that reaction and
+two EBT washes after each of end repair and dA-tailing. The workflow now
+follows the cDNA retained on streptavidin beads through those three
+recoveries into P2 ligation. The removed liquids stay separate.

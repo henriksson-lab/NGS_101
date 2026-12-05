@@ -234,16 +234,27 @@ def protocol_graph():
                          MaterialKind.MOLECULAR, state=Scene.duplex((insert,), mod5="P", mod3="OH"))
     g.react("end_repair", "Repair fragment ends", StepKind.END_REPAIR,
             ((fragments, InputRole.TEMPLATE), (er, InputRole.CATALYST)), (repaired,))
-    size_beads = g.input("fragment_size_beads", "AMPure beads", MaterialKind.SELECTION)
-    selected = g.product("size_selected", "size-selected repaired fragments",
-                         MaterialKind.MOLECULAR, state=repaired.state)
-    oversize = g.product("oversize_fragments", "first bead fraction", MaterialKind.WASTE)
-    undersize = g.product("undersize_fragments", "second supernatant", MaterialKind.WASTE)
-    g.react("fragment_size_selection", "Size-select the repaired cDNA", StepKind.SELECTION,
-            ((repaired, InputRole.TEMPLATE), (size_beads, InputRole.SELECTION)),
-            (selected, oversize, undersize))
-    g.discard(oversize, "Discard beads from the 0.75× selection")
-    g.discard(undersize, "Discard supernatant from the 1.2× selection")
+    selection_source = "Sheng et al., Nature Methods 2017, Online Methods: Library preparation and sequencing"
+    first_beads = g.input("fragment_size_beads", "0.75× AMPure beads",
+                          MaterialKind.SELECTION, source=selection_source)
+    first_supernatant = g.product("first_size_supernatant", "Repaired cDNA remaining in the first supernatant",
+                                   MaterialKind.MOLECULAR, state=repaired.state)
+    first_pellet = g.product("oversize_fragments", "First bead-bound fraction", MaterialKind.WASTE)
+    g.react("fragment_size_first_cut", "Discard the first bead fraction and retain its supernatant",
+            StepKind.SELECTION, ((repaired, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+            (first_supernatant, first_pellet), changes_molecule=False, source=selection_source)
+    g.discard(first_pellet, "Discard beads from the initial 0.75× selection")
+
+    second_beads = g.input("additional_size_beads", "0.45× additional AMPure beads (1.2× total)",
+                           MaterialKind.SELECTION, source=selection_source)
+    selected = g.product("size_selected", "Repaired cDNA recovered from the second bead fraction",
+                         MaterialKind.MOLECULAR, state=first_supernatant.state)
+    second_supernatant = g.product("undersize_fragments", "Second supernatant", MaterialKind.WASTE)
+    g.react("fragment_size_selection", "Add AMPure beads to the first supernatant and recover the bead-bound cDNA",
+            StepKind.SELECTION,
+            ((first_supernatant, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION)),
+            (selected, second_supernatant), changes_molecule=False, source=selection_source)
+    g.discard(second_supernatant, "Discard supernatant after the second bead addition")
     k = g.input("klenow_exo", "Klenow exo− dA-tailing", MaterialKind.CATALYST)
     tailed2 = g.product("da_tailed", "dA-tailed fragments", MaterialKind.MOLECULAR,
                         state=dA_tailed_scene(repair_and_dA_tail(Construct((insert,)))))
@@ -306,5 +317,5 @@ def protocol_graph():
         "Both versions use the printed GAT27 sequence and 24 cycles.",
         "The study-wide assignment of these program variants remains unassigned."
     ))
-    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tailing_stock","tailing_components","tdt","tail_dctp","tail_buffer","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","conversion_input_mass","select_conversion_input","gat24_primer","conversion_primer_roles","gat24_forward","gat24_reverse","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
+    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tailing_stock","tailing_components","tdt","tail_dctp","tail_buffer","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","conversion_input_mass","select_conversion_input","gat24_primer","conversion_primer_roles","gat24_forward","gat24_reverse","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_first_cut","first_size_supernatant","additional_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
     return g.require_publishable()

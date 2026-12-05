@@ -9,8 +9,8 @@ import illumina as il
 import nextera as nx
 from chemdraw import Construct, Segment
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from scrb_graph import rt_scenes, tagmented_enrichment_scene
 
 SOURCE_OLIGO_EXCEPTIONS = {
@@ -100,6 +100,40 @@ def protocol_graph() -> ProtocolGraph:
                     preamp_state, preamp_primer,
                     statement="SINGV6 binds the shared handle at both cDNA ends."))
 
+    input_scope = source + "; Methods, Library preparation (PMC6062574 JATS line 149)"
+    preamp_beads = graph.input("preamp_cleanup_beads", "SPRI beads at 0.8 volumes",
+                               MaterialKind.SELECTION, source=input_scope)
+    purified = graph.product("purified_preamp", "Purified full-length cDNA in the 10 µL eluate",
+                             MaterialKind.MOLECULAR, state=preamp_state)
+    cleanup_waste = graph.product("preamp_cleanup_waste", "Removed SPRI cleanup fractions",
+                                  MaterialKind.WASTE)
+    graph.react("purify_preamp", "SPRI-purify the preamplified cDNA", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (preamp_beads, InputRole.SELECTION)),
+                (purified, cleanup_waste), source=input_scope)
+    graph.discard(cleanup_waste, "Excluded during preamplification-product cleanup.")
+    picogreen = graph.product("preamp_picogreen", "Analytical PicoGreen quantification aliquot",
+                              MaterialKind.QC)
+    bioanalyzer = graph.product("preamp_bioanalyzer", "Analytical Bioanalyzer sizing aliquot",
+                                MaterialKind.QC)
+    measured = graph.product("measured_preamp", "Retained cDNA from a sample that passes both checks",
+                             MaterialKind.MOLECULAR, state=purified.state)
+    graph.react("allocate_preamp_qc", "Reserve separate cDNA samples for concentration and sizing",
+                StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (picogreen, bioanalyzer, measured),
+                changes_molecule=False, source=input_scope)
+    graph.mark_terminal(Terminal(picogreen.id, Disposition.QC, "Source Quant-iT PicoGreen dsDNA assay."))
+    graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC, "Source high-sensitivity DNA assay."))
+    selected_input = graph.product("nextera_input", "Selected 0.8 ng amplified cDNA",
+                                   MaterialKind.MOLECULAR, state=measured.state)
+    rest = graph.product("preamp_remaining_stock", "Material outside the selected Nextera input",
+                         MaterialKind.MOLECULAR)
+    graph.react("allocate_nextera_cdna", "Select the reported cDNA input for Nextera XT",
+                StepKind.SPLIT, ((measured, InputRole.TEMPLATE),), (selected_input, rest),
+                changes_molecule=False, source=input_scope)
+    graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                                 "Untransferred amount and fate remain open."))
+    graph.declare_reviewed_scope(("preamp_cleanup_beads", "purify_preamp", "allocate_preamp_qc",
+                                  "allocate_nextera_cdna"), input_scope)
+
     transposome = graph.input("transposome", "s7-loaded Nextera transposome",
                               MaterialKind.ADAPTER,
                               state=Construct([seg("s7", nx.S7, "s7"),
@@ -113,7 +147,7 @@ def protocol_graph() -> ProtocolGraph:
         MaterialKind.MOLECULAR, state=tagmented_enrichment_scene(template))
     graph.react("tagment", "Tagment amplified full-length cDNA",
                 StepKind.TAGMENTATION,
-                ((amplified, InputRole.TEMPLATE),
+                ((selected_input, InputRole.TEMPLATE),
                  (transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)),
                 (tagmented,))

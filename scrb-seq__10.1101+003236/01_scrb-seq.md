@@ -347,3 +347,12 @@ kit revision and study-specific N7xx member remain unresolved.
 ### Original library purification
 
 The [Soumillon et al. supplement, Single-cell RNA-Seq, p. 2](https://doi.org/10.1101/003236) places a 0.6× AMPure XP cleanup after enrichment PCR, then a 300–800 bp selection on 2% E-Gel EX followed by QIAquick gel extraction. The schematic now shows the successive physical selections. Molecular recovery and carryover remain unassigned.
+
+### Thaw and ERCC addition before barcoding
+
+The defining Supplementary Information (p. 2, SCRB-Seq of sorted single
+cells) describes thawing the sorted-cell samples and adding diluted ERCC
+RNA to each well before reverse transcription. The graph follows that
+prepared well into barcode installation. ERCC dilution differs between
+the reported time courses. The D3-specific protease and desiccation
+preparation is outside this handoff.

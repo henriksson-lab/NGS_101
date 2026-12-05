@@ -75,3 +75,10 @@ The 5′ end shown does not assign a specific captured cDNA sequence.
 No public sequencing reads were examined.
 [Illumina Nextera XT guide v03](https://genome.med.harvard.edu/documents/libraryPrep/IlluminaNexteraXTProtocol.pdf)
 [Illumina Adapter Sequences v01](https://github.com/NCBI-Hackathons/OnlineAdapterDatabase/blob/master/datasources/illumina-adapter-sequences_1000000002694-01.txt)
+
+The published sequencing Methods use a MultiNA estimate to allocate
+individual Nextera XT libraries to the pool. The pooled material is
+then sampled for Bioanalyzer sizing and KAPA quantification before
+the remaining pool goes to NextSeq. The schematic now shows the
+physical contributions and analytical branches separately.
+[Published sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5809388/)

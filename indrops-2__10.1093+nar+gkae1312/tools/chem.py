@@ -381,19 +381,39 @@ def protocol_graph() -> ProtocolGraph:
     adapter = inp("ts_ligation_adapter", "annealed Ligation FWD/REV adapter (55 nM)",
                   MaterialKind.ADAPTER, state=ts_adapter_scene())
     ligase = inp("ts_ligase", "NEB FS kit ligation reagents", MaterialKind.CATALYST)
-    ligated = graph.product("ts_ligated", "adapter-ligated barcode-end fragment",
+    ligated = graph.product("ts_ligated", "Ligation mixture containing barcode-end and other fragments",
                             MaterialKind.MOLECULAR, state=ts_ligation_product())
-    step("ts_ligate", "INFERRED — ligate the modified adapter at one dA-tailed end (15 min, 20 °C), 0.8× SPRI",
+    step("ts_ligate", "INFERRED — ligate the modified adapter at one dA-tailed end (15 min, 20 °C)",
          StepKind.LIGATION,
-         ((fragments, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-          (ligase, InputRole.CATALYST)), (ligated,),
+         ((fragments, InputRole.TEMPLATE), (internal, InputRole.TEMPLATE),
+          (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (ligated,),
          geometry=AdapterLigationGeometry.known(
              "cohesive", fragments.state, adapter.state,
-             statement="Methods, Supplementary Protocol 2 step 6, and corrected Table S1 support the dA-tailed "
-                       "fragment and both modified adapter strands. The 12-base alignment leaves an adapter 3′ T."))
-    graph.mark_terminal(Terminal(internal.id, Disposition.UNRESOLVED, (
-        "Not separated in the source: fragments without the bead Read 1 end can ligate the adapter "
-        "but lack the Forward PCR index primer site, so they are not expected to be amplified.")))
+             statement="The selected barcode-end fragment pairs with the adapter’s 3′ T. "
+                       "Other fragment classes remain present and can also ligate adapter."))
+    ts_finish_source = "Published TS library Methods and Supplementary Protocol 2, steps 7–8"
+    cleanup_beads = inp("ts_ligation_beads", "SPRIselect for the ligation cleanup",
+                        MaterialKind.SELECTION)
+    dilution = inp("ts_ligation_diluent", "Nuclease-free water for ligation cleanup",
+                   MaterialKind.CONDITION)
+    purified = graph.product("ts_ligated_cleaned", "Purified ligation mixture eluted in 40 µL",
+                             MaterialKind.MOLECULAR, state=ligated.state)
+    ligation_waste = graph.product("ts_ligation_waste", "Excluded ligation-cleanup fractions",
+                                   MaterialKind.WASTE)
+    step("ts_ligation_cleanup", "Dilute and purify the ligation mixture by 0.8× SPRIselect",
+         StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION),
+                            (dilution, InputRole.CONDITION)), (purified, ligation_waste),
+         changes_molecule=False, source=ts_finish_source)
+    graph.discard(ligation_waste, "Physical rejects from bead isolation and wash.")
+    indexing_input = graph.product("ts_index_input", "20 µL aliquot of purified ligation products",
+                                   MaterialKind.MOLECULAR, state=purified.state)
+    remainder = graph.product("ts_index_remainder", "Remaining 20 µL of purified ligation stock",
+                              MaterialKind.MOLECULAR, state=purified.state)
+    step("ts_allocate_index", "Allocate half of the recovered ligation stock to indexing PCR",
+         StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (indexing_input, remainder),
+         changes_molecule=False, source=ts_finish_source)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "The study assigns no further use to the remainder."))
     fidx = inp("ts_forward_index", "Forward PCR index primer", MaterialKind.OLIGO)
     ridx = inp("ts_pe2_ind", "PE2-ind1–6 indexing primer", MaterialKind.OLIGO)
     q5 = inp("ts_q5", "NEBNext Ultra II Q5 Master Mix", MaterialKind.CATALYST)
@@ -401,10 +421,11 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.LIBRARY, state=final)
     step("ts_pcr", "Index PCR (14 cycles)",
          StepKind.PCR,
-         ((ligated, InputRole.TEMPLATE), (fidx, InputRole.STRUCTURAL),
+         ((indexing_input, InputRole.TEMPLATE), (fidx, InputRole.STRUCTURAL),
           (ridx, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (ts_amp,),
          geometry=PCRGeometry.unavailable(
-             ligated.state, reason="The local adapter end is reconstructed. Full fragment and "
+             indexing_input.state, reason="The local adapter end is reconstructed. Only DNA with the "
+             "necessary upstream and downstream primer sites can be amplified. Full fragment and "
              "index primer landing geometry remain unassigned."))
     ts_lib = select_library("ts", ts_amp)
     graph.sequence(ts_lib, SequencingPlan(limitation=_TS_SEQ))

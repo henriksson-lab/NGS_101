@@ -27,3 +27,12 @@ and 15-base s7 sequence. The experimental i7 member remains unassigned.
 The published paper reports a 300–800 bp gel slice. Its linked v1 step 51
 specifies 300–900 bp. The model ends at amplification and leaves the choice of
 size range in individual runs open.
+
+### Preamplified cDNA into Nextera XT
+
+The defining Library preparation section (PMC6062574, text line 149)
+reports SPRI purification of the preamplification product, a 10 µL eluate,
+PicoGreen quantification and a Bioanalyzer size check. The graph allocates
+these analytical samples separately, then selects the reported 0.8 ng
+of retained cDNA for Nextera XT. The QC aliquot volumes and the amount
+remaining after allocation are unassigned.

@@ -74,3 +74,12 @@ remain open.
 ### Between aRNA fragmentation and cleanup
 
 The published Detailed CEL-Seq2 Protocol in Additional file 4 orders heat fragmentation, addition of EDTA on ice, magnetic bead removal, and transfer of the supernatant into a fresh tube before RNAClean XP cleanup. The graph carries the ExoSAP digest mixture through these operations. The two cleanup steps have distinct removed fractions, with species-specific recovery unassigned. [Hashimshony et al., Additional file 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4848782/)
+
+### T7 mix and cDNA carried into ExoSAP-IT
+
+The published detailed protocol (Additional file 4, IVT and ExoSAP
+sections) prepares one mix with T7 polymerase, buffer and four NTPs.
+The graph distinguishes their three roles within that prepared mix.
+T7 copies the pooled cDNA while the original duplex templates remain
+in the mixture. The aRNA and those templates enter the ExoSAP-IT step
+together, along with carried free primers.

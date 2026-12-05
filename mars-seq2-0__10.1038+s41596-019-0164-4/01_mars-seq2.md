@@ -109,3 +109,9 @@ inputs; acquired read lengths 75/15 declared in the sequencing plan; Read 2 draw
 well barcode + UMI only. The MOESM1 `seq_batches.txt` example (3I.4P.50M / 7W.8R.5I,
 57 + 20 cycles) is shown on the page as a different configuration, not the Step 80 run.
 The AMPure cleanups are not yet separate graph steps (deferred).
+
+Steps 46–48 assemble a separate ligation master mix before it is added
+to the fragmented RNA and plate adaptor. The graph follows the enzyme,
+ATP, and solution components from that one mixture into ligation.
+The actual distribution of fragmented RNA end states remains open.
+[Published protocol, steps 46–48](https://doi.org/10.1038/s41596-019-0164-4)

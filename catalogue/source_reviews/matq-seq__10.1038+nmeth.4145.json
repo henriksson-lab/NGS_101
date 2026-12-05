@@ -410,6 +410,21 @@
         "Prior source follow-ups remain unchanged, including cached defining original and full native adapter/read geometry."
       ],
       "scope": "Display/metadata correction only, not new original-source review or absence acceptance."
+    },
+    {
+      "round": "molecular-transition-checkpoint-2960",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Two AMPure selections on blunt repaired fragments in the published human-cell library-preparation route",
+      "locations": "Sheng et al. Nature Methods 2017, DOI 10.1038/nmeth.4145, author-uploaded publisher facsimile, Online Methods Library preparation and sequencing, rendered lines 1369–1404. Published MATQ-seq protocol supplement MOESM227, lines 134–140, primer table for local oligo verification.",
+      "findings": "The 0.75× cut discards the first beads, then an extra 0.45× AMPure is added to the retained supernatant, for 1.2× total. The second supernatant is discarded and the second bead fraction supplies end-repaired material for dA tailing. Both selections preserve molecular state.",
+      "deferred": [
+        "Native historical TruSeq adapter and index species",
+        "Separate post-ligation 4 µL PCR allocation and post-PCR workup before sequencing"
+      ],
+      "verification": "14 local checks, source guard, page build, pairing lint, focused graph checks, source review validator and diff check",
+      "oligo_scraper": "Ran cached source-bundle scraper and directly checked the MOESM227 primer-table hits. The physical selection adds no bases."
     }
   ]
 }

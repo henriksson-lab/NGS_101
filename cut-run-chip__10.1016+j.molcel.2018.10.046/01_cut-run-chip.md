@@ -70,3 +70,5 @@ marks the two sealed strand junctions at each end. It carries that
 regional product through adapter cleanup to PCR. The distal adapter
 arms, ordered study oligos and occupied primer sites remain open.
 [KAPA Hyper Prep technical data sheet, v5.16](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf#page=2)
+
+Both the histone ChIP preparation and saved input proceed through independent DNA precipitation, ethanol pellet rinses, drying and TE dissolution. The retained material from each wash feeds that branch’s library preparation. The original methods name the TruSeq and KAPA families. The cited Skene et al. procedure, Steps 38–41, delegates library construction to the kit and gives a cycling strategy without assigning the oligo stock used in the serial ChIP study. [Associated article, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6475595/).

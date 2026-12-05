@@ -114,3 +114,12 @@ workflow now shows an explicit mass selection before conversion.
 The total purified yield and the fate of any untransferred stock
 remain unassigned.
 [Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4145/MediaObjects/41592_2017_BFnmeth4145_MOESM227_ESM.pdf)
+
+
+## Double-sided size selection before dA tailing
+
+The published Online Methods retain the first AMPure supernatant after a
+0.75× bead addition. They add another 0.45× AMPure to that supernatant
+(1.2× total), then discard the second supernatant. The recovered second
+bead fraction supplies the end-repaired fragments for dA tailing. The
+schematic preserves the blunt fragment ends through both selections.

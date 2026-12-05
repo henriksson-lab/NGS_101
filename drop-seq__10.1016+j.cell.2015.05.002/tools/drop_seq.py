@@ -97,7 +97,7 @@ def capture_scene() -> Scene:
     sc=Scene(); sc.strand("mRNA",mrna,label="captured mRNA")
     sc.anneal("bead primer",bead_primer(),to="mRNA",pair=("dT30","poly(A)"),
               label="barcoded bead",mod5="bead")
-    sc.arrow("bead primer","reverse transcriptase"); return sc
+    return sc
 
 
 def first_strand() -> Construct:
@@ -178,15 +178,40 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("partition_capture","Co-encapsulate cells and barcoded beads; lyse and hybridize poly(A) RNA in droplets",StepKind.PARTITION,
                 ((cells,InputRole.TEMPLATE),(beads,InputRole.STRUCTURAL),
                  (droplets,InputRole.CONDITION)),(captured,empty),
-                source=SI+" Droplet Generation and Droplet Breakage (perfluoro-1-octanol in 30 mL 6X SSC)")
+                source=SI+" Droplet Generation")
     graph.discard(empty,"droplets without a productive cell-bead pairing do not yield library")
+    breakage_reagents = graph.input("breakage_reagents", "6× SSC and perfluoro-1-octanol",
+                                    MaterialKind.SELECTION, source=SI + " Droplet Breakage")
+    released_beads = graph.product("released_beads", "Recovered bead pellet carrying annealed poly(A) RNA",
+                                  MaterialKind.MOLECULAR, state=captured.state)
+    breakage_waste = graph.product("breakage_waste", "Removed oil and bulk liquid fractions",
+                                  MaterialKind.WASTE)
+    graph.react("break_droplets", "Break the emulsion and recover the RNA-bearing bead pellet",
+                StepKind.CLEANUP,
+                ((captured, InputRole.TEMPLATE), (breakage_reagents, InputRole.SELECTION)),
+                (released_beads, breakage_waste), changes_molecule=False,
+                source=SI + " Droplet Breakage: remove bulk oil, add 30 mL 6× SSC and "
+                          "600 µL perfluoro-1-octanol, shake and centrifuge. Wash with more "
+                          "6× SSC and transfer the aqueous layer before pelleting again.")
+    graph.discard(breakage_waste, "Removed during emulsion breakage and bead recovery")
+    capture_washes = graph.input("capture_washes", "6× SSC and 5× Maxima RT buffer",
+                                 MaterialKind.SELECTION, source=SI + " Droplet Breakage")
+    rt_beads = graph.product("rt_ready_beads", "Washed bead pellet carrying annealed poly(A) RNA",
+                            MaterialKind.MOLECULAR, state=released_beads.state)
+    capture_waste = graph.product("capture_waste", "Removed bead wash fractions", MaterialKind.WASTE)
+    graph.react("wash_capture_beads", "Wash the recovered bead pellet before bulk reverse transcription",
+                StepKind.CLEANUP,
+                ((released_beads, InputRole.TEMPLATE), (capture_washes, InputRole.SELECTION)),
+                (rt_beads, capture_waste), changes_molecule=False,
+                source=SI + " Droplet Breakage: wash twice in 6× SSC and once in 5× Maxima RT buffer")
+    graph.discard(capture_waste, "Removed in the final bead washes")
     reverse_transcriptase=graph.input("reverse_transcriptase","Maxima H- reverse transcriptase",
                                      MaterialKind.CATALYST)
     first=graph.product("first_strand",first_strand().name,MaterialKind.MOLECULAR,
                         state=first_strand(),inferred=True,source=TS_INFERENCE)
     graph.react("reverse_transcribe","INFERRED — Synthesize bead-barcoded first-strand cDNA (untemplated CCC by mechanism)",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((captured,InputRole.TEMPLATE),(beads,InputRole.STRUCTURAL),
+                ((rt_beads,InputRole.TEMPLATE),(beads,InputRole.STRUCTURAL),
                  (reverse_transcriptase,InputRole.CATALYST)),(first,),
                 source=SI+" Reverse Transcription: RT mix with 4% Ficoll PM-400, 1 mM dNTPs, "
                        "10 U/uL Maxima H- RT; room temperature 30 min then 42 C 90 min")
@@ -323,7 +348,9 @@ def protocol_graph() -> ProtocolGraph:
         read_lengths=READ_LENGTHS,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"}))
     graph.declare_reviewed_scope((
-        "cells","barcoded_beads","droplet_device","partition_capture","reverse_transcriptase",
+        "cells","barcoded_beads","droplet_device","partition_capture","breakage_reagents",
+        "break_droplets","released_beads","capture_washes","wash_capture_beads","rt_ready_beads",
+        "reverse_transcriptase",
         "reverse_transcribe","tso","template_switch","exonuclease_i","exo_digest","exo_wash_medium",
         "exo_wash","smart_primer","preamp_polymerase",
         "preamp","preamp_partner","preamp_pair_pool","preamp_pair_beads","preamp_pair_cleanup",

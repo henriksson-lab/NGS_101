@@ -260,3 +260,5 @@ the size-check aliquot from the material used for tagmentation. The QC aliquot
 volume and the fate of any residual stock remain open. The later Nature
 Protocols procedure describes a distinct preparation and does not determine
 these allocations for the 2013 experiment.
+
+The 2013 procedure heat-inactivates SuperScript II after reverse transcription and template switching. The same cDNA-containing mixture then receives the preamplification reagents without an intermediate cleanup. [Picelli et al., Online Methods](https://doi.org/10.1038/nmeth.2639).

@@ -439,13 +439,39 @@ def protocol_graph():
  remainder=g.product("other_cells","other barcoded aliquots",MaterialKind.MOLECULAR,state=sealed.state)
  g.react("aliquot_cells","Aliquot sealed barcoded cells",StepKind.SAMPLING,((sealed,InputRole.TEMPLATE),(aliquot,InputRole.CONDITION)),(selected,remainder),changes_molecule=False)
  g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,"Other library aliquots are outside this representation; no computed path exclusion is physical discard."))
- release=g.input("release_condition","proteinaseK/SDS55°C1h;PMSFRT10min",MaterialKind.CONDITION)
+ fractionation_source = "Published SHARE-seq STAR Methods, reverse crosslinking and modality separation, PMC7669735 JATS line 237"
+ release=g.input("release_condition","SDS-containing reverse-crosslinking buffer and RNase inhibitor",MaterialKind.CONDITION)
+ protease=g.input("release_proteinase_k","Proteinase K for crosslink reversal",MaterialKind.CATALYST)
  released=g.product("released","released barcode-bearing cDNA/ATAC populations",MaterialKind.MOLECULAR,state=selected.state)
- g.react("release","Reverse crosslinks and inactivate proteinaseK",StepKind.EXTRACTION,((selected,InputRole.TEMPLATE),(release,InputRole.CONDITION)),(released,))
- beads=g.input("streptavidin","MyOneC1 streptavidin beads;RT60min",MaterialKind.SELECTION)
+ g.react("release","Release the barcoded cDNA and ATAC fragments by reverse crosslinking",StepKind.EXTRACTION,
+         ((selected,InputRole.TEMPLATE),(release,InputRole.CONDITION),(protease,InputRole.CATALYST)),
+         (released,),source=fractionation_source)
+ pmsf=g.input("release_pmsf","PMSF for Proteinase K inactivation",MaterialKind.MOLECULAR)
+ quench_conditions=g.input("release_quench_conditions","Room-temperature protease inactivation",
+                           MaterialKind.CONDITION)
+ quenched=g.product("released_quenched","Released cDNA and ATAC fragments after protease inactivation",
+                    MaterialKind.MOLECULAR,state=released.state)
+ g.react("quench_release","Inactivate Proteinase K before affinity capture",StepKind.QUENCHING,
+         ((released,InputRole.TEMPLATE),(pmsf,InputRole.STRUCTURAL),
+          (quench_conditions,InputRole.CONDITION)),(quenched,),source=fractionation_source)
+ beads=g.input("streptavidin","MyOne C1 streptavidin bead stock",MaterialKind.MOLECULAR)
+ wash_buffer=g.input("capture_beads_wash_buffer","B&W-T bead wash buffer, with RNase inhibitor in the last wash",
+                     MaterialKind.CONDITION)
+ binding_buffer=g.input("capture_beads_binding_buffer","2× B&W buffer with RNase inhibitor",MaterialKind.CONDITION)
+ prepared=g.product("prepared_capture_beads","Washed and resuspended streptavidin beads",MaterialKind.SELECTION)
+ bead_waste=g.product("capture_bead_prep_waste","Removed bead-stock buffer and washes",MaterialKind.WASTE)
+ g.react("prepare_capture_beads","Wash and resuspend the streptavidin beads for modality separation",
+         StepKind.CLEANUP,((beads,InputRole.TEMPLATE),(wash_buffer,InputRole.CONDITION),
+                           (binding_buffer,InputRole.CONDITION)),(prepared,bead_waste),source=fractionation_source)
+ g.discard(bead_waste,"Discarded during bead preparation.")
  rna=g.product("rna_branch","biotin-captured ss-cDNA/RNA reaction material",MaterialKind.MOLECULAR,state=_captured_rna())
  atac=g.product("atac_branch","supernatant containing genomic ATAC fragments",MaterialKind.MOLECULAR,state=_molecule_scene("ATAC",3))
- g.react("affinity_split","Physically retain biotinylated cDNA on beads; ATAC in supernatant",StepKind.AFFINITY_CAPTURE,((released,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(rna,atac),changes_molecule=False)
+ g.react("affinity_split","Physically retain biotinylated cDNA on beads; ATAC in supernatant",StepKind.AFFINITY_CAPTURE,
+         ((quenched,InputRole.TEMPLATE),(prepared,InputRole.SELECTION)),(rna,atac),
+         changes_molecule=False,source=fractionation_source)
+ g.declare_reviewed_scope(("release_proteinase_k","release_pmsf","release_quench_conditions","quench_release",
+                           "capture_beads_wash_buffer","capture_beads_binding_buffer","prepare_capture_beads"),
+                          fractionation_source)
  atac=_clean(g,"atac_minelute",atac,"QIAGENMinElute PCRcleanup;20µlTris elution")
  rna=_clean(g,"rna_bead_wash",rna,"ThreeB&W-T bead washes plus oneSTE wash")
  tso_sc=Scene();tso_sc.strand("TSO",[Segment("TSO DNA",TSO_DNA),Segment("terminalrGrG+G","GGG",note="first2G RNA; lastG LNA")],label="source TSO modified tail")

@@ -116,7 +116,7 @@ def protocol_graph() -> ProtocolGraph:
         "rt_conditions",
         ("SuperScript II first-strand buffer, 0.25 ul 100 mM DTT, 2 ul 5 M betaine, 0.9 ul of 100 mM "
          "MgCl2 added (Supplementary Table 3: 12 mM); 42 degrees C 90 min, then 10 x "
-         "(50 degrees C 2 min, 42 degrees C 2 min), 70 degrees C 15 min"),
+         "(50 degrees C 2 min, 42 degrees C 2 min)"),
         MaterialKind.CONDITION)
     first = graph.product("first_strand", "first-strand cDNA with untemplated CCC",
                           MaterialKind.MOLECULAR, state=first_scene)
@@ -136,9 +136,21 @@ def protocol_graph() -> ProtocolGraph:
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST)), (switched,))
 
+    rt_source = "Picelli et al. (2013), Online Methods, Reverse transcription and PCR preamplification"
+    inactivation_heat = graph.input("rt_inactivation_heat", "70 °C heat treatment for 15 minutes",
+                                    MaterialKind.CONDITION, source=rt_source)
+    inactivated_rt = graph.product("heated_switched_cdna",
+                                   "Template-switched cDNA in the heat-inactivated RT mixture",
+                                   MaterialKind.MOLECULAR, state=preamp_template)
+    graph.react("inactivate_rt", "Heat-inactivate reverse transcriptase before preamplification",
+                StepKind.THERMAL_TREATMENT,
+                ((switched, InputRole.TEMPLATE), (inactivation_heat, InputRole.CONDITION)),
+                (inactivated_rt,), changes_molecule=False, source=rt_source)
+    graph.declare_reviewed_scope(("rt_inactivation_heat", "inactivate_rt"), rt_source)
+
     preamp_polymerase = graph.input(
         "preamp_polymerase",
-        ("KAPA HiFi HotStart ReadyMix added directly to the RT; 98 degrees C 3 min, 18 cycles "
+        ("KAPA HiFi HotStart ReadyMix added to the heat-inactivated RT mixture; 98 degrees C 3 min, 18 cycles "
          "for cells (98 degrees C 15 s, 67 degrees C 20 s, 72 degrees C 6 min), 72 degrees C 5 min"),
         MaterialKind.CATALYST)
     ispcr = graph.input("ispcr", "ISPCR primer (1 ul of 10 uM; Online Methods) at both cDNA ends",
@@ -147,7 +159,7 @@ def protocol_graph() -> ProtocolGraph:
         preamp_template, PCRPrimer("ISPCR", rt.SMART_HANDLE),
         statement=("The source-defined SMART handle occurs in opposite orientations "
                    "at the two cDNA ends, so one ISPCR reagent supplies both inward sites."))
-    preamp_inputs = ((switched, InputRole.TEMPLATE),
+    preamp_inputs = ((inactivated_rt, InputRole.TEMPLATE),
                      (ispcr, InputRole.STRUCTURAL),
                      (preamp_polymerase, InputRole.CATALYST))
     primer_reviewed = ["ispcr"]

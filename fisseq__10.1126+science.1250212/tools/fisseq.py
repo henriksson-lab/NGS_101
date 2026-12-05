@@ -173,14 +173,23 @@ def protocol_graph() -> ProtocolGraph:
 
     ribonucleases = graph.input("ribonucleases", "RNase plus RNase H",
                                 MaterialKind.CATALYST)
-    linear = graph.product("linear_cdna", "immobilized linear single-stranded cDNA",
-                           MaterialKind.MOLECULAR, state=linear_cdna())
-    rna_waste = graph.product("rna_waste", "digested RNA", MaterialKind.WASTE)
-    graph.react("remove_rna", "Remove the RNA template (RNase + RNase H, 1 h 37 °C)",
+    rinse_source = "Lee et al. (2015), Nature Protocols, Procedure Steps 6–7 and 10–13"
+    digested = graph.product("rnase_treated_cdna", "Immobilized linear cDNA and RNA digestion products",
+                             MaterialKind.MOLECULAR, state=linear_cdna())
+    graph.react("remove_rna", "Digest the RNA template",
                 StepKind.DIGESTION,
                 ((immobilized_hybrid, InputRole.TEMPLATE),
-                 (ribonucleases, InputRole.CATALYST)), (linear, rna_waste))
-    graph.discard(rna_waste, "RNase and RNase H digestion products are washed away")
+                 (ribonucleases, InputRole.CATALYST)), (digested,))
+    water = graph.input("precircle_water", "Nuclease-free water for two rinses",
+                        MaterialKind.CONDITION, source=rinse_source)
+    linear = graph.product("linear_cdna", "Rinsed immobilized single-stranded cDNA",
+                           MaterialKind.MOLECULAR, state=linear_cdna())
+    rna_waste = graph.product("rna_waste", "Removed RNase reaction and water-rinse liquid",
+                              MaterialKind.WASTE)
+    graph.react("rinse_before_circularization", "Rinse twice to remove traces of phosphate",
+                StepKind.CLEANUP, ((digested, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (linear, rna_waste), source=rinse_source)
+    graph.discard(rna_waste, "RNA digestion products leave with the removed liquid.")
 
     circligase = graph.input("circligase", "CircLigase II", MaterialKind.CATALYST)
     circle = graph.product(
@@ -200,6 +209,18 @@ def protocol_graph() -> ProtocolGraph:
                        "cDNA by joining its 3-prime and 5-prime ends.")),
         relations=(MolecularRelation.CIRCLE_CLOSURE,))
 
+    pbs = graph.input("pbs_before_rca", "PBS for removing the circularization mix",
+                      MaterialKind.CONDITION, source=rinse_source)
+    washed_circle = graph.product("washed_cdna_circle", "Washed immobilized cDNA circle",
+                                  MaterialKind.MOLECULAR, state=circle.state,
+                                  chemical_state=CIRCLE)
+    ligation_waste = graph.product("circle_wash_waste", "Removed circularization and wash liquid",
+                                   MaterialKind.WASTE)
+    graph.react("wash_after_circularization", "Remove the circularization mix and wash with PBS",
+                StepKind.CLEANUP, ((circle, InputRole.TEMPLATE), (pbs, InputRole.CONDITION)),
+                (washed_circle, ligation_waste), source=rinse_source)
+    graph.discard(ligation_waste, "Removed before RCA primer annealing.")
+
     rca_primer = graph.input(
         "rca_primer", "phosphorothioate-protected RCA primer", MaterialKind.OLIGO,
         state=Construct([seg("RCA primer", RCA_PRIMER, "r2")], name="RCA primer"))
@@ -209,10 +230,34 @@ def protocol_graph() -> ProtocolGraph:
         state=tuple(rca_primed_rows()))
     graph.react(
         "bind_rca_primer",
-        "Anneal 500 nM phosphorothioate-protected RCA primer (60 °C 1 h, 60 °C wash)",
+        "Anneal 500 nM phosphorothioate-protected RCA primer at 60 °C",
         StepKind.HYBRIDIZATION,
-        ((circle, InputRole.TEMPLATE), (rca_primer, InputRole.STRUCTURAL)),
+        ((washed_circle, InputRole.TEMPLATE), (rca_primer, InputRole.STRUCTURAL)),
         (primed_circle,))
+    hybridization_buffer = graph.input("rca_hybridization_wash", "RCA hybridization buffer at 60 °C",
+                                       MaterialKind.CONDITION, source=rinse_source)
+    heated_wash = graph.product("warm_washed_primed_circle", "Primed circle after the warm wash",
+                                MaterialKind.MOLECULAR, state=primed_circle.state,
+                                chemical_state=CIRCLE)
+    excess_primer = graph.product("rca_primer_waste", "Removed primer solution and warm wash",
+                                  MaterialKind.WASTE)
+    graph.react("wash_annealed_primer", "Wash away excess RCA primer in warm hybridization buffer",
+                StepKind.CLEANUP, ((primed_circle, InputRole.TEMPLATE),
+                                   (hybridization_buffer, InputRole.CONDITION)),
+                (heated_wash, excess_primer), source=rinse_source)
+    graph.discard(excess_primer, "Removed before the SSC and PBS washes.")
+    ssc_and_pbs = graph.input("rca_ssc_pbs", "Successive 2× SSC, 1× SSC and PBS washes",
+                              MaterialKind.CONDITION, source=rinse_source)
+    rca_ready = graph.product("rca_ready_circle", "Washed primer-bound cDNA circle ready for RCA",
+                              MaterialKind.MOLECULAR, state=primed_circle.state,
+                              chemical_state=CIRCLE)
+    ssc_waste = graph.product("rca_ssc_waste", "Removed SSC and PBS wash liquid", MaterialKind.WASTE)
+    graph.react("exchange_rca_buffer", "Wash the primed specimen in 2× SSC, 1× SSC and PBS",
+                StepKind.CLEANUP, ((heated_wash, InputRole.TEMPLATE),
+                                   (ssc_and_pbs, InputRole.CONDITION)),
+                (rca_ready, ssc_waste), source=rinse_source)
+    graph.discard(ssc_waste, "Removed during the SSC and PBS washes.")
+
     phi29 = graph.input("phi29", "phi29 strand-displacing DNA polymerase",
                         MaterialKind.CATALYST)
     rolony_product = graph.product(
@@ -222,7 +267,7 @@ def protocol_graph() -> ProtocolGraph:
         "rolling_circle",
         "Amplify the cDNA circle into a tandem-repeat rolony (Phi29, 30 °C overnight)",
         StepKind.EXTENSION,
-        ((primed_circle, InputRole.TEMPLATE), (phi29, InputRole.CATALYST),
+        ((rca_ready, InputRole.TEMPLATE), (phi29, InputRole.CATALYST),
          (aminoallyl_dutp, InputRole.STRUCTURAL)),
         (rolony_product,), relations=(MolecularRelation.ROLLING_CIRCLE_COPY,))
 
@@ -246,6 +291,11 @@ def protocol_graph() -> ProtocolGraph:
         "reverse_transcribe", "crosslinker", "immobilize_cdna", "ribonucleases",
         "remove_rna", "circligase", "circularize", "rca_primer", "bind_rca_primer", "phi29",
         "rolling_circle", "immobilize_rolony", "sequencing_library"), SOURCE)
+    graph.declare_reviewed_scope((
+        "precircle_water", "rinse_before_circularization", "pbs_before_rca",
+        "wash_after_circularization", "rca_hybridization_wash", "wash_annealed_primer",
+        "rca_ssc_pbs", "exchange_rca_buffer",
+    ), rinse_source)
     graph.annotate(DetailView(
         "cdna_circle", "Circular template and RCA primer",
         "The complete cDNA is covalently closed. The protected RCA primer binds "

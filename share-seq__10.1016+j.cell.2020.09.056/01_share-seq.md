@@ -114,3 +114,10 @@ transferred Read1 oligo and the printed ligated barcode-bearing end.
 It checks both inward primer sites and shows the 5′ Ad1 tail using the
 published A1 example. Actual sample index assignment, insert sequences
 and other preparation classes remain variable.
+
+The published reverse-crosslinking and separation Methods add
+PMSF after Proteinase K treatment. The schematic now shows the
+quenched sample meeting a separately washed and resuspended
+streptavidin stock. Capture yields bead-associated cDNA and the
+ATAC-containing supernatant.
+[Published STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7669735/)

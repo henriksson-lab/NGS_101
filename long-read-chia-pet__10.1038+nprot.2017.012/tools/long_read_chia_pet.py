@@ -194,10 +194,56 @@ def protocol_graph():
                 geometry=AdapterLigationGeometry.known(
                     "cohesive", tailed.state, BRIDGE.scene(),
                     statement="The published phosphorylated bridge duplex exposes one 3′ dT at each end for ligation to genomic 3′ dA ends."))
-    decrosslinking = graph.input("decrosslinking", "crosslink-reversal and DNA-release conditions", MaterialKind.CONDITION)
-    released = graph.product("released", "released bridge-ligated DNA", MaterialKind.MOLECULAR, state=contact.state)
-    graph.react("release_dna", "Reverse crosslinks and release bridge-ligated DNA before tagmentation", StepKind.DEPROTEINIZATION,
-                ((contact, InputRole.TEMPLATE), (decrosslinking, InputRole.CONDITION)), (released,))
+    release_scope = SOURCE + " Procedure steps 39–42"
+    bead_fraction = graph.product("post_ligation_beads", "Magnet-retained proximity ligation beads",
+                                  MaterialKind.MOLECULAR, state=contact.state)
+    initial_liquid = graph.product("post_ligation_supernatant", "Removed ligation supernatant",
+                                   MaterialKind.WASTE)
+    graph.react("remove_ligation_supernatant", "Magnetically retain the beads after proximity ligation",
+                StepKind.SPLIT, ((contact, InputRole.TEMPLATE),),
+                (bead_fraction, initial_liquid), changes_molecule=False, source=release_scope)
+    graph.discard(initial_liquid, "The defining procedure discards this supernatant before elution.")
+    elution_buffer = graph.input("chip_elution_buffer", "ChIP Elution Buffer and 65 °C incubation",
+                                 MaterialKind.CONDITION)
+    first_eluate = graph.product("chip_first_eluate", "Transferred 200 µL ChIP eluate",
+                                  MaterialKind.MOLECULAR, state=contact.state)
+    eluted_beads = graph.product("beads_after_first_elution", "Magnet-retained beads after first elution",
+                                 MaterialKind.MOLECULAR)
+    graph.react("elute_chip_complexes", "Elute the protein–DNA complexes and transfer the supernatant",
+                StepKind.EXTRACTION, ((bead_fraction, InputRole.TEMPLATE),
+                                      (elution_buffer, InputRole.CONDITION)),
+                (first_eluate, eluted_beads), source=release_scope)
+    eb = graph.input("chip_elution_eb", "Buffer EB for the second bead recovery",
+                     MaterialKind.CONDITION)
+    second_eluate = graph.product("chip_second_eluate", "Transferred 400 µL Buffer EB eluate",
+                                   MaterialKind.MOLECULAR, state=contact.state)
+    spent_beads = graph.product("chip_spent_beads", "Beads after the Buffer EB recovery",
+                                MaterialKind.MOLECULAR)
+    graph.react("recover_chip_eb", "Recover the second supernatant from the same beads",
+                StepKind.EXTRACTION, ((eluted_beads, InputRole.TEMPLATE), (eb, InputRole.CONDITION)),
+                (second_eluate, spent_beads), source=release_scope)
+    graph.mark_terminal(Terminal(spent_beads.id, Disposition.UNRESOLVED,
+                                 "Outside the combined eluate; any bead-associated remainder is unassigned."))
+    pooled_eluate = graph.product("chip_combined_eluate", "Combined 600 µL protein–DNA eluate",
+                                   MaterialKind.MOLECULAR, state=contact.state)
+    graph.react("pool_chip_eluates", "Combine both recovered eluates before protein digestion",
+                StepKind.POOL, ((first_eluate, InputRole.TEMPLATE),
+                                 (second_eluate, InputRole.TEMPLATE)),
+                (pooled_eluate,), changes_molecule=False, source=release_scope)
+    protease = graph.input("release_proteinase_k", "Source Proteinase K", MaterialKind.CATALYST)
+    decrosslinking = graph.input("decrosslinking", "Source overnight incubation for crosslink reversal",
+                                 MaterialKind.CONDITION)
+    released = graph.product("released", "Released bridge-ligated DNA and reaction companions",
+                             MaterialKind.MOLECULAR, state=contact.state)
+    graph.react("release_dna", "Digest proteins and reverse crosslinks in the combined eluate",
+                StepKind.DEPROTEINIZATION, ((pooled_eluate, InputRole.TEMPLATE),
+                                             (protease, InputRole.CATALYST),
+                                             (decrosslinking, InputRole.CONDITION)),
+                (released,), source=release_scope)
+    graph.declare_reviewed_scope((
+        "remove_ligation_supernatant", "chip_elution_buffer", "elute_chip_complexes",
+        "chip_elution_eb", "recover_chip_eb", "pool_chip_eluates", "release_proteinase_k",
+    ), release_scope)
     solvent = graph.input("extraction_solvent", "Phenol–chloroform–isoamyl alcohol",
                           MaterialKind.SELECTION)
     aqueous = graph.product("extracted_dna", "Transferred upper aqueous phase",
