@@ -48,12 +48,25 @@ def protocol_graph():
     b.op('crosslink','Source1percentformaldehyde10minRT',S.CROSS_LINKING,(b.cond('formaldehyde','Source1percentformaldehyde'),))
     b.op('quench','Source125mMglycine10minRT',S.QUENCHING,(b.cond('glycine','Source125mMglycine'),))
     b.clean('cell_wash','Source2xicecoldTBSwash/pelletstored−80C')
-    b.op('resuspend','Source2mllysisbuffer; actuallysis/mixedsolubilitynotyetphysicalfractionation',S.MAGIC,(b.cond('lysis_conditions','Source20mMTris8/150mMNaCl/1mMEDTA/1percentTriton/1percentdeoxycholate/2xproteaseinhibitors'),),product='Sourcemixedcell/chromatinlysate; solubleandinsolublecomponentscopresentuntilcentrifugation')
+    b.op('resuspend', 'Resuspend the crosslinked pellet in 2 mL ChIP lysis buffer',
+         S.GENERIC, (b.cond('lysis_conditions', 'Source20mMTris8/150mMNaCl/1mMEDTA/'
+                            '1percentTriton/1percentdeoxycholate/2xproteaseinhibitors'),),
+         product='Whole pellet suspension before sonication and clarification')
     b.op('sonicate','SourceCovarisS2main200–300bp; SI FigS1states300–500bp, notnormalized',S.FRAGMENTATION,(b.cond('covaris','Source8x60s20percentdutyintensity8/200cyclesburst5–8C'),))
     sup=g.product('clarified_lysate','Sourcesupernatant afterinsolubleremoval',K.MOLECULAR);pel=g.product('clarify_pellet','Sourceinsolublepellet',K.MOLECULAR);g.react('clarify','Source16000g5min4C',S.CLEANUP,((b.x,R.TEMPLATE),b.cond('centrifuge','Sourcecentrifugation')),(sup,pel));g.mark_terminal(Terminal(pel.id,Disposition.UNRESOLVED,'Separatedpelletlaterfateunassigned'));b.x=sup
     b.split('lysate_aliquot','Source250ullysateselectedfrom~2mlclarifiedstock',[('selected','Source250ullysate',None),('rest','Untransferredclarifiedlysatestock; actualvolumelossunassigned',Disposition.UNRESOLVED)])
     b.op('antibody_bind','Source250ullysisbuffer+5ulchickenantiRecA4Covernight',S.BINDING,(b.stock('antibody','SourcephysicalchickenantiRecAprotein5ul',K.MOLECULAR,R.STRUCTURAL),b.cond('antibody_conditions','Source250ullysisbuffer/overnight4C')))
-    b.capture('ip','Source100ulPrecipHenprewashedbeads2hRT',(b.stock('preciphen','SourceagarosegoatantichickenIgYresin100ul',K.SELECTION,R.SELECTION),))
+    resin = g.input('preciphen_raw', 'PrecipHen agarose stock for chicken anti-RecA capture',
+                    K.MOLECULAR)
+    washed_resin = g.product('preciphen', '100 µL source prewashed PrecipHen resin', K.SELECTION)
+    resin_wash = g.product('preciphen_wash', 'Separated resin prewash fraction', K.WASTE)
+    g.react('prewash_preciphen', 'Prewash the PrecipHen resin with ChIP lysis buffer',
+            S.CLEANUP, ((resin, R.TEMPLATE),
+                        b.cond('preciphen_wash_buffer', 'Source ChIP lysis buffer')),
+            (washed_resin, resin_wash))
+    g.discard(resin_wash, 'Resin prewash separated before capture')
+    b.capture('ip', 'Incubate with the prewashed PrecipHen resin for 2 h at room temperature',
+              ((washed_resin, R.SELECTION),))
     b.clean('ip_wash','Source2x1mleachlysis/highsalt500mMNaCl/LiCl250mM/TE; retainbeads')
     eluates=[]
     for i in [1,2]:

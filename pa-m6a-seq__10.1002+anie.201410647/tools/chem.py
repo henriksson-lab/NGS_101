@@ -209,8 +209,18 @@ def protocol_graph():
     b.op('uv','Source365nmUVcrosslinkAFTERanti-m6AIP',S.CROSS_LINKING,(b.cond('uv_365','Source365nmUV, doseunassembled'),),product='Source4SU/antibodycrosslinkedandunreactedRNAcomplexclasses; exactsites/yieldunassigned')
     b.op('rnase_t1','SourceRNaseT1trimmingaround30ntAFTERcrosslink',S.DIGESTION,(b.cat('t1','ActualsourceRNaseT1, dose/conditionsunassembled'),),product='Sourcearound30ntprotectedandotherRNAfragmentclasses; peak~23ntanalysiswidthnotexactfragmentlength')
     b.op('end_process','SourcefurtherprocessedRNA5P/3OHclass, exactenzymesunassembled',inputs=(b.stock('end_stock','Actualsourceendprocessingmolecularreagentstock; identity/orderinginternalchemistryunassembled, noinventedPNK'),),state=source_rna_end(),product='Sourceend-processedRNAmixture withintended5P/3OHclass; fullsubstrates/residualendsunassembled')
-    kept=g.product('released_rna','SourcePK/TRIzolrecoveredRNApreparation; peptidecarryover/enddistributionunassigned',K.MOLECULAR,state=source_rna_end());residue=g.product('workup_other','ActualotherPK/wash/TRIzolworkupfractions, laterfatesunassigned',K.MOLECULAR)
-    g.react('pk_rna_workup','SourcePKdigestion/wash/TRIzolRNAextraction; exactwashscheduleunassembled',S.MAGIC,((b.x,R.TEMPLATE),b.cat('pk','ActualsourceProteinaseK, dose/conditionsunassembled'),b.stock('trizol','ActualsourceTRIzolRNAworkuppreparation')),(kept,residue),reason='SourcepositivePKremovesantibody/peptidesbeforelibraryconstruction; exactwashschedule/fractionation/peptidecarryoverunassembled. No perfectdeproteinizationornewcapturestepinferred.');g.mark_terminal(Terminal(residue.id,Disposition.UNRESOLVED,'Otherworkupfractionsnotreturnedtoproduction.'));b.x=kept
+    b.op('pk_digest', 'Digest RNA-associated proteins with proteinase K',
+         S.DEPROTEINIZATION, (b.cat('pk', 'Source proteinase K; dose and conditions unassigned'),),
+         product='RNA, protein digestion products and other material before extraction')
+    kept = g.product('released_rna', 'RNA recovered with TRIzol; residual peptide and end '
+                     'distributions unassigned', K.MOLECULAR, state=source_rna_end())
+    residue = g.product('workup_other', 'Nonretained wash and extraction fractions', K.MOLECULAR)
+    g.react('pk_rna_workup', 'Wash and extract RNA with TRIzol after protein digestion',
+            S.CLEANUP, ((b.x, R.TEMPLATE),
+                        b.stock('trizol', 'Source TRIzol workup; exact wash schedule unassigned',
+                                K.SELECTION, R.SELECTION)), (kept, residue))
+    g.mark_terminal(Terminal(residue.id, Disposition.UNRESOLVED, 'Other workup fractions'))
+    b.x = kept
     build_library(b)
     prior=b.x;b.x=g.input('igg_control_input','Actualseparate4SU-mRNAparallelIgGvalidationpreparation, originalallocationunassembled',K.MOLECULAR,primary=True)
     b.op('igg_control','Sourceparallel normalrabbitIgGIP/same365UVtreatmentvalidation',inputs=(b.stock('normal_igg','ActualnormalrabbitIgGcontrolselectionstock',K.SELECTION,R.SELECTION),b.cond('igg_conditions','SourceFigure1aparallelvalidation; detectionworkup/amountsnotinstantiated')))
@@ -229,7 +239,7 @@ def selftest():
     c=Check();g=protocol_graph()
     c('FullmRNAIPprecedesUV',g.steps['uv'].inputs[0].material,'m6a_ip_bound')
     c('T1trimfollowsactualUVmixture',g.steps['rnase_t1'].inputs[0].material,'uv_product')
-    c('EndprocessingbeforePKworkup',g.steps['pk_rna_workup'].inputs[0].material,'end_process_product')
+    c('EndprocessingbeforePKworkup',g.steps['pk_digest'].inputs[0].material,'end_process_product')
     c('Kit uses the recovered RNA', g.steps['ligate3'].inputs[0].material, 'released_rna')
     c('PCR geometry uses the actual first-strand precursor scene',
       g.steps['library_pcr'].geometry.template is g.materials['reverse_transcribe_product'].state, True)

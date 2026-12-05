@@ -33,7 +33,8 @@ def scene(label):
 def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembled',product=None,state=None,catalyst=False):
     stock=g.input(key+'_stock',reagent,K.CATALYST if catalyst else K.CONDITION)
     out=g.product(key+'_product',product or label+'; molecular mixture/remnants unassembled',K.MOLECULAR,state=state)
-    kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
+    kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind is S.MAGIC else {}
+    if kind is S.GENERIC:kw['changes_molecule']=False
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),**kw);return out
 
 def cleanup(g,key,x,label,output_kind=K.MOLECULAR,*,state=None):
@@ -123,10 +124,25 @@ def protocol_graph():
     x=cleanup(g,'cell_pellet',x,'Sourcepellet/supernatantdiscard,flashfreeze/storage')
     x=op(g,'lyse',x,'Sourceonice15minlysis/Dounce20strokes',S.EXTRACTION,reagent='SourceHEPES/NaCl/IGEPAL/proteaseinhibitors')
     x=cleanup(g,'nuclei_wash',x,'Source2500gpellet/twoicecoldwashes')
-    x=op(g,'solubilize',x,'SourceSDS65C10minthenRT',S.MAGIC,reagent='SourceSDS/washbuffer')
+    x = op(g, 'solubilize', x, 'Heat the washed nuclear suspension with SDS',
+           S.THERMAL_TREATMENT,
+           reagent='250 µL wash buffer plus 95 µL of 2% SDS, 65 °C for 10 min',
+           product='Heated crosslinked chromatin suspension; no fraction removed')
+    cooling = g.input('chromatin_cooling', 'Cool to room temperature before adding IPB',
+                      K.CONDITION)
+    cooled = g.product('cooled_chromatin', 'Cooled whole chromatin suspension', K.MOLECULAR)
+    g.react('cool_chromatin', 'Cool the suspension before cysteine labelling',
+            S.THERMAL_TREATMENT, ((x, R.TEMPLATE), (cooling, R.CONDITION)),
+            (cooled,), changes_molecule=False)
+    x = cooled
     ipb=g.input('ipb','SourceIodoacetyl-PEG2-biotin(IPB)protein-cysteinealkylationreagent',K.MOLECULAR);y=g.product('protein_labeled','Sourceprotein-cysteinebiotinylatedchromatinplusunreactedIPB/reagents;notdirectDNA-biotintransfer',K.MOLECULAR)
     label_condition=g.input('label_condition','SourceRT60minIPBalkylationconditions',K.CONDITION)
-    g.react('protein_label','SourceIPBRT60minproteinbiotinylation',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(ipb,R.STRUCTURAL),(label_condition,R.CONDITION)),(y,));x=op(g,'neutralize_sds',y,'SourceNEBuffer2ice5min/Tritonice10min37C10min',reagent='Sourcebuffer/Triton')
+    g.react('protein_label','SourceIPBRT60minproteinbiotinylation',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(ipb,R.STRUCTURAL),(label_condition,R.CONDITION)),(y,))
+    x = op(g, 'dilute_sds', y, 'Dilute the labelled mixture in digestion buffer on ice', S.GENERIC,
+           reagent='1,300 µL 1× NEBuffer 2, 5 min on ice')
+    x = op(g, 'neutralize_sds', x, 'Add Triton X-100 to reduce SDS inhibition before digestion',
+           S.QUENCHING, reagent='225 µL of 10% Triton X-100, 10 min on ice then 10 min at 37 °C',
+           product='SDS and Triton remain in the mixture entering HindIII digestion')
     x=op(g,'hindiii',x,'SourceHindIII/DTT37Covernightdigestion',S.DIGESTION,reagent='SourceHindIII/NEBuffer2/DTT',catalyst=True,product='Crosslinkedprotein-biotinDNAfragmentsplusuncutDNA/freeDNA/reagents;cleavagenotphysicalselection')
     x=cleanup(g,'dialysis',x,'Source20kDcutoffdialysis4hRT/bufferrenewal3h;excessIPBremovedwithoutperfectpurityclaim')
     aliquots=[]

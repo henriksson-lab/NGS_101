@@ -71,8 +71,19 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
         added=g.input('exov_supplies','ActualsourceExoV-regimen additions; per-roundstockallocations/countunassembled, no continuousactivityafterheatasserted',K.MOLECULAR)
         enzyme=g.product('exov_enzyme','ActualsourceExoV catalystcontributions overregimen',K.CATALYST);atp=g.product('exov_atp','ActualsourceATP cofactor/substrate contribution, amountunassigned',K.MOLECULAR);other=g.product('exov_other','ActualsourceDTT/100ugmlampicillin molecularcomponents',K.MOLECULAR);cond=g.product('exov_conditions','Source400Uug3days/bufferpH7.9;70C30minafterrounds; humanprotocolseparate',K.CONDITION)
         g.react('exov_parts','Components ofactualsourceadditiongroups, notextrafreshdoses',S.GENERIC,((added,R.TEMPLATE),),(enzyme,atp,other,cond),changes_molecule=False)
-        digested=g.product('exov_product','Nativecircle-enrichedDNA plusdigestedDNAresidues/possiblysurvivinglinearDNA/sourceinactiveenzymes; no physicalpurification',K.MOLECULAR)
-        g.react('exov','SourceExoVregimen andbetween-roundheat, no perfectcircleenrichment',S.MAGIC,((x,R.TEMPLATE),(enzyme,R.CATALYST),(atp,R.STRUCTURAL),(other,R.STRUCTURAL),(cond,R.CONDITION)),(digested,),reason='Actualmulti-roundenzymaticoperation; roundcount/aliquots/activevsinactiveenzymeinventories unassembled; heatnotcleanup.');x=digested
+        digested = g.product('exov_product', 'DNA and digestion fragments after the final '
+                             'ExoV incubation, before final heat inactivation', K.MOLECULAR)
+        g.react('exov', 'Digest linear DNA in successive ExoV rounds', S.DIGESTION,
+                ((x, R.TEMPLATE), (enzyme, R.CATALYST), (atp, R.STRUCTURAL),
+                 (other, R.STRUCTURAL), (cond, R.CONDITION)), (digested,),
+                source='Published ExoV treatment Methods. Each earlier round ends with heat '
+                       'inactivation. The source does not specify the round count or allocations.')
+        heat = g.input('exov_final_heat', '70 °C for 30 min after the last digestion round',
+                       K.CONDITION)
+        x = g.product('exov_inactivated', 'DNA, digestion fragments and heat-treated reagent '
+                      'carryover in the same mixture', K.MOLECULAR)
+        g.react('exov_heat', 'Heat-inactivate the last ExoV reaction', S.THERMAL_TREATMENT,
+                ((digested, R.TEMPLATE), (heat, R.CONDITION)), (x,))
     if enrichment in {'gradient','both'}:
         condition=g.input('gradient_condition','SourceCsCl1.55g/ml/ethidiumgradient500237g2.5h; separateplasmidreference tube',K.SELECTION);bottom=g.product('bottom_fraction','Sourcecollectedapproximateclosedcirclefraction; noabsolutecomposition/purityclaim',K.MOLECULAR);top=g.product('other_fractions','Actualothergradientfractionsincludinglinearandnicked/relaxedcircles; notallcirclescollected',K.MOLECULAR)
         g.react('gradient','Sourcebiophysicaltopologyfractionation',S.CLEANUP,((x,R.TEMPLATE),(condition,R.SELECTION)),(bottom,top));g.mark_terminal(Terminal(top.id,Disposition.UNRESOLVED,'Otherfractionsincludesrelaxed/nickedcircles; notforcedintopurelinearDNAwaste.'));x=bottom
@@ -115,7 +126,7 @@ def selftest():
     try:selected_single_insertion_filled_insert('ACGT',0);bad=False
     except ValueError:bad=True
     c('single-insertionclassrejectsinadequateexplicitcircle',bad,True)
-    g=protocol_graph();c('ExoVdebrisnotimplicitlydiscardedbeforeentry',g.steps['entry_boundary'].inputs[0].material,'exov_product')
+    g=protocol_graph();c('ExoVdebrisnotimplicitlydiscardedbeforeentry',g.steps['entry_boundary'].inputs[0].material,'exov_inactivated')
     c('gradientmethodkeepsotherphysicalfractions',graph_for_enrichment('gradient').terminals['other_fractions'].disposition,Disposition.UNRESOLVED)
     c('sourcealternativesremainbranchesnotnewentries',len({graph_for_enrichment(k).name for k in ('exo','gradient','both')}),3)
     c('Tagmentationusesproducedloaded-stockenzyme',g.steps['tagment'].inputs[2].material,'tagmentase')

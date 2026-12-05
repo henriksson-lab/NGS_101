@@ -32,8 +32,8 @@ SHARED_CAPTURE_SCOPE = (
     'clarify','clarify_conditions','preclear_beads_raw','preclear_beads_wash',
     'preclear_beads_wash_conditions','ip_beads_raw','ip_beads_wash',
     'ip_beads_wash_conditions','anti_p53','antibody_load','antibody_conditions',
-    'preclear','preclear_remove','preclear_remove_conditions','preip_qc_allocate',
-    'antibody_wash','antibody_wash_conditions','ip','ip_wash','ip_wash_conditions',
+    'preclear','preclear_binding_conditions','preclear_remove','preclear_remove_conditions','preip_qc_allocate',
+    'antibody_wash','antibody_wash_conditions','ip','ip_binding_conditions','ip_wash','ip_wash_conditions',
     'three_fractions',
 )
 DNA_RECOVERY_SCOPE = ('decrosslink','pk','buffers','column','column_conditions','collect','quant')
@@ -188,12 +188,24 @@ def protocol_graph():
         t.x=x;t.op('sonic'+str(i),'Source38percentamplitude5min/30son-off/onice',ports=(t.cond('sonic'+str(i)+'_conditions','Actualsameprogramme; fragment/enddistributionunassigned'),),kind=S.FRAGMENTATION);sonics.append(t.x)
     pool=g.product('sonicated_pool','Actualsonicatesreturnedtooriginal15mltube',K.MOLECULAR);g.react('sonic_pool','Sourcephysicalrecombination AFTERthreeactualsonications',S.POOL,tuple((x,R.TEMPLATE)for x in sonics),(pool,));t.x=pool;t.clean('clarify','2000rpm15min4C,RETAINchromatinsupernatant; source1mlcollectiontubes, exactrecoveredarraydistributionunassembled')
     pre=washed_beads(g,'preclear_beads','ActualaggregateProteinGpreclearbeadstock;50ulper-samplereference, subsequent1mlchromatinarray conventionunassembled');cap=washed_beads(g,'ip_beads','ActualaggregateProteinGIPbeadstock;150ulperantibodyreference')
-    ab=g.input('anti_p53','Actual10uganti-p53sc126persamplereference',K.MOLECULAR);loaded=g.product('antibody_beads','Actualanti-p53ProteinGbeadpreparation after8h4C12rpm/500ulTritonDPBSreference',K.MOLECULAR);g.react('antibody_load','Bindanti-p53toSAMEprewashedIPbeads',S.MAGIC,((cap,R.TEMPLATE),(ab,R.STRUCTURAL),t.cond('antibody_conditions','Source8h4C; actualaggregatebead/antibodydose-arrayconventionunassembled')),(loaded,),reason='Actualsourceantibody-loadedselectionstock; fullprotein/crosslinkoccupancy unassembled.')
-    t.op('preclear','Actualprewashedbeads+chromatin4C≥1h12rpm',ports=((pre,R.STRUCTURAL),))
+    ab = g.input('anti_p53', '10 µg anti-p53 (sc-126) per sample', K.MOLECULAR)
+    loaded = g.product('antibody_beads', 'Anti-p53 bound to prewashed Protein G beads; '
+                       'occupancy unassigned', K.MOLECULAR)
+    g.react('antibody_load', 'Bind anti-p53 to prewashed Protein G beads', S.BINDING,
+            ((cap, R.TEMPLATE), (ab, R.STRUCTURAL),
+             t.cond('antibody_conditions', '500 µL 0.1% Triton X-100/DPBS, 8 h at 4 °C and 12 rpm')),
+            (loaded,))
+    t.op('preclear', 'Bind nonspecific material to the separate preclear beads',
+         ports=((pre, R.STRUCTURAL),
+                t.cond('preclear_binding_conditions', 'At least 1 h at 4 °C and 12 rpm')),
+         kind=S.BINDING)
     t.clean('preclear_remove','Retainpreclearedchromatin, remove nonspecificProteinGboundfraction')
     dq=g.product('dna_qc','Actual10ulpreIPDNAQCsample',K.MOLECULAR);rq=g.product('rna_qc','Actual10ulpreIPRNAQCsample',K.MOLECULAR);production=g.product('ip_chromatin','Actualpreclearedchromatinremainingaftertwo10ulQCaliquots',K.MOLECULAR);g.react('preip_qc_allocate','SourceTWO10ulcontrols BEFOREp53IP',S.SPLIT,((t.x,R.TEMPLATE),),(dq,rq,production))
     before=t.x;t.x=loaded;t.clean('antibody_wash','Two1ml0.1percentTritonDPBS washesbeforechromatinIP');washed=t.x;t.x=production
-    t.op('ip','Actualp53IPovernight4C12rpm',ports=((washed,R.STRUCTURAL),))
+    t.op('ip', 'Bind p53-associated chromatin to the washed antibody beads',
+         ports=((washed, R.STRUCTURAL),
+                t.cond('ip_binding_conditions', 'Overnight at 4 °C and 12 rpm')),
+         kind=S.BINDING)
     t.clean('ip_wash','RemoveIPsupernatant, threeLowSalt/twoHighSalt/twoTEwashes1mleach4C5min')
     dna=g.product('dna_fraction','ActualpostwashbeadcomplexallocationforDNA',K.MOLECULAR);rna=g.product('rna_fraction','ActualpostwashbeadcomplexallocationforRNA',K.MOLECULAR);protein=g.product('protein_fraction','ActualpostwashbeadcomplexallocationforLC-MS/MSproteinidentification; NOTDNAbarcode',K.MOLECULAR);g.react('three_fractions','AllocateactualwashedcomplexestoTHREEseparatetubes; fractionsizesunassigned',S.SPLIT,((t.x,R.TEMPLATE),),(dna,rna,protein));g.mark_terminal(Terminal(protein.id,Disposition.UNRESOLVED,'Actualnon-NGSassaycontinuation outside thismodel; LC-MS/MSfraction isnot aQCcontrol orDNA/RNAsequencinglibrary'))
     for key,stock in [('dna_control',dq),('dna',dna)]:

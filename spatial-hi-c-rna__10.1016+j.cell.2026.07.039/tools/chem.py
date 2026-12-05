@@ -51,7 +51,16 @@ def protocol_graph():
     b.op('qfa','1.25Mglycine5min',S.QUENCHING,(b.cond('glycine1','Actualglycine'),))
     b.op('dsg','3mMDSG/inhibitor40min',S.CROSS_LINKING,(b.cond('dsg_condition','ActualsourceDSG/inhibitor'),))
     b.op('qdsg','1.25Mglycine5min',S.QUENCHING,(b.cond('glycine2','Actualglycine'),));b.clean('fix_wash','Waterwash/10xbrightfield')
-    b.op('permeabilize','NP40lysis15min/DPBSstop/.5percentSDS65C10min/1percentTriton5min',S.MAGIC,(b.cond('lysis','SourceIGEPAL/Tris/NaCl/proteaseinhibitor/RNaseinhibitor'),));b.clean('perm_wash','.5xDPBS/inhibitor5min')
+    b.op('permeabilize', 'Permeabilize the fixed tissue with NP-40 lysis buffer',
+         S.PERMEABILIZATION,
+         (b.cond('lysis', 'Source IGEPAL, Tris, NaCl, protease and RNase inhibitors, 15 min'),))
+    b.op('stop_permeabilization', 'Stop permeabilization with DPBS and RNase inhibitor',
+         S.QUENCHING, (b.cond('perm_stop_buffer', '1× DPBS with 0.05 U/µL RNase inhibitor'),))
+    b.op('sds_heat', 'Heat the tissue in SDS', S.THERMAL_TREATMENT,
+         (b.cond('sds_heat_buffer', '0.5% SDS at 65 °C for 10 min'),))
+    b.op('sds_quench', 'Quench SDS with Triton X-100', S.QUENCHING,
+         (b.cond('sds_quench_buffer', '1% Triton X-100 and 0.05 U/µL RNase inhibitor for 5 min'),))
+    b.clean('perm_wash', 'Wash in 0.5× DPBS with RNase inhibitor for 5 min')
     rt=mix(b,'initial_rt','OneactualRTpremix12.5ul5xbuffer/6.2ulMaxima/20.3ulDPBS/9.6ulwater/.8ulinhibitor/10ul100uMprimer; NTinventoryunassembled',[('enzyme',K.CATALYST,R.CATALYST,'ActualMaximaHMinus'),('primer',K.OLIGO,R.STRUCTURAL,'Biotinylated poly(T) RT primer bearing a UMI and universal ligation linker; full order and biotin position unresolved'),('inhibitor',K.CATALYST,R.CATALYST,'ActualRNaseinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Sourcebuffer/DPBS/water; noextraNTdoseinvented')])
     b.op('rt', 'Reverse-transcribe captured mRNA in situ before contact chemistry',
          S.REVERSE_TRANSCRIPTION, rt,

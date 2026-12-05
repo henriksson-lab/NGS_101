@@ -97,7 +97,19 @@ def protocol_graph():
     clean('rt_dip','Sourcepuckdippedin1xMaximaRTbuffer')
     template=g.product('rna_component','SamepuckRNAtemplatecomponent;notphysicalfraction',K.MOLECULAR);primer=g.product('retained_bead_primers','Co-retainedbeadpolyT/customcaptureprimercomponent;notnewstockaddition',K.OLIGO);g.react('bead_components','Representretainedpucktemplate/primercomponents',S.GENERIC,((x,R.TEMPLATE),),(template,primer),changes_molecule=False);x=template
     b,ps,e=mix('rt','SourceMaximaHMinus10Uul/RTbuffer/dNTP1mM/NxGenRNaseinh1Uul/TSO2.5uM',('TemplateSwitchOligo',))
-    y=g.product('rt_product','SourceRT/TSreactiononpuck;RNA/cDNAanduncopiedcompanions;wholejunctionunassembled',K.MOLECULAR);g.react('rt','Source30minRTthen52C90mincombinedRT/templateswitching',S.MAGIC,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(ps[0],R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION)),(y,),reason='SourcecombinedRT/TSwithbeadRTprimersandTSO;wholeRNA/cDNAandTSOjunctionunassembled,TSOnotmislabelledinitialRTprimer.');x=y
+    first = g.product('rt_first_strands', 'Puck-bound first-strand synthesis intermediates',
+                      K.MOLECULAR)
+    g.react('rt', 'Extend the bead-bound RNA capture primers', S.REVERSE_TRANSCRIPTION,
+            ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (e, R.CATALYST), (b, R.CONDITION)),
+            (first,))
+    y = g.product('rt_product', 'Puck-bound cDNA with possible switched and unswitched products; '
+                  'whole junctions unassigned', K.MOLECULAR)
+    g.react('rt_switch', 'Template switch within the same puck-bound RT incubation',
+            S.TEMPLATE_SWITCHING,
+            ((first, R.TEMPLATE), (ps[0], R.STRUCTURAL), (e, R.CATALYST), (b, R.CONDITION)),
+            (y,), source='Published SPACE-seq Methods: one incubation at room temperature for '
+                         '30 min then 52 °C for 90 min; no separate switch incubation.')
+    x = y
     pk=g.input('clearing_mix','Sourceequalvolume100mMTris/200mMNaCl/2percentSDS/5mMEDTA/16UmlPK;stocknotfinaldoubledconcentrations',K.CATALYST);y=g.product('cleared','Sourceproteolyzedtissue/puckRTmixture',K.MOLECULAR);g.react('clear_tissue','Source37C30minPKclearing',S.DEPROTEINIZATION,((x,R.TEMPLATE),(pk,R.CATALYST)),(y,));x=y
     b=g.input('bead_release_condition','Sourcevigorouspipetting/washes/centrifugation',K.CONDITION);beads=g.product('recovered_beads','Sourceindividualbeadsrecoveredfrompuck;boundcDNAsretained',K.MOLECULAR);res=g.product('residual_puck','Residualpuck/tissuematerial;composition/laterfateunassigned',K.BIOLOGICAL);wash=g.product('release_washes','Actualbead-recoverywash/supernatantfractions',K.WASTE);g.react('recover_beads','Sourcephysicalbeadreleaseandcollection',S.EXTRACTION,((x,R.TEMPLATE),(b,R.CONDITION)),(beads,res,wash));terminal(res,'Residualmaterialnotdeclaredempty',Disposition.UNRESOLVED);g.discard(wash,'Actualcollectionwashes');x=beads
     b,ps,e=mix('second','SourceKlenow125Uml/dNTP1mM/MaximaRTbuffer/dN-SMRT10uM',('dN-SMRT',));y=g.product('second_product','Sourcebead-associatedsecondstrand/cDNAmixture;wholeproductsunassembled',K.MOLECULAR);g.react('second','SourceKlenowsecond-strandsynthesis;time/temperaturedelegated23notassigned',S.EXTENSION,((x,R.TEMPLATE),(ps[0],R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION)),(y,));x=y;clean('recover_second','Sourcecentrifugationrecoversbeads')

@@ -58,7 +58,7 @@ def selftest():
     c('Experiment2 retains original IntegenX librarybranch','IntegenXPrepX' in second.steps['library_prep'].label,True)
     c('Original yield-onlyKlenow is not an NGSlibrary reaction',all('Klenow' not in s.id for s in g.steps.values()),True)
     c('Original unamplified control split precedesWGA',g.steps['wga'].inputs[0].material,'wga_input')
-    c('ColumnCcollection followsalkalireaction',g.steps['collect_c'].inputs[0].material,'alkali_product')
+    c('Fraction C collection follows neutralization',g.steps['collect_c'].inputs[0].material,'neutralize_alkali_product')
     c.report()
 def pop(label):
     return mixture(('source DNA',(role(label),)),('other physical material',(role('other original DNA/RNA/protein or reaction remnants; exact partition and recovery unquantified'),)))
@@ -193,7 +193,14 @@ def experiment_graph(experiment):
     residual=g.product('residual','post-R retained bead fraction',K.MOLECULAR,state=pop('bead-associated biotinRNA fragments, directly taggedbrokenDNA and possible unreleased chains'))
     g.react('collect_r','Collect source R supernatant after RNase reaction',S.CLEANUP,((b,R.TEMPLATE),(sep,R.CONDITION)),(released,residual))
     residual=cleanup(g,'residual_tewash','Source residual-bead1mlTEwash before alkali',residual,residual.state)
-    residual=op(g,'alkali','Source0.4NNaOH5minRT/0.4NHCl; exact alkaline end/remnant fates unresolved',S.MAGIC,residual,pop('alkali-treated column fraction and bead/carryover; no unchangedRNA or specific de-biotinylation assumption'),'source alkali/neutralization conditions')
+    alkaline = op(g, 'alkali', 'Treat the retained bead fraction with alkali',
+                   S.CHEMICAL_CONVERSION, residual,
+                   pop('alkaline bead suspension, released material and unresolved remnants'),
+                   '100 µL of 0.4 N NaOH for 5 min at room temperature')
+    residual = op(g, 'neutralize_alkali', 'Neutralize the bead suspension before collecting fraction C',
+                  S.QUENCHING, alkaline,
+                  pop('neutralized suspension with released and bead-associated material'),
+                  '100 µL of 0.4 N HCl')
     ccond=g.input('column_collection','Source post-neutralization supernatant collection',K.CONDITION)
     column=g.product('column_c','source collected C supernatant',K.MOLECULAR,state=pop('alkali-recovered column supernatant; exact DNA/RNA/remnant recovery and bead carryover unquantified'))
     column_beads=g.product('column_beads','retained column beads after C collection',K.MOLECULAR,state=pop('retained bead-associated material after alkali; recovery unquantified'))
@@ -219,6 +226,6 @@ def experiment_graph(experiment):
                    'Historical primer-binding sites and index acquisition remain open.'))
     # Actual reviewed six-step/control/WGA scope; exact historical library
     # manufacturing and its supplier applicability remain unaccounted.
-    g.declare_reviewed_scope(('cells','lysis_stock','lysis','phenol_condition','phenol_step','trizol_condition','trizol_step','denature_stock','denature','gradient_condition','gradient_step','thiophosphate_stock','thiophosphate','maleimide_stock','maleimide_conditions','maleimide','beads','capture','wash_condition','wash_step','mock_condition','mock','rnase_stock','rnase','release_condition','collect_r','residual_tewash_condition','residual_tewash_step','alkali_stock','alkali','column_collection','collect_c','aliquot_condition','split_r','handoff_condition','handoff','library'),g.authority)
+    g.declare_reviewed_scope(('cells','lysis_stock','lysis','phenol_condition','phenol_step','trizol_condition','trizol_step','denature_stock','denature','gradient_condition','gradient_step','thiophosphate_stock','thiophosphate','maleimide_stock','maleimide_conditions','maleimide','beads','capture','wash_condition','wash_step','mock_condition','mock','rnase_stock','rnase','release_condition','collect_r','residual_tewash_condition','residual_tewash_step','alkali_stock','alkali','neutralize_alkali_stock','neutralize_alkali','column_collection','collect_c','aliquot_condition','split_r','handoff_condition','handoff','library'),g.authority)
     pending(g,'Exact SeqPlex primers and study revisions, historical NEBNextChIPSeq and IntegenXPrepX documents, and detailed NSCR method')
     return g

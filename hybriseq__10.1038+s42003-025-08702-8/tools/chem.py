@@ -118,7 +118,17 @@ def protocol_graph():
                           'The last 15 bases of the reverse primer pair with the distal round 2 barcode arm.',
                           state=landing))
     supern=g.product('round3_supernatant','SourcecollectedPCRreactionDNA solutionsfromallround3wells; fullpoolallocationunassembled',K.MOLECULAR);pellet=g.product('round3_cells','Source500g1mincellpelletfraction; laterfateunassigned',K.MOLECULAR);g.react('round3_collect','SourcePCRsolutioncollectionaftercellpelleting',S.SPLIT,((x,R.TEMPLATE),),(supern,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'Separatedcellsnotsequencingreads.'));x=supern
-    clean('round3_clean','SourceallcollectedPCRsolutionspooled/columnpurified; detailedmultiwellpoolpartitionunassembled')
+    one_well = g.product('round3_one_solution', 'PCR solution collected from one well',
+                         K.MOLECULAR)
+    other_wells = g.product('round3_peer_solutions', 'Separately collected PCR solutions from '
+                            'the other wells', K.MOLECULAR)
+    g.react('round3_collection_inventory', 'Identify the collected solutions by well',
+            S.GENERIC, ((x, R.TEMPLATE),), (one_well, other_wells), changes_molecule=False)
+    x = g.product('round3_pooled', 'Physical pool of round 3 PCR solutions', K.MOLECULAR)
+    g.react('round3_pool', 'Pool all collected round 3 PCR solutions',
+            S.POOL, ((one_well, R.TEMPLATE), (other_wells, R.TEMPLATE)), (x,),
+            changes_molecule=False, source='Published single-cell library preparation Methods.')
+    clean('round3_clean', 'Column-purify the pooled solutions with Zymo DNA Clean & Concentrator')
     q=g.product('tapestation','SourceTapeStationQCaliquot,amountunassigned',K.MOLECULAR);k=g.product('qc_kept','RetainedpooledPCRstock',K.MOLECULAR);g.react('qc','SourceanalyticalTapeStationQCseparatefromproduction',S.SPLIT,((x,R.TEMPLATE),),(q,k));g.mark_terminal(Terminal(q.id,Disposition.QC,'AnalyticalQCnotreturned.'));x=k
     op('conditional_gel','Sourceconditional3percentagarose200V20min/correctsizegelrecovery whenrequired;252±2or232±2bpdependsonleftprimerbody',S.MAGIC,(cond('gel_choice','Sourcebandpurity/leftprobearchitecturecondition; selectedbranchunassigned'),))
     a=g.product('adapter_pcr_input','Source.5ngpooledround3productforadapterPCR',K.MOLECULAR);r=g.product('pcr_stock_remainder','Untransferredround3DNAstock,fateunassigned',K.MOLECULAR);g.react('adapter_pcr_aliquot','Source.5ngaliquot',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Actualstocknotallconsumed.'));x=a

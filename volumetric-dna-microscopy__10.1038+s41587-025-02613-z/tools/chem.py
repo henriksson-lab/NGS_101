@@ -120,7 +120,15 @@ def protocol_graph():
     b.op('tagment','4C1h55C1h afterRT',S.MAGIC,((tn5,R.STRUCTURAL),b.cond('tagment_buffer','MgCl2/Tris/DMF/PEG8000/ATP')),reason='Actualmodifiedtransposome, wholeRNA/cDNA/end/gapdistributionunassembled.');b.clean('tagment_wash','2xPBST/PBS')
     b.op('anchor','5mMBSPEG5PBSRT1h',S.CROSS_LINKING,(b.stock('bspeg','ActualBSPEG5',K.MOLECULAR,R.STRUCTURAL),b.cond('anchor_condition','Exactcrosslinkpositions/yieldunassembled')))
     b.op('anchor_quench','1MTris8rinse/quench30min',S.QUENCHING,(b.cond('anchor_tris','Actual1MTris'),))
-    b.op('tn5_denature','4xSSC4C10min70C15min/formamideSSC4C10min50C10min',S.MAGIC,(b.cond('denature_program','Sourceorderedprogramme'),));b.clean('denature_wash','3xPBST5min/water')
+    b.op('tn5_ssc_heat', 'Incubate the anchored sample in 4× SSC, then heat',
+         S.THERMAL_TREATMENT,
+         (b.cond('ssc_heat_conditions', '4 °C for 10 min with slow rotation, then 70 °C for 15 min'),))
+    b.op('tn5_denature', 'Treat the sample with formamide in 2× SSC',
+         S.THERMAL_TREATMENT,
+         (b.cond('denature_program', '10% formamide in 2× SSC, 4 °C for 10 min with slow rotation, '
+                 'then 50 °C for 10 min'),),
+         product='Treated anchored sample; exact strand and recovery distributions unassigned')
+    b.clean('denature_wash', 'Wash three times in PBST for 5 min each, then water')
     ad1=oligo_input(b,'adapter_i','22tn5.005','Actual500nMtypeIadapter5P/3P/PS/N6bindingwindow');ad2=oligo_input(b,'adapter_ii','22tn5.006','Actual500nMtypeIIadapter5P/3P/PS/N6bindingwindow')
     b.op('adapters','SplintR1.25Uul4C1h23Cnight',S.MAGIC,((ad1,R.STRUCTURAL),(ad2,R.STRUCTURAL),b.stock('splintr','ActualSplintR'),b.cond('splintr_buffer','SplintRbufferwithATP')),geometry=AdapterLigationGeometry.known('splinted',oligo_scene('22tn5.005'),oligo_scene('22tn5.006'),statement='Localsource5P/N6RNAsplintadapterinterfaces only;3P/PSretained, completeoccupiedRNA/targetDNAjunctionunassembled.'),reason='Source3primeadapterligation; N6bindingNOTidentifierUMI; wholeproductsunassembled.');b.clean('adapter_wash','3xPBST5min/water')
     b.op('cip','QuickCIP.5Uul4C1h37C1h removesligatedadapter3P',S.DEPHOSPHORYLATION,(b.stock('quick_cip','ActualQuickCIP'),b.cond('cip_buffer','rCutSmart')),product='Intendedadapter3OHclass plusresidual/unreactedclasses; full5primejunction/enddistributionunassembled');b.clean('cip_wash','3x2xSSCT5min');anchored=b.x
@@ -137,7 +145,7 @@ def protocol_graph():
     b.op('uei_extend_ligate','T4DNApol.15Uul/T4ligase20Uul/1mMdNTP+ATP4C1hRT40min',S.MAGIC,(b.stock('uei_pol','ActualT4DNApol'),b.stock('uei_ligase','ActualT4ligase'),b.stock('uei_nt','Actual1mMdNTP/ATP sourcecomponents',K.MOLECULAR,R.STRUCTURAL),b.cond('uei_buffer','T4ligasebuffer')),reason='SourceRCA-UEI/intermediate/cDNA-UMIclasses; wholeheterogeneousligation/extensionproductsandactualproximityfidelityunassembled.');b.clean('uei_post_wash','3xPBST/water')
     promoter=oligo_input(b,'promoter','21.075','Actual100nMT7promoteroligo3P, notextendablePCRprimer')
     b.op('ivt','30ulUSER/T7IVT/PEGgelRT2hthen37C20h',S.MAGIC,((promoter,R.STRUCTURAL),b.stock('user','Actual.05UulUSER'),b.stock('t7','Actual10percentT7EnzymeMix'),b.stock('ivt_rntp','Actual7.5mMrNTPmix',K.MOLECULAR,R.STRUCTURAL),b.stock('ivt_g32','Actual100ngulg32',K.MOLECULAR,R.STRUCTURAL),b.stock('hydrogel','Actual6.4ugulETTMP/73.6ugul4armPEGvinylsulfone',K.MOLECULAR,R.STRUCTURAL),b.cond('ivt_buffer','ActualsourceT7buffer/gelprogramme')),reason='USERdigestsdUnanoballs releasingRCA-UEI/intermediate/UMI-cDNAtemplates;T7transcriptionandunanchoredaRNAextensioncreateIVT-UEIs. No fullrelease/diffusion/recombinationyieldor spatialproof.',product='SourceDNA/RNAmixture includingRCA-UEIaRNAs,intermediateUEIaRNAs,UMI-cDNAaRNAsandIVT-UEIaRNAs; intendedT7RNA5PPPclassFigS4, fullproductsunassembled')
-    b.op('gel_denature','Add12ulKOH457.5mM/EDTA100mM/DTT42.5mM4C2h',S.MAGIC,(b.cond('gel_denature_buffer','Actualsource12uldenaturationsolution'),))
+    b.op('gel_denature','Denature hydrogels with KOH, EDTA and DTT',S.CHEMICAL_CONVERSION,(b.cond('gel_denature_buffer','12 µL stock containing 457.5 mM KOH, 100 mM EDTA and 42.5 mM DTT, 4 °C for 2 h'),))
     b.op('gel_stop','Add12ulTris600mM7.5/.4NHCl→54ultotal',S.QUENCHING,(b.cond('gel_stop_buffer','Actual12ulstopsolution'),))
     b.op('post_gel_pk','Add30ulPKmix→84ul50C1h',S.DEPROTEINIZATION,(b.stock('post_gel_pk_stock','ActualPK.09Uulmix'),b.cond('post_gel_pk_buffer','.28percentTween/8.6mMTris7.5')));b.clean('rna_isolate','1.2xRNAClean/elutewater')
     b.op('dnase','DNaseI.1Uul/Superase.8Uul37C30min',S.DIGESTION,(b.stock('dnase_stock','ActualDNaseI'),b.cond('dnase_buffer','ActualSuperase/DNaseIbuffer')));b.clean('rna_reclean','1.2xRNAClean/elutewater')

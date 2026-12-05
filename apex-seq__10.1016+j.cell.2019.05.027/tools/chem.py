@@ -7,9 +7,9 @@ from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, wo
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 
-def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified'):
+def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified', *, kind=K.MOLECULAR):
     condition=g.input(key+'_condition',procedure,K.CONDITION)
-    out=g.product(key+'_kept',retained,K.MOLECULAR)
+    out=g.product(key+'_kept',retained,kind)
     waste=g.product(key+'_separated','Source physically separated fractions; no perfect molecular recovery/removal claimed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(out,waste));g.discard(waste,'Actual source physical separation only.');return out
 
@@ -68,10 +68,23 @@ def protocol_graph():
     quenched=op(g,'quench',retained,'Replace media with Trolox5mM/ascorbate10mM/azide10mMquench',S.QUENCHING,reagent='Actual source Trolox/ascorbate/azide quenchsolution',molecular=True)
     washed=clean(g,'cell_wash',quenched,'Source threeTrolox/ascorbateDPBS washes and harvest/pellet300g4min')
     rna=clean(g,'rna_extract',washed,'Source RNeasyPlusMini extraction with gDNAeliminator/RWTsubstitution; exact kit internals opaque','Source RNA preparation with direct RNA label and possible residual background; exact recovered polymers unassembled')
-    beads=g.input('streptavidin','Source Pierce streptavidin magneticbeads2h4°C, then3B&Wwashes',K.SELECTION)
-    bound=g.product('bound','Bead-associated biotinylatedRNA plus possible nonspecific/carryover material',K.MOLECULAR);flow=g.product('flowthrough','Source discarded supernatant/wash fractions; exact molecular recovery unquantified',K.WASTE)
-    g.react('capture','Source RNA-biotin capture after RNA extraction',S.AFFINITY_CAPTURE,((rna,R.TEMPLATE),(beads,R.SELECTION)),(bound,flow));g.discard(flow,'Actual source magnet/supernatant discard and washes.')
-    digested=op(g,'proteinase',bound,'ProteinaseK/sarcosine42°C1h then55°C1h',S.DEPROTEINIZATION,reagent='source ProteinaseK20mg/ml10µl plus digestionbuffer/Ribolock',catalyst=True,product='RNA-containing preparation with directRNA adducts, digested bead-associated proteins and other remnants; no automatic physical disposal or RNA-adduct reversal')
+    beads = g.input('streptavidin', 'Pierce streptavidin magnetic bead stock', K.MOLECULAR)
+    prepared = clean(g, 'bead_prewash', beads, 'Wash beads three times in B&W buffer, twice in '
+                     'Solution A and once in Solution B', 'Prewashed streptavidin beads', kind=K.SELECTION)
+    salt = g.input('capture_salt', 'Resuspend beads in 0.1 M NaCl and rotate with RNA '
+                   'for 2 h at 4 °C', K.CONDITION)
+    bound = g.product('bound', 'Bead-associated RNA before post-capture washing', K.MOLECULAR)
+    flow = g.product('flowthrough', 'Nonretained capture supernatant', K.WASTE)
+    g.react('capture', 'Capture biotinylated RNA and separate the supernatant',
+            S.AFFINITY_CAPTURE,
+            ((rna, R.TEMPLATE), (prepared, R.SELECTION), (salt, R.CONDITION)),
+            (bound, flow))
+    g.discard(flow, 'Capture supernatant removed on the magnet')
+    washed_beads = clean(g, 'capture_wash', bound, 'Wash captured RNA three times in B&W buffer',
+                         'Retained RNA-bearing magnetic beads')
+    suspended = op(g, 'resuspend_capture', washed_beads, 'Resuspend the washed beads in water',
+                   S.GENERIC, reagent='54 µL water', changes_molecule=False)
+    digested=op(g,'proteinase',suspended,'ProteinaseK/sarcosine42°C1h then55°C1h',S.DEPROTEINIZATION,reagent='source ProteinaseK20mg/ml10µl plus digestionbuffer/Ribolock',catalyst=True,product='RNA-containing preparation with directRNA adducts, digested bead-associated proteins and other remnants; no automatic physical disposal or RNA-adduct reversal')
     purified=clean(g,'rna_cleanup',digested,'Source RNA Clean&Concentrator-5 purification')
     oligo_dt = g.input('poly_a_beads', 'TruSeq oligo(dT) RNA purification beads', K.SELECTION)
     selected_rna = g.product('poly_a_bound', 'Bead-bound polyadenylated RNA',
@@ -133,7 +146,7 @@ def protocol_graph():
     remainder=g.product('library_remainder','Untransferredpreparedlibrary stock; amount/presence/fateunassigned',K.LIBRARY)
     g.react('loading_allocate','Select actualmainruncontribution afterQA',S.SPLIT,((retained,R.TEMPLATE),),(loaded,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stock outsideselectedload'))
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='Published STAR Methods report MiSeq QA, followed by HiSeq 4000 paired-end 2 × 75. Exact library, index and primer geometry remain open.'))
-    g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_qc','loading_allocate'),SOURCE)
+    g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','bead_prewash_condition','bead_prewash','capture_salt','capture','capture_wash_condition','capture_wash','resuspend_capture_stock','resuspend_capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_qc','loading_allocate'),SOURCE)
     g.declare_reviewed_scope(('poly_a_beads', 'select_poly_a', 'poly_a_elution_buffer',
                              'elute_poly_a', 'truseq', 'cdna_preparation', 'adenylation_mix',
                              'adenylate', 'library_prep', 'loaded_library'),

@@ -64,8 +64,13 @@ def protocol_graph():
  op('fragment','Source10mMZnCl2,94C1min',S.FRAGMENTATION,(c('zinc_condition','Sourcezincfragmentationconditions;initialendsunassembled'),),'SourcefragmentedRNAandchemicalcompanions;exactenddistributionunassembled');clean('fragment_precip','Sourceprecipitationafterzincfragmentation')
  op('reduce','Source18ulRNAwater+2ul10mgmlNaBH4in500mMTrispH7.5stock,0C1h',S.CHEMICAL_CONVERSION,(c('bh4','Sourceborohydride/Trisstock;500mMnotfinal20ulbufferconcentration'),),'SourceD→tetrahydrouridine-treatedRNA,unconvertedDandotherreactivebases/sideproducts; noabsoluteDselectivityorcompleteconversion')
  op('quench','Source4ul6Naceticacid',S.QUENCHING,(c('acid','SourceCH3COOHquench'),),'SourcequenchedRNAreaction; degradationproductsnotphysicallygone');clean('reduce_precip','Sourceprecipitationafterborohydridequench')
- op('end_process','SourceRNAdephosphorylation/endrepairwithCIPandPNK;actualadditionorder/ATP/wholeformulationunassembled',S.MAGIC,(e('cip','SourceCIP'),e('pnk','SourcePNK')),'SourceprocessedRNAendclasses;unprocessedandfailedclassesremain',reason='SourceCIP/PNKpositive, exactadditionprogramme/endpopulationsnotassembled;nosilentinferenceallRNA5P/3OH.')
- size_select('rna_select','SelectedMethods70–80ntRNA8percentureaTBEgel;Fig1D100–120ntdiffers. Overnight4C400ulelution300mMNaOAc5.5/1mMEDTA/100UmlRNasin')
+ op('end_process', 'Dephosphorylate and repair RNA ends with CIP and PNK', S.END_REPAIR,
+    (e('cip', 'Source CIP'), e('pnk', 'Source PNK')),
+    'Processed and residual RNA end classes. Enzyme order, ATP and exact end distributions unassigned.')
+ size_select('rna_select', 'Excise the Methods 70–80 nt RNA interval on 8% urea–TBE PAGE. '
+             'Figure 1D depicts a different interval of 100–120 nt.')
+ clean('rna_gel_elute', 'Elute RNA from the selected gel slices overnight at 4 °C in '
+       '400 µL of 300 mM sodium acetate pH 5.5, 1 mM EDTA and 100 U/mL RNasin')
  clean('rna_precip','SourceprecipitationafterRNAgelelution')
  a=g.input('three_adapter','SourcepreadenylatedIDTRNA3adapter;wholebody/modificationsunassembled',K.ADAPTER,chemical_state={'source_activation':'preadenylated','terminal_blocking':'unassigned'})
  geom=AdapterLigationGeometry.known('single-strand',first_interface(),statement='SourceRNA3adapterligation/preactivationknown;ligatableRNA3OHclassisinferredandpartial. Exactadapterbody/blocking/stateandsealedjunctionunassembled.')

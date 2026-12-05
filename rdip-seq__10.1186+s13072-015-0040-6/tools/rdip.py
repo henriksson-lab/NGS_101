@@ -78,7 +78,15 @@ def protocol_graph():
         waste=g.product(key+'_waste','Actually nonretained extraction/wash fractions; composition unresolved',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(keep,waste));g.discard(waste,'Actual source phase transfer, wash or column separation.');return keep
     cell=inp('cells','Source IMR-90 cells; fixation/FISH/EMSA and bisulfite validation excluded',K.BIOLOGICAL,primary=True)
-    x=op('wcna',cell,'Source overnight37°C proteinaseK/SDS lysis, salt-out/centrifugation, ethanol hook recovery/wash and phenol-chloroform WCNA extraction',S.MAGIC,reason='Operational source sequence known; exact native hybrid recovery and lysis proteinaseK quantity ambiguity not resolved.')
+    lysis_pk = inp('wcna_pk', 'Proteinase K. The supplement mass and stated stock volume disagree.')
+    lysis_buffer = inp('wcna_lysis_buffer', 'SDS in TE-8, overnight rocking at 37 °C', K.CONDITION)
+    x = op('wcna_lysis', cell, 'Lyse cells and digest proteins in SDS', S.DEPROTEINIZATION,
+           ((lysis_pk, R.CATALYST), (lysis_buffer, R.CONDITION)))
+    x = clean('wcna_salt', x, 'Salt out and centrifuge. Retain the supernatant; '
+              'repeat with more NaCl if the pellet is small.')
+    x = clean('wcna_ethanol', x, 'Precipitate from the supernatant with cold ethanol, '
+              'recover by hook, wash and resuspend in TE')
+    x = clean('wcna', x, 'Phenol–chloroform extract and resuspend in TE')
     shear=inp('covaris','Covaris source five10s on/1min off cycles; main400–600bp versus SI approximately400bp',K.CONDITION)
     x=op('sonicate',x,'Sonicate whole-cell nucleic acids before capture',S.FRAGMENTATION,((shear,R.CONDITION),))
     rnase=inp('rnase_i','RNaseI,37°C1.5h')
@@ -155,7 +163,8 @@ def protocol_graph():
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq2500PE150;actual primer landing,index cycles and strand geometry remain unassembled. Table S4 reports the sample index and its parenthesized following base. A six-base index annotation does not assign acquired cycles.'))
     g.annotate(SourceDiscrepancy('a_step','Printed adenylation reagent', (SourceClaim('SI1 AddAoverhang step,pp22–23','Heading says AddAoverhangs;reagent prints1mMATP5µl.'),SourceClaim('Main directional RDIP Methods206','Reports adenosine tails before adapter ligation.'),SourceClaim('NEB exo-minus Klenow A-tailing protocol','Uses dATP for a DNA 3′ dA tail.')), 'Keep operational handoff unresolved;do not change ATP to dATP.', 'Published reagent does not specify dATP despite the stated DNA-tail outcome.', 'Actual nucleotide formulation and exact product ends remain unassembled.'))
     # Literal source input/operation inventory; no coverage from graph calls.
-    g.declare_reviewed_scope(('cells','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_mix','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_mix','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','library_handoff','library'),SOURCE)
+    g.declare_reviewed_scope(('cells','wcna_pk','wcna_lysis_buffer','wcna_lysis','wcna_salt_reagents','wcna_salt',
+                              'wcna_ethanol_reagents','wcna_ethanol','wcna_reagents','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_mix','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_mix','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','library_handoff','library'),SOURCE)
     g.add_source_item(SourceItem('unreviewed_geometry','Historical buffers,adapter/primer/UNG-product geometry and cited precursor method','Reference 49 confirms the directional selection principle. It uses different Illumina kit families and cannot assign RDIP-specific adapter or primer orderings.'))
     return g
 

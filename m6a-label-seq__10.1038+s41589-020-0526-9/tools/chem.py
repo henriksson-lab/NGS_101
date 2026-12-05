@@ -49,10 +49,23 @@ def render_page():
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('labelled_mrna','Source a6A-labelled cellular mRNA after native metabolic allyl transfer; upstream cellular extraction/formulation unassembled',K.MOLECULAR,primary=True)
-    c=g.input('fragment_condition','SourceRNAfragmentation, chemistry/conditions unassembled',K.CONDITION);frag=g.product('fragments','Sourcefragmented a6A-labelled mRNA',K.MOLECULAR);g.react('fragment','SourceFigS4 RNAfragmentation',S.MAGIC,((x,R.TEMPLATE),(c,R.CONDITION)),(frag,),reason='Figure workflow positive; complete fragmentation chemistry unassembled.')
+    condition = g.input('fragment_condition', 'RNA fragmentation conditions unassigned',
+                        K.CONDITION)
+    frag = g.product('fragments', 'Fragmented a6A-labelled mRNA', K.MOLECULAR)
+    g.react('fragment', 'Fragment the labelled mRNA', S.FRAGMENTATION,
+            ((x, R.TEMPLATE), (condition, R.CONDITION)), (frag,),
+            source='Published Supplementary Figure S4.')
     saved=g.product('saved_input','Source saved input portion before IP; amount and subsequent full path unassembled',K.MOLECULAR);ip=g.product('ip_input','Source remaining fragments for IP; allocation unknown',K.MOLECULAR);g.react('save_input','SourceFigS4 Save some as Input',S.SPLIT,((frag,R.TEMPLATE),),(saved,ip));g.mark_terminal(Terminal(saved.id,Disposition.UNRESOLVED,'Source input exists; no guessed allocation or library recipe.'))
     ab=g.input('a6a_antibody','Source anti-a6A antibody',K.SELECTION);bound=g.product('bound','Sourcea6A-RIP preparation; full binding/wash geometry unassembled',K.MOLECULAR);g.react('ip','Source a6A immunoprecipitation',S.BINDING,((ip,R.TEMPLATE),(ab,R.SELECTION)),(bound,))
-    eluent=g.input('a6atp','Sourcea6ATP(4) eluent, concentration unassembled',K.MOLECULAR);elu=g.product('eluate','SourceelutedIP RNA; a6ATP carryover/recovery unassigned',K.MOLECULAR);res=g.product('ip_residual','Unassembled residual immunoprecipitation fraction; physical fate not specified by workflow figure',K.MOLECULAR);g.react('elute','Sourcea6ATPcompetitiveelution',S.MAGIC,((bound,R.TEMPLATE),(eluent,R.STRUCTURAL)),(elu,res),reason='SourceFigS4 elution positive; detailed conditions/recovery unassembled.');g.mark_terminal(Terminal(res.id,Disposition.UNRESOLVED,'Workflow arrow does not establish residual fraction disposal.'))
+    eluent = g.input('a6atp', 'Source a6ATP (compound 4) eluent; concentration unassigned',
+                     K.MOLECULAR)
+    elu = g.product('eluate', 'Recovered IP RNA; a6ATP carryover and recovery unassigned',
+                    K.MOLECULAR)
+    residual = g.product('ip_residual', 'Material outside the recovered eluate', K.MOLECULAR)
+    g.react('elute', 'Recover immunoprecipitated RNA by competitive a6ATP elution',
+            S.CLEANUP, ((bound, R.TEMPLATE), (eluent, R.STRUCTURAL)), (elu, residual),
+            source='Published Supplementary Figure S4.')
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, 'Residual fraction fate unassigned'))
     untreated=g.product('untreated','Sourcea6A-RIP comparator preparation; actual parallel-stock/split allocation unassembled',K.MOLECULAR,state=selected_rna_window('a6A'));treated=g.product('treated','Source preparation for iodination/cyclization; actual parallel-stock/split allocation unassembled',K.MOLECULAR,state=selected_rna_window('a6A'));g.react('comparison_split','SourceFigS4 untreatedIP versus treatedIP comparisons; actual parallel-stock/split allocation unassembled',S.MAGIC,((elu,R.TEMPLATE),),(untreated,treated),reason='Figure establishes comparison preparations, not a documented physical split recipe; common preparation provenance retained without assigned allocation.')
     iodine=g.input('iodine','Source iodination reagent molecular contribution; exact formulation unassembled',K.MOLECULAR);cond=g.input('iodination_conditions','Source iodination-induced cyclization; complete recipe unassembled',K.CONDITION);cyc=g.product('cyc_rna','Sourcecyc-A treatedRNA and residual a6A/unlabelled classes; conversion yield unassigned',K.MOLECULAR,state=selected_rna_window('cyc-A'));g.react('cyclize','Source iodination-induced cyclization',S.CHEMICAL_CONVERSION,((treated,R.TEMPLATE),(iodine,R.STRUCTURAL),(cond,R.CONDITION)),(cyc,))
     for arm,start in [('ip',untreated),('treated',cyc)]:

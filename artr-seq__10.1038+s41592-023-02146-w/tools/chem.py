@@ -70,7 +70,7 @@ rt_dgtp rt_inhibitor rt_mix_buffer rt_stop_conditions imaging_antibody hoechst
 imaging_conditions proteinase_k pk_conditions phenol_condition nucleic_precip_condition
 rnase_h rnase_at1 rna_digest_buffer c1_stock bead_bsa bead_salmon_dna bead_yeast_trna
 prepare_rt_mix rt_mix_components rt rt_stop imaging pk phenol nucleic_precip
-rna_digest preblock_c1 c1_allocate capture'''.split()
+rna_digest preblock_conditions preblock_c1 c1_allocate capture'''.split()
 REVIEWED_LIBRARY = '''cdna_adapter rnl1 ligation_atp ligation_conditions release_conditions
 cdna_precip_condition pcr_master pcr_primer_inventory pcr_conditions gel_conditions
 gel_supplies adapter_ligate release cdna_precip pcr_components pcr_primer_components pcr
@@ -112,8 +112,16 @@ def protocol_graph():
     b.op('pk','Source1mgmlPK37C2h',S.DEPROTEINIZATION,(b.cat('proteinase_k','ActualsourcePK1mgml'),b.cond('pk_conditions','Actualsource37C2h')))
     b.clean('phenol','Sourcephenol-chloroformpH8nucleicacidrecovery');b.clean('nucleic_precip','Sourceethanolconcentration; formulation/volumesunassigned')
     b.op('rna_digest','SourceRNaseH/RNaseAT1in 50ul37C1h',S.DIGESTION,(b.cat('rnase_h','ActualRNaseHsource.2Uulwording'),b.cat('rnase_at1','Actual1to20RNaseA/T1'),b.cond('rna_digest_buffer','Source50mMTris7.5/75mMKCl/10mMMg/10mMDTT')),product='SourcecDNApreparationafterRNAdigestion; completeRNAremoval/biotinoccupancyunassembled')
-    raw=g.input('c1_stock','ActualC1beadstockforpreblocking; preparationvolumeunassigned',K.MOLECULAR);blocked=g.product('preblocked_c1','ActualpreblockedC1preparationincludingmolecularblockers; carryover/occupancyunassigned',K.MOLECULAR)
-    g.react('preblock_c1','SourceC1preblocking30minRT',S.MAGIC,((raw,R.TEMPLATE),b.stock('bead_bsa','Actual1ugulUltraPureBSAproteinblocker'),b.stock('bead_salmon_dna','Actual1ugulUltraPureSalmonSpermDNAblocker'),b.stock('bead_yeast_trna','Actual1ugulYeasttRNAblocker')),(blocked,),reason='Actualbeadblockingmolecules; fulladsorption/stockvolumes/unboundblockersunassembled. No source-unstatedpreblockwashinvented.')
+    raw = g.input('c1_stock', 'Streptavidin C1 bead stock for preblocking', K.MOLECULAR)
+    blocked = g.product('preblocked_c1', 'Bead and blocker mixture before aliquoting; '
+                        'surface occupancy and unbound blocker amounts unassigned', K.MOLECULAR)
+    g.react('preblock_c1', 'Incubate C1 beads with BSA, salmon sperm DNA and yeast tRNA',
+            S.BINDING, ((raw, R.TEMPLATE),
+                        b.stock('bead_bsa', '1 µg/µL UltraPure BSA'),
+                        b.stock('bead_salmon_dna', '1 µg/µL UltraPure salmon sperm DNA'),
+                        b.stock('bead_yeast_trna', '1 µg/µL yeast tRNA'),
+                        b.cond('preblock_conditions', '30 min at room temperature')),
+            (blocked,))
     portion=g.product('c1_ten_ul','Actual10ulpreblockedC1portionforenrichment',K.SELECTION);rest=g.product('c1_untransferred','AnyuntransferredpreblockedC1preparation; amountmayzero/unassigned',K.MOLECULAR);g.react('c1_allocate','Actual10ulpreblockedbeadallocation',S.SPLIT,((blocked,R.TEMPLATE),),(portion,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Preblockedstockremainderamount/fateunassigned'))
     bound=g.product('c1_bound','ActualselectedC1associatedbiotin-cDNAclasses',K.MOLECULAR);sup=g.product('c1_supernatant','Actualexcludedcaptureunboundfraction',K.WASTE);g.react('capture','Sourcebiotin-cDNAenrichment20minRT',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(portion,R.SELECTION)),(bound,sup));g.discard(sup,'Actualunboundcapturefractionexcluded; nocompleteRNAremoval/captureyieldclaim');b.x=bound
     adapter=g.input('cdna_adapter','Actualsource5uM5P/N8/SpC3cDNAadapter',K.OLIGO,state=oligo_scene('adapter'),chemical_state={'source_ordering':SOURCE_ORDERS['adapter'],'five_prime':'P','three_prime':'SpC3nonnucleotideblocker','N8meaning':'SourceUMIperdata-processingMethods'})
@@ -169,7 +177,7 @@ def selftest():
     c('Fusioncomesfromwashedtargetingcomplex',g.steps['localized_components'].inputs[0].material,'fusion_wash_kept')
     c('ActualsixNTclassesaddedoncebeforeRTmix',len(g.steps['prepare_rt_mix'].inputs[1:7]),6)
     c('RTusespreparedmixprimercomponent',g.steps['rt'].inputs[2].material,'retained_rt_primer')
-    c('BeadpreblockcontainsphysicalDNAandtRNA',tuple(x.material for x in g.steps['preblock_c1'].inputs[2:]),('bead_salmon_dna','bead_yeast_trna'))
+    c('BeadpreblockcontainsphysicalDNAandtRNA',tuple(x.material for x in g.steps['preblock_c1'].inputs[2:4]),('bead_salmon_dna','bead_yeast_trna'))
     c('Captureusesproducedpreblocked10ulportion',g.steps['capture'].inputs[1].material,'c1_ten_ul')
     c('PKprecedesRNAdigestion',g.steps['pk'].kind,S.DEPROTEINIZATION)
     c('Releasehasactualresidualbeadfraction','released_bead_residual'in g.terminals,True)

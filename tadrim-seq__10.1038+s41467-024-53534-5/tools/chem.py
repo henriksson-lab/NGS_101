@@ -102,7 +102,14 @@ def protocol_graph():
     op('carrier_add','SourceSIstep22add2ulGlycoBluecarrierbeforeprecipitation',S.GENERIC,(inp('glycoblue','Source2ulGlycoBluemolecularcarrier;concentrationandquantitativecarryoverunassigned',K.MOLECULAR,R.STRUCTURAL),),product='SourceaqueousDNA/RNApreparationplusGlycoBluecarrier;recovery/carryoverunassigned')
     clean('precipitate','Sourceglycoblue/acetate/isopropanol-80C30min/13000g15min2x75percentEtOH/elute50ul')
     op('gap_fill','SourceSI100ulgapfill:50ulDNA/10ulbuffer/8ul10mMdNTP/6ulT4pol/26ulwaterRT40min;main1mMlabelretainedasdiscrepancy',S.EXTENSION,(inp('t4pol','SourceT4DNApolymerase'),nt('gap_nt','SourceSI8ul10mMdNTP;main1mMlabeldiffers,conventionunassigned')));clean('gap_clean','SourceAMPure/elute50ul')
-    op('second_strand','SourceE6111S8ulbuffer/4ulenzyme/50ulDNA/18ulwater16C1h',S.MAGIC,(inp('second_strand_stock','SourcehistoricalSecondStrandSynthesispreparation; enzyme/nucleotidestockcomponentsunassembled',K.MOLECULAR,R.STRUCTURAL),));clean('second_clean','SourceAMPure/elute50ulEB')
+    op('second_strand', 'Synthesize second-strand cDNA from the gap-filled preparation',
+       S.EXTENSION,
+       (inp('second_strand_stock', '4 µL NEBNext Second Strand Synthesis Enzyme Mix'),
+        cond('second_strand_buffer', '8 µL kit reaction buffer and 18 µL water added to '
+             '50 µL gap-filled sample. Incubate at 16 °C for 1 h.')),
+       product='Second-strand cDNA and other reaction components before bead cleanup; '
+               'native extension boundaries and enzyme-mix composition unassigned')
+    clean('second_clean', 'Recover nucleic acid with AMPure XP and elute in 50 µL EB')
     used=g.product('library200ng','Source200ngDNA-cDNAcomplexesselected',K.MOLECULAR);rem=g.product('complex_remainder','UntransferredDNA-cDNAstock;mass/fateunassigned',K.MOLECULAR);g.react('library_aliquot','Source200ngaliquot',S.SPLIT,((x,R.TEMPLATE),),(used,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredstock.'));x=used
     stock = g.input("trueprep_stock", "TD501 TruePrep Tagment Enzyme Mix", K.MOLECULAR)
     td501 = g.product("trueprep_enzyme", "TruePrep tagmentation enzyme", K.CATALYST)

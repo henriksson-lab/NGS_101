@@ -124,8 +124,18 @@ def protocol_graph():
     heat=g.input('heat','65°C3min then ice',K.CONDITION)
     g.react('inactivate','Thermally inactivate ligase',S.THERMAL_TREATMENT,((joined,R.TEMPLATE),(heat,R.CONDITION)),(heated,))
     other_ligase=g.input('other_ligation_supplies','Actual repeated source2µlT4ligase per each remaining5–9reaction; stock counts/formulation unassigned',K.CATALYST)
-    other_products=g.product('other_ligation_products','Actual remaining ligation products after37C1h/65C3min/ice; array not resolved into invented exact tube count',K.MOLECULAR)
-    g.react('other_ligations','Source remaining parallel ligation/cooling array',S.MAGIC,((bead_others,R.TEMPLATE),(other_probe,R.STRUCTURAL),(other_ligase,R.CATALYST)),(other_products,),reason='Source specifies6–10parallelreactions total. One representative reaction plus actual remaining5–9reactionarray, full pool products unimplemented; no fixed cardinality/recovery inferred.')
+    other_joined = g.product('other_joined', 'Parallel ligation mixtures in separate tubes',
+                             K.MOLECULAR)
+    g.react('other_ligations', 'Ligate the other bead and probe allocations in parallel', S.LIGATION,
+            ((bead_others, R.TEMPLATE), (other_probe, R.STRUCTURAL),
+             (other_ligase, R.CATALYST), (ligation_conditions, R.CONDITION)), (other_joined,),
+            geometry=g.steps['ligation'].geometry)
+    other_products = g.product('other_ligation_products',
+                               'Parallel ligation mixtures after inactivation and cooling',
+                               K.MOLECULAR)
+    g.react('other_inactivate', 'Heat-inactivate and cool the other tubes before pooling',
+            S.THERMAL_TREATMENT, ((other_joined, R.TEMPLATE), (heat, R.CONDITION)),
+            (other_products,))
     pooled_beads=g.product('pooled_beads','Actual source6–10cooledligation preparations pooled',K.MOLECULAR,chemical_state={'selected_full_source_bead':source_bead(extended=True),'other_source_pool_members':'actual remaining source array and other members unimplemented'})
     g.react('bead_product_pool','Pool actual distinct representative and remaining reaction products',S.POOL,((heated,R.TEMPLATE),(other_products,R.TEMPLATE)),(pooled_beads,))
     washed=clean(g,'bead_washes',pooled_beads,'Washed DART-seq beads','TE-SDS once and TE-TW twice; remove wash supernatants')
@@ -307,4 +317,4 @@ def qc(g,key,stock,label):
     g.react(key,label,S.SPLIT,((stock,R.TEMPLATE),),(measured,remaining))
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Actualsource QC contribution, not sequencing material.'))
     return remaining
-ADDITIONAL_REVIEWED=('bead_array_allocation','other_toeholds','toehold_pooling','probe_array_allocation','ligation_conditions','other_ligation_supplies','other_ligations','bead_product_pool','droplet_conditions','droplet_capture','emulsion_break_conditions','break_emulsion','pre_rt_washes_selection','pre_rt_washes','rt_bead_components','rt_mix','rt_mix_components','pcr_beads','copy_poly_a_cdna','pcr_nucleotides','pcr_mix','pcr_mix_components','cdna_qubit','cdna_bioanalyzer','nextera_input','tagmentation_inventory','tagmentation_components','index_pcr_nucleotides','final_qubit','final_bioanalyzer','loading','loading_selected')
+ADDITIONAL_REVIEWED=('bead_array_allocation','other_toeholds','toehold_pooling','probe_array_allocation','ligation_conditions','other_ligation_supplies','other_ligations','other_inactivate','bead_product_pool','droplet_conditions','droplet_capture','emulsion_break_conditions','break_emulsion','pre_rt_washes_selection','pre_rt_washes','rt_bead_components','rt_mix','rt_mix_components','pcr_beads','copy_poly_a_cdna','pcr_nucleotides','pcr_mix','pcr_mix_components','cdna_qubit','cdna_bioanalyzer','nextera_input','tagmentation_inventory','tagmentation_components','index_pcr_nucleotides','final_qubit','final_bioanalyzer','loading','loading_selected')

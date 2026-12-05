@@ -60,7 +60,7 @@ def selftest():
     c('Actual two MNase templates are allocated before separate processing',tuple(g.steps['mnase_allocations'].outputs),('mnase_first','mnase_second'))
     c('Second processed material derives from second aliquot',g.steps['other_aliquot_processing'].inputs[0].material,'mnase_second')
     c('Naked positive derives from purified nonmethylated control',g.steps['positive_allocation'].inputs[0].material,'nonmeth_purified')
-    c('Positive is repurified after its own marking',g.steps['positive_purification'].inputs[0].material,'positive_marked')
+    c('Positive is repurified after its own marking',g.steps['positive_digest_rna'].inputs[0].material,'positive_marked')
     c('SAM doses enter the original reaction at distinct stages',
       (g.steps['start_marking'].inputs[2].material, g.steps['mark'].inputs[2].material),
       ('sam_initial', 'sam_replenish'))
@@ -122,14 +122,32 @@ class SMRTbellPreparation:
 
 
 def control_purification(g, prefix, source):
-    rnase=g.input(prefix+'_rnase','Actual source RNaseA control-preparation allocation;10ul/RT10min recipe',K.CATALYST)
-    pk=g.input(prefix+'_pk','Actual source control ProteinaseK20ul20mg/ml',K.CATALYST)
-    sds=g.input(prefix+'_sds','Actual source control20ul10%SDS',K.MOLECULAR)
-    supplies=g.input(prefix+'_workup','Actual phenol/chloroform,NaOAc,GlycoBlue,ethanol and EB workup contributions; packaging/stockcount unassembled',K.MOLECULAR)
-    purified=g.product(prefix+'_purified','Source purified control DNA in50ulEB; recovery and native marks unassigned',K.MOLECULAR,state=pop('source control DNA; molecular distributions/recovery unassembled'))
-    waste=g.product(prefix+'_waste','Actual control organic/precipitation separated fractions; partition unquantified',K.WASTE)
-    g.react(prefix+'_purification','Source control RNase→PK/SDS→organic/ethanol recovery; ordered boundary, molecular substeps unassembled',S.MAGIC,((source,R.TEMPLATE),(rnase,R.CATALYST),(pk,R.CATALYST),(sds,R.STRUCTURAL),(supplies,R.STRUCTURAL)),(purified,waste),reason='Actual source266 shared control purification recipe; no complete chemical/workup audit claimed.')
-    g.discard(waste,'Source physical workup fractions, not disappearance at RNase or proteinase alone.')
+    rnase = g.input(prefix + '_rnase', 'Source RNase A, 10 µL', K.CATALYST)
+    after_rnase = g.product(prefix + '_rnase_mixture', 'DNA and RNA digestion products', K.MOLECULAR)
+    rnase_condition = g.input(prefix + '_rnase_time', '10 min at room temperature', K.CONDITION)
+    g.react(prefix + '_digest_rna', 'Digest RNA before protein digestion', S.DIGESTION,
+            ((source, R.TEMPLATE), (rnase, R.CATALYST), (rnase_condition, R.CONDITION)),
+            (after_rnase,))
+    pk = g.input(prefix + '_pk', '20 µL proteinase K, 20 mg/mL', K.CATALYST)
+    sds = g.input(prefix + '_sds', '20 µL of 10% SDS, 65 °C for 2 h to overnight', K.CONDITION)
+    digested = g.product(prefix + '_digested', 'DNA and proteolysis products before extraction',
+                         K.MOLECULAR)
+    g.react(prefix + '_deproteinize', 'Digest proteins in SDS', S.DEPROTEINIZATION,
+            ((after_rnase, R.TEMPLATE), (pk, R.CATALYST), (sds, R.CONDITION)), (digested,))
+    aqueous = g.product(prefix + '_aqueous', 'Retained aqueous phase', K.MOLECULAR)
+    organic = g.product(prefix + '_organic', 'Nonretained organic and interface material', K.WASTE)
+    solvent = g.input(prefix + '_solvent', 'Equal volume of phenol–chloroform', K.SELECTION)
+    g.react(prefix + '_extract', 'Extract DNA into the aqueous phase', S.CLEANUP,
+            ((digested, R.TEMPLATE), (solvent, R.SELECTION)), (aqueous, organic))
+    g.discard(organic, 'Excluded at aqueous phase transfer')
+    supplies = g.input(prefix + '_workup', 'Sodium acetate, GlycoBlue, ethanol and EB',
+                       K.SELECTION)
+    purified = g.product(prefix + '_purified', 'Source control DNA resuspended in 50 µL EB',
+                         K.MOLECULAR, state=pop('control DNA with unresolved recovery and marks'))
+    waste = g.product(prefix + '_waste', 'Precipitation and wash fractions', K.WASTE)
+    g.react(prefix + '_purification', 'Precipitate, wash and resuspend the extracted DNA', S.CLEANUP,
+            ((aqueous, R.TEMPLATE), (supplies, R.SELECTION)), (purified, waste))
+    g.discard(waste, 'Excluded during DNA precipitation and washing')
     return purified
 
 

@@ -103,15 +103,35 @@ def protocol_graph():
     cells=allocate(g,'cell_allocations',b.x,5,'Actual100ul fixedcell sample','Untransferred sourcecell suspension; amountunassigned')
     # Prepared primary complex is a real source batch, with actual BSA-containing buffer.
     probe=g.input('jq1_biotin','Actual20ul10uM JQ1-btn small-molecule probe in antibodybuffer; NOT nucleotide',K.MOLECULAR);ab=g.input('antibiotin','Actual16.7ul~10uM D5A7rabbit anti-biotin5597',K.MOLECULAR)
-    primary=g.product('primary_complex','Actualfive-sample probe-primaryAb preparation; occupiedcomplex stoichiometry unassembled',K.MOLECULAR)
-    g.react('primary_assemble','20ulprobe+16.7ulAb+200ulantibodybuffer,ice1h; +300ulantibodybuffer',S.MAGIC,((probe,R.TEMPLATE),(ab,R.STRUCTURAL),b.stock('primary_buffer','Actual500ul antibodybuffer total, including2mMEDTA/.1%BSA/.05%digitonin/washbuffer',K.MOLECULAR,R.STRUCTURAL)),(primary,),reason='Sourceprecomplex smallmolecule/antibiotin; source nominal0.4uM alongside536.7ul summedingredients retained, not silently corrected or DNAencoded.')
+    primary_bound = g.product('primary_bound', 'Probe and anti-biotin binding mixture',
+                              K.MOLECULAR)
+    g.react('primary_assemble', 'Incubate the JQ1-biotin probe with anti-biotin antibody on ice',
+            S.BINDING, ((probe, R.TEMPLATE), (ab, R.STRUCTURAL),
+                        b.cond('primary_buffer', '200 µL antibody buffer, 1 h on ice')),
+            (primary_bound,))
+    primary = g.product('primary_complex', 'Diluted five-sample probe–antibody preparation; '
+                        'binding occupancy unassigned', K.MOLECULAR)
+    g.react('primary_dilute', 'Dilute the incubated probe–antibody preparation',
+            S.GENERIC, ((primary_bound, R.TEMPLATE),
+                        b.cond('primary_dilution_buffer', '300 µL additional antibody buffer')),
+            (primary,), changes_molecule=False)
     primaryparts=allocate(g,'primary_allocations',primary,5,'Actual100ul probe-primarycomplex sample allocation','Untransferred preparedprimarycomplex; nominal36.7ul if source additive volumes exhaustive')
     loaded=prepare_loaded(b)
     second=g.product('secondary_complex','Actualfive-sample secondaryAb-pA-Tn5 complexpreparation; wholeoccupiedgeometry unassembled',K.MOLECULAR,chemical_state={'known_adapter_orders':ME,'rev_5prime':'phosphate','components':'ActualsecondaryAb +loadedFLAG-removedpA-Tn5; carries both source duplex classes'})
     g.react('secondary_assemble','2.5ul~8uM secondaryABIN101961+5ul2uMpA-Tn5+200ulDig300,ice1h; +300ulantibodybuffer',S.MAGIC,((loaded,R.TEMPLATE),b.stock('secondary_ab','Actual2.5ul secondaryAbABIN101961',K.MOLECULAR,R.STRUCTURAL),b.stock('secondary_buffers','Actual200ulDig300 +300ulantibodybuffer includingBSA; source2:1Ab:pA-Tn5 nominalratio',K.MOLECULAR,R.STRUCTURAL)),(second,),reason='Known sourceprecomplex and loadedadapterinventory, not independentfreeTn5 addition to eachcell. Actual507.5ul batch, occupancy unassembled.')
     seconds=allocate(g,'secondary_allocations',second,5,'Actual100ul secondaryAb-transposome aliquot','Untransferred preparedsecondarycomplex; nominal7.5ul if additivevolumes exhaustive')
-    bead=g.input('con_a','Actual50ul ConAbeads forfiveJQ1samples',K.MOLECULAR);washed=g.product('con_a_washed','Actual washedConA stock resuspended75ul bindingbuffer',K.MOLECULAR)
-    g.react('bead_prepare','Two1ml bindingbuffer washes; resuspend75ul',S.MAGIC,((bead,R.TEMPLATE),b.cond('bead_buffer','20mMHEPES7.5/10mMKCl/1mMCaCl2/1mMMnCl2')),(washed,),reason='Sourcebead wash/resuspension; beadrecovery/washcarryoverunassigned.')
+    bead = g.input('con_a', '50 µL ConA bead stock for five JQ1 samples', K.MOLECULAR)
+    washed_pellet = g.product('con_a_pellet', 'ConA beads retained after washing', K.MOLECULAR)
+    wash = g.product('con_a_waste', 'Separated ConA wash fractions', K.WASTE)
+    g.react('bead_prepare', 'Wash ConA beads twice with binding buffer', S.CLEANUP,
+            ((bead, R.TEMPLATE), b.cond('bead_buffer', '1 mL per wash: 20 mM HEPES pH 7.5, '
+                                       '10 mM KCl, 1 mM CaCl₂ and 1 mM MnCl₂')),
+            (washed_pellet, wash))
+    g.discard(wash, 'Removed washes; bead recovery unassigned')
+    washed = g.product('con_a_washed', 'Resuspended ConA beads ready for aliquoting', K.MOLECULAR)
+    g.react('bead_resuspend', 'Resuspend washed beads in binding buffer', S.GENERIC,
+            ((washed_pellet, R.TEMPLATE), b.cond('bead_resuspension_buffer', '75 µL binding buffer')),
+            (washed,), changes_molecule=False)
     beads=allocate(g,'bead_allocations',washed,5,'Actual10ul prewashedConA allocation','Untransferred washedConAstock; nominal25ul')
     shares=[]
     for i,cell in enumerate(cells):
@@ -223,11 +243,11 @@ def declare_page_scope(g):
     g.declare_reviewed_scope((
         'source','formaldehyde','fix','glycine','quench','cells_wash_condition',
         'cells_wash','cell_allocations','jq1_biotin','antibiotin','primary_buffer',
-        'primary_assemble','primary_allocations','me_a_rev','me_a_long','me_a_buffer',
+        'primary_assemble','primary_dilution_buffer','primary_dilute','primary_allocations','me_a_rev','me_a_long','me_a_buffer',
         'me_a_anneal','me_a_take','me_b_rev','me_b_long','me_b_buffer','me_b_anneal',
         'me_b_take','pa_tn5','load_transposome','loaded_take','secondary_ab',
         'secondary_buffers','secondary_assemble','secondary_allocations',
-        'con_a','bead_buffer','bead_prepare','bead_allocations','balanced_pool_step',
+        'con_a','bead_buffer','bead_prepare','bead_resuspension_buffer','bead_resuspend','bead_allocations','balanced_pool_step',
         'first_ampure','first_size','second_size_condition','second_size',
         'pool_load','load','library',
     ),AUTHORITY)

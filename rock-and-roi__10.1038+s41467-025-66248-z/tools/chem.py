@@ -28,7 +28,7 @@ from illumina import P5,TRUSEQ_READ2
 PAGE_FILE = 'rock-and-roi.html'
 V2 = 'https://doi.org/10.17504/protocols.io.rm7vzjyb5lx1/v2'
 TITLE='RoCK and ROI: published selected eGFP capture/ROI preparation'
-AUTHORITY='PublishedPMC12695968 main288–352 and SI1Table11p41 original modified oligos. Cited protocols.io v2, sections 3, 10–42 and 67–68. Exact BD vendor guides remain unreviewed; no historical whole-bead or modern BD constructor inherited.'
+AUTHORITY='PublishedPMC12695968 main288–352 and SI1Table11p41 original modified oligos. Cited protocols.io v2, sections 3, 10–42, 46–49 and 67–68. Exact BD vendor guides remain unreviewed; no historical whole-bead or modern BD constructor inherited.'
 SPLINT_SUFFIX='CATACCTACTACGCATA'
 EGFP_CAPTURE_TEMPLATE='CATGGTCCTGCTGGAGTTCGTGACC'
 TSO_END=revcomp(SPLINT_SUFFIX)
@@ -120,11 +120,18 @@ def protocol_graph():
         x=opaque(g,p+'lambda','INFERRED — lambda exonuclease removes the phosphorylated splint',x,(add(g,p+'lambda_stock','Source 21 µL lambda exonuclease, 5000 U/mL',K.CATALYST,R.CATALYST),
             condition(g,p+'lambda_buffer','Source 95 µL buffer, 832 µL water; 37 °C for 30 min')),
             S.DIGESTION,state=splint_scene(extended=True,stripped=True))
-        x=opaque(g,p+'lambda_stop','Source75C10min lambda inactivation',x,(condition(g,p+'thermal_lambda','Source75C10min'),),kind=S.THERMAL_TREATMENT);x=cleanup(g,p+'storage_wash','Source washes then4C TE/TWstorage',x);modified.append(x)
-    # No pooling of the four factory tubes is asserted: source moves from bead factory to experiments without assigning that transfer.
-    chosen=g.product('selected_modified_beads','Source RoCKseq beads selected for one eGFP experiment, amount/tube allocation unassigned',K.MOLECULAR)
-    remaining=g.product('factory_remaining_stock','Unallocated modified-bead stock across factory tubes',K.MOLECULAR)
-    g.react('factory_allocation','Source transfer from prepared-bead stock to assay; exact factory tube allocation unassembled',S.MAGIC,tuple((x,R.TEMPLATE)for x in modified),(chosen,remaining),reason='Source stock/experimental allocation boundary unassembled; not a declared physical pooling.');g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Actual stock not silently all consumed.'))
+        x=opaque(g,p+'lambda_stop','Source75C10min lambda inactivation',x,(condition(g,p+'thermal_lambda','Source75C10min'),),kind=S.THERMAL_TREATMENT);x=cleanup(g,p+'storage_wash','Wash and resuspend each tube in 250 µL TE/TW before pooling',x);modified.append(x)
+    factory_stock = g.product('factory_pooled_stock', 'Pooled modified beads in TE/TW',
+                              K.MOLECULAR)
+    g.react('factory_pool', 'Pool the four resuspended bead preparations for storage at 4 °C',
+            S.POOL, tuple((stock, R.TEMPLATE) for stock in modified), (factory_stock,),
+            changes_molecule=False, source='Cited protocols.io v2, steps 46–49.')
+    chosen = g.product('selected_modified_beads', 'Modified beads selected for the eGFP assay; '
+                       'amount unassigned', K.MOLECULAR)
+    remaining = g.product('factory_remaining_stock', 'Untransferred pooled bead stock', K.MOLECULAR)
+    g.react('factory_allocation', 'Select modified beads from the pooled stock for the assay',
+            S.SPLIT, ((factory_stock, R.TEMPLATE),), (chosen, remaining), changes_molecule=False)
+    g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, 'Untransferred bead stock'))
     cells=g.input('cells','Source single-cell preparation; selected sample not fixed as a particular mixing cohort',K.BIOLOGICAL,primary=True)
     x=opaque(g,'capture_rt','Source selected preparedbeads in680ulSampleBuffer; RNAcapture/cDNAsynthesis delegated to exactBDDoc210966',cells,((chosen,R.STRUCTURAL),add(g,'capture_kit','Source BDcDNA reagents/RT and molecular substrates; whole historical formulation unassembled')))
     roi_stock=g.input('roi_stock','Source1ul100uM eGFP ROIprimer diluted to10ul',K.OLIGO,state=strand(ROI,'roi'))
