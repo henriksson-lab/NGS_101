@@ -149,8 +149,15 @@ def protocol_graph():
  if not IS_MARS2:
   peers=inp("peer_wells","other independently barcoded RT wells",MaterialKind.MOLECULAR,first_state())
   first=op("pool_initial","Pool first-strand reactions into24intermediate wells",StepKind.POOL,((first,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),first_state())
- exo=inp("exonuclease_i","ExonucleaseI37°C30min;80°C10min inactivation")
+ exo=inp("exonuclease_i","Exonuclease I, 37 °C for 30 min")
  first=op("remove_free_primers","Hydrolyse unincorporated RT1; fragments remain in mixture",StepKind.DIGESTION,((first,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),first_state(True))
+ heat=inp("exonuclease_heat","80 °C for 10 min",MaterialKind.CONDITION)
+ stopped=out("exonuclease_stopped","cDNA mixture after exonuclease inactivation",first.state)
+ g.react("stop_exonuclease","Heat-inactivate exonuclease I before SPRI recovery",
+         StepKind.THERMAL_TREATMENT,((first,InputRole.TEMPLATE),(heat,InputRole.CONDITION)),
+         (stopped,),changes_molecule=False)
+ g.declare_reviewed_scope(("exonuclease_heat","stop_exonuclease"),SOURCE)
+ first=stopped
  if IS_MARS2:
   peers=inp("peer_pools","other ExoI-treated wells/pools",MaterialKind.MOLECULAR,first_state(True))
   first=op("pool_final","Pool384well plate via12then6wells",StepKind.POOL,((first,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),first_state(True))

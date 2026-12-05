@@ -105,8 +105,26 @@ def protocol_graph():
     x=clean('antibody_wash',tagged,'Source poststainingcellwashes;counts/prepare~1000cells/uL')
     x=op('gem',x,'Source Chromiumsingle-cell gel-beademulsioncapture/barcoding','Historical5prime VDJFeatureBarcodingkit;exactguide/revisionunreviewed')
     x=op('capture_copy',x,'Source5primeGEX/TCR/featurecapture andcopying continuation;reporterDNAandRNAtemplateclasses distinct','HistoricalRTandcapturecomponents unassembled')
-    amplified=op('source_processing',x,'Amplify the cDNA and reporter products before separation',
-                 'Source-named historical 5′ Feature Barcode workflow; CG000186 Rev A comparator')
+    amplification_source = '10x CG000186 Rev A, §3.1, pp. 41–42; same-named kit comparator'
+    primer_stock = g.input('preamp_primer_stock', 'SC5′ Feature cDNA Primers PN 2000119',
+                           K.OLIGO, inferred=True, source=amplification_source)
+    first_role = g.product('preamp_priming_role_1', 'First priming role from the same comparator stock',
+                           K.OLIGO, inferred=True)
+    other_role = g.product('preamp_priming_role_2', 'Opposing priming role from the same comparator stock',
+                           K.OLIGO, inferred=True)
+    g.react('preamp_primer_inventory', 'Account for priming roles in one comparator stock',
+            S.GENERIC, ((primer_stock, R.TEMPLATE),), (first_role, other_role),
+            source=amplification_source, changes_molecule=False)
+    amp_mix = g.input('preamp_master_mix', 'Comparator Amplification Master Mix PN 220125',
+                      K.CATALYST, inferred=True, source=amplification_source)
+    amplified = g.product('source_processing_product',
+                          'Amplified cDNA and reporter products before separation', K.MOLECULAR)
+    g.react('source_processing', 'INFERRED — co-amplify cDNA and reporter products before separation',
+            S.PCR, ((x, R.TEMPLATE), (first_role, R.STRUCTURAL), (other_role, R.STRUCTURAL),
+                    (amp_mix, R.CATALYST)), (amplified,), source=amplification_source,
+            geometry=PCRGeometry.unavailable(x.state,
+                reason='The comparator gives one primer stock and shows both product classes. '
+                       'The study-specific revision, cycle count, primer orders and contacts remain open.'))
     beads=g.input('fractionation_beads','SPRIselect cleanup, CG000186 Rev A §3.2 comparator',K.SELECTION)
     pellet=g.product('cdna_pellet','Pellet routed to cDNA cleanup',K.MOLECULAR)
     supernatant=g.product('feature_supernatant','Transferred supernatant routed to feature DNA cleanup',K.MOLECULAR)

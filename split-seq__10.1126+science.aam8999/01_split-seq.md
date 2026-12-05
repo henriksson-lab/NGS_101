@@ -392,3 +392,13 @@ one preamplification tube until a representative duplex can
 support inward amplification. The exact timing of template
 switching relative to capture, non-templated bases, primer
 conditions and terminal tagmentation/library geometry remain open.
+
+## Allocation after round 3
+
+The defining Results (PMC7643870, JATS lines 70–82 and Fig. 1A)
+place pooling and sublibrary allocation after the third in-cell
+barcode and before the indexing PCR that adds the fourth barcode.
+The graph now shows the selected sublibrary entering downstream
+preparation while the other sublibraries remain outside that route.
+Exact handling and the full round-4 index set remain open.
+[Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC7643870/)

@@ -316,13 +316,20 @@ def protocol_graph() -> ProtocolGraph:
                 (amplified,),geometry=geometry)
     graph.annotate(DetailView("library_pcr","INFERRED — primer binding on the selected gap-filled precursor",
                              geometry.statement,state=geometry))
-    final_beads=graph.input("ampure_final","pooled PCR products, 0.8 volumes AMPure XP",
+    peers = graph.input("other_pcr_wells", "Other independently indexed PCR well products",
+                        MaterialKind.MOLECULAR)
+    pooled = graph.product("pcr_pool", "Pool of the indexed PCR well products",
+                           MaterialKind.MOLECULAR, state=amplified.state)
+    graph.react("pool_pcr_wells", "Pool the separately indexed PCR products", StepKind.POOL,
+                ((amplified, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False)
+    final_beads=graph.input("ampure_final","0.8 volumes AMPure XP",
                             MaterialKind.SELECTION)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
     final_sup=graph.product("pcr_supernatant","0.8x AMPure supernatant and washes",
                             MaterialKind.WASTE)
-    graph.react("final_cleanup","Pool PCR wells and purify with 0.8x AMPure",StepKind.CLEANUP,
-                ((amplified,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),
+    graph.react("final_cleanup","Purify the indexed pool with 0.8× AMPure",StepKind.CLEANUP,
+                ((pooled,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),
                 (library,final_sup))
     graph.discard(final_sup,"supernatant and washes removed from the beads")
     graph.sequence(library,SequencingPlan(
@@ -351,5 +358,5 @@ def protocol_graph() -> ProtocolGraph:
         "second_strand_enzyme","second_strand","n7_transposome","tn5","tagment",
         "ampure_tagment","tagment_cleanup",
         "user_enzyme","user_digest","p5_primer","p7_primer","pcr_polymerase","initial_extension",
-        "library_pcr","ampure_final","final_cleanup","library"),source)
+        "library_pcr","other_pcr_wells","pool_pcr_wells","ampure_final","final_cleanup","library"),source)
     return graph.require_publishable()

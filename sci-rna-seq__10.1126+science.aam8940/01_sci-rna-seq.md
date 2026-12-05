@@ -267,3 +267,9 @@ and accepts no claim of publication absence.
 ## Selected tagmented precursor follow-up
 
 The original preprint Methods, lines 912–935, place the Zymo stop and bead cleanup before adding the printed P5/P7 primers and NEBNext mix, then give a 75 °C, 3-minute hold before denaturation and cycling. The schematic now shows the selected RT-handle/s7 end after tagmentation and cleanup, its extension during that initial hold, and both primer sites on the resulting precursor. The nine-base stagger and canonical mosaic-end placement are inferred from standard Tn5 transfer chemistry. The exact commercial adapter complex, nontransferred strand and other product-class structures remain open. [Selected 2017 preprint](https://doi.org/10.1101/104844) · [Primary Tn5 characterization](https://doi.org/10.1101/gr.177881.114)
+
+The selected preprint Methods (bioRxiv 104844 v1, PDF text lines 913–921)
+places a DNA binding buffer stop in each tagmentation well before AMPure XP
+purification and EB elution. The diagram shows these as consecutive
+operations. The final Science overview lists lysis at this stage, and
+its detailed chemistry remains unresolved for the published route.

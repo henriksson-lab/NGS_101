@@ -278,9 +278,19 @@ def protocol_graph():
     g.react("pool_wta","Pool four PCR solutions from the representative column lineage",K.POOL,tuple((a,R.TEMPLATE) for a in amps),(pooled_amp,),changes_molecule=False)
     current=cleanup("wta_column","MinElute column;40µl water elution",pooled_amp)
     current=cleanup("wta_ampure","32µl AMPureXP;32µl final cDNA",current)
-    shear=inp("covaris","CovarisLE220;5–10ng amplified cDNA",M.CONDITION)
+    amount = inp("shearing_mass", "5–10 ng amplified cDNA", M.CONDITION)
+    shear_input = g.product("shearing_input", "Selected amplified cDNA in the Covaris tube",
+                            M.MOLECULAR, state=current.state)
+    remainder = g.product("wta_remainder", "Any untransferred amplified cDNA",
+                          M.MOLECULAR, state=current.state)
+    g.react("select_shearing_input", "Transfer the selected cDNA aliquot into the shearing tube",
+            K.SAMPLING, ((current, R.TEMPLATE), (amount, R.CONDITION)),
+            (shear_input, remainder), changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Remaining stock amount and fate unassigned."))
+    g.declare_reviewed_scope(("shearing_mass", "select_shearing_input"), source)
+    shear=inp("covaris","Covaris LE220 shearing",M.CONDITION)
     fragmented=prod("fragmented","sheared native WTA DNA mixture","fragment")
-    g.react("fragment","Physical cDNA shearing",K.FRAGMENTATION,((current,R.TEMPLATE),(shear,R.CONDITION)),(fragmented,))
+    g.react("fragment","Physical cDNA shearing",K.FRAGMENTATION,((shear_input,R.TEMPLATE),(shear,R.CONDITION)),(fragmented,))
     current=cleanup("fragment_cleanup","DNA Clean & Concentrator5;10µl water",fragmented)
     mix=inp("endprep_mix","KAPA End repair & A-tailing Enzyme");tailed_frag=prod("tailed_fragments","native end-repaired3′A-tailed fragments","tailed_fragments")
     g.react("endprep","Source combined end-repair/A-tail mix;37°C60min then65°C30min",K.END_REPAIR,((current,R.TEMPLATE),(mix,R.CATALYST)),(tailed_frag,))

@@ -56,3 +56,9 @@ product follows the barcode-bearing fragment at one end. Reciprocal
 sealing requires a fragment 5′ phosphate, which remains unassigned in
 this source scope. Full fragment and index-primer landing geometry remain
 unresolved.
+
+Both published library-preparation Methods put 0.6–0.8× SPRIselect
+after indexing PCR. The graph now follows each independent PCR
+product through physical size selection to its retained sequencing
+library. Recovery of individual fragment classes remains open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11724362/)

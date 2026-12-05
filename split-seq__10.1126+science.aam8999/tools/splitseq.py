@@ -7,9 +7,9 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import role
-from protocol_graph import (InputRole, MaterialKind, MolecularRelation,
+from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, SequencingPlan, SourceClaim,
-                            SourceDiscrepancy, StepKind)
+                            SourceDiscrepancy, StepKind, Terminal)
 import illumina as il
 import seqprimers as sp
 
@@ -326,6 +326,25 @@ def graph_for(protocol: str):
                      (splint,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
                     (product,),geometry=geometry)
         current=product
+    allocation_scope = ()
+    if protocol == "SPLiT-seq":
+        other_wells = graph.input("other_round3_wells", "Barcoded cells or nuclei from the other round-3 wells",
+                                  MaterialKind.MOLECULAR, primary=True)
+        pooled = graph.product("round3_pool", "Pooled cells or nuclei after three barcoding rounds",
+                               MaterialKind.MOLECULAR, state=current.state)
+        graph.react("pool_round3", "Pool cells or nuclei after round 3", StepKind.POOL,
+                    ((current, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
+                    (pooled,), changes_molecule=False)
+        selected = graph.product("selected_sublibrary", "Selected post-round-3 sublibrary",
+                                 MaterialKind.MOLECULAR, state=pooled.state)
+        others = graph.product("other_sublibraries", "Other independently allocated sublibraries",
+                               MaterialKind.MOLECULAR, state=pooled.state)
+        graph.react("split_sublibraries", "Allocate the pool to separate sublibraries", StepKind.SPLIT,
+                    ((pooled, InputRole.TEMPLATE),), (selected, others), changes_molecule=False)
+        graph.mark_terminal(Terminal(others.id, Disposition.UNRESOLVED,
+                                     "Separate sublibraries sit outside the selected preparation."))
+        current = selected
+        allocation_scope = ("other_round3_wells", "pool_round3", "split_sublibraries")
     beads=graph.input("streptavidin","streptavidin capture beads",MaterialKind.SELECTION)
     captured=graph.product("captured_cdna","captured round-3-biotinylated cDNA",
                            MaterialKind.MOLECULAR,
@@ -467,7 +486,7 @@ def graph_for(protocol: str):
                     "Published PCR primers are known, but the full library's sequencing-primer sites have not yet been reconstructed.")))
     graph.declare_reviewed_scope(("fixed_cells","round1_primer","reverse_transcriptase",
       "reverse_transcribe","dna_ligase","round2_adapter","round2_splint","ligate_round2",
-      "round3_adapter","round3_splint","ligate_round3","streptavidin","capture","tso",
+      "round3_adapter","round3_splint","ligate_round3",*allocation_scope,"streptavidin","capture","tso",
       "template_switch","preamp_forward","preamp_reverse","preamp_polymerase","cdna_pcr",
       *preamp_scope,*downstream_scope,"pcr_forward","pcr_reverse","pcr_polymerase","library_pcr",
       "library"),source)

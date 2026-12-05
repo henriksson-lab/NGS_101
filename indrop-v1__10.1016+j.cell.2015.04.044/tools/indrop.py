@@ -296,6 +296,17 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
             "Which volume was used is not stated; the breaking chemistry is the same."))
     v1_extra: tuple[str, ...] = ()
     if v1:
+        spin = graph.input("post_demulsification_spin", "4 °C, 15 min, 14,000 × g",
+                           MaterialKind.CONDITION, source=SI_LIBRARY)
+        clarified = graph.product("clarified_cdna", "Clarified aqueous cDNA fraction",
+                                  MaterialKind.MOLECULAR, source=SI_LIBRARY)
+        debris = graph.product("cell_debris_and_gels", "Pelleted cell debris and gels",
+                               MaterialKind.WASTE, source=SI_LIBRARY)
+        graph.react("clarify_droplets", "Pellet cell debris and gels from the broken-droplet aqueous phase",
+                    StepKind.CLEANUP,
+                    ((first, InputRole.TEMPLATE), (spin, InputRole.CONDITION)),
+                    (clarified, debris), source=SI_LIBRARY, changes_molecule=False)
+        graph.discard(debris, "The pellet is outside the clarified fraction used for ExoI and HinFI.")
         exo = graph.input("exonuclease_i", "Exonuclease I", MaterialKind.CATALYST,
                           source=SI_LIBRARY)
         hinfi = graph.input("hinfi", "HinFI (10 U), added to digest RT primer dimers",
@@ -304,9 +315,9 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                                 "ExoI/HinFI-treated cDNA with digested primers and primer dimers",
                                 MaterialKind.MOLECULAR, source=SI_LIBRARY)
         graph.react("exo_hinfi",
-                    "Spin out debris and gels (4 °C, 15 min, 14 krcf), then ExoI with 10 U HinFI",
+                    "Treat clarified cDNA with ExoI and 10 U HinFI",
                     StepKind.DIGESTION,
-                    ((first, InputRole.TEMPLATE), (exo, InputRole.CATALYST),
+                    ((clarified, InputRole.TEMPLATE), (exo, InputRole.CATALYST),
                      (hinfi, InputRole.CATALYST)), (treated,), source=SI_LIBRARY)
         spri = graph.input("spri_beads", "SPRI beads", MaterialKind.SELECTION,
                            source=SI_LIBRARY)
@@ -321,7 +332,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
             "SPRI supernatant; what each enzyme removes is the authors' stated intent "
             "(HinFI 'to digest primer dimers'), not an observed separation product."))
         first = purified
-        v1_extra = ("exonuclease_i", "hinfi", "exo_hinfi", "spri_beads",
+        v1_extra = ("post_demulsification_spin", "clarify_droplets", "exonuclease_i", "hinfi", "exo_hinfi", "spri_beads",
                     "spri_after_exo", "spri_waste")
     def source_spri(key, material, label):
         beads = graph.input(key + "_beads", "SPRI reagents for this cleanup", MaterialKind.SELECTION)

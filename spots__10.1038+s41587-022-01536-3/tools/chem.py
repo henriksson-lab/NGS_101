@@ -31,7 +31,7 @@ def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitat
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
-    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','image','permeabilize_reagent','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','amplify_reagent','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','allocate_adt_qc','adt_sequencing_library'),SOURCE)
+    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','image','permeabilize_reagent','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','allocate_adt_qc','adt_sequencing_library'),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 from dataclasses import dataclass
@@ -166,7 +166,22 @@ def protocol_graph():
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Analytical qPCR contribution; not the library substrate.'))
     x=remaining
     amp_add=g.input('amplification_additive','Actual fresh source1uL0.2uM FB additive for cDNA amplification, distinct from second-strand dose',K.OLIGO,state=ADDITIVE.scene())
-    x=op('amplify',x,'cDNA amplification;publishedSI1uL0.2uM additive/102uL total','Actual source51uL AmpMix and15uL cDNA primers; molecular stock contributions, not a new premix',additional=((amp_add,R.STRUCTURAL),))
+    amp_mix = g.input('cdna_amp_mix', '51 µL Visium Amp Mix (2000047)', K.CATALYST)
+    primer_stock = g.input('cdna_primer_stock', '15 µL Visium cDNA Primers (2000089)',
+                           K.MOLECULAR)
+    forward = g.product('cdna_forward', 'Forward role of the supplied cDNA primer stock', K.OLIGO)
+    reverse = g.product('cdna_reverse', 'Reverse role of the supplied cDNA primer stock', K.OLIGO)
+    g.react('cdna_primer_roles', 'Identify the primer roles from one Visium stock',
+            S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
+    amplified = g.product('amplify_out', 'Amplified cDNA and antibody-tag products before size separation',
+                          K.MOLECULAR)
+    g.react('amplify', 'Amplify the retained cDNA with Visium primers and fresh FB additive',
+            S.PCR, ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (amp_add, R.STRUCTURAL), (amp_mix, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                x.state, reason='The defining supplement names the Visium primer stock and FB additive. '
+                                'The native capture polymers and occupied primer sites remain unresolved.'))
+    x = amplified
     sel=g.input('size_reagent','0.6xSPRI selection',K.SELECTION)
     gene=g.product('gene_beads','Bead fraction enriched for >300bp RNA-derived cDNA',K.MOLECULAR)
     adt=g.product('adt_supernatant','Retained supernatant enriched for ~180bp antibody products;contains soluble reagents',K.MOLECULAR,state=adt_precursor(),inferred=True,source=SOURCE)

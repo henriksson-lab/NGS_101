@@ -63,3 +63,10 @@ guide-based inference. The exact study revision, occupied primer sites and
 recovery remain open. The published main and supplement report different
 additive volumes, so the model retains the selected supplement recipe.
 [Visium CG000239 Rev B](https://assets.ctfassets.net/an68im79xiti/5cIOt6AtSTrqVcHfvnnvL0/aeb72364a85f9e2065343ec20e8eb3ff/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_B.pdf#page=44)
+
+The published supplementary workflow, cDNA Amplification and Cleanup
+step 4.0, lists separate additions of Visium Amp Mix, Visium cDNA Primers
+and fresh FB additive. The graph now types the operation as PCR and
+traces the two primer roles to one supplied stock. The exact ordered
+primers and their occupied contacts remain unresolved.
+[Published article and supplement](https://doi.org/10.1038/s41587-022-01536-3)

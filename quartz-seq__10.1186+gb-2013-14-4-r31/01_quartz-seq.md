@@ -490,3 +490,11 @@ PCR buffer. The graph traces those contributions to the same stock
 and treats dATP as the molecular substrate for the cDNA tail. Tail
 length and the distribution of residual RNA remain unresolved.
 [Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4054835/)
+
+## Selection before Covaris shearing
+
+The defining LIMprep Methods (PMC4054835, JATS line 260) specify
+20 ng of purified amplified cDNA as the input to Covaris shearing.
+The schematic now shows the mass selection before fragmentation
+and leaves the fate of any untransferred WTA stock unresolved.
+[Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC4054835/)

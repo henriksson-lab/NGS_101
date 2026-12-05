@@ -401,3 +401,8 @@ Added 20-cycle preamplification and 12-cycle library PCR labels plus 55-base gra
 Deferred: Original Supplemental Table1 and other linked supplements; exact custom primer; full intermediate verification. This is a capped check, not a full source audit or confirmation of missing information.
 
 Show the combined P2 ligation/SalI mix, physical EBT wash, and compute PCR contacts on the washed ligated TSO-end precursor. Carry the PCR products through AMPure before gel selection. Native fragmented ensemble, exact early copied structures and loaded custom read-primer assignment remain unresolved.
+
+The original Methods select a 200–400 bp range on a 2% E-Gel and
+then recover that DNA with QIAquick Gel Extraction. The graph now
+shows the gel-selected material entering a distinct recovery step
+before sequencing. [Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3129258/)

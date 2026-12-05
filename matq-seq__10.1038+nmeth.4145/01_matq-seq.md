@@ -104,3 +104,13 @@ terminal transferase, dCTP, buffer and water. The graph traces those
 contributions to the same mix and identifies dCTP as the substrate for
 the cDNA tail. Tail length remains variable.
 [Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4145/MediaObjects/41592_2017_BFnmeth4145_MOESM227_ESM.pdf)
+
+## Selection before 3NGAT24 conversion
+
+The published detailed protocol, MOESM227 steps 7–8 (lines 104–113),
+specifies column purification of the GAT27 amplification product and
+200 ng of amplified cDNA as the input to 3NGAT24 conversion. The
+workflow now shows an explicit mass selection before conversion.
+The total purified yield and the fate of any untransferred stock
+remain unassigned.
+[Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4145/MediaObjects/41592_2017_BFnmeth4145_MOESM227_ESM.pdf)

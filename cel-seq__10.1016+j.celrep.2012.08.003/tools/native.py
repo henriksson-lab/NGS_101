@@ -117,9 +117,21 @@ def protocol_graph():
  pooled=clean("cdna_column","Ambion cDNA column/washes/two warm elutions;speedvac6.4µl",pooled)
  t7=inp("t7_mix","MessageAmpII T7 polymerase+A/C/G/U rNTPs;37°C13h")
  arna=op("ivt","T7 IVT from actual ds-promoter; initialGGG and RNAU",StepKind.TRANSCRIPTION,((pooled,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),ivt_state())
- frag=inp("fragment_conditions","MgOAc/KOAc/Tris-acetate94°C3min;EDTA stop",MaterialKind.CONDITION)
+ frag=inp("fragment_conditions","MgOAc/KOAc/Tris-acetate, 94 °C for 3 min",MaterialKind.CONDITION)
  arna=op("fragment_arna","Fragment RNA; retain tag-bearing and other fragment populations",StepKind.FRAGMENTATION,((arna,InputRole.TEMPLATE),(frag,InputRole.CONDITION)),ivt_state("fragmented"))
+ stop=inp("fragment_edta","Cool on ice and add EDTA",MaterialKind.CONDITION)
+ arna=op("stop_fragmentation","Stop fragmentation on ice with EDTA",StepKind.QUENCHING,
+         ((arna,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),arna.state,
+         changes_molecule=False)
+ g.declare_reviewed_scope(("fragment_edta","stop_fragmentation"),SOURCE)
  arna=clean("arna_column","Ambion aRNA column/washes/two warm elutions",arna)
+ qc=out("arna_qc_sample","Bioanalyzer aRNA quality and yield sample",None,MaterialKind.QC)
+ recovered=out("arna_after_qc","Purified aRNA stock remaining after QC sampling",arna.state)
+ g.react("arna_qc","Sample the recovered RNA for Bioanalyzer QC",StepKind.SPLIT,
+         ((arna,InputRole.TEMPLATE),),(qc,recovered),changes_molecule=False)
+ g.mark_terminal(Terminal(qc.id,Disposition.QC,"Analytical sample; volume unassigned."))
+ g.declare_reviewed_scope(("arna_qc",),SOURCE)
+ arna=recovered
  phosphatase=inp("phosphatase","Antarctic phosphatase37°C30min;65°C5min")
  arna=op("dephosphorylate","Phosphatase treatment of fragmented RNA",StepKind.DEPHOSPHORYLATION,((arna,InputRole.TEMPLATE),(phosphatase,InputRole.CATALYST)),arna.state)
  pnk=inp("pnk","T4PNK+ATP37°C60min")

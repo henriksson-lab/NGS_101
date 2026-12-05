@@ -181,14 +181,31 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.TRANSCRIPTION,
                 ((ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna,), source=MAIN)
     frag = graph.input("zinc_fragmentation", "Ambion RNA Fragmentation Reagents "
-                       "(zinc ion; 70 °C for 3 min, then stop solution; Steps 146-150)",
+                       "(zinc ion; 70 °C for 3 min, Step 148)",
                        MaterialKind.CATALYST, source=MAIN)
-    frag_arna = graph.product("fragmented_arna", "fragmented aRNA after AMPure",
+    frag_arna = graph.product("fragmented_arna", "Fragmented aRNA before cleanup",
                               MaterialKind.MOLECULAR, source=MAIN)
     graph.react("arna_fragmentation", "Fragment aRNA by zinc-ion hydrolysis",
                 StepKind.FRAGMENTATION,
                 ((arna, InputRole.TEMPLATE), (frag, InputRole.CATALYST)), (frag_arna,),
                 source=MAIN)
+    stop_mix = graph.input("arna_stop_mix", "Prepared STOP mix containing AMPure beads",
+                           MaterialKind.CONDITION, source=MAIN)
+    stopped = graph.product("arna_stopped", "Stopped fragmentation mixture with purification beads",
+                            MaterialKind.MOLECULAR)
+    graph.react("stop_arna_fragmentation", "Add STOP mix on ice", StepKind.QUENCHING,
+                ((frag_arna, InputRole.TEMPLATE), (stop_mix, InputRole.CONDITION)),
+                (stopped,), source=MAIN, changes_molecule=False)
+    magnet = graph.input("arna_cleanup_magnet", "Magnetic capture, washing and elution",
+                         MaterialKind.SELECTION, source=MAIN)
+    purified = graph.product("purified_fragmented_arna", "Fragmented aRNA recovered in RNA elution buffer",
+                             MaterialKind.MOLECULAR)
+    waste = graph.product("arna_cleanup_waste", "Excluded supernatant and wash fractions",
+                          MaterialKind.WASTE)
+    graph.react("recover_fragmented_arna", "Recover fragmented RNA on the carried AMPure beads",
+                StepKind.CLEANUP, ((stopped, InputRole.TEMPLATE), (magnet, InputRole.SELECTION)),
+                (purified, waste), source=MAIN, changes_molecule=False)
+    graph.discard(waste, "Excluded before second reverse transcription")
 
     pe2n6 = graph.input("pe2_n6", "PE2-N6 random primer", MaterialKind.OLIGO,
                         state=PE2_N6, source=SOURCE)
@@ -213,7 +230,7 @@ def protocol_graph() -> ProtocolGraph:
                               state=sense_view, chemical_state=sense, inferred=True)
     graph.react("second_rt", "INFERRED — PE2-N6 copy of a barcode-retaining fragment",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((frag_arna, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),
+                ((purified, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),
                  (rt2, InputRole.CATALYST)), (converted,), source=MAIN)
     forward = graph.input("pcr_forward", "PE2 primer (P5 side)",
                           MaterialKind.OLIGO, state=PE2_PCR, source=SOURCE)
@@ -307,7 +324,8 @@ def protocol_graph() -> ProtocolGraph:
         "cells", "droplet_loading", "partition", "reverse_transcriptase",
         "reverse_transcription", "exo_hinfi_mix", "post_rt_digest",
         "second_strand_polymerase", "second_strand", "t7_polymerase", "ivt",
-        "zinc_fragmentation", "arna_fragmentation", "pe2_n6", "primescript_rt",
+        "zinc_fragmentation", "arna_fragmentation", "arna_stop_mix", "stop_arna_fragmentation",
+        "arna_cleanup_magnet", "recover_fragmented_arna", "pe2_n6", "primescript_rt",
         "second_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase", "allocate_pe1",
         "first_index_copy", "library_pcr", "final_elution_buffer", "adjust_pcr_volume",
         "final_ampure", "final_cleanup", "allocate_final_qc", "final_qc", "library"), MAIN)

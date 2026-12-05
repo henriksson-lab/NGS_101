@@ -383,15 +383,26 @@ def graph_for(protocol: str) -> ProtocolGraph:
     graph.discard(bead_waste, "Separated during post-PCR cleanup.")
     size_reagent = graph.input("size_selection", "200–400 bp size-selection matrix",
                                MaterialKind.SELECTION)
-    library = graph.product("library", "size-selected STRT-seq library",
-                            MaterialKind.LIBRARY, state=final)
+    excised = graph.product("excised_library", "200–400 bp STRT-seq library in the excised gel",
+                             MaterialKind.MOLECULAR, state=final)
     size_waste = graph.product("size_waste", "out-of-range library molecules",
                                MaterialKind.WASTE)
     graph.react("size_select", "Select 200–400 bp library molecules",
                 StepKind.SELECTION,
                 ((purified, InputRole.TEMPLATE),
-                 (size_reagent, InputRole.SELECTION)), (library, size_waste))
+                 (size_reagent, InputRole.SELECTION)), (excised, size_waste))
     graph.discard(size_waste, "outside the reported 200–400 bp library interval")
+    extraction = graph.input("gel_extraction", "QIAquick Gel Extraction with vigorous agitation",
+                             MaterialKind.CONDITION)
+    library = graph.product("library", "Recovered STRT-seq sequencing library",
+                            MaterialKind.LIBRARY, state=final)
+    residue = graph.product("gel_extraction_waste", "Nonretained gel and extraction material",
+                            MaterialKind.WASTE)
+    graph.react("recover_selected_library", "Recover the selected DNA from the gel",
+                StepKind.EXTRACTION,
+                ((excised, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
+                (library, residue))
+    graph.discard(residue, "Material outside the recovered library eluate.")
     graph.sequence(library, SequencingPlan(
         library=final, primers=(S.STRT_READ1,), acquired_roles=("Read 1",),
         read_lengths={"Read 1": 55}, limitation="Custom primer is a derived reference site; original supplement remains deferred."))
@@ -401,7 +412,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
         "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
         "p2_adapter", "dna_ligase", "ligate_p2", "sali", "sali_select", "ebt_wash", "wash_ligated",
         "library_pcr1", "library_pcr2", "library_polymerase", "library_pcr",
-        "ampure", "clean_pcr", "size_selection", "size_select", "library",
+        "ampure", "clean_pcr", "size_selection", "size_select", "gel_extraction", "recover_selected_library", "library",
     ])
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

@@ -207,6 +207,17 @@ def protocol_graph():
          ((paired,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
          (library,),geometry=PCR_GEOMETRY,relations=(MolecularRelation.PCR_PRODUCT,))
  library=clean("final_cleanup","0.7×SPRI library recovery",library)
+ qubit=out("qubit_sample","Qubit library concentration sample",None,MaterialKind.QC)
+ tape=out("tapestation_sample","TapeStation library size-profile sample",None,MaterialKind.QC)
+ retained=out("sequencing_stock","Library stock retained after QC sampling",library.state,
+              MaterialKind.LIBRARY,library.chemical_state)
+ g.react("final_qc","Allocate separate samples for concentration and library size QC",
+         StepKind.SPLIT,((library,InputRole.TEMPLATE),),(qubit,tape,retained),
+         changes_molecule=False)
+ g.mark_terminal(Terminal(qubit.id,Disposition.QC,"Analytical sample; 2 µL is recommended."))
+ g.mark_terminal(Terminal(tape.id,Disposition.QC,"Analytical sample; volume unassigned."))
+ library=retained
+ g.declare_reviewed_scope(("final_qc","sequencing_stock"),SOURCE)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":15} if IS_MARS2 else {},limitation=READ_LIMIT))
  scope=["mrna","ercc","rt_primer","superscript_iii","reverse_transcription","exonuclease_i","remove_free_primers","peer_pools","pool_final","first_cleanup_selection","first_cleanup","second_strand_mix","second_strand","ds_cleanup_selection","ds_cleanup","t7_mix","ivt","turbo_dnase_i","digest_dna","rna_cleanup_selection","rna_cleanup","fragment_conditions","fragment_arna","fragment_cleanup_selection","fragment_cleanup","pool_adapter","rna_ligase","ligate_pool_adapter","rt2","affinityscript","second_reverse_transcription","rt2_cleanup_selection","rt2_cleanup","pcr_forward","pcr_reverse","pcr_mix","pcr_copy_rt1","pcr_copy_rt2","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out"]
  if IS_MARS2: scope.extend(("ligation_cleanup_selection","ligation_cleanup"))

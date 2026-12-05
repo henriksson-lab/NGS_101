@@ -1757,3 +1757,11 @@ known contacts that are still shown only in reference panels. Check the
 specific incoming material and any cited original before changing a PCR
 geometry declaration. Carry unresolved material alongside the productive
 class until a source describes a physical separation.
+
+Checkpoint 2180 made several source-defined sample allocations and
+post-reaction workups explicit before amplification. In the next batch,
+prioritize visible molecular contacts within multistep amplification and
+ligation workflows. Inspect the prior step's actual output, especially when
+its product enters multiple reactions or when the model presents a final
+library as the incoming template. Keep the fixture and native material
+distinction explicit wherever the original lacks a complete sequence.

@@ -112,13 +112,15 @@ def _cleanup(graph, prefix, template, reagent):
     return kept
 
 
-def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, geometry, qc=False, state=None):
+def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, geometry, program, qc=False, state=None):
     catalyst = graph.input(prefix + "_enzyme", enzyme, MaterialKind.CATALYST)
+    cycling = graph.input(prefix + "_program", program, MaterialKind.CONDITION)
     out = graph.product(prefix + "_product", "pilot qPCR products" if qc else label,
                         MaterialKind.QC if qc else MaterialKind.MOLECULAR, state=state or template.state)
     graph.react(prefix, label, StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST)), (out,),
+                 (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST),
+                 (cycling, InputRole.CONDITION)), (out,),
                 geometry=geometry)
     if qc:
         graph.mark_terminal(Terminal(out.id, Disposition.QC, "pilot reaction informs source cycle selection"))
@@ -166,10 +168,12 @@ def protocol_graph():
                                name="INFERRED representative semi-suppressive amplicon",
                                whole_placeholders=True)
     _pcr(graph, "pilot_semi", pilot1, semi_f, semi_r, "SYBR Premix Ex Taq",
-         "Pilot qPCR for semi-suppressive cycle selection", geometry=semi_geometry, qc=True)
+         "Pilot qPCR for semi-suppressive cycle selection", geometry=semi_geometry,
+         program="40 cycles after initial denaturation, with 65 °C annealing", qc=True)
     semi = _pcr(graph, "semi_pcr", production1, semi_f, semi_r, "TaKaRa Ex Taq HS",
                 "Semi-suppressive second-strand synthesis/amplification",
-                geometry=semi_geometry, state=semi_product)
+                geometry=semi_geometry, state=semi_product,
+                program="Pilot-selected cycle count with 65 °C annealing, as specified for the production reaction")
     graph.annotate(DetailView("semi_pcr", "First DNA copy",
                               "INFERRED — the forward primer extends on selected single-stranded cDNA "
                               "during the existing semi-suppressive PCR.", state=first_copy))
@@ -199,10 +203,12 @@ def protocol_graph():
                   "The final forward register and the complete PCR product remain unresolved.",
     )
     _pcr(graph, "pilot_final", pilot2, forward, reverse, "SYBR Premix Ex Taq",
-         "Pilot qPCR for adapter-replacement amplification", geometry=final_geometry, qc=True)
+         "Pilot qPCR for adapter-replacement amplification", geometry=final_geometry,
+         program="One 55 °C annealing cycle followed by 20 amplification cycles with 65 °C annealing", qc=True)
     adapted = _pcr(graph, "adapter_pcr", production2, forward, reverse, "TaKaRa Ex Taq HS",
                    "Replace semi-suppressive ends by paired-end library PCR",
-                   geometry=final_geometry, state=FINAL_LIBRARY)
+                   geometry=final_geometry, state=FINAL_LIBRARY,
+                   program="Use the same program as the adapter-replacement pilot, as printed in the Methods")
     cleaned = _cleanup(graph, "ampure_final", adapted, "Agencourt AMPure XP")
     final_sampling = graph.input("final_sampling_rule", "source 5-of-30-µL gel aliquot", MaterialKind.CONDITION)
     qc = graph.product("gel_qc", "5-µL library gel-check aliquot", MaterialKind.QC, state=FINAL_LIBRARY)
@@ -225,7 +231,7 @@ def protocol_graph():
     for prefix in ("rna_clean", "ampure_first", "ampure_final"):
         targets.extend((prefix, prefix + "_beads"))
     for prefix in ("pilot_semi", "semi_pcr", "pilot_final", "adapter_pcr"):
-        targets.extend((prefix, prefix + "_enzyme"))
+        targets.extend((prefix, prefix + "_enzyme", prefix + "_program"))
     graph.declare_reviewed_scope(targets, SOURCE)
     return graph.require_publishable()
 

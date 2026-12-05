@@ -201,15 +201,21 @@ def protocol_graph() -> ProtocolGraph:
     exo_beads=graph.product("exo_treated","bead-bound template-switched cDNA after exonuclease I",
                             MaterialKind.MOLECULAR,state=wta_product(),inferred=True,
                             source=TS_INFERENCE)
-    exo_waste=graph.product("unextended_primer_digest",
-                            "nucleotides from unextended single-stranded bead primers",
-                            MaterialKind.WASTE)
     graph.react("exo_digest","Treat washed beads with exonuclease I to remove unextended primers",
                 StepKind.DIGESTION,
-                ((switched,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),(exo_beads,exo_waste),
+                ((switched,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),(exo_beads,),
                 source=(SI+" Exonuclease I Treatment: 1x Exonuclease I buffer, 1 U/uL "
                         "Exonuclease I, 37 C 45 min, then TE/SDS, TE/TW and water washes"))
-    graph.discard(exo_waste,"the beads are washed after exonuclease I, before counting and PCR")
+    wash = graph.input("exo_wash_medium", "TE/SDS, TE/TW and water washes",
+                       MaterialKind.SELECTION, source=SI)
+    washed_beads = graph.product("exo_washed", "Washed beads carrying template-switched cDNA",
+                                 MaterialKind.MOLECULAR, state=exo_beads.state, inferred=True)
+    exo_waste = graph.product("unextended_primer_digest", "Removed wash fractions including digestion products",
+                              MaterialKind.WASTE)
+    graph.react("exo_wash", "Wash exonuclease-treated beads before counting and PCR", StepKind.CLEANUP,
+                ((exo_beads, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+                (washed_beads, exo_waste), changes_molecule=False)
+    graph.discard(exo_waste, "Removed by washing the beads")
     smart=graph.input("smart_primer","TSO_PCR primer (0.8 uM)",MaterialKind.OLIGO,
                       state=tuple(tso_pcr()),source=source)
     preamp_pol=graph.input("preamp_polymerase","Kapa HiFi HotStart ReadyMix",
@@ -218,7 +224,7 @@ def protocol_graph() -> ProtocolGraph:
                             MaterialKind.MOLECULAR,state=wta_product(),inferred=True,
                             source=TS_INFERENCE)
     graph.react("preamp","INFERRED — Amplify template-switched cDNA from 1,000-bead aliquots (TSO junction CCC by mechanism)",StepKind.PCR,
-                ((exo_beads,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
+                ((washed_beads,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
                  (preamp_pol,InputRole.CATALYST)),(amplified,),
                 source=SI+" PCR: 4 cycles at 65 C annealing then X cycles at 67 C "
                        "(X = 8 human-mouse, 9 retina); 0.6x AMPure",
@@ -308,7 +314,8 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"}))
     graph.declare_reviewed_scope((
         "cells","barcoded_beads","droplet_device","partition_capture","reverse_transcriptase",
-        "reverse_transcribe","tso","template_switch","exonuclease_i","exo_digest","smart_primer","preamp_polymerase",
+        "reverse_transcribe","tso","template_switch","exonuclease_i","exo_digest","exo_wash_medium",
+        "exo_wash","smart_primer","preamp_polymerase",
         "preamp","preamp_partner","preamp_pair_pool","preamp_pair_beads","preamp_pair_cleanup",
         "allocate_tagment","transposome","tn5","tagment","p5_primer","p7_primer",
         "library_polymerase","library_pcr","indexed_partner","indexed_pair_pool",

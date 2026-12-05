@@ -180,6 +180,19 @@ def protocol_graph() -> ProtocolGraph:
     def prod(ident_, label, parts, kind=MaterialKind.MOLECULAR):
         return graph.product(ident_, label, kind, state=molecule(label, parts))
 
+    def select_library(prefix, amplified):
+        beads = inp(prefix + "_size_beads", "0.6–0.8× SPRIselect dual-size selection",
+                    MaterialKind.SELECTION)
+        library = graph.product(prefix + "_library", "Size-selected inDrops-2 library",
+                                MaterialKind.LIBRARY, state=final)
+        offsize = graph.product(prefix + "_offsize", "Nonretained size-selection fractions",
+                                MaterialKind.WASTE)
+        step(prefix + "_size_select", "Select the post-PCR library size window",
+             StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+             (library, offsize))
+        graph.discard(offsize, "Material outside the retained SPRI fraction.")
+        return library
+
     cells = graph.input(
         "cells", "single-cell suspension", MaterialKind.BIOLOGICAL,
         state=molecule("single-cell suspension", (role("poly(A) RNA"),)), primary=True)
@@ -242,15 +255,16 @@ def protocol_graph() -> ProtocolGraph:
     pe1 = inp("ivt_pe1", "PE1 PCR primer", MaterialKind.OLIGO)
     pe2ind = inp("ivt_pe2_ind", "PE2-Ind1–6 indexing primer", MaterialKind.OLIGO)
     kapa = inp("ivt_kapa", "KAPA HiFi HotStart PCR mix", MaterialKind.CATALYST)
-    ivt_lib = graph.product("ivt_library", "inDrops-2 (IVT) sequencing library",
+    ivt_amp = graph.product("ivt_amplified", "inDrops-2 (IVT) sequencing library",
                             MaterialKind.LIBRARY, state=final)
-    step("ivt_pcr", "Index PCR (10 cycles), then 0.6–0.8× SPRI dual-size selection",
+    step("ivt_pcr", "Index PCR (10 cycles)",
          StepKind.PCR,
          ((ivt_cdna, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
-          (pe2ind, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (ivt_lib,),
+          (pe2ind, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (ivt_amp,),
          geometry=PCRGeometry.unavailable(
              ivt_cdna.state, reason="Table S1 prints PE1 and PE2-Ind sequences; this role-level model "
              "does not place them on drawn bases."))
+    ivt_lib = select_library("ivt", ivt_amp)
     graph.sequence(ivt_lib, SequencingPlan(limitation=_IVT_SEQ))
     reviewed.append("ivt_library")
 
@@ -313,15 +327,16 @@ def protocol_graph() -> ProtocolGraph:
     fidx = inp("ts_forward_index", "Forward PCR index primer", MaterialKind.OLIGO)
     ridx = inp("ts_pe2_ind", "PE2-ind1–6 indexing primer", MaterialKind.OLIGO)
     q5 = inp("ts_q5", "NEBNext Ultra II Q5 Master Mix", MaterialKind.CATALYST)
-    ts_lib = graph.product("ts_library", "inDrops-2 (TS) sequencing library",
+    ts_amp = graph.product("ts_indexed", "inDrops-2 (TS) sequencing library",
                            MaterialKind.LIBRARY, state=final)
-    step("ts_pcr", "Index PCR (14 cycles), then 0.6–0.8× SPRI dual-size selection",
+    step("ts_pcr", "Index PCR (14 cycles)",
          StepKind.PCR,
          ((ligated, InputRole.TEMPLATE), (fidx, InputRole.STRUCTURAL),
-          (ridx, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (ts_lib,),
+          (ridx, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (ts_amp,),
          geometry=PCRGeometry.unavailable(
              ligated.state, reason="The local adapter end is reconstructed. Full fragment and "
              "index primer landing geometry remain unassigned."))
+    ts_lib = select_library("ts", ts_amp)
     graph.sequence(ts_lib, SequencingPlan(limitation=_TS_SEQ))
     reviewed.append("ts_library")
     graph.declare_reviewed_scope(reviewed, source)

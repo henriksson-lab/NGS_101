@@ -230,9 +230,20 @@ def protocol_graph():
         g.react("suppression_pcr"+suffix,"Suppression PCR21cycles;98°C10s/65°C15s/68°C5min",K.PCR,((second,R.TEMPLATE),(suppression,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="The supplementary binding view checks the M site on the native tagging-primer extension. Mixed original templates, variable tails and short-product folding remain unresolved.",symmetric_species=True))
         amps.append(amp)
     current=cleanup("wta_cleanup","MinElute purification (source alternative:AMPureXP)",amps[0])
-    shear=inp("covaris","CovarisS220;20ng amplified cDNA",M.CONDITION)
+    allocation=inp("shear_input_mass", "Select 20 ng of purified amplified cDNA", M.CONDITION)
+    selected=g.product("shear_input", "20 ng of purified WTA cDNA for Covaris shearing",
+                       M.MOLECULAR, state=current.state)
+    residual=g.product("wta_remainder", "Any purified WTA cDNA outside the shearing allocation",
+                       M.MOLECULAR, state=current.state)
+    g.react("select_shear_input", "Select the source 20 ng of amplified cDNA for shearing",
+            K.SAMPLING, ((current,R.TEMPLATE),(allocation,R.CONDITION)),
+            (selected,residual), changes_molecule=False)
+    g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
+                             "Total purified cDNA yield and any residual stock are unassigned."))
+    shear=inp("covaris","Covaris S220",M.CONDITION)
     fragmented=prod("fragmented","sheared native WTA DNA mixture","fragment")
-    g.react("fragment","Physical cDNA shearing",K.FRAGMENTATION,((current,R.TEMPLATE),(shear,R.CONDITION)),(fragmented,))
+    g.react("fragment","Physically shear the selected WTA cDNA",K.FRAGMENTATION,
+            ((selected,R.TEMPLATE),(shear,R.CONDITION)),(fragmented,))
     current=cleanup("fragment_cleanup","DNA Clean & Concentrator5;10µl water",fragmented)
     repair=inp("end_repair_mix","KAPA end-repair enzymes");repaired=prod("repaired","native repaired cDNA fragments","repaired")
     g.react("end_repair","End repair20°C30min",K.END_REPAIR,((current,R.TEMPLATE),(repair,R.CATALYST)),(repaired,))
@@ -251,6 +262,6 @@ def protocol_graph():
     g.react("library_pcr","TPC1/TPC2 PCR10–12cycles;98°C45s initial denaturation",K.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(current.state,reason="Actual asymmetric native adapter-ligated strands enter PCR, not a completed amplified duplex. Exact first-cycle nick/gap/fill geometry across heterogeneous sheared endpoints remains unassigned."))
     final=cleanup("library_cleanup","AMPureXP purification after library PCR",library)
     g.sequence(final,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":50,"Index 1 (i7)":None,"Read 2":50},read_uses={"Read 1":"include","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="Published PE50 comparison cohort selected. Native TRSI-2 index is6nt but this capped pass does not establish acquired index-cycle count; computational WTA-primer trimming is not physical fragment removal. Quartz-Chip IVT branch is not this RNA-seq preparation."))
-    reviewed=('rt','wta_cleanup_medium','fragment_cleanup_medium','end_repair_mix','repair_cleanup_medium','a_tail_mix','a_tail_cleanup_medium','ligation_cleanup_1_medium','ligation_cleanup_2_medium','library_cleanup_medium','library_cleanup_retained','sample','rt_primer','reverse_transcription','exoi','digest_rt_primer','tailing_stock','tailing_components','tdt','rnase_h','datp','tail_buffer','tail_and_rnase_h','tagging_primer','wta_polymerase','suppression_primer','second_strand_1','suppression_pcr_1','wta_cleanup','covaris','fragment','fragment_cleanup','end_repair','repair_cleanup','a_tail','a_tail_cleanup','adapter','ligase','ligate','ligation_cleanup_1','ligation_cleanup_2','tpc1','tpc2','library_polymerase','library_pcr','library_cleanup')
+    reviewed=('rt','wta_cleanup_medium','fragment_cleanup_medium','end_repair_mix','repair_cleanup_medium','a_tail_mix','a_tail_cleanup_medium','ligation_cleanup_1_medium','ligation_cleanup_2_medium','library_cleanup_medium','library_cleanup_retained','sample','rt_primer','reverse_transcription','exoi','digest_rt_primer','tailing_stock','tailing_components','tdt','rnase_h','datp','tail_buffer','tail_and_rnase_h','tagging_primer','wta_polymerase','suppression_primer','second_strand_1','suppression_pcr_1','wta_cleanup','shear_input_mass','select_shear_input','covaris','fragment','fragment_cleanup','end_repair','repair_cleanup','a_tail','a_tail_cleanup','adapter','ligase','ligate','ligation_cleanup_1','ligation_cleanup_2','tpc1','tpc2','library_polymerase','library_pcr','library_cleanup')
     g.declare_reviewed_scope(reviewed,source)
     return g.require_publishable()

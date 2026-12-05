@@ -188,13 +188,17 @@ def protocol_graph() -> ProtocolGraph:
         "The preprint states that carrier DNA is not appreciably amplified or sequenced; "
         "this does not establish physical removal or exact structures of all other fragments."))
     binding=graph.input("dna_binding_buffer","Zymo DNA binding buffer",MaterialKind.CONDITION)
+    stopped=graph.product("stopped_tagmentation","Stopped tagmentation mixture in each well",
+                          MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
+    graph.react("stop_tagmentation","Stop tagmentation with Zymo DNA binding buffer",
+                StepKind.QUENCHING,((tagged,InputRole.TEMPLATE),(binding,InputRole.CONDITION)),(stopped,))
     beads=graph.input("cleanup_beads","AMPure XP beads",MaterialKind.SELECTION)
     cleaned=graph.product("cleaned_tagmented","purified tagmented DNA, selected cDNA end shown",
                            MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
     waste=graph.product("cleanup_waste","material not recovered by bead purification",MaterialKind.WASTE)
-    graph.react("tagmentation_cleanup","Stop tagmentation with DNA binding buffer and purify on AMPure XP",
+    graph.react("tagmentation_cleanup","Purify stopped tagmentation products with AMPure XP and recover in buffer EB",
                 StepKind.CLEANUP,
-                ((tagged,InputRole.TEMPLATE),(binding,InputRole.CONDITION),(beads,InputRole.SELECTION)),
+                ((stopped,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
                 (cleaned,waste),changes_molecule=False)
     graph.discard(waste,"Material not recovered by the published bead cleanup; its molecular composition is unassigned.")
     p5=graph.input("p5_primer","indexed P5 PCR primer",MaterialKind.OLIGO,
@@ -255,7 +259,7 @@ def protocol_graph() -> ProtocolGraph:
         "fixed_cells","rt_primer","reverse_transcriptase","rt_stop_solution","reverse_transcribe",
         "facs","dapi","sort","second_strand_polymerase","second_strand",
         "carrier_dna","nextera_transposome","tn5","tagment","p5_primer","p7_primer",
-        "dna_binding_buffer","cleanup_beads","tagmentation_cleanup",
+        "dna_binding_buffer","stop_tagmentation","cleanup_beads","tagmentation_cleanup",
         "pcr_polymerase","initial_extension","library_pcr","pcr_products","other_pcr_wells","pool_pcr","pcr_cleanup_beads","pcr_cleanup","allocate_qc",
         "library"),source)
     graph.annotate(Highlight("tagmentation_cleanup","Final-article overview lists a lysis step",

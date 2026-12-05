@@ -15,8 +15,8 @@ from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
                       oligo, panel, protocol_graph_panels, revcomp, strand_row)
 from page import head, info, table
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceClaim, SourceDiscrepancy, StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 PROTOCOL = "CEL-Seq2"
 SOURCE = ("10.1186/s13059-016-0938-8", "Genome Biology", "2016")
@@ -382,7 +382,18 @@ def protocol_graph() -> ProtocolGraph:
     note("pcr_ampure_1", "pcr_cleanup_1", "library_once_cleaned",
          "pcr_cleanup_1_supernatant", "pcr_ampure_2", "pcr_cleanup_2",
          "pcr_cleanup_2_supernatant", "library")
-    graph.sequence(library, SequencingPlan(
+    qubit = graph.product("qubit_sample", "Qubit concentration sample", MaterialKind.QC)
+    bioanalyzer = graph.product("bioanalyzer_sample", "Bioanalyzer fragment-size sample",
+                                MaterialKind.QC)
+    retained = graph.product("sequencing_stock", "Library stock remaining after QC sampling",
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_library_qc", "Sample the final library for Qubit and Bioanalyzer",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qubit, bioanalyzer, retained),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "The author protocol suggests 1 µL."))
+    graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC, "The author protocol specifies 1 µL."))
+    note("allocate_library_qc", "sequencing_stock")
+    graph.sequence(retained, SequencingPlan(
         limitation=("The published read roles are retained below, but the defining "
                     "sources have not yet been used to assign the exact sequencing-primer sites.")))
     graph.annotate(SourceDiscrepancy(

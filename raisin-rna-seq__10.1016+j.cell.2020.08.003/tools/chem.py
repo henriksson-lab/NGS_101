@@ -113,10 +113,19 @@ def protocol_graph():
  g.react('preamp','Amplify the paired cDNA within the source 21-cycle program',StepKind.PCR,
          ((paired,InputRole.TEMPLATE),(later,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),
          (amplified,),geometry=geometry)
- ampure=g.input('ampure','source two consecutiveAMPureXP cDNA purifications',MaterialKind.SELECTION)
- clean=g.product('purified_cdna','twice purified amplified duplex cDNA',MaterialKind.MOLECULAR,state=amplified.state,inferred=True)
- cw=g.product('cdna_wash','AMPure supernatant and wash fractions',MaterialKind.WASTE)
- g.react('cdna_cleanup','Purify amplified cDNA twice',StepKind.CLEANUP,((amplified,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(clean,cw));g.discard(cw,'Physically excluded source bead supernatant/washes.')
+ clean = amplified
+ for number, suffix in ((1, ''), (2, '_2')):
+  beads = g.input('ampure' + suffix, f'AMPure XP beads for cleanup {number}', MaterialKind.SELECTION)
+  recovered = g.product('purified_cdna' + suffix, f'cDNA recovered after cleanup {number}',
+                        MaterialKind.MOLECULAR, state=clean.state, inferred=True)
+  waste = g.product('cdna_wash' + suffix, f'Excluded fractions from cleanup {number}', MaterialKind.WASTE)
+  step_id = 'cdna_cleanup' + suffix
+  g.react(step_id, f'Recover amplified cDNA on AMPure XP beads ({number} of 2)',
+          StepKind.CLEANUP, ((clean, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+          (recovered, waste), changes_molecule=False)
+  g.discard(waste, 'Physically excluded supernatant and washes.')
+  g.declare_reviewed_scope((beads.id, step_id), SOURCE)
+  clean = recovered
  xt=g.input('transposome','NexteraXT FC-131-1096; inherited0.075ngcDNA/¼reactions;custombarcodeadapters',MaterialKind.ADAPTER)
  tn5=g.input('tn5','source NexteraXT transposase',MaterialKind.CATALYST)
  tagged=g.product('tagged','native tagged cDNA substrate before indexPCR',MaterialKind.MOLECULAR,state=tagged_scene())
@@ -128,6 +137,6 @@ def protocol_graph():
  lib=g.product('library','RAISIN indexed XT library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  g.react('library_pcr','Index-amplify actual tagged cDNA targets',StepKind.PCR,((tagged,InputRole.TEMPLATE),(lf,InputRole.STRUCTURAL),(lr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(tagged.state,reason='Actual native tagged strands, not final indexed duplex. Custom XT primer members/widths and native gap/first-copy geometry unassigned.'))
  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','allocate_smart_primer','preamp_polymerase','preamp_first_copy','preamp','ampure','cdna_cleanup','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','library'),SOURCE)
+ g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','allocate_smart_primer','preamp_polymerase','preamp_first_copy','preamp','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','library'),SOURCE)
  return g.require_publishable()
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

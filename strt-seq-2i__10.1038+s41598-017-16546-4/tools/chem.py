@@ -205,18 +205,28 @@ def protocol_graph() -> ProtocolGraph:
                 ((unselected_library, InputRole.TEMPLATE),
                  (cleanup_beads, InputRole.SELECTION)), (cleaned_library, pcr_cleanup_waste))
     graph.discard(pcr_cleanup_waste, "not retained by 0.7X AMPure binding")
-    beads = graph.input("size_selection_beads", "0.5X then 1X AMPure size-selection beads",
+    first_beads = graph.input("first_size_selection_beads", "0.5X AMPure beads",
+                              MaterialKind.SELECTION)
+    upper_pass = graph.product("size_selection_supernatant", "Transferred 0.5X supernatant",
+                               MaterialKind.MOLECULAR, state=final, inferred=True, source=source)
+    first_reject = graph.product("first_size_waste", "DNA bound in the 0.5X fraction",
+                                 MaterialKind.WASTE)
+    graph.react("remove_first_bound_fraction", "Bind at 0.5X AMPure and transfer the supernatant",
+                StepKind.SELECTION,
+                ((cleaned_library, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+                (upper_pass, first_reject))
+    graph.discard(first_reject, "The first bound fraction stays outside the transferred supernatant.")
+    beads = graph.input("size_selection_beads", "1X AMPure beads for the transferred supernatant",
                         MaterialKind.SELECTION)
-    library = graph.product("library", "size-selected STRT-seq-2i library",
+    library = graph.product("library", "Size-selected STRT-seq-2i library eluted in EB",
                             MaterialKind.LIBRARY, state=final, inferred=True,
                             source=source + " (P2/barcode junction unresolved)")
-    size_waste = graph.product("size_waste", "rejected library sizes",
+    size_waste = graph.product("size_waste", "Unbound fraction after 1X AMPure capture",
                                MaterialKind.WASTE)
-    graph.react("size_select", "Double-size-select the final library (0.5X, then 1X)",
+    graph.react("size_select", "Capture library DNA with 1X AMPure and elute in EB",
                 StepKind.SELECTION,
-                ((cleaned_library, InputRole.TEMPLATE),
-                 (beads, InputRole.SELECTION)), (library, size_waste))
-    graph.discard(size_waste, "outside the retained AMPure size interval")
+                ((upper_pass, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, size_waste))
+    graph.discard(size_waste, "The library is recovered from the second bound fraction; exact fragment recovery is unassigned.")
     graph.sequence(library, SequencingPlan(
         library=final, primers=S.TWO_I_INDEX_PRIMERS,
         acquired_roles=tuple(p.role for p in S.TWO_I_INDEX_PRIMERS)))
@@ -225,6 +235,7 @@ def protocol_graph() -> ProtocolGraph:
         "p1a_primer", "indexed_pcr", "streptavidin_beads", "capture", "capture_tnt", "wash_capture", "exosap",
         "remove_adapters", "post_digest_buffers", "wash_after_digest", "heat_elution", "strand_elution", "p1_second_pcr",
         "p2_second_pcr", "second_pcr_polymerase", "copy_p1", "second_pcr",
+        "first_size_selection_beads", "remove_first_bound_fraction",
         "size_selection_beads", "size_select", "library",
         "captured_dt_end_fragments", "ampure_binding_beads", "ampure_bind",
         "pcr_cleanup_beads", "pcr_cleanup",

@@ -183,6 +183,18 @@ def protocol_graph():
     cw=g.product("wta_column_waste","column flowthrough/washes",MaterialKind.WASTE)
     g.react("wta_cleanup","Purify WTA product",StepKind.CLEANUP,((wta,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(cleanw,cw),changes_molecule=False);g.discard(cw,"source column exclusion")
 
+    allocation = g.input("conversion_input_mass", "200 ng of amplified cDNA per conversion",
+                         MaterialKind.CONDITION)
+    conversion_input = g.product("conversion_input", "Selected 200 ng of column-purified cDNA",
+                                 MaterialKind.MOLECULAR, state=cleanw.state)
+    remainder = g.product("conversion_stock_remainder", "Any untransferred purified WTA stock",
+                          MaterialKind.MOLECULAR, state=cleanw.state)
+    g.react("select_conversion_input", "Select the source 200 ng for 3NGAT24 conversion",
+            StepKind.SAMPLING, ((cleanw, InputRole.TEMPLATE), (allocation, InputRole.CONDITION)),
+            (conversion_input, remainder), changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             "Total WTA yield and any remaining stock are unassigned."))
+
     conv = g.input("gat24_primer", "3NGAT24 conversion primer pool",
                    MaterialKind.OLIGO, state=CONVERSION_PRIMER)
     forward_role = g.product("gat24_forward", "Forward-facing role of the 3NGAT24 pool",
@@ -201,12 +213,12 @@ def protocol_graph():
     # The helper locates the common tract on each strand; N3 members can differ.
     conversion_geometry = replace(shared_footprints, symmetric_species=False)
     # The final PCR row marks amplicon boundaries. Only show the binding footprint here.
-    g.annotate(DetailView(cleanw.id, "INFERRED — 3NGAT24 binding windows on the WTA duplex",
+    g.annotate(DetailView(conversion_input.id, "INFERRED — 3NGAT24 binding windows on the WTA duplex",
                           conversion_geometry.statement, state=conversion_geometry.rows()[:-1]))
     converted = g.product("converted", "3NGAT24 converted duplex target population",
                           MaterialKind.MOLECULAR, state=duplex_products("post-3NGAT24 conversion"))
     g.react("conversion", "3NGAT24 conversion in two 20-cycle blocks with intervening denaturation",
-            StepKind.PCR, ((cleanw, InputRole.TEMPLATE), (forward_role, InputRole.STRUCTURAL),
+            StepKind.PCR, ((conversion_input, InputRole.TEMPLATE), (forward_role, InputRole.STRUCTURAL),
                            (reverse_role, InputRole.STRUCTURAL),
                            (vent, InputRole.CATALYST)), (converted,), geometry=conversion_geometry)
     cb=g.input("conversion_beads","1.2×AMPureXP",MaterialKind.SELECTION)
@@ -294,5 +306,5 @@ def protocol_graph():
         "Both versions use the printed GAT27 sequence and 24 cycles.",
         "The study-wide assignment of these program variants remains unassigned."
     ))
-    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tailing_stock","tailing_components","tdt","tail_dctp","tail_buffer","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","gat24_primer","conversion_primer_roles","gat24_forward","gat24_reverse","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
+    g.declare_reviewed_scope(("rna","mixed_rt_primers","reverse_transcriptase","reverse_transcribe","cleanup_enzymes","cleanup","tailing_stock","tailing_components","tdt","tail_dctp","tail_buffer","tail","second_strand_primer","deep_vent","second_strand","gat27_primer","copy_gat27","copy_gat21","wta","wta_column","wta_cleanup","conversion_input_mass","select_conversion_input","gat24_primer","conversion_primer_roles","gat24_forward","gat24_reverse","conversion","conversion_beads","conversion_cleanup","shear_condition","shear","end_repair_mix","end_repair","fragment_size_beads","fragment_size_selection","klenow_exo","da_tail","illumina_adapter","adapter_ligase","ligate_adapter","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","library_pcr","library"),SOURCE)
     return g.require_publishable()

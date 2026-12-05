@@ -607,3 +607,10 @@ specifies a flipped adapter orientation.
 ### Purifications around linear RNA amplification
 
 The Cell supplement lists SPRI cleanup after second-strand synthesis, after T7 in vitro transcription and after RNA fragmentation. It also specifies BioAnalyzer assessment of the amplified RNA. The graph places the analytical aliquot after the post-IVT SPRI step for this representative route. The source does not specify their relative order or the QC volume. Each cleanup has its own excluded fraction. [Klein et al., Supplemental Information, DNA-Library Preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4441768/)
+
+The original Cell 2015 Supplemental Information, DNA-Library Preparation
+(mmc1, p. 12), places centrifugation of the broken-droplet aqueous phase
+before ExoI/HinFI treatment. The graph now follows the clarified cDNA
+fraction into digestion and separates the cell debris and gel pellet.
+This is an explicit inDrop modification of the delegated library method.
+The extent of cDNA carryover into the pellet remains unassigned.

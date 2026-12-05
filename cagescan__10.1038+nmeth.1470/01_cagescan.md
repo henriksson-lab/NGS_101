@@ -111,3 +111,14 @@ No unavailable “instrument-context document” is invented from the unfinished
 No missing-information claim is accepted at this checkpoint.
 
 The final adapter-replacement PCR now shows one checked contact on the representative semi-suppressive amplicon. The Table 8 reverse primer pairs over 18 terminal bases across the RT-side boundary. The forward-primer register and whole reaction remain unresolved. [Defining paper and corrected Supplementary Table 8](https://doi.org/10.1038/nmeth.1470)
+
+## Pilot and production amplification programs
+
+The Online Methods (printed pp. 17–18, text lines 83–112) distinguish
+two pilot reactions from their production PCRs. The semi-suppressive
+pilot runs 40 cycles to inform the production cycle count. For adapter
+replacement, the Methods print a separate lower-temperature annealing
+cycle followed by 20 amplification cycles and direct the production
+reaction to use the same program. The graph records those conditions
+on the four reactions without routing pilot products into production.
+[Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC2906222/)

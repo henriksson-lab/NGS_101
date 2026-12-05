@@ -78,3 +78,10 @@ eluate for the completed feature library. The preview places that
 physical recovery step after the combined HTO/ADT index PCR as a Rev A
 inference. The study’s exact cleanup schedule and recovery remain open.
 [10x CG000186 Rev A, §7.2](https://assets.ctfassets.net/an68im79xiti/qK5OD1PkukyaGakaui8yC/665db7617ec8de13b40f8c84b25e9366/CG000186_ChromiumSingleCellV_D_J_ReagentKit_FeatureBarcodingtechnology_RevA.pdf#page=72)
+
+The kit comparator CG000186 Rev A, §3.1 (pp. 41–42), places a common
+amplification of cDNA and feature reporter products before their SPRIselect
+separation. It identifies SC5′ Feature cDNA Primers PN 2000119 as one
+stock and Amplification Master Mix PN 220125. The schematic uses a typed
+PCR at this inferred transition. The exact study revision, cycle count,
+primer orders and native contacts remain open. [10x CG000186 Rev A](https://assets.ctfassets.net/an68im79xiti/qK5OD1PkukyaGakaui8yC/665db7617ec8de13b40f8c84b25e9366/CG000186_ChromiumSingleCellV_D_J_ReagentKit_FeatureBarcodingtechnology_RevA.pdf#page=41)
