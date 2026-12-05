@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,revcomp,feature
+from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry,PCRPrimer
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
@@ -17,7 +17,7 @@ def cleanup(g,key,x,label):
  st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+ ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
@@ -106,8 +106,41 @@ def protocol_graph():
  x=cleanup(g,'postlig_cleanup',y,'SourceFermentasPCRpurification');x=library_pcr(g,x,inv)
  x=cleanup(g,'postpcr_cleanup',x,'SourceFermentasPCRpurification');x=assay(g,'library_quant',x,'Sourceconcentrationassay;method/amountunassigned')
  lawn=g.input('flowcell','IndependentsourceIlluminaGAIIxflowcellC/Dsurfaceprimers;C2deoxyU/D8oxoG/surfacechemistryunassembled',K.MOLECULAR,primary=True);probes=g.input('capture_oligos','Sourcecolumn-synthesizedOSSeq366target40meroligopool;actualmembersunreviewed;notUMIs',K.OLIGO);st=g.input('flowcell_conditions','Sourceoligostock95C5min;100nM30ul/lane96→40C18min;Illuminav4extension/wash/denature',K.CONDITION);modified=g.product('modified_lawn','ExtendedimmobilizedDprimer-probes plusremainingC/Dlawn;removedtemplateoligosnotincorporatedasDNA',K.MOLECULAR);removed=g.product('probe_templates_removed','Physicallywashedsourcecaptureoligotemplates/inactivecomplementarystrands',K.WASTE);g.react('modify_lawn','Source Dprimer extension fromhybridizedcaptureoligo then templatewash',S.MAGIC,((lawn,R.TEMPLATE),(probes,R.STRUCTURAL),(st,R.CONDITION)),(modified,removed),reason='Actualsourceanneal/extension/denature sequence;surfaceoligo8oxoG/deoxyU andcompletegeometrynotassembled.');g.discard(removed,'Sourceoriginalcapturetemplateandsecondstrandwashedoffflowcell;newcovalentDextensionretained.')
- library_stock=x;x,rest=split(g,'capture_input',library_stock,('Source22.5ul40–56.6ng/ullibraryallocation;95C5min thenbuffer30ultotal','Unusedlibraryamount/fateunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noimplicitentirestockconsumption.'))
- mix=g.product('flowcell_mixture','Sourcegenomiclibrary plusmodifiedprimerlawn',K.MOLECULAR);g.react('load_capture','Source30ul/lanelibraryandcaptureflowcell',S.POOL,((x,R.TEMPLATE),(modified,R.TEMPLATE)),(mix,));x=op(g,'target_capture',mix,'Source65C20hhybridization andv4extension;originalgenomictemplatesretaineduntilactualwash',S.MAGIC,'SourceIlluminav4extensionreagents;Dprimer-probesalreadycovalentlypresentininputlawn,nofreeprimeradded')
+ selected, rest = split(g, 'capture_input', x,
+                        ('22.5 µL genomic library aliquot', 'Unused library stock'))
+ g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Unused library amount and fate remain open.'))
+ heat = g.input('capture_heat', '95 °C for five minutes', K.CONDITION)
+ strands = []
+ for key, parts in (('forward', list(selected.state)),
+                    ('reverse', complement_segments(list(selected.state)))):
+  scene = Scene()
+  scene.strand(key, parts, label='Representative separated genomic library strand')
+  strands.append(g.product('capture_' + key, 'Separated genomic library ' + key + ' strand',
+                           K.MOLECULAR, state=scene))
+ g.react('capture_denature', 'Heat-denature the genomic library aliquot', S.STRAND_SEPARATION,
+         ((selected, R.TEMPLATE), (heat, R.CONDITION)), strands)
+ hybridization_buffer = g.input('capture_diluent', '4× hybridization buffer', K.CONDITION)
+ diluted = g.product('capture_diluted', 'Denatured library diluted to 30 µL', K.MOLECULAR)
+ g.react('capture_dilute', 'Dilute the separated strands before loading', S.GENERIC,
+         (*((strand, R.TEMPLATE) for strand in strands), (hybridization_buffer, R.CONDITION)),
+         (diluted,), changes_molecule=False)
+ mix = g.product('flowcell_mixture', 'Diluted genomic library on the modified primer lawn',
+                 K.MOLECULAR)
+ g.react('load_capture', 'Load the diluted library onto the capture flow cell', S.POOL,
+         ((diluted, R.TEMPLATE), (modified, R.TEMPLATE)), (mix,))
+ hybrid = g.product('hybridized_targets', 'Genomic strands hybridized to immobilized probes with unbound companions',
+                    K.MOLECULAR)
+ incubation = g.input('target_hybridization_conditions', 'Source 65 °C, 20 hours', K.CONDITION)
+ occupied = g.product('capture_probe_component', 'Immobilized probe component of the loaded flow cell',
+                      K.MOLECULAR)
+ target = g.product('capture_target_component', 'Genomic DNA component on the loaded flow cell',
+                    K.MOLECULAR)
+ g.react('loaded_capture_components', 'Identify the co-present genomic and immobilized DNA components',
+         S.GENERIC, ((mix, R.TEMPLATE),), (target, occupied), changes_molecule=False)
+ g.react('target_hybridize', 'Hybridize genomic strands to the surface probes', S.HYBRIDIZATION,
+         ((target, R.TEMPLATE), (occupied, R.STRUCTURAL), (incubation, R.CONDITION)), (hybrid,))
+ x = op(g, 'target_capture', hybrid, 'Extend the occupied immobilized primers', S.EXTENSION,
+        'Historical Illumina v4 extension reagents')
  x=cleanup(g,'template_wash',x,'SourcepostextensiondenatureandwashremovesoriginalgenomictemplateDNA')
  x=op(g,'bridge',x,'Source96→40C18minhybridizelibrary12basetailtoC,extendbothC/targetends;twosurfacecopies',S.EXTENSION,'SourceIlluminav4DNApolymerase;fullC/Dsurfacechemistryunassembled')
  x=op(g,'cluster_processing',x,'Sourcestandardv4bridgeamplification/clusterprocessing;actualCdeoxyU/D8oxoGhandlingnotassembled')

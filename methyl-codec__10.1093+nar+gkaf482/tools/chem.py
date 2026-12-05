@@ -136,10 +136,29 @@ def protocol_graph():
     op('user','USER1.5ul37C30min',S.DIGESTION,'USERenzyme','SourceUSER-cleaved adapter substrates plusunprocessedDNA/fragments/reagents; exactcleavagegeometryunassembled')
     op('copy','Source41.5ulUSERmixture+10ulbuffer+1ulPhi29+47ulwater+2ul10mMdNTP;30C20min',S.EXTENSION,'Phi29M0269L/dATP/dGTP/dTTP/5hydroxymethyl-dCTP equally','Source strand-displaced protected copies linked to originalDNA and otherproducts; no universal perfectcopy/duplex yield guarantee')
     clean('copy_clean','Source0.75xAMPure/elute28ul')
-    op('protect','TET2/BGToxidation37C1h',S.CHEMICAL_CONVERSION,'10ulTET2buffer/1uloxidationsupplement/1ulBGT/printed1DTT(unitunassigned)/4ulTET2/5ul1to1250FeIIsulfate','SourceTET2/BGTmodifiednative/protectedcytosineclasses plus unprocessedDNA/reagents')
-    op('stop','StopReagent1ul37C30min',S.QUENCHING,'SourceStopReagent','Stoppedoxidationmixture')
+    tet2 = g.input('protect_stock', 'TET2 enzyme from the oxidation reaction', K.CATALYST)
+    bgt = g.input('protect_bgt', 'BGT oxidation enhancer in the same reaction', K.CATALYST)
+    oxidation = g.input('protect_conditions', 'TET2 buffer, oxidation supplement, diluted iron(II) sulfate and DTT (printed unit unresolved), 37 °C for one hour',
+                        K.CONDITION)
+    protected_view = Scene()
+    for native, copied in (('first', 'second'), ('second', 'first')):
+        protected_view.strand(native, (
+            role('native ' + native + ' DNA with selected protected modified cytosines'),
+            role('linking adapter'),
+            role('protected copy of the ' + copied + ' strand'),
+        ), label='INFERRED linked native and copy intervals')
+    protected = g.product('protect_product', 'Selected protected DNA classes within the oxidation mixture',
+                          K.MOLECULAR, state=protected_view)
+    g.react('protect', 'Oxidize and glucosylate modified cytosines in one TET2/BGT reaction',
+            S.CHEMICAL_CONVERSION, ((x, R.TEMPLATE), (tet2, R.CATALYST), (bgt, R.CATALYST),
+                                    (oxidation, R.CONDITION)), (protected,))
+    x = protected
+    op('stop', 'Stop the shared oxidation reaction', S.QUENCHING, 'Source Stop Reagent',
+       'Stopped oxidation mixture', state=x.state)
     clean('oxidation_clean','Source0.75xAMPure/elute16ul')
-    op('denature','Add4ulformamide;85C10min/ice',S.THERMAL_TREATMENT,'Formamide/thermaldenaturation','Source20uldenaturedDNAmixture; bothstrandclassesremain')
+    op('denature', 'Denature the purified DNA with formamide and heat', S.THERMAL_TREATMENT,
+       'Formamide, 85 °C for ten minutes, then ice',
+       'Denatured preparation with covalently linked native and copy intervals', state=x.state)
     op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products('U'))
     clean('converted_clean','Source0.75xAMPure/elute16ul; mainPCRstates20ulinput,volume bridgeunassigned')
     primer_mix = g.input('pcr_primer_mix', 'One KAPA KK2623 library-amplification primer mix', K.MOLECULAR)

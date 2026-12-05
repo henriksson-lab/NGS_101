@@ -74,11 +74,20 @@ def protocol_graph():
     g.react('label','Source Fig1A G1-release intoS with BrdU, with or withoutHU as distinctexperimentalconditions',S.MAGIC,((cells,R.TEMPLATE),(brdu,R.STRUCTURAL),(programme,R.CONDITION)),(x,),reason='Source physical analogue contribution is explicit; dose, incorporation extent and labelled polymers remain unassembled. No perfect labelling guarantee.')
     x=op(g,'chip','Source target-protein chromatin immunoprecipitation, original internal fixation/fragmentation/wash/recovery unreviewed',S.MAGIC,x,pop('source protein-associated chromatin preparation with possible otherDNA/protein/reagentcarryover'),'source standardChIP and targetantibody; no invented purification recipe')
     x=op(g,'proteolyze','Source proteins digested AFTER proteinChIP; resulting peptides remain physically present until actual sourceworkup',S.DEPROTEINIZATION,x,pop('source protein-associatedDNA with physical proteolyticremnants; no nativeDNA removal or assumed crosslink reversal'),'source protein-digestionreagent/conditions unreviewed',K.CATALYST,R.CATALYST)
-    x=op(g,'denature','Source protein-associatedDNA denatured before BrdU-IP',S.MAGIC,x,pop('source single-strandDNA classes includingBrdU-bearingnascentDNA and unlabelledDNA, plus remnants'),'source DNAdenaturation conditions; exact heat/crosslink chemistry gatedSI')
+    denaturing = g.input('denature_stock', 'DNA denaturation conditions; exact procedure unresolved',
+                        K.CONDITION)
+    nascent = g.product('denature_nascent', 'Denatured BrdU-bearing DNA class', K.MOLECULAR,
+                        state=pop('BrdU-bearing single-stranded DNA'))
+    companions = g.product('denature_companions', 'Other separated strands and reaction remnants',
+                           K.MOLECULAR, state=pop('unlabelled single-stranded DNA and other material'))
+    g.react('denature', 'Separate the ChIP DNA strands before anti-BrdU enrichment',
+            S.STRAND_SEPARATION, ((x, R.TEMPLATE), (denaturing, R.CONDITION)),
+            (nascent, companions),
+            reason='The two classes describe material in the same denatured preparation.')
     ab=g.input('brdu_antibody','Source antiBrdU enrichment ofnascentssDNA; antibody/beadimplementation unreviewed',K.SELECTION)
     selected=g.product('nascent','source enrichedprotein-associatednascentssDNA preparation',K.MOLECULAR,state=pop('selected BrdU-bearingnascentDNA and possible nonspecificDNA/protein/reagentcarryover; exact recovery/strand ends unassembled'))
     other=g.product('nonselected','companion nonselected BrdU-IP fraction',K.MOLECULAR,state=pop('unboundDNA/proteolyticremnants and possible targetloss; exact source partition unassembled'))
-    g.react('brdu_ip','Source BrdU immunoprecipitation afterDNAdenaturation',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(ab,R.SELECTION)),(selected,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Original workup/disposal unreviewed; no perfect depletion assumed.'))
+    g.react('brdu_ip','Source BrdU immunoprecipitation afterDNAdenaturation',S.AFFINITY_CAPTURE,((nascent, R.TEMPLATE), (companions, R.TEMPLATE), (ab, R.SELECTION)), (selected, other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Original workup/disposal unreviewed; no perfect depletion assumed.'))
     nascent_insert = Segment('original nascent DNA', 'XXXX', placeholder=True)
     marker_region = role('3′ marker oligo')
     marked_view = Scene()
@@ -129,7 +138,7 @@ def selftest():
     c('Source BrdU physically contributes rather than being only a condition',g.steps['label'].inputs[1].material,'brdu')
     c('Original detailedSI and correction obligations stay uncovered',any(k in g.source_coverage for k in ('gated_si','erratum')),False)
     c('Protein digestion consumes selected proteinChIP preparation',g.steps['proteolyze'].inputs[0].material,'chip_product')
-    c('BrdU selection follows DNAdenaturation',g.steps['brdu_ip'].inputs[0].material,'denature_product')
+    c('BrdU selection follows DNAdenaturation',tuple(p.material for p in g.steps['brdu_ip'].inputs[:2]),g.steps['denature'].outputs)
     c('The original nascent strand enters 3′ marking',g.steps['mark_nascent_3p'].inputs[0].material,'nascent')
     c('Duplex formation consumes the marked original strand',g.steps['copy_marked'].inputs[0].material,'marked_nascent')
     c('The subsequent adaptor ligation takes the duplex',g.steps['library_prep'].inputs[0].material,'copy_marked_product')

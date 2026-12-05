@@ -86,8 +86,16 @@ def protocol_graph():
     x=opaque(g,'secondary_stain','SourceAlexa594goatantimouse1:50030min4C',x,(add(g,'secondary_af594','SourceactualAlexa594-antibodyconjugateA11005,notfreefluorophore'),add(g,'secondary_bsa','Actual.1percentBSAof freshstainingbuffer'),condition(g,'secondary_conditions','Source4C30min')),S.BINDING)
     x=cleanup(g,'secondary_wash','Source2xPBS.1percentBSA/resuspend20Mcellsperml; carriedBSAcompositionknown, recoveryunassigned',x,carrier='Actualfresh0.1percentBSAinsecondarywashbuffer')
     chosen=g.product('activity_25m','Source25millionselectedstainedcells foractivitylabeling',K.MOLECULAR);rest=g.product('stained_stock_remainder','Untransferredstainedyeaststock; parallel expression/negativecontrol/replicate allocationunassembled',K.MOLECULAR);g.react('activity_input','Source25Mactivityassayaliquotfrompreparedstainedstock',S.SPLIT,((x,R.TEMPLATE),),(chosen,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Otherstocknotautomaticallysequencedinselectedactivitybranch.'));x=chosen
-    x=opaque(g,'activity_label','Source500cells/ul,20min25Ctyramide/peroxidasecascade',x,(add(g,'tyramide_488','SourceAlexa488tyramidereagent1:200; actualmolecularfluorescentlabel'),add(g,'hrp','Source56.8uMHRPcatalyst',K.CATALYST,R.CATALYST),add(g,'d_alanine','Source130mMD-alaninechemicalsubstrate'),add(g,'alginate','Source.75percentsodiumalginatephysicalpolymermatrixstock'),condition(g,'activity_conditions','SourcePBS25C20min; noquantitativeradicalradius/yield/activityproof')),S.MAGIC)
-    x=cleanup(g,'activity_wash','Source13000g3minpellet/2xPBS.1percentBSA+.05percentTweenwash',x,carrier='Actualfresh0.1percentBSAinactivitywashbuffer')
+    x = opaque(g, 'activity_label', 'Label stained yeast through the tyramide–peroxidase reaction',
+               x, (add(g, 'tyramide_488', 'Alexa 488 tyramide molecular label'),
+                   add(g, 'hrp', 'Horseradish peroxidase catalyst', K.CATALYST, R.CATALYST),
+                   add(g, 'd_alanine', 'D-alanine substrate for cell-displayed DAOx'),
+                   add(g, 'alginate', 'Sodium alginate in the same labeling suspension'),
+                   condition(g, 'activity_conditions', '500 cells/µL in PBS, 20 minutes at 25 °C')),
+               S.CHEMICAL_CONVERSION)
+    x = cleanup(g, 'activity_pellet', 'Collect the activity-labeled yeast at 13,000 × g for 3 minutes', x)
+    x = cleanup(g, 'activity_wash', 'Wash the collected yeast twice before flow sorting', x,
+                carrier='BSA in the PBS and Tween wash buffer')
     bins=[g.product('bin'+str(i),'SourceactualactivityFACSgate'+str(i)+'cellpopulation; notpureactivityclass',K.MOLECULAR)for i in range(1,5)];reject=g.product('facs_uncollected','Sourceuncollected/nonsinglet/lostevents; count/fateunassigned',K.MOLECULAR)
     g.react('facs','SourceactivityFACS4bins; samegatedpopulationmergedacrosssortingcycles, cyclecountunassembled',S.SPLIT,((x,R.TEMPLATE),add(g,'facs_receiving','Actualreceivingtube medium percycle:each.5ml2x-Trp/4percentglucose/1percentBSA, totalpreparedtubeallocationunassigned'),condition(g,'gates','SourceFACSMelody488/561nm; firstbin99percentnegativecontrolrange,other3equalfractionsofhigherfluorescence; thresholdvaluesunassigned')),tuple(bins)+(reject,));g.mark_terminal(Terminal(reject.id,Disposition.UNRESOLVED,'PhysicalFACSnotcomputationalreadfilter.'))
     outputs=[]

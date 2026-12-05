@@ -92,7 +92,16 @@ def protocol_graph():
     b.clean('template_wash','Source3xnextstepbufferwash; occupancy/recoveryunassigned')
     templ=g.product('retained_tp','Samewellco-retainedTPtemplatecomponent',K.MOLECULAR,state=template());primer=g.product('retained_bp_primers','Samewellpreviouslyconjugated/activatedBP3OHprimerclasses; exactnick/wholeproductsunassembled',K.OLIGO,state=activated_bp_end());other=g.product('well_copresent','Othercopresentcells/Ada/SP/uncut/freeclasses; notphysicallyfractionated',K.MOLECULAR)
     g.react('sda_components','Trackcopresenttemplate/previousBPprimer/othercellcompartmentcomponents, NOnewprimerstockorphysicalseparation',S.GENERIC,((b.x,R.TEMPLATE),),(templ,primer,other),changes_molecule=False);b.x=templ
-    b.op('sda','Source10UNtBbvCI/5UKlenow3to5exo−/500nMdNTP1xCutSmart3h37C',S.EXTENSION,((primer,R.STRUCTURAL),(other,R.STRUCTURAL),b.stock('nickase_sda','SourceactualSECOND10UNtBbvCIaddition'),b.stock('klenow','Source5UKlenowFragment3to5exo−'),b.stock('sda_nt','Source500nMdNTPmolecularsubstrate; perbase/totalconventionunassigned',K.MOLECULAR,R.STRUCTURAL),b.cond('sda_buffer','Source1xCutSmart3h37C')),product='Copresentcells/Ada/SPandSDA/bidirectionallyextendedreporters/proteinIDs+molecularIDs/offproductclasses; wholejunctionsandcopyyieldunassembled')
+    nickase = b.stock('nickase_sda', '10 U Nt.BbvCI added for SDA after the earlier activation reaction')
+    polymerase = b.stock('klenow', '5 U Klenow fragment lacking 3′→5′ exonuclease activity')
+    nucleotides = b.stock('sda_nt', '500 nM dNTPs in the shared SDA reaction; concentration convention unresolved', K.MOLECULAR, R.STRUCTURAL)
+    conditions = b.cond('sda_buffer', 'Shared CutSmart reaction, 37 °C for 3 hours')
+    b.op('sda', 'Extend a retained BP primer along TP in the shared SDA reaction', S.EXTENSION,
+         ((primer, R.STRUCTURAL), (other, R.STRUCTURAL), polymerase, nucleotides, conditions),
+         product='Selected BP extension across TP; other cell-associated material remains')
+    b.op('sda_recut', 'Nick the site formed during forward extension', S.DIGESTION,
+         (nickase, conditions),
+         product='Selected nicked extension class with a new priming site; exact register unresolved')
     reporter = Scene()
     if not TP_HEAD.endswith(RP) or any(FP not in probe for probe in BP.values()):
         raise ValueError('The source reporters no longer contain the modeled primer intervals')
@@ -106,8 +115,12 @@ def protocol_graph():
     reporter.note('SDA reporter',
                   'Compatible primer intervals shown on a complete-copy path. '
                   'Exact nick and release boundaries, retained flanks and other reporter species remain open.')
+    b.op('sda_reverse', 'Extend from the new priming site and displace reporter DNA',
+         S.EXTENSION, (polymerase, nucleotides, conditions),
+         product='Selected displaced reporters and cell-associated companions from the recurring reaction',
+         state=reporter)
     sup=g.product('sda_supernatant','SourcecollectedSDAreportercontainingsupernatant',
-                  K.MOLECULAR,state=reporter);surface=g.product('surface_residual','Sourcecell/surface-associatedresidualfraction',K.MOLECULAR);g.react('collect_supernatant','SourcecollectSDA supernatant, notentirecellcompartment',S.EXTRACTION,((b.x,R.TEMPLATE),b.cond('collection','Sourcephysicalsupernatantcollection')),(sup,surface));g.mark_terminal(Terminal(surface.id,Disposition.UNRESOLVED,'Residualcells/Ada/DNAfateunassigned.'));b.x=sup
+                  K.MOLECULAR,state=b.x.state);surface=g.product('surface_residual','Sourcecell/surface-associatedresidualfraction',K.MOLECULAR);g.react('collect_supernatant','SourcecollectSDA supernatant, notentirecellcompartment',S.EXTRACTION,((b.x,R.TEMPLATE),b.cond('collection','Sourcephysicalsupernatantcollection')),(sup,surface));g.mark_terminal(Terminal(surface.id,Disposition.UNRESOLVED,'Residualcells/Ada/DNAfateunassigned.'));b.x=sup
     b.op('heat_stop','Source80C20mininactivation',S.THERMAL_TREATMENT,(b.cond('heat_conditions','Source80C20min'),),state=b.x.state)
     b.op('pcr','Source1UHotStartTaq/100nMeachRPcelFP142s/500nMdNTP30cycles',S.PCR,(b.stock('pcr_rp','SourceRPcel100nM',K.OLIGO,R.STRUCTURAL,state=literal(RP)),b.stock('pcr_fp','SourceFP142s100nM; notfluorescentprimer/Sangerextensions',K.OLIGO,R.STRUCTURAL,state=literal(FP)),b.stock('taq','Source1UHotStartTaqDNApolymerase'),b.stock('pcr_nt','Source500nMdNTPactualPCRaddition',K.MOLECULAR,R.STRUCTURAL),b.cond('pcr_conditions','95C10min30x95C15s/60C30s/72C20s;72C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='PCR uses the heat-treated reporter supernatant. The ordered primers are known; their occupied native reporter registers remain open.'))
     b.split('outsource_aliquot','Source5ngconvertedPCRDNAselectedforSangon',[('selected','Source5ngPCRDNAforsequencingprovider',None),('rest','UntransferredPCRstock; mass/fateunassigned',Disposition.UNRESOLVED)])

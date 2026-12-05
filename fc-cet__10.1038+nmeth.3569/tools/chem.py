@@ -156,8 +156,24 @@ def protocol_graph():
     bound=g.product('bound','SourcecapturedDNAduplex/strandcomplexes',K.MOLECULAR,state=x.state);other=g.product('unbound','Companionunboundcapturematerial',K.MOLECULAR,state=pop('unboundDNA/reagents; exactdisposalunreviewed'))
     g.react('capture','Sourcebiotin-DNAcaptureB&WpH7.5plus0.1%Tween20',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Noquantitativecapture/disposalinferred.'))
     x=cleanup(g,'capture_wash','Sourcecanonicalwash5times then1xSSCwash',bound,bound.state)
-    x=op(g,'alkali','Sourcefresh0.15MNaOHRT10min;duplexdenaturationnotcovalentbiotinrelease',S.MAGIC,x,pop('bead-associatedbiotinadductDNAstrands anddissociatednonbiotinDNA/othermaterial'),'Actualsource0.15MNaOH',K.MOLECULAR,R.STRUCTURAL)
-    x=cleanup(g,'strand_wash','Sourcewash0.1MNaOH thenB&W thenTE; removesdissociatedcompanionstrandswithoutperfectspecificity',x,pop('retainedbiotin-taggedAI-DNAstrandclasswithpossiblebackground; exactendsunassigned'))
+    naoh = g.input('alkali_stock', 'Fresh 0.15 M NaOH at room temperature for ten minutes',
+                   K.CONDITION)
+    tagged_state = pop('bead-associated biotin-tagged 5fC-AI DNA strand class; exact ends unresolved')
+    tagged = g.product('alkali_tagged', 'Bead-bound tagged DNA after denaturation',
+                       K.MOLECULAR, state=tagged_state)
+    opposite = g.product('alkali_opposite', 'Dissociated DNA and soluble companions',
+                         K.MOLECULAR, state=pop('dissociated opposite strands and other soluble material'))
+    g.react('alkali', 'Alkaline-denature the captured DNA on the beads', S.STRAND_SEPARATION,
+            ((x, R.TEMPLATE), (naoh, R.CONDITION)), (tagged, opposite))
+    wash = g.input('strand_wash_condition', 'Sequential NaOH, binding-and-wash buffer and TE washes',
+                   K.CONDITION)
+    x = g.product('strand_wash', 'Retained bead-bound tagged DNA preparation',
+                  K.MOLECULAR, state=tagged_state)
+    wash_waste = g.product('strand_wash_waste', 'Removed wash fractions including dissociated DNA',
+                           K.WASTE)
+    g.react('strand_wash_step', 'Wash away dissociated strands before DTT release', S.CLEANUP,
+            ((tagged, R.TEMPLATE), (opposite, R.TEMPLATE), (wash, R.CONDITION)), (x, wash_waste))
+    g.discard(wash_waste, 'The washes remove liquid fractions; exact DNA carryover remains open.')
     released_dna = ('released DNA', (role('genomic ssDNA bearing the 5fC-AI-SH adduct'),))
     bead_material = ('bead-associated material',
                      (role('streptavidin beads with biotin-side linker fragments and possible unreleased DNA'),))
@@ -206,7 +222,7 @@ def selftest():
     c('SelectedfirstcopyopposesadductwithA',r.selected_first_copy(),'ACAT')
     c('Sourcecomparisonsremainseparateacquisitions',set(g.sequencing),{'library_preai','library_ai','library_output'})
     c('Physicalcollectionfollowssulfidereduction',g.steps['collect'].inputs[0].material,'dtt_product')
-    c('NaOHdoesnotitselfdiscardorcleavebiotin',g.steps['alkali'].outputs,('alkali_product',))
+    c('NaOHdoesnotitselfdiscardorcleavebiotin',g.steps['alkali'].outputs,('alkali_tagged', 'alkali_opposite'))
     c('SourceAI is physicalmolecularcontributor',g.materials['ai_stock'].kind,K.MOLECULAR)
     c('PCR consumes sameactualmixnucleotides',g.steps['pcr_output'].inputs[4].material,'nt_output')
     c('ActualBioanalyzer analyticalfractionretained',g.terminals['bioanalyzer_output'].disposition,Disposition.QC)

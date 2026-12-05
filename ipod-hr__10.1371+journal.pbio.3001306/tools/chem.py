@@ -60,14 +60,22 @@ def protocol_graph():
     b.op('digest_stop','Source50ul500mMEDTApH8stop',S.QUENCHING,(b.cond('edta','SourceEDTAstop'),))
     clarified=g.product('clarified','Sourceclarifieddigestedlysatestock; matched-culturepooling/allocationunassembled',K.MOLECULAR);pellet=g.product('clarification_pellet','Actualnon-retainedclarificationpellet; laterfateunassigned',K.MOLECULAR)
     g.react('clarify','PublishedCORRECTED15900xg10min4C; original169000xgretainedinevidence',S.SPLIT,((b.x,R.TEMPLATE),b.cond('clarify_conditions','Actual2022correction15,900xg, notphaseextraction21,130xg')),(clarified,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'Actualinsolublefractionexcludedfromselectedclarifiedstock.'));b.x=clarified
+    matched = g.input('matched_clarified_lysate',
+                      'Separately prepared clarified lysate from the same culture',
+                      K.MOLECULAR, primary=True)
+    pooled = g.product('matched_lysate_pool', 'Mixed clarified lysates for the matched comparison',
+                       K.MOLECULAR)
+    g.react('matched_pool', 'Pool clarified lysates in the reported matched-culture case',
+            S.POOL, ((clarified, R.TEMPLATE), (matched, R.TEMPLATE)), (pooled,))
+    b.x = pooled
     inp=g.product('input_50','Actual50ulcommoninputsample',K.MOLECULAR);remaining=g.product('clarified_remaining','Sourceclarifiedlysateaftercommoninputselection',K.MOLECULAR)
     g.react('input_aliquot','Source50ulinputremovedbeforefractionextraction',S.SPLIT,((b.x,R.TEMPLATE),),(inp,remaining))
     ipod=g.product('ipod_lysate','ActualIPODextractionallocationofsourcepreparedstock, volumeunassembled',K.MOLECULAR);rnap=g.product('rnap_lysate','ActualmatchedRNAPChIPallocation, volumeunassembled',K.MOLECULAR);rem=g.product('lysate_remainder','Untransferredsourcepreparedlysates; quantity/fateunassigned',K.MOLECULAR)
-    g.react('matched_allocations','Sourcewhenpossiblematchedculturelysatesmixedbeforeinput; exactpooling/branchquotas unassembled',S.MAGIC,((remaining,R.TEMPLATE),),(ipod,rnap,rem),reason='Sourcepossiblematched-cultureinput/IPOD/RNAPworkflow retained. Wholepelletbatchpool/aliquotallocationsequenceunassembled; nottwocopiesofthesameDNAvessel.');g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Otherpreparedstockfatesunassembled.'))
+    g.react('matched_allocations', 'Allocate the pooled remainder to IPOD-HR and RNA polymerase ChIP', S.SPLIT,((remaining,R.TEMPLATE),),(ipod,rnap,rem),reason='Exact branch volumes and any unused stock remain unresolved.');g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Otherpreparedstockfatesunassembled.'))
     b.x=inp;input_fraction=b.op('input_dilute','Source50ulinputdiluted1:9inelutionbuffer',S.GENERIC,(b.cond('input_elution_buffer','Source450ulelutionbuffer50mMTris8/10mMEDTA/1percentSDS'),))
     b.x=ipod;b.op('phase_mix','Source1vollysate+1vol100mMTrisbase+2vol25:24:1phenolchloroformisoamyl,vortex/RT10min',S.GENERIC,(b.cond('phase_reagents','ActualsourceTrisbase/PCIstockvolumesrelative toselectedIPODlysate'),))
     disc=g.product('white_disc','Actualretainedwhiteaqueous-organicinterface proteinDNAenrichedfraction; molecularpurityunassigned',K.MOLECULAR);aq=g.product('aqueous_phase','Actualremovedaqueousphase',K.WASTE);org=g.product('organic_phase','Actualremovedorganicphase',K.WASTE)
-    g.react('phase_separate','Source21130xg2minRTseparateswhiteinterfacefrombothliquidphases',S.SPLIT,((b.x,R.TEMPLATE),b.cond('phase_spin','Source21,130xg2minRT, distinctfromcorrectedclarificationforce')),(disc,aq,org));g.discard(aq,'Sourceaqueousphasephysicallyremoved, nottheIPODDNAproduct.');g.discard(org,'Sourceorganicphasephysicallyremoved; interface retained.');b.x=disc
+    g.react('phase_separate','Source21130xg2minRTseparateswhiteinterfacefrombothliquidphases',S.EXTRACTION,((b.x,R.TEMPLATE),b.cond('phase_spin','Source21,130xg2minRT, distinctfromcorrectedclarificationforce')),(disc,aq,org));g.discard(aq,'Sourceaqueousphasephysicallyremoved, nottheIPODDNAproduct.');g.discard(org,'Sourceorganicphasephysicallyremoved; interface retained.');b.x=disc
     b.clean('interface_wash1','Source350ulTE+350ul100mMTrisbase+700ul24:1chloroformisoamyl,vortex/21130xg2min,keepinterface')
     b.clean('interface_wash2','Source700ulTE+700ul24:1chloroformisoamyl,vortex/21130xg2min,keepinterface/wickresidualliquid')
     interface_fraction=b.op('interface_resuspend','Sourcewhiteinterfaceresuspend500ulelutionbuffer',S.GENERIC,(b.cond('interface_elution','Source50mMTris8/10mMEDTA/1percentSDS'),))
@@ -76,7 +84,16 @@ def protocol_graph():
     bead=g.product('rnap_bound','SourceProteinG/RNAPantibodyretainedfraction; capture/yieldunassigned',K.MOLECULAR);flow=g.product('rnap_flowthrough','ActualRNAPChIPnonretainedfraction',K.MOLECULAR)
     g.react('rnap_capture','Source50ulequilibratedProteinGdynabeads2h4C',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('protein_g','Actual50ulProteinGdynabeads',K.SELECTION,R.SELECTION),b.cond('rnap_capture_conditions','Source2hrocking4C')),(bead,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'NonretainedRNAPfractionnotinIPODproduction.'));b.x=bead
     b.clean('rnap_washes','Source1mleachwashA100mMTris250mMLiCl2percentTriton/B500mMNaCl1percentTriton.1deoxycholate/C500mMNaCl1percentTriton/TE; RTresuspend/reseparate')
-    rnap_fraction=b.op('rnap_elute','Source500ulelutionbuffer65C30min,vortex5–10minintervals',S.MAGIC,(b.cond('rnap_elution','Source50mMTris8/10mMEDTA/1percentSDS'),),reason='Actualsourceantigenelution; fullsolid/liquidmolecularclassesandcarryoverunassembled.')
+    rnap_fraction = g.product('rnap_elute_product', 'RNAP-associated antigen eluate',
+                              K.MOLECULAR)
+    elution_residual = g.product('rnap_elution_residual', 'Residual post-elution bead material',
+                                 K.MOLECULAR)
+    g.react('rnap_elute', 'Elute the RNA polymerase ChIP material from the washed beads',
+            S.EXTRACTION, ((b.x, R.TEMPLATE),
+                           b.cond('rnap_elution', 'Source 500 µL elution buffer, 65 °C for 30 minutes, vortex every 5–10 minutes')),
+            (rnap_fraction, elution_residual), changes_molecule=False)
+    g.mark_terminal(Terminal(elution_residual.id, Disposition.UNRESOLVED,
+                             'Residual bead material does not enter the reported eluate path.'))
     for name,start in [('input',input_fraction),('ipod',interface_fraction),('rnap',rnap_fraction)]:
         b.x=start
         b.op(name+'_reverse','Source65C6–16hcrosslinkreversal',S.THERMAL_TREATMENT,(b.cond(name+'_reverse_conditions','Actualsourcecommoncrosslinkreversal'),))

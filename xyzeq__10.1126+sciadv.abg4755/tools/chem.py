@@ -126,8 +126,17 @@ def barcode_end(*, tagmented=False, final=False):
 def protocol_graph():
  g=ProtocolGraph('XYZeq — source-qualified tissue route',authority=SOURCE,representation='published_instance')
  x=g.input('organ','Selected murine liver tissue preparation with representative resident-cell RNA',K.BIOLOGICAL,primary=True)
- x=op(g,'prefreeze',x,'Source30min ice-cold DMSO-free freezing medium; then30min ice-cold DSP plus10%FCS',S.CROSS_LINKING,'Source DSP crosslinking reagent and FCS; complete molecular adduct states unassembled')
- x=op(g,'neutralize',x,'Source neutralize in ice-cold20mMTrisHClpH7.5; airtightcryomold,slowfreeze overnight−80C',S.QUENCHING,'Source Tris quench/freezing conditions; actual fixative disposition unassembled')
+ x = op(g, 'prefreeze', x, 'Equilibrate tissue in ice-cold DMSO-free freezing medium',
+        S.GENERIC, 'Source 30-minute medium incubation')
+ dsp = g.input('dsp', 'DSP crosslinking reagent', K.MOLECULAR)
+ fixation = g.input('dsp_conditions', 'Ice-cold fixation with 10% FCS for 30 minutes', K.CONDITION)
+ fixed = g.product('fixed_tissue', 'DSP-fixed tissue', K.MOLECULAR)
+ g.react('fix_tissue', 'Fix the equilibrated tissue with DSP', S.CROSS_LINKING,
+         ((x, R.TEMPLATE), (dsp, R.STRUCTURAL), (fixation, R.CONDITION)), (fixed,))
+ x = op(g, 'neutralize', fixed, 'Neutralize the fixative in ice-cold Tris-HCl',
+        S.QUENCHING, 'Source 20 mM Tris-HCl, pH 7.5')
+ x = op(g, 'freeze_tissue', x, 'Seal the tissue in a cryomold and freeze overnight',
+        S.THERMAL_TREATMENT, 'Source slow freeze at −80 °C')
  x=op(g,'section',x,'Source25um tissue section placed on preloaded microwell array at−80C; orientation recorded and chamber gasket sealed',S.GENERIC,'Source preprintedspatial oligo array; distinct RT wells are physical partitions')
  rp=g.input('spatial_rt_primer','Source main214 oligo dT; UMI/spatial meaning verified Fig1B, no concrete spatial whitelist assigned',K.OLIGO,state=rt_primer())
  control=g.input('hek293t_control','Source DSP-fixed HEK293T cells,5ul at10x10^6cells/ml added to RT digestion mix for tissue experiments; actual per-well distribution variable',K.BIOLOGICAL)
@@ -135,8 +144,14 @@ def protocol_graph():
  y=g.product('spatial_rt_product','Retained source cells/tissue/cDNA hybrids/free primers/cocktail and control cells; chemical products unassembled',K.MOLECULAR,state=primer_derived_cdna(),inferred=True)
  g.react('spatial_rt','INFERRED — retain the spatial primer in the first copy after stepwise warming and 20 min at 42 °C',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rp,R.STRUCTURAL),(control,R.SPIKE_IN),(enz,R.CATALYST)),(y,))
  x=cleanup(g,'release',y,'Source chip in50ml1xSSC plus25%FCS,vortex,1000rcf10min,remove excess volume; collected cells retained, carryover not assumed zero')
- x=op(g,'filter_dapi',x,'Source recovered cells filtered and stainedDAPI before BDAria sorting',S.GENERIC,'Physical filtering/DAPI staining; DAPI is not a DNA-sequence barcode',state=x.state)
- sorted_cells,unsorted=split(g,'sort_to_plate',x,('Source sorted cells partitioned to96wellplates preloaded5ul secondRT mix','Uncollected sorting/filtering material; exact source recovery/fate unassigned'))
+ x = cleanup(g, 'filter_cells', x, 'Filter recovered cells before staining')
+ stain = g.input('dapi', 'DAPI stain', K.MOLECULAR)
+ stained = g.product('filter_dapi_product', 'Filtered cells stained with DAPI',
+                     K.MOLECULAR, state=x.state)
+ g.react('filter_dapi', 'Stain the filtered cells with DAPI before sorting', S.BINDING,
+         ((x, R.TEMPLATE), (stain, R.STRUCTURAL)), (stained,))
+ x = stained
+ sorted_cells,unsorted=split(g,'sort_to_plate',x,('Source sorted cells partitioned to96wellplates preloaded5ul secondRT mix','Uncollected sorting material; exact source recovery/fate unassigned'))
  g.mark_terminal(Terminal(unsorted.id,Disposition.UNRESOLVED,'Source does not establish exact sort recovery here. This is a physical fraction, not computational count filtering.'))
  rp2=g.input('second_rt_primer','Source second RT primer(s), exact identities/geometry unassembled',K.OLIGO);e2=g.input('second_rt_catalyst','Source second RT enzyme/mix; identity unassembled',K.CATALYST);x=g.product('second_rt_product','Second RT preparation retaining original sorted material/reagents; complete product unassembled',K.MOLECULAR,state=sorted_cells.state,inferred=True);g.react('rt2','Source second RT42C1.5h in plate wells; full mix/lysis/template-switch chemistry unassembled',S.REVERSE_TRANSCRIPTION,((sorted_cells,R.TEMPLATE),(rp2,R.STRUCTURAL),(e2,R.CATALYST)),(x,))
  x=pcr(g,'well_index_pcr',x,'Source2xKapaHotStartReadyMix PCR with P5-i5-R1 indexing primer; companion primer/program unassembled',(('Main222 indexing primer; i5 identifies PCR well',pcr_index_primer()),('Source companion PCR primer not assembled',None)),

@@ -113,9 +113,15 @@ def protocol_graph():
     bulk=g.input('transposome_stock','Selected Vazyme S111 tagmentation preparation; adapter-loading history and oligo identities unresolved',K.MOLECULAR)
     tn=g.product('tn5_enzyme','CatalystcomponentoftheactualS111stock',K.CATALYST);ad=g.product('tn5_adapters','Adapter contribution to bulk tagmentation; source of loading and oligo identities unresolved',K.ADAPTER);tb=g.product('tn5_stock_buffer','ConditioncomponentofsameS111stock',K.CONDITION)
     g.react('transposome_components','Account for contributions of the bulk tagmentation preparation',S.GENERIC,((bulk,R.TEMPLATE),),(tn,ad,tb),changes_molecule=False)
-    op('tagment','Source25ul2xTD/1ulS111/24ulPBS+.1percentdigitonin;37C30min800rpm',S.MAGIC,((tn,R.CATALYST),(ad,R.STRUCTURAL),(tb,R.CONDITION),inp('tag_conditions','Source2xTD20mMTAPS8.5/10mMMg/20percentDMF beforemixing')),
-       reason='SourceTn5positive; fullfragmentends/loadedoligos/occupiedchromatinunassembled.',product='SourceTn5tagged/unreactedchromatin and othermixtureclasses; fulladapters/productdistributionunassembled')
-    clean('tag_stop','Source100ulicecoldRSB/550g5min4C; carefullyaspiratesupernatant')
+    op('tagment', 'Tagment permeabilized nuclei with the S111 preparation', S.TAGMENTATION,
+       ((tn, R.CATALYST), (ad, R.STRUCTURAL), (tb, R.CONDITION),
+        inp('tag_conditions', 'Source TD, PBS and digitonin reaction conditions')),
+       reason='Exact loaded oligos, occupied chromatin and fragment ends remain unresolved.',
+       product='Tagged and unreacted chromatin with other reaction components')
+    op('tag_dilute', 'Add ice-cold RSB after tagmentation', S.GENERIC,
+       (inp('cold_rsb', 'Source 100 µL ice-cold RSB'),),
+       product='Diluted tagged-nuclei suspension before centrifugation')
+    clean('tag_stop', 'Pellet the nuclei at 550 × g for 5 minutes at 4 °C and remove the supernatant')
     op('deaminate','SourcepreparedDddB inDRB37C10min; selectedfreshbulkroute',S.CHEMICAL_CONVERSION,(inp('dddb','SourcepreparedDddB catalyst; proteinproductionoutsidegraph',K.CATALYST,R.CATALYST),inp('deamination_condition','Source5ul2xDRB+5ulpreparedDddBstock; wholechromatinoccupancy/productdistributionunassembled')),
        product='Sourcecytosine-to-uracil DNAclasses plusprotected/incompletelydeaminatedtemplates; chemicalU isNOT DNA-T')
     clean('dna_clean','SourceZymoDNACleanConcentrator5purification',state=bulk_pcr_precursor())

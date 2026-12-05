@@ -6,6 +6,7 @@ sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from illumina import NEBNEXT_HAIRPIN, NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
 from hairpin import Hairpin
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
@@ -105,15 +106,15 @@ def protocol_graph():
     g=ProtocolGraph('RELACS selectedHepG2baselinebarcodednuclei/pooledH3K27acChIP',authority=AUTHORITY,representation='published_instance')
     x=g.input('fixed_cells','ActualFA-fixedHepG2sourcepellet; sourceapprox500000nuclei processinggroup, exactidentityunassigned',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return g.input(k,label,kind,**kw),role
-    def op(k,label,ports=(),kind=S.MAGIC,product='Actualsourceheterogeneousmixture; wholeoccupiedmolecules/products/ends/yieldsunassembled',**kw):
+    def op(k,label,ports=(),kind=S.MAGIC,product='Actualsourceheterogeneousmixture; wholeoccupiedmolecules/products/ends/yieldsunassembled',*,state=None,**kw):
         nonlocal x
-        y=g.product(k+'_product',product,K.MOLECULAR)
+        y=g.product(k+'_product',product,K.MOLECULAR,state=state)
         if kind==S.MAGIC:kw.setdefault('reason','Sourcepositiveoperation; completechemicalproducts/enddistributions/recoveryunassembled, noabsenceclaim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
-    def clean(k,label,ports=()):
+    def clean(k,label,ports=(),*,state=None):
         nonlocal x
-        y=g.product(k+'_kept','Actualretainedphysicalfraction; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(k+'_waste','Actualremovedworkupfractions',K.WASTE)
+        y=g.product(k+'_kept','Actualretainedphysicalfraction; recovery/carryoverunassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Actualremovedworkupfractions',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label))+tuple(ports),(y,w));g.discard(w,'Actualsourcephysicalworkup; noperfectpurityclaim');x=y
     def alloc(k,label,rest='Actualuntransferredstock; quantity/fateunassigned',qc=False):
         nonlocal x
@@ -136,8 +137,19 @@ def protocol_graph():
     g.react('estimate_qc_workup','Sourcealiquotshortsonication/de-crosslink/columnDNAestimate',S.MAGIC,((initialqc,R.TEMPLATE),inp('estimate_supplies','Actualanalyticalworkupinventoryunassembled',K.MOLECULAR,R.STRUCTURAL)),(initialdna,),reason='Positiveanalyticalbranch, exactvolumes/reagentstockcompositionunassembled.');g.terminals.pop(initialqc.id);g.mark_terminal(Terminal(initialdna.id,Disposition.QC,'AnalyticalDNA/cellnumberestimate'))
     clean('nuclei_pellet','Sourceapprox500000nuclei1000g5min')
     op('swell','Source50ul.5percentSDSRT10min/25ul10percentTriton+145water+25CutSmart+2.5PIC',(inp('sds_triton','ActualSDS/Tritonchemicalsupplies',K.MOLECULAR,R.STRUCTURAL),inp('cut_buffer','Actual25ulCutSmartand2.5ul100xPIC/water; sourcevolumesunmodified')))
-    op('digest','SourceCviKI1 5Uper100000nuclei/20C16h800rpm',(inp('cviki','ActualCviKI1catalyst; sourcealternative20Uwide-inputrangekeptseparate',K.CATALYST,R.CATALYST),inp('digest_conditions','Actualenzymeprogramme; RG|CYbluntcutsourceSI1')))
-    clean('nuclei_wash','Source1000g5min/200ulnucleiwashTrisTritonBSA',(inp('wash_bsa','Actual.1mgmlBSAmolecularcarrierinwash',K.MOLECULAR,R.STRUCTURAL),))
+    restriction_fragment = Construct([
+        Segment('CviKI-1 left cut-adjacent base', 'C'),
+        Segment('Unknown chromatin insert', 'X' * 24, placeholder=True),
+        Segment('CviKI-1 right cut-adjacent base', 'G'),
+    ], name='Representative blunt CviKI-1 fragment')
+    cut = Scene.duplex(list(restriction_fragment), label=restriction_fragment.name)
+    op('digest', 'Digest chromatin in nuclei with CviKI-1',
+       (inp('cviki', 'CviKI-1 restriction enzyme', K.CATALYST, R.CATALYST),
+        inp('digest_conditions', 'Source 20 °C, 16 h, 800 rpm')),
+       kind=S.DIGESTION, state=cut)
+    clean('nuclei_wash', 'Wash nuclei to remove active restriction enzyme',
+          (inp('wash_bsa', 'BSA in the nuclear wash', K.MOLECULAR, R.STRUCTURAL),),
+          state=cut)
     digestqc=alloc('digest_qc','Actual10–20ulnucleidigestionQCaliquot',qc=True)
     qc_buffer=g.input('digest_qc_buffer','ChIP elution buffer and NaCl',K.CONDITION)
     qc_rnase=g.input('digest_qc_rnase','DNase-free RNase A',K.CATALYST)
@@ -154,18 +166,22 @@ def protocol_graph():
     g.discard(qc_excluded,'Excluded during analytical DNA purification')
     g.terminals.pop(digestqc.id)
     g.mark_terminal(Terminal(qd.id,Disposition.QC,'Qubit DNA quantification and capillary sizing'))
-    clean('barcode_pellet','Sourceremainingnucleipellet/resuspend25ulper100–100000nuclei')
+    clean('barcode_pellet','Sourceremainingnucleipellet/resuspend25ulper100–100000nuclei', state=x.state)
     alloc('barcode_well','Actual25ulnucleialiquotforonebarcodingwell')
     prep=components('endprep_mix','Actual1.5ulNEBNextUltraIIendprepenzymemix',[
         ('enzyme',K.CATALYST,R.CATALYST,'Actualend-repair/A-tailing enzymeclasses, identities/dosesunassembled'),('other',K.MOLECULAR,R.STRUCTURAL,'Otheractualendprepmixcomponentsunassembled')])
-    op('endprep','Source25ulnuclei+1.5enzyme+3.5buffer20C30min65C5min',prep+(inp('endprep_buffer','Actual3.5ulendprepreactionbuffer; nucleotideco-components/stockformulationunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Sourceend-repaired3A-tailedchromatinclassesinsidenuclei plusunprocessedclasses; wholemoleculesunassembled')
+    tailed = dA_tailed_scene(
+        EndPreparedDuplex(restriction_fragment, overhang_inferred=True),
+        label='INFERRED — representative ligation-ready chromatin fragment')
+    op('endprep','Source25ulnuclei+1.5enzyme+3.5buffer20C30min65C5min',prep+(inp('endprep_buffer','Actual3.5ulendprepreactionbuffer; nucleotideco-components/stockformulationunassembled',K.MOLECULAR,R.STRUCTURAL),),kind=S.END_REPAIR, state=tailed,
+       product='Sourceend-repaired3A-tailedchromatinclassesinsidenuclei plusunprocessedclasses; wholemoleculesunassembled')
     hairpin=g.input('hairpin_stock','Actualsourcehairpinbarcodeoligo; Bar1localreference, experimentalsampleassignmentunassigned',K.OLIGO,state=hairpin_scene(),chemical_state={'raw_order':SOURCE_ORDERS[0],'five_prime':'P','internal_dU':8+len(('A'+NEBNEXT_HAIRPIN).split('U')[0]),'phosphorothioate':'Bondimmediatelybeforeterminal3T; noextraresidue','source_concentrations':'Mainliteral100mMstock/15mManneal retained, interpretationunassigned','baseline':'20nuclearbarcodes; 15UMIvariantsnotselected'})
     annealed=g.product('hairpin_annealed','Actualsourcefoldedbarcodehairpinstock; partialfold/occupancyunassigned',K.ADAPTER,state=hairpin_scene())
     g.react('hairpin_anneal','Source100mMstock→15mManneal/95C2min/slowcoolRT',S.MAGIC,((hairpin,R.TEMPLATE),inp('hairpin_buffer','Actual10mMTris8/50mMNaCl/1mMEDTA')),(annealed,),reason='Sourcehairpinannealingpositive; exactwholefold/stockamounts unassembled, sourceunitsnotnormalized.')
     hu=g.product('hairpin_used','Actual1.2ulhairpinbarcodeallocation',K.ADAPTER);hr=g.product('hairpin_rest','Actualunusedannealedhairpinstock',K.ADAPTER);g.react('hairpin_allocation','Allocateactual1.2ulhairpinstock',S.SPLIT,((annealed,R.TEMPLATE),),(hu,hr));g.mark_terminal(Terminal(hr.id,Disposition.UNRESOLVED,'Unusedadapterstockamountunassigned'))
     lig=components('ligation_master','Actual15ulNEBNextUltraIIligationmastermix',[
         ('ligase',K.CATALYST,R.CATALYST,'Actualligasecomponentclassofsame15ulstock'),('other',K.MOLECULAR,R.STRUCTURAL,'Othercopresentligationmasterco-componentsunassembled')])
-    op('barcode_ligate','Source1.2ulhairpin+15ulligmaster+.5enhancer30C15min20C15min',((hu,R.STRUCTURAL),)+lig+(inp('lig_enhancer','Actual.5ulligationenhancer',K.MOLECULAR,R.STRUCTURAL),),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',hairpin_scene(),statement='SourceSI1known5P/hairpin3T/PS-protectedterminalT compatiblewithsource3Arecipientclass; fulloccupiedchromatinjunctionsunassembled.'))
+    op('barcode_ligate','Source1.2ulhairpin+15ulligmaster+.5enhancer30C15min20C15min',((hu,R.STRUCTURAL),)+lig+(inp('lig_enhancer','Actual.5ulligationenhancer',K.MOLECULAR,R.STRUCTURAL),),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',tailed,hairpin_scene(),statement='SourceSI1known5P/hairpin3T/PS-protectedterminalT compatiblewithsource3Arecipientclass; fulloccupiedchromatinjunctionsunassembled.'))
     op('inhibit_ligase','Source4.7ul3MNaClperwell',ports=(inp('lig_stop','Actual4.7ul3MNaCl'),),kind=S.GENERIC)
     other=g.input('other_barcoded_nuclei','Otheractualindependentlybarcoded/inhibitednucleicontributions; samplecount/barcodes/quantitiesunassigned; upstreampreparationoutside singledetailedbranch',K.MOLECULAR)
     pool=g.product('pooled_nuclei','Actualpooledbarcodednuclei',K.MOLECULAR);g.react('pool_nuclei','Physicallypoolactualindependentlybarcodednucleicontributions',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool

@@ -8,6 +8,8 @@ from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, SourceClai
 from protocol_views import render_annotations
 from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
+from circular import CircularizationGeometry
+from protocol_model import Drawing, closed_circle
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
@@ -234,10 +236,33 @@ def protocol_graph():
     g.annotate(DetailView('noti_b', 'INFERRED — Tube B selected NotI-cut amplicon',
                           'The independently prepared B product carries the opposing GGCC 5′ ends.',
                           state=b.state))
-    x = g.product('pooled', 'Pooled separately barcoded A-A and B-B cDNA preparations', K.MOLECULAR)
-    g.react('pool', 'PublishedSI pools sticky-ended preparations afterNotI; AMmainpool-firstorderingnotadopted', S.POOL, ((a,R.TEMPLATE),(b,R.TEMPLATE)),(x,))
-    x = op(g,'circle',x,'Source dilute intramolecular T4DNA ligation16C16h',S.LIGATION,reagent='T4DNA ligase,600ul reaction',product='Circularized cDNA classes plus linear substrates/intermolecular chimeras/end pieces/reagents')
-    x = op(g,'exonuclease',x,'Digest linear DNA with Exonucleases I and III',S.DIGESTION,reagent='ExonucleasesI/III',product='Circular DNA-enriched reaction plus degraded linear DNA fragments and residual uncleaved classes')
+    pooled = g.product('pooled', 'Pooled separately barcoded A-A and B-B cDNA preparations',
+                       K.MOLECULAR, state=Drawing(tuple(a.state.rows() + b.state.rows())))
+    g.react('pool', 'Pool the separately digested sticky-ended preparations', S.POOL,
+            ((a, R.TEMPLATE), (b, R.TEMPLATE)), (pooled,))
+    ligase = g.input('circle_reagent', 'Source T4 DNA ligase for dilute ligation', K.CATALYST)
+    closed = []
+    for key, material in (('A', a), ('B', b)):
+        strand = material.state.strands['top']
+        closed.extend(closed_circle(
+            f'INFERRED — tube {key} circular cDNA, one strand shown',
+            strand.segs, closure_label='Seal across the compatible NotI cohesive ends',
+        ).rows())
+    circles = g.product('circle_product', 'Selected circular cDNA classes with linear and chimeric companions',
+                        K.MOLECULAR, state=Drawing(tuple(closed)))
+    g.react('circle', 'Circularize sticky-ended cDNA by dilute intramolecular ligation',
+            S.CIRCULARIZATION, ((pooled, R.TEMPLATE), (ligase, R.CATALYST)), (circles,),
+            geometry=CircularizationGeometry.known(
+                'double-strand intramolecular ligation',
+                statement='Published Supplementary Information specifies dilute intramolecular '
+                          'ligation after NotI cutting and pooling. The circle views are selected '
+                          'same-tube classes. Intermolecular products are also possible.'))
+    exo_i = g.input('exonuclease_i', 'Exonuclease I from the linear-DNA digestion', K.CATALYST)
+    exo_iii = g.input('exonuclease_iii', 'Exonuclease III from the same digestion', K.CATALYST)
+    x = g.product('exonuclease_product', 'Circle-enriched reaction including digestion products',
+                  K.MOLECULAR, state=circles.state)
+    g.react('exonuclease', 'Digest linear DNA with Exonucleases I and III', S.DIGESTION,
+            ((circles, R.TEMPLATE), (exo_i, R.CATALYST), (exo_iii, R.CATALYST)), (x,))
     edta = g.input('exonuclease_edta', 'EDTA for exonuclease inactivation', K.CONDITION)
     stopped = g.product('stopped_exonuclease_digest',
                         'Circular DNA and digestion products after EDTA and heat inactivation',

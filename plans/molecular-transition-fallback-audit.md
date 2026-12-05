@@ -1846,3 +1846,9 @@ local when the recovered class or substrate register is still unresolved.
 For the next batch, look for source-positive operations hidden within a
 shared reaction mix, and distinguish chemical conversion from later
 physical recovery in the graph.
+
+Checkpoint 2480 reviews 20 preparations. Several source-described washes,
+incubations and recovery steps previously shared one graph node. In the next
+batch, check adapter attachment and post-digest preparation for the same
+problem. Carry known strand and end geometry across physical workup and
+record which co-present components contribute to each chemical operation.

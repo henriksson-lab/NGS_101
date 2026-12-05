@@ -139,8 +139,26 @@ def protocol_graph():
     op('linear_digest','50ul37C30min/70C20min',S.DIGESTION,'PlasmidSafeATPDependentDNase20U','Source circle-enriched mixture plus linear cleavage products; no perfect digestion asserted',
        state=circular_region())
     clean('linear_clean','1.8xAMPure90ul/elute35ul')
-    op('lesion_open','Selected CPD circles40ul37C20min',S.DIGESTION,'T4PDG10U/APE110U/NEBuffer4/BSA','CPD-incised circular DNA and other processed/unprocessed species; cleavage coordinates unassembled',
-       state=molecule('CPD-bearing strand after local incision', (role('genomic DNA'), role('incised CPD boundary'))))
+    pdg = g.input('lesion_open_stock', 'T4-PDG, 10 U', K.CATALYST)
+    ape1 = g.input('lesion_ape1', 'APE1, 10 U, in the same incision reaction', K.CATALYST)
+    incision_buffer = g.input('lesion_open_conditions', 'Source NEBuffer 4 and BSA, 37 °C for 20 minutes',
+                              K.CONDITION)
+    opposite = closed_circle('Complementary strand before S1 cleavage',
+                             (role('complementary genomic interval'),))
+    pdg_stage = molecule('Selected lesion strand after T4-PDG incision',
+                         (role('genomic DNA'), role('incised site with remaining dimerized bases')))
+    nicked = g.product('pdg_incised', 'Selected T4-PDG-incised class in the shared reaction',
+                       K.MOLECULAR, state=Drawing(tuple(pdg_stage.rows() + opposite.rows())))
+    g.react('pdg_incision', 'Incise at the CPD with T4-PDG', S.DIGESTION,
+            ((x, R.TEMPLATE), (pdg, R.CATALYST), (incision_buffer, R.CONDITION)), (nicked,))
+    ape_stage = molecule('Selected lesion strand after APE1 incision',
+                         (role('genomic DNA'), role('processed incision boundary')))
+    opened = g.product('lesion_open_product', 'Locally incised circles and companion DNA',
+                       K.MOLECULAR, state=Drawing(tuple(ape_stage.rows() + opposite.rows())))
+    g.react('lesion_open', 'Incise the 5′ side of the lesion site with APE1 in the same reaction',
+            S.DIGESTION, ((nicked, R.TEMPLATE), (ape1, R.CATALYST),
+                          (incision_buffer, R.CONDITION)), (opened,))
+    x = opened
     clean('open_clean','1.8xAMPure72ul/elute25ul')
     op('photorepair','50ul;365nmUVA15cm90minRT',S.CHEMICAL_CONVERSION,'E.coliphrBphotolyase0.75ug/UVA','Source photolyase repair mixture; no quantitative lesion-removal guarantee',
        state=molecule('Photorepaired incised strand', (role('photorepaired DNA'), role('incision retained'))))
@@ -169,7 +187,7 @@ def protocol_graph():
         'repair_stock', 'repair', 'repair_clean_condition', 'repair_clean', 'dna_quant',
         'circle_stock', 'circle', 'circle_clean_condition', 'circle_clean',
         'linear_digest_stock', 'linear_digest', 'linear_clean_condition', 'linear_clean',
-        'lesion_open_stock', 'lesion_open', 'open_clean_condition', 'open_clean',
+        'lesion_open_stock', 'lesion_ape1', 'lesion_open_conditions', 'pdg_incision', 'lesion_open', 'open_clean_condition', 'open_clean',
         'photorepair_stock', 'photorepair', 'photo_clean_condition', 'photo_clean',
         's1_stock', 's1', 'quench_stock', 'quench', 's1_clean_condition', 's1_clean',
         'atail_stock', 'atail', 'adapter_stock', 'adapter_oligo_0', 'adapter',

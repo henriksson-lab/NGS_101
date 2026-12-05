@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,revcomp,feature
+from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
@@ -79,14 +79,14 @@ def pcr(g, precursor, reference):
     return product
 
 
-def finish(g,x,limitation):
- if sp.locate(x.state, CUSTOM_PRIMER, min_anneal=len(CUSTOM_PRIMER.seq)) is None:
+def finish(g,x,reference,limitation):
+ if sp.locate(reference, CUSTOM_PRIMER, min_anneal=len(CUSTOM_PRIMER.seq)) is None:
   raise ValueError('Figure S4 custom primer does not pair across the selected control library')
  lib=g.product('library','Source recovered sequencing preparation with selected control sequence',
                K.LIBRARY,state=x.state,inferred=True)
  g.react('library_identity','Source recovered sequencing library',S.GENERIC,
          ((x,R.TEMPLATE),),(lib,),changes_molecule=False)
- g.sequence(lib,SequencingPlan(library=x.state, primers=(CUSTOM_PRIMER,),
+ g.sequence(lib,SequencingPlan(library=reference, primers=(CUSTOM_PRIMER,),
                               acquisition='unspecified', limitation=limitation))
  g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
  return g
@@ -138,8 +138,28 @@ def graph_for_template(template,rt_aliquot=1):
  x=cleanup(g,'column',x,'SourceQIAquickPCRPurification column cleanup; small-empty/concatemer products not declared absent')
  x=cleanup(g,'gel',x,'Source preparative4%agarose/PureLinkGelExtraction fornext-generationsequencing;actualsizewindowunassembled')
  x=assay(g,'bioanalyzer',x,'Separate sourceAgilentHighSensitivityDNAQC aliquot')
- x=op(g,'denature_load',x,'Source5nMlibrary/0.2NNaOH5min then11pM forMiSeqloading;exact aliquot/workup not assembled',state=x.state)
- return finish(g,x,'SourceMiSeqReagentKit50cycles run77cycles; customDNAsequencingprimer '+CUSTOM_SEQ+' fromSI FigS4, not an arbitraryrepair ofstandardprimer. Exact index cycles, read mask and distribution of switching junctions remain open. FigS4 dualTSO8ACA methodseparate, not selected. Nativeplasma/Mg-fragmentedRNA PNKenhancement andDNA95C5min denaturation branchesnotautomaticallyappliedtosyntheticcontrol. NoUMI assigned; CGTGATfixedsampleindex distinctfromnontemplatedC/Gswitchingbases.')
+ reference = x.state
+ x = op(g, 'dilute_for_denaturation', x, 'Dilute the library to 5 nM before denaturation',
+        S.GENERIC, 'Library dilution; diluent composition unresolved', state=reference)
+ alkali = g.input('loading_naoh', '0.2 N NaOH for five minutes', K.CONDITION)
+ strands = []
+ loading = Scene()
+ for key, parts in (('forward', list(reference)),
+                    ('reverse', complement_segments(list(reference)))):
+  scene = Scene()
+  scene.strand(key, parts, label='Representative separated library strand')
+  loading.strand(key, parts, label='Representative unpaired library strand')
+  strands.append(g.product('loading_'+key, 'Library '+key+' strand class', K.MOLECULAR,
+                           state=scene))
+ g.react('denature_load', 'Alkaline-denature the diluted library', S.STRAND_SEPARATION,
+         ((x, R.TEMPLATE), (alkali, R.CONDITION)), strands)
+ dilution = g.input('loading_dilution', 'Final dilution to 11 pM', K.CONDITION)
+ x = g.product('loading_library', 'Diluted denatured library before MiSeq loading',
+               K.MOLECULAR, state=loading)
+ g.react('dilute_to_load', 'Dilute the denatured library shortly before MiSeq loading',
+         S.GENERIC, (*((strand, R.TEMPLATE) for strand in strands), (dilution, R.CONDITION)), (x,),
+         changes_molecule=False)
+ return finish(g,x,reference,'SourceMiSeqReagentKit50cycles run77cycles; customDNAsequencingprimer '+CUSTOM_SEQ+' fromSI FigS4, not an arbitraryrepair ofstandardprimer. Exact index cycles, read mask and distribution of switching junctions remain open. FigS4 dualTSO8ACA methodseparate, not selected. Nativeplasma/Mg-fragmentedRNA PNKenhancement andDNA95C5min denaturation branchesnotautomaticallyappliedtosyntheticcontrol. NoUMI assigned; CGTGATfixedsampleindex distinctfromnontemplatedC/Gswitchingbases.')
 def protocol_graph():return graph_for_template('RNA')
 def selftest():
  from checks import Check,Source,have

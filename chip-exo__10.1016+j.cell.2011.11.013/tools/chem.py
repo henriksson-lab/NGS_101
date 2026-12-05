@@ -40,8 +40,6 @@ def denatured_p2_precursor():
     sc = Scene()
     sc.strand('retained', p2_retained_segments(),
               label='Selected P2-bearing single-stranded template')
-    sc.strand('other', [Segment('Other separated strands', '[companion DNA classes]', placeholder=True)],
-              label='Co-present DNA strands remain in the same reaction')
     return sc
 
 
@@ -95,10 +93,15 @@ def protocol_graph():
     x=cleanup(g,'elute',x,'Sourceelutionoflambda-treatedDNAfromresin;exactworkupunreviewed')
     x=op(g,'pk',x,'Sourcecrosslinkreversal/proteinaseK65C',S.DEPROTEINIZATION,reagent='SourcePK/65C;detailedconditionsunreviewed',catalyst=True,product='DNAincludingselectedresectionproductsplusprotein/peptideremnantsandreagentsuntilprecipitation')
     x=cleanup(g,'ethanol',x,'SourceethanolprecipitationafterPK')
-    x=op(g,'denature',x,'Source95CDNAdenaturation',S.THERMAL_TREATMENT,reagent='Source95Cconditions',product='Denatured DNA mixture with the selected P2-bearing template and other DNA classes',
-         state=denatured_p2_precursor())
+    heat = g.input('denature_stock', 'Source 95 °C denaturation', K.CONDITION)
+    retained = g.product('denature_p2', 'Selected P2-bearing single-stranded template',
+                         K.MOLECULAR, state=denatured_p2_precursor())
+    companion = g.product('denature_companions', 'Co-present separated DNA strands',
+                           K.MOLECULAR)
+    g.react('denature', 'Denature the recovered DNA at 95 °C', S.STRAND_SEPARATION,
+            ((x, R.TEMPLATE), (heat, R.CONDITION)), (retained, companion))
     primer=g.input('p2_primer','SourceoriginalSOLiDP2primer;exactbody/endunreviewed',K.OLIGO);enzyme=g.input('extension_enzyme','Sourceprimer-extensionpolymeraseunreviewed',K.CATALYST);y=g.product('extended','SelectednewcomplementaryP2-primedcopiesplusoriginalresectedDNA,unextendedprimerandcompanions;fullprimer/productgeometryunassembled',K.MOLECULAR,state=p2_copy_scene())
-    g.react('p2_extend','SourceP2-primerextensionafter95Cdenaturation',S.EXTENSION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,))
+    g.react('p2_extend','SourceP2-primerextensionafter95Cdenaturation',S.EXTENSION,((retained, R.TEMPLATE), (companion, R.TEMPLATE), (primer, R.STRUCTURAL), (enzyme, R.CATALYST)), (y,))
     a=g.input('p1_adapter','SourceoriginalSOLiDP1adapterfamily;exactbody/endgeometryunreviewed',K.OLIGO);cat=g.input('p1_ligase','SourceP1ligationcatalyticconditionsunreviewed',K.CATALYST);x=g.product('p1_product','SourceP1/P2libraryclassesplusunligatedtemplates/adapters/remnants;fulllibraryunassembled',K.MOLECULAR,state=p2_copy_scene(p1_ligated=True))
     g.react('p1_ligate','SourceP1adapterligationatlambda-definedend',S.LIGATION,((y,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(x,),geometry=adapter_boundary(
         y.state, 'P1 joins at the reported exonuclease-defined boundary after P2-primed copying. '
@@ -126,7 +129,7 @@ def selftest():
     except ValueError:bad=True
     c('stopbeyondretainedDNArejected',bad,True)
     g=protocol_graph();c('digestiondebrisreachessourceelution',g.steps['elute'].inputs[0].material,'lambda_product')
-    c('primerextensionfollowsphysical95Cstrandseparation',g.steps['p2_extend'].inputs[0].material,'denature_product')
+    c('primerextensionfollowsphysical95Cstrandseparation',tuple(p.material for p in g.steps['p2_extend'].inputs[:2]),g.steps['denature'].outputs)
     c('P1ligationfollowsP2copying',g.steps['p1_ligate'].inputs[0].material,'extended')
     c('sourceSI/geometryboundariespreventpromotion',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

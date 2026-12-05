@@ -104,7 +104,7 @@ def protocol_graph():
     b.op('lyse','Source400ulicepolysomebuffer+5uMLTM/MatrixD6x20s40sice',S.EXTRACTION,(b.stock('ltm','Actualsource5uMlactimidomycin molecularstock'),b.cond('lysis_buffer','Source10mMHEPES7.4/100mMKCl/5mMMgCl2/ice; noinitialCHXcomparatoraddition')))
     clear=g.product('lysate_supernatant','Actual12000xg10min4Csupernatant',K.MOLECULAR);pel=g.product('lysate_pellet','Actualremovedlysatepellet',K.MOLECULAR)
     g.react('clarify','Source12000xg4C10minretainssupernatant',S.SPLIT,((b.x,R.TEMPLATE),),(clear,pel));g.mark_terminal(Terminal(pel.id,Disposition.UNRESOLVED,'Nonretainedclarificationpellet'));b.x=clear
-    b.op('pmy','Source25uMpuromycin15min remodelsphysicalribosomepopulation',inputs=(b.stock('puromycin','Actual25uMpuromycin, molecularnascentchainacceptor'),b.stock('energy_atp','Actual.8mMATP'),b.stock('creatine_phosphate','Actual10mMcreatinephosphate'),b.cat('creatine_kinase','Actual40ugmlcreatinephosphokinase'),b.cond('pmy_buffer','Source16mMHEPES7.4/.1mMspermidine')),product='SourceLTM/PMYtreatedribosome/RNA/peptidepopulations; no perfectinitiatingretention or completeelongatorremoval claim')
+    b.op('pmy','Source25uMpuromycin15min remodelsphysicalribosomepopulation',S.CHEMICAL_CONVERSION,inputs=(b.stock('puromycin','Actual25uMpuromycin, molecularnascentchainacceptor'),b.stock('energy_atp','Actual.8mMATP'),b.stock('creatine_phosphate','Actual10mMcreatinephosphate'),b.cat('creatine_kinase','Actual40ugmlcreatinephosphokinase'),b.cond('pmy_buffer','Source16mMHEPES7.4/.1mMspermidine')),product='SourceLTM/PMYtreatedribosome/RNA/peptidepopulations; no perfectinitiatingretention or completeelongatorremoval claim')
     pooled=g.product('gradient_selected','Actualsourcepooledgradientpolysomefractions; exactfractionnumbers/amountsunassembled',K.MOLECULAR);other=g.product('gradient_other','Actualothergradientfractions, exactfateunassigned',K.MOLECULAR)
     g.react('gradient','Source15–45%sucroseSW41/38000rpm100min4C; .375mlmin/1minfractionation',S.SPLIT,((b.x,R.TEMPLATE),b.cond('gradient_buffer','Source10mMHEPES7.4/100mMKCl/5mMMgCl2/CHX100ugml/5mMDTT/20UmlSUPERaseIn')),(pooled,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Otherphysicalgradientfractions'));b.x=pooled
     b.op('rnase','SourceRNaseI750Uper100A260/4C1h',S.DIGESTION,(b.cat('rnase_i','ActualEcoliRNaseI750Uper100A260'),b.cond('rnase_program','Source4C1h')))
@@ -112,7 +112,20 @@ def protocol_graph():
     b.clean('rna_extract','SourceTRIzolRNAextraction; wholeinput/RNAyieldunassigned')
     b.op('dephos','Source15ulPNKreaction20U/10USUPERase37C1h65C20min',S.DEPHOSPHORYLATION,(b.cat('pnk','Actual20UT4PNK'),b.cat('dephos_inhib','Actual10USUPERaseIn'),b.cond('pnk_buffer','Source1xPNKbuffer, nofreshATPintroduced')))
     b.op('rna_gel','Source15percentdenaturingTBEureaPAGE thenSYBRGoldvisualization',S.GENERIC,(b.stock('sybr','ActualSYBRGold molecularstain'),b.cond('gel_buffer','Source2xNovexsamplebuffer/denaturing15percentPAGE')))
-    b.clean('rna_band','Source~28ntRNAgelband/crush/overnight300mMNaOAc5.5/1mMEDTA/.1UulSUPERase/SpinX/ethanol')
+    band = g.product('excised_rna_band', 'Excised gel band at approximately 28 nt',
+                     K.MOLECULAR)
+    other_bands = g.product('excluded_rna_bands', 'Gel material outside the selected band',
+                            K.WASTE)
+    g.react('select_rna_band', 'Excise the approximately 28 nt RNA band', S.SELECTION,
+            ((b.x, R.TEMPLATE), b.stock('rna_band_selection', 'Denaturing gel band selected by size',
+                                       K.SELECTION, R.SELECTION)), (band, other_bands))
+    g.discard(other_bands, 'Material outside the excised interval does not enter RNA recovery.')
+    b.x = band
+    b.op('elute_rna_band', 'Disrupt the excised gel and elute RNA overnight', S.EXTRACTION,
+         (b.cond('rna_band_elution', 'Source sodium acetate, EDTA and SUPERase-In'),),
+         product='RNA eluate with gel debris before filtration')
+    b.clean('rna_gel_filter', 'Remove gel debris with a Spin-X column')
+    b.clean('rna_band', 'Recover and resuspend purified RNA after ethanol precipitation')
     b.op('pap_denature','SourceRNA65C30s in10mMTris8',S.THERMAL_TREATMENT,(b.cond('pap_denature_conditions','Actual65C30s'),))
     b.op('pap','Source8ulPAP3U/1mMATP/.75UulSUPERase37C45min',S.TAILING,(b.cat('pap_enzyme','Actual3UEcoliPAP'),b.stock('pap_atp','Actual1mMATP covalentsubstrate'),b.cat('pap_inhib','Source.75UulSUPERaseIn'),b.cond('pap_buffer','Actual1xPAPbuffer')))
     primer=g.input('rt_primer','SourcewholeMCA02representativeRTordering; biologicalsamplechoiceunassigned',K.OLIGO,state=primer_left_scene(),chemical_state={'source_ordering':SourceRTPrimer().ordering,'ordered_parts':SourceRTPrimer().parts,'five_prime':'P','sample_index_role':feature('qti.sample','sample_index','unknown'),'barcode_window':'unassembled; source variableleadingprefixes notmoleculeUMI','whole_primer_context':'PartialleftDNAblockdrawn; Ø/rightDNAblocksremainexplicitorderedparts'})

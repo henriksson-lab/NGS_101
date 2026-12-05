@@ -153,8 +153,25 @@ def experiment_graph(experiment):
     x=op(g,'lysis','Source SDS/EDTA/NaCl/Tris/PK37C18h lysis; molecular debris remains',S.MAGIC,x,pop('DNA/RNA plus proteolytic and other molecular remnants'),'source proteinaseK and lysis conditions',K.CATALYST,R.CATALYST)
     x=cleanup(g,'phenol','Source phenol/chloroform extraction',x,x.state)
     x=cleanup(g,'trizol','Source TRIzol DNA recovery and washes; no RNase destruction of RNA leaders',x,pop('recovered DNA with possible RNA-DNA chains/carryover'))
-    x=op(g,'denature','Source heat denaturation; original numerical heat parameters unassigned',S.MAGIC,x,pop('denatured genomic fragments and RNA-DNA chimeras'),'source heat condition')
-    x=cleanup(g,'gradient','Source16ml sucrose gradient; pooled400–2000nt fractions then ethanol precipitation',x,x.state)
+    heat = g.input('denature_stock', 'Source heat denaturation programme; exact settings unresolved',
+                   K.CONDITION)
+    nascent = g.product('denature_nascent', 'Denatured nascent strands retaining RNA leaders',
+                        K.MOLECULAR, state=pop('single-stranded nascent RNA–DNA chains'))
+    other = g.product('denature_other', 'Other denatured genomic DNA and companions',
+                      K.MOLECULAR, state=pop('single-stranded genomic DNA including breakage products'))
+    g.react('denature', 'Heat-denature the recovered DNA', S.STRAND_SEPARATION,
+            ((x, R.TEMPLATE), (heat, R.CONDITION)), (nascent, other))
+    gradient = g.input('gradient_condition', 'Sucrose gradient followed by ethanol precipitation',
+                       K.CONDITION)
+    x = g.product('gradient', 'Pooled 400–2000 nt fractions after precipitation',
+                  K.MOLECULAR, state=pop('size-selected RNA–DNA chains and broken genomic DNA'))
+    excluded = g.product('gradient_waste', 'Unpooled fractions and precipitation workup material',
+                         K.MOLECULAR)
+    g.react('gradient_step', 'Recover and pool the selected sucrose-gradient fractions',
+            S.CLEANUP, ((nascent, R.TEMPLATE), (other, R.TEMPLATE), (gradient, R.CONDITION)),
+            (x, excluded))
+    g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
+                             'These fractions do not enter labeling; their later fate is unassigned.'))
     x=op(g,'thiophosphate','Source T4PNK-mediated5′ thiophosphorylation; RNA leaders and brokenDNA can be labelled',S.MAGIC,x,pop('5′thiophosphorylated RNA-DNA and brokenDNA classes plus unreacted species'),'Source T4PNK catalyst; thiophosphate donor/end and kit geometry remain unreviewed',K.CATALYST,R.CATALYST)
     maleimide=g.input('maleimide_stock','Actual source biotin-maleimide SP1501 molecular supply; dose and whole covalent adduct unassembled',K.MOLECULAR)
     coupling=g.input('maleimide_conditions','Source MB9001 coupling conditions remain under historical-kit review; no numerical defaults',K.CONDITION)
@@ -170,7 +187,7 @@ def experiment_graph(experiment):
     b=g.product('mock_retained','retained beads after mock wash',K.MOLECULAR,state=bound.state)
     w=g.product('mock_w','source collected W mock-wash supernatant',K.MOLECULAR,state=pop('mock released molecules/background; composition unquantified'))
     g.react('mock','Source15minRT mock wash then physical supernatant collection',S.CLEANUP,((bound,R.TEMPLATE),(condition,R.CONDITION)),(b,w));g.mark_terminal(Terminal(w.id,Disposition.STORED,'Source W comparison fraction.'))
-    b=op(g,'rnase','Source RNaseI0.02U/µl in200µlRNB15minRT; no physical removal yet',S.MAGIC,b,pop('releasedDNA classes with possible RNA remnants; biotin-bearing cleaved RNA remains upstream; other bound DNA and debris persist'),'source RNaseI',K.CATALYST,R.CATALYST)
+    b=op(g,'rnase','Source RNaseI0.02U/µl in200µlRNB15minRT; no physical removal yet',S.DIGESTION,b,pop('releasedDNA classes with possible RNA remnants; biotin-bearing cleaved RNA remains upstream; other bound DNA and debris persist'),'source RNaseI',K.CATALYST,R.CATALYST)
     sep=g.input('release_condition','source physical collection of RNase supernatant',K.CONDITION)
     released=g.product('released','source R supernatant',K.MOLECULAR,state=pop('RNase-releasedDNA and possible RNA/DNA/reagent carryover; no transfer of upstream biotin tag toDNA'))
     residual=g.product('residual','post-R retained bead fraction',K.MOLECULAR,state=pop('bead-associated biotinRNA fragments, directly taggedbrokenDNA and possible unreleased chains'))

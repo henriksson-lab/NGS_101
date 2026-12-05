@@ -57,7 +57,9 @@ def selftest():
     c('Genomic bisulfite receives the actual spiked preparation',g.steps['bisulfite'].inputs[0].material,'spiked_genomic')
     c('Control physical class is retained through downstream population states',all(g.materials[k].state.control for k in ('spiked_genomic','bisulfite_product','amplified','pooled','library')),True)
     c('Control spike requires linearization then denaturation',g.steps['control_denaturation'].inputs[0].material,'linearized_control')
-    c('Control is copresent rather than a separate terminal',('denatured_control' in g.terminals,tuple(p.material for p in g.steps['control_spike'].inputs)),(False,('restriction_cleanup','denatured_control')))
+    c('Both separated control strand classes enter the genomic preparation',
+      tuple(p.material for p in g.steps['control_spike'].inputs),
+      ('restriction_cleanup', 'control_forward_strand', 'control_reverse_strand'))
     c('Optional S9.6 route does not assert a source-specified post-IP spike schedule','control_spike' in graph_for_branch(False,True).steps,False)
     c('Separate direct-lysis paragraph does not acquire an invented control spike','control_spike' in graph_for_branch(True,False).steps,False)
     c('Library QC and production draw on the same finished kit preparation',
@@ -140,10 +142,23 @@ def graph_for_branch(direct=False,enriched=False):
         control=g.input('control_plasmid','Source positive-control plasmid stock; actual identity, whole sequence and amount unassembled',K.MOLECULAR)
         linear=g.product('linearized_control','Source linearized control plasmid; actual restriction enzyme, junctions and end geometry unassembled',K.MOLECULAR)
         g.react('control_linearization','Source positive-control plasmid linearization; no enzyme or end recipe invented',S.MAGIC,((control,R.TEMPLATE),),(linear,),reason='Associated Methods138 explicitly specifies a linearized control; exact production chemistry unreviewed.')
-        denatured=g.product('denatured_control','Source denatured linearized plasmid control; whole strand distribution/conditions unassembled',K.MOLECULAR)
-        g.react('control_denaturation','Source denatured positive control; temperature, mechanism and duration unassembled',S.MAGIC,((linear,R.TEMPLATE),),(denatured,),reason='Associated Methods138 explicitly specifies denatured plasmid; no thermal or chemical denaturation recipe supplied.')
-        spiked=g.product('spiked_genomic','Actual genomic preparation copresent with source linearized/denatured plasmid spike; amounts and sequence geometry unassembled',K.MOLECULAR,state=SMRFPopulation('restricted',control=True))
-        g.react('control_spike','Source Methods138 positive-control plasmid spiked into genomic samples and treated accordingly',S.POOL,((current,R.TEMPLATE),(denatured,R.TEMPLATE)),(spiked,))
+        condition = g.input('control_denaturation_condition',
+                            'Positive-control denaturation conditions are unresolved', K.CONDITION)
+        strands = []
+        for orientation in ('forward', 'reverse'):
+            strand = g.product(
+                'control_' + orientation + '_strand',
+                'Separated positive-control plasmid strand: ' + orientation,
+                K.MOLECULAR)
+            strands.append(strand)
+        g.react('control_denaturation', 'Denature the linearized positive-control plasmid',
+                S.STRAND_SEPARATION, ((linear, R.TEMPLATE), (condition, R.CONDITION)),
+                strands, reason='The accepted manuscript specifies denaturation but leaves its conditions open.')
+        spiked = g.product('spiked_genomic', 'Genomic substrate with denatured plasmid control',
+                           K.MOLECULAR, state=SMRFPopulation('restricted', control=True))
+        g.react('control_spike', 'Add the denatured plasmid control to the genomic preparation',
+                S.POOL, ((current, R.TEMPLATE), *((strand, R.TEMPLATE) for strand in strands)),
+                (spiked,))
         current=spiked
     current=op(g,'bisulfite','Source non-denaturing DNA bisulfite; selected exposed C-to-U chemical footprints',S.CHEMICAL_CONVERSION,current,SMRFPopulation('bisulfite',control=not direct and not enriched),reagent)
     current=op(g,'desulfonate','Source kit desulfonation; exact historical conditions unreviewed',S.CHEMICAL_CONVERSION,current,current.state,'source D5020orD5030manufacturer desulfonation instruction; selected branch retained')

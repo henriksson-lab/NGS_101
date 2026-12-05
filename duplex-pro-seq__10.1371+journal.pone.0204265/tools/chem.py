@@ -92,7 +92,19 @@ def protocol_graph():
     op('pcr','Q5dropletPCR98C30s;38x98C10s/60C30s/72C30s;1C/s;4Chold',S.PCR,'Q5HotStart0.02Uul/dNTP0.2mM/Q5buffer/RDTstabilizer','PEG-linked two-primer complexes plus unlinked strands, unamplified background and reaction components; no guarantee each complex contains both original senses',('Gene-specific index1forward25nM and index2forward25nM; sequences unassigned','Gene-specificreverse50nM, exact sequence unassigned','Source universalreverse400nM, literal in note','Source200nM two-arm5primePEGSp9-linked universal primer; literal orientation in note'), state=linked_product_view())
     op('break','Break the droplets with source destabilizer',S.EXTRACTION,'RainDance destabilizationreagents','Released linked complexes/unlinked DNA and emulsion remnants',state=x.state)
     clean('post_break','AMPure0.8:1/elute20ul0.1xTE')
-    op('unlinked_digest','50ul37C1h/70C20min',S.DIGESTION,'T7exonuclease6.7U/RecJf41.7U/NEBuffer4','Source linked-complex-enriched mixture and digestion fragments; no perfect specificity or duplex certainty imposed',state=x.state)
+    t7 = g.input('t7_exonuclease', 'T7 exonuclease, 6.7 U', K.CATALYST)
+    recj = g.input('recjf_exonuclease', 'RecJf, 41.7 U', K.CATALYST)
+    digest_conditions = g.input('digest_conditions', '1× NEBuffer 4, 37 °C for one hour',
+                                K.CONDITION)
+    digest = g.product('unlinked_digest_product', 'Linked-enriched preparation with digestion products',
+                       K.MOLECULAR, state=x.state)
+    g.react('unlinked_digest', 'Treat unlinked DNA with T7 exonuclease and RecJf in one reaction',
+            S.DIGESTION, ((x, R.TEMPLATE), (t7, R.CATALYST), (recj, R.CATALYST),
+                          (digest_conditions, R.CONDITION)), (digest,))
+    x = digest
+    op('digest_inactivate', 'Heat-inactivate the nucleases at 70 °C for 20 minutes',
+       S.THERMAL_TREATMENT, 'Source heat-inactivation conditions',
+       'Heat-treated preparation with digestion products still present', state=x.state)
     clean('digest_clean','AMPure1.6:1/elute25ul0.1xTE')
     qc('kapa','SourceKAPALibraryQuantKitQC')
     op('denature','18ullibrary+2ul1NNaOH5minRT thenice',S.THERMAL_TREATMENT,'SourceNaOH','Denatured sequencing preparation retaining PEG-linked structure and reaction components',state=x.state)
@@ -121,7 +133,9 @@ def selftest():
       g.steps['pcr'].geometry.template is g.materials['partition_product'].state, True)
     c('Duplex retained before droplet PCR',g.steps['pcr'].inputs[0].material,'partition_product')
     c('Unlinked digestion follows emulsion removal',g.steps['unlinked_digest'].inputs[0].material,'post_break_kept')
-    c('Cleavage products physically removed after digest',g.steps['digest_clean'].inputs[0].material,'unlinked_digest_product')
+    c('Cleanup follows nuclease heat inactivation',
+      (g.steps['digest_inactivate'].inputs[0].material, g.steps['digest_clean'].inputs[0].material),
+      ('unlinked_digest_product', 'digest_inactivate_product'))
     c('Loading denaturation follows separate quantification',g.steps['denature'].inputs[0].material,'kapa_retained')
     c('Printed first arm is reversed not complemented',linked_arms_5to3()[0],'AATGATACGGCGACCACCGAGATCTACACCTTCTTCTGCTGCAACTGA')
     c('Printed second arm source transcription',linked_arms_5to3()[1],'AATGATACGGCGACCACCGAGATCTACACTCCCTCCTATCATGGACAC')

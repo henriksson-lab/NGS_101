@@ -42,8 +42,18 @@ def protocol_graph():
     for key,label in (('kcl','150mM KCl'),('tris','25mM Tris pH7.4'),('edta','5mM EDTA'),('dtt','0.5mM DTT'),('np40','0.5% NP40'),('rnase_inhibitor','Roche RNase inhibitor; dose unassembled'),('protease_inhibitors','Homebrew protease inhibitor cocktail; components/dose unassembled')):
         components.append(g.product('g4rp_'+key,'Co-present '+label+' from actual G4RP buffer, not a fresh addition',K.MOLECULAR))
     g.react('buffer_components','Expose source working-buffer co-components; no extra doses or invented cocktail',S.GENERIC,((buffer,R.STRUCTURAL),),tuple(components),changes_molecule=False)
-    lysate=g.product('lysate','Sonicated crosslinked cell extract with RNA, DNA/protein/debris retained',K.MOLECULAR)
-    g.react('sonicate','Source Covarism22010%duty2min after scraping/resuspension',S.MAGIC,((quenched,R.TEMPLATE),)+tuple((z,R.STRUCTURAL) for z in components),(lysate,),reason='Source extraction/sonication operation known; molecular break/retention distributions unassembled.')
+    suspension = g.product('resuspended_cells', 'Scraped crosslinked cells in G4RP buffer',
+                           K.MOLECULAR)
+    g.react('resuspend', 'Scrape cells and resuspend them in G4RP buffer', S.GENERIC,
+            ((quenched, R.TEMPLATE), *((component, R.STRUCTURAL) for component in components)),
+            (suspension,), changes_molecule=False)
+    sonication = g.input('sonication_settings', 'Covaris m220, 10% duty for 2 minutes',
+                         K.CONDITION)
+    lysate = g.product('lysate', 'Sonicated extract containing crosslinked complexes and debris',
+                       K.MOLECULAR)
+    g.react('sonicate', 'Sonicate the resuspended cells', S.FRAGMENTATION,
+            ((suspension, R.TEMPLATE), (sonication, R.CONDITION)), (lysate,),
+            reason='Fragment sizes, disrupted complexes and retention remain unresolved.')
     input_control = g.product('input_control', 'Source 5% sonicate input-control aliquot; '
                               'its exposure to BioTASQ is unassigned', K.MOLECULAR)
     remaining = g.product('remaining', 'Remaining sonicate used for affinity capture', K.MOLECULAR)
@@ -134,7 +144,7 @@ def protocol_graph():
             limitation='NextSeq 500 paired-end 2 × 75. Exact adapter, read primer and index geometry remain open.'))
     g.declare_reviewed_scope((
         'cells', 'formaldehyde', 'fixation_environment', 'crosslink', 'glycine',
-        'quench_environment', 'quench', 'lysis_buffer', 'buffer_components', 'sonicate',
+        'quench_environment', 'quench', 'lysis_buffer', 'buffer_components', 'resuspend', 'sonication_settings', 'sonicate',
         'biotasq', 'probe_binding', 'aliquot', 'beads', 'capture', 'release_heat',
         'reverse_crosslink', 'trizol', 'trizol_reagent', 'trizol_chloroform', 'trizol_phase_spin', 'trizol_recovery', 'dnase', 'dnase_digest',
         'fragment_condition', 'fragment', 'ribozero', 'ribozero_hybridize', 'ribozero_beads',
