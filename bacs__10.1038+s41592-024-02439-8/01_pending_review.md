@@ -65,3 +65,8 @@ No reads were sampled.
 [Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE241849)
 
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX22954134%2CSRX22954092)
+
+Published Methods specifies EDTA after excess-primer digestion, heated
+NaOH to hydrolyze the RNA template, HCl to neutralize the mixture, and
+then Silane recovery. The private control graph now distinguishes those
+chemical steps from the subsequent physical cleanup.

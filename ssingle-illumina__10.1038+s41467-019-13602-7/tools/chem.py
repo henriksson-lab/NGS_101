@@ -192,8 +192,25 @@ def recover_dna(g, prefix, template, state, *, kind=K.MOLECULAR):
     protein = step(g, prefix + 'proteinase', 'Proteinase K at 55 °C and 65 °C',
                    S.DEPROTEINIZATION, template, 'source proteinase K',
                    K.CATALYST, R.CATALYST, template.state)
-    return cleanup(g, prefix + 'dna_clean', 'KCl/isopropanol precipitation, ethanol wash and VAHTS cleanup',
-                   protein, state, kind=kind)
+    pellet = cleanup(g, prefix + 'dna_precipitate',
+                     'Recover the KCl/isopropanol DNA pellet by centrifugation',
+                     protein, state)
+    washed = cleanup(g, prefix + 'dna_ethanol_wash',
+                     'Wash the DNA pellet in cold 70% ethanol and vacuum-dry',
+                     pellet, state)
+    water = g.input(prefix + 'dna_resuspend_water', '40 µl water', K.CONDITION)
+    dissolved = g.product(prefix + 'dna_resuspended', 'Dissolved DNA pellet before bead cleanup',
+                          K.MOLECULAR, state=state)
+    g.react(prefix + 'dna_resuspend', 'Dissolve the DNA pellet in 40 µl water', S.GENERIC,
+            ((washed, R.TEMPLATE), (water, R.CONDITION)), (dissolved,), changes_molecule=False)
+    g.declare_reviewed_scope(
+        tuple(prefix + suffix for suffix in (
+            'dna_precipitate_condition', 'dna_precipitate_step', 'dna_ethanol_wash_condition',
+            'dna_ethanol_wash_step', 'dna_resuspend_water', 'dna_resuspend')),
+        'Published Methods, MNase fragmentation and DNA purification.')
+    return cleanup(g, prefix + 'dna_clean',
+                   'Purify dissolved DNA with two sample volumes of VAHTS DNA Clean Beads',
+                   dissolved, state, kind=kind)
 
 
 def protocol_graph():
@@ -231,19 +248,19 @@ def protocol_graph():
     capped=g.product('cap_a_product','ActualA-tail blocking with carriedTdT; residualuncappedfractionunassigned',K.MOLECULAR,state=EndHistory('blocked_A'))
     g.react('cap_a','ActualddNTPaddition37°C30min; carriedA-tailTdT, nofreshenzyme',S.TAILING,((tailed,R.TEMPLATE),(g.materials['polya_reagent'],R.CATALYST),(ddnt,R.STRUCTURAL)),(capped,))
     stopped=step(g,'stop_a','70C10min TdT inactivation',S.THERMAL_TREATMENT,capped,'70C10min',K.CONDITION,R.CONDITION,capped.state)
-    dna=cleanup(g,'tail_clean','2xVAHTS cleanup; elute16.2µl ALLusedforlinearcopy',stopped,stopped.state)
+    dna=cleanup(g,'tail_clean','Recover poly(A)-tailed DNA with two sample volumes of VAHTS beads; use all 16.2 µl eluate for linear copying',stopped,stopped.state)
     primer=g.input('linear_primer','source dT50-rT3 chimeric primer',K.OLIGO,state=chimeric_primer(),chemical_state=ChimericPrimerState())
     taq=g.input('taq_linear','Tiangen Taq;10source primer-extension cycles94/55/72C',K.CATALYST)
     linear=g.product('linear','extended products, old genomic strands and possible residual free primer',K.MOLECULAR,state=EndHistory('linear'))
     g.react('linear_copy','Ten-cycle linear amplification using source chimeric primer',S.EXTENSION,((dna,R.TEMPLATE),(primer,R.STRUCTURAL),(taq,R.CATALYST),(g.input('linear_nts','Actual0.4µl10mMdNTP',K.MOLECULAR),R.STRUCTURAL),(g.input('linear_buffer','Actual2µl10xPCRbuffer',K.CONDITION),R.CONDITION)),(linear,))
-    dna=cleanup(g,'linear_clean','2xVAHTS cleanup afterlinearcopy; actual15µleluate',linear,linear.state)
+    dna=cleanup(g,'linear_clean','Clean the linear-copy preparation with two sample volumes of VAHTS beads; elute in 15 µl water',linear,linear.state)
     denatured=step(g,'denature_c','95C5min then ice before polyc tailing',S.THERMAL_TREATMENT,dna,'source TdTbuffer/CoCl2',K.CONDITION,R.CONDITION,dna.state)
     ctailed=step(g,'polyc','TdT/dCTP37C30min on new DNA3OH; no polyc on old ddN/3P or RNA-ended free primer',S.TAILING,denatured,'Actualfresh5UTdT forC-tailing',K.CATALYST,R.CATALYST,EndHistory('polyc'),extra=((g.input('dctp','Actual2µl10mMdCTP',K.MOLECULAR),R.STRUCTURAL),))
     ddc=g.input('ddctp','Actual2µl10mMddCTP capaddition',K.MOLECULAR)
     capped=g.product('cap_c_product','ActualC-tail cap with carriedC-tailTdT, nofreshenzyme',K.MOLECULAR,state=EndHistory('blocked_C'))
     g.react('cap_c','ActualddCTPaddition37°C30min; carriedC-tailTdT',S.TAILING,((ctailed,R.TEMPLATE),(g.materials['polyc_reagent'],R.CATALYST),(ddc,R.STRUCTURAL)),(capped,))
     stopped=step(g,'stop_c','70C10min TdT inactivation',S.THERMAL_TREATMENT,capped,'70C10min',K.CONDITION,R.CONDITION,capped.state)
-    dna=cleanup(g,'c_tail_clean','2xVAHTS; actual15.2µleluate ALLusedin20µlPCR',stopped,stopped.state)
+    dna=cleanup(g,'c_tail_clean','Clean poly(C)-tailed DNA with two sample volumes of VAHTS beads; use all 15.2 µl eluate in PCR',stopped,stopped.state)
     forward=g.input('p5g10','source P5G10 primer; HN not an assigned UMI',K.OLIGO,state=molecule('P5G10',tuple(primer_parts('P5G10',P5G10))))
     reverse=g.input('p7t12','source P7T12 primer; VN anchoring, no UMI assignment',K.OLIGO,state=molecule('P7T12',tuple(primer_parts('P7T12',P7T12))))
     taq=g.input('taq_pcr','Tiangen Taq; source initial3min94C,55Ccycle,37Cslow-ramp cycle,then30cycles94/72C',K.CATALYST)
@@ -252,7 +269,7 @@ def protocol_graph():
         dna.state, reason='The source reports both primers and the cleaned capped polyC-tailed input. '
                           'Figure 1 supports a conditional local G10/polyC reference. The variable tail and genomic junctions leave full primer placement and '
                           'product assembly unresolved.'))
-    library=cleanup(g,'library','Final2xVAHTS cleanup; source Qubit assessment',amplified,amplified.state)
+    library=cleanup(g,'library','Clean the PCR product with two sample volumes of VAHTS beads; elute in 20 µl water',amplified,amplified.state)
     aliquot = g.product('library_qa_aliquot', 'Analytical fraction of the final library eluate',
                         K.MOLECULAR)
     stock = g.product('library_stock', 'Library stock retained after analytical allocation',

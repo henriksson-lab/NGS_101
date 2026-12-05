@@ -44,6 +44,7 @@ def finish(g, x, limitation):
 
 SOURCE='Published HAC-seq main PMC7969016 Methods65/77/81/85,Results95/103/Fig2caption107 and originalFig2p6. Source three groups not collapsed. WorkbookTableS1 opening is cleavage-ratio data, not an operational primer table; SI DOCXcaption only. Whole kit/end/read geometry unassembled.'
 GROUPS=('Ctrl','HAC','DM-HAC')
+VENDOR_SR3_ADAPTER = "AGATCGGAAGAGCACACGTCT"
 VENDOR_RT_PRIMER = "AGACGTGTGCTCTTCCGATCT"
 VENDOR_FORWARD_ARM = TRUSEQ_SMALL_RNA_RA5.removesuffix("CGATC")
 VENDOR_FORWARD = P5 + VENDOR_FORWARD_ARM
@@ -82,7 +83,7 @@ def rna_end_classes(*, cleaved):
 
 def library_state(parts, group):
  s=Scene()
- s.strand('candidate',list(parts),label='Representative adapter-compatible product')
+ s.strand('candidate',list(parts),mod3='NH₂',label='INFERRED — representative adapter-compatible product')
  if group != 'Ctrl':
   s.strand('blocked',[Segment('5′ cleavage fragment','[RNA]',placeholder=True)],
            label='Separate 5′ fragment class; physical carryover unassigned',mod3='damaged end')
@@ -90,13 +91,22 @@ def library_state(parts, group):
 
 def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
  side='5' if add_five_prime else '3'
- adapter=Segment(side+'′ kit adapter','[adapter]',placeholder=True,inferred=True)
- adapter_input=g.input('kit_'+side+'_adapter',adapter.name+'; exact order unassigned',K.ADAPTER)
+ adapter=Segment(side+'′ kit adapter', '[adapter]' if add_five_prime else VENDOR_SR3_ADAPTER,
+                 placeholder=add_five_prime,inferred=True)
+ source='NEBNext Small RNA E7300 v5.0, pp. 6 and 18; historical study kit revision open'
+ donor=Scene()
+ donor.strand('adapter stock',[adapter],mod5='' if add_five_prime else 'rApp',
+              mod3='' if add_five_prime else 'NH₂',
+              label='INFERRED — historical kit reference')
+ adapter_input=g.input('kit_'+side+'_adapter',adapter.name+'; actual study order unassigned',
+                       K.ADAPTER,state=donor,source=source,inferred=True)
  enzyme=g.input('kit_'+side+'_ligase',side+'′ adapter ligation enzyme mix',K.CATALYST)
  ready=Scene()
- ready.strand('adapter',[adapter],label='Inferred kit-family reagent region')
+ ready.strand('adapter',[adapter],mod5='' if add_five_prime else 'rApp',
+              mod3='' if add_five_prime else 'NH₂',
+              label='INFERRED — historical kit reference')
  ready.strand('acceptor',list(parts),label='Representative compatible RNA',
-              mod5='phosphate',mod3='' if add_five_prime else 'OH')
+              mod5='phosphate',mod3='NH₂' if add_five_prime else 'OH')
  adapter_end='3-prime' if add_five_prime else '5-prime'
  rna_end='5-prime' if add_five_prime else '3-prime'
  target=parts[0] if add_five_prime else parts[-1]
@@ -112,7 +122,7 @@ def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
  geometry=AdapterLigationGeometry.known(
      'single-strand',ready,
      statement='Inferred local terminal roles from source Fig. 2 and the NEB kit-family order. '
-               'Historical adapter sequence and activation chemistry remain unassigned.')
+               'The shown 3′ adapter is a vendor reference. The exact study stocks remain unassigned.')
  g.react('kit_'+side+'_ligate','Ligate the '+side+'′ adapter to compatible RNA ends',
          S.LIGATION,((x,R.TEMPLATE),(adapter_input,R.STRUCTURAL),(enzyme,R.CATALYST)),
          (output,),geometry=geometry)
@@ -122,7 +132,7 @@ def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
 def vendor_rt_contact(*, linked):
  """Historical E7300 v5.0 reference. The study kit SKU and revision are open."""
  sc=Scene()
- adaptor=Segment('3′ SR adapter','AGATCGGAAGAGCACACGTCT',inferred=True)
+ adaptor=Segment('3′ SR adapter',VENDOR_SR3_ADAPTER,inferred=True)
  primer=Segment('SR RT primer',VENDOR_RT_PRIMER,inferred=True)
  parts=[Segment('RNA insert','[RNA]',placeholder=True),adaptor] if linked else [adaptor]
  sc.strand('adapter',parts,label='RNA-linked adapter' if linked else 'Excess free adapter',

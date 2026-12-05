@@ -35,9 +35,12 @@ def assay(g, key, x, label):
     return kept
 
 
+CONTROL_DNA = "TCACCGGGTGTAAATCAGCTTG"
+
+
 def switched_reference():
     """Representative switched first strand derived from the Fig. 2 control."""
-    insert = "TCACCGGGTGTAAATCAGCTTG"
+    insert = CONTROL_DNA
     return Construct([
         Segment("RT handle", DT_BODY),
         Segment("anchored RT primer", "T" * 30 + revcomp(insert[-1]), inferred=True),
@@ -146,8 +149,21 @@ def graph_for_template(template,rt_aliquot=1):
  if template not in {'RNA','DNA'}:raise ValueError('Explicit source RNA/DNA branch required')
  if rt_aliquot not in {1,10}:raise ValueError('Source permits1ul or10ul RT aliquot; actual chosen route required')
  g=ProtocolGraph('CATS — source '+template+' selected optimized route',authority=SOURCE,representation='published_instance')
- x=g.input('template','Source short '+template+' input; selected1ng synthetic control branch, exact molecule preparation unassembled; native plasma/longfragment branches separate',K.MOLECULAR,primary=True)
- x=op(g,'tail',x,('Source E.coliPAP/1xPAPbuffer/RNaseinhibitor10U/0.1mMATP37C10min;65C20min inactivation' if template=='RNA' else 'SourceTdT/1xTdTbuffer/0.1mMdATP37C30min;70C10min inactivation'),S.TAILING,('SourceE.colipolyApolymerase' if template=='RNA' else 'Source terminaldeoxynucleotidetransferase'))
+ control_body = CONTROL_DNA.replace('T', 'U') if template == 'RNA' else CONTROL_DNA
+ control = Segment('Full-length synthetic cel-miR-39 control', control_body)
+ control_scene = Scene()
+ control_scene.strand('control', (control,), label=f'Synthetic cel-miR-39 {template}')
+ x = g.input('template', f'Selected 1 ng synthetic cel-miR-39 {template} control',
+             K.MOLECULAR, primary=True, state=control_scene)
+ tailed = Scene()
+ tailed.strand('control', (control, Segment('3′ poly(A) tail of variable length', '[poly(A)]',
+                                          placeholder=True)),
+               label=f'Tailed cel-miR-39 {template} control')
+ x = op(g, 'tail', x,
+        ('Polyadenylate RNA with E. coli PAP and ATP' if template == 'RNA'
+         else 'Polyadenylate DNA with TdT and dATP'), S.TAILING,
+        ('E. coli PAP, ATP, PAP buffer and RNase inhibitor' if template == 'RNA'
+         else 'Terminal deoxynucleotidyl transferase, dATP and TdT buffer'), state=tailed)
  primer = g.input('rt_primer', 'Anchored poly(dT) primer for the selected 1 ng input',
                   K.OLIGO, state=dt_primer())
  preheat = g.input('primer_preheat', 'First-Strand RT buffer containing DMSO; 72 °C then 42 °C',

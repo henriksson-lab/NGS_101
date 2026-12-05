@@ -267,8 +267,24 @@ def protocol_graph():
     amplified = g.product('amplified', 'Linker-PCR products with a conditional amplicon view', K.MOLECULAR,
                           state=Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name), inferred=True)
     g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers', S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL), (polymerase,R.CATALYST), (pcr,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state, reason='See the conditional ordered copy reference. Native template continuity through the original linker junctions remains unassigned.'))
-    library = cleanup(g,'page_cleanup','Source PAGE purification after PCR; precise source gel details deferred',amplified,amplified.state,library=True)
-    g.sequence(library,SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':20},acquired_roles=('Read 1',)))
+    page_source = 'Boyle et al., published Cell p. 320, Experimental Procedures'
+    gel = g.input('page_selection_gel', 'Source PAGE separation matrix', K.SELECTION,
+                  source=page_source)
+    selected_band = g.product('page_selected_band', 'PCR library material selected from PAGE',
+                              K.MOLECULAR, state=amplified.state, inferred=True)
+    excluded = g.product('page_excluded_fraction', 'Gel fractions outside the selected material',
+                         K.WASTE)
+    g.react('page_select', 'Separate the PCR material and select the library fraction',
+            S.SELECTION, ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (selected_band, excluded),
+            changes_molecule=False, source=page_source)
+    g.discard(excluded, 'Gel fractions outside the selected library material.')
+    library = cleanup(g, 'page_cleanup', 'Recover library DNA from the selected PAGE fraction',
+                      selected_band, selected_band.state, library=True)
+    g.declare_reviewed_scope(('page_selection_gel', 'page_select'), page_source)
+    g.sequence(library, SequencingPlan(
+        limitation='Study GEO GSE8486 identifies GSM252783 as the CD4+ Solexa sample. '
+                   + SEQUENCING_UNAVAILABLE,
+        read_lengths={'Read 1':20}, acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original Supplemental Data remain unreviewed', 'The published contents identify eleven figures, Supplementary Tables and references. The main text points to Figure S11 for the DNase offset analysis. The associated NIHMS106456 PDF and publisher attachment routes did not provide an inspectable body.'))
     return g

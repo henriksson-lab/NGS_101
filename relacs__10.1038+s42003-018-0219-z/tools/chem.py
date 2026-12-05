@@ -274,7 +274,20 @@ def protocol_graph():
             (eluate, residual))
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, 'Residual bead material after elution.'))
     x = eluate
-    op('de_crosslink','SourceRNaseAtreatment/de-crosslink/proteolysis37C30min65C4h',(inp('rnasea','ActualRNaseA',K.CATALYST,R.CATALYST),inp('proteolysis','Actualsourceproteolyticreagentclass; dose/packagingunassembled',K.CATALYST,R.CATALYST),inp('de_crosslink_conditions','ActualChIPsourceprogramme')))
+    de_crosslink_source = ('Arrigoni et al., ChIP Methods; companion Protocol Exchange '
+                           '10.1038/protex.2018.098, section 6 step 40')
+    op('de_crosslink', 'INFERRED — retain ligated DNA through RNA digestion and crosslink reversal',
+       (inp('rnasea', 'RNase A named in the study Methods', K.CATALYST, R.CATALYST,
+            source=de_crosslink_source),
+        inp('proteolysis', 'Proteinase K in the companion protocol', K.CATALYST, R.CATALYST,
+            inferred=True, source=de_crosslink_source),
+        inp('de_crosslink_conditions',
+            'Study heating program; the companion protocol includes NaCl', source=de_crosslink_source)),
+       kind=S.DEPROTEINIZATION,
+       product='DNA-bearing mixture after RNA digestion, proteolysis and crosslink reversal',
+       state=closed, source=de_crosslink_source)
+    g.declare_reviewed_scope(('rnasea', 'proteolysis', 'de_crosslink_conditions', 'de_crosslink'),
+                             de_crosslink_source)
     clean('chip_dna','SourceQiagenMinElutefinal20ul', state=closed)
     alloc('pcr_input','Actual18ulof20ulChIPDNA','Actualnominal2ulof20ulChIPDNAuntransferred')
     pc=components('pcr_master','One 25 µL NEBNext Ultra II Q5 Master Mix stock',[

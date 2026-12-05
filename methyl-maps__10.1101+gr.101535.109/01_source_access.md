@@ -67,3 +67,14 @@ reference remains conditional.
 [Edwards et al., Paired-end library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC2892098/) ·
 [SOLiD System 2 procedure, pp. 4–6](https://tools.thermofisher.com/content/sfs/manuals/cms_059675.pdf#page=4) ·
 [Later Methyl-MAPS sample metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM809301)
+
+### Recovery of the human mate-pair production band
+
+The published paired-end library Methods separate excision of the
+156-base production band, elution and spin filtration of the shredded
+gel, ethanol precipitation and resuspension, and MinElute purification.
+The private schematic now carries the gel slice, filtered DNA eluate,
+resuspended pellet and purified DNA through those steps in order. SOLiD
+emulsion PCR receives the purified product. The exact ordered adaptors,
+bead-bound primer contact and study-specific SOLiD revision remain open.
+[Edwards et al., Paired-end library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC2892098/)

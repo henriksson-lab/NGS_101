@@ -180,7 +180,18 @@ def protocol_graph():
         'separately. Their occurrence on the same HiCuT fragment remains open.',
         inferred_pcr_contacts()))
     g.declare_reviewed_scope(('pcr_fill',), PCR_HOLD_SOURCE)
-    clean('size_select','SourceAMPureXPsize-selectionratioUNASSIGNED/elute15ulQiagenbuffer')
+    clean('size_select', 'Bind and size-select the amplified library with AMPure XP; bead ratio unassigned')
+    elution = g.input('selected_library_elution_buffer', '15 µL Qiagen elution buffer', K.CONDITION)
+    eluate = g.product('selected_library_eluate', 'Recovered production DNA in the elution buffer',
+                       K.MOLECULAR, state=x.state)
+    residual = g.product('selection_beads_residual', 'Used AMPure beads with possible retained DNA',
+                         K.WASTE)
+    g.react('elute_selected_library', 'Recover the selected DNA in the 15 µL eluate',
+            S.EXTRACTION, ((x, R.TEMPLATE), (elution, R.CONDITION)), (eluate, residual))
+    g.discard(residual, 'Excluded bead matrix after library recovery.')
+    g.declare_reviewed_scope(('selected_library_elution_buffer','elute_selected_library'),
+                             'Published PMC8979432 JATS Methods line 157')
+    x = eluate
     allocate('qubit_qc','ActualQubitfluorometeraliquot; volumeunassigned',qc=True)
     allocate('qpcr_qc','ActualqPCRagainstIlluminaprimersaliquot; volumeunassigned',qc=True)
     allocate('loading','ActualNextSeqloadingallocation; volumeunassigned')

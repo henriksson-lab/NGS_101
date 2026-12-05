@@ -128,3 +128,14 @@ primer contacts. No reads were sampled.
 [Official GEO sample GSM4126144](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4126144)
 
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX7011527)
+
+### DNA pellet recovery before tailing
+
+The published MNase fragmentation and DNA purification Methods specify
+KCl/isopropanol precipitation, pellet recovery and cold ethanol wash,
+vacuum drying, dissolution in water, and VAHTS DNA Clean Bead cleanup.
+The fragmented-DNA and parallel no-MNase QC paths now retain their own
+pellet and dissolved DNA through those operations. The two-volume bead
+proportion is explicit here and at each subsequent Illumina library
+cleanup. The study-specific PCR assembly and acquisition remain open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/)

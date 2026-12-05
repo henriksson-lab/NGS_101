@@ -157,17 +157,26 @@ def protocol_graph():
                 S.GENERIC, ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
                             (platinum,R.CATALYST),(buffer,R.CONDITION),(nts,R.STRUCTURAL)),
                 (reaction,), changes_molecule=False, source=pcr_source)
-        template_dna = Scene()
-        template_dna.strand('template', [Segment('amplifiable sequence unresolved',
-                                                 '[post-linear DNA]', placeholder=True)])
+        if platform == "Illumina":
+            template_dna = Construct(
+                [replace(part, inferred=True) for part in first.template.segments],
+                name=first.template.name)
+            template_label = 'INFERRED — TK102U linear copy through the printed Illumina adapter'
+        else:
+            template_dna = Scene()
+            template_dna.strand('template', [Segment('amplifiable sequence unresolved',
+                                                     '[post-linear DNA]', placeholder=True)])
+            template_label = 'Post-linear DNA in the same PCR solution'
         prepared = g.product(k+'_pcr_bead_remove_kept', 'PCR solution after removing the AMPure beads',
-                             K.MOLECULAR)
+                             K.MOLECULAR, state=template_dna, inferred=platform == "Illumina")
         beads = g.product(k+'_pcr_bead_remove_removed', 'Removed AMPure beads', K.WASTE)
         g.react(k+'_pcr_bead_remove', 'Remove the AMPure beads before thermal cycling',
                 S.CLEANUP, ((reaction,R.TEMPLATE),), (prepared,beads), source=pcr_source)
         g.discard(beads, 'The source takes the reaction solution into thermal cycling.')
-        template = g.product(k+'_pcr_template', 'Post-linear DNA in the same PCR solution',
-                             K.MOLECULAR, state=template_dna)
+        template = g.product(k+'_pcr_template', template_label,
+                             K.MOLECULAR, state=template_dna, inferred=platform == "Illumina",
+                             source=pcr_source + (' Table S3 supplies the conditional TK102U reference.'
+                                                  if platform == "Illumina" else ""))
         forward = g.product(k+'_pcr_mixed_forward', f.label, K.OLIGO, state=f.state)
         reverse = g.product(k+'_pcr_mixed_reverse', r.label, K.OLIGO, state=r.state,
                             chemical_state=r.chemical_state)

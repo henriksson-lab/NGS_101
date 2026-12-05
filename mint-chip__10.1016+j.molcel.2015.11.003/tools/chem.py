@@ -66,6 +66,20 @@ def adapter_scene(*, mark_end=False, sealed=False):
     return sc
 
 
+def t7_transcript_reference():
+    promoter = 'TAATACGACTCACTATA'
+    sense = adapter_scene().strands['T7 sense'].segs
+    initiation = sense[0].top.split(promoter, 1)[1]
+    sc = Scene()
+    sc.strand('T7 RNA', [
+        Segment('Adapter-derived 5′ RNA', initiation.replace('T', 'U'), inferred=True),
+        Segment('Transcribed sample index', sense[1].top.replace('T', 'U'),
+                feature=SAMPLE_INDEX_1, inferred=True),
+        Segment('Chromatin-derived RNA interval', '[RNA insert]', placeholder=True),
+    ], label='INFERRED — conditional T7 transcript of the printed adapter example', mod5='triphosphate')
+    return sc
+
+
 def rt_primer_scene():
     sc = Scene()
     sc.strand('RT primer', [
@@ -246,7 +260,16 @@ def protocol_graph():
                                  'Later fate of the residual bead fraction is unresolved.'))
         b.x = eluate
         b.clean(name+'_dna','1xSPRI >100bp')
-        b.op(name+'_ivt','HiScribe T7 transcription at 37°C',S.TRANSCRIPTION,(b.stock(name+'_t7','ActualT7RNApolymerase mix'),b.stock(name+'_rntp','ActualkitNTPbuffermix',K.MOLECULAR,R.STRUCTURAL)),product='T7-derived RNA and residual DNA, including carrier DNA; transcript and template end details remain unassigned')
+        transcript = t7_transcript_reference()
+        transcript.strand('other material', [Segment('Residual IVT material',
+                          '[DNA templates and reaction companions]', placeholder=True)])
+        b.op(name + '_ivt', 'INFERRED transcript view — HiScribe T7 transcription',
+             S.TRANSCRIPTION, (b.stock(name + '_t7', 'T7 RNA polymerase mix'),
+                               b.stock(name + '_rntp', 'Kit NTP buffer mix', K.MOLECULAR, R.STRUCTURAL)),
+             product='T7 RNA and residual DNA, including carrier DNA; exact occupancy remains open',
+             state=transcript)
+        g.declare_reviewed_scope((name + '_ivt', name + '_t7', name + '_rntp'),
+                                 'Mint-ChIP manuscript §5 and published Table S2; NEB E2050 promoter reference')
         b.op(name+'_dnase','1ulkitDNase37C15min after IVT',S.DIGESTION,(b.stock(name+'_dnase_stock','Actual1ulDNase'),))
         b.clean(name+'_rna','Source Silane RNA cleanup')
         rt_reference = ('Mint-ChIP manuscript §6 and SuperScript III First-Strand Synthesis '

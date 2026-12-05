@@ -285,7 +285,13 @@ def protocol_graph():
                 prod.state, reason='The PE2 contact and conditional PE1 contact are checked separately. '
                 'The complete native bead-bound duplex and PCR product remain unresolved.'))
     x=clean(g,'pcr_clean',x,'Recover the amplified library with 1.8× AMPure')
-    x=clean(g,'library_size_selection',x,'Recover the 300 bp fraction from the 2% eGel')
+    cassette = g.input('library_size_selection_condition', '2% e-Gel SizeSelect cassette', K.SELECTION)
+    selected = g.product('selected_library', 'Selected approximately 300 bp library fraction', K.MOLECULAR)
+    excluded = g.product('outside_library_window', 'Material outside the collected size class', K.WASTE)
+    g.react('library_size_selection', 'Select the 300 bp fraction on the 2% e-Gel',
+            S.SELECTION, ((x, R.TEMPLATE), (cassette, R.SELECTION)), (selected, excluded))
+    g.discard(excluded, 'Gel fractions outside the collected size class.')
+    x = clean(g, 'library_recovery', selected, 'Recover the selected 300 bp library for cBot loading')
     loading = g.input('cluster_loading', 'Library loading on the source cBot', K.CONDITION)
     loaded = g.product('cluster_loaded', 'Recovered library in the cBot template supply',
                        K.MOLECULAR, state=x.state)
@@ -342,7 +348,8 @@ def protocol_graph():
         'end_wash_condition', 'a_tail', 'a_tail_reagent', 'tail_wash', 'tail_wash_condition',
         'ligase', 'ligate', 'ligation_buffer', 'ligation_wash', 'ligation_wash_condition',
         'pcr_aliquot', 'pcr', 'pcr_reagent', 'pcr_clean', 'pcr_clean_condition',
-        'library_size_selection', 'library_size_selection_condition', 'cluster_loading', 'load_cbot', 'cluster', 'cluster_reagent',
+        'library_size_selection', 'library_size_selection_condition', 'library_recovery', 'library_recovery_condition',
+        'cluster_loading', 'load_cbot', 'cluster', 'cluster_reagent',
         'library', 'library_identity',
     ), 'Published Main Methods, 3′T-fill library construction and The 3′T-fill reaction')
     g.declare_reviewed_scope(('rt_primer', 'p7_adapter'), 'Published Supplementary Table 3, 3′T-fill rows')

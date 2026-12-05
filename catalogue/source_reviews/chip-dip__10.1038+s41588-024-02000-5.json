@@ -117,5 +117,9 @@
     "scope": "Same three published originals only: PerezGoronzy2024mainMethods3235\u20133285; SI1Methods380\u2013587/originalp26wholecoloredoligo and actualp29dAtail text rendered independently; MOESM4originalZIP/XMLA1\u2013A97 (header and96wholemodifiedoligos). No new originals/AM/preprint opened.",
     "findings": "Verified whole5P/UMI8/antibodyID9/3Bio orderings, sourceSIexample versus workbookvariant with actualantibody assignmentunassembled, antibody-only UMI dedup versus genomicpositional dedup, separate genomicDNA/IDmolecules sharing beadcodes rather than covalentfusion. Requested and inspected explicit savedoriginalProteinGstoragebuffer production/reuse afterPBSt/biotinylationwashes. Actualp29 visibly prints Klenow(3prime\u21925primeexo) withoutminus, next sentence(exo-): a real printednotation difference, not OCRminusloss; both retained and completeenzymeform unresolved, without asserting confirmedbiochemicalerror. Actualpool/QC/aliquot/tagging/library boundaries remain sourcequalified.",
     "verification": "11focused checks independently rerunPASS after storagebuffer provenance correction. Originalworkbook96wholefixedarms/5P/3Bio and nine-base variableID class independently verified. Selected implementation closure, not full reaction/source/absence audit."
+  },
+  "dpm_tag_source_reference_review": {
+    "locator": "Published Supplementary Information MOESM1 Sequencing and Read Processing pp. 30–31; authors’ GuttmanLab/chipdip-pipeline README Barcode config example DPMBot6_1-A1",
+    "finding": "The conditional DPM stock shows the exact eight-base identifier in the published author pipeline example, with unknown other bases and no study membership assignment. The acquisition plan separately assigns the read functions from the published supplement."
   }
 }

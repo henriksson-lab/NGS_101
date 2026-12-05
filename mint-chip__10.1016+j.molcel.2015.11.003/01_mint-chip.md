@@ -133,3 +133,13 @@ complete PCR1 strands and the printed example index. Actual PCR2 occupancy
 and the index assigned to each antibody assay are unresolved.
 
 [Published Supplemental Information, Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)
+
+Published Table S2 gives the T7 adapter example, and the Methods identify
+HiScribe E2050S as the transcription kit. The kit's standard promoter
+reference places initiation at the first G after the promoter. The
+private transcription step now shows the resulting conditional RNA leader
+and transcribed sample index. This retains the index identity while
+leaving the native initiation distribution, transcript extent and actual
+sample allocation unresolved.
+
+[NEB HiScribe reference](https://www.neb.com/en-gb/protocols/standard-rna-synthesis-with-hiscribe-t7-quick-high-yield-rna-synthesis-kit-neb-e2050)

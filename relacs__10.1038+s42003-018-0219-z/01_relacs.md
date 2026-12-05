@@ -87,3 +87,12 @@ terminal phosphorothioate bond. The article also lists 2- and 3-nt
 UMI variants. The selected baseline route uses Bar1 as a representative
 oligo. The workbook supplies no study-specific PCR primer assignment.
 [Protocol Exchange v1 workbook](https://assets-eu.researchsquare.com/files/nprot-6973/v1/supplement_0.xlsx)
+
+The study ChIP Methods describe RNase A treatment, de-crosslinking and
+deproteinization of the recovered eluate. Step 40 of the linked
+Protocol Exchange method names Proteinase K and NaCl alongside RNase A.
+The graph models one treated mixture and carries the conditional
+hairpin-bearing DNA into MinElute cleanup. Proteinase K and NaCl are
+qualified by their companion-protocol source.
+[Defining ChIP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)
+[Protocol Exchange v1, section 6](https://www.researchsquare.com/article/nprot-6973/v1.pdf#page=7)

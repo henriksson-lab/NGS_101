@@ -37,3 +37,15 @@ primer–template preparation receives the SmartScribe master mix at
 the next step. The schematic now shows the two operations and carries
 the same primer forward without assigning its occupied binding fraction.
 [Published article, Materials and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)
+
+### Synthetic control before reverse transcription
+
+Figure 2 and the Results on Illumina library construction identify the
+full-length synthetic cel-miR-39 RNA and DNA controls. Materials and
+Methods specify E. coli PAP with ATP on RNA and TdT with dATP on DNA.
+Both private branches now show the matched control before and after
+adding a variable 3′ poly(A) tract. The known target is visible while
+tail length and exact primer register stay open. The drawing follows
+the full-length control class and does not assign that sequence to the
+shorter RNA species described in the Results.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)

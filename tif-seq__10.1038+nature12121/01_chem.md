@@ -65,3 +65,9 @@ acquisition and exact barcode coordinates remain open. No reads were
 sampled.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE39128)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX157933%2CSRX157939)
+
+Published Supplementary Table 2 (p. 38) gives both mp1 fork arms.
+The ligation panel shows the published mp1 example, including the 5′ phosphate
+on mp1PE1 and the terminal phosphorothioate-linked dT on mp1PE2. Their six-base
+pairing is computed from the orders. Sample-to-member assignments, captured
+DNA termini and the sealed junction remain open.

@@ -159,3 +159,16 @@ attachment routes did not yield the original supplement on recheck.
 No reads were sampled.
 
 [Published article](https://www.cell.com/article/S0092867407016133/pdf#page=10)
+
+Published Experimental Procedures, Cell p. 320, report PAGE purification
+of the PCR products before sequencing. The workflow now follows the
+selected PAGE material into recovery and no longer treats the gel
+selection as an eluate. The gel interval and extraction method
+remain unresolved.
+
+The official GEO series GSE8486 identifies GSM252783 as the Solexa-treated
+CD4+ preparation, separate from the 454 sample GSM252271 and the array
+samples. The exact sample page and alternate Europe PMC supplemental
+export did not yield new source detail. No sequencing reads were sampled.
+
+[Official GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE8486)

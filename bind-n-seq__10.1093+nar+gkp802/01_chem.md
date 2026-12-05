@@ -85,3 +85,16 @@ study's complete 93-mer flanks, Pr4-f and Pr3-r orders, and run length
 remain open.
 [Published article, Resin-based enrichment and Bioinformatics](https://pmc.ncbi.nlm.nih.gov/articles/PMC2794170/) ·
 [Original lab archive locator](http://korflab.ucdavis.edu/BnS)
+
+### Published sequencing interval
+
+Results, Experimental design and Figure 1 identify the 5′ AA leader and
+condition barcode as read filters and Primer B as a separate filter on the
+3′ side of the variable region. The Discussion reports a 35-base sequenced
+region. The private readout records those boundaries and preserves the
+distinction between the reported interval and independent cycle counts for
+the GA I and GA II runs. It assigns neither the remaining bases nor a
+complete primer from the interval length. The original lab's linked
+read-parsing script was not recovered from its HTTPS locator in this pass.
+No sequencing reads were sampled.
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2794170/)

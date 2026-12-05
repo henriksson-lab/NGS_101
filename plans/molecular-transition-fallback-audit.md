@@ -2275,3 +2275,13 @@ provide the local text fixture. Continue checking native geometry and
 publication obligations after transcription passes. In each remaining
 source record, distinguish the exact original checked, the unreviewed
 dependency and the evidence still needed to resolve it.
+
+### Checkpoint 3400 source priorities
+
+Prioritize remaining cases where a reagent shown as generic may have explicit
+orders in a published supplement. Check the original table for paired orders,
+modifications and sample assignments before selecting a reference. Use the
+order evidence to establish the reagent's own structure independently of
+whether the source establishes its occupied target or the final product.
+Continue splitting physical selection from recovery when they give different
+material inputs to downstream reactions.

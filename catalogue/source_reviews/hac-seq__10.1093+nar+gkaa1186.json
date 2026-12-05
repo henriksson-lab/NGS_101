@@ -78,5 +78,10 @@
     "date": "2026-10-30",
     "scope": "Publishedmain65/77/81/85,Results95/103/Fig2caption107 and originalFig2PDFp6; same main original, no further SI/vendor/linked-source audit.",
     "finding": "Selected group timing,stock/final buffer concentrations and5ug/2ug/100ng allocations consistent. Endprocessing beforeHAC, blocked fragments physicallyretained, noHydra terminalspecies inherited; kitcompoundboundaryandRT60C1h limitedappropriately. No consequential issue; eightfocusedchecks. Not fullabsenceaudit."
+  },
+  "e7300_three_prime_ligation_stock_review": {
+    "locator": "Published PMC7969016 JATS Methods line 85; NEB E7300 v5.0 May 2018 Small RNA manual p. 6 ligation and p. 18 oligo table",
+    "finding": "The conditional vendor 3′ SR adapter exact body now enters the ligation as a preadenylated donor with distal 3′ amine, with that end modification retained in both RNA-linked library stages. The unassigned study kit revision remains explicit.",
+    "remaining": "Study stock identity, native complete PCR and exact read geometry remain under pending."
   }
 }

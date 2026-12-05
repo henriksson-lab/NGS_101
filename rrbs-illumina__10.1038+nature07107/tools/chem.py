@@ -287,11 +287,18 @@ def protocol_graph():
             (qc_products,), geometry=PCRGeometry.unavailable(
                 analytical.state, reason='The source names primer 1.1 and primer 2.1; '
                                          'occupied contacts on the study aliquot remain open.'))
-    g.mark_terminal(Terminal(qc_products.id, Disposition.QC, 'Cycle selection only.'))
-    g.declare_reviewed_scope(('pcr_allocation', 'pcr_titration_conditions', 'pcr_titration'),
+    selected_cycles = g.product('selected_pcr_cycles', 'Minimum preparative cycle count chosen by the assay',
+                                K.CONDITION)
+    measured = g.product('assessed_titration_products', 'Analyzed PCR products from the analytical aliquot',
+                         K.QC)
+    g.react('choose_pcr_cycles', 'Use analytical PCR to choose the preparative cycle count',
+            S.GENERIC, ((qc_products, R.TEMPLATE),), (measured, selected_cycles),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Cycle selection only.'))
+    g.declare_reviewed_scope(('pcr_allocation', 'pcr_titration_conditions', 'pcr_titration', 'choose_pcr_cycles'),
                              'Meissner et al., final Online Methods, MspI RRBS library construction.')
     amplified = g.product('amplified', 'copied RRBS library', K.MOLECULAR, state=BisulfiteState('copied', adapters=True, debris=True))
-    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((production, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION),(pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
+    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((production, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
     reference_template = Construct([
         Segment('Candidate methylated long adapter arm', ADAPTER_LONG, inferred=True),
         Segment('Unknown genomic flank', 'XXXX', placeholder=True),

@@ -344,7 +344,7 @@ def protocol_graph():
     graph.react("second_strand","Synthesize the second CAGE strand",StepKind.EXTENSION,
                 ((recovered,InputRole.TEMPLATE),(second_primer,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(duplex,))
-    phosphatase=graph.input("phosphatase","Antarctic phosphatase; then AMPure XP",
+    phosphatase=graph.input("phosphatase","Antarctic phosphatase",
                             MaterialKind.CATALYST)
     dephosphorylated=graph.product("dephosphorylated","5′-linker-dephosphorylated duplex",
                                    MaterialKind.MOLECULAR,state=duplex.state)
@@ -352,6 +352,20 @@ def protocol_graph():
                 StepKind.DEPHOSPHORYLATION,
                 ((duplex,InputRole.TEMPLATE),(phosphatase,InputRole.CATALYST)),
                 (dephosphorylated,))
+    cleanup_source = "Takahashi et al. CAGE Procedure steps 38–39"
+    phosphatase_beads = graph.input("post_phosphatase_beads", "AMPure XP for the phosphatase-treated duplex",
+                                    MaterialKind.SELECTION, source=cleanup_source)
+    recovered_duplex = graph.product("post_phosphatase_eluate", "Recovered 30 µl duplex cDNA eluate",
+                                     MaterialKind.MOLECULAR, state=dephosphorylated.state)
+    excluded = graph.product("post_phosphatase_waste", "Excluded workup fractions after phosphatase",
+                             MaterialKind.WASTE)
+    graph.react("recover_dephosphorylated_cdna", "Purify and recover cDNA before EcoP15I digestion",
+                StepKind.CLEANUP, ((dephosphorylated, InputRole.TEMPLATE),
+                                   (phosphatase_beads, InputRole.SELECTION)),
+                (recovered_duplex, excluded), source=cleanup_source)
+    graph.discard(excluded, "Excluded during post-phosphatase AMPure recovery.")
+    graph.declare_reviewed_scope(("post_phosphatase_beads", "recover_dephosphorylated_cdna"),
+                                 cleanup_source)
     ecop=graph.input("ecop15i","EcoP15I with sinefungin, 37 °C 3 h; MgCl2, 65 °C inactivation",
                      MaterialKind.CATALYST)
     tag=graph.product("cap_tag","27-nt EcoP15I cap tag",MaterialKind.MOLECULAR,
@@ -359,7 +373,7 @@ def protocol_graph():
     long_piece=graph.product("long_piece","distal non-biotinylated EcoP15I cleavage product",
                              MaterialKind.MOLECULAR)
     graph.react("digest","Cut 27 nt into cap-derived cDNA",StepKind.DIGESTION,
-                ((dephosphorylated,InputRole.TEMPLATE),(ecop,InputRole.CATALYST)),
+                ((recovered_duplex,InputRole.TEMPLATE),(ecop,InputRole.CATALYST)),
                 (tag,long_piece))
     graph.annotate(DetailView(
         "cap_tag","27-nt tag window",

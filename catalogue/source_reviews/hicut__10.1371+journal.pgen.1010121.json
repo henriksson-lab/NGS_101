@@ -107,5 +107,9 @@
     "scope": "Same two selected published originals only: PMC8979432 main135–159 and actual published S4 primer-table original PDFp1 (render independently viewed). No new original, predecessor or vendor recipe read.",
     "findings": "Verified source contact-generation before antibody-directed loaded pAG-Tn5, plain dATP fill, actual35ul fill and332.5ul ligation stock components with BSA, selected25ul from100ul nuclei stock and preserved75ul remainder. ConA/primary/secondary/pAG binding precedes tagmentation; the removed post-tagmentation supernatant is distinct from newly collected ProteinaseK-release supernatant. Both printed EDTA descriptors are retained with actual concentration unresolved. Independently checked the full61nt universal i5 sequence including wrappedGTGTAT and all12 unique i7 orders with printed11/12 duplicates. Actual i7 dose volume remains unassigned rather than inferred fromi5. Unknown loaded oligos and complete PCR/read geometry not inferred from primer decomposition; no HiChIP antibodyIP/biotin-capture recipe imported.",
     "verification": "Independently reran32focused checks PASS; source guard1exact0failed1narrowwrapped-universal exception, no source-original expansion. Selected implementation closure only, not a complete molecular/source or accepted absence audit."
+  },
+  "size_selection_elution_handoff_review": {
+    "locator": "Published PMC8979432 JATS Methods line 157, library amplification, quantification and sequencing",
+    "finding": "The selected AMPure-bound library feeds an explicit 15 µL Qiagen-buffer elution before Qubit, qPCR and loading allocations. The spent bead matrix is excluded. No manufacturer bead ratio or extra wash choice was inferred."
   }
 }

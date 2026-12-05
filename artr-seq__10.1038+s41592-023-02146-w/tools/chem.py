@@ -123,16 +123,27 @@ def protocol_graph():
                         b.cond('preblock_conditions', '30 min at room temperature')),
             (blocked,))
     portion=g.product('c1_ten_ul','Actual10ulpreblockedC1portionforenrichment',K.SELECTION);rest=g.product('c1_untransferred','AnyuntransferredpreblockedC1preparation; amountmayzero/unassigned',K.MOLECULAR);g.react('c1_allocate','Actual10ulpreblockedbeadallocation',S.SPLIT,((blocked,R.TEMPLATE),),(portion,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Preblockedstockremainderamount/fateunassigned'))
-    bound=g.product('c1_bound','ActualselectedC1associatedbiotin-cDNAclasses',K.MOLECULAR);sup=g.product('c1_supernatant','Actualexcludedcaptureunboundfraction',K.WASTE);g.react('capture','Sourcebiotin-cDNAenrichment20minRT',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(portion,R.SELECTION)),(bound,sup));g.discard(sup,'Actualunboundcapturefractionexcluded; nocompleteRNAremoval/captureyieldclaim');b.x=bound
-    adapter=g.input('cdna_adapter','Actualsource5uM5P/N8/SpC3cDNAadapter',K.OLIGO,state=oligo_scene('adapter'),chemical_state={'source_ordering':SOURCE_ORDERS['adapter'],'five_prime':'P','three_prime':'SpC3nonnucleotideblocker','N8meaning':'SourceUMIperdata-processingMethods'})
-    precursor = Scene()
-    precursor.strand('cDNA', [
+    cdna_parts = [
         Segment('RT primer handle', RT_ARM),
         Segment('random priming N10', 'N' * 10),
         role('RNA-derived DNA copy; biotin positions open', inferred=True),
+    ]
+    acceptor = Scene()
+    acceptor.strand('cDNA acceptor', cdna_parts, mod3='OH',
+                    label='INFERRED — selected bead-associated cDNA with ligatable 3′ end')
+    acceptor.ligation_end('cDNA acceptor', cdna_parts[-1].name,
+                          kind='single-strand', polarity='3-prime', owner='substrate')
+    bound=g.product('c1_bound','ActualselectedC1associatedbiotin-cDNAclasses',K.MOLECULAR,state=acceptor);sup=g.product('c1_supernatant','Actualexcludedcaptureunboundfraction',K.WASTE);g.react('capture','Sourcebiotin-cDNAenrichment20minRT',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(portion,R.SELECTION)),(bound,sup));g.discard(sup,'Actualunboundcapturefractionexcluded; nocompleteRNAremoval/captureyieldclaim');b.x=bound
+    adapter=g.input('cdna_adapter','Actualsource5uM5P/N8/SpC3cDNAadapter',K.OLIGO,state=oligo_scene('adapter'),chemical_state={'source_ordering':SOURCE_ORDERS['adapter'],'five_prime':'P','three_prime':'SpC3nonnucleotideblocker','N8meaning':'SourceUMIperdata-processingMethods'})
+    precursor = Scene()
+    precursor.strand('cDNA', [
+        *cdna_parts,
         *[replace(part, inferred=True) for part in oligo_scene('adapter').strands['oligo'].segs],
     ], mod3='SpC3', label='INFERRED representative adapter-ligated cDNA')
-    b.op('adapter_ligate','Sourcebead-associatedcDNA3adapterligation25C16h',S.LIGATION,((adapter,R.STRUCTURAL),b.cat('rnl1','ActualT4RNAligase1at1Uul'),b.stock('ligation_atp','Actual1mMATP'),b.cond('ligation_conditions','Source50mMTris7.5/10mMMg/25percentPEG8000/5uMadapter')),state=precursor,geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('adapter'),statement='Knownsourceadapter5P/N8/3SpC3localdonorend; fullcDNA3acceptor/occupiedbeadcomplexandsealedproductunassembled.'))
+    precursor.junction('cDNA', cdna_parts[-1].name,
+                       oligo_scene('adapter').strands['oligo'].segs[0].name,
+                       'Selected cDNA 3′ end joined to adapter')
+    b.op('adapter_ligate','Sourcebead-associatedcDNA3adapterligation25C16h',S.LIGATION,((adapter,R.STRUCTURAL),b.cat('rnl1','ActualT4RNAligase1at1Uul'),b.stock('ligation_atp','Actual1mMATP'),b.cond('ligation_conditions','Source50mMTris7.5/10mMMg/25percentPEG8000/5uMadapter')),state=precursor,geometry=AdapterLigationGeometry.known('single-strand',acceptor,oligo_scene('adapter'),statement='The selected cDNA 3′ hydroxyl attaches to the printed adapter 5′ phosphate. The adapter retains its UMI and distal C3 block. Native insert ends, bead occupancy and product fractions remain open.'))
     free = g.product('released_cdna', 'Formamide eluate carrying cDNA', K.MOLECULAR,
                      state=b.x.state)
     residual = g.product('released_bead_residual', 'Residual beads and retained material',

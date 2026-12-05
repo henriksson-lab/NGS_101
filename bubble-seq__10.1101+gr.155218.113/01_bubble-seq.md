@@ -84,3 +84,11 @@ gel and the remaining material went to cloning. The private graph
 shows those two physical paths and leaves the 2013 aliquot quantity
 unassigned. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3814878/)
 [Cited 2011 Methods, p. 388](https://genome.cshlp.org/content/21/3/377.full.pdf)
+
+The official GEO family export links genomic sample GSM949926 to
+SRX151594 and SRR504313. The run is single-end Genome Analyzer IIx
+with a mean deposited length of 63 bases. GEO records alignment to
+hg18 and calculation of read depth over EcoRI intervals. Physical
+cycle settings and the native genomic library oligos remain open.
+No reads were sampled.
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX151594)

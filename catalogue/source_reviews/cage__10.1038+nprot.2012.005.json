@@ -122,5 +122,9 @@
   "final_analytical_handoff_review": {
     "locator": "PMC4094379 original Methods Procedure steps 57–58 and Fig. 5e",
     "finding": "The source designates a 1 µl purified eluate withdrawal for the Bioanalyzer DNA 1000 concentration and size trace. This terminal analytical measurement is separate from the retained CAGE library."
+  },
+  "post_phosphatase_cleanup_review": {
+    "locator": "Original PMC4094379 Procedure steps 37–40, especially steps 38–39, AMPure XP cDNA purification",
+    "finding": "Separate the completed Antarctic-phosphatase reaction from post-treatment AMPure recovery. The recovered 30 µl product retains the cDNA duplex model and enters EcoP15I digestion. No quantitative cleanup yield is assigned."
   }
 }

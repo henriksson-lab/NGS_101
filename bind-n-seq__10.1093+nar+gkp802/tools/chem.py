@@ -39,11 +39,16 @@ def split(g,key,x,labels):
     g.react(key,'Physical source allocation;amounts explicit only where inspected',S.SPLIT,((x,R.TEMPLATE),),tuple(out));return out
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+info(READOUT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
 
 TITLE='Bind-n-Seq — source DNA selection and sequencing'
 SOURCE='Published PMC2794170 Methods25–59/Results63–77,Fig1originalPDFp3;published SI TableS1A/B'
 LIMIT='Private incomplete graph;whole93mer andsourcePr4-f/Pr3-r primers/read sites unassembled. Selected resin/gel workups kept distinct,no predicted affinity/yield/ideal purity. Real-timePCR of DNA is quantification,not RNA reverse transcription. Optional second-round selection not inserted into baseline route.'
+READOUT = ('Published Illumina Genome Analyzer GA I (run 1) and GA II (run 2), version 1 reagents. '
+            'The Discussion reports a 35-base sequenced region. Results and Figure 1 describe '
+            '5′ AA and a 3-base condition barcode upstream of the 21-base binding target, '
+            'with primer-binding region B checked on the 3′ side. '
+            'Run-specific cycle counts, exact read offsets and loaded primer sites remain open.')
 ENDPOINT='pool_product'
 @dataclass(frozen=True)
 class SourceTarget:
@@ -135,9 +140,7 @@ def branch_graph(branch='resin'):
     g.react('pool', 'Pool DNA from different barcoded experiments', S.POOL,
             ((normalized, R.TEMPLATE), (others, R.TEMPLATE)), (x,), changes_molecule=False,
             source=sequencing_source)
-    end(g,x,'Published Illumina Genome Analyzer GA I (run 1) and GA II (run 2), version 1 reagents. '
-            'Run cycles and exact loaded primer sites remain open. The 21-base randomized '
-            'region is the binding target, and the 3-base barcode identifies the condition.')
+    end(g, x, READOUT)
     return incomplete(g,branch)
 
 # Independently curated source inventory: main Methods25-59, with actual opaque

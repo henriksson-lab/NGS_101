@@ -75,3 +75,10 @@ The private preview now includes the independent Illumina workflow and
 types the recovered preparation supplied to MiSeq as a library. The
 published Methods §2.4 and Results support the single-end Read 1 route.
 The exact run cycles, index read and loaded sequencing primer remain open.
+
+The Illumina PCR handoff now shows the conditional TK102U linear
+product derived from the printed Table S3 target primer and ILMadS00
+adapter. That strand is shown in the bead-cleared mixture feeding
+PCR. The representative strand carries the same molecular barcode
+through the handoff. Exact native first-copy occupancy, cohesive
+junction, and the sample index assignment remain open.

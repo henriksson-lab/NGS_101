@@ -136,7 +136,14 @@ def protocol_graph():
     dpm_contact.anneal('DPM contact', [dpm_terminal], to='top',
                        pair=(dpm_terminal.name, 'top 3-prime dA'),
                        label='Reported DPM terminal contact')
-    dpm = molecule('DPM tag stock', (role('ordered strands and ends unassigned'),))
+    dpm = Scene()
+    dpm.strand('DPM stock reference', [
+        Segment('DPMBot6_1-A1 example identifier', 'TGGGTGTT', inferred=True,
+                feature=feature('chipdip.reference.dpm', 'inline_barcode', 'fixed')),
+        role('unassigned remainder of the ordered DPM strand', inferred=True),
+    ], label='INFERRED — DPM identifier from the authors’ pipeline configuration')
+    dpm.note('DPM stock reference', 'This example identifies a read-region motif; '
+             'its full ordered strand and study assignment remain open.')
     b.op('dpm_tag', 'Ligate the DPM tag to bead-associated genomic DNA', S.LIGATION, (
         b.stock('dpm_stock', 'Source DPM tag', K.ADAPTER, R.STRUCTURAL, state=dpm),
         b.stock('dpm_ligase', 'Ligase activity of the DPM reaction'),
@@ -234,6 +241,8 @@ def protocol_graph():
     g.declare_reviewed_scope(('library_gel_cassette', 'library_gel', 'library_gel_recovery_conditions', 'load'), EGEL)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 200},
+        read_uses={'Read 1': 'Identify DPM genomic or BPM antibody-ID molecules',
+                   'Read 2': 'Extract position-qualified split-and-pool barcode tags'},
         limitation='Selected Supplementary Information 300-cycle Illumina run. '
         'Read 1 identifies genomic DNA or antibody-ID DNA; Read 2 carries the split-pool barcode. '
         'Exact sequencing primer sites and index acquisition remain open.'))

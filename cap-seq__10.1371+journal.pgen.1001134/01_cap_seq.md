@@ -118,3 +118,18 @@ The exact CAP-seq adapter, primer occupancy and gel window used for each
 run remain open. No reads were sampled.
 [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM535953)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX019589)
+
+The study-cited Skene Supplemental Experimental Procedures specify
+amplification with adapter-complementary primers. The private PCR output
+now shows one conditional daughter duplex made by copying both legacy PE
+reference arms in sequence. The adapter-derived bases come from the
+manufacturer's obsolete PE ordering table, and the genomic interval
+is a placeholder. The exact CAP adapter lot, occupied primer sites and
+native run geometry remain open.
+
+[Skene supplement, Library Preparation and Illumina Solexa Sequencing](https://ars.els-cdn.com/content/image/1-s2.0-S1097276510001103-mmc1.pdf) · [Illumina legacy PE orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
+The private graph keeps a required source item for native library
+geometry. The computed legacy PE reference supplies a visible product
+in the PCR step. The native stock, occupied primer sites and run
+settings must still be verified before publication.

@@ -8,6 +8,10 @@ import chem as P
 from checks import Check,Source,have
 from storage import sources_root
 c=Check()
+graph = P.protocol_graph()
+c('Conditional product leaves the native library publication gate open',
+  graph.publication_problems(),
+  ["authoritative source item 'native_library_geometry' is not accounted for"])
 source=Source(sources_root()/'cap-seq__10.1371+journal.pgen.1001134'/'PMC2944787_PMC2944787.xml.txt',"Defining published original; exact manifest identity recorded in source_reviews")
 if have(c,source,label="publishedoriginaltranscription"):
     text=source.path.read_text()

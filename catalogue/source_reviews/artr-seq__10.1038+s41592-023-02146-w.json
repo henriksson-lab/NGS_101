@@ -110,5 +110,9 @@
     "locations": "Published PMC10864177 standard ARTR-seq Methods, JATS text twin line 220. Mandatory bundle scrape yielded 16 sequences in three files; scope checked against defining Methods.",
     "finding": "The source specifies final purification on 6% Novex TBE gel and a 180–400 bp collection window. The graph now selects the excised DNA band, records excluded fractions, and separately recovers DNA for sequencing.",
     "limits": "Extraction kit and conditions remain open. The named gel is selection equipment, and example PCR kit E7335S does not establish exact study primer identity."
+  },
+  "selected_cdna_ligation_end_review": {
+    "locator": "Published PMC10864177 JATS Methods lines 216–220, biotinylated cDNA enrichment and 3′ cDNA-adapter ligation",
+    "finding": "The selected captured cDNA 3′ hydroxyl and exact 5′-phosphorylated, 3′-C3-blocked N8 adapter are shown together before ligation, with the joined region marked on the source-qualified product."
   }
 }

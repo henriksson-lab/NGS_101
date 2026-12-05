@@ -147,3 +147,16 @@ and SRR6973956. RunInfo reports paired NextSeq 500 reads averaging
 No reads were sampled.
 [GEO input sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3090949)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3915698%2CSRX3915699%2CSRX3915704)
+
+### Independent input RNA extraction
+
+GSM3090949's Extract protocol names TRIzol for the untreated MCF7
+sonicate aliquot. The private input route now shows the phase transfer
+and RNA pellet workup separately. The conditional phase and pellet
+operations use the same Thermo Fisher reference already reviewed for
+pulldown RNA, MAN0001271 Rev. A.0, pp. 2–3. Only resuspended input RNA
+feeds depletion. Organic/interphase and recovery-liquid fractions are
+tracked separately, with their study disposition unassigned. The input
+record does not establish a TRIzol revision, detailed recovery settings
+or a TruSeq kit edition.
+[GEO input sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3090949)

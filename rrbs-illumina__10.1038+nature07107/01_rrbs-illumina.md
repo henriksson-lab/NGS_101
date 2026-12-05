@@ -142,3 +142,11 @@ layout leaves the original adapter stock and exact instrument primer
 contacts open. No reads were sampled.
 [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM278888)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX000295)
+
+The published Online Methods, “MspI RRBS library construction,” report
+that analytical PCR selected the minimum cycle count needed for
+preparative amplification. The graph now passes that decision into the
+production PCR and keeps the analyzed material outside the library.
+The study's selected count for each preparation remains unassigned.
+
+[Published Online Methods](https://courses.cs.duke.edu/spring13/compsci662/pdf/meissner.2008.pdf#page=6)

@@ -95,8 +95,9 @@ CAVEAT = ('Selected genomic replication-bubble route. INFERRED — the EcoRI clo
           'is a local reference from the cited pGem7 preparation. Study-specific cloning details '
           'and genomic sequencing-library chemistry remain open.')
 READOUT = ('The paper describes sequencing pooled cloned genomic-origin DNA on a Genome Analyzer II. '
-           'GEO sample GSM949926 identifies single-end Genome Analyzer IIx acquisition. '
-           'Read length, index acquisition and adapter chemistry remain unresolved.')
+           'GEO sample GSM949926 links to single-end Genome Analyzer IIx run SRR504313, '
+           'which reports a mean deposited length of 63 bases. The exact instrument '
+           'cycle mask, index acquisition and adapter chemistry remain unresolved.')
 PREVIEWS=(("Source-qualified operation graph","library"),)
 
 @dataclass(frozen=True)
@@ -192,9 +193,10 @@ def protocol_graph():
     g.react('ngs_boundary','Unassembled genomic NGS preparation boundary',S.MAGIC,((pooled,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Primary source establishes NGS readout; actual origin-DNA NGS preparation is deferred, not imported from RNA-seq or vendor overview.')
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1',),
-        limitation='GSM949926 identifies single-end acquisition on Genome Analyzer IIx. '
-                   'The manufacturer direction, adapter/primer positions, read cycles and any '
-                   'index acquisition remain unverified.'))
+        read_uses={'Read 1': 'Align genomic DNA to hg18 and calculate read depth over EcoRI intervals'},
+        limitation='GSM949926 identifies single-end Genome Analyzer IIx run SRR504313, '
+                   'with a reported mean length of 63 deposited bases. Native adapter '
+                   'and primer positions, exact instrument cycles and index acquisition remain open.'))
 
     g.add_source_item(SourceItem('supporting_methods','Exact genomic library finishing and full cloning recipe','Defining Methods and publisher Supplemental_Material.pdf were reviewed. The cited 2011 preparation establishes an EcoRI/pGem7 reference. GEO GSM949926 delegates to manufacturer instructions whose applicable version and precise genomic library setup remain open.'))
     return g

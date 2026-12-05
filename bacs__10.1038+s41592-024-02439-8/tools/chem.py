@@ -84,13 +84,24 @@ def protocol_graph():
     graph.react("remove_excess_primer", "Digest excess RT primer with Exonuclease I",
                 StepKind.DIGESTION, ((mixture, InputRole.TEMPLATE), (exoi, InputRole.CATALYST)),
                 (digested,))
-    hydrolysis = graph.input("rna_hydrolysis", "Published NaOH hydrolysis and HCl neutralization",
-                             MaterialKind.CONDITION)
-    cdna = graph.product("cdna", "Control first-strand cDNA after primer and RNA removal",
-                         MaterialKind.MOLECULAR, state=strand("Control first strand", (RT_ARM, CDNA), mod3="OH"))
-    graph.react("remove_rna", "Hydrolyze the RNA template and neutralize the preparation",
-                StepKind.CHEMICAL_CONVERSION, ((digested, InputRole.TEMPLATE),
-                                                (hydrolysis, InputRole.CONDITION)), (cdna,))
+    edta = graph.input("exoi_edta", "EDTA to quench exonuclease treatment", MaterialKind.CONDITION)
+    quenched = graph.product("exoi_quenched", "RNA/cDNA hybrid in the stopped exonuclease mixture",
+                             MaterialKind.MOLECULAR, state=digested.state)
+    graph.react("quench_exoi", "Stop excess-primer digestion with EDTA", StepKind.QUENCHING,
+                ((digested, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (quenched,))
+    hydrolysis = graph.input("rna_hydrolysis", "NaOH and heat for hydrolysis", MaterialKind.CONDITION)
+    cdna_state = strand("Control first strand", (RT_ARM, CDNA), mod3="OH")
+    hydrolyzed = graph.product("rna_hydrolyzed", "First-strand cDNA alongside RNA hydrolysis products",
+                               MaterialKind.MOLECULAR, state=cdna_state)
+    graph.react("remove_rna", "Hydrolyze the RNA template without a physical cleanup",
+                StepKind.CHEMICAL_CONVERSION, ((quenched, InputRole.TEMPLATE),
+                                                (hydrolysis, InputRole.CONDITION)), (hydrolyzed,))
+    acid = graph.input("hydrolysis_neutralizer", "HCl for neutralization", MaterialKind.CONDITION)
+    cdna = graph.product("cdna", "Neutralized cDNA preparation before Silane purification",
+                         MaterialKind.MOLECULAR, state=cdna_state)
+    graph.react("neutralize_hydrolysis", "Neutralize the hydrolysis mixture before cleanup",
+                StepKind.QUENCHING, ((hydrolyzed, InputRole.TEMPLATE),
+                                     (acid, InputRole.CONDITION)), (cdna,))
     purified = silane_cleanup(graph, "before_ligation", cdna, "Recover first-strand cDNA eluate")
     adapter = graph.input("cdna_adapter", "5′-phosphorylated, 3′-blocked cDNA adapter", MaterialKind.ADAPTER,
                           state=strand("cDNA adapter", (UMI, ADAPTER), mod5="P", mod3="SpC3"), source=SOURCE)
@@ -168,7 +179,8 @@ def protocol_graph():
     ))
     graph.declare_reviewed_scope(
         ("adapted_control_rna", "rt_primer", "anneal_rt", "rt_enzyme", "rt_components",
-         "copy_rna", "exoi", "remove_excess_primer", "rna_hydrolysis", "remove_rna",
+         "copy_rna", "exoi", "remove_excess_primer", "exoi_edta", "quench_exoi", "rna_hydrolysis", "remove_rna",
+         "hydrolysis_neutralizer", "neutralize_hydrolysis",
          "cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "adapter_ligation_atp", "adapter_ligation_conditions", "attach_cdna_adapter",
          "after_ligation_beads", "after_ligation", "dual_index_stock", "declare_index_components",
          "q5_master_mix", "declare_q5_components", "index_pcr", "ampure", "cleanup_indexed_cdna",

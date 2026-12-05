@@ -306,8 +306,22 @@ def protocol_graph():
            reagent='Historical NEBNext end-preparation contribution; exact formulation unassigned',
            product='End-prepared DNA retained on the streptavidin beads',
            state=scene('End-prepared DNA', '[bead-associated duplex; native termini unresolved]'))
+    fork = Scene()
+    fork.strand('mp1PE2', [
+        Segment('mp1PE2 fork arm', 'ACACTCTTTCCCTACACGACGCTCTTCCGATCT'),
+        Segment('mp1PE2 pairing region', 'AGCGCT'),
+        Segment('3′ dT', 'T', note='The preceding linkage is marked * in Supplementary Table 2'),
+    ])
+    fork.anneal('mp1PE1', [
+        Segment('mp1PE1 pairing region', 'AGCGCT'),
+        Segment('mp1PE1 fork arm', 'AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAG'),
+    ], to='mp1PE2', pair=('mp1PE1 pairing region', 'mp1PE2 pairing region'),
+        unpaired=('mp1PE1 fork arm',), mod5='phosphate')
+    forked_adapter = g.input(
+        'nebnext_adapter', 'Barcoded forked adapters, with the published mp1 example shown',
+        K.ADAPTER, state=fork)
     x = op(g, 'nebnext', x, 'Ligate the barcoded forked adapters to captured DNA', S.LIGATION,
-           reagent='Historical NEBNext ligation contribution',
+           reagent='Historical NEBNext ligation contribution', structural=(forked_adapter,),
            product='Bead-associated adapted DNA and reaction companions',
            state=scene('Adapted DNA', '[bead-associated adapted DNA; junctions unresolved]'))
     x = clean(g, 'adapted_bead_cleanup', x,

@@ -1,9 +1,9 @@
 """Source-owned2010 CAP-seq affinity chemistry and bounded predecessor stages."""
 from chemdraw import Construct, Scene, Segment, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceItem
 from adapter_ligation import reported_adapter_end
 import illumina as il
 import seqprimers as sp
@@ -85,18 +85,29 @@ def pe_primer_contact(name, primer, copied_interval):
     ], to="Reference template", pair=("3′ primer contact", "Adapter-derived interval"))
     return scene
 
-def dna_state(adapted=False,enriched=False,*, amplified=False):
+def legacy_pe_amplicon_reference():
+    """Compute one complete copy lineage assuming two vendor-reference adapter ends."""
+    template = Construct([
+        Segment("Legacy PE adapter arm", il.TRUSEQ_READ1, inferred=True),
+        Segment("Unknown enriched genomic interval", "X" * 24, placeholder=True),
+        Segment("Ligation-side dA", "A", inferred=True),
+        Segment("Opposite legacy PE adapter arm", PE_DONOR, inferred=True),
+    ])
+    reverse = Construct([Segment("PE PCR Primer 2.0", il.PE_PCR_PRIMER_2, inferred=True)])
+    first = PrimerExtension(template, reverse, 1 + len(PE_DONOR),
+                            "Reference first copy from the legacy adapter and junction dA.")
+    forward = Construct([Segment("PE PCR Primer 1.0", il.TRUSEQ_P5_FULL, inferred=True)])
+    second = PrimerExtension(first.product(), forward, len(il.TRUSEQ_READ1),
+                             "Reference second copy through the copied opposite arm.")
+    return Scene.duplex(list(second.product()), label="INFERRED — legacy PE reference amplicon")
+
+
+def dna_state(adapted=False,enriched=False):
  sc=Scene()
- if amplified:
-  amplicon = Segment('Selected CAP amplicon; adapter and insert bases unassigned',
-                     'N' * 24, placeholder=True)
-  sc.strand('DNA', [amplicon], label='Selected duplex CAP PCR product')
-  sc.anneal('opposite', [amplicon], to='DNA', pair=(amplicon.name, amplicon.name))
- else:
-  parts=[role('native genomicDNA; CpGmethylation retained; enrichment is not conversion')]
-  if adapted:parts=[role('native Solexa adapterA; predecessorgeometry unassigned'),*parts,role('native Solexa adapterB; predecessorgeometry unassigned')]
-  sc.strand('DNA',parts,label='CXXC-enriched population; not a pureunmethylated class' if enriched else 'original genomicDNA')
-  sc.strand('opposite',[role('opposite original genomicDNA strand; native ends/adapterconnectivity unassigned')],label='independent opposite strand')
+ parts=[role('native genomicDNA; CpGmethylation retained; enrichment is not conversion')]
+ if adapted:parts=[role('native Solexa adapterA; predecessorgeometry unassigned'),*parts,role('native Solexa adapterB; predecessorgeometry unassigned')]
+ sc.strand('DNA',parts,label='CXXC-enriched population; not a pureunmethylated class' if enriched else 'original genomicDNA')
+ sc.strand('opposite',[role('opposite original genomicDNA strand; native ends/adapterconnectivity unassigned')],label='independent opposite strand')
  sc.strand('residuals',[role('possible co-carried inputpolymers and off-affinity DNA; class-specific recovery unassigned')],label='independent residualpopulations')
  if enriched:sc.strand('reagent_residuals',[role('possible CXXC-preparation bacterialDNA/DNase-generatedfragments or residualDNaseI; physicalcarryover unassigned')],label='independent reagent-origin residuals')
  return sc
@@ -104,7 +115,7 @@ def dna_state(adapted=False,enriched=False,*, amplified=False):
 def protocol_graph():
  source = ('https://doi.org/10.1371/journal.pgen.1001134, Methods 218/226; '
            'Skene 2010 Supplemental Experimental Procedures, lines 149–174')
- g=ProtocolGraph(TITLE,authority=source)
+ g=ProtocolGraph(TITLE,authority=source,representation="published_instance")
  raw=g.input('genomic_dna','original genomicDNA sample',M.BIOLOGICAL,state=dna_state(),primary=True)
  insert = Construct([Segment("Genomic insert", "XXX...XXX", placeholder=True)])
  sonication = g.input("sonication", "Sonication as in the cited MAP preparation", M.CONDITION)
@@ -204,9 +215,11 @@ def protocol_graph():
  g.react("pcr_premix_components", "Identify components of the same PCR premix", K.GENERIC,
          ((premix, I.TEMPLATE),), (polymerase, nucleotides, conditions),
          changes_molecule=False, source=source)
- amplified = g.product("amplified", "Amplified CAP library", M.MOLECULAR,
-                       state=dna_state(enriched=True, amplified=True))
- g.react("library_pcr", "Amplify the recovered adapter-ligated DNA", K.PCR,
+ amplified_view = legacy_pe_amplicon_reference()
+ amplified_view.strand("co-present material", [role("Other CAP PCR and carryover species")])
+ amplified = g.product("amplified", "CAP PCR mixture with a conditional amplified strand pair",
+                       M.MOLECULAR, state=amplified_view, inferred=True)
+ g.react("library_pcr", "INFERRED product view — amplify the recovered adapter-ligated DNA", K.PCR,
          ((recovered, I.TEMPLATE), (primer_a, I.STRUCTURAL), (primer_b, I.STRUCTURAL),
           (polymerase, I.CATALYST), (nucleotides, I.STRUCTURAL),
           (conditions, I.CONDITION)), (amplified,),
@@ -257,4 +270,8 @@ def protocol_graph():
      "concentration_filter", "concentrate", "concentration_precipitation", "precipitate", "primer_a", "primer_b", "pcr_premix", "pcr_premix_components",
      "polymerase", "pcr_nucleotides", "pcr_conditions",
      "library_pcr", "pcr_cleanup_column", "purify_pcr", "gel", "gel_select", "library"), source)
- return g.require_publishable()
+ g.add_source_item(SourceItem(
+     "native_library_geometry", "Study-specific CAP library geometry and run configuration",
+     "The cited Skene procedure and vendor oligo table support a conditional product. "
+     "Native adapter stock, occupied PCR sites and physical run settings remain unverified."))
+ return g

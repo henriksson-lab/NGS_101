@@ -311,13 +311,30 @@ def protocol_graph():
     g.declare_reviewed_scope(('truseq_tail_mix', 'tail_cdna', 'truseq_adapter',
                               'truseq_ligase', 'truseq_ligation'), end_reference)
     input_source = 'GEO GSM3090949, Extract protocol for the untreated MCF7 input.'
+    input_workup = input_source + ' Conditional phase and pellet workup from ' + TRIZOL
     input_trizol = g.input('input_trizol', 'TRIzol for the independent input extraction',
-                           K.CONDITION, source=input_source)
-    input_rna = g.product('input_rna', 'RNA recovered from the input sonicate',
-                          K.MOLECULAR, source=input_source)
-    g.react('extract_input_rna', 'Extract RNA from the input sonicate using TRIzol',
-            S.EXTRACTION, ((input_control, R.TEMPLATE), (input_trizol, R.CONDITION)),
-            (input_rna,), source=input_source)
+                           K.MOLECULAR, source=input_source)
+    input_aqueous = g.product('input_aqueous', 'Input-control RNA in the transferred aqueous phase',
+                              K.MOLECULAR, inferred=True, source=input_workup)
+    input_residual = g.product('input_trizol_residual', 'Input-control organic phase and interphase',
+                               K.MOLECULAR, inferred=True, source=input_workup)
+    g.react('extract_input_rna', 'INFERRED — partition the independent input sonicate with TRIzol',
+            S.EXTRACTION, ((input_control, R.TEMPLATE), (input_trizol, R.STRUCTURAL),
+                           (chloroform, R.STRUCTURAL), (phase_spin, R.CONDITION)),
+            (input_aqueous, input_residual), source=input_workup)
+    g.mark_terminal(Terminal(input_residual.id, Disposition.UNRESOLVED,
+                             'Excluded from the RNA path; study handling is unassigned.'))
+    input_rna = g.product('input_rna', 'RNA resuspended after input-control pellet recovery',
+                          K.MOLECULAR, inferred=True, source=input_workup)
+    input_waste = g.product('input_pellet_workup_waste', 'Input precipitation supernatant and pellet wash',
+                            K.MOLECULAR, inferred=True, source=input_workup)
+    g.react('recover_input_rna', 'INFERRED — precipitate, wash and resuspend independent input RNA',
+            S.CLEANUP, ((input_aqueous, R.TEMPLATE), (isopropanol, R.CONDITION),
+                        (ethanol, R.CONDITION), (solvent, R.CONDITION)),
+            (input_rna, input_waste), source=input_workup,
+            reason='Guide-reference workup; input-specific settings and reagent choices remain open.')
+    g.mark_terminal(Terminal(input_waste.id, Disposition.UNRESOLVED,
+                             'Excluded from the RNA path; study handling is unassigned.'))
     input_depletion = g.input('input_depletion', 'Input rRNA-depletion supplies; exact stock unassigned',
                               K.CONDITION, source=input_source)
     input_depleted = g.product('input_depleted', 'rRNA-depleted input RNA', K.MOLECULAR,
@@ -334,8 +351,8 @@ def protocol_graph():
             S.MAGIC, ((input_depleted, R.TEMPLATE),), (input_library,), source=input_source,
             reason='The sample identifies the kit family. The exact edition and the '
                    'input-specific reactions and oligo contacts remain open.')
-    g.declare_reviewed_scope(('input_trizol', 'extract_input_rna', 'input_depletion',
-                              'deplete_input_rna'), input_source)
+    g.declare_reviewed_scope(('input_trizol', 'input_depletion', 'deplete_input_rna'), input_source)
+    g.declare_reviewed_scope(('extract_input_rna', 'recover_input_rna'), input_workup)
     for output in (library, input_library):
         g.sequence(output, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 75, 'Read 2': 75},

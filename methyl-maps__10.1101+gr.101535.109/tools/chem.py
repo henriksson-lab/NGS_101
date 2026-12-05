@@ -132,16 +132,49 @@ def protocol_graph():
                                "primer orders and native occupancy on beads remain unresolved."))
     graph.mark_terminal(Terminal(test_product.id, Disposition.QC,
                                  "Analytical product stays out of the production library."))
-    page = graph.input("page_selection", "PAGE band excision, elution and MinElute cleanup",
-                       MaterialKind.SELECTION)
-    selected = graph.product("selected_band", "Recovered 156-base production library",
-                             MaterialKind.MOLECULAR,
-                             state=molecule("Selected mate-pair DNA", (role("156-base library class"),)))
+    band_source = 'Edwards et al., Methods, Paired-end library preparation.'
+    page = graph.input("page_selection", "Preparative 6% DNA retardation PAGE",
+                       MaterialKind.SELECTION, source=band_source)
+    band_view = molecule("Selected mate-pair DNA", (role("156-base library class"),))
+    gel_slice = graph.product("selected_gel_slice", "Shredded gel slice containing the 156-base band",
+                              MaterialKind.MOLECULAR, state=band_view)
     waste = graph.product("gel_remainder", "DNA and gel outside the recovered fraction",
                           MaterialKind.WASTE)
-    graph.react("select_band", "Recover the 156-base production-library band", StepKind.SELECTION,
-                ((production_product, InputRole.TEMPLATE), (page, InputRole.SELECTION)), (selected, waste))
+    graph.react("select_band", "Excise the 156-base production-library band", StepKind.SELECTION,
+                ((production_product, InputRole.TEMPLATE), (page, InputRole.SELECTION)),
+                (gel_slice, waste), source=band_source)
     graph.discard(waste, "Outside the source-selected gel fraction.")
+    gel_workup = graph.input("page_elution_supply", "Ammonium acetate in TE and a 0.45 µm spin filter",
+                            MaterialKind.SELECTION, source=band_source)
+    eluate = graph.product("page_eluate", "DNA-containing liquid separated from the shredded gel",
+                           MaterialKind.MOLECULAR, state=band_view)
+    gel_residue = graph.product("page_residue", "Separated gel and spin-filter residue", MaterialKind.WASTE)
+    graph.react("elute_band", "Elute DNA and separate the liquid from the shredded gel", StepKind.CLEANUP,
+                ((gel_slice, InputRole.TEMPLATE), (gel_workup, InputRole.SELECTION)),
+                (eluate, gel_residue), source=band_source)
+    graph.discard(gel_residue, "Excluded after the gel and DNA eluate were separated.")
+    ethanol = graph.input("post_page_ethanol", "Ethanol precipitation and DNA resuspension",
+                          MaterialKind.SELECTION, source=band_source)
+    redissolved = graph.product("post_page_redissolved", "Resuspended precipitate from the DNA eluate",
+                                MaterialKind.MOLECULAR, state=band_view)
+    precip_waste = graph.product("post_page_supernatant", "Ethanol precipitation supernatant",
+                                 MaterialKind.WASTE)
+    graph.react("precipitate_band", "Precipitate DNA from the recovered liquid and resuspend",
+                StepKind.CLEANUP, ((eluate, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)),
+                (redissolved, precip_waste), source=band_source)
+    graph.discard(precip_waste, "Excluded when the precipitated DNA was recovered.")
+    minelute = graph.input("minelute_stock", "Qiagen MinElute Reaction Cleanup Kit",
+                           MaterialKind.SELECTION, source=band_source)
+    selected = graph.product("selected_band", "Purified 156-base library in 10 mM Tris",
+                             MaterialKind.MOLECULAR, state=band_view)
+    column_waste = graph.product("minelute_waste", "Excluded MinElute workup fractions", MaterialKind.WASTE)
+    graph.react("cleanup_selected_band", "Purify the resuspended band DNA with MinElute",
+                StepKind.CLEANUP, ((redissolved, InputRole.TEMPLATE), (minelute, InputRole.SELECTION)),
+                (selected, column_waste), source=band_source)
+    graph.discard(column_waste, "Excluded by the named column cleanup.")
+    graph.declare_reviewed_scope(("page_elution_supply", "elute_band", "post_page_ethanol",
+                                  "precipitate_band", "minelute_stock", "cleanup_selected_band"),
+                                 band_source)
     bead_guide = 'Applied Biosystems SOLiD 3 Plus Templated Bead Preparation Guide 4442695A, pp. 1–3, 8–11'
     epcr = graph.input("solid_emulsion", "SOLiD emulsion PCR conditions, exact study scale unassigned",
                        MaterialKind.CONDITION)
