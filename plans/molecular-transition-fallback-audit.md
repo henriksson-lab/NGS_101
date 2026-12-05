@@ -1735,3 +1735,10 @@ carried into subsequent reactions. The next batch should prioritize the
 source-backed schematic repairs first. Record a specific review blocker
 before switching an entry to `disabled`. Track these dispositions
 alongside the continued molecular audits of existing schematics.
+
+Checkpoint 2120 recorded publication dispositions for all 15 remaining
+notes-only entries. Their source and model blockers stay in the round
+ledger. For the next batch, use the presentation audit and the publication
+checks to prioritize documented schematics with a visible gap at a
+preparative transfer. Also revisit disabled entries when an identified
+original or a verified molecular model can resolve their blocker.

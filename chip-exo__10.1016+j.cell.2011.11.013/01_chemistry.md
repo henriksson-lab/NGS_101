@@ -34,3 +34,9 @@ the inspected PMC attachment and publisher routes.
 [SOLiD 4 guide](https://documents.thermofisher.com/TFS-Assets/LSG/Package-Inserts/SOLiD4_Library_Preparation_man.pdf#page=15)
 
 The denaturation and P2 extension panels follow the same selected retained DNA strand. The first state shows it single-stranded in the denatured mixture. The extension adds a complementary copy. Other DNA classes remain co-present, and the exact P2 sequence and occupied contact remain unassigned.
+
+The original Experimental Procedures put preparative gel purification
+after PCR and before SOLiD sequencing. The graph now marks gel selection
+and carries the retained library directly into acquisition. The exact
+gel interval and recovery of individual molecular classes remain open.
+[Original Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3243364/)

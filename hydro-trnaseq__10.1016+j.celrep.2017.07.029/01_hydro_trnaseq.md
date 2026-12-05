@@ -114,3 +114,11 @@ the remaining library finishing. Exact matching volumes,
 marker use, PmeI cleanup and sample pooling remain open for
 the hydro-tRNAseq experiment. No reads were sampled.
 [Hafner et al., Preparative PCR](https://pmc.ncbi.nlm.nih.gov/articles/PMC3508525/)
+
+The defining hydro-tRNAseq Methods (PMC5564215, line 122) distinguishes the
+60–100 nt interval recovered from denaturing PAGE and the eluted RNA
+fraction subjected to carbonate hydrolysis. The graph follows RNA from the
+selected gel slice into an eluate before hydrolysis. The defining paragraph
+leaves this elution formulation open. The cited Hafner library procedure
+describes gel elution for its own ligation products and supplies no formulation
+assignment for this upstream HEK293 RNA preparation.

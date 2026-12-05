@@ -78,3 +78,14 @@ sequenced index. The study's selected members remain unassigned.
 the Bio-EE handle incorporated at the first cDNA’s 5′ end. It can bind a
 complementary copy of that handle. The first cDNA’s copied 3′ endpoint and
 initial universal-primer contact remain open.
+
+## Yeast cDNA gel recovery
+
+The published Supplementary Methods, step 6 (lines 135–151), specify
+excision of the 120–300-base yeast cDNA band, recovery of the aqueous
+eluate by spin filtration, and precipitation and resuspension before
+the step 7 PCR aliquot. The graph now shows those separate handoffs and
+preserves the first-strand Bio-EE end across them. The detailed route uses
+isopropanol for precipitation and ethanol for the wash. Its optional
+Protocol Exchange link could not be opened during this pass.
+[Defining paper and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)

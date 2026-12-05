@@ -207,10 +207,9 @@ def protocol_graph():
                 (dna, removed), source=SUPPLEMENT)
     graph.discard(removed, "is removed by phenol:chloroform extraction and ethanol precipitation")
     page_gel = graph.input("page_size_selection",
-                           "12% PAGE of 5–50 ng immunoprecipitate; excise 100–300 bp; overnight 4 °C "
-                           "elution in LoTE/7.5 M ammonium acetate (5:1); QIAquick",
+                           "12% PAGE of 5–50 ng immunoprecipitate; excise 100–300 bp",
                            MaterialKind.SELECTION, source=ARTICLE)
-    sized = graph.product("size_selected", "100–300 bp ChIP DNA fragments",
+    sized = graph.product("size_selected", "Excised gel slice containing 100–300 bp ChIP DNA",
                           MaterialKind.MOLECULAR, state=dna.state)
     rejected = graph.product("rejected_sizes", "ChIP DNA outside the excised 100–300 bp slice",
                              MaterialKind.WASTE, source=ARTICLE)
@@ -219,6 +218,17 @@ def protocol_graph():
                 ((dna, InputRole.TEMPLATE), (page_gel, InputRole.SELECTION)),
                 (sized, rejected), source=ARTICLE)
     graph.discard(rejected, "remains in the polyacrylamide gel outside the excised 100–300 bp slice")
+    gel_workup = graph.input("gel_recovery_medium",
+                             "Overnight elution at 4 °C in LoTE/ammonium acetate, then QIAquick PCR purification",
+                             MaterialKind.SELECTION, source=ARTICLE)
+    eluate = graph.product("gel_recovery_eluate", "Recovered 100–300 bp ChIP DNA",
+                           MaterialKind.MOLECULAR, state=sized.state)
+    gel_waste = graph.product("gel_recovery_waste", "Residual gel and fractions excluded by QIAquick",
+                              MaterialKind.WASTE)
+    graph.react("gel_recovery", "Elute DNA from the excised gel and recover it on QIAquick",
+                StepKind.CLEANUP, ((sized, InputRole.TEMPLATE), (gel_workup, InputRole.SELECTION)),
+                (eluate, gel_waste), source=ARTICLE, changes_molecule=False)
+    graph.discard(gel_waste, "Removed during recovery from the excised gel slice")
     repair = graph.input("end_repair_mix",
                          "1:5 T4:Klenow DNA polymerase mix (Illumina), 30 min 20 °C; phenol–chloroform–isoamyl "
                          "alcohol (phase-lock tube), ethanol/glycogen/NH4OAc precipitation. Guide mix also "
@@ -228,7 +238,7 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, state=dna.state)
     graph.react("end_repair", "Repair and phosphorylate recovered DNA ends",
                 StepKind.END_REPAIR,
-                ((sized, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,),
+                ((eluate, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,),
                 source=ARTICLE)
     tailing = graph.input("tailing_polymerase",
                           "Klenow exo− (3′ and 5′ exo minus; Illumina), 30 min 37 °C; phenol–chloroform "
@@ -328,6 +338,7 @@ def protocol_graph():
     # legacy manufacturer's sequence listing supports the separate reference views.
     graph.declare_reviewed_scope({
         "article_page_size_selection": "page_size_selection", "article_size_select": "size_select",
+        "article_gel_recovery_medium": "gel_recovery_medium", "article_gel_recovery": "gel_recovery",
         "article_end_repair_mix": "end_repair_mix", "article_end_repair": "end_repair",
         "article_tailing_polymerase": "tailing_polymerase", "article_da_tail": "da_tail",
         "article_adapter_ligase": "adapter_ligase", "article_adapter_ligation": "adapter_ligation",

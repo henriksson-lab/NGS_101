@@ -194,8 +194,20 @@ def protocol_graph():
     cdna.strand("selected cDNA", [Segment("Bio-EE RT primer", END_EXTEND),
                                 Segment("variable copied region", "[cDNA]", placeholder=True)],
                 label="representative size-selected first-strand cDNA", mod5="biotin")
-    x=clean(g,'page',released,'6percentureaPAGE120–300baseyeastwindow/crushsoak/SpinX;sourceSIisopropanolprecipitation',
-            recovered_state=cdna)
+    page = g.input("page_gel", "6% denaturing urea PAGE", K.SELECTION)
+    gel_slice = g.product("page_slice", "Excised 120–300-base yeast cDNA band",
+                          K.MOLECULAR, state=cdna)
+    excluded = g.product("page_excluded", "Gel outside the excised band, including most free oligos", K.WASTE)
+    g.react("page", "Excise the 120–300-base yeast cDNA band", S.SELECTION,
+            ((released, R.TEMPLATE), (page, R.SELECTION)), (gel_slice, excluded),
+            changes_molecule=False, source=SOURCE)
+    g.discard(excluded, "Excluded during excision of the selected gel band")
+    eluate = clean(g, "page_elution", gel_slice,
+                   "Shred and soak the slice in water, then separate cDNA liquid from gel by spin filtration",
+                   recovered_state=cdna)
+    x = clean(g, "page_precipitation", eluate,
+              "Precipitate cDNA with ammonium acetate, GlycoBlue and isopropanol, wash with ethanol and resuspend",
+              recovered_state=cdna)
     production = g.product("pcr_input", "10 µL of 30 µL selected cDNA", K.MOLECULAR, state=x.state)
     remaining = g.product("remaining_cdna", "Remaining 20 µL cDNA, fate unassigned",
                           K.MOLECULAR, state=x.state)

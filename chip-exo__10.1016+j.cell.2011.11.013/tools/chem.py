@@ -104,8 +104,15 @@ def protocol_graph():
         y.state, 'P1 joins at the reported exonuclease-defined boundary after P2-primed copying. '
         'The exact native end chemistry and strand pairing remain open.'))
     x=unknown_pcr(g,'pcr',x,'SourcePCRamplification;cycles/completegeometryunreviewed','SourceoriginalSOLiDlibraryPCR')
-    x=cleanup(g,'gel',x,'Sourcegelpurificationofamplifiedlibrary;windowunreviewed')
-    lib=g.product('library','Sourcephysicalsequencinglibrary;fullmolecular/readgeometryunassembled',K.LIBRARY);g.react('library_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    gel = g.input('gel_selection', 'Preparative gel purification; selected interval unresolved',
+                  K.SELECTION)
+    lib = g.product('library', 'Gel-purified ChIP-exo library for SOLiD', K.LIBRARY,
+                    state=x.state)
+    off_band = g.product('gel_nonretained', 'Material outside the retained library fraction',
+                          K.WASTE)
+    g.react('gel', 'Gel-purify the amplified SOLiD library', S.SELECTION,
+            ((x, R.TEMPLATE), (gel, R.SELECTION)), (lib, off_band))
+    g.discard(off_band, 'Outside the source-selected gel-purified library fraction.')
     g.sequence(lib,SequencingPlan(limitation='SourceactualSOLiDsequencer,notIllumina. Exactreadcycles/colourspaceadapterlandingunreviewed. Shiftedtagcoordinatesandpeakpairsarecomputational;notgenomicDNAedits orproofeverymoleculestopsperfectlyatonebarrier.'))
     g.add_source_item(SourceItem('pending','Published Extended Experimental Procedures, cited Venters 2009 ChIP and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
     return g

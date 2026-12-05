@@ -26,11 +26,18 @@ def graph_for_replicate(replicate):
                     representation='published_instance')
     total=g.input('total_rna','HEK293 total RNA after TRIzol extraction',MaterialKind.MOLECULAR,primary=True)
     gel=g.input('urea_page','12%urea-PAGE;60–100nt window',MaterialKind.SELECTION)
+    gel_slice=g.product('selected_gel_slice','RNA in the selected 60–100 nt gel slice',MaterialKind.MOLECULAR)
     enriched=g.product('enriched_rna','60–100nt RNA including mature and precursor tRNAs',MaterialKind.MOLECULAR)
     rejected=g.product('outside_window','RNA outside recovered60–100nt window',MaterialKind.WASTE)
-    g.react('size_enrich','Resolve20µg totalRNA; recover60–100nt RNA',StepKind.SELECTION,
-            ((total,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(enriched,rejected))
+    g.react('size_enrich','Resolve 20 µg total RNA and select the 60–100 nt gel interval',StepKind.SELECTION,
+            ((total,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(gel_slice,rejected))
     g.discard(rejected,'Physical PAGE fraction outside the collected window')
+    elution=g.input('rna_gel_elution','Gel elution condition; formulation unassigned',MaterialKind.CONDITION)
+    spent_gel=g.product('rna_spent_gel','Gel matrix outside the recovered RNA eluate',MaterialKind.WASTE)
+    g.react('elute_enriched_rna','Elute the selected RNA fraction before hydrolysis',
+            StepKind.CLEANUP,((gel_slice,InputRole.TEMPLATE),(elution,InputRole.CONDITION)),
+            (enriched,spent_gel))
+    g.discard(spent_gel,'The defining Methods carries the eluate into hydrolysis.')
     carbonate=g.input('carbonate','10mMNa2CO3+10mMNaHCO3,pH9.7,65°C',MaterialKind.CONDITION)
     mixture=g.product('hydrolysis_mixture','all hydrolysis fragments and any deacylation-derived molecular products',MaterialKind.MOLECULAR)
     g.react('hydrolyze',f'Limited alkaline hydrolysis:{duration}min, source replicate{replicate}',
@@ -50,7 +57,7 @@ def graph_for_replicate(replicate):
             ((prepared,InputRole.TEMPLATE),(pnk,InputRole.CATALYST),(atp,InputRole.STRUCTURAL)),(repaired,))
     inherited_library_trace(g,repaired)
     g.declare_reviewed_scope(('cip_pnk_interface',),SOURCE)
-    g.declare_reviewed_scope(('total_rna','urea_page','size_enrich','carbonate','hydrolyze',
+    g.declare_reviewed_scope(('total_rna','urea_page','size_enrich','rna_gel_elution','elute_enriched_rna','carbonate','hydrolyze',
                              'cip','dephosphorylate','pnk','atp','rephosphorylate'),SOURCE)
     return g.require_publishable()
 
