@@ -247,14 +247,20 @@ def protocol_graph():
                           'product assembly unresolved.'))
     library=cleanup(g,'library','Final2xVAHTS cleanup; source Qubit assessment',amplified,amplified.state)
     qa=g.product('library_qa','Actual QubitdsDNAHS analytical allocation from20µlfinaleluate; amountunassigned',K.QC)
-    stock=g.product('library_stock','Actual source library stock afterQAallocation',K.LIBRARY)
+    stock=g.product('library_stock','Actual source library stock afterQAallocation',K.LIBRARY,state=library.state)
     g.react('library_qa_allocate','Actualfinal20µl libraryeluate analytical/stock allocation',S.SPLIT,((library,R.TEMPLATE),),(qa,stock));g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actual source Qubit assessment, not an extra inventedlibraryaliquot'))
-    loading=g.product('library_loading','Actual IlluminaPE150 loadingcontribution; amountunassigned',K.LIBRARY)
-    rest=g.product('untransferred_library','Untransferred source librarystock; amount/fateunassigned',K.LIBRARY)
+    loading=g.product('library_loading','Actual IlluminaPE150 loadingcontribution; amountunassigned',K.LIBRARY,state=library.state)
+    rest=g.product('untransferred_library','Untransferred source librarystock; amount/fateunassigned',K.LIBRARY,state=library.state)
     g.react('library_load_allocate','Actualsource loading allocation',S.SPLIT,((stock,R.TEMPLATE),),(loading,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualsource library remainder'))
     g.sequence(loading, SequencingPlan(
-        limitation='The published Illumina run is paired-end 150 bp. Exact run-primer and index '
-                   'topology remains unresolved.'))
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        read_uses={
+            'Read 1': 'Retain pairs whose Read 1 begins with 10 G bases',
+            'Read 2': 'Retain pairs whose Read 2 begins with 12 T bases and call the break at the first base after that prefix',
+        },
+        limitation='The raw-read filters define read-relative landmarks for selected pairs. '
+                   'Exact run-primer contacts, index topology and the native full library remain unresolved.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','nuclei_condition','nuclei_step','sds_reagent','sds','sds_clean_condition','sds_clean_step','mnase_reagent','mnase','stop_mnase_reagent','stop_mnase','proteinase_reagent','proteinase','dna_clean_condition','dna_clean_step','denature_a_reagent','denature_a','polya_reagent','polya','cap_a','stop_a_reagent','stop_a','tail_clean_condition','tail_clean_step','linear_primer','taq_linear','linear_copy','linear_clean_condition','linear_clean_step','denature_c_reagent','denature_c','polyc_reagent','polyc','cap_c','stop_c_reagent','stop_c','c_tail_clean_condition','c_tail_clean_step','p5g10','p7t12','taq_pcr','pcr','library_condition','library_step'),g.authority)
     g.declare_reviewed_scope(('dna_allocate','dna_qa','tailing_input','dna_stock','datp','ddntp','linear_nts','linear_buffer','dctp','ddctp','pcr_nts','pcr_buffer','library_qa_allocate','library_qa','library_stock','library_load_allocate','library_loading','untransferred_library'),g.authority)
     g.declare_reviewed_scope((

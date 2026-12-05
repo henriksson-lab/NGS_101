@@ -168,7 +168,7 @@ def walkthrough():
         'One0.3µl paired-end primer mix plus10µl2×Immomix.95°C10min;35cycles95°C10s/65°C10s/72°C20s;72°C3min. On this reference source P7 primer has a20nt inward foot and P5 a19nt opposite foot;5′flowcell/read-primer portions begin as overhangs. Source primer/template contributions and preservation of the random barcode/CA identifier are checked. Actual complete occupied library products remain unassembled in the preparation graph.')
     add('9 · Desalt and sequence a selected library contribution',product_scene().rows(),
         'INFERRED — same prepared DNA reference; acquisition boundaries retained',
-        'MicrospinG25 desalting, then selected loading contribution. The source reports three replicates pooled in one GA2 lane with54nt reads. Calling the PCR primers paired-end does not establish acquiredRead2. Actual run-primer polymers and extra index-read mask remain unassigned; the inline random3/experiment2 are distinct from an invented Illumina sample index. Replicate2/identifier discrepancies remain stated below.')
+        'Pre-spin the resuspended Microspin G-25 column before applying PCR products. Recover the library from the separate elution spin, then select the loading contribution. The source reports three replicates pooled in one GA2 lane with54nt reads. Calling the PCR primers paired-end does not establish acquiredRead2. Actual run-primer polymers and extra index-read mask remain unassigned; the inline random3/experiment2 are distinct from an invented Illumina sample index. Replicate2/identifier discrepancies remain stated below.')
     return w
 
 
@@ -257,15 +257,40 @@ def protocol_graph():
     nts=g.product('pcr_nucleotides','Copresent Immomix nucleotide class; composition unassigned',K.MOLECULAR)
     buf=g.product('pcr_buffer','Copresent Immomix buffer class',K.CONDITION)
     g.react('immomix_components','Inventory decomposition of one actual Immomix addition',S.GENERIC,((mix,R.TEMPLATE),),(enz,nts,buf),changes_molecule=False)
-    amp=g.product('pcr_product','Source PCR library class; whole occupied amplicon unassembled',K.MOLECULAR,state=state('actual source PCR product'))
-    g.react('pcr','Source35cycles PCR; known primers, full binding/product reference unassembled',S.PCR,((opened,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nts,R.STRUCTURAL),(enz,R.CATALYST),(buf,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(opened.state,reason='Printed primer polymers preserved; whole occupied RNA-derived BamHI-opened template and exact primer sites unassembled, not claimed undisclosed.'))
-    library=clean('g25_desalt',amp,'SourceMicrospinG25 desalting')
+    amp = g.product('pcr_product', 'PCR mixture with a conditional amplified library duplex',
+                    K.MOLECULAR, state=product_scene(), inferred=True)
+    g.react('pcr', 'INFERRED — amplify the representative library class for 35 cycles',
+            S.PCR, ((opened, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                    (nts, R.STRUCTURAL), (enz, R.CATALYST), (buf, R.CONDITION)),
+            (amp,), geometry=PCRGeometry.unavailable(
+                opened.state, reason='The printed primers support the separate conditional '
+                'reference. Actual occupied precursor and product populations remain open.'))
+
+    g25_stock = g.input('g25_column', 'Source Microspin G-25 spin column', K.MOLECULAR)
+    prepared_column = g.product('g25_prepared_column', 'Resuspended, drained G-25 column',
+                                K.SELECTION)
+    prep_discard = g.product('g25_prep_liquid', 'Removed column preparation liquid', K.WASTE)
+    prep_spin = g.input('g25_pre_spin', 'Source column pre-spin before loading DNA', K.CONDITION)
+    g.react('prepare_g25', 'Resuspend and pre-spin the G-25 column before loading PCR products',
+            S.CLEANUP, ((g25_stock, R.TEMPLATE), (prep_spin, R.CONDITION)),
+            (prepared_column, prep_discard))
+    g.discard(prep_discard, 'Column preparation liquid leaves before addition of the PCR mixture.')
+
+    library = g.product('g25_desalt_retained', 'Desalted PCR products recovered in the eluate',
+                        K.MOLECULAR, state=amp.state, inferred=True)
+    column_remainder = g.product('g25_matrix', 'Spent column and non-recovered material', K.WASTE)
+    elution_spin = g.input('g25_desalt_conditions', 'Source elution spin after PCR sample loading',
+                           K.CONDITION)
+    g.react('g25_desalt', 'Recover desalted library DNA from the loaded G-25 column',
+            S.CLEANUP, ((amp, R.TEMPLATE), (prepared_column, R.SELECTION),
+                        (elution_spin, R.CONDITION)), (library, column_remainder))
+    g.discard(column_remainder, 'The eluate, rather than the spent column, feeds sequencing.')
     loaded=split('loading',library,'Selected actual sequencing contribution; pooled-replicate mixing/volumes unassigned',K.LIBRARY)
     g.sequence(loaded,SequencingPlan(limitation='SourceGA2 one lane/three replicates54nt reads. Calling PCR primers paired-end does not establish acquiredRead2; exact loaded primer/second-read acquisition/indexmask unassigned.',read_lengths={'Read 1':54},acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(SOURCE_INVENTORY,SOURCE)
     return g.require_publishable()
 
-SOURCE_INVENTORY=('bound_rna','sap','dephosphorylate','preligation_washes_conditions','preligation_washes','l3','rna_ligase','ligate_l3','bead_release_buffer','release_complex','gel_membrane_conditions','gel_membrane','membrane_fraction','proteinase_k','recover_rna','phenol_extract_conditions','phenol_extract','aqueous450','aqueous400','rna_glycoblue','rna_precipitation_conditions','rna_precipitation','rt_primer','rt_nucleotides','anneal_rt','superscript_iii','reverse_transcribe','rnase_a','remove_rna','cdna_glycoblue','cdna_precipitation_conditions','cdna_precipitation','cdna_size_gel_conditions','cdna_size_gel','cdna_size_fraction','gel_glycogen','gel_recovery_conditions','gel_recovery','circligase','circularize','linearization_primer','anneal_bamhi','bamhi','linearize','opened_glycoblue','opened_precipitation_conditions','opened_precipitation','pcr_primer_mix','pcr_primer_components','immomix','immomix_components','pcr','g25_desalt_conditions','g25_desalt','loading','loading_selected')
+SOURCE_INVENTORY=('bound_rna','sap','dephosphorylate','preligation_washes_conditions','preligation_washes','l3','rna_ligase','ligate_l3','bead_release_buffer','release_complex','gel_membrane_conditions','gel_membrane','membrane_fraction','proteinase_k','recover_rna','phenol_extract_conditions','phenol_extract','aqueous450','aqueous400','rna_glycoblue','rna_precipitation_conditions','rna_precipitation','rt_primer','rt_nucleotides','anneal_rt','superscript_iii','reverse_transcribe','rnase_a','remove_rna','cdna_glycoblue','cdna_precipitation_conditions','cdna_precipitation','cdna_size_gel_conditions','cdna_size_gel','cdna_size_fraction','gel_glycogen','gel_recovery_conditions','gel_recovery','circligase','circularize','linearization_primer','anneal_bamhi','bamhi','linearize','opened_glycoblue','opened_precipitation_conditions','opened_precipitation','pcr_primer_mix','pcr_primer_components','immomix','immomix_components','pcr','g25_column','g25_pre_spin','prepare_g25','g25_desalt_conditions','g25_desalt','loading','loading_selected')
 
 
 def render_page():

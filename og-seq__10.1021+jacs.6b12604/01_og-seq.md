@@ -146,3 +146,10 @@ remain unassigned. The supplement directly reports paired-end 125-cycle
 acquisition, which is now recorded for both read roles.
 [QIAGEN handbook, pp. 25–27](https://owl.fish.washington.edu/halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/Qiagen_DNeasy_Blood_and_Tissue.pdf#page=25)
 [ACS Supporting Information, pp. S2–S3](https://doi.org/10.1021/jacs.6b12604.s001)
+
+The Swift 1S Plus manual's Indexing PCR section adds Enzyme W4 with
+Reagent W2, Buffer W3 and low-EDTA TE to the post-ligation SPRI eluate
+and its selected indexing reagents. The PCR panel now identifies those
+separate contributions. W2 composition, indexing oligo selection and
+both occupied primer contacts remain unassigned.
+[Swift 1S Plus manual, Indexing PCR, p. 9](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf#page=10)

@@ -3,6 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments
+from chemdraw import workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
@@ -13,17 +15,25 @@ def unknown(label):
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
  st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR,state=state)
- kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
+ kw = {}
+ if kind == S.MAGIC:
+  kw['reason'] = 'Known source operation; exact molecular states, ends and geometry not yet assembled.'
+ if kind == S.GENERIC:
+  kw['changes_molecule'] = False
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
  st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
-def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+def assay(g, key, x, label):
+    kept = g.product(key + '_0', 'Retained preparation after source assay allocation',
+                     K.MOLECULAR, state=x.state)
+    analytic = g.product(key + '_1', label, K.QC)
+    g.react(key, 'Allocate a separate analytical fraction', S.SPLIT,
+            ((x, R.TEMPLATE),), (kept, analytic))
+    g.mark_terminal(Terminal(analytic.id, Disposition.QC, 'Outside the production library.'))
+    return kept
 
-def assay(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
 def switched_reference():
     """Representative switched first strand derived from the Fig. 2 control."""
@@ -88,7 +98,23 @@ def finish(g,x,reference,limitation):
          ((x,R.TEMPLATE),),(lib,),changes_molecule=False)
  g.sequence(lib,SequencingPlan(library=reference, primers=(CUSTOM_PRIMER,),
                               acquisition='unspecified', limitation=limitation))
- g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
+ g.declare_reviewed_scope(
+     ('column_condition', 'column', 'gel_condition', 'gel', 'gel_extraction_condition',
+      'gel_extraction', 'bioanalyzer', 'dilute_for_denaturation_stock', 'dilute_for_denaturation',
+      'loading_naoh', 'denature_load', 'loading_dilution', 'dilute_to_load',
+      'library_identity', 'library'),
+     'Published CATS Materials and Methods, tissue/library preparation and Deep Sequencing; '
+     'QIAquick Spin Handbook 03/2008 pp. 18–19 and PureLink Quick Gel Extraction March 2011.')
+ g.declare_reviewed_scope(
+     ('template', 'tail_stock', 'tail', 'rt_primer', 'smartscribe', 'first_synthesis',
+      'tso', 'switch', 'rt_transfer', 'pcr_enzyme', 'pcr_p0', 'pcr_p1',
+      'pcr_first_copy', 'pcr_index_copy', 'pcr_duplex_copy', 'pcr'),
+     'Published CATS Materials and Methods, optimized library preparation, Figure 2 and '
+     'Supplementary Figure 4. Selected known control and conditional primer-derived copy classes.')
+ g.add_source_item(SourceItem(
+     'pending', 'Native substrate/adapter occupancy and study read acquisition',
+     'The selected control provides an exact conditional primer-to-product reference. The '
+     'native junction populations, exact gel size interval, and MiSeq cycle allocation remain open.'))
  return g
 
 from illumina import P5,P7,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA5
@@ -136,7 +162,15 @@ def graph_for_template(template,rt_aliquot=1):
                           'Untransferred RT stock volume and fate are open.'))
  x=pcr(g, used, reference)
  x=cleanup(g,'column',x,'SourceQIAquickPCRPurification column cleanup; small-empty/concatemer products not declared absent')
- x=cleanup(g,'gel',x,'Source preparative4%agarose/PureLinkGelExtraction fornext-generationsequencing;actualsizewindowunassembled')
+ gel = g.input('gel_condition', 'Preparative 4% agarose gel', K.SELECTION)
+ selected = g.product('gel_selected', 'Excised DNA-bearing agarose fraction',
+                      K.MOLECULAR, state=x.state)
+ excluded = g.product('gel_excluded', 'Other agarose fractions', K.WASTE)
+ g.react('gel', 'Select library DNA from the preparative agarose gel', S.SELECTION,
+         ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded), changes_molecule=False)
+ g.discard(excluded, 'Outside the gel slice selected for extraction.')
+ x = cleanup(g, 'gel_extraction', selected,
+             'Recover the selected DNA with the PureLink gel extraction column')
  x=assay(g,'bioanalyzer',x,'Separate sourceAgilentHighSensitivityDNAQC aliquot')
  reference = x.state
  x = op(g, 'dilute_for_denaturation', x, 'Dilute the library to 5 nM before denaturation',
@@ -161,6 +195,25 @@ def graph_for_template(template,rt_aliquot=1):
          changes_molecule=False)
  return finish(g,x,reference,'SourceMiSeqReagentKit50cycles run77cycles; customDNAsequencingprimer '+CUSTOM_SEQ+' fromSI FigS4, not an arbitraryrepair ofstandardprimer. Exact index cycles, read mask and distribution of switching junctions remain open. FigS4 dualTSO8ACA methodseparate, not selected. Nativeplasma/Mg-fragmentedRNA PNKenhancement andDNA95C5min denaturation branchesnotautomaticallyappliedtosyntheticcontrol. NoUMI assigned; CGTGATfixedsampleindex distinctfromnontemplatedC/Gswitchingbases.')
 def protocol_graph():return graph_for_template('RNA')
+PAGE_FILE = 'cats.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return ''.join((
+        head('CATS — selected RNA control'),
+        '<main class="wrap"><h1>CATS — selected RNA control</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private preview of the RNA control branch. The representative amplicon uses the '
+             'printed PCR primers and a selected template-switch junction. The 77-cycle '
+             'MiSeq run has an unresolved cycle split between read and index acquisition.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        sp.diagram(graph.sequencing['library'].library, (CUSTOM_PRIMER,),
+                   caption='INFERRED — custom primer landing on the selected RNA-control amplicon'),
+        '</main>',
+    ))
+
+
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root

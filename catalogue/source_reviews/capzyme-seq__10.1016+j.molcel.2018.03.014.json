@@ -39,5 +39,10 @@
       "oligo_scraper": "Cached defining bundle scraped. The cited companion PDF supplied exact RP1 and s1115 rows.",
       "verification": "2 checks, explicit full primer landing with correct first barcode, private visible reaction sequence and no completion marker, duplex lint, review validation and diff check."
     }
-  ]
+  ],
+  "downstream_library_endpoint_review": {
+    "locations": "Associated defining manuscript PMC5935523 JATS lines 239–261 and 283–286 (bundle scraped); primary published companion STAR Protocols 100002 printed p. 6 Key Resources and p. 13 cDNA Amplification and Recovery.",
+    "finding": "Added pooled treatment RNA, PAGE recovery, s128A/SuperScript III reverse transcription, RNase H, cDNA PAGE, indexed emulsion PCR and DNA workup, with a specific pooled NextSeq endpoint and source-derived Read 1 roles.",
+    "gate": "The uncovered remaining_library persists because exact defining Table S1, native s128A/PCR contacts, Micellula revision and study index acquisition remain open. Companion generic RT primer is not equated with defining s128A."
+  }
 }

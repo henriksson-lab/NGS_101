@@ -24,3 +24,7 @@ library across the copied TSO and three-base switching region. The
 acquisition mask remains unspecified. The native U2OS route still needs
 review of the cited NEBNext isolation and fragmentation modules for RNA
 and the QIAamp and EpiTect preparations for bisulfite-treated DNA.
+
+### RNA-control sequencing recovery
+
+The published Materials and Methods separate column recovery of amplified cDNA from preparative 4% agarose extraction and Bioanalyzer analysis. The private preview follows the selected gel fraction through PureLink extraction, analytical QC, alkaline denaturation, and MiSeq loading. Supplementary Figure 4 supplies the custom sequencing primer shown on a representative product. The exact gel interval and allocation of the 77 cycles between read and index acquisition remain open.

@@ -234,5 +234,10 @@
     "scope": "Published SI actualprocessingFigS2p3 and original workbook firsttable is Illumina statistics; no RNA\u2192pore-library molecular producer established or fabricated. Existing actual fullMethods target retained.",
     "missing_claims": [],
     "verification": "No tools/*.py/PAGE_FILE/graph/builders; no normal gate/test/render fabricated. Mandatoryscraper3sequences/1file; no absence inference. Review schema and note render verified."
+  },
+  "minion_priming_exact_version_review": {
+    "locations": "Author-lab typeset Nature Plants Methods lines 1272–1285 (bundle scraped); primary ONT CDE_9062_v109_revA_23May2018 pp. 4–5; accessible primary PacBio Iso-Seq Template Preparation checklist printed PN 101-070-200-02 p. 13 and PCR Cycle Optimization pp. 3–4.",
+    "finding": "Separate buffer-only priming through the priming port and library transfer through the SpotON sample port. The accessible PacBio checklist is version 02 and does not establish exact Version 05 procedure.",
+    "gate": "Three uncovered source obligations remain: smarter (native switch/amplification), isoseq (exact Version 05), pacbio (SMRTbell 1.0-SPv3)."
   }
 }

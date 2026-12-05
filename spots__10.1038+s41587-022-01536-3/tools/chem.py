@@ -324,8 +324,32 @@ def protocol_graph():
     q=g.product('qpcr_aliquot','Source qPCR aliquot;volume unassembled',K.MOLECULAR)
     remaining=g.product('remaining_cdna','Remaining cDNA preparation for amplification',K.MOLECULAR)
     g.react('qpcr_allocation','Allocate source qPCR material;not all cDNA consumed in cycle determination',S.SPLIT,((released,R.TEMPLATE),),(q,remaining))
-    measured=op('qpcr',q,'Source qPCR determines cDNA amplification cycles','Historical kit qPCR mixture',output_kind=K.QC)
+    qpcr_source = 'Published SPOTS Supplementary Methods cDNA amplification; CG000239 Rev B §4.1 comparator'
+    qpcr_mix = g.input('qpcr_reagent', 'KAPA SYBR FAST qPCR Master Mix reference',
+                       K.CATALYST, source=qpcr_source)
+    qpcr_primers = g.input('qpcr_primer_stock', 'Analytical Visium cDNA Primers PN 2000089',
+                           K.MOLECULAR, source=qpcr_source)
+    qpcr_forward = g.product('qpcr_forward', 'Forward contribution to the analytical primer mix', K.OLIGO)
+    qpcr_reverse = g.product('qpcr_reverse', 'Reverse contribution to the analytical primer mix', K.OLIGO)
+    g.react('qpcr_primer_roles', 'Identify the two roles in the analytical primer mix',
+            S.GENERIC, ((qpcr_primers,R.TEMPLATE),), (qpcr_forward,qpcr_reverse),
+            changes_molecule=False, source=qpcr_source)
+    qpcr_template = Scene()
+    qpcr_template.strand('analyzed cDNA', [Segment('Released cDNA', '[cDNA]', placeholder=True)])
+    analytical_products = g.product('qpcr_products', 'Cycle calibration PCR products', K.MOLECULAR)
+    g.react('qpcr', 'INFERRED — amplify the analytical aliquot to calibrate cycles', S.PCR,
+            ((q,R.TEMPLATE),(qpcr_forward,R.STRUCTURAL),(qpcr_reverse,R.STRUCTURAL),
+             (qpcr_mix,R.CATALYST)), (analytical_products,),
+            geometry=PCRGeometry.unavailable(qpcr_template, reason='The guide supports primer roles. Native study analytical contacts remain open.'),
+            source=qpcr_source)
+    measured = g.product('qpcr_product', 'Measured qPCR result', K.QC)
+    cycle_count = g.product('amplification_cycles', 'Production cycle count chosen by the qPCR assay',
+                            K.CONDITION)
+    g.react('measure_qpcr', 'Measure qPCR and select the production cycle count',
+            S.GENERIC, ((analytical_products,R.TEMPLATE),), (measured,cycle_count),
+            changes_molecule=False, source=qpcr_source)
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Analytical qPCR contribution; not the library substrate.'))
+    g.declare_reviewed_scope(('qpcr_primer_stock','qpcr_primer_roles','measure_qpcr'), qpcr_source)
     x=remaining
     amp_add=g.input('amplification_additive','Actual fresh source1uL0.2uM FB additive for cDNA amplification, distinct from second-strand dose',K.OLIGO,state=ADDITIVE.scene())
     amp_mix = g.input('cdna_amp_mix', '51 µL Visium Amp Mix (2000047)', K.CATALYST)
@@ -339,7 +363,8 @@ def protocol_graph():
                           K.MOLECULAR)
     g.react('amplify', 'Amplify the retained cDNA with Visium primers and fresh FB additive',
             S.PCR, ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (amp_add, R.STRUCTURAL), (amp_mix, R.CATALYST)), (amplified,),
+                    (amp_add, R.STRUCTURAL), (amp_mix, R.CATALYST),
+                    (cycle_count, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 x.state, reason='The defining supplement names the Visium primer stock and FB additive. '
                                 'The native capture polymers and occupied primer sites remain unresolved.'))

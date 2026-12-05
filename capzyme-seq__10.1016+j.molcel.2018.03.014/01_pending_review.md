@@ -37,3 +37,7 @@ that continuation and reads the treatment barcode first, followed by
 the molecular tag and transcript. The reference leaves the native
 s128A contact, complete study amplicon and index acquisition open.
 [Published companion protocol, Key Resources Table](https://pmc.ncbi.nlm.nih.gov/articles/PMC7384699/)
+
+### In vitro RNA-to-library handoff
+
+The 2018 associated manuscript describes pooling the four independently ligated treatment reactions before RNA PAGE, recovering approximately 150 nt RNA, and copying it with s128A. RNase H treatment and cDNA PAGE precede indexed emulsion PCR, DNA recovery, and high-output NextSeq sequencing with s1115. The private graph now follows these physical operations to the sequencing endpoint. The companion reagent table supports the conditional RP1/i107 read contact. Its generic RT primer does not establish the original s128A binding or exact PCR products.

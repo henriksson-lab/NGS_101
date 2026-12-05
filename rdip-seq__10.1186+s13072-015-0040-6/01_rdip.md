@@ -74,3 +74,7 @@ and the main Methods describe adenosine tails. The reference
 clarifies the discrepancy. The historical nucleotide supplied
 and actual ligation-ready ends remain unresolved.
 [NEB Klenow A-tailing protocol](https://www.neb.com/en/protocols/a-tailing-with-klenow-fragment-3-5-exo)
+
+## Directional copying and separate end repair
+
+Additional file 1, “Directional RDIP-seq library preparation,” lists RNase H, E. coli DNA polymerase and DNA ligase in the same copying reaction, with separately supplied dUTP and BSA. The graph now shows those inputs explicitly and carries the same mixture into the subsequent T4 DNA polymerase treatment. Physical cleanup precedes the distinct Fix Ends reaction, which gets fresh T4 DNA polymerase, PNK and dNTPs. Its ATP is supplied in the named ligase buffer. Native priming and end geometry remain unresolved. The separate Add A Overhangs step still has the printed ATP discrepancy. [Published supplemental protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4647656/)

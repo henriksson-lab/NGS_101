@@ -45,9 +45,20 @@ def oligos():
 # Source-owned Picher 2016 amplification and downstream experiment.
 def add_amplification(graph, template, *, authority: str, duration: str):
     """Prime exposed DNA de novo, then extend it by strand displacement."""
-    primpol = graph.input("tth_primpol", "TthPrimPol", MaterialKind.CATALYST)
+    primpol = graph.input("tth_primpol", "TthPrimPol (Enzyme 1)", MaterialKind.CATALYST)
+    phi29 = graph.input("phi29", "phi29 DNA polymerase (Enzyme 2)", MaterialKind.CATALYST)
     nucleotides = graph.input("wga_dntps", "dNTPs in the shared WGA reaction mix",
                               MaterialKind.MOLECULAR)
+    water = graph.input("wga_water", "Water in the WGA mix", MaterialKind.CONDITION)
+    buffer = graph.input("wga_buffer", "TruePrime reaction buffer", MaterialKind.CONDITION)
+    combined = graph.product("wga_reaction_input", "Neutralized lysate with the complete WGA mix",
+                             MaterialKind.MOLECULAR, state=template.state)
+    graph.react("add_wga_mix", "Add the complete WGA mix to the neutralized lysate",
+                StepKind.GENERIC,
+                ((template, InputRole.TEMPLATE), (water, InputRole.CONDITION),
+                 (buffer, InputRole.CONDITION), (nucleotides, InputRole.STRUCTURAL),
+                 (primpol, InputRole.CATALYST), (phi29, InputRole.CATALYST)),
+                (combined,), changes_molecule=False, source=authority)
     site = Segment("genomic priming interval", "N" * 8, placeholder=True,
                    note="Schematic width; native site and primer length are unassigned")
     primer = Segment("new DNA primer", "N" * len(site.top), placeholder=True)
@@ -62,10 +73,9 @@ def add_amplification(graph, template, *, authority: str, duration: str):
     )
     graph.react("prime", "Synthesize short DNA primers directly from dNTPs",
                 StepKind.EXTENSION,
-                ((template, InputRole.TEMPLATE), (primpol, InputRole.CATALYST),
+                ((combined, InputRole.TEMPLATE), (primpol, InputRole.CATALYST),
                  (nucleotides, InputRole.STRUCTURAL)),
                 (primed,), source=authority)
-    phi29 = graph.input("phi29", "phi29 DNA polymerase", MaterialKind.CATALYST)
     amplified = graph.product(
         "amplified", "branched multiple-displacement WGA product",
         MaterialKind.MOLECULAR,
@@ -74,7 +84,8 @@ def add_amplification(graph, template, *, authority: str, duration: str):
     )
     graph.react("amplify", f"Reprime and extend by strand displacement at 30 °C for {duration}",
                 StepKind.EXTENSION,
-                ((primed, InputRole.TEMPLATE), (primpol, InputRole.CATALYST),
+                ((primed, InputRole.TEMPLATE), (nucleotides, InputRole.STRUCTURAL),
+                 (primpol, InputRole.CATALYST),
                  (phi29, InputRole.CATALYST)),
                 (amplified,), source=authority)
     heat = graph.input("inactivation_condition", "65 °C for 10 min", MaterialKind.CONDITION)
@@ -187,13 +198,13 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.QUENCHING,
                 ((lysate, InputRole.TEMPLATE), (neutralizer, InputRole.CONDITION)),
                 (template,), source=SOURCE)
-    amplified = add_amplification(graph, template, authority=SOURCE, duration="3 or 6 h")
+    amplified = add_amplification(graph, template, authority=preparation, duration="3 or 6 h")
     add_reported_sequencing(graph, amplified, authority=SOURCE)
     graph.declare_reviewed_scope([
         "cultured_cells", "cell_pbs", "rinse_cells", "cell_trypsin", "detach_cells",
         "cell_resuspension_medium", "wash_detached_cells", "prepare_cell_dilution",
         "cell_inspection", "allocate_single_cell", "buffer_l2", "lyse", "buffer_n", "neutralize",
-        "tth_primpol", "wga_dntps", "prime", "phi29", "amplify", "inactivation_condition", "inactivate",
+        "tth_primpol", "wga_dntps", "wga_water", "wga_buffer", "add_wga_mix", "prime", "phi29", "amplify", "inactivation_condition", "inactivate",
         "ethanol_precipitation", "precipitate", "precipitated_wga", "precipitation_supernatant", "fragmentation_condition",
         "fragment", "library_prep",
         "sequencing_library"], SOURCE)

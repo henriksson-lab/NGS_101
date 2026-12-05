@@ -105,3 +105,7 @@ P5 binds the native strand through 19 bases. P7 then binds the resulting
 copy through 20 bases. The initial-copy views preserve the two identifiers
 and distinguish single-stranded input from the completed PCR product.
 Other cleavage products and the experimental read-primer layout remain open.
+
+## G-25 column handoff
+
+The published Supplementary Methods, printed p. 4, distinguish the spin that drains the resuspended G-25 column from the later spin that recovers desalted PCR products. The graph now tracks the prepared column, the removed preparation liquid and the recovered DNA eluate separately. The conditional two-primer library structure persists through desalting and loading. Actual library recovery and the exact sequencing-primer geometry remain open. [Published iCLIP article and Supplementary Methods](https://www.nature.com/articles/nsmb.1838)

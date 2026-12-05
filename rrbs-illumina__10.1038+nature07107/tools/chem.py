@@ -308,11 +308,20 @@ def protocol_graph():
         'template. The study stock and native copy extent remain unassigned.',
         forward_copy.rows(),
     ))
+    full_copy = forward_copy.product('Conditional RRBS PCR strand with both primer-derived regions')
+    full_duplex = Scene.duplex(
+        list(full_copy), label='INFERRED — full legacy-primer reference duplex')
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, BisulfiteState('copied', adapters=True))
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
     stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied',adapters=True,debris=True))
     g.react('stain_final_gel','Source SYBR-green staining before band excision/recovery',S.BINDING,((purified,R.TEMPLATE),(dye,R.STRUCTURAL)),(stained,),changes_molecule=False)
     library = cleanup(g, 'final', '4% NuSieve gel: 130–210 or 210–310 bp; QIAquick gel recovery', stained, FINAL_LIBRARY, library=True)
+    g.annotate(DetailView(
+        'final', 'INFERRED — reference duplex carried into the recovered size class',
+        'The two successive primer copies establish the depicted adapter-arm order. '
+        'The library gel selects the study size class. Actual historical adapter stock and instrument primer contacts remain open.',
+        full_duplex,
+    ))
     library=selected_stock(g,'loading',library,'Selected source36bp sequencing contribution; loading amount unassigned',kind=K.LIBRARY)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1': 36}, acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)

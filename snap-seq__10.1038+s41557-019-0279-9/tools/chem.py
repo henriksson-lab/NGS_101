@@ -322,9 +322,35 @@ def protocol_graph():
     qa=g.product('library_qa','Actual KAPA library-quantification analytical allocation; amountunassigned',K.QC,state=library.state)
     stock=g.product('library_stock','Actual source library stock after analytical allocation',K.LIBRARY,state=library.state)
     g.react('qa_allocate','Actual quantitative QA allocation separate from production stock',S.SPLIT,((library,R.TEMPLATE),),(qa,stock))
-    qa_reagent=g.input('qa_kit','Actual KAPA library quantification kit contribution; internal recipe unassembled',K.MOLECULAR)
-    measured=g.product('qa_result','Actual source library quantification readout',K.QC)
-    g.react('library_quantify','Actual KAPA library quantification',S.MAGIC,((qa,R.TEMPLATE),(qa_reagent,R.STRUCTURAL)),(measured,),reason='Source-positive analytical operation; exact kit components/primers unreviewed.');g.mark_terminal(Terminal(measured.id,Disposition.QC,'Actual analytical material'))
+    kapa_source = 'KAPA Library Quantification Kit for Illumina platforms, September 2017, p. 2'
+    qa_kit = g.input('qa_kit', 'KAPA library quantification kit for Illumina libraries',
+                     K.MOLECULAR, source=kapa_source)
+    qa_polymerase = g.product('qa_polymerase', 'KAPA SYBR FAST qPCR master-mix component',
+                              K.CATALYST)
+    qa_primers = []
+    for arm, library_order, period_order in (
+        ('P5', PCR_FORWARD, il.P5[:20]),
+        ('P7', PCR_REVERSE, il.P7[:21]),
+    ):
+        if not library_order.startswith(period_order):
+            raise ValueError(f'The snAP-seq {arm} amplification primer no longer carries the KAPA target')
+        qa_primers.append(g.product('qa_' + arm.lower(), 'KAPA ' + arm + ' quantification primer',
+                                    K.OLIGO, state=reagent('KAPA ' + arm, period_order),
+                                    inferred=True, source=kapa_source))
+    g.react('qa_kit_inventory', 'Identify the primer and catalyst components of the KAPA kit',
+            S.GENERIC, ((qa_kit, R.TEMPLATE),), (*qa_primers, qa_polymerase),
+            changes_molecule=False, source=kapa_source)
+    measured = g.product('qa_result', 'Analytical qPCR mixture and library quantification signal', K.QC)
+    g.react('library_quantify', 'Quantify a separate library aliquot by KAPA qPCR',
+            S.PCR, ((qa, R.TEMPLATE), (qa_primers[0], R.STRUCTURAL),
+                    (qa_primers[1], R.STRUCTURAL), (qa_polymerase, R.CATALYST)), (measured,),
+            geometry=PCRGeometry.unavailable(
+                qa.state, reason='The period guide primers match the outer portions of the '
+                'printed amplification primers. Native complete amplicon geometry and the '
+                'exact analytical kit configuration remain open.'),
+            source=kapa_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Actual analytical material. '
+                             'The guide specifies separate standards and sample wells.'))
     loading=g.product('library_loading','Actual MiSeq/NextSeq loading allocation; amountunassigned',K.LIBRARY,state=stock.state)
     remainder=g.product('untransferred_library','Untransferred prepared library stock; amount/fateunassigned',K.LIBRARY,state=stock.state)
     g.react('loading_allocate','Actual source library loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(loading,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred source stock'))
@@ -334,7 +360,7 @@ def protocol_graph():
                    'The source reports MiSeq or NextSeq. Study-specific cycle counts, '
                    'complete read primer sites and sample index assignments remain unresolved.'))
     g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','first_capture_condition','first_capture_washes_condition','first_capture_washes_step','cold_naoh','cold_release','cold_alkali_wash_condition','cold_alkali_wash_step','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','prime_p7','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
-    g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','library_quantify','qa_result','loading_allocate','library_loading','untransferred_library'),g.authority)
+    g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','qa_kit_inventory','library_quantify','qa_result','loading_allocate','library_loading','untransferred_library'),g.authority)
     g.add_source_item(SourceItem('vor_and_kit_assembly','Defining VOR and full historical kit/strand/run assembly','Associated manuscript and publishedSI used; DOI10.1038/s41557-019-0279-9 complete VOR comparison, exact study kit revision, and final strand/run assembly remain open. The manufacturer’s Ultra II instructions support pre-ligation end chemistry at kit-family scope.'))
     return g
 

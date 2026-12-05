@@ -54,7 +54,19 @@ def oligos():
 # Source-owned Picher 2016 amplification and downstream experiment.
 def add_amplification(graph, template, *, authority: str, duration: str):
     """Prime exposed DNA de novo, then extend it by strand displacement."""
-    primpol = graph.input("tth_primpol", "TthPrimPol", MaterialKind.CATALYST)
+    primpol = graph.input("tth_primpol", "TthPrimPol (Enzyme 1)", MaterialKind.CATALYST)
+    phi29 = graph.input("phi29", "phi29 DNA polymerase (Enzyme 2)", MaterialKind.CATALYST)
+    dntps = graph.input("wga_dntps", "dNTPs in the purified-DNA WGA mix", MaterialKind.MOLECULAR)
+    water = graph.input("wga_water", "Water in the purified-DNA WGA mix", MaterialKind.CONDITION)
+    buffer = graph.input("wga_buffer", "TruePrime reaction buffer", MaterialKind.CONDITION)
+    combined = graph.product("wga_reaction_input", "Neutralized purified DNA with the complete WGA mix",
+                             MaterialKind.MOLECULAR, state=template.state)
+    graph.react("add_wga_mix", "Add the complete WGA mix to the neutralized purified DNA",
+                StepKind.GENERIC,
+                ((template, InputRole.TEMPLATE), (water, InputRole.CONDITION),
+                 (buffer, InputRole.CONDITION), (dntps, InputRole.STRUCTURAL),
+                 (primpol, InputRole.CATALYST), (phi29, InputRole.CATALYST)),
+                (combined,), changes_molecule=False, source=authority)
     primed = graph.product(
         "primed", "templates bearing de novo 7–9-nt DNA primers",
         MaterialKind.MOLECULAR,
@@ -63,18 +75,19 @@ def add_amplification(graph, template, *, authority: str, duration: str):
     )
     graph.react("prime", "Synthesize short DNA primers directly from dNTPs",
                 StepKind.EXTENSION,
-                ((template, InputRole.TEMPLATE), (primpol, InputRole.CATALYST)),
+                ((combined, InputRole.TEMPLATE), (primpol, InputRole.CATALYST),
+                 (dntps, InputRole.STRUCTURAL)),
                 (primed,), source=authority)
-    phi29 = graph.input("phi29", "phi29 DNA polymerase", MaterialKind.CATALYST)
     amplified = graph.product(
         "amplified", "branched multiple-displacement WGA product",
         MaterialKind.MOLECULAR,
         state=molecule("TruePrime-amplified genomic DNA", (
             role("long genomic copies"), role("displaced single strands"))),
     )
-    graph.react("amplify", f"Extend primers by strand displacement at 30 °C for {duration}",
+    graph.react("amplify", f"Reprime and extend by strand displacement at 30 °C for {duration}",
                 StepKind.EXTENSION,
-                ((primed, InputRole.TEMPLATE), (phi29, InputRole.CATALYST)),
+                ((primed, InputRole.TEMPLATE), (primpol, InputRole.CATALYST),
+                 (phi29, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL)),
                 (amplified,), source=authority)
     heat = graph.input("inactivation_condition", "65 °C for 10 min", MaterialKind.CONDITION)
     product = graph.product(
@@ -127,7 +140,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("neutralize","Neutralize the denatured DNA with Buffer N",StepKind.QUENCHING,
                 ((alkaline_strands[0],InputRole.TEMPLATE),(alkaline_strands[1],InputRole.TEMPLATE),
                  (neutralizer,InputRole.CONDITION)),(single,),changes_molecule=False,source=wga_source)
-    amplified = add_amplification(graph, single, authority=authority, duration="3 h")
+    amplified = add_amplification(graph, single, authority=wga_source, duration="3 h")
     graph.mark_terminal(Terminal(
         amplified.id, Disposition.QC,
         "The Figure 4 WGA products were assessed by PicoGreen or gel analysis. Their remaining physical fate is unassigned."))
@@ -147,7 +160,7 @@ def protocol_graph() -> ProtocolGraph:
                 (ion_wga,), source=supp)
     add_reported_sequencing(graph, ion_wga, authority=authority)
     graph.declare_reviewed_scope([
-        "genomic_dna", "denaturation_condition", "denature", "neutralization_buffer", "neutralize", "tth_primpol", "prime",
+        "genomic_dna", "denaturation_condition", "denature", "neutralization_buffer", "neutralize", "tth_primpol", "wga_dntps", "wga_water", "wga_buffer", "add_wga_mix", "prime",
         "phi29", "amplify", "inactivation_condition", "inactivate",
         "ion_input_dna", "ion_amplify", "library_prep", "sequencing_library"], authority)
     return graph.require_publishable()

@@ -2206,3 +2206,14 @@ procedural sources. Prioritize original-supported repairs that resolve
 the whole publication path. For a held protocol, record the exact
 document or molecular dependency so later rounds can follow it without
 repeating the same bounded search.
+
+### Checkpoint 3280 source priorities
+
+Prioritize a missing original that can resolve a concrete obligation in
+one or more protocols. Start from the exact document and version named
+in the ledger or source review. Reuse an inspected original across
+related protocols only where each defining source independently
+supports its applicability. Recheck the public schematic, its visible
+reaction sequence, and the catalogue entry before promotion. Where the
+original leaves actual reagent or run assignments open, record that
+limit and continue with other protocols.

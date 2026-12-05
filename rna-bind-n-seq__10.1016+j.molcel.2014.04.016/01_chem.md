@@ -68,3 +68,7 @@ unassigned. RPI1 is transcribed as `CGTGAT`, as printed in the
 supplement. Actual full-length occupancy, sequencing primer placement,
 and the historical RT procedural instructions remain open.
 [Published Supplemental Methods §§1.2–1.3](https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf)
+
+### Input comparator and shared HiSeq lane
+
+The published Supplemental Methods §1.3 describe reverse transcription of a separate 0.5 pmol aliquot of the input RNA pool, followed by the same library preparation used for experimental samples. The preview tracks independent indexing and gel recovery for this comparator. The defining article specifies a shared HiSeq 2000 lane for the input and the protein concentration series. Exact sample-index assignments, occupied primer sites and run cycles remain unresolved.

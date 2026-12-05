@@ -101,5 +101,11 @@
     "verification": "10focusedPASS/privatebuild/pairing0; sourceguard2exact0failed1narrowmixed-sugarquantifiedexception0unknowninputs; chemistry26steps27unresolved0contradictory.",
     "source_item_not_excluded_or_redefined": true,
     "missing_information_claims": []
+  },
+  "readout_handoff_review": {
+    "source": "https://doi.org/10.1038/s41467-019-13602-7",
+    "original": "Published PMC6925131 JATS Methods, Library construction (line 223) and Illumina raw-read analysis (line 229)",
+    "finding": "The cleaned library went to paired-end 150-base sequencing. Selected raw pairs have a 10G Read 1 prefix and a 12T Read 2 prefix. The first base after the latter defines the break coordinate. Retained stock and loading preserve the conditional library view.",
+    "remaining": "Full native PCR product, exact run primer and index geometry, and pending source coverage remain under remaining_source_and_assembly."
   }
 }

@@ -7,7 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, TRUSEQ_SMALL_RNA_RA5
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from pcr import PCRGeometry
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
 from page import head, info
 from seqprimers import SeqPrimer, diagram, locate, read_spec, read_spec_table
 
@@ -65,15 +66,86 @@ def protocol_graph():
                     "single-strand", before,
                     statement="The i107 3′ hydroxyl meets the processed RNA 5′ monophosphate.",
                 ))
-    graph.mark_terminal(Terminal(
-        adapted.id, Disposition.UNRESOLVED,
-        "Gel recovery, s128A reverse transcription and full study amplicon remain open.",
+    downstream = "Vvedenskaya et al. 2018 associated manuscript, Methods: 5′ adaptor ligation through sequencing"
+
+    def recover(key, template, label, material, *, select=False):
+        reagent = graph.input(key + "_reagent", material, MaterialKind.SELECTION)
+        kept = graph.product(key + "_kept", label, MaterialKind.MOLECULAR, state=template.state)
+        waste = graph.product(key + "_reject", "Excluded workup fractions", MaterialKind.WASTE)
+        graph.react(key, label, StepKind.SELECTION if select else StepKind.CLEANUP,
+                    ((template, InputRole.TEMPLATE), (reagent, InputRole.SELECTION)),
+                    (kept, waste), changes_molecule=False, source=downstream)
+        graph.discard(waste, "Outside the recovered production fraction.")
+        graph.declare_reviewed_scope((key, reagent.id), downstream)
+        return kept
+
+    other_rna = graph.input("other_treatment_rna", "Other three independently ligated treatment reactions",
+                            MaterialKind.MOLECULAR)
+    pooled = graph.product("pooled_rna", "Combined four-reaction adapter-ligated RNA pool",
+                           MaterialKind.MOLECULAR, state=adapted.state)
+    graph.react("pool_rna", "Combine the four adapter-ligated treatment reactions before PAGE", StepKind.POOL,
+                ((adapted, InputRole.TEMPLATE), (other_rna, InputRole.TEMPLATE)), (pooled,),
+                changes_molecule=False, source=downstream)
+    selected_rna = recover("rna_gel", pooled, "Recover the approximately 150 nt RNA band",
+                           "10% denaturing urea PAGE and gel recovery", select=True)
+    rt_primer = graph.input("s128a", "Defining study s128A; occupied site unassigned", MaterialKind.OLIGO)
+    rt_enzyme = graph.input("rt_enzyme", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)
+    first_strand = graph.product("rt_product", "First-strand cDNA and RNA template",
+                                 MaterialKind.MOLECULAR)
+    graph.react("reverse_transcribe", "Make first-strand cDNA from the recovered RNA", StepKind.REVERSE_TRANSCRIPTION,
+                ((selected_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                 (rt_enzyme, InputRole.CATALYST)), (first_strand,), source=downstream)
+    rnase = graph.input("rnase_h", "RNase H", MaterialKind.CATALYST)
+    cdna = graph.product("rnase_treated_cdna", "First-strand cDNA after RNase H treatment",
+                          MaterialKind.MOLECULAR)
+    graph.react("remove_rna", "Digest RNA in the first-strand mixture", StepKind.DIGESTION,
+                ((first_strand, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)), (cdna,),
+                source=downstream)
+    selected_cdna = recover("cdna_gel", cdna, "Recover the approximately 80–150 nt cDNA band",
+                            "10% denaturing urea PAGE and gel recovery", select=True)
+    rp1 = graph.input("rp1", "RP1 common PCR primer from the companion reagent table",
+                      MaterialKind.OLIGO,
+                      state=Construct([Segment("RP1", P5 + TRUSEQ_SMALL_RNA_RA5[:-5], inferred=True)]),
+                      source=COMPANION_TABLE)
+    indexed_primer = graph.input("index_pcr_primer", "Illumina indexed PCR primer; study member open",
+                                  MaterialKind.OLIGO)
+    polymerase = graph.input("epcr_polymerase", "Phusion HF for Micellula emulsion PCR",
+                             MaterialKind.CATALYST)
+    amplified = graph.product("amplified_cdna", "Emulsion PCR products with conditional i107 read end",
+                              MaterialKind.MOLECULAR, state=sequencing_reference(), inferred=True)
+    graph.react("emulsion_pcr", "Amplify the selected cDNA with Illumina index primers",
+                StepKind.PCR, ((selected_cdna, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL),
+                               (indexed_primer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (amplified,), geometry=PCRGeometry.unavailable(
+                    selected_cdna.state, reason="The original names s128A and the index primer class. "
+                                                "Occupied PCR contacts and exact index member remain open."),
+                source=downstream)
+    aqueous = recover("recover_epcr", amplified, "Break the emulsion and recover aqueous DNA",
+                      "Micellula emulsion workup")
+    recovered = recover("precipitate_cdna", aqueous, "Recover DNA by ethanol precipitation",
+                        "Ethanol precipitation and water resuspension")
+    others = graph.input("other_indexed_libraries", "Other indexed libraries reported in the sequencing pool",
+                         MaterialKind.LIBRARY)
+    loaded = graph.product("library_pool", "Reported pool for high-output NextSeq sequencing",
+                           MaterialKind.LIBRARY, state=recovered.state, inferred=True)
+    graph.react("pool_libraries", "Pool indexed libraries for high-output NextSeq sequencing", StepKind.POOL,
+                ((recovered, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (loaded,),
+                changes_molecule=False, source=downstream)
+    graph.sequence(loaded, SequencingPlan(
+        acquired_roles=("Read 1",),
+        read_uses={"Read 1": "Treatment barcode at bases 1–4, molecular tag at bases 5–15, RNA start at base 16"},
+        limitation="Custom s1115 primer. Total cycles and separate index acquisition remain open.",
     ))
     graph.declare_reviewed_scope(("processed_rna", "i107", "rna_ligase", "attach_i107"),
                                  graph.authority + "; " + COMPANION_TABLE)
+    graph.declare_reviewed_scope(("other_treatment_rna", "pool_rna", "s128a", "rt_enzyme",
+                                 "reverse_transcribe", "rnase_h", "remove_rna", "rp1",
+                                 "index_pcr_primer", "epcr_polymerase", "emulsion_pcr",
+                                 "other_indexed_libraries", "pool_libraries", "library_pool"),
+                                 downstream + "; " + COMPANION_TABLE)
     graph.add_source_item(SourceItem(
-        "remaining_library", "Defining study downstream physical library",
-        "Original Table S1, occupied s128A/PCR contacts and full index assignment remain open.",
+        "remaining_library", "Defining study library sequence and precursor",
+        "Original Table S1, occupied s128A/PCR contacts, Micellula revision and full index assignment remain open.",
     ))
     return graph
 
@@ -102,10 +174,10 @@ def render_page():
     return "".join([
         head("CapZyme-Seq"), '<main class="wrap"><h1>CapZyme-Seq</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>',
-        info("Private preview of i107 ligation to one representative monophosphorylated RNA. "
+        info("Private preview from i107 ligation on representative monophosphorylated RNA to NextSeq acquisition. "
              "The treatment assignment comes from the 2018 study and the oligo ordering "
              "from its companion protocol's Key Resources Table."),
-        workflow_panel(workflow_from_protocol_graph(graph, "adapted_rna")),
+        workflow_panel(workflow_from_protocol_graph(graph, "library_pool")),
         diagram(sequencing_reference(), (S1115,),
                 caption="INFERRED — s1115 contact across the RP1 and i107 reference end"),
         read_spec_table((

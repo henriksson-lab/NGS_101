@@ -86,3 +86,7 @@ treatment. These are separate physical recoveries. Exact carrier
 carryover and the discarded molecular composition remain open.
 
 The dangling-end treatment supplies T4 DNA polymerase and the two nucleotide substrates dATP and dGTP. The EDTA-stopped preparation is concentrated through the Amicon filter. TE lysis buffer is added to the retained DNA afterward, before Covaris shearing. [Associated manuscript, Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4281301/).
+
+## Whole-genome library after PCR
+
+The version of record specifies approximately ten 100-µL PCR reactions per whole-genome library, followed by pooling, AMPure XP fractionation and NanoDrop measurement. The private page now carries the checked conditional daughter duplex with the example A1 index through the final cleanup and library handoff. The measured material is tracked separately from the sequencing preparation. The selected K562 replicate is identifiable in GEO as GSM1370434 / SRX520273, but the inspected record does not resolve 101 versus 150 bases per read, physical index cycles or the actual index member. The exact upstream contact assembly also remains open. No reads were sampled. [Version of record Online Methods](https://courses.cs.duke.edu/spring15/compsci662/pdf/ma.2015.pdf#page=10) · [K562 whole-genome replicate](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1370434)

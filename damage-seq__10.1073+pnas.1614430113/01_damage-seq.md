@@ -155,3 +155,16 @@ to SRX1818664. Its matching run SRR3623538 is paired-end HiSeq 2500.
 The model records both acquired mates. The read lengths, index mask and
 occupied primer contacts remain open. No reads were sampled.
 [Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611) · [ENA run report](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX1818664&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model)
+
+## Indexed PCR and library recovery
+
+The Damage-seq portion of the deposited extraction protocol records HighPrep
+bead recovery after Ad2 ligation, indexed PCR using NEBNext Q5 Hot Start
+HiFi PCR Master Mix and NEBNext Multiplex Oligos for Illumina, then a second
+HighPrep bead cleanup before library quantification. The model now follows
+both recoveries. The record gives the multiplex product family and leaves
+the specific ordered primers and index assignment open. The defining SI
+Materials and Methods remains required. Its PMC file and PNAS publisher
+route did not yield the original during this review.
+[Study sample GSM2186611, Extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611) ·
+[Defining SI Appendix](https://pmc.ncbi.nlm.nih.gov/articles/instance/5068337/bin/pnas.1614430113.sapp.pdf)

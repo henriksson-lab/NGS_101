@@ -105,13 +105,33 @@ def protocol_graph():
     pk=inp('proteinase_k','100µg proteinaseK37°C2h,then60µg37°C1h')
     x=op('proteolysis',bound,'Digest antibody/protein;beads and remnants are not automatically removed',S.DIGESTION,((pk,R.CATALYST),))
     x=clean('ip_release',x,'Discard beads;phenol-chloroform supernatant;Ethachinmate/ethanol recovery into40µlEB')
-    synthesis=inp('second_mix','SI E.coli DNA polymerase+ligase,RNaseH,dUTP,second-strand buffer;16°C2h')
-    x=op('second_strand',x,'RNaseH-dependent priming/replacement and dUTP-marked DNA copying from native hybrid;not first-strand RT',S.MAGIC,((synthesis,R.CATALYST),),state=UracilFates(),reason='Main operation/strand attribution and SI reagent order known;primer fragments,replacement extent,nucleotide-mixture formulation and end geometry unassembled.')
-    polish=inp('polish_mix','T4 DNApolymerase16°C10min,75°C20min,37°C15min')
-    x=op('polish',x,'Source T4DNApolymerase processing and thermal program',S.MAGIC,((polish,R.CATALYST),),state=x.state,reason='Exact end processing across original/copied/RNA-remnant classes unassembled.')
-    x=clean('second_cleanup',x,'ZymoDNA Clean&Concentrator cleanup')
-    repair=inp('repair_mix','T4DNApolymerase,T4PNK,dNTP,T4ligasebuffer+ATP;1h roomtemperature')
-    x=op('end_repair',x,'Source end repair/phosphorylation',S.MAGIC,((repair,R.CATALYST),),state=x.state,reason='Source operational end repair known;exact substrate ends and sealed/phosphorylated products unassembled.')
+    synthesis_buffer = inp('second_buffer', 'Source second-strand reaction buffer', K.CONDITION)
+    d_utp = inp('second_dutp', 'Source separately added dUTP', K.MOLECULAR)
+    bsa = inp('second_bsa', 'Source BSA addition', K.MOLECULAR)
+    rnase_h = inp('second_rnase_h', 'Source RNase H')
+    polymerase = inp('second_polymerase', 'Source E. coli DNA polymerase')
+    dna_ligase = inp('second_ligase', 'Source E. coli DNA ligase')
+    x = op('second_strand', x, 'Copy DNA during the RNase H second-strand reaction',
+           S.EXTENSION,
+           ((polymerase, R.CATALYST), (rnase_h, R.CATALYST), (dna_ligase, R.CATALYST),
+            (d_utp, R.STRUCTURAL), (bsa, R.STRUCTURAL), (synthesis_buffer, R.CONDITION)),
+           state=UracilFates(),
+           reason='The nuclease, polymerase and ligase act in one source reaction. RNA priming '
+                  'fragments, repair extent and full nucleotide formulation remain open.')
+    polish = inp('polish_mix', 'Fresh T4 DNA polymerase added after the copying reaction')
+    x = op('polish', x, 'Process the copied mixture with T4 DNA polymerase', S.END_REPAIR,
+           ((polish, R.CATALYST),), state=x.state,
+           reason='Exact product end distributions across original and copied DNA remain open.')
+    x = clean('second_cleanup', x, 'Zymo DNA Clean & Concentrator cleanup')
+    repair_pol = inp('repair_polymerase', 'Fresh T4 DNA polymerase in the Fix Ends reaction')
+    repair_pnk = inp('repair_pnk', 'Source T4 polynucleotide kinase')
+    repair_nts = inp('repair_dntps', 'Source Fix Ends dNTP supply', K.MOLECULAR)
+    repair_buffer = inp('repair_buffer', 'Source T4 DNA ligase buffer with ATP', K.CONDITION)
+    x = op('end_repair', x, 'Repair and phosphorylate the recovered DNA ends', S.END_REPAIR,
+           ((repair_pol, R.CATALYST), (repair_pnk, R.CATALYST), (repair_nts, R.STRUCTURAL),
+            (repair_buffer, R.CONDITION)), state=x.state,
+           reason='The buffer is named for DNA ligase. The source lists T4 DNA polymerase and '
+                  'PNK as the enzymes in this reaction. Exact treated DNA ends remain open.')
     x=clean('repair_cleanup',x,'Zymo cleanup after end repair')
     tail=inp('tail_mix','Source AddA step:exo-minusKlenow/NEB2/printed1mMATP;37°C30min')
     x=op('a_step',x,'Source AddA-overhang operation;printed ATP reagent retained unresolved',S.MAGIC,((tail,R.CATALYST),),state=x.state,reason='SI prints ATP,not dATP;no silent nucleotide correction or established A-tailed DNA product.')
@@ -164,7 +184,7 @@ def protocol_graph():
     g.annotate(SourceDiscrepancy('a_step','Printed adenylation reagent', (SourceClaim('SI1 AddAoverhang step,pp22–23','Heading says AddAoverhangs;reagent prints1mMATP5µl.'),SourceClaim('Main directional RDIP Methods206','Reports adenosine tails before adapter ligation.'),SourceClaim('NEB exo-minus Klenow A-tailing protocol','Uses dATP for a DNA 3′ dA tail.')), 'Keep operational handoff unresolved;do not change ATP to dATP.', 'Published reagent does not specify dATP despite the stated DNA-tail outcome.', 'Actual nucleotide formulation and exact product ends remain unassembled.'))
     # Literal source input/operation inventory; no coverage from graph calls.
     g.declare_reviewed_scope(('cells','wcna_pk','wcna_lysis_buffer','wcna_lysis','wcna_salt_reagents','wcna_salt',
-                              'wcna_ethanol_reagents','wcna_ethanol','wcna_reagents','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_mix','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_mix','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','library_handoff','library'),SOURCE)
+                              'wcna_ethanol_reagents','wcna_ethanol','wcna_reagents','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_buffer','second_dutp','second_bsa','second_rnase_h','second_polymerase','second_ligase','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_polymerase','repair_pnk','repair_dntps','repair_buffer','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','library_handoff','library'),SOURCE)
     g.add_source_item(SourceItem('unreviewed_geometry','Historical buffers,adapter/primer/UNG-product geometry and cited precursor method','Reference 49 confirms the directional selection principle. It uses different Illumina kit families and cannot assign RDIP-specific adapter or primer orderings.'))
     return g
 

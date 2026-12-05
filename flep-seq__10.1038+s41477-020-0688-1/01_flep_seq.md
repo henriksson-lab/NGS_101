@@ -128,3 +128,7 @@ Super SMART manual prints a compatible primer of that name. Its
 production PCR. This is a comparator for one contact. The actual FLEP-seq
 primer order and opposite PCR footprint remain open.
 [Clontech PT3656-1, p. 9](https://www.takara.co.kr/file/manual/pdf/PT3656-1.pdf#page=9)
+
+### MinION priming and library loading
+
+The cited SQK-LSK109 Lambda checklist CDE_9062_v109_revA_23May2018, pp. 4–5, distinguishes buffer priming with Flush Buffer and Flush Tether through the priming port from library transfer through the SpotON sample port. The private preview models both handoffs. The exact study flow cell and checklist revision remain open. The accessible Iso-Seq checklist marked PN 101-070-200-02 differs from the Methods-cited Version 05, so its pilot PCR settings do not supply the study-specific schedule.

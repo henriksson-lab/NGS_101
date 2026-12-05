@@ -4,13 +4,12 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Segment, Scene, feature
+from chemdraw import Segment, Scene, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
-                            Disposition, SequencingPlan, StepKind as S, Terminal)
+                            Disposition, SequencingPlan, SourceItem, StepKind as S, Terminal)
 from protocol_model import closed_circle, molecule, role
-from protocol_views import WorkflowSection, assemble_page
 
 
 PAGE_FILE = "bridge-capture.html"
@@ -118,7 +117,13 @@ def protocol_graph():
             ((qc_sample, R.TEMPLATE), (qubit, R.CONDITION)), (measured,),
             changes_molecule=False)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical material stays outside the library stock."))
-    g.sequence(available, SequencingPlan(
+    other_libraries = g.input("other_indexed_libraries", "Other purified libraries in the sequencing pool",
+                              K.LIBRARY)
+    pooled = g.product("sequencing_pool", "Pool of separately indexed libraries for NextSeq", K.LIBRARY)
+    g.react("pool_libraries", "Pool the purified, quantified libraries for NextSeq",
+            S.POOL, ((available, R.TEMPLATE), (other_libraries, R.TEMPLATE)), (pooled,),
+            changes_molecule=False, source=SOURCE)
+    g.sequence(pooled, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 151, "Read 2": 151},
         limitation=PCR_LIMIT + " The technology comparison used NextSeq 550. The "
@@ -131,18 +136,30 @@ def protocol_graph():
         "remove_linear", "rca_polymerase", "copy_circle", "restriction_enzyme", "release_units",
         "forward", "reverse", "pcr_polymerase", "index", "beads", "clean_library", "library",
         "sample_for_qc", "qc_aliquot", "sequencing_stock", "qubit_assay", "quantify", "qubit_result",
+        "other_indexed_libraries", "pool_libraries", "sequencing_pool",
     ), SOURCE)
+    g.add_source_item(SourceItem(
+        "panel_and_run", "Study probe-panel supplement and assay oligos",
+        "The article links Supplemental Tables S1–S3. Exact study probe, primer and index "
+        "orders and the selected monomer and index-read geometry remain unresolved."))
     return g
 
 
 def render_page():
-    return assemble_page(protocol_graph(), (
+    graph = protocol_graph()
+    return "\n".join((
         head(TITLE), '<div class="wrap">', f"<h1>{TITLE}</h1>",
         '<p class="research-notes"><a href="01_source_pending.html">Research notes</a></p>',
         info(f'<a href="{PAPER}">Adamusová et al. (2026)</a>. This working trace covers the '
              'study’s endogenous human DNA workflow. The drawings show the capture circle '
              'and the path to the indexed library. The released monomer layout is inferred from the source topology. Exact kit oligos remain open.'),
-        WorkflowSection("From assembled probes to indexed libraries", paths=(("panel", ()), ("sequencing_stock", ()), ("qubit_result", ()))),
+        '<h2>Assemble the capture probes</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, "panel")),
+        '<h2>Capture, index and pool the libraries</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool")),
+        '<h2>Measure the separate analytical aliquot</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, "qubit_result",
+                                                   stop_steps={"sample_for_qc"})),
         "</div>",
     ))
 

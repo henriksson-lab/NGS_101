@@ -45,7 +45,7 @@ def render_page():
     graph = protocol_graph()
     return (head(TITLE) + '<main class="wrap"><h1>' + TITLE + '</h1>' + info(LIMIT)
             + '<p><a href="01_chem.html">Research notes</a></p>'
-            + workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT))
+            + workflow_panel(workflow_from_protocol_graph(graph, LANE))
             + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)
             + info(READOUT) + '</main>')
 
@@ -57,6 +57,7 @@ LIMIT=('Private CELF1 and zero-protein branch diagrams. The inferred RT view cov
        'contact at the primer 3′ end. Actual distal pairing, complete copy and PCR product geometry, '
        'historical RT instructions and acquisition remain open.')
 ENDPOINT='gel_cleanup_kept'
+LANE='hiseq_lane_pool'
 READOUT=('The input-RNA library and the protein concentration series, including zero protein, were '
          'sequenced together in an Illumina HiSeq 2000 lane. Per-library index assignments, '
          'read cycles and sequencing-primer landing sites remain open.')
@@ -152,8 +153,7 @@ def protein_graph(protein_present=True):
            'T7 RNA polymerase from Ampliscribe or HiScribe; selected kit and conditions unassigned',
            kind=S.TRANSCRIPTION, reagent_kind=K.CATALYST, reagent_role=R.CATALYST)
     x = clean('ivt_gel', x, 'Recover transcribed RNA from a 6% TBE–urea polyacrylamide gel')
-    input_control,selected=split(g,'input_allocate',x,('SourceRNAinputcomparisonaliquot;actualpreparation/readoutnotassigned','RNA allocatedtoselectedbindingcondition'))
-    g.terminals[input_control.id]=Terminal(input_control.id,Disposition.STORED,'RNAinputcomparison retainedindependently;sourceinputlibrarycontinuationunassembled.')
+    input_control,selected=split(g,'input_allocate',x,('0.5 pmol input RNA comparator','RNA allocated to the selected binding condition'))
     buffer=g.input('binding_buffer','Actual source binding-buffer allocation; formula and stockvolume unreviewed',K.MOLECULAR)
     inhibitor=g.input('rnase_inhibitor','Actual source40U Superasin contribution in binding conditions',K.MOLECULAR)
     if protein_present:
@@ -208,7 +208,39 @@ def protein_graph(protein_present=True):
     g.react('gel_cleanup','Gel-purify indexed PCR products',S.CLEANUP,
             ((amp,R.TEMPLATE),(gel,R.SELECTION)),(lib,excluded))
     g.discard(excluded,'The isolated library is the retained fraction.')
-    end(g,lib,READOUT)
+    input_scope = 'Published Supplemental Methods §1.3, p. 4; associated manuscript RBNS design overview.'
+    input_rt = g.product('input_cdna', 'First-strand cDNA from the separate 0.5 pmol input RNA',
+                         K.MOLECULAR, state=cdna.state)
+    g.react('input_rt', 'Reverse-transcribe the independent input RNA comparator',
+            S.REVERSE_TRANSCRIPTION, ((input_control, R.TEMPLATE), (rtprimer, R.STRUCTURAL),
+                                      (rt, R.CATALYST)), (input_rt,), source=input_scope)
+    input_index = g.input('input_index', 'Independent RPI contribution for the input RNA library',
+                          K.OLIGO, state=indexed_pcr_primer())
+    input_amp = g.product('input_indexed_cdna', 'Input-control indexed PCR products', K.MOLECULAR)
+    g.react('input_pcr', 'Amplify and index the input RNA cDNA independently', S.PCR,
+            ((input_rt, R.TEMPLATE), (f, R.STRUCTURAL), (input_index, R.STRUCTURAL),
+             (pcr_mix, R.CATALYST)), (input_amp,), geometry=PCRGeometry.unavailable(
+                input_rt.state, reason='The conditional primer family contacts are shared. '
+                                      'The native input cDNA and its index member remain unassigned.'),
+            source=input_scope)
+    input_gel = g.input('input_gel_selection', 'Separate 8% TBE gel recovery for the input library',
+                        K.SELECTION)
+    input_library = g.product('input_library', 'Recovered input RNA comparator library', K.LIBRARY)
+    input_waste = g.product('input_gel_waste', 'Excluded input-library gel fractions', K.WASTE)
+    g.react('input_gel_cleanup', 'Gel-purify the input comparator library', S.CLEANUP,
+            ((input_amp, R.TEMPLATE), (input_gel, R.SELECTION)), (input_library, input_waste),
+            source=input_scope)
+    g.discard(input_waste, 'Outside the recovered input library.')
+    other = g.input('other_concentration_libraries', 'Other prepared libraries from this same protein concentration series',
+                    K.LIBRARY)
+    lane = g.product(LANE, 'Source HiSeq 2000 lane pool with selection and input libraries', K.LIBRARY)
+    g.react('pool_lane', 'Pool the selected protein-concentration libraries and the input comparator',
+            S.POOL, ((lib, R.TEMPLATE), (input_library, R.TEMPLATE), (other, R.TEMPLATE)),
+            (lane,), changes_molecule=False, source=input_scope)
+    end(g, lane, READOUT)
+    g.declare_reviewed_scope(('input_rt', 'input_index', 'input_pcr', 'input_gel_selection',
+                              'input_gel_cleanup', 'other_concentration_libraries', 'pool_lane', LANE),
+                             input_scope)
     return incomplete(g,protein_present)
 
 # Literal reviewed targets from associated main153-155; neither opaque copying
@@ -232,5 +264,5 @@ def selftest():
     c('Zero-proteincontroldoesnotinventprotein','protein' in zero.materials,False)
     c('Protein capture follows RNA binding',g.steps['capture'].inputs[0].material,'bind_product')
     c('Extractionusesactualcollectedeluate',g.steps['rna_extract'].inputs[0].material,'eluate')
-    c('Sourceinputcomparison retained',g.terminals['input_allocate_1'].disposition,Disposition.STORED)
+    c('Input RNA comparator reaches the sequencing pool', g.steps['pool_lane'].inputs[1].material, 'input_library')
     c('Source-limited geometry prevents promotion',g.publishable,False);c.report()

@@ -156,11 +156,19 @@ def graph_for_version(version=2,collection=False):
         g.declare_reviewed_scope(('rt_dntp','rt_buffer','rt_rri'),SOURCE)
     cdna=g.product('firststrand','Selected oligo-dT-primed cDNA with RNA template retained; actual priming sites and residual RNA classes unassigned',K.MOLECULAR, state=first_strand_view(version), inferred=True,
                    chemical_state={'RNA_retained':True,'primer':oligo_dt(version)})
-    g.react('rt','INFERRED — selected first-strand cDNA and retained RNA',S.REVERSE_TRANSCRIPTION,((tailed,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST))+extra_rt,(cdna,))
     tso=g.input('tso','Source5′biotin TSO; TableS2 dU/RNA/LNA identity retained',K.OLIGO,chemical_state=TSO.source(version))
+    carried_rt = g.product('rt_for_switch', 'SuperScript II already present in the first-strand reaction',
+                           K.CATALYST)
+    carried_tso = g.product('tso_for_switch', 'Co-present template-switch oligo from the same RT mix',
+                            K.OLIGO, chemical_state=TSO.source(version))
+    g.react('rt','INFERRED — selected first-strand cDNA and retained RNA', S.REVERSE_TRANSCRIPTION,
+            ((tailed,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(tso,R.STRUCTURAL))+extra_rt,
+            (cdna,carried_rt,carried_tso), source=SOURCE)
     switched=g.product('switched','Conditional TSO-templated cDNA extension; original RNA and free/extended TSO populations retained',K.MOLECULAR, state=first_strand_view(version, switched=True), inferred=True,
                        chemical_state={'RNA_retained':True,'tso':TSO.source(version),'copied_TSO_DNA':TSO.source(version).complementary_copy(),'copy_scope':'selected complete TSO-templated path, efficiency/truncation unassigned'})
-    g.react('switch','INFERRED — extend the selected cDNA across the TSO',S.TEMPLATE_SWITCHING,((cdna,R.TEMPLATE),(tso,R.STRUCTURAL),(rt,R.CATALYST)),(switched,))
+    g.react('switch','INFERRED — extend the selected cDNA across the TSO in the same reaction',
+            S.TEMPLATE_SWITCHING,((cdna,R.TEMPLATE),(carried_tso,R.STRUCTURAL),(carried_rt,R.CATALYST)),
+            (switched,),source=SOURCE)
     heat = g.input('rt_stop_heat', '85 °C for 5 min', K.CONDITION)
     stopped = g.product('rt_stopped', 'Heat-terminated reverse transcription mixture',
                         K.MOLECULAR, state=switched.state, chemical_state=switched.chemical_state)

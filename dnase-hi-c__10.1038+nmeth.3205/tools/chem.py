@@ -8,7 +8,7 @@ from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, 
 from protocol_model import role, molecule
 from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, InputRole as R,
                             MaterialKind as K, StepKind as S, SequencingPlan,
-                            SourceItem, SourceDiscrepancy, SourceClaim)
+                            SourceItem, SourceDiscrepancy, SourceClaim, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
@@ -301,22 +301,30 @@ def protocol_graph():
     forward=g.input('forward','Table23 universal PCR primer; full library landing geometry unassembled',K.OLIGO,state=Construct([Segment('Table 23 forward primer', LIBRARY_FORWARD)]))
     reverse=g.input('reverse','Table 23 reverse primer A1 (representative); actual sample member unassigned',K.OLIGO,state=Construct([Segment('A1 5′ block', LIBRARY_REVERSE_A1[:24]), Segment('A1 index', LIBRARY_REVERSE_A1[24:32], feature=INDEX), Segment('A1 3′ arm', LIBRARY_REVERSE_A1[32:])]))
     kapa=g.input('kapa','KAPA HiFiHotStart;whole-genome9–11cycles',K.CATALYST)
-    for extension in library_copying_reference(adapter.state, forward.state, reverse.state):
+    copies = library_copying_reference(adapter.state, forward.state, reverse.state)
+    for extension in copies:
         g.annotate(DetailView(selected.id, "INFERRED — " + extension.primer.name,
                               extension.statement, state=extension.rows()))
+    example = copies[-1].product('Selected copied contact with the example A1 index')
+    daughter = Scene.duplex(list(example), label='INFERRED — example A1 library duplex')
+    daughter.note('top', 'Both arms come from the checked successive primer copies. '
+                  'A1 is an example, and the study index and insert sequence are unassigned.')
+    amplification_source = ('Published Nature Methods version of record, Online Methods: '
+                            'Biotin pulldown, whole-genome chromatin interaction library '
+                            'amplification and purification')
     aliquot = g.product('pcr_aliquot', 'One whole-genome PCR aliquot', K.MOLECULAR,
                         state=selected.state)
     rest = g.product('parallel_aliquots', 'Other PCR aliquots of the same preparation',
                      K.MOLECULAR, state=selected.state)
-    g.react('allocate_pcr', 'Distribute the bead-bound preparation across parallel PCR tubes',
-            S.SPLIT, ((selected, R.TEMPLATE),), (aliquot, rest))
+    g.react('allocate_pcr', 'Distribute the bead-bound preparation across about ten 100-µL reactions',
+            S.SPLIT, ((selected, R.TEMPLATE),), (aliquot, rest), source=amplification_source)
     products = []
     for key, precursor, label, output_label in (
         ('pcr', aliquot, 'Amplify the representative aliquot for 9–11 cycles', 'Representative aliquot products'),
         ('parallel_pcr', rest, 'Amplify the other aliquots in parallel for 9–11 cycles', 'Other aliquot products'),
     ):
         amplified = g.product(key + '_products', output_label,
-                              K.MOLECULAR, state=ChromatinState('library'))
+                              K.MOLECULAR, state=daughter, inferred=True)
         g.react(key, label, S.PCR,
                 ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL),
                  (reverse, R.STRUCTURAL), (kapa, R.CATALYST)), (amplified,),
@@ -329,10 +337,19 @@ def protocol_graph():
     g.react('pool_pcr', 'Pool products from the parallel PCR tubes', S.POOL,
             tuple((product, R.TEMPLATE) for product in products), (pooled,))
     library = cleanup(g, 'library', 'AMPure XP size fractionation', pooled, pooled.state)
+    measured = g.product('nanodrop_sample', 'NanoDrop concentration measurement material', K.QC)
+    retained = g.product('quantified_library', 'Size-fractionated DNA preparation after quantification',
+                         K.MOLECULAR, state=library.state)
+    g.react('allocate_library_qc', 'Measure purified library concentration by NanoDrop',
+            S.SPLIT, ((library, R.TEMPLATE),), (retained, measured),
+            source=amplification_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC,
+                             'Analytical material outside the sequenced preparation.'))
+    g.declare_reviewed_scope(('allocate_library_qc',), amplification_source)
     sequenced = g.product('sequencing_library', 'Whole-genome chromatin-contact library', K.LIBRARY,
                           state=library.state)
     g.react('sequencing_input', 'Submit size-fractionated library for paired-end HiSeq 2000 sequencing',
-            S.GENERIC, ((library, R.TEMPLATE),), (sequenced,), changes_molecule=False)
+            S.GENERIC, ((retained, R.TEMPLATE),), (sequenced,), changes_molecule=False)
     g.sequence(sequenced, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                limitation='Published preparation and computational methods give conflicting read lengths. '
                           'Exact sample run and physical primer/index geometry remain unresolved.'))

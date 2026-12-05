@@ -85,16 +85,22 @@ def branch_graph(branch='resin'):
     f = g.input('pcr_forward', 'Pr4-f primer; full sequence unresolved', K.OLIGO)
     r = g.input('pcr_reverse', 'Pr3-r primer; full sequence unresolved', K.OLIGO)
     qa = g.input('qpcr_supplies', 'SYBR Green PCR Master Kit', K.CATALYST)
-    q = g.product('qpcr_result', 'Analytical PCR reaction used to estimate production cycles', K.QC)
+    assay = g.product('qpcr_products', 'Analytical PCR mixture', K.MOLECULAR)
     reference = Scene()
     reference.strand('QC DNA', [
         Segment('assayed library fragment', '[recovered barcode-bearing DNA]', placeholder=True)
     ])
     g.react('qpcr', 'Quantify the analytical DNA aliquot by real-time PCR', S.PCR,
             ((analytical, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (qa, R.CATALYST)),
-            (q,), geometry=PCRGeometry.unavailable(
+            (assay,), geometry=PCRGeometry.unavailable(
                 reference, reason='The publication identifies Pr4-f and Pr3-r, but the model '
                                   'does not establish their complete sequences or binding sites.'))
+    q = g.product('qpcr_result', 'Measured analytical PCR result', K.QC)
+    cycle_count = g.product('production_cycles', 'Production cycle count determined by analytical qPCR',
+                            K.CONDITION)
+    g.react('choose_cycles', 'Use the quantitative DNA assay to choose production cycles',
+            S.GENERIC, ((assay, R.TEMPLATE),), (q, cycle_count), changes_molecule=False,
+            source='Published Methods, Output DNA normalization and quantification.')
     g.mark_terminal(Terminal(q.id, Disposition.QC, 'Analytical reaction excluded from sequencing.'))
     production_mix = g.input('production_polymerase', 'Polymerase supply for production PCR; '
                              'identity and formulation unassigned', K.CATALYST, inferred=True)
@@ -107,7 +113,7 @@ def branch_graph(branch='resin'):
     g.react('normalization', 'INFERRED — amplify the retained DNA using qPCR-guided cycle counts',
             S.PCR, ((production, R.TEMPLATE), (production_forward, R.STRUCTURAL),
                     (production_reverse, R.STRUCTURAL),
-                    (production_mix, R.CATALYST)), (normalized,),
+                    (production_mix, R.CATALYST), (cycle_count, R.CONDITION)), (normalized,),
             geometry=PCRGeometry.unavailable(
                 reference, reason='The separate analytical qPCR establishes the cycle-selection '
                                   'strategy. Exact production primers, landing and cycles remain open.'),
@@ -127,7 +133,7 @@ def branch_graph(branch='resin'):
 
 # Independently curated source inventory: main Methods25-59, with actual opaque
 # production/primer/linked-original limits still behind the unassembled item.
-COMMON_SCOPE=tuple('ss_template extension_primer extension_supplies second_strand binding_protein binding qc_allocate qpcr_supplies qpcr pcr_forward pcr_reverse production_polymerase production_forward production_reverse normalization other_barcoded_libraries pool pool_product'.split())
+COMMON_SCOPE=tuple('ss_template extension_primer extension_supplies second_strand binding_protein binding qc_allocate qpcr_supplies qpcr pcr_forward pcr_reverse choose_cycles production_polymerase production_forward production_reverse normalization other_barcoded_libraries pool pool_product'.split())
 RESIN_SCOPE=tuple('amylose resin_capture wash_selection wash maltose_reagent maltose pellet_collect'.split())
 GEL_SCOPE=tuple('emsa_reagent emsa band_selection band elute_gel gel_liquid_selection gel_liquid ethanol_selection ethanol'.split())
 

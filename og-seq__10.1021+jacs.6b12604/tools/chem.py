@@ -69,7 +69,7 @@ KIT_SCOPE = (
     'extension_primer', 'extension_buffer', 'extension',
     'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligation_enzyme', 'ligate_second',
     'ligation_cleanup_condition', 'ligation_cleanup_step', 'index_reagents', 'index_components',
-    'index_forward', 'index_reverse', 'pcr_mix', 'index_pcr',
+    'index_forward', 'index_reverse', 'pcr_enzyme', 'pcr_w2', 'pcr_buffer', 'index_pcr',
     'polish_condition', 'polish_step', 'polish',
 )
 
@@ -148,7 +148,12 @@ def swift_library(g, template):
     g.react('index_components', 'Identify the two indexing PCR primer functions',
             S.GENERIC, ((index_reagents, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
             source=KIT_SOURCE)
-    pcr = g.input('pcr_mix', 'Swift guide indexing PCR reagents', K.CONDITION)
+    pcr_enzyme = g.input('pcr_enzyme', 'Swift Enzyme W4 added for indexing PCR',
+                         K.CATALYST, source=KIT_SOURCE)
+    pcr_w2 = g.input('pcr_w2', 'Swift Reagent W2; composition unassigned',
+                     K.CONDITION, source=KIT_SOURCE)
+    pcr_buffer = g.input('pcr_buffer', 'Swift Buffer W3 and low-EDTA TE',
+                         K.CONDITION, source=KIT_SOURCE)
     # Main Results line 36 reports telomere repeat reads in the experiment.
     # This is an observed library motif, with length and fragment ends left unspecified.
     sequenced_motif = Segment('observed telomere repeat unit', 'TTAGGG')
@@ -160,7 +165,8 @@ def swift_library(g, template):
     indexed = g.product('index_pcr_product', 'Indexed library representing the recovered genomic complement',
                         K.LIBRARY, state=indexed_state)
     g.react('index_pcr', 'Amplify and complete the library adapter ends', S.PCR,
-            ((ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION)),
+            ((ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (pcr_enzyme, R.CATALYST), (pcr_w2, R.CONDITION), (pcr_buffer, R.CONDITION)),
             (indexed,), geometry=PCRGeometry.unavailable(
                 ready.state, reason='The manual specifies PCR on DNA carrying both truncated adapters. '
                 'Its appendix lists index motifs; the primer annealing tracts and their contacts on the '

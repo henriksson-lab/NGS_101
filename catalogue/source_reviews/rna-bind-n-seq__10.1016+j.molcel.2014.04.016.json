@@ -127,5 +127,10 @@
     "Source prepared-input workup/sourcecontrol library continuation,full protein/primer/conjugate/end geometry,all post-PCR cleanup/adapters/acquisition operations"
   ],
   "blocking_condition": "Original unassembled linkedSI/fullRNA-primer-product/read geometry remains. Source-positive binding/physicalinputs/opaqueIVT-RT-PCR andliteralreviewinventory fixed withoutsource recipeinvention; SI document no longerreactionreagent. Actualpreparedinput/control library/postPCRacquisition scope and finalK.LIBRARYtyping unassembled, no SourceItemwaiver.",
-  "conclusion": "Bounded source/model hold with source-positive local corrections; no acceptedabsenceclaim."
+  "conclusion": "Bounded source/model hold with source-positive local corrections; no acceptedabsenceclaim.",
+  "input_comparator_sequencing_review": {
+    "locations": "Defining associated PMC4142047 overview JATS line 60; primary published Supplemental Methods S109727651400327X-mmc1 §1.3 pp. 4–5, text twin lines 1020–1035 (bundle scraped); primary Invitrogen SuperScript III enzyme guide first-strand section reviewed as product-family reference.",
+    "finding": "The separate 0.5 pmol RNA input comparator now has its own reverse transcription, indexed PCR and gel recovery. Both it and the selected concentration library feed the source HiSeq 2000 lane pool.",
+    "gate": "The graph retains one uncovered item, unassembled. The inspected original sources establish comparator and lane roles but do not assign study-specific RT stock/version, index members, exact occupied precursor geometry or cycles."
+  }
 }

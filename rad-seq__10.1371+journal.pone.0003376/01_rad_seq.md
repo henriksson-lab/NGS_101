@@ -70,3 +70,22 @@ leads into the inline barcode and then the SbfI remnant. The acquired
 cycle length and loaded study run configuration remain unassigned.
 The published trimming to barcode plus 26 bases is a computational
 boundary. [Illumina customer oligo document, p. 1](https://www.seqanswers.com/filedata/fetch?id=303216#page=1)
+
+## Historical PCR and acquisition evidence
+
+Baird's RAD library Methods report 18 Phusion cycles and delegate the
+settings to NEB product guidelines. The PCR now has an explicit programme
+input carrying that limit. The historical Finnzymes/NEB F-531/F-532 insert,
+sections 2–3, lists HF and GC buffer variants and both two-step and
+three-step programmes. The paper gives neither the product variant nor
+the selected settings. The November 2007 UMass facility SOP, p. 5, is a
+period comparator that identifies an Illumina genomic DNA primer set.
+Its facility-specific recipe does not establish the RAD study's setup.
+
+The published Methods identify the data submission as SRA001825.1.
+Current ENA and NCBI lookups reviewed in this pass did not resolve that
+submission to a verified run manifest. The exact acquisition cycles and
+loaded primer are still open. No reads were sampled.
+[Defining RAD-seq Methods and Sequence Analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2557064/) ·
+[Finnzymes/NEB F-531/F-532 insert](https://web.as.uky.edu/biology/faculty/mirabito/BIO%20510%202009/pdf%20files/neb%20F-531.pdf) ·
+[UMass Solexa genomic DNA SOP](https://cms-tenant2.umassmed.edu/globalassets/deep-sequencing-core/protocols/solexa-genomic-dna-protocol.pdf)

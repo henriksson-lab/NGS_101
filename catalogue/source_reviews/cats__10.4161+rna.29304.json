@@ -49,5 +49,10 @@
     "date": "2026-10-30",
     "scope": "Selectedoriginal/modelcriticalreviewonly; no complete source/linked-material absenceaudit.",
     "finding": "Coordinator independentlyreadpublishedmain154/158/162/166 andSI FigS4customprimer/TSO8vs8ACA(twooriginals). PAPvsTdT, delayed5primeBiotin+rG3TSO,1/10ulaliquot/physicalworkup andkit50/run77limits consistent. Requiredpersistentcatalystfixmade: oneexternalSmartScribestock becomesexplicitco-retainedsame-tube catalystoutput, consumedatswitch;9checks pass."
+  },
+  "rna_control_preview_review": {
+    "locations": "Defining published PMC4179956 Materials and Methods lines 154–166 and published Supplementary Figure 4 previously verified in original (bundle scraped); selected public support originals QIAquick Spin Handbook 03/2008 pp. 18–19 and PureLink Quick Gel Extraction March 2011.",
+    "finding": "Add separate gel selection and retained PureLink extraction, type the analytical Bioanalyzer destination and preserve molecular identity during dilution. The private preview renders the RNA-control route through the custom sequencing primer and gives source inventory coverage for constructed steps.",
+    "gate": "Uncovered pending remains for native switching population, exact gel interval and sequencing/index cycle allocation."
   }
 }

@@ -37,3 +37,10 @@ now follows a selected 2.5 µl single-cell well into L2 lysis and
 tracks the removed wash liquids separately. Other allocations remain
 outside the selected path.
 [Published Single-cell WGA Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5141293/)
+
+The published Single-cell WGA Methods place the complete amplification
+mix into the neutralized lysate before priming. The schematic now shows
+that handoff with both enzymes, the dNTP stock, water and reaction buffer.
+The two molecular views trace priming and strand displacement in that
+same mixture.
+[Published Single-cell WGA Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5141293/)

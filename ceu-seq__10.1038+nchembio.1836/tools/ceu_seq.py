@@ -6,10 +6,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from restriction import RestrictionEnzyme
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 PAGE_FILE = 'ceu-seq.html'
 TITLE = 'CeU-seq — probe chemistry and cDNA linearization'
 GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813'
@@ -20,6 +21,7 @@ CUT = 'GTTCAGGATCCACGACGCTCTTCAAAA'
 LINKER = 'UGAGAUCGGAAGAGCGGUUCAG'
 RT_CONTACT = 11
 ICLIP = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3000544/'
+ICLIP_SUPPLEMENT = 'König et al. 2010 published Supplementary Methods pp. 2–4 (PDF pp. 15–17)'
 BAMHI = RestrictionEnzyme('BamHI', 'GGATCC', 1, 5)
 SOURCE='Li et al.2015 DOI10.1038/nchembio.1836; publisher SI FigS2(b), S3 caption, Supplementary NoteS21–S22; Online Methods, Library construction'
 
@@ -42,23 +44,124 @@ class ProbeSite:
 def protocol_graph():
     g=ProtocolGraph(TITLE, authority=SOURCE + '; author-deposited GSM1554813 extraction and library metadata',
                     representation='published_instance')
-    prior=g.input('rna_probe','Published model RNA probe classes Ψ/U/I; exact sequence/procedure not reviewed',K.MOLECULAR,primary=True,chemical_state=tuple(ProbeSite(x) for x in ('Psi','U','I')))
-    condition=g.input('unreviewed_conditions','Actual FigS2 experimental conditions are unreviewed; no buffer, time or temperature assigned',K.CONDITION,inferred=True)
-    reagent=g.input('n3_cmc','N3-CMC azido carbodiimide; synthesized in source Supplementary Note',K.MOLECULAR)
-    labelled=g.product('labelled','Selected FigS2 Ψ–N3-CMC adduct; U/I probe classes unmodified in this illustrated relation',K.MOLECULAR,chemical_state=tuple(ProbeSite(x).label_selected() for x in ('Psi','U','I')))
-    g.react('label','Source FigS2 probe-labeling relation; no unreviewed buffer/rate/yield assignment',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(reagent,R.STRUCTURAL),(condition,R.CONDITION)),(labelled,))
-    biotin=g.input('dbco_biotin','DBCO–biotin (printed FigS2b)',K.MOLECULAR)
-    clicked=g.product('clicked','Selected Ψ–CMC–biotin adduct; RNA backbone and residue identity retained; unreacted fractions unassigned',K.MOLECULAR,chemical_state=(ProbeSite('Psi').label_selected().click_selected(),ProbeSite('U'),ProbeSite('I')))
-    g.react('click','Source FigS2 DBCO–biotin conjugation; no copper catalyst inferred',S.CHEMICAL_CONVERSION,((labelled,R.TEMPLATE),(biotin,R.STRUCTURAL),(condition,R.CONDITION)),(clicked,))
-    g.mark_terminal(Terminal(clicked.id,Disposition.UNRESOLVED,'The probe event and the production-library interval still require a physical RNA enrichment and cDNA preparation handoff.'))
-    g.declare_reviewed_scope(['rna_probe','n3_cmc','label','dbco_biotin','click'],SOURCE)
-    add_linearization(g, add_cdna_preparation(g))
+    adapted = prepare_linker_bearing_rna(g)
+    add_linearization(g, add_cdna_preparation(g, adapted))
     g.add_source_item(SourceItem(
         'defining_library_methods', 'Defining CeU-seq Methods and modified iCLIP assembly',
-        'The published Online Methods and cited iCLIP main methods support the modeled reaction order. '
-        'The cited supplement, physical enrichment handoff and native PCR contacts remain open.',
+        'Published Online Methods and GSM1554813 connect production enrichment and library construction. '
+        'The cited iCLIP supplement corroborates the local linker and primer orders. '
+        'Native PCR occupancy and sequencing primer and index geometry remain open.',
     ))
     return g
+
+
+def prepare_linker_bearing_rna(graph):
+    source = PUBLISHED_METHODS + ' (Online Methods: CeU-Seq and Library construction)'
+    current = graph.input('production_mrna',
+                          'Prepared poly(A)-enriched, rRNA-depleted HEK293T RNA',
+                          K.MOLECULAR, primary=True, source=GEO)
+    reviewed = [current.id]
+
+    def treat(key, label, kind, reagent, reagent_kind, reagent_role, product, *, conditions=None):
+        nonlocal current
+        stock = graph.input(key + '_stock', reagent, reagent_kind)
+        output = graph.product(key + '_product', product, K.MOLECULAR)
+        inputs = [(current, R.TEMPLATE), (stock, reagent_role)]
+        if conditions:
+            condition = graph.input(key + '_conditions', conditions, K.CONDITION)
+            inputs.append((condition, R.CONDITION))
+            reviewed.append(condition.id)
+        graph.react(key, label, kind, inputs, (output,))
+        reviewed.extend((stock.id, key))
+        current = output
+
+    def recover(key, label, kind, reagent, product, waste, *, state=None):
+        nonlocal current
+        stock = graph.input(key + '_stock', reagent, K.SELECTION)
+        output = graph.product(key + '_product', product, K.MOLECULAR, state=state)
+        excluded = graph.product(key + '_removed', waste, K.WASTE)
+        graph.react(key, label, kind, ((current, R.TEMPLATE), (stock, R.SELECTION)),
+                    (output, excluded))
+        graph.discard(excluded, 'Physical fraction outside the selected production route.')
+        reviewed.extend((stock.id, key))
+        current = output
+
+    treat('fragment_rna', 'Fragment the enriched mRNA', S.FRAGMENTATION,
+          'Magnesium RNA fragmentation buffer', K.CONDITION, R.CONDITION,
+          'Fragmented production RNA')
+    recover('recover_fragments', 'Desalt and concentrate the fragmented RNA', S.CLEANUP,
+            'Ethanol precipitation', 'Recovered RNA fragments', 'Removed precipitation liquid')
+    treat('denature_fragments', 'Heat the RNA fragments in EDTA, then chill', S.THERMAL_TREATMENT,
+          'Source EDTA denaturation and chilling condition', K.CONDITION, R.CONDITION,
+          'Denatured RNA fragments')
+    treat('label', 'React the RNA with N₃-CMC', S.CHEMICAL_CONVERSION,
+          'N₃-CMC reagent in BEU buffer', K.MOLECULAR, R.STRUCTURAL,
+          'CMC-treated RNA and residual labelling reagent',
+          conditions='Source RNA-labelling incubation')
+    recover('remove_cmc', 'Recover the RNA and remove free labelling reagent', S.CLEANUP,
+            'Ethanol precipitation', 'Recovered CMC-treated RNA', 'Removed precipitation liquid')
+    treat('carbonate', 'Treat the recovered RNA with carbonate', S.CHEMICAL_CONVERSION,
+          'Sodium carbonate buffer', K.CONDITION, R.CONDITION,
+          'RNA after selective removal of labile adducts')
+    recover('recover_carbonate', 'Recover RNA after carbonate treatment', S.CLEANUP,
+            'Ethanol precipitation and water resuspension', 'Recovered labelled RNA',
+            'Removed precipitation liquid')
+    treat('click', 'Attach DBCO–PEG4–biotin to selected azide-bearing RNA', S.CHEMICAL_CONVERSION,
+          'DBCO–PEG4–biotin', K.MOLECULAR, R.STRUCTURAL,
+          'Clicked RNA mixture including biotin-conjugated Ψ',
+          conditions='Source incubation in water')
+    recover('recover_clicked', 'Recover the RNA after biotin conjugation', S.CLEANUP,
+            'Ethanol precipitation and water resuspension', 'Recovered clicked RNA',
+            'Removed precipitation liquid')
+    recover('capture', 'Capture biotin-bearing RNA on C1 streptavidin beads', S.AFFINITY_CAPTURE,
+            'Prepared C1 streptavidin beads in source binding buffer',
+            'Captured RNA on beads', 'Non-retained capture liquid')
+    recover('capture_wash', 'Wash the captured RNA and exchange into PNK wash buffer', S.CLEANUP,
+            'Source binding wash and PNK wash buffer', 'Washed bead-bound RNA', 'Removed bead washes')
+    treat('rna_dephosphorylate', 'Dephosphorylate the captured RNA 3′ ends',
+          S.DEPHOSPHORYLATION, 'Shrimp alkaline phosphatase', K.CATALYST, R.CATALYST,
+          'Bead-bound RNA after 3′ end treatment')
+    rna = role('Enriched RNA insert')
+    substrate = Scene()
+    substrate.strand('RNA', (rna,), mod3='OH', label='Representative dephosphorylated RNA end')
+    substrate.ligation_end('RNA', rna.name, kind='single-strand', polarity='3-prime')
+    recover('sap_wash', 'Wash the phosphatase-treated beads before ligation', S.CLEANUP,
+            'Source high-salt, PNK and RNA ligation buffers',
+            'Washed bead-bound RNA prepared for ligation', 'Removed phosphatase and washes',
+            state=substrate)
+
+    linker = Segment('Published RNA linker', LINKER)
+    linker_view = Scene()
+    linker_view.strand('linker', (linker,), mod5='Phos', mod3='Puromycin')
+    linker_view.ligation_end('linker', linker.name, kind='single-strand', polarity='5-prime')
+    donor = graph.input('rna_linker', 'Published phosphorylated, puromycin-blocked RNA linker',
+                        K.ADAPTER, state=linker_view)
+    ligase = graph.input('rna_ligase', 'T4 RNA ligase 1', K.CATALYST)
+    end_view = Scene()
+    end_view.strand('RNA', (rna, linker), mod3='Puromycin',
+                    label='INFERRED — RNA bearing the ligated 3′ linker')
+    end_view.junction('RNA', rna.name, linker.name)
+    joined = graph.product('linker_ligated', 'Linker-bearing RNA in the bead-bound mixture',
+                           K.MOLECULAR, state=end_view, inferred=True)
+    graph.react('ligate_rna_linker', 'INFERRED — attach the 3′ RNA linker on the beads',
+                S.LIGATION, ((current, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST)),
+                (joined,), geometry=AdapterLigationGeometry.known(
+                    'single-strand', substrate, linker_view,
+                    statement='The selected RNA 3′ hydroxyl meets the published linker 5′ phosphate. '
+                              'Linker structure and perfect occupancy are not inferred.'))
+    reviewed.extend((donor.id, ligase.id, 'ligate_rna_linker'))
+    current = joined
+    recover('linker_wash', 'Wash away excess linker from the bead-bound RNA', S.CLEANUP,
+            'Four source wash-buffer rinses', 'Washed linker-bearing RNA mixture',
+            'Removed free linker and washes', state=end_view)
+    recover('elute_linker_rna', 'Elute reacted RNA from the beads', S.EXTRACTION,
+            'Source elution described without a formulation', 'Eluted RNA carrying the linker',
+            'Residual beads and components', state=end_view)
+    recover('recover_linker_rna', 'Precipitate the eluted RNA for reverse transcription', S.CLEANUP,
+            'Ethanol precipitation', 'Recovered linker-bearing RNA',
+            'Removed precipitation liquid', state=end_view)
+    graph.declare_reviewed_scope(reviewed, source + '; ' + GEO)
+    return current
 
 
 def primer_prefix():
@@ -70,15 +173,10 @@ def primer_prefix():
     )
 
 
-def add_cdna_preparation(graph):
+def add_cdna_preparation(graph, template):
     linker_tail = Segment('RNA linker priming interval', LINKER[-RT_CONTACT:])
     linker_leader = Segment('RNA linker before priming interval', LINKER[:-RT_CONTACT])
     rna = role('Enriched RNA insert')
-    template_view = Scene()
-    template_view.strand('RNA', (rna, linker_leader, linker_tail), mod3='Puromycin',
-                         label='Selected ligated and recovered RNA')
-    template = graph.input('adapted_rna', 'Recovered linker-bearing RNA from the pulldown',
-                           K.MOLECULAR, state=template_view, primary=True)
     paired = Segment('RT primer 3′ contact', RT_HANDLE[-RT_CONTACT:])
     primer_parts = (*primer_prefix(), Segment('Unpaired RT handle', RT_HANDLE[:-RT_CONTACT]), paired)
     primer_view = Scene()
@@ -131,7 +229,7 @@ def add_cdna_preparation(graph):
                 S.CLEANUP, ((circle, R.TEMPLATE), (reagent, R.SELECTION)), (recovered, waste))
     graph.discard(waste, 'Precipitation workup fractions; recovery remains unquantified.')
     graph.declare_reviewed_scope(
-        ('adapted_rna', 'rt_primer', 'prime_rt', 'superscript_iii', 'reverse_transcribe',
+        ('rt_primer', 'prime_rt', 'superscript_iii', 'reverse_transcribe',
          'denaturing_gel', 'select_cdna', 'circligase_ii', 'circularize_cdna',
          'circle_cleanup', 'recover_circle'),
         PUBLISHED_METHODS + ' (Library construction); ' + ICLIP + ' (iCLIP analyses)',
@@ -172,6 +270,11 @@ def add_linearization(graph, prepared):
                           state=Construct([Segment('P5 PCR primer', TRUSEQ_P5_FULL)]))
     reverse = graph.input('pcr_reverse', 'Published P7 PCR primer', K.OLIGO,
                           state=Construct([Segment('P7 PCR primer', PE_PCR_PRIMER_2)]))
+    opened = Construct(linear_view.strands['cDNA'].segs, name='Selected opened CeU-seq cDNA')
+    first_copy = PrimerExtension(opened, forward.state, 19,
+                                 'The terminal 19 bases of P5 pair to the opened reference strand.')
+    second_copy = PrimerExtension(first_copy.product(), reverse.state, 20,
+                                  'The terminal 20 bases of P7 pair to the first full copy.')
     polymerase = graph.input('pcr_polymerase', 'PCR polymerase; original stock unassigned', K.CATALYST)
     amplified = graph.product('amplified_cdna', 'CeU-seq PCR product; complete strands unassigned',
                               K.MOLECULAR)
@@ -179,8 +282,12 @@ def add_linearization(graph, prepared):
                 ((linear, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (polymerase, R.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    linear.state, reason='The deposited sample describes PCR after BamHI linearization. '
-                                         'The published orders are known. Opposing contacts on the native PCR precursor remain open.'))
+                    linear.state, reason='The published orders support successive primer contacts '
+                                         'on the selected reference. Native occupancy remains open.'))
+    for label, contact in (('P5 on the opened cDNA', first_copy),
+                           ('P7 on the full P5 copy', second_copy)):
+        graph.annotate(DetailView('pcr', 'INFERRED — ' + label, contact.statement,
+                                  state=contact))
     gel = graph.input('library_gel', 'Final library gel purification', K.SELECTION)
     retained = graph.product('purified_cdna', 'Gel-purified CeU-seq PCR product', K.LIBRARY)
     excluded = graph.product('library_gel_reject', 'Excluded gel material and cleanup fractions', K.WASTE)
@@ -189,7 +296,7 @@ def add_linearization(graph, prepared):
                 changes_molecule=False)
     graph.discard(excluded, 'Physical gel purification; excluded composition and recovery remain open.')
     graph.sequence(retained, SequencingPlan(
-        acquired_roles=('Read 1',),
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         limitation='GSM1554813 reports 50-base single-end acquisition. The full product, '
                    'sequencing primer site and index acquisition remain open.',
     ))
@@ -197,21 +304,24 @@ def add_linearization(graph, prepared):
         ['polished_circle', 'cut_oligo', 'bamhi', 'cut_oligo_annealing', 'linearize',
          'pcr_forward', 'pcr_reverse', 'pcr_polymerase', 'pcr', 'library_gel', 'purify_pcr', 'purified_cdna'],
         PUBLISHED_METHODS + ' (Online Methods, Library construction); ' + GEO +
-        ' (WT_Pulldown_Rep1); BamHI recognition and cut positions from ' + BAMHI_REFERENCE,
+        ' (WT_Pulldown_Rep1); ' + ICLIP_SUPPLEMENT +
+        '; BamHI recognition and cut positions from ' + BAMHI_REFERENCE,
     )
 
 
 def render_page():
     from page import head, info
+    from protocol_views import render_annotations
     graph = protocol_graph()
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Private partial preview. The inferred bases show the local BamHI '
              'recognition duplex and the two cDNA ends of the reported circular-library '
-             'opening with the published cut oligo. The input is recovered linker-bearing RNA. '
-             'The upstream enrichment handoff and complete sequencing library remain open. The deposited wild-type sample has a '
+             'opening with the published cut oligo. The workflow begins with prepared poly(A) RNA. '
+             'Native PCR contacts and the full sequencing library remain open. The deposited wild-type sample has a '
              '50-base single-end read.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'purified_cdna')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_ceu_seq.html">Research notes and remaining source review</a></p></main>',
     ))
 

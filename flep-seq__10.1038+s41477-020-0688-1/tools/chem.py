@@ -280,12 +280,19 @@ def protocol_graph():
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE), (sequencing_buffer, InputRole.CONDITION),
                                    (loading_beads, InputRole.CONDITION)), (loading_mix,),
                 changes_molecule=False, source=ONT_REFERENCE)
-    flow_cell = graph.input("minion_flow_cell", "Primed MinION flow cell; historical study model unassigned",
+    flow_cell = graph.input("minion_flow_cell", "MinION flow cell before buffer priming",
                             MaterialKind.CONDITION, source=ONT_REFERENCE)
+    flush = graph.input("minion_flush", "Reference Flush Buffer with Flush Tether",
+                        MaterialKind.CONDITION, inferred=True, source=ONT_REFERENCE)
+    primed = graph.product("minion_primed", "Flow cell primed through the priming port",
+                           MaterialKind.CONDITION, inferred=True, source=ONT_REFERENCE)
+    graph.react("minion_prime", "INFERRED — prime the flow cell with two additions of flush mix",
+                StepKind.GENERIC, ((flow_cell, InputRole.CONDITION), (flush, InputRole.CONDITION)),
+                (primed,), changes_molecule=False, source=ONT_REFERENCE)
     loaded = graph.product("minion_loaded", "cDNA library on the MinION flow cell",
                            MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
-    graph.react("minion_load", "INFERRED — transfer the prepared library to the flow cell",
-                StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE), (flow_cell, InputRole.CONDITION)),
+    graph.react("minion_load", "INFERRED — transfer the cDNA library through the SpotON sample port",
+                StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE), (primed, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=ONT_REFERENCE)
     graph.sequence(loaded, SequencingPlan(
         limitation="Study MinION sequencing of cDNA. Full motor-adapter geometry, "
@@ -294,7 +301,8 @@ def protocol_graph():
                                  "minion_end_cleanup", "minion_amx", "minion_quick_ligase",
                                  "minion_ligation_buffer", "minion_adapter_ligation", "minion_library_beads",
                                  "minion_library_cleanup", "minion_sequencing_buffer", "minion_loading_beads",
-                                 "minion_prepare_loading", "minion_flow_cell", "minion_load", "minion_loaded"),
+                                 "minion_prepare_loading", "minion_flow_cell", "minion_flush", "minion_prime",
+                                 "minion_load", "minion_loaded"),
                                 ONT_REFERENCE)
     graph.declare_reviewed_scope(
         ("allocate_cdna", "pilot_polymerase", "pilot_pcr", "pilot_gel", "pilot_gel_recovery",
@@ -333,7 +341,7 @@ def render_page():
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "<h2>Pilot PCR and quality control</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "pilot_qc", stop_steps={"allocate_cdna"})),
-        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation and cleanup. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),
+        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation, cleanup and buffer priming before loading through the separate SpotON sample port. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),
         "</main>",
     ])
 

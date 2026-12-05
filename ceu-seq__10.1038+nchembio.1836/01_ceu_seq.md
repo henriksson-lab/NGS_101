@@ -109,3 +109,15 @@ handoff and PCR occupancy remain open. The linked König supplement
 could not be retrieved via its PMC attachment on this pass. No reads
 were sampled.
 [König et al., iCLIP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3000544/)
+
+## Continuous production RNA-to-library route
+
+The published Online Methods “CeU-Seq” and “Library construction,” corroborated by the author-deposited WT_Pulldown_Rep1 sample record, connect prepared poly(A) RNA to reverse transcription. The graph follows fragmentation, N₃-CMC labelling and carbonate treatment, biotin conjugation, streptavidin capture, phosphatase treatment, bead-bound 3′ linker ligation, the removal of excess linker, and RNA elution and precipitation. The visible linker carries the published 5′ phosphate and 3′ puromycin. The recovered preparation feeds the existing RT and circularization path. Figure S2 probe results remain a separate analytical observation. The documented sequencing acquisition is a single 50-base read. The exact elution formulation, cited iCLIP supplement and native first-cycle PCR contacts remain open. No reads were sampled. [Published Online Methods](https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome) · [WT_Pulldown_Rep1 sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813)
+
+The cited König iCLIP supplement (printed pp. 2–4) confirms the 3′-puromycin
+linker, cut oligo and paired PCR primer orders. The CeU-seq primer prefix
+and acquisition follow its own Online Methods and deposit. The private
+view now computes the P5 contact on the opened strand and the P7 contact
+on the selected first copy. Native occupancy and sequencing primer
+geometry remain unresolved.
+[Published iCLIP supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf)

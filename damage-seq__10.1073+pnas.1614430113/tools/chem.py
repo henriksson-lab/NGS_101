@@ -4,21 +4,22 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 import seqprimers as sp
 from page import head, info, caveat, table
-from protocol_views import WorkflowSection, PlanLimitationSection, assemble_page
+from protocol_views import PlanLimitationSection, assemble_page
 PAGE_FILE='damage-seq.html';TITLE='Damage-seq — copy the boundary before a bulky adduct';NOTES='01_damage-seq.html'
 SOURCE='<a href="https://doi.org/10.1073/pnas.1614430113">Hu et al. (2016)</a>, published main PMC5068337, Results, Figure 1 and Methods. The chemistry-relevant SI Appendix remains unavailable in the current source bundle.'
 SUMMARY='Fragment genomic DNA, ligate an adapter and select Pt-adduct-bearing strands, then extend a biotinylated primer with Q5. Stalled and unblocked products both proceed to library preparation; full-length background reads are filtered after sequencing.'
 CAVEAT='This is a source-limited partial model from full main text,not a complete chemistry review. SIAppendix download is blocked by the source gate; exact oligos,ligatingends/conditions,strand-separationdetails and runmask remain unassembled,not claimed unpublished. New primer-derived DNA does not contain the template Pt adduct. Antibody enrichment and polymerase stalling are not modeled as perfect or quantitative. Both stalled and unblocked classes remain sequenced; computational filtering is not molecular disposal.'
 
 
+SI_APPENDIX = "https://pmc.ncbi.nlm.nih.gov/articles/instance/5068337/bin/pnas.1614430113.sapp.pdf"
 GEO_METHOD = "GSM2186611, GM12878 cisplatin Damage-seq replicate 1, depositor Extraction protocol"
 AD1_DONOR = "GATCGGAAGAGCACACGTCTGAACTCCAGTCA"
 BIO3 = "TGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
@@ -313,16 +314,29 @@ def protocol_graph():
                      (gel, R.CONDITION)), (assay,), changes_molecule=False)
  g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Separate analytical comparison described in Figure 1B.'))
  g.declare_reviewed_scope((*qc_targets, 'qc_gel', 'qc_compare'), g.authority)
- forward=g.input('forward_index_primer','Source indexed-PCR forward polymer; exact identity awaits SI',K.OLIGO,state=molecule('forwardPCRprimer',(role('unassembledsourceforwardprimer'),)))
- reverse=g.input('reverse_index_primer','Source indexed-PCR reverse polymer; exact identity awaits SI',K.OLIGO,state=molecule('reversePCRprimer',(Segment('index-bearingprimer;positionunassigned','[unassembledindexedprimer]',placeholder=True,feature=INDEX),)))
- mix=g.input('pcr_mix','Unassigned molecular reagent supply for source library PCR; no kit recipe inferred',K.MOLECULAR)
+ forward=g.input('forward_index_primer','NEBNext Multiplex Oligos forward primer role; exact identity open',K.OLIGO,state=molecule('forwardPCRprimer',(role('unassembledsourceforwardprimer'),)))
+ reverse=g.input('reverse_index_primer','NEBNext Multiplex Oligos indexed primer role; exact identity open',K.OLIGO,state=molecule('reversePCRprimer',(Segment('index-bearingprimer;positionunassigned','[unassembledindexedprimer]',placeholder=True,feature=INDEX),)))
+ beads=g.input('library_cleanup_beads','HighPrep PCR beads used for two distinct library cleanups',K.SELECTION)
+ cleaned=g.product('cleaned_pcr_input','Recovered Ad2-ligated DNA for indexed PCR',K.MOLECULAR,state=retained.state)
+ before_waste=g.product('before_pcr_waste','Unretained cleanup material; composition unassigned',K.WASTE)
+ g.react('clean_before_pcr','Recover Ad2-ligated DNA with HighPrep PCR beads',S.CLEANUP,
+         ((retained,R.TEMPLATE),(beads,R.SELECTION)),(cleaned,before_waste),
+         source=GEO_METHOD)
+ g.discard(before_waste, 'The recovered bead-cleaned DNA is carried forward.')
+ mix=g.input('pcr_mix','NEBNext Q5 Hot Start HiFi PCR Master Mix',K.MOLECULAR)
  polymerase=g.product('pcr_enzyme','Unassigned catalytic portion of that same source PCR supply',K.CATALYST)
  nts=g.product('pcr_nucleotides','Unassigned nucleotide-bearing portion of that same source PCR supply',K.MOLECULAR)
  conditions=g.product('pcr_conditions','Unassigned nonincorporated portion of that same source PCR supply',K.CONDITION)
  g.react('pcr_supply_components', 'View functional components of the same PCR supply; formulation unresolved', S.GENERIC,
          ((mix,R.TEMPLATE),), (polymerase,nts,conditions), changes_molecule=False)
  library=g.product('library','Indexed sequencing library with stalled and unblocked classes',K.LIBRARY,state=DamageState('library'))
- g.react('pcr','Source indexed PCR; both molecular classes proceed to sequencing',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(retained.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
+ amplicons=g.product('library_amplicons','Indexed DNA before the final bead cleanup',K.MOLECULAR,state=library.state)
+ g.react('pcr','Source indexed PCR; both molecular classes proceed to sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(amplicons,),geometry=PCRGeometry.unavailable(cleaned.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
+ after_waste=g.product('after_pcr_waste','Unretained cleanup material; composition unassigned',K.WASTE)
+ g.react('clean_after_pcr','Recover indexed DNA with HighPrep PCR beads',S.CLEANUP,
+         ((amplicons,R.TEMPLATE),(beads,R.SELECTION)),(library,after_waste),
+         source=GEO_METHOD)
+ g.discard(after_waste, 'The recovered bead-cleaned DNA is carried forward.')
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                    acquired_roles=('Read 1', 'Read 2'),
                                    limitation=SEQUENCING_UNAVAILABLE))
@@ -336,11 +350,14 @@ def protocol_graph():
                            'clean_extension', 'extension_after_cleanup',
                            'extension_denaturation', 'denature_extension',
                            'denatured_extension', 'streptavidin', 'purify_extension'), GEO_METHOD)
- return g.require_publishable()
+ g.declare_reviewed_scope(('library_cleanup_beads', 'cleaned_pcr_input', 'clean_before_pcr',
+                           'library_amplicons', 'clean_after_pcr'), GEO_METHOD)
+ g.add_source_item(SourceItem('si_appendix', 'Defining SI Appendix, SI Materials and Methods', SI_APPENDIX))
+ return g
 def render_page():
  g=protocol_graph()
  return assemble_page(g,(
-  head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1>',
+  head(TITLE),'<div class="wrap" data-protocol-complete="false"><h1>'+TITLE+'</h1>',
   '<p class="research-notes"><a href="'+NOTES+'">Research notes and source checklist</a></p>',info(SOURCE),
   '<h2>Copy the lesion boundary</h2>',
   '<p>Damage-seq maps bulky cisplatin adducts by extending a primer until the polymerase stalls. The platinum adduct stays on the original genomic template. The newly synthesized strand reports the nearby boundary without containing the adduct itself.</p>',
@@ -348,7 +365,7 @@ def render_page():
   caveat('The main article and Figure 1 establish the preparation order. INFERRED — the stall panel '
          'uses a representative A–GG context supported by Figure 2. The detailed SI Appendix remains '
          'behind the recorded download gate. The original cisplatin sample metadata specifies the adapters and two possible extension primers. The Bio3 landing view is conditional. Other oligo orders, '
-         'occupied genomic bases, separation details, sequencing platform and run mask remain open.'),
+         'occupied genomic bases, separation details and the run mask remain open.'),
   '<h2>Keep molecular background separate from read filtering</h2>',
   table(('Material or output','Interpretation'),(
    ('Stalled extension','Primer-derived DNA ends near a blocking template lesion; exact molecular geometry remains unresolved.'),
@@ -357,7 +374,10 @@ def render_page():
    ('Read filtering','Adapter-1-starting background reads are discarded after sequencing. This is a computational filter, not a physical discard of every background molecule.'),
    ('Lesion coordinate','The source places the lesion immediately upstream of the aligned boundary read. This readout interpretation does not locate a Pt group in the new DNA strand.'))),
   '<h2>Sequencing scope</h2>',info(SEQUENCING_ENDING),PlanLimitationSection('library'),
-  WorkflowSection('Source-qualified preparation and unresolved molecular fates'),
+  '<h2>Source-qualified preparation and unresolved molecular fates</h2>',
+  workflow_panel(workflow_from_protocol_graph(g, 'library')),
+  '<h2>Separate diagnostic PCRs</h2>',
+  workflow_panel(workflow_from_protocol_graph(g, 'qc')),
   AnnotationSlot.AFTER_WORKFLOW,
   '<p>The distinct Pt-XR-seq branch in the same paper uses different chemistry and is outside this graph.</p></div>'))
 
@@ -373,5 +393,7 @@ def selftest():
   c('QC fraction comes from ligation products','1% of the ligation products' in text)
   c('background discard is post-sequencing','After sequencing, reads from undamaged DNA' in text and 'discarded before alignment and data analysis' in text)
   c('reported lesion boundary is upstream of reads','immediately 5′ (upstream) of our reads' in text)
- protocol_graph().require_publishable()
+ c("The defining SI Appendix remains an open publication requirement", protocol_graph().publication_problems(),
+   ["authoritative source item 'si_appendix' is not accounted for"])
+ c("The private preview lacks the completion marker", 'data-protocol-complete="true"' in render_page(), False)
  c.report()

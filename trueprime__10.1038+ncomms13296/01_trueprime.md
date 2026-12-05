@@ -14,3 +14,10 @@
 - 🔴 The Ion Torrent library preparation for the Supplementary Fig. 2 products is not described. The schematic shows it as an unresolved step and does not invent primer sites. A previous model version attached the HiSeq 2500/NEBNext passage to this purified-DNA branch; that was a model mistake, corrected 2026-10-17.
 
 In the 2026-12-03 bounded source check, Supplementary Figure 2 established the 6 h products and Ion Torrent platform. Searches for a linked Ion Torrent accession or library preparation record did not identify one for those three inputs. The amplification uses genomic-template-dependent primers, and the original source does not assign a concrete sequence to this branch’s library preparation.
+
+The purified-DNA Methods explicitly add the water, reaction buffer,
+dNTPs and both enzymes to the neutralized DNA before amplification.
+The graph now represents that addition and follows repeated priming
+and displacement within the same Figure 4 reaction. Supplementary
+Figure 2 describes its 6 h Ion Torrent experiment separately.
+[Published article, Whole genome amplification Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5141293/)
