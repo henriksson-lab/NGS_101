@@ -51,3 +51,14 @@ lengths, RMX receiving junction and complete read geometry remain open.
 ## SbfI release and the T7 template
 
 The published Methods place the SbfI site between the probe’s first biotinylated base and its T7 promoter. The reference cut leaves a four-base 3′ overhang on each side. The diagram now carries the selected promoter-bearing DNA into bead cleanup and IVT, with the biotin-bearing linker retained on the residual bead side. Actual native cleavage occupancy and distal ends remain open. The RNA Qubit aliquot is now typed as QC material. [Published Nano-C Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/) · [NEB SbfI cleavage](https://enzymefinder.neb.com/)
+
+ENA PRJEB44135 identifies its Nano-C records as single-read MinION
+runs and groups them separately from the study's Illumina libraries.
+The SRA copy labels the Nano-C library source genomic. The defining
+Methods specify that the contact DNA is transcribed and that the
+resulting RNA is loaded using SQK-RNA002. The schematic uses that
+source for the physical read substrate. Exact motor-adapter geometry
+and the run for a particular viewpoint panel remain open.
+No reads were sampled.
+[Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/)
+[ENA study](https://www.ebi.ac.uk/ena/browser/view/PRJEB44135)

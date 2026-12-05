@@ -65,13 +65,24 @@ def build_graph(g):
     return finish_graph(g,native)
 
 def finish_graph(g,native):
+    loading_source = 'Published PMC6101500 JATS Methods line 64, Nanopore sequencing, native bacterial DNA.'
+    selected = g.product('kit_input_allocation', '125 ng recovered native DNA for the historical kit',
+                         K.MOLECULAR, state=native.state)
+    rest = g.product('gel_recovery_remainder', 'Untransferred recovered DNA, if any',
+                     K.MOLECULAR, state=native.state)
+    g.react('allocate_kit_input', 'Select the reported 125 ng from the recovered native DNA',
+            S.SPLIT, ((native, R.TEMPLATE),), (selected, rest),
+            changes_molecule=False, source=loading_source)
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                             'The source does not assign an amount or fate to any remainder.'))
+    g.declare_reviewed_scope(('allocate_kit_input',), loading_source)
     kit=g.input('kit','source low input expansion pack plus SQK-MAP007 R9',K.ADAPTER)
     unknown=AdapterLigationGeometry.unavailable('The article identifies SQK-MAP007 R9 plus a low input expansion pack. The applicable historical kit protocol and adapter-end geometry have not been reviewed; modern ONT chemistry is not substituted.')
     library=g.product('library','historical-kit library boundary',K.LIBRARY,state=limitation(unknown.statement + ' Final molecule classes remain unassigned. The neutral DNA above is a substrate reference.'),inferred=True,source=SOURCE)
     other=g.product('kit_other','unresolved kit products and residual substrates',K.MOLECULAR,state=limitation('Adapter excess, losses and alternative products are unexpanded.'))
-    g.react('prepare','Historical kit preparation boundary; source branch is unamplified',S.MAGIC,[(native,R.TEMPLATE),(kit,R.STRUCTURAL)],[library,other],geometry=unknown,reason='Kit identity and sequencing endpoint are source-established. Historical kit chemistry remains unresolved; no end-prep, ligase, motor or hairpin geometry is inferred.')
+    g.react('prepare','Historical kit preparation boundary; source branch is unamplified',S.MAGIC,[(selected,R.TEMPLATE),(kit,R.STRUCTURAL)],[library,other],geometry=unknown,reason='Kit identity and sequencing endpoint are source-established. Historical kit chemistry remains unresolved; no end-prep, ligase, motor or hairpin geometry is inferred.')
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Historical-kit byproducts and complete conversion remain unassigned.'))
-    g.sequence(library,SequencingPlan(limitation='Published native-DNA branch: low input expansion pack plus SQK-MAP007 R9, sequenced on R9.4 flow cells. Adapter geometry, strand acquisition and per-molecule read length remain unassigned. Human MDA/T7-endonuclease/SQK-LSK308 R9.5 and companion Illumina branches are outside scope.',acquired_roles=('Sequencing output',),read_uses={'Sequencing output':'include'}))
+    g.sequence(library,SequencingPlan(limitation='Published native-DNA branch: low input expansion pack plus SQK-MAP007 R9, sequenced on R9.4 flow cells for 48 h. Adapter geometry, strand acquisition and per-molecule read length remain unassigned. Human MDA/T7-endonuclease/SQK-LSK308 R9.5 and companion Illumina branches are outside scope.',acquired_roles=('Sequencing output',),read_uses={'Sequencing output':'include'}))
     g.declare_reviewed_scope(('parent','guides','nuclease','cut','proteinase','deproteinize','pfge','isolate','agarase','agarose_conditions','digest_agarose','recovery','ethanol_wash','resuspension_water','recover','kit','prepare','library'),SOURCE+' Example DNA and boundaries are invented; historical kit protocol is deferred, not claimed absent.')
     return g.require_publishable()
 

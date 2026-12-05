@@ -61,9 +61,14 @@ def qc(g, key, x, label):
 def finish(g, x, label, limitation):
     lib = g.product('library', label, K.LIBRARY)
     g.react('library_identity', 'Physical library interface; complete molecular state unassembled', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
-    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-                                    read_lengths={'Read 1': 105, 'Read 2': 105},
-                                    limitation=limitation))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 105, 'Read 2': 105},
+        read_uses={
+            'Read 1': 'Use the pair to recover and map the original transcript ends',
+            'Read 2': 'Use the pair to recover and map the original transcript ends',
+        },
+        limitation=limitation))
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry; fixed A/B inline-control feature spans unassembled', 'Private partial graph; no full source audit or accepted absence.'))
     return g
 
@@ -319,7 +324,11 @@ def protocol_graph():
                               'nebnext_adapter', 'nebnext', 'adapted_bead_cleanup_condition',
                               'adapted_bead_cleanup', 'library_egel', 'select_library_band',
                               'size_condition', 'size'), SOURCE)
-    return finish(g,x,'Physical TIF-seq junction-fragment DNA library; full oligo landing unassembled','Associated AM and published SI state HiSeq2000 paired-end105bp; exact primer/index geometry unassembled. Chimera filtering follows acquisition and never physically removes library molecules.')
+    return finish(g, x, 'Physical TIF-seq junction-fragment library',
+                  'The associated Methods and published supplement state HiSeq 2000 paired-end '
+                  '105-base reads. Three runs from the YPD examples GSM956493 and GSM956499 '
+                  'each report 210 bases per paired spot on average. Exact primer and index '
+                  'geometry remain open. Chimera filtering occurs after acquisition.')
 
 def selftest():
     from checks import Check,Source,have

@@ -118,5 +118,10 @@
       "verification": "18 focused protocol checks pass; source guard no failures; pairing0; native Chrome inspected."
     }
   ],
-  "conclusion": "Normal source/inventory/endpoint gate passes for this selected public preparation; complete molecular mechanism, source review and missing-information acceptance are not claimed."
+  "conclusion": "Normal source/inventory/endpoint gate passes for this selected public preparation; complete molecular mechanism, source review and missing-information acceptance are not claimed.",
+  "hnrnp_c_lane_pool_review": {
+    "locator": "Published MOESM21 Supplementary Methods, High-throughput sequencing and mapping, pp. 4–5, extracted lines 2170–2192",
+    "finding": "The selected hnRNP C replicate 1 contributes to one 54-nt GA2 lane alongside independently prepared replicates 2 and 3. Published inline experiment barcodes TG, TC and CA are reported across the pool; the no-antibody controls have their separate lane allocation.",
+    "remaining": "Amounts, per-experiment primer-stock occupancy and full run/index topology remain unassigned."
+  }
 }

@@ -1022,5 +1022,9 @@
       "scope": "Independent implementation-only critical review using released protocol declarations and parent-supplied frozen source scope. No original documents inspected; automated source suites/guards run. Does not supply an independent original-source absence pass, change historical status, or accept missing-information claims.",
       "verification": "Source suite2pass; pagebuild; chemistry36steps0contradictions; pairing0; guard0exact0failed5unassigned across3; diffcheckpass."
     }
-  ]
+  ],
+  "reb1_sample_run_review": {
+    "locator": "GEO GSM1111706 fields Characteristics, Extraction protocol, Instrument model and Data processing; SRA SRX263794",
+    "finding": "The matched 80 mM Reb1-3×FLAG native IP record confirms yeast sample and HiSeq 2000 paired-end 25-base alignment. The accession evidence is qualified to the IP branch and does not assign a kit index, index mask or physical read primer."
+  }
 }

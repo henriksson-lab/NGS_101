@@ -29,8 +29,18 @@ def assay(g,key,x,label):
 def pcr(g,key,x,label,primers):
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(x.state or unknown('Whole operational PCR geometry not assembled'),reason='Historical E7300 v5.0 stock orders are shown conditionally. The study kit revision, index and actual PCR binding sites remain unassigned.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
-def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+def finish(g, x, limitation):
+    lib = g.product('library', 'Source recovered sequencing preparation; complete molecular state unassembled',
+                    K.LIBRARY)
+    g.react('library_identity', 'Source recovered sequencing library', S.GENERIC,
+            ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Trim adapters and filter low-quality sequence before mature tRNA alignment'},
+        limitation=limitation))
+    g.add_source_item(SourceItem('pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
+                                 'Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
+    return g
 
 SOURCE='Published HAC-seq main PMC7969016 Methods65/77/81/85,Results95/103/Fig2caption107 and originalFig2p6. Source three groups not collapsed. WorkbookTableS1 opening is cleavage-ratio data, not an operational primer table; SI DOCXcaption only. Whole kit/end/read geometry unassembled.'
 GROUPS=('Ctrl','HAC','DM-HAC')
@@ -266,7 +276,12 @@ def graph_for_group(group):
  g.annotate(DetailView('kit_pcr', 'INFERRED — Index Primer 1 on the conditional first PCR copy',
      reverse.statement + ' The example index is a vendor reference.',
      state=reverse.rows()))
- return finish(g,x,'SourceIlluminaNextSeq500;exactrunlength/indexcycles/wholeoligosandprimerlandinggeometryunassembled. Authors report3primecleaved/full-lengthRNAendscompatiblewithlibraryligationand5primecleaved3endblocked. Failedligationdoesnotphysicallydestroyall5primefragments; sourcekit workupandactualoffproducts notmolecularlyassembled. RNAcleavage ratio/sitecalling iscomputational,notliteralRNAremoval. AlkBnotassumedperfect; sourceAlkB-resistanttRNA sites andfalsepositiveslimitquantitation.')
+ return finish(g, x, 'GEO GSE157682 and NCBI RunInfo identify two single-read NextSeq 500 '
+               'deposits for each of the control, HAC and DM-HAC preparations. Stored read '
+               'lengths vary by replicate. The physical cycle mask, index acquisition and '
+               'native primer contacts remain open. The source distinguishes ligation-compatible '
+               '3′ fragments and full-length RNA from 5′ fragments with blocked 3′ ends. '
+               'Cleavage-site calling is downstream analysis.')
 def protocol_graph():return graph_for_group('HAC')
 def selftest():
  from checks import Check,Source,have

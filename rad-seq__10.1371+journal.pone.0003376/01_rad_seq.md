@@ -100,3 +100,16 @@ lookups did not return a verified run. The later Hohenlohe stickleback
 accessions SRX015871–SRX015877 pertain to a separate data set.
 [Illumina customer oligo document, pp. 1–3](https://www.seqanswers.com/filedata/fetch?id=303216) ·
 [Later data-set attribution](https://pmc.ncbi.nlm.nih.gov/articles/PMC4717917/)
+
+### Official archive lookup for SRA001825.1
+
+The defining Methods cite the submission identifier SRA001825.1.
+An NCBI SRA ESearch query returned zero records for each of the
+versioned and unversioned identifiers. The corresponding NCBI
+RunInfo requests returned no rows. The ENA report request timed
+out, so its availability remains unverified. These results leave
+the study run, loaded sequencing primer, and acquired cycle count
+unassigned. No sequence reads were requested.
+[Defining RAD-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2557064/) ·
+[NCBI query for the cited accession](https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=sra&term=SRA001825.1&retmode=json) ·
+[NCBI RunInfo locator](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRA001825.1)

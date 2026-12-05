@@ -162,3 +162,11 @@ failed to load, and the PMC archive supplement bundle contains figure
 assets. This leaves the publication source requirement unresolved.
 [Published article, Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/#F1) ·
 [Publisher Supplemental Material locator](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)
+
+The post-digestion graph now keeps the genomic backbone present after
+uracil base excision and shows its interruption in a separate
+endonuclease step. The intermediate tracks adapter-bearing DNA with
+abasic positions and released uracil. Figure 1B provides the route order,
+and the defining uracil Results provide the reference order of enzyme action. The post-digestion stock and timing remain unresolved. The exact
+published supplement and the selected GEO and SRA run pages did not
+yield new source detail in this pass. No reads were sampled.

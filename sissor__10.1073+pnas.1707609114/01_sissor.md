@@ -87,3 +87,16 @@ AMPure XP bead suspension to remove unligated adapter. The library used in
 the indexed PCR is the material eluted from those beads with 20 µL water.
 The private graph preserves the same unresolved opened-end state through
 bead retention and elution.
+
+Published SI §I.3 identifies USER as the loop-opening reagent. NEB's
+manufacturer FAQ identifies uracil DNA glycosylase and Endonuclease VIII
+as its co-supplied contributors and describes backbone cleavage on both
+sides of the abasic residue. The graph now identifies both catalysts in
+that single stock. Native ligated ends and the distribution of other
+cleavage products remain unresolved.
+
+The study gives SRP106579 for its sequencing deposit, but the available
+NCBI and ENA pages did not expose a run that could be assigned specifically
+to the Cell 3 CoRE preparation in this pass. No reads were sampled.
+
+[NEB USER mechanism](https://www.neb.com/en-us/faqs/during-an-nebnext-dna-library-prep-which-enzyme-cleaves-nebnext-dna-loop-adaptors-and-uracil-containing-single-stranded-loops)

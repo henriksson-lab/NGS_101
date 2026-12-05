@@ -128,11 +128,21 @@ def protocol_graph():
                                 terminal_sequence=tip, body_sequence=body,
                                 statement='Kit-defined ligating end; accession-specific terminal modifications remain unassigned.'))
 
+    rtp_contact = Segment('RTP paired 3′ portion', RTP[1:])
+    rtp_overhang = Segment('RTP 5′ leader', RTP[:1])
     rt = reagent('irt', 'TruSeq RTP', M.OLIGO, R.STRUCTURAL,
-                 state=strand('RTP', Segment('RTP', RTP)), source=SMALL_RNA)
+                 state=strand('RTP', rtp_overhang, rtp_contact), source=SMALL_RNA)
+    priming_conditions = reagent('irt_annealing', 'TruSeq RTP heating and rapid cooling',
+                                 M.CONDITION, R.CONDITION, source=SMALL_RNA)
+    primed_view = strand('Representative adapter-ligated I-RNA', ra5, insert, ra3)
+    primed_view.anneal('rtp', [rtp_overhang, rtp_contact], to='molecule',
+                       pair=(rtp_contact.name, ra3.name), label='RTP bound to RA3')
+    primed = operation('i_prime', 'Anneal RTP to the 3′ adapter before reverse transcription',
+                       K.HYBRIDIZATION, i_input, rt, priming_conditions,
+                       state=primed_view, source=SMALL_RNA)
     rt_enzyme = reagent('irt_enzyme', 'Reverse transcriptase', M.CATALYST, R.CATALYST, source=SMALL_RNA)
     i_copy = operation('i_copy', 'Reverse-transcribe the adapter-ligated RNA', K.REVERSE_TRANSCRIPTION,
-                       i_input, rt, rt_enzyme, source=SMALL_RNA,
+                       primed, (primed, R.SELF_PRIMER), rt_enzyme, source=SMALL_RNA,
                        state=strand('Representative cDNA',
                                     Segment('TruSeq RTP', RTP), role('Copied I-RNA'),
                                     Segment('RA5-derived cDNA', revcomp(TRUSEQ_SMALL_RNA_RA5))))

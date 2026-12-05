@@ -83,7 +83,7 @@ REVIEWED_SCOPE = (
     'click_tag', 'click_ascorbate', 'click_copper', 'click_programme', 'click',
     'click_wash_step', 'click_wash_condition', 'lysis', 'lysis_stock', 'dilute_lysate', 'dilution_buffer',
     'sonicate', 'sonicate_stock', 'mnase', 'mnase_stock',
-    'stop_pk', 'stop', 'stop_stock', 'organic_one_step', 'organic_one_condition',
+    'quench_mnase', 'quench_mnase_stock', 'stop_pk', 'stop', 'stop_stock', 'organic_one_step', 'organic_one_condition',
     'rnase', 'rnase_stock', 'organic_two_step', 'organic_two_condition',
     'precipitate_step', 'precipitate_condition', 'input_split', 'beads', 'capture',
     'bound_wash_step', 'bound_wash_condition', 'release', 'release_stock',
@@ -127,8 +127,14 @@ def protocol_graph():
            diluted, pop('sonicated crosslinked chromatin with unresolved fragment ends and lengths'),
            'Branson sonifier at 30% power, 2.5 s on and 5 s off, for 40 s total on time')
     x=op(g,'mnase','Source37C5minprewarm thenMNase; dose/time titratedto di-/trinucleosomes',S.DIGESTION,x,pop('MNasefragmented protein-associatedbiotinDNA plusunlabelledDNA,cleavageremnants/RNA/proteins'),'sourceMNase',K.CATALYST,R.CATALYST)
-    pk=g.input('stop_pk','Actual source proteinaseK20ug/ml contribution before65C12h',K.CATALYST)
-    x=op(g,'stop','Source2mMEGTA/0.9%SDS quench plusPK20µg/ml,65C12h crosslinkreversal/proteolysis',S.MAGIC,x,pop('DNA withcovalentclickedEdUbiotin pluspeptides/RNA/remnants; no physicaldebrisdisposal'),'Actual source EGTA/SDS contributions;65C12h programme; packaging unassigned',K.MOLECULAR,R.STRUCTURAL,extra_inputs=((pk,R.CATALYST),))
+    stopped = op(g, 'quench_mnase', 'Stop MNase by adding EGTA', S.QUENCHING, x, x.state,
+                 'EGTA to 2 mM final concentration')
+    pk = g.input('stop_pk', 'Proteinase K for crosslink reversal and proteolysis', K.CATALYST)
+    x = op(g, 'stop', 'Reverse crosslinks and degrade protein in the stopped digest',
+           S.DEPROTEINIZATION, stopped,
+           pop('DNA carrying clicked EdU–biotin with peptides, RNA and other remnants'),
+           'SDS at 0.9% and the 65 °C incubation programme', K.CONDITION, R.CONDITION,
+           extra_inputs=((pk, R.CATALYST),))
     x=cleanup(g,'organic_one','FirstsourcePCIextraction/aqueousrecovery',x,x.state)
     x=op(g,'rnase','SourceaqueousphaseRNaseA37C30min;RNAfragmentspersist',S.DIGESTION,x,pop('biotinDNA/unlabelledDNA,RNAcleavagefragments/otherremnants'),'sourceRNaseA',K.CATALYST,R.CATALYST)
     x=cleanup(g,'organic_two','SecondsourcePCIextraction',x,x.state)
@@ -220,9 +226,10 @@ def protocol_graph():
             reviewed.extend((workup.id+'_condition',workup.id+'_step'))
         g.sequence(library, SequencingPlan(
             acquired_roles=('Read 1','Read 2'), read_lengths={'Read 1':25,'Read 2':25},
-            limitation='Published Supplemental Experimental Procedures, Sequencing: HiSeq 2500 '
-                       'paired-end 25 cycles. Study-specific primer landing, index acquisition '
-                       'and sample-to-lane assignments remain open.'))
+            limitation='Published Supplement and GEO report HiSeq 2500 paired-end 25 cycles. '
+                       'The matched pulse input and pull-down deposits each average 48 bases '
+                       'per paired spot. The archive does not explain the difference. Physical '
+                       'primer landing and index acquisition remain open.'))
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem('library_geometry','Exact source-specific library geometry',
                                  'The 2011 Henikoff SI Experimental Procedures (' + HENIKOFF_SI + ') and study-specific '

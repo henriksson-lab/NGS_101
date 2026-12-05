@@ -216,7 +216,17 @@ def protocol_graph():
     rna = ramda_library(g, pellet, clean)
     rna=rna_library_qc(g,rna)
     rna=library_loading(g,'rna',rna,'10nM')
-    g.sequence(rna,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':151,'Read 2':151},limitation='SourceNovaSeq6000S4,151bpPE;wholehistoricalRamDA/librarypolymersandsequencingprimerlandingunassembled. NoDNAbarcodetransferintotheRNAbranchasserted.'))
+    g.sequence(rna, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 151, 'Read 2': 151},
+        read_uses={
+            'Read 1': 'Trim and align RNA-derived reads to GRCh38',
+            'Read 2': 'Trim and align RNA-derived reads to GRCh38',
+        },
+        limitation='The Methods report NovaSeq 6000 S4 paired-end 151. The matched iPS A03 '
+                   'and A04 RamDA samples GSM4587397 and GSM4587398 each have a deposit '
+                   'averaging 302 bases per paired spot. Historical library oligos, primer '
+                   'contacts and physical index acquisition remain open.'))
     return incomplete(g)
 def render_page():
     g=protocol_graph();return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_scgr.html">Research notes</a></p>'+''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ('barcode_loading','rna_loading'))+render_annotations(g,AnnotationSlot.AFTER_WORKFLOW)+'</main>'

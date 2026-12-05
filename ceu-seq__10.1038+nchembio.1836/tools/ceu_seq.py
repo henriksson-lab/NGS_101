@@ -10,10 +10,11 @@ from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2
-from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy
 PAGE_FILE = 'ceu-seq.html'
 TITLE = 'CeU-seq — probe chemistry and cDNA linearization'
 GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813'
+RUNINFO = 'https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR1663494'
 BAMHI_REFERENCE = 'https://www.neb.com/en-au/products/r0136-bamhi'
 PUBLISHED_METHODS = 'https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome'
 RT_HANDLE = 'AGATCGGAAGAGCGTCGTGGATCCTGAACCGCTC'
@@ -296,9 +297,19 @@ def add_linearization(graph, prepared):
                 changes_molecule=False)
     graph.discard(excluded, 'Physical gel purification; excluded composition and recovery remain open.')
     graph.sequence(retained, SequencingPlan(
-        acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
-        limitation='GSM1554813 reports 50-base single-end acquisition. The full product, '
-                   'sequencing primer site and index acquisition remain open.',
+        acquired_roles=('Read 1',),
+        limitation='GSM1554813 specifies 50-base single-end sequencing. The linked HiSeq 2500 '
+                   'archive run SRR1663494 averages 51 bases per spot. The exact acquisition '
+                   'cycles, primer site and index acquisition remain open.',
+    ))
+    graph.annotate(SourceDiscrepancy(
+        retained.id, 'Reported acquisition and archive length',
+        (SourceClaim('GSM1554813, Extraction protocol', '50-base single-end sequencing'),
+         SourceClaim('SRR1663494, official NCBI RunInfo', '51 bases per single-end spot on average')),
+        'Keep Read 1 as the acquired role and leave the exact cycle count open.',
+        'The source values describe the reported recipe and the deposited spots, respectively.',
+        'The reason for the one-base difference is unresolved.',
+        slot=AnnotationSlot.AFTER_WORKFLOW,
     ))
     graph.declare_reviewed_scope(
         ['polished_circle', 'cut_oligo', 'bamhi', 'cut_oligo_annealing', 'linearize',
@@ -318,8 +329,9 @@ def render_page():
         info('Private partial preview. The inferred bases show the local BamHI '
              'recognition duplex and the two cDNA ends of the reported circular-library '
              'opening with the published cut oligo. The workflow begins with prepared poly(A) RNA. '
-             'Native PCR contacts and the full sequencing library remain open. The deposited wild-type sample has a '
-             '50-base single-end read.'),
+             'Native PCR contacts and the full sequencing library remain open. The sample record '
+             'reports a 50-base single-end protocol. The <a href="' + RUNINFO +
+             '">linked archive run SRR1663494</a> averages 51 bases per spot.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'purified_cdna')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_ceu_seq.html">Research notes and remaining source review</a></p></main>',

@@ -95,6 +95,10 @@ def protocol_graph():
     adapter = graph.input("cdna_adapter", "5′-phosphorylated, 3′-blocked cDNA adapter", MaterialKind.ADAPTER,
                           state=strand("cDNA adapter", (UMI, ADAPTER), mod5="P", mod3="SpC3"), source=SOURCE)
     ligase = graph.input("ligase", "T4 RNA ligase 1", MaterialKind.CATALYST)
+    atp = graph.input("adapter_ligation_atp", "ATP for adapter ligation", MaterialKind.MOLECULAR)
+    ligation_conditions = graph.input("adapter_ligation_conditions",
+                                      "T4 RNA ligase buffer, PEG 8000 and DMSO",
+                                      MaterialKind.CONDITION)
     ready = Scene()
     ready.strand("cdna", [RT_ARM, CDNA], label="Control cDNA acceptor", mod3="OH")
     ready.strand("adapter", [UMI, ADAPTER], label=adapter.label, mod5="P", mod3="SpC3")
@@ -107,8 +111,10 @@ def protocol_graph():
     joined = graph.product("ligated_cdna", "cDNA with a covalently attached UMI adapter",
                            MaterialKind.MOLECULAR, state=product_state)
     graph.react("attach_cdna_adapter", "Ligate the UMI adapter to the recovered cDNA 3′ end", StepKind.LIGATION,
-                ((purified, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
-                (joined,), geometry=geometry)
+                ((purified, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST), (atp, InputRole.STRUCTURAL),
+                 (ligation_conditions, InputRole.CONDITION)),
+                (joined,), geometry=geometry, source=SOURCE)
     recovered = silane_cleanup(graph, "after_ligation", joined, "Recover adapter-bearing cDNA for indexing")
     index_stock = graph.input("dual_index_stock", "NEBNext 96 Unique Dual Index Primer Pairs",
                               MaterialKind.MOLECULAR)
@@ -155,13 +161,15 @@ def protocol_graph():
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 60, "Read 2": 60},
         limitation="Published NextSeq 2000 paired-end 60 bp run, with no PhiX added. "
+                   "The matched HeLa total-RNA control SRR27276083 reports 120 bases "
+                   "per paired spot on average. "
                    "Processing extracts a six-base UMI before deduplication. "
                    "Index cycles and exact primer contacts remain open.",
     ))
     graph.declare_reviewed_scope(
         ("adapted_control_rna", "rt_primer", "anneal_rt", "rt_enzyme", "rt_components",
          "copy_rna", "exoi", "remove_excess_primer", "rna_hydrolysis", "remove_rna",
-         "cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "attach_cdna_adapter",
+         "cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "adapter_ligation_atp", "adapter_ligation_conditions", "attach_cdna_adapter",
          "after_ligation_beads", "after_ligation", "dual_index_stock", "declare_index_components",
          "q5_master_mix", "declare_q5_components", "index_pcr", "ampure", "cleanup_indexed_cdna",
          "allocate_qubit", "sequencing_library"),

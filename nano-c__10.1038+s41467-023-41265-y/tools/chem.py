@@ -253,8 +253,11 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Variable-length native RNA read reporting chromatin contacts'},
-        limitation='MinION R9 direct RNA acquisition. Historical RNA002 adapter strands '
-                   'and native read landing remain unresolved.',
+        limitation='The published Methods specify MinION R9 direct RNA acquisition. ENA '
+                   'PRJEB44135 lists the Nano-C libraries as single-read MinION runs. SRA '
+                   'labels their source as genomic. The model follows the Methods, which specify '
+                   'IVT RNA as the sequenced substrate. '
+                   'Historical RNA002 adapter strands and native read entry remain unresolved.',
     ))
     g.add_source_item(SourceItem('probe_modification','Data4A72 firstbasebiotinylated; B75/B76wholeprobes/T7/SbfI/targetarmsknown.','No5primebiotinlinkerchemistryinvented. binding_scene inferredtargetdefault; occupiedwholeDNAproductsandSbfIendsunassembled.'))
     g.add_source_item(SourceItem('source_quantities','Main231printedBSA10ugul;239recipe50.5ul;243IVT31ul.','Retainactualvalueswithoutnormalizingorpublicationerrorclaim.55→53.5,11→10and28.5fromunknownrepairedstockexplicit.'))

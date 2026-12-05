@@ -21,10 +21,13 @@ class B:
     def clean(self,key,label):
         y=self.g.product(key+'_kept','Actual retained source workup fraction; carryover and yield unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Excluded source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source workup excludes this fraction; no perfect purification claim.');self.x=y;return y
-    def aliquot(self,key,label,qc=False):
+    def aliquot(self,key,label,qc=False,measure_later=False):
         y=self.g.product(key+'_selected','Actual selected allocation: '+label,K.QC if qc else K.MOLECULAR);r=self.g.product(key+'_remainder','Untransferred stock; amount and later fate unassigned',K.MOLECULAR)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
-        if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,label));self.x=r
+        if qc:
+            if not measure_later:
+                self.g.mark_terminal(Terminal(y.id,Disposition.QC,label))
+            self.x=r
         else:self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock retained as unresolved, no invented discard.'));self.x=y
         return self.x
     def finish(self,label,limitation):
@@ -91,9 +94,18 @@ def protocol_graph():
     b.aliquot('rna_qubit','Actual Qubit RNAHS analytical allocation; volume unassigned',qc=True)
     b.aliquot('rna_transfer','Published selected up-to150ug RNA to new tube; untransferred extracted stock retained')
     b.op('spike','Source5–10percent prepared labelled Drosophila RNA spike; selected route has NO nuclei spike',S.GENERIC,(b.stock('spike_rna','Actual prepared labelled DrosophilaS9 RNA spike stock: published50mM4sU5minRT/Directzol/2ug frozen aliquots; amount, percent basis and number of aliquots used unassigned',K.MOLECULAR,R.SPIKE_IN),))
-    b.aliquot('unfragmented_qc','Actual unfragmented TapeStation reference allocation; selected volume unassigned',qc=True)
+    b.aliquot('unfragmented_qc','Actual unfragmented TapeStation reference allocation; selected volume unassigned',qc=True,measure_later=True)
     b.op('sonicate','Source BioruptorUCD200 high1–5cycles30sON/30sOFF',S.FRAGMENTATION,(b.cond('sonic_settings','Published1–5cycles; exact cited protocol one-cycle detail not forced for every sample'),))
-    b.aliquot('fragmented_qc','Actual fragmented RNA TapeStation ScreenTape QC allocation; volume unassigned',qc=True)
+    b.aliquot('fragmented_qc','Actual fragmented RNA TapeStation ScreenTape QC allocation; volume unassigned',qc=True,measure_later=True)
+    tape = g.input('fragmentation_screen_tape', 'Agilent 2200 TapeStation with High Sensitivity RNA ScreenTape',
+                   K.CONDITION)
+    qc = g.product('fragmentation_assessment', 'Separate unfragmented and sonicated RNA traces',
+                   K.QC)
+    g.react('compare_fragmentation_traces', 'Assess sonication by comparing the before and after RNA traces',
+            S.GENERIC, ((g.materials['unfragmented_qc_selected'], R.TEMPLATE),
+                        (g.materials['fragmented_qc_selected'], R.TEMPLATE), (tape, R.CONDITION)),
+            (qc,), changes_molecule=False)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Fragmentation efficiency assessment.'))
     b.op('biotinylate','Published HPDP-biotin reaction2h dark25C800rpm',S.CHEMICAL_CONVERSION,(b.stock('hpdp','Actual EZ-link HPDP-biotin200ugml molecular contributor; thiol-linked biotin product class source-positive, full atom map/occupancy unassembled'),b.cond('bio_buffer','Published20mMTris7.5/2mMEDTA8/40percentDMF/25C2h800rpm')),product='Source biotinylated thiol-labelled RNA preparation; conversion specificity/yield and whole structures unassembled',chemical_state={'source_relation':'HPDP/pyridyldithiol-biotin forms reversible disulfide bridge between biotin and thiolated uracil base','linkage':'RNA-S-S-biotin class; full atom map/occupancy unassembled','source':'Published Results500–503; not a biotin-streptavidin covalent bond'})
     b.clean('bio_precip','Published ethanol precipitation and water resuspension after biotinylation')
     beads=g.input('m280_stock','Actual100ul M280 streptavidin Dynabeads/sample',K.MOLECULAR)
@@ -186,7 +198,11 @@ def selftest():
     c('DNase after capture/release',g.steps['column_dnase'].inputs[0].material,'column_bind_product')
     c('Library index primer orders remain unresolved',g.materials['kit_reverse_primer'].state,None)
     c('Index PCR receives the recovered USER-treated cDNA',g.steps['library_finish'].inputs[0].material,'kit_ligation_cleanup_kept')
-    c('Both fragment comparison allocations QC',tuple(g.terminals[k].disposition for k in ('unfragmented_qc_selected','fragmented_qc_selected')),(Disposition.QC,Disposition.QC))
+    c('Both fragment comparison allocations feed the analytical trace',
+      tuple(item.material for item in g.steps['compare_fragmentation_traces'].inputs[:2]),
+      ('unfragmented_qc_selected', 'fragmented_qc_selected'))
+    c('Fragment comparison trace is terminal QC',
+      g.terminals['fragmentation_assessment'].disposition, Disposition.QC)
     c('Final loading stock remainder retained','loading_remainder' in g.terminals,True)
     c('No automatic LI chemistry stock',any('mts' in m.id for m in g.materials.values()),False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.celrep.2020.108373_supp_NIHMS1645786-supplement-2.pdf.txt'
@@ -206,7 +222,8 @@ def declare_page_scope(g):
         'nro_stock','nro_components','runon','nro_ethanol','nro_precip',
         'nro_resuspension_water','nro_resuspend',
         'rna_qubit','rna_transfer','spike_rna','spike','unfragmented_qc',
-        'sonic_settings','sonicate','fragmented_qc','hpdp','bio_buffer',
+        'sonic_settings','sonicate','fragmented_qc','fragmentation_screen_tape',
+        'compare_fragmentation_traces','hpdp','bio_buffer',
         'biotinylate','bio_precip_condition','bio_precip','m280_stock',
         'm280_wash_buffer','prepare_beads','capture','hot_wash_condition',
         'hot_wash','rt_wash_condition','rt_wash','dtt','dtt_release_condition','dtt_release',

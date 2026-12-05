@@ -65,3 +65,12 @@ the commercial reagent roles from the manual. The actual study
 manual revision, primer mix variant, sample index selections, exact
 covalent products and read geometry remain open. No reads were sampled.
 [Hayashi et al. (2018)](https://www.nature.com/articles/s41467-018-02866-0)
+
+GEO GSM4587397 and GSM4587398 identify iPS A03 and A04 RamDA
+libraries from the RNA branch. SRR11907647 and SRR11907648 are paired
+NovaSeq 6000 runs averaging 302 bases per spot, consistent with the
+151-base mates in the Methods. GEO describes trimming and mapping the
+RNA reads against GRCh38. These records leave the glycan barcode library
+and the native RamDA primer contacts unassigned. No reads were sampled.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE151642)
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX8454229%2CSRX8454230)

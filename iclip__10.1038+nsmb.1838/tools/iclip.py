@@ -285,8 +285,24 @@ def protocol_graph():
             S.CLEANUP, ((amp, R.TEMPLATE), (prepared_column, R.SELECTION),
                         (elution_spin, R.CONDITION)), (library, column_remainder))
     g.discard(column_remainder, 'The eluate, rather than the spent column, feeds sequencing.')
-    loaded=split('loading',library,'Selected actual sequencing contribution; pooled-replicate mixing/volumes unassigned',K.LIBRARY)
-    g.sequence(loaded,SequencingPlan(limitation='SourceGA2 one lane/three replicates54nt reads. Calling PCR primers paired-end does not establish acquiredRead2; exact loaded primer/second-read acquisition/indexmask unassigned.',read_lengths={'Read 1':54},acquired_roles=('Read 1',)))
+    selected = split('loading', library, 'Selected sequencing contribution from hnRNP C replicate 1',
+                     K.LIBRARY)
+    lane_source = SOURCE + ' Supplementary Methods, High-throughput sequencing and mapping, pp. 4–5.'
+    peers = g.input('peer_replicate_libraries', 'Independent hnRNP C libraries from replicates 2 and 3',
+                    K.LIBRARY, source=lane_source)
+    pooled = g.product('replicate_lane_pool', 'Three hnRNP C replicate contributions to one GA2 lane',
+                       K.LIBRARY, state=library.state)
+    g.react('combine_replicate_libraries', 'Pool the three hnRNP C libraries for one GA2 lane',
+            S.POOL, ((selected, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,),
+            changes_molecule=False, source=lane_source)
+    g.declare_reviewed_scope(('peer_replicate_libraries','combine_replicate_libraries',
+                              'replicate_lane_pool'), lane_source)
+    g.sequence(pooled, SequencingPlan(
+        read_lengths={'Read 1': 54}, acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Separate hnRNP C replicates by the inline experiment barcode; retain the random barcode for molecule handling'},
+        limitation='The published GA2 lane contains the three hnRNP C replicates. The report '
+                   'describes a 54-nt run and observed 2-nt experiment barcodes TG, TC and CA. '
+                   'Exact loaded primer, additional read acquisition and index mask are unresolved.'))
     g.declare_reviewed_scope(SOURCE_INVENTORY,SOURCE)
     return g.require_publishable()
 

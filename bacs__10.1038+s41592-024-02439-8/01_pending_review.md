@@ -48,3 +48,20 @@ contributions from one stock. The manufacturer's current dual-index plate
 guide still does not determine the pair used for the selected BACS sample.
 
 [NEB catalog and technical reference](https://www.neb.com/-/media/nebus/files/catalogs/us_neb_catalog_technicalreference_2023_24.pdf?rev=6dcf66d74d5143bf95a30392599457b3#page=173)
+
+Published Methods specifies ATP as a separate substrate for T4 RNA
+ligase 1 in the untreated control library preparation, with ligase
+buffer, PEG 8000 and DMSO also added. These inputs are now shown at
+the existing cDNA–adapter junction.
+
+The official series GSE241849 identifies GSM7979764 as an untreated
+HeLa total-RNA control and GSM7979772 as a separate poly(A) control.
+The associated runs, SRR27276083 and SRR27276125 respectively, are
+paired NextSeq 2000 records averaging 120 bases per spot. This
+corroborates the 60-base mates reported in the Methods. Sample-index
+assignments and exact primer contacts remain open.
+No reads were sampled.
+
+[Study GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE241849)
+
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX22954134%2CSRX22954092)

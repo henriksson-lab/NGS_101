@@ -2252,3 +2252,14 @@ when the available evidence cannot explain the difference. For sequence
 blockers, prioritize exact, cited adapter or primer stock records that can
 supply known bases in the actual visible reaction. Record unresolved
 procedural originals before considering a public read analysis.
+
+### Checkpoint 3360 source priorities
+
+Prioritize open obligations where a retrieved defining supplement, exact
+vendor stock or delegated original can turn a regional sequence into a
+validated reaction state. Recheck both the graph and page verifier before
+a publication change. Use matched run metadata for acquisition and
+processing evidence while keeping physical adapter and primer assignments
+tied to the methods or to appropriate read evidence after procedural
+review. When a source guard flags an existing oligo, preserve the failure
+in the ledger and seek the exact original behind the declaration.

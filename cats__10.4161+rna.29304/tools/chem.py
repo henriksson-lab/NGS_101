@@ -96,8 +96,10 @@ def finish(g,x,reference,limitation):
                K.LIBRARY,state=x.state,inferred=True)
  g.react('library_identity','Source recovered sequencing library',S.GENERIC,
          ((x,R.TEMPLATE),),(lib,),changes_molecule=False)
- g.sequence(lib,SequencingPlan(library=reference, primers=(CUSTOM_PRIMER,),
-                              acquisition='unspecified', limitation=limitation))
+ g.sequence(lib, SequencingPlan(
+     library=reference, primers=(CUSTOM_PRIMER,),
+     read_uses={'Read 1': 'Trim adapters and poly(A), then filter and align the retained reads'},
+     acquisition='unspecified', limitation=limitation))
  g.declare_reviewed_scope(
      ('column_condition', 'column', 'gel_condition', 'gel', 'gel_extraction_condition',
       'gel_extraction', 'bioanalyzer', 'dilute_for_denaturation_stock', 'dilute_for_denaturation',
@@ -229,6 +231,8 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         sp.diagram(graph.sequencing['library'].library, (CUSTOM_PRIMER,),
                    caption='INFERRED — custom primer landing on the selected RNA-control amplicon'),
+        info('Data analysis trims adapter and poly(A) sequence, selects read lengths, and '
+             'quality-trims before alignment to the cel-miR-39 control.'),
         '</main>',
     ))
 

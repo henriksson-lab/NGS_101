@@ -43,3 +43,14 @@ or replace the published order of indexing after cleavage.
 No reads were sampled.
 [Published article, institutional copy](https://www.utupub.fi/server/api/core/bitstreams/6bbeffb8-e775-4846-aad2-c31f903b86d0/content#page=3)
 [Cited patent, enzymatic digestion and Figure 2A](https://patents.google.com/patent/US11486003B2/en)
+
+### Panel preparation and archive availability
+
+The published probe-panel Methods describe annealing left and right
+probes with the bridge in separate wells, followed by robotic pooling.
+The graph now represents the selected probe pair and the other
+annealed complexes entering the 282-probe stock before genomic capture.
+The Data Availability statement excludes human-specimen raw sequence
+from public release. The selected oligo orders and native read layout
+remain unresolved. No reads were sampled.
+[Published article, Preparation of Bridge Capture Probe Panels and Data Availability](https://www.utupub.fi/server/api/core/bitstreams/6bbeffb8-e775-4846-aad2-c31f903b86d0/content)

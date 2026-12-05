@@ -94,3 +94,18 @@ PMC or publisher link in this pass.
 ## Short-fragment cleanup between library reactions
 
 Henikoff et al. 2011 describes replacing standard kit cleanups with phenol/chloroform extraction and S-300 spin-column purification. The related author protocol by Teves et al., §§3.4–3.5, places those workups after end repair and after A-tailing. Both MINCE-seq library branches now show these transfers as a conditional reference for the cited short-fragment method. The paired DNA and its end geometry are retained through each recovery. The 2011 study’s detailed SI and the same study’s GEO-described `Solexa_library_protocol_GEO.pdf` were inaccessible through the tested routes. Exact MINCE-seq adapter and primer assignments remain open. No reads were sampled. [Henikoff et al. 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/) · [Teves et al. 2012](https://doi.org/10.1016/B978-0-12-391938-0.00007-0) · [Predecessor GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM754367)
+
+The defining MINCE Experimental Procedures distinguish stopping MNase with
+EGTA from the ensuing heated SDS/proteinase K treatment. Both are now
+visible before the first organic extraction, with the clicked DNA retained
+in the treated mixture. The later authors' methods chapter also separates
+the quench, SDS/proteinase K addition and incubation.
+
+The GEO family export confirms the matched S2 pulse samples GSM1974516
+(input) and GSM1974517 (pull-down). Their four runs, SRR3030191,
+SRR3030193, SRR3030194 and SRR3030195, are paired HiSeq 2500 runs with
+a mean of 48 bases per spot. The published supplement and GEO describe
+25 bases per mate. The graph retains that reported method and records
+the difference in the archive without assigning a cause. No reads were
+sampled.
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1490051%2CSRX1490052)

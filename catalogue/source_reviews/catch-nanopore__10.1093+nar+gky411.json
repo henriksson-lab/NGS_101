@@ -44,5 +44,9 @@
   "linked_information": {
     "result": "blocked",
     "reason": "Full linked-source inventory and independent reading remain incomplete; no accepted absence claim."
+  },
+  "native_kit_input_and_acquisition_review": {
+    "locator": "Published PMC6101500 JATS Methods line 64, Nanopore sequencing; data availability line 112 (SRP133472 project)",
+    "finding": "The selected unamplified bacterial route contributes 125 ng gel-recovered DNA to the named historical kit and runs 48 h on R9.4. The project is mixed over CATCH-nanopore and companion NGS; no run-level metadata or physical read strand assignment was inferred."
   }
 }

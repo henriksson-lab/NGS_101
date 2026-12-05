@@ -178,7 +178,17 @@ def _native_library_branch(graph, prefix, template, reviewed):
                     "Purify the whole PCR reaction with AMPure XP (Fig. S1c)", beads=True)
     library=graph.product(prefix+"_library","native "+prefix+" library",MaterialKind.LIBRARY,state=final.state,inferred=True)
     graph.react(prefix+"_retain","Retain recovered library",StepKind.GENERIC,((final,InputRole.TEMPLATE),),(library,),changes_molecule=False)
-    graph.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
+    sample_scope = (
+        " The matched Reb1-3×FLAG, 80 mM native IP record GSM1111706/SRX263794 "
+        "identifies Illumina HiSeq 2000 and paired-end 25-base alignment. The matched "
+        "deposit SRR824704 reports 48 bases per paired spot on average. The graph "
+        "retains the study's 25-cycle method and records the archive mean separately."
+        if prefix == "ip" else ""
+    )
+    graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+                                          read_lengths=READ_LENGTHS,
+                                          read_uses={"Read 1": "include", "Read 2": "include"},
+                                          limitation=SEQUENCING_ENDING + sample_scope))
     reviewed.extend((prefix+"_repair_enzyme",prefix+"_repair",prefix+"_tail_enzyme",prefix+"_tail",prefix+"_adapter",prefix+"_ligase",prefix+"_ligate",prefix+"_forward",prefix+"_reverse",prefix+"_polymerase",prefix+"_pcr",prefix+"_retain",prefix+"_library"))
 
 def oligos():

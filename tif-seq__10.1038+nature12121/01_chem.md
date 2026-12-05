@@ -54,3 +54,14 @@ between exonuclease treatment and sonication. The workflow retains the
 selected circular product across the workup and leaves class-specific
 carryover unresolved.
 [Accepted manuscript Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3705217/)
+
+GEO identifies GSM956493 and GSM956499 as YPD biological replicate 1
+TIF-seq libraries. Their SRA experiments SRX157933 and SRX157939 contain
+SRR518891, SRR518897 and SRR518898. All three are paired HiSeq 2000 runs
+reporting 210 deposited bases per spot on average, consistent with the
+published 105-base mates. GEO describes extracting and mapping both
+transcript ends from the read pairs. Native primer positions, index
+acquisition and exact barcode coordinates remain open. No reads were
+sampled.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE39128)
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX157933%2CSRX157939)

@@ -70,3 +70,14 @@ open. The audit still needs a complete source inventory and evidence
 for the study library oligos and acquired run geometry before
 publication.
 [Zymo RNA Clean & Concentrator-5 guide v3.1.3](https://files.zymoresearch.com/protocols/_r1013_r1014_r1015_r1016_rna_clean_concentrator-5.pdf#page=7)
+
+GEO GSE157682 identifies the two MCF7 replicates in each of the CTRL,
+HAC and DM-HAC groups. NCBI RunInfo lists SRR12611934–SRR12611939 as
+single-read NextSeq 500 runs. In replicate order, the reported mean
+deposit lengths are 43 and 44 bases for CTRL, 29 and 30 for HAC, and
+40 and 41 for DM-HAC. GEO describes adapter trimming and quality
+filtering before alignment to mature tRNAs. These are deposited read
+lengths. The instrument cycle mask, physical index acquisition and
+primer contacts remain open. No reads were sampled.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE157682)
+[NCBI project RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX9095272%2CSRX9095273%2CSRX9095274%2CSRX9095275%2CSRX9095276%2CSRX9095277)

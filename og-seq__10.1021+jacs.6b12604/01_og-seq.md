@@ -153,3 +153,15 @@ and its selected indexing reagents. The PCR panel now identifies those
 separate contributions. W2 composition, indexing oligo selection and
 both occupied primer contacts remain unassigned.
 [Swift 1S Plus manual, Indexing PCR, p. 9](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf#page=10)
+
+### WT-MEF acquisition record
+
+The official NCBI RunInfo for PRJNA359996 distinguishes WT-MEF
+OG-enriched SRR5140161 (SRX2458869, SAMN06198809) from input
+SRR5140160 and Ogg1-knockout SRR5140162. The selected WT-MEF record
+reports a paired HiSeq 2500 run with 10,727,177,000 bases across
+42,908,708 spots, an average of 250 bases per spot. This corroborates
+the supplement's two 125-cycle reads. The record leaves the indexed
+oligo assignment and trimming open. No reads were sampled.
+[Official NCBI study RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA359996) ·
+[ACS Supporting Information, p. S3](https://doi.org/10.1021/jacs.6b12604.s001)

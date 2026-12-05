@@ -117,3 +117,16 @@ The analytical mixtures stay separate from the retained cDNA used for
 indexing. The individual measurements and assay aliquot volumes remain
 unassigned.
 [Published article, Smart-seq-total v2 library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8713755/)
+
+### Archived SMART-seq-total v2 acquisition
+
+GEO GSM5211026 identifies a v2 single HEK293T cell and links it
+to SRX10443149. The official SRR14068615 run record reports a paired
+NextSeq 500 library with 151,966,412 bases across 1,070,186 spots,
+an average of 142 bases per spot. This corroborates the Methods'
+combined 30 + 112 genomic read cycles for the v2 method. The
+archive does not assign that total between mates, identify the
+indexing preparation, or settle the competing Read 1 primer orders.
+No reads were sampled.
+[GEO GSM5211026](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5211026) ·
+[Official SRX10443149 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX10443149)

@@ -160,5 +160,10 @@
     "locations": "Published PMC10400590 Droplet-based bisulfite conversion, JATS text twin line 205; bundle scraper run. Promega N1301 protocol card FB0141 DNA binding, desulphonation, washing and elution, printed p. 2.",
     "finding": "Retain aqueous DNA after emulsion break, bind and wash on the vendor column, desulphonate while column-bound, elute, and recover separately with the study SPRIselect step before random priming.",
     "limits": "Study manual revision and exact partition/transfer chemistry remain open."
+  },
+  "selected_library_loading_review": {
+    "locator": "Published PMC10400590 JATS Methods line 223, Library quantification and sequencing; Supplementary Fig. 6",
+    "finding": "Final purified library feeds TapeStation sizing and KK4824 concentration assay separately from the retained production branch. The production library enters the NovaSeq 6000 S4 preparation with the source’s PhiX or high-complexity library background.",
+    "remaining": "The study source does not assign which background to each sample, precise aliquot quantities, background sequence or index acquisition configuration."
   }
 }

@@ -192,9 +192,20 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 "Figure 1B shows ligation after polishing. Complete substrate "
                 "termini and adapter ends remain unresolved.", polished.state, post_adapter.state))
+    abasic_view = mixture(
+        ('Adapter-bearing duplex with abasic sites',
+         (role('adapter interval'), role('abasic genomic sites after UDG'), role('opposite adapter interval'))),
+        ('Released nucleobases', (role('Free uracil'),)),
+    )
+    post_abasic = g.product('post_abasic', 'Adapter-bearing DNA after uracil base excision',
+                            K.MOLECULAR, state=abasic_view)
+    g.react('post_base_excision', 'Reference UDG excision on the adapter-bearing DNA',
+            S.DIGESTION, ((adapted,R.TEMPLATE),(udg,R.CATALYST)), (post_abasic,),
+            source=PREPARATION_SOURCE)
     interrupted = g.product('post_interrupted','Intact and excision-interrupted DNA coexist',
                             K.MOLECULAR,state=post_digest_figure())
-    g.react('post_digest','Interrupt modified-base-bearing strands; do not physically discard them',S.DIGESTION,((adapted,R.TEMPLATE),(udg,R.CATALYST),(endo,R.CATALYST)),(interrupted,))
+    g.react('post_digest', 'Reference interruption of strands at abasic sites', S.DIGESTION,
+            ((post_abasic,R.TEMPLATE),(endo,R.CATALYST)), (interrupted,), source=PREPARATION_SOURCE)
     amplification = g.input('post_pcr_recipe','source PCR and library workup, exact primers/conditions unassembled',K.CONDITION)
     post_product = post_pcr_reference(interrupted.state)
     post_product.strand('carryover', (role('Possible broken DNA and other reaction components'),),
@@ -218,7 +229,7 @@ def protocol_graph():
             limitation=f'Single-end Illumina {instrument} in archive run {run}. '
                        'Read length and primer/index geometry remain open.',
         ))
-    g.declare_reviewed_scope(('pre_dna','post_dna','pre_output','post_output','udg','base_excision','gap_enzyme','gap_creation','pre_recipe','pre_library_boundary','shear_condition','shear','post_adapter_boundary','post_digest','post_pcr_recipe','post_pcr_boundary'),g.authority)
+    g.declare_reviewed_scope(('pre_dna','post_dna','pre_output','post_output','udg','base_excision','gap_enzyme','gap_creation','pre_recipe','pre_library_boundary','shear_condition','shear','post_adapter_boundary','post_base_excision','post_digest','post_pcr_recipe','post_pcr_boundary'),g.authority)
     g.declare_reviewed_scope(('pre_pcr_forward', 'pre_pcr_reverse', 'pre_pcr_polymerase',
                               'post_pcr_forward', 'post_pcr_reverse', 'post_pcr_polymerase'), g.authority)
     g.declare_reviewed_scope(('pre_repair_mix', 'pre_repaired', 'pre_end_repair',

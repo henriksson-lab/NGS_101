@@ -325,7 +325,25 @@ def protocol_graph():
      "Use the complement of the stated A/G/T alphabet (C/A/T, IUPAC H) for the copied barcode.",
      "Both symbols are printed in the published supplement; the complement of D is H, not V.",
      "Likely a labelling slip that does not change any printed base; not confirmed by the authors."))
- graph.sequence(library,SequencingPlan(
+ size_aliquot=graph.product("size_qc_aliquot","Analytical aliquot for TapeStation sizing",MaterialKind.QC)
+ quant_aliquot=graph.product("quant_qc_aliquot","Analytical aliquot for KAPA concentration measurement",MaterialKind.QC)
+ retained=graph.product("retained_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ graph.react("allocate_library_qc","Allocate separate size and concentration samples from the purified library",
+             StepKind.SPLIT,((library,InputRole.TEMPLATE),),(size_aliquot,quant_aliquot,retained),
+             changes_molecule=False)
+ graph.mark_terminal(Terminal(size_aliquot.id,Disposition.QC,"High Sensitivity D1000 ScreenTape, Agilent 5067-5584."))
+ graph.mark_terminal(Terminal(quant_aliquot.id,Disposition.QC,"KAPA Library Quantification Kit, Roche KK4824."))
+ loading_background=graph.input("loading_background","Source PhiX or other high-complexity libraries",
+                                MaterialKind.LIBRARY)
+ loaded=graph.product("loaded_library","Mixed NovaSeq S4 sequencing preparation",MaterialKind.LIBRARY,
+                      state=FINAL_LIBRARY)
+ graph.react("mix_for_loading","Mix the retained Drop-BS library with the reported sequencing background",
+             StepKind.POOL,((retained,InputRole.TEMPLATE),(loading_background,InputRole.TEMPLATE)),
+             (loaded,),changes_molecule=False)
+ graph.declare_reviewed_scope(("allocate_library_qc","retained_library","loading_background",
+                               "mix_for_loading","loaded_library"),
+                              "Published PMC10400590 Methods line 223, Library quantification and sequencing")
+ graph.sequence(loaded,SequencingPlan(
      library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
      acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
      limitation="Index acquisition cycles remain unassigned; source150bp paired biological reads and source-primer-derived compatible sites are declared.",

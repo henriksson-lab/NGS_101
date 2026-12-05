@@ -143,5 +143,9 @@
       "Actual kit oligo inventory/sample-index class is explicit while bodies, primer roles and whole endpoint remain unassembled; no vendor factory/default recipe or readlayout inherited."
     ],
     "verification": "Independently19focusedPASS after requestedchemical-state refinement; sourceguard0exact0failed0externalunknown (one produced whole-unassembled kitoligo inventory outside external-input guard); chemistry34unresolved0contradictory. Selected same3original implementation review closed."
+  },
+  "fragmentation_assessment_review": {
+    "locator": "Published PMC7702699 JATS Methods line 129, fastGRO protocol, fragmentation and TapeStation clause",
+    "finding": "Unfragmented and sonicated aliquots feed a comparative analytical run on Agilent 2200 with High Sensitivity RNA ScreenTape; neither enters production enrichment. GSE143844 confirms series-wide NextSeq 500, individual records checked were inaccessible on the reviewed GEO route."
   }
 }

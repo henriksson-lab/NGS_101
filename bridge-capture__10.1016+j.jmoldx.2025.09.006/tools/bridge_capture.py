@@ -42,9 +42,17 @@ def protocol_graph():
     right = g.input("right_probe", "Right target probe", K.OLIGO,
                     state=molecule("Right probe", right_parts))
     bridge = g.input("bridge", "Bridge oligomer supplies the restriction-site region", K.OLIGO)
-    panel = g.product("panel", "Annealed left probe, bridge and right probe complexes", K.MOLECULAR)
-    g.react("assemble_panel", "Pre-anneal the probe pairs to the bridge oligomer", S.HYBRIDIZATION,
-            ((bridge, R.TEMPLATE), (left, R.STRUCTURAL), (right, R.STRUCTURAL)), (panel,))
+    annealed = g.product("annealed_probe_pair", "One annealed left probe, bridge and right probe complex",
+                         K.MOLECULAR)
+    g.react("assemble_panel", "Anneal the left and right probes with the bridge in a well",
+            S.HYBRIDIZATION,
+            ((bridge, R.TEMPLATE), (left, R.STRUCTURAL), (right, R.STRUCTURAL)), (annealed,))
+    other_pairs = g.input("other_probe_pairs", "Other independently annealed complexes in the 282-probe panel",
+                          K.MOLECULAR)
+    panel = g.product("panel", "Pooled 282-probe panel stock", K.MOLECULAR)
+    g.react("pool_panel", "Pool the separately annealed probe complexes with the Opentrons OT-2",
+            S.POOL, ((annealed, R.TEMPLATE), (other_pairs, R.TEMPLATE)), (panel,),
+            changes_molecule=False, source=SOURCE + "; Preparation of Bridge Capture Probe Panels")
 
     complex_ = g.product("target_complex", "Probe complex annealed across a human target", K.MOLECULAR)
     g.react("hybridize_target", "Hybridize the prepared probe complex across a target",
@@ -127,11 +135,13 @@ def protocol_graph():
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 151, "Read 2": 151},
         limitation=PCR_LIMIT + " The technology comparison used NextSeq 550. The "
-        "interlaboratory comparison used separately prepared libraries and MiSeq 2 × 300 bp.",
+         "interlaboratory comparison used separately prepared libraries and MiSeq 2 × 300 bp. "
+        "The article restricts public access to the human-specimen raw reads.",
     ))
 
     g.declare_reviewed_scope((
         "human_dna", "left_probe", "right_probe", "bridge", "assemble_panel",
+        "other_probe_pairs", "pool_panel",
         "hybridize_target", "fill_polymerase", "fill", "ligase", "seal", "exonuclease",
         "remove_linear", "rca_polymerase", "copy_circle", "restriction_enzyme", "release_units",
         "forward", "reverse", "pcr_polymerase", "index", "beads", "clean_library", "library",

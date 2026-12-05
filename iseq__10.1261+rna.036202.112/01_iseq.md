@@ -40,3 +40,12 @@ remain open. The I-RNA ligation uses a separate kit and reaction path.
 ### Recovery of released I-RNA
 
 The published Results (p. 258, The iSeq protocol) describe precipitation of the collected RNase T1 products. The Methods (p. 266, Preparation of the I-RNA and B-RNA) describe heating to remove glyoxal before TAP and PNK treatment. The private scheme carries the recovered I-RNA pellet into this treatment series and identifies terminal inosine in the representative RNA class. Detailed precipitation conditions and the divergent I-RNA size-selection descriptions remain open.
+
+Illumina TruSeq Small RNA guide 15004197 Rev. A, p. 21, places RTP
+annealing after both adapter ligations and before reverse transcriptase is
+added. The private preparation now shows the RTP 3′ contact on RA3 and
+its unpaired 5′ leader. Extension uses the primer already on that
+representative template. The same paper's published PE65 layout applies;
+the exact selected indexes and disputed I-RNA size selection remain open.
+
+[Period Illumina guide](https://doczz.net/doc/6532724/truseq-small-rna-sample-preparation-guide)

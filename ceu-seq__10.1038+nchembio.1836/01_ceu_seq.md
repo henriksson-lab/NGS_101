@@ -42,7 +42,7 @@ biotin attachment nor a downstream reported RT event physically deletes it.
 
 ## Production-library evidence from the deposited wild-type sample
 
-🟢 The authors' GSE63655 record for WT_Pulldown_Rep1 (GSM1554813, SRX768620) describes two poly(A) selections and rRNA depletion, followed by N₃-CMC labeling, carbonate treatment, DBCO–PEG4–biotin conjugation and streptavidin capture. Its library description names 3′ dephosphorylation, T4 RNA ligase 1 linker attachment, reverse transcription, denaturing PAGE, CircLigase II circularization, cut-oligo annealing, BamHI linearization, PCR and final gel purification. The deposited run description gives 50-base single-end sequencing. [Deposited sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813)
+🟢 The authors' GSE63655 record for WT_Pulldown_Rep1 (GSM1554813, SRX768620) describes two poly(A) selections and rRNA depletion, followed by N₃-CMC labeling, carbonate treatment, DBCO–PEG4–biotin conjugation and streptavidin capture. Its library description names 3′ dephosphorylation, T4 RNA ligase 1 linker attachment, reverse transcription, denaturing PAGE, CircLigase II circularization, cut-oligo annealing, BamHI linearization, PCR and final gel purification. The author-deposited sample description gives a 50-base single-end protocol. [Deposited sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813)
 
 🟡 The downstream portion of the private diagram follows the deposited circular cDNA intermediate. The local six-base duplex and resulting cDNA termini follow from the reported cut-oligo/BamHI operation and the enzyme recognition and cleavage site. The duplex view shows only the local binding window. [BamHI recognition and cut site](https://www.neb.com/en-au/products/r0136-bamhi)
 
@@ -54,7 +54,7 @@ subsequent gel purification as a physical selection.
 
 ## Deposited library endpoint — 2026-12-04
 
-The gel-purified PCR product now carries the reported 50-base single-end read
+The gel-purified PCR product now carries the reported single-end read role
 for the selected WT pulldown sample. Its primer site and index acquisition remain
 unassigned. The probe illustration and the selected circular-cDNA preparation
 still show separate source-supported intervals pending review of the handoff and cited iCLIP procedure.
@@ -112,7 +112,7 @@ were sampled.
 
 ## Continuous production RNA-to-library route
 
-The published Online Methods “CeU-Seq” and “Library construction,” corroborated by the author-deposited WT_Pulldown_Rep1 sample record, connect prepared poly(A) RNA to reverse transcription. The graph follows fragmentation, N₃-CMC labelling and carbonate treatment, biotin conjugation, streptavidin capture, phosphatase treatment, bead-bound 3′ linker ligation, the removal of excess linker, and RNA elution and precipitation. The visible linker carries the published 5′ phosphate and 3′ puromycin. The recovered preparation feeds the existing RT and circularization path. Figure S2 probe results remain a separate analytical observation. The documented sequencing acquisition is a single 50-base read. The exact elution formulation, cited iCLIP supplement and native first-cycle PCR contacts remain open. No reads were sampled. [Published Online Methods](https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome) · [WT_Pulldown_Rep1 sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813)
+The published Online Methods “CeU-Seq” and “Library construction,” corroborated by the author-deposited WT_Pulldown_Rep1 sample record, connect prepared poly(A) RNA to reverse transcription. The graph follows fragmentation, N₃-CMC labelling and carbonate treatment, biotin conjugation, streptavidin capture, phosphatase treatment, bead-bound 3′ linker ligation, the removal of excess linker, and RNA elution and precipitation. The visible linker carries the published 5′ phosphate and 3′ puromycin. The recovered preparation feeds the existing RT and circularization path. Figure S2 probe results remain a separate analytical observation. The sample description specifies a 50-base single-end protocol. The exact elution formulation, cited iCLIP supplement and native first-cycle PCR contacts remain open. No reads were sampled. [Published Online Methods](https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome) · [WT_Pulldown_Rep1 sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813)
 
 The cited König iCLIP supplement (printed pp. 2–4) confirms the 3′-puromycin
 linker, cut oligo and paired PCR primer orders. The CeU-seq primer prefix
@@ -121,3 +121,16 @@ view now computes the P5 contact on the opened strand and the P7 contact
 on the selected first copy. Native occupancy and sequencing primer
 geometry remain unresolved.
 [Published iCLIP supplement](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf)
+
+### WT pulldown archive length
+
+The author-deposited WT_Pulldown_Rep1 sample GSM1554813 describes
+50-base single-end sequencing and links to SRX768620. Its official
+SRA run SRR1663494 reports single-end HiSeq 2500 acquisition with
+3,804,945,576 bases across 74,606,776 spots, a mean of 51 bases per
+spot. The graph records the two values and leaves exact cycle count
+open. GEO supplies the sample barcode pattern NNNNTCGANN and
+records removal of two initial bases during analysis. The physical
+ordering on the complete library remains open. No reads were sampled.
+[GEO GSM1554813](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813) ·
+[Official SRR1663494 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR1663494)

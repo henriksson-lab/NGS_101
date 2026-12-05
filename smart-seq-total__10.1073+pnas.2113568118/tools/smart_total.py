@@ -440,7 +440,7 @@ def full_v2_graph():
             changes_molecule=False, source=SOURCE)
     pool = with_control
     pool=select('loading',pool,'Final pooled-library loading aliquot; untransferred mixed pool retained')
-    g.sequence(pool,SequencingPlan(acquired_roles=('Read1','Read2','Index1','Index2'),read_lengths={'Read1':30,'Read2':112,'Index1':12,'Index2':12},read_uses={'Read1':'include','Read2':'include','Index1':'include','Index2':'include'},limitation='Source v2 NextSeq500 R1=30/R2=112 and two12cycle index reads. Exact occupied library geometry and Read1 reagent identity unresolved: main and TableS2 custom Read1 differ. UMI16 constrained bases from RT primer; whole read landing not fabricated.'))
+    g.sequence(pool,SequencingPlan(acquired_roles=('Read1','Read2','Index1','Index2'),read_lengths={'Read1':30,'Read2':112,'Index1':12,'Index2':12},read_uses={'Read1':'include','Read2':'include','Index1':'include','Index2':'include'},limitation='Published v2 NextSeq 500 R1=30/R2=112 and two 12-cycle index reads. The official v2 HEK293T example GSM5211026/SRR14068615 has a paired average of 142 bases per spot. The archive does not resolve index cycles or the Read 1 primer discrepancy between the main Methods and Table S2.'))
     g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','picogreen_dye','measure_cdna','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_mix','loading','loading_selected'),SOURCE)
     # Fixed source-declared eight plate groups, independently reviewed preparation inventory.
     for i in range(1,9):
@@ -462,6 +462,9 @@ def render_page():
       OligoSection('Source v2 anchored RT primer', (OligoEntry('5′ biotinylated v2 oligo(dT)',tuple(oligo_dt(2))),),note_html='The ordered primer has a5′biotin. NNNHNNNHNNHNNHNN is the source constrained16-base UMI, followed by source linker andT22VN. Modification is not an extra nucleotide.'),
       '<h2>Modified TSO and read setup</h2><p>Source v2 TSO:5′biotin-AdUGGCdUCGGAGAdUGdUGdUAdUAAGAGACAGdUCdUrGrG+G-3′. Internal dU is DNA uracil; terminal rG/rG/+G retains RNA/RNA/LNA sugar identities. Base excision preserves backbone positions in the local chemical declaration. NextSeq500 acquires R1=30,R2=112 and two12-cycle index reads.</p>',
       '<h2>Published custom Read1 discrepancy</h2><p>Main Methods133 prints TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC; original TableS2p37 prints TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG, repeating its v1 custom-primer value. The conditional comparison below evaluates local contacts. Actual acquired v2 reagent identity and precise read landing remain unresolved.</p>',
+      info('The <a href="https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR14068615">'
+           'official SRR14068615 record</a> corroborates NextSeq 500 paired acquisition with a mean '
+           'of 142 bases per spot for one archived SMART-seq-total v2 cell.'),
       '<h2>Actual pools and source conditions</h2><p>Measured cDNA supplies1.5ul per occupied well for direct indexing. Distinct well products pool within their original plates; plate pools undergo guide/Cas9 digestion, proteinase K, cleanup and210–600bp Pippin selection. Eight normalized2nM plate pools contribute equal volumes;10percent PhiX is added before selecting a final loading aliquot. All QC fractions and untransferred stocks remain explicit.</p>',
       '<h2>Representative preparation through one plate</h2>',
       workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
