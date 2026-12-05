@@ -110,3 +110,14 @@ after directional adaptor ligation. The first-strand panel shows an inferred
 paired RNA–cDNA insert window for a copying product. The adjacent RNA adapters
 remain visible. The drawing leaves the cDNA termini, retained primer sequence,
 adapter-derived cDNA intervals and occupied PCR contacts unassigned.
+
+## Conditional v1.5 adapter ligation
+
+The period directional RNA guide names the v1.5 small RNA 3′ adapter.
+Illumina's legacy oligo table gives its DNA body, 5′ rApp activation
+and 3′ ddC block. The private workflow shows that reference adapter
+beside the eligible RNA 3′ hydroxyl, then preserves the block on the
+ligated product. The exact Aza-IP kit revision, 5′ adapter occupancy
+and later primer contacts remain open.
+[Illumina directional guide, pp. 19–20](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=19),
+[Illumina legacy oligo table, p. 36](https://studylib.net/doc/18346262/illumina-adapter-sequences)

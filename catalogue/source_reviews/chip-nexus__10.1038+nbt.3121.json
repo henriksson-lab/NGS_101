@@ -65,6 +65,21 @@
         "finding": "Part C orders distinct lambda and RecJf treatments and physical washes. Figure 1a shows the first retained genomic base near the barrier and adjacency of its stop base to the barcode after circularization. Vendor activities support the two distinct substrate classes without claiming quantitative recovery or a unique stop."
       },
       "pass_2": null
+    },
+    {
+      "id": "qiagen_minelute_2004",
+      "role": "vendor",
+      "locator": "https://www.patellab.net/wp-content/uploads/2014/02/QIAGEN-MinElute.pdf",
+      "source_version": "QIAGEN MinElute Handbook June 2004 vendor original, mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "chip_nexus_source_reader",
+        "date": "2026-12-05",
+        "locations": "MinElute Gel Extraction Kit Protocol, spin protocol pp. 19–20.",
+        "finding": "Supports physical column loading, washing and elution; the ChIP-nexus protocol provides study modifications."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -107,6 +122,20 @@
         "Actual crosslink occupancy and enzymatic stop coordinates, alternative product distributions and sample index assignments. No public sequence reads sampled."
       ],
       "verification": "11 checks, public build and direct strand/read adjacency, zero duplex lint issues, notes build and source review validation."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2920",
+      "reviewer": "chip_nexus_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected December 2014 Part E gel and column handoff.",
+      "locations": "Published Supplementary Protocol 1 Part E pp. 10–11, extracted lines 780–851; QIAGEN MinElute Handbook June 2004 pp. 19–20.",
+      "findings": "The modified gel preparation and column recovery now have separate physical steps and rejected fractions. The expanded workup follows the source local exceptions.",
+      "deferred": [
+        "Native original end and read/index boundaries from earlier reviews. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper.",
+      "verification": "11 module checks, normal public HTML build, direct handoff assertions and zero duplex lint."
     }
   ],
   "independent_implementation_review": {

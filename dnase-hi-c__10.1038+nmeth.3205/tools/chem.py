@@ -235,10 +235,26 @@ def protocol_graph():
     g.discard(precipitation_waste, 'Liquid outside the recovered precipitate; exact recovery remains open.')
     recovered=cleanup(g,'dna_recovery','Purify the DNA precipitate with QIAquick Gel Extraction Kit',
                       precipitate,ChromatinState('recovered'))
-    dangling=treatment(g,'dangling_treatment','Source T4DNA polymerase/dATP+dGTP,25C30min',S.END_REPAIR,recovered,'50U T4DNApolymerase,0.2mM each dATP/dGTP',K.CATALYST,R.CATALYST,ChromatinState('dangling'))
+    dangling_source = ('PMC4281301 Online Methods, DNA dangling end removal, DNA '
+                       'fragmentation, library end-repair, dA-tailing, and sequencing adaptor ligation')
+    polymerase = g.input('dangling_treatment_reagent', 'T4 DNA polymerase', K.CATALYST)
+    nucleotides = g.input('dangling_dntps', 'dATP and dGTP', K.MOLECULAR)
+    dangling = g.product('dangling_treatment_product',
+                         'DNA after dangling-end treatment and retained reaction companions',
+                         K.MOLECULAR, state=ChromatinState('dangling'))
+    g.react('dangling_treatment', 'Treat dangling ends with T4 DNA polymerase, dATP and dGTP',
+            S.END_REPAIR, ((recovered, R.TEMPLATE), (polymerase, R.CATALYST),
+                           (nucleotides, R.STRUCTURAL)), (dangling,), source=dangling_source)
     stopped=treatment(g,'stop_dangling','EDTA stop',S.QUENCHING,dangling,'25µL0.5MEDTA',K.CONDITION,R.CONDITION,dangling.state)
-    concentrated=cleanup(g,'dangling_concentrate','AmiconUltra0.5,30kDa concentrate; source TE/SDS buffer',stopped,stopped.state)
-    sheared=treatment(g,'covaris','CovarisS2 shear to100–300bp',S.FRAGMENTATION,concentrated,'source Covaris parameters; resulting length distribution, not an exact insert',K.CONDITION,R.CONDITION,ChromatinState('sheared'))
+    concentrated = cleanup(g, 'dangling_concentrate', 'Concentrate DNA with a 30 kDa Amicon Ultra-0.5 filter',
+                           stopped, stopped.state)
+    lysis_buffer = g.input('shear_buffer', 'TE lysis buffer containing SDS', K.CONDITION)
+    diluted = g.product('shear_ready', 'Concentrated DNA diluted in TE lysis buffer for shearing',
+                        K.MOLECULAR, state=concentrated.state)
+    g.react('prepare_shear', 'Add TE lysis buffer to the concentrated DNA', S.GENERIC,
+            ((concentrated, R.TEMPLATE), (lysis_buffer, R.CONDITION)), (diluted,),
+            changes_molecule=False, source=dangling_source)
+    sheared=treatment(g,'covaris','CovarisS2 shear to100–300bp',S.FRAGMENTATION,diluted,'source Covaris parameters; resulting length distribution, not an exact insert',K.CONDITION,R.CONDITION,ChromatinState('sheared'))
     recovered=cleanup(g,'shear_clean','AMPure recovery and two80%ethanol washes',sheared,sheared.state)
     repaired=treatment(g,'library_repair','Library end repair16C10min',S.END_REPAIR,recovered,'Fermentas EndRepair mix',K.CATALYST,R.CATALYST,recovered.state)
     recovered=cleanup(g,'library_repair_clean','0.5%SDS stop and source bead recovery',repaired,repaired.state)
@@ -321,7 +337,8 @@ def protocol_graph():
                limitation='Published preparation and computational methods give conflicting read lengths. '
                           'Exact sample run and physical primer/index geometry remain unresolved.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','glycoblue','precipitation_supplies','precipitate_dna','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_transfer_buffer','transfer_capture','capture_bw_condition','capture_bw_step','capture_neb_condition','capture_neb_step','capture_eb_condition','capture_eb_step','capture_resuspend_buffer','capture_resuspend','forward','reverse','kapa','allocate_pcr','pcr','parallel_pcr','pool_pcr','library_condition','library_step'),g.authority)
-    g.declare_reviewed_scope(('sequencing_input',), g.authority)
+    g.declare_reviewed_scope(('dangling_dntps', 'shear_buffer', 'prepare_shear'), dangling_source)
+    g.declare_reviewed_scope(('sequencing_input', 'sequencing_library'), g.authority)
     g.add_source_item(SourceItem('unreviewed_vor_and_assembly','Post-ligation strand assembly and run assignment',
                                  'The version of record is verified for the selected route. Physical '
                                  'bridge/insert assembly, actual index member and read layout remain open.'))

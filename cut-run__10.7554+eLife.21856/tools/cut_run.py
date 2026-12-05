@@ -104,10 +104,24 @@ def protocol_graph() -> ProtocolGraph:
                                   "bind_mnase", "targeting_wash_buffer",
                                   "bind_primary_wash", "bind_secondary_wash", "bind_mnase_wash",
                                   "digestion_buffer"), SOURCE)
+    aliquot_source = 'Published eLife v3, Appendix 2, Digestion'
+    selected_timepoint = graph.product("selected_digest_aliquot",
+                                       "One 150 µL time-point aliquot of tethered nuclei",
+                                       MaterialKind.MOLECULAR)
+    other_timepoints = graph.product("other_digest_aliquots", "Seven other time-point aliquots",
+                                     MaterialKind.MOLECULAR)
+    graph.react("allocate_timepoints", "Divide the nuclei suspension into eight time-point aliquots",
+                StepKind.SPLIT, ((tethered, InputRole.TEMPLATE),),
+                (selected_timepoint, other_timepoints), source=aliquot_source,
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(
+        other_timepoints.id, Disposition.UNRESOLVED,
+        "Other time points undergo independent digestion. This branch follows one aliquot."))
+    graph.declare_reviewed_scope(("allocate_timepoints",), aliquot_source)
     calcium=graph.input("calcium","2 mM CaCl2 added at 0°C in ice-water (Appendix 2 digestion step)",MaterialKind.CONDITION)
     cut=graph.product("cleaved_nuclei","digested nuclei before stopping/release",MaterialKind.MOLECULAR)
     graph.react("targeted_cleavage","Activate antibody-tethered MNase",StepKind.DIGESTION,
-                ((tethered,InputRole.TEMPLATE),(mnase,InputRole.CATALYST),(calcium,InputRole.CONDITION)),(cut,))
+                ((selected_timepoint,InputRole.TEMPLATE),(mnase,InputRole.CATALYST),(calcium,InputRole.CONDITION)),(cut,))
     stop=graph.input("stop_buffer","equal-volume 2XSTOP: 200 mM NaCl, 20 mM EDTA, 4 mM EGTA, 50 ug/ml RNase A, 40 ug/ml glycogen",MaterialKind.CONDITION)
     rnase=graph.input("rnase_a","RNase A in the selected yeast STOP workflow",MaterialKind.CATALYST)
     spike=graph.input("spike_in_dna","heterologous spike-in carried in 2XSTOP: 5-50 pg/ml mononucleosome-sized DNA from crosslinked MNase-treated Drosophila chromatin (optional)",MaterialKind.MOLECULAR,

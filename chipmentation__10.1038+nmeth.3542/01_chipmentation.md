@@ -120,3 +120,10 @@ input. The selected ChIPmentation sample’s native transposome arms,
 first-copy register and study index are still unassigned.
 [ChIPmentation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/)
 · [ATAC-seq Supplementary Table 1](https://doi.org/10.1038/nmeth.2688)
+
+The published amplification Methods describe nick translation as
+the first step of the assembled PCR. The schematic now carries
+primer and ReadyMix contributions from that step into cycling in
+the same tube for each branch. The measured qPCR cycle estimate
+continues to govern only the production reaction.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/)

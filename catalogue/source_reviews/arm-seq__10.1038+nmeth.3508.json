@@ -54,6 +54,15 @@
       "pass_2": null,
       "linked_information": "Only named deferred targets followed up later; no confirmed-absence conclusion.",
       "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated."
+    },
+    {
+      "id": "agilent_hs_dna_2013_revb",
+      "role": "vendor",
+      "locator": "https://www.agilent.com/library/usermanuals/Public/G2938-90321_SensitivityDNA_KG_EN.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Agilent High Sensitivity DNA Kit Guide G2938-90321 Rev. B, 11/2013",
+      "inspection_scope": "Printed pp. 14\u201319 and 21\u201323: gel-dye chip, marker and separate ladder, sample loading, traces and spent chip. Supports components and handoff of the named assay. Study aliquot dilution and applied volumes remain open."
     }
   ],
   "deferred": [

@@ -4,9 +4,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from chemdraw import (MolecularState, Scene, Segment, Workflow, complement_segments,
+from chemdraw import (Scene, Segment, complement_segments,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
+from illumina import P7_RC
 from pcr import PCRGeometry
 from protocol_model import role
 from page import head,info
@@ -40,27 +41,7 @@ class Site:
         if self.first_dna is None:raise ValueError('DNA/reference report requires copying first')
         return 'G'
 
-def directional_reference():
-    """Illustrate the first ligation in the published 2010 Illumina guide."""
-    fragment = role('eligible RNA fragment', inferred=True)
-    adapter = role('v1.5 small RNA 3′ adapter', inferred=True)
-    ready = Scene()
-    ready.strand('RNA', [fragment], mod3='OH')
-    ready.strand('3′ adapter', [adapter], mod5='App')
-    ready.ligation_end('RNA', fragment.name, kind='single-strand', polarity='3-prime',
-                       owner='substrate', text='Eligible RNA 3′ hydroxyl')
-    ready.ligation_end('3′ adapter', adapter.name, kind='single-strand', polarity='5-prime',
-                       owner='adapter', text='Activated adapter 5′ end inferred from ligase chemistry')
-    joined = Scene()
-    joined.strand('3′ adapted RNA', [fragment, adapter])
-    joined.junction('3′ adapted RNA', fragment.name, adapter.name, 'sealed RNA–adapter junction')
-    workflow = Workflow(MolecularState('Candidate guide’s local ligation-ready ends',
-                                       tuple(ready.rows())), track_graph=False)
-    workflow.react('INFERRED — conditional 3′ adapter ligation', joined.rows(),
-                   name='Candidate guide’s locally sealed 3′ junction',
-                   note='Guide pp. 19–20 uses truncated T4 RNA ligase 2 in the first ligation. '
-                        'The historical Aza-IP adapter and actual RNA termini remain unassigned.')
-    return workflow_panel(workflow, caption='Illumina Directional mRNA-Seq 15018460 Rev. A reference')
+OLIGO_REFERENCE = 'Illumina Adapter Sequences #1000000002694 v01, p. 36, v1.5 Small RNA 3′ Adapter.'
 
 
 def protocol_graph():
@@ -111,7 +92,8 @@ def protocol_graph():
     g.react('extract','Source RNA extraction after fragmentation/precipitation',S.EXTRACTION,((pellet,R.TEMPLATE),(trizol,R.SELECTION)),(rna,extract_waste));g.discard(extract_waste,'Physical source extraction rejects; no perfect depletion asserted')
     guide = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 19–21'
     insert = Segment('fragmented RNA', 'X' * 12, placeholder=True, inferred=True)
-    tag3 = role('v1.5 small RNA 3′ adapter', inferred=True)
+    # The vendor's v1.5 adapter body matches P7_RC. Its role here is RNA ligation.
+    tag3 = Segment('v1.5 small RNA 3′ adapter DNA', P7_RC, inferred=True)
     tag5 = role('SRA 5′ adapter', inferred=True)
     substrate = rna
     parts = [insert]
@@ -120,13 +102,30 @@ def protocol_graph():
         ('5′', 'five', tag5, 'T4 RNA ligase'),
     ):
         adapter_view = Scene()
-        adapter_view.strand('adapter', [tag])
+        adapter_view.strand('adapter', [tag], mod5='rApp' if key == 'three' else '',
+                            mod3='ddC' if key == 'three' else '')
+        if key == 'three':
+            adapter_view.ligation_end('adapter', tag.name, kind='single-strand', polarity='5-prime')
+            target = Scene()
+            target.strand('eligible RNA', [insert], mod3='OH')
+            target.ligation_end('eligible RNA', insert.name, kind='single-strand', polarity='3-prime',
+                                owner='substrate')
+            geometry = AdapterLigationGeometry.known(
+                'single-strand', target, adapter_view,
+                statement='The period guide names this v1.5 adapter. The vendor oligo table supplies '
+                          'its rApp activation and distal ddC. The study guide revision and '
+                          'occupancy remain open.')
+        else:
+            geometry = AdapterLigationGeometry.unavailable(
+                'The guide specifies this adapter order. The actual study revision, '
+                'adapter ends and occupied junctions remain unresolved.', adapter_view)
         adapter = g.input(f'{key}_adapter', f'Reference {end} adapter', K.ADAPTER,
                           state=adapter_view, inferred=True, source=guide)
         ligase = g.input(f'{key}_ligase', catalyst, K.CATALYST, inferred=True, source=guide)
         parts = [*parts, tag] if key == 'three' else [tag, *parts]
         output_view = Scene()
-        output_view.strand('RNA', parts, label='Selected ligated RNA in the guide reference')
+        output_view.strand('RNA', parts, label='INFERRED — selected ligated RNA in the guide reference',
+                           mod3='ddC')
         for left, right in zip(parts, parts[1:]):
             output_view.junction('RNA', left.name, right.name)
         adapted = g.product(f'{key}_adapted_rna', f'Reference {end}-ligated RNA and companions',
@@ -134,10 +133,7 @@ def protocol_graph():
         g.react(f'{key}_ligation', f'INFERRED — attach the {end} directional adapter',
                 S.LIGATION, ((substrate, R.TEMPLATE), (adapter, R.STRUCTURAL),
                              (ligase, R.CATALYST)), (adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    'The guide specifies this adapter order. The actual study revision, '
-                    'adapter ends and occupied junctions remain unresolved.', adapter_view),
-                source=guide)
+                geometry=geometry, source=guide + ' ' + OLIGO_REFERENCE if key == 'three' else guide)
         substrate = adapted
 
     rt_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 21–23'
@@ -164,7 +160,8 @@ def protocol_graph():
     rt = g.input('rt_enzyme', 'Reference SuperScript II reverse transcriptase',
                  K.CATALYST, inferred=True, source=rt_source)
     cdna_state = Scene()
-    cdna_state.strand('rna', parts, label='INFERRED — RNA template in the first-strand preparation')
+    cdna_state.strand('rna', parts, label='INFERRED — RNA template in the first-strand preparation',
+                      mod3='ddC')
     copied = complement_segments([insert])[0]
     cdna_state.anneal('cdna', [copied], to='rna', pair=(copied.name, insert.name),
                       label='INFERRED — cDNA paired to an RNA insert window')
@@ -226,11 +223,11 @@ def render_page():
              'Adapter ligation, reverse transcription, PCR and AMPure cleanup follow RNA recovery. '
              'The HiSeq 2000 single-end run is reported as 50 cycles. '
              'The inferred ligations, RT aliquot and primer annealing follow the period guide. '
-             'The exact library sequences and primer contacts remain open.'),
+             'The v1.5 3′ adapter reference shows the vendor’s DNA body and terminal '
+             'modifications. The study stock and later primer contacts remain open.'),
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
-        directional_reference(),
         f'<p><a href="{VENDOR_GUIDE}">Illumina Directional mRNA-Seq 15018460 Rev. A, pp. 19–20</a></p>',
         '</main>',
     ))

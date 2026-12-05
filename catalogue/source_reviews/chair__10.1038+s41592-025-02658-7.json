@@ -126,6 +126,20 @@
       ],
       "oligo_scraper": "Ran the original study and vendor-guide bundle scrapers.",
       "verification": "Three protocol checks, two source oligo matches, page build and pairing lint passed."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2920",
+      "reviewer": "chair_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "ChAIR RNA library branch, allocation of amplified cDNA to end preparation.",
+      "locations": "Published ChAIR MOESM1 Supplementary Information Steps 74–79, extracted lines 339–361. Named 10x CG000338 Rev G original, §7.1 p. 61, extracted lines 4613–4660.",
+      "findings": "ChAIR recovers 42 µL before QC and delegates end preparation. Rev G takes a 10 µL aliquot and supplies Buffer EB plus fragmentation mix. The source-qualified graph now shows the preparation consuming the aliquot and separates the remaining stock.",
+      "deferred": [
+        "Actual study aliquot and remainder fate, guide revision, exact adapter geometry and library primer occupancy. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Large supplementary workbooks excluded by its normal scan cap.",
+      "verification": "3 self-tests, normal public HTML build, zero duplex lint and direct branch/visible sequence checks."
     }
   ]
 }

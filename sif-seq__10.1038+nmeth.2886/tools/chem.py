@@ -254,6 +254,7 @@ def protocol_graph():
     for i in range(1,TRANSFECTIONS+1):templates.append(g.product('transfection_dna_'+str(i),'Actual~20uglinearplasmidDNAallocationforoneof10sourceelectroporations',K.MOLECULAR))
     remainder=g.product('linear_dna_remainder','Untransferredlinearizedplasmidlibrarycollection; totalyield/amountunassigned',K.MOLECULAR)
     g.react('transfection_dna_allocations','AllocateDNA BEFOREtenactual~20ugelectroporations; noyieldassumption',S.SPLIT,((b.x,R.TEMPLATE),),tuple(templates)+(remainder,));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'SourceuntransferredlinearDNAstockquantityunassigned'))
+    culture_source = 'PMC4008384 Online Methods, SIF-seq in mouse embryonic stem cells'
     selected=[]
     for i,dna in enumerate(templates,1):
         tag='es'+str(i);host=g.input(tag+'_cells','Actual1to1.5x10^7E14Tg2a.4malemouseEScellcontribution; Hprt36kbdeletionexons1–2',K.BIOLOGICAL)
@@ -264,12 +265,24 @@ def protocol_graph():
         hat=g.input(tag+'_hat','ActualsourceHATsupplementedESselectionmedium contribution; doseunassigned',K.SELECTION,chemical_state={'named_source_components':['hypoxanthine','aminopterin','thymidine'],'source_scope':'NamedHATsupplement, no extraseparatefreshnucleosidedosesinvented'})
         yes=g.product(tag+'_selected','ActualHAT-selectedcellpopulation; intendedHprt-restorationenrichmentnotperfectgenotyping',K.BIOLOGICAL);no=g.product(tag+'_excluded','Actualdrug-selectionexcludedcell/materialfraction',K.WASTE)
         g.react(tag+'_hat_select','SourceHATselectionstarts24haftertransfection/3to10days',S.SELECTION,((cells,R.TEMPLATE),(hat,R.SELECTION),b.inp(tag+'_hat_conditions','Actual24hstart/3to10days')),(yes,no));g.discard(no,'Actualsourceexcludeddrug-selectionfraction')
-        ht=g.input(tag+'_ht','Actual1xHTsupplementedESmediumcontributionfor2days; doseunassigned',K.MOLECULAR,chemical_state={'source_components':['hypoxanthine','thymidine'],'stockpackaging':'ActualnamedHTsupplement, individualdosesunassigned'})
-        fed=g.product(tag+'_ht_cells','ActualpostselectionHT-fedsourcecellpopulation',K.BIOLOGICAL)
-        g.react(tag+'_ht_feed','SourceHTmedium2daysafterHATselection',S.MAGIC,((yes,R.TEMPLATE),(ht,R.STRUCTURAL),b.inp(tag+'_ht_conditions','Actualsource2days')),(fed,),reason='Actualcellfeeding/growthboundary; completeDNA/cell/mediumchemistry/yieldunassembled.');selected.append(fed)
+        ht = g.input(tag + '_ht', 'ES cell medium supplemented with 1× HT', K.CONDITION,
+                     chemical_state={'source_components': ['hypoxanthine', 'thymidine']})
+        fed = g.product(tag + '_ht_cells', 'HAT-selected population after two days of HT feeding',
+                        K.BIOLOGICAL)
+        g.react(tag + '_ht_feed', 'Feed HAT-selected cells with HT-supplemented medium for two days',
+                S.GENERIC, ((yes, R.TEMPLATE), (ht, R.CONDITION),
+                            b.inp(tag + '_ht_conditions', 'Two days of HT feeding')), (fed,),
+                changes_molecule=False, source=culture_source)
+        selected.append(fed)
     pooled=g.product('pooled_es_cells','Actualsame-librarypooloftenindependentselectedtransfectionpopulations',K.BIOLOGICAL)
-    g.react('pool_es','Sourcepoolsame-libraryselectedcells BEFOREexpansion/sorting',S.POOL,tuple((x,R.TEMPLATE)for x in selected),(pooled,));b.x=pooled
-    b.op('expand_cells','Sourceexpandpooledcells onfreshplates',ports=(b.inp('expansion_medium','ActualfreshESmedium contribution, amountunassigned',K.MOLECULAR,R.STRUCTURAL),b.inp('expansion_conditions','Sourceexpansionprogrammeunassigned')),product='ActualexpandedESreporter-librarypopulation; wholecellnumbers/compositionunassembled')
+    g.react('pool_es','Sourcepoolsame-libraryselectedcells BEFOREexpansion/sorting',S.POOL,tuple((x,R.TEMPLATE)for x in selected),(pooled,))
+    expanded = g.product('expand_cells_product', 'Expanded pooled ES-cell population', K.BIOLOGICAL)
+    medium = b.inp('expansion_medium', 'Fresh ES cell medium')
+    plates = b.inp('expansion_conditions', 'Culture on fresh plates')
+    g.react('expand_cells', 'Expand the pooled cells on fresh plates before sorting',
+            S.GENERIC, ((pooled, R.TEMPLATE), medium, plates), (expanded,),
+            changes_molecule=False, source=culture_source)
+    b.x = expanded
     unsorted=g.product('input_cells','Actualpre-sortunsortedcellaliquotforinputcontrol',K.BIOLOGICAL);sortcells=g.product('sort_cells','ActualsourcecellcontributionforphysicalYFPsorting',K.BIOLOGICAL)
     g.react('input_control_allocation','SI1actualaliquotcollectedBEFOREsorting, remainingcontributionforsorting; amountsunassigned',S.SPLIT,((b.x,R.TEMPLATE),),(unsorted,sortcells));b.x=sortcells
     b.cleanup('pre_trypsin_wash', 'Wash adherent cells with PBS before harvesting')

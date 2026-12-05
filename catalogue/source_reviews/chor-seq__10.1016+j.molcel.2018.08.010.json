@@ -21,6 +21,21 @@
       "inspection_scope": "PublishedSI1actualrenderedFigS1p2(timepoints/biotindUTPcontrast) andFigS2p3(Bioanalyzercaption); SItextglyphfailuresnotuncheckedsourcefacts.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "presolski_2011_cuaac",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3404492/",
+      "source_version": "Presolski, Hong and Finn 2011, Current Protocols in Chemical Biology",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "chor_source_reader",
+        "date": "2026-12-05",
+        "locations": "Figure 1 and Basic Protocol 1, Materials and reaction setup.",
+        "finding": "Explains the role of ligand, aminoguanidine and reductant in the focal CuAAC. Local reagent amounts and order of workflow come from ChOR-seq."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -32,7 +47,9 @@
       "scope": "Bounded repair of visible on-bead PCR product geometry.",
       "locations": "Defining 2018 Methods; KAPA HyperPrep 2016 technical data sheet; authors' 2021 detailed protocol, Materials, Library preparation p. 10 and step 134.",
       "findings": "Shows inferred outer P5 and P7 sequence windows for the reported kit and adapter route. The published sources leave exact stocks and first-copy pairing open.",
-      "deferred": ["Exact Pentabase adapter, selected index, and KAPA primer bodies and binding sites."],
+      "deferred": [
+        "Exact Pentabase adapter, selected index, and KAPA primer bodies and binding sites."
+      ],
       "verification": "Normal page and notes built, all 11 local checks passed, and pairing lint and the visible-sequence gate passed."
     },
     {
@@ -50,6 +67,20 @@
         "DirectlylinkedChIP/click/vendororiginals"
       ],
       "oligo_scraper": "Mandatorywholebundle runs; promoter/probehitsnotadopted asIPODlibraryoligos. EmptyCalling/ChORhitsnotabsenceevidence."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2920",
+      "reviewer": "chor_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected EdU/qChOR DNA pool, click-reaction reagent inputs.",
+      "locations": "Published ChOR-seq Methods line 393 (PMC6202308). Presolski et al. 2011 Fig. 1 and Basic Protocol 1.",
+      "findings": "The click step now consumes the ligand, aminoguanidine and ascorbate alongside the existing azide and copper inputs. The local protocol controls the conditions.",
+      "deferred": [
+        "Native PentaBase adapter identity and full PCR geometry remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper.",
+      "verification": "11 module checks, normal publication gate and HTML build, direct reactant inventory assertion and zero duplex lint."
     }
   ],
   "linked_information": {

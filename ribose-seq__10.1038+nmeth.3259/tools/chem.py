@@ -187,7 +187,20 @@ def protocol_graph():
  page_aliquot=g.product('page_aliquot','Analytical aliquot for6%PAGE confirmation; amount unassigned',K.QC,state=amplified.state)
  retained_pcr=g.product('retained_pcr','PCR material retained for library purification',K.MOLECULAR,state=amplified.state)
  g.react('split_page','Reserve analytical PAGE aliquot and retain library material',S.SPLIT,((amplified,R.TEMPLATE),),(page_aliquot,retained_pcr),changes_molecule=False)
- g.mark_terminal(Terminal(page_aliquot.id,Disposition.QC,'Source PAGE confirms amplified DNA; analytical amount and gel recovery fraction unassigned, not asserted to be returned to the library.'))
+ gel = g.input('page_gel', '6% polyacrylamide gel', K.CONDITION)
+ ladder = g.input('page_ladder', '100 bp DNA ladder in a separate reference lane', K.MOLECULAR)
+ loaded_gel = g.product('page_separated', 'PAGE gel with separated library and reference lanes', K.QC)
+ g.react('run_page', 'Separate the analytical DNA by PAGE alongside the size ladder',
+         S.GENERIC, ((page_aliquot, R.TEMPLATE), (gel, R.CONDITION), (ladder, R.STRUCTURAL)),
+         (loaded_gel,), changes_molecule=False)
+ stain = g.input('page_stain', 'SYBR Gold and ultraviolet visualization', K.CONDITION)
+ imaged_gel = g.product('page_imaged', 'Visualized analytical gel', K.QC)
+ g.react('visualize_page', 'Stain and visualize the PAGE bands under ultraviolet light',
+         S.GENERIC, ((loaded_gel, R.TEMPLATE), (stain, R.CONDITION)), (imaged_gel,),
+         changes_molecule=False)
+ g.mark_terminal(Terminal(imaged_gel.id, Disposition.QC, 'PAGE confirmation of the amplified material.'))
+ g.declare_reviewed_scope(('page_gel', 'page_ladder', 'run_page', 'page_stain', 'visualize_page'),
+                          'Associated manuscript PMC4686381, Library construction Methods')
  library=clean('final_cleanup',retained_pcr,'Post-PCR purification; source recovery unassigned',kind=K.LIBRARY)
  contribution=g.product('pool_contribution','Selected equimolar contribution of this library',K.LIBRARY,state=library.state)
  library_remainder=g.product('library_remainder','Untransferred purified library stock; amount unassigned',K.LIBRARY,state=library.state)
@@ -211,7 +224,7 @@ def protocol_graph():
 
 def render_page():
  from page import head,info
- from chemdraw import panel
+ from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
  from protocol_views import assemble_page,WorkflowSection
  g=protocol_graph()
  return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',f'<h1>{TITLE}</h1>',f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',info(SOURCE),
@@ -226,6 +239,8 @@ def render_page():
   '<h2>Sequencing and stock boundaries</h2>',
   '<p>MiSeq single-end50 cycles: the first eight raw cycles are the UMI. The six-base printed index family is known; the acquired index mask and exact loaded sequencing-primer molecules remain unassigned. PAGE analytical material is separated from retained library material. Equimolar pool contributions and final loading aliquots have explicit untransferred remainders; amounts and other pool members are unassigned.</p>',
   WorkflowSection('Full preparation and molecular validation'),
+  '<h2>Analytical PAGE</h2>',
+  workflow_panel(workflow_from_protocol_graph(g, 'page_imaged', stop_steps={'split_page'})),
   AnnotationSlot('after_workflow'),'</div>'))
 
 def selftest():
@@ -239,7 +254,7 @@ def selftest():
  g=protocol_graph();render_page()
  c('source molecular cofactors remain explicit inputs',[(k,g.materials[k].kind) for k in ('datp','atp','nad')],[(k,K.MOLECULAR) for k in ('datp','atp','nad')])
  c('Tpt1 retains molecular NAD contribution',any(p.material=='nad' and p.role is R.STRUCTURAL for p in g.steps['remove_2prime_phosphate'].inputs),True)
- c('PAGE material terminates analytically',g.terminals['page_aliquot'].disposition,Disposition.QC)
+ c('PAGE material terminates analytically',g.terminals['page_imaged'].disposition,Disposition.QC)
  c('sequencing consumes a selected loading aliquot',tuple(g.sequencing),('loading_aliquot',))
  c('untransferred pool survives as an explicit terminal',g.terminals['pool_remainder'].disposition,Disposition.UNRESOLVED)
  c('selected pool is a physical combination, not a concatenated molecule',g.steps['pool'].kind,S.POOL)

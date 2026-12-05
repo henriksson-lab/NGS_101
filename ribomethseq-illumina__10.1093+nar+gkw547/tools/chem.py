@@ -135,13 +135,34 @@ def protocol_graph() -> ProtocolGraph:
                               state=molecule("hydrolysis fragments", (role("5′ OH"), role("RNA fragment"), role("phosphate/cyclic-phosphate 3′ end"))))
     graph.react("hydrolyse", "Partially hydrolyse RNA under alkaline conditions", StepKind.CHEMICAL_CONVERSION,
                 ((rna, InputRole.TEMPLATE), (hydrolysis, InputRole.CONDITION)), (fragments,))
-    precipitation = graph.input("hydrolysis_precip_condition", "ethanol/NaOAc pH5.2/glycoblue precipitation; 80% ethanol wash",
+    precipitation = graph.input("hydrolysis_precip_condition",
+                                 "Ethanol and sodium acetate precipitation with GlycoBlue carrier",
                                  MaterialKind.SELECTION, source=M16)
-    recovered = graph.product("hydrolysis_precip_product", "recovered fragmented RNA", MaterialKind.MOLECULAR, state=fragments.state)
-    supernatant = graph.product("hydrolysis_precip_waste", "discarded precipitation liquid and wash", MaterialKind.WASTE)
-    graph.react("hydrolysis_precip", "Recover RNA fragments by ethanol precipitation", StepKind.CLEANUP,
-                ((fragments, InputRole.TEMPLATE), (precipitation, InputRole.SELECTION)), (recovered, supernatant), changes_molecule=False)
-    graph.discard(supernatant, "physically removed during precipitation/washing; no gel size fractionation is applied")
+    pellet = graph.product("hydrolysis_precip_product", "Pelleted RNA fragments with carrier",
+                           MaterialKind.MOLECULAR, state=fragments.state)
+    supernatant = graph.product("hydrolysis_precip_waste", "Removed precipitation supernatant",
+                                MaterialKind.WASTE)
+    graph.react("hydrolysis_precip", "Stop hydrolysis by ethanol precipitation and pellet the RNA",
+                StepKind.CLEANUP, ((fragments, InputRole.TEMPLATE),
+                                   (precipitation, InputRole.SELECTION)),
+                (pellet, supernatant), changes_molecule=False)
+    graph.discard(supernatant, "Removed after pelleting the RNA fragments.")
+    wash_ethanol = graph.input("hydrolysis_wash_ethanol", "80% ethanol",
+                               MaterialKind.CONDITION, source=M16)
+    washed = graph.product("hydrolysis_washed_rna", "Washed RNA pellet", MaterialKind.MOLECULAR,
+                           state=fragments.state)
+    wash_waste = graph.product("hydrolysis_wash_waste", "Removed ethanol wash", MaterialKind.WASTE)
+    graph.react("wash_rna_pellet", "Wash the RNA pellet in ethanol", StepKind.CLEANUP,
+                ((pellet, InputRole.TEMPLATE), (wash_ethanol, InputRole.CONDITION)),
+                (washed, wash_waste), changes_molecule=False)
+    graph.discard(wash_waste, "Removed after washing the RNA pellet.")
+    water = graph.input("hydrolysis_resuspend_water", "Nuclease-free water",
+                        MaterialKind.CONDITION, source=M16)
+    recovered = graph.product("hydrolysis_resuspended_rna", "Resuspended RNA fragments",
+                              MaterialKind.MOLECULAR, state=fragments.state)
+    graph.react("resuspend_rna", "Resuspend the washed RNA before end repair", StepKind.GENERIC,
+                ((washed, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (recovered,), changes_molecule=False)
     phosphatase = graph.input("dephosphorylate_enzyme", "5 U Antarctic phosphatase; 37 °C 30 min",
                               MaterialKind.CATALYST, source=M16)
     dephosphorylated = graph.product("dephosphorylate_product", "3′-dephosphorylated RNA", MaterialKind.MOLECULAR,
@@ -155,11 +176,13 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("inactivate_phosphatase", "Heat-inactivate Antarctic phosphatase", StepKind.THERMAL_TREATMENT,
                 ((dephosphorylated, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
                 (inactivated,), changes_molecule=False)
-    kinase = graph.input("phosphorylate_enzyme", "T4 PNK, 1 mM ATP; 37 °C 1 h", MaterialKind.CATALYST, source=M16)
+    kinase = graph.input("phosphorylate_enzyme", "T4 PNK; 37 °C 1 h", MaterialKind.CATALYST, source=M16)
+    atp = graph.input("phosphorylate_atp", "ATP phosphate donor", MaterialKind.MOLECULAR, source=M16)
     repaired = graph.product("phosphorylate_product", "5′-phosphorylated/3′-OH RNA", MaterialKind.MOLECULAR,
                              state=molecule("ligation-ready RNA fragment", (role("5′ phosphate"), role("RNA fragment"), role("3′ OH"))))
     graph.react("phosphorylate", "Phosphorylate RNA 5′ ends", StepKind.PHOSPHORYLATION,
-                ((inactivated, InputRole.TEMPLATE), (kinase, InputRole.CATALYST)), (repaired,))
+                ((inactivated, InputRole.TEMPLATE), (kinase, InputRole.CATALYST),
+                 (atp, InputRole.STRUCTURAL)), (repaired,))
     purified = _column_cleanup(graph, repaired)
     adapter3 = graph.input("ligate_3_adapter", "E7330S 3′ adapter inferred from vendor catalogue number",
                            MaterialKind.ADAPTER, state=sr_ligation_scene(), inferred=True, source=KIT_ADAPTER_SOURCE)
@@ -240,4 +263,6 @@ def protocol_graph() -> ProtocolGraph:
         "phosphorylate_enzyme", "phosphorylate", "minelute_condition", "minelute",
         "ligate_3_adapter", "ligate_3_ligase", "ligate_3", "ligate_5_adapter", "ligate_5_ligase", "ligate_5", "rt_primer", "anneal_rt_primer", "rt_enzyme", "rt",
         "library_forward", "library_reverse", "library_polymerase", "library_pcr", "run_assignment", "run_variants", "library_pe75", "library_sr50"), M16+"; "+RUN_SOURCE+"; "+KIT_ADAPTER_SOURCE)
+    graph.declare_reviewed_scope(("hydrolysis_wash_ethanol", "wash_rna_pellet",
+                                  "hydrolysis_resuspend_water", "resuspend_rna", "phosphorylate_atp"), M16)
     return graph.require_publishable()

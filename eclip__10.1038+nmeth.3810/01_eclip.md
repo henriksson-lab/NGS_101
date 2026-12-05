@@ -56,3 +56,11 @@ extension supplies the complementary AR17-derived arm for D501. The
 first binding view retains the native cDNA adapter's 3′ C3 block.
 The source-selected oligo examples illustrate these local transitions
 without assigning a unique experimental index combination.
+
+Day 4 of Supplementary Protocol 1 places a fresh Silane cleanup after
+cDNA adapter ligation. The recovered eluate supplies a diluted qPCR
+aliquot and a retained production stock. The assay's observed Cq
+informs the production PCR cycle estimate. The PCR consumes the
+retained cDNA and that estimate, while the spent qPCR stays on the
+analytical branch.
+[Defining article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC4887338/)

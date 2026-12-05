@@ -40,3 +40,14 @@ after PCR and before SOLiD sequencing. The graph now marks gel selection
 and carries the retained library directly into acquisition. The exact
 gel interval and recovery of individual molecular classes remain open.
 [Original Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3243364/)
+
+### Regional DNA geometry after λ exonuclease
+
+The published Figure 1A (p. 1409) and Experimental Procedures (p. 1417)
+place λ exonuclease after on-resin P2 ligation. The private graph shows a
+selected duplex with opposing recessed 5′ borders, retained P2-bearing
+3′ flanks and a paired genomic center. Released digestion products are
+present before elution. The regional geometry represents a selected
+barrier outcome. The exact barrier positions, native P2 ends and final
+library primer sites remain open.
+[Published article](https://www.cell.com/article/S0092867411013511/pdf#page=2)

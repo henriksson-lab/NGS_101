@@ -412,14 +412,54 @@ def protocol_graph():
                            MaterialKind.LIBRARY, state=unselected.state)
     graph.react("pool_libraries", "Pool the separately indexed well aliquots", StepKind.POOL,
                 ((aliquot, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pooled,))
-    cleanup = graph.input("pool_cleanup_column", "Zymo DNA Clean & Concentrator-5 column",
-                          MaterialKind.SELECTION)
+    cleanup_source = "Hagemann-Jensen et al. (2018), Step 32A(i–iv)"
+    binding_buffer = graph.input("pool_binding_buffer", "Zymo DNA binding buffer",
+                                 MaterialKind.CONDITION, source=cleanup_source)
+    binding_mix = graph.product("pool_binding_mix", "Pooled PCR products in binding buffer",
+                                MaterialKind.LIBRARY, state=pooled.state)
+    graph.react("prepare_pool_binding", "Mix the pooled library with DNA binding buffer",
+                StepKind.GENERIC, ((pooled, InputRole.TEMPLATE),
+                                   (binding_buffer, InputRole.CONDITION)),
+                (binding_mix,), changes_molecule=False, source=cleanup_source)
+    column = graph.input("pool_cleanup_column", "Zymo-Spin IC column", MaterialKind.SELECTION,
+                         source=cleanup_source)
+    bound = graph.product("pool_bound_dna", "Library retained on the spun column",
+                          MaterialKind.LIBRARY, state=pooled.state)
+    flow = graph.product("pool_binding_flow", "Removed column loading flow-through",
+                         MaterialKind.WASTE)
+    graph.react("clean_pool", "Load and spin the pooled library through the Zymo column",
+                StepKind.CLEANUP, ((binding_mix, InputRole.TEMPLATE),
+                                   (column, InputRole.SELECTION)),
+                (bound, flow), source=cleanup_source)
+    graph.discard(flow, "Removed during column binding. Molecular carryover remains open.")
+    wash_buffer = graph.input("pool_wash_buffer", "Zymo DNA wash buffer",
+                               MaterialKind.CONDITION, source=cleanup_source)
+    for index in (1, 2):
+        washed = graph.product(f"pool_washed_{index}", "Washed column-bound library",
+                               MaterialKind.LIBRARY, state=pooled.state)
+        wash = graph.product(f"pool_wash_waste_{index}", "Removed DNA wash liquid",
+                             MaterialKind.WASTE)
+        graph.react(f"wash_pool_column_{index}", f"Wash the loaded column, pass {index}",
+                    StepKind.CLEANUP, ((bound, InputRole.TEMPLATE),
+                                       (wash_buffer, InputRole.CONDITION)),
+                    (washed, wash), source=cleanup_source)
+        graph.discard(wash, "Removed column wash liquid.")
+        bound = washed
+    elution_buffer = graph.input("pool_elution_buffer", "TE buffer or water",
+                                  MaterialKind.CONDITION, source=cleanup_source)
     cleaned = graph.product("cleaned_pool", "Purified library pool before optional size selection",
                             MaterialKind.LIBRARY, state=pooled.state)
-    cleanup_waste = graph.product("pool_cleanup_waste", "Nonretained cleanup material", MaterialKind.WASTE)
-    graph.react("clean_pool", "Purify the library pool on the Zymo column (Step 32A)", StepKind.CLEANUP,
-                ((pooled, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, cleanup_waste))
-    graph.discard(cleanup_waste, "Material outside the retained eluate.")
+    column_waste = graph.product("pool_cleanup_waste", "Spent column and any retained material",
+                                  MaterialKind.WASTE)
+    graph.react("elute_pool", "Elute the purified library before analytical sampling",
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE),
+                                   (elution_buffer, InputRole.CONDITION)),
+                (cleaned, column_waste), source=cleanup_source)
+    graph.discard(column_waste, "Material outside the retained eluate.")
+    graph.declare_reviewed_scope((
+        "pool_binding_buffer", "prepare_pool_binding", "pool_wash_buffer",
+        "wash_pool_column_1", "wash_pool_column_2", "pool_elution_buffer", "elute_pool",
+    ), cleanup_source)
     qc = graph.product("pooled_library_qc", "Bioanalyzer size-distribution aliquot", MaterialKind.QC)
     size_input = graph.product("size_selection_input", "Purified library retained after QC sampling",
                                 MaterialKind.LIBRARY, state=cleaned.state)

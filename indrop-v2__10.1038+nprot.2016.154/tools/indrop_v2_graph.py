@@ -274,13 +274,44 @@ def protocol_graph() -> ProtocolGraph:
     sense_view = Scene()
     sense_view.strand("sense cDNA", list(sense), mod3="OH",
                       label="INFERRED — tag-retaining PE2-N6 reverse-transcription product")
-    converted = graph.product("sense_cdna", "PE2-tagged sense cDNA after 1.2x AMPure "
-                              "(Step 156)", MaterialKind.MOLECULAR, source=MAIN,
-                              state=sense_view, chemical_state=sense, inferred=True)
+    copied = graph.product("sense_cdna_rt", "PE2-tagged sense cDNA in the RT mixture",
+                           MaterialKind.MOLECULAR, source=MAIN,
+                           state=sense_view, chemical_state=sense, inferred=True)
     graph.react("second_rt", "INFERRED — PE2-N6 copy of a barcode-retaining fragment",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((purified, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),
-                 (rt2, InputRole.CATALYST)), (converted,), source=MAIN)
+                 (rt2, InputRole.CATALYST)), (copied,), source=MAIN)
+    recovery_source = "Zilionis et al. 2017 Nature Protocols, Steps 155–156"
+    water = graph.input("pre_pcr_water", "Nuclease-free water for RT mixture dilution",
+                        MaterialKind.CONDITION, source=recovery_source)
+    diluted_rt = graph.product("diluted_second_rt", "Diluted RT mixture",
+                               MaterialKind.MOLECULAR, state=sense_view, inferred=True)
+    graph.react("dilute_second_rt", "Dilute the second RT mixture before dividing it",
+                StepKind.GENERIC, ((copied, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (diluted_rt,), changes_molecule=False, source=recovery_source)
+    pre_pcr_backup = graph.product("pre_pcr_backup", "Pre-PCR backup aliquot",
+                                   MaterialKind.MOLECULAR, state=sense_view, inferred=True)
+    pre_pcr_process = graph.product("pre_pcr_process", "Remaining diluted RT mixture",
+                                    MaterialKind.MOLECULAR, state=sense_view, inferred=True)
+    graph.react("allocate_pre_pcr", "Reserve half of the diluted RT mixture as pre-PCR backup",
+                StepKind.SPLIT, ((diluted_rt, InputRole.TEMPLATE),),
+                (pre_pcr_backup, pre_pcr_process), changes_molecule=False, source=recovery_source)
+    graph.mark_terminal(Terminal(pre_pcr_backup.id, Disposition.STORED,
+                                 "Pre-PCR backup, stored at −80 °C."))
+    cleanup_beads = graph.input("pre_pcr_ampure", "1.2× AMPure beads", MaterialKind.SELECTION,
+                                source=recovery_source)
+    converted = graph.product("sense_cdna", "Purified PE2-tagged sense cDNA",
+                               MaterialKind.MOLECULAR, source=recovery_source,
+                               state=sense_view, chemical_state=sense, inferred=True)
+    cleanup_waste = graph.product("pre_pcr_waste", "Excluded pre-PCR cleanup fractions",
+                                  MaterialKind.WASTE)
+    graph.react("purify_second_rt", "Purify the remaining RT mixture and elute cDNA",
+                StepKind.CLEANUP, ((pre_pcr_process, InputRole.TEMPLATE),
+                                   (cleanup_beads, InputRole.SELECTION)),
+                (converted, cleanup_waste), changes_molecule=False, source=recovery_source)
+    graph.discard(cleanup_waste, "Removed during AMPure recovery. Molecular carryover remains open.")
+    graph.declare_reviewed_scope(("pre_pcr_water", "dilute_second_rt", "allocate_pre_pcr",
+                                  "pre_pcr_ampure", "purify_second_rt"), recovery_source)
     forward_oligo = Construct([Segment("PE2 primer", PE2_PCR)])
     reverse_oligo = Construct([Segment("PE1 index 1 primer", PE1_INDEX1)])
     forward = graph.input("pcr_forward", "PE2 primer (P5 side)",

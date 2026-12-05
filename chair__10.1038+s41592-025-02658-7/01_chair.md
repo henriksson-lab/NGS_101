@@ -125,3 +125,14 @@ because the study cites CG000338 without a revision.
 ### RNA library size selection
 
 The [ChAIR Supplementary Information, steps 79 and 81](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41592-025-02658-7/MediaObjects/41592_2025_2658_MOESM1_ESM.pdf) calls for two-sided selection after end preparation and again after index PCR. The referenced Multiome guide CG000338 Rev G sections 7.2 and 7.6 transfer the first supernatant and recover the second bead-bound fraction. The schematic now shows the two separate physical selections at each point and preserves ChAIR's local 32 µL final transfer.
+
+## cDNA allocation to gene-expression end preparation
+
+ChAIR Supplementary Information reports recovering 42 µL of
+amplified cDNA before QC and delegates the end-preparation procedure
+to CG000338. The Rev G guide takes a 10 µL aliquot of purified cDNA
+for the fragmentation and end-preparation reaction. The schematic
+shows the reference aliquot and remaining stock separately. The
+study's actual allocation, kit revision and remaining stock fate
+are open.
+[ChAIR Supplementary Information, steps 74–79](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41592-025-02658-7/MediaObjects/41592_2025_2658_MOESM1_ESM.pdf)

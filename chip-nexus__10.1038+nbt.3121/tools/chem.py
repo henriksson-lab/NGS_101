@@ -243,7 +243,22 @@ def protocol_graph():
     pcr_geometry, amplified = library_pcr_geometry(x.state)
     f=g.input('forward','SourceNexprimerUterminalPSbond',K.OLIGO,state=Construct([Segment('sourceprimerU',il.NEBNEXT_UNIVERSAL_PRIMER)]),chemical_state=PSPrimer(il.NEBNEXT_UNIVERSAL_PRIMER,len(il.NEBNEXT_UNIVERSAL_PRIMER)-2));r=g.input('reverse','SourceB01primercomponentterminalPSbond;notstudysampleassignment',K.OLIGO,state=reverse_primer(),chemical_state=PSPrimer(il.P7+'CGTGAT'+il.TRUSEQ_READ2,len(il.P7+'CGTGAT'+il.TRUSEQ_READ2)-2));cat=g.input('phusion','SourcePhusion/HFbuffer/dNTP',K.CATALYST);xout=g.product('pcr_product','Source15–18cyclePCRcopiesplusoriginalDNA/cutoligoremnants/unextendedprimers,reagents;fullproductgeometryunassembled',K.MOLECULAR,state=amplified)
     g.react('pcr','PublishedSIPhusion15–18cycles;notuniversallyAM18',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(xout,),geometry=pcr_geometry)
-    x=cleanup(g,'gel',xout,'Select 150–300 bp products by gel and purify with MinElute',state=xout.state)
+    selected_gel = cleanup(g, 'gel', xout, 'Excise the target region from the 2% agarose gel',
+                           state=xout.state)
+    dissolution = g.input('dissolve_gel_stock', 'Buffer QG and isopropanol', K.CONDITION)
+    dissolved = g.product('dissolved_gel', 'Dissolved gel slice and selected DNA before column capture',
+                          K.MOLECULAR, state=xout.state)
+    g.react('dissolve_gel', 'Dissolve the slice in Buffer QG at room temperature and add isopropanol',
+            S.GENERIC, ((selected_gel, R.TEMPLATE), (dissolution, R.CONDITION)),
+            (dissolved,), changes_molecule=False)
+    column_bound = cleanup(g, 'minelute_bind', dissolved,
+                           'Bind the DNA to the MinElute column and separate the load flowthrough',
+                           state=xout.state)
+    washed_column = cleanup(g, 'minelute_wash', column_bound,
+                            'Wash the DNA-loaded column with Buffer QG and Buffer PE',
+                            state=xout.state)
+    x = cleanup(g, 'minelute_elute', washed_column, 'Recover the DNA eluate in Buffer EB',
+                state=xout.state)
     x=qc(g,'bioanalyzer',x,'SourceBioanalyzeranalyticalallocationandretainedproductionlibrary')
     lib = g.product('library', 'Gel-selected ChIP-nexus library', K.LIBRARY, state=x.state)
     g.react('library_identity', 'Retain the production library for sequencing', S.GENERIC,
@@ -269,7 +284,9 @@ def protocol_graph():
         'allocate_qpcr', 'denature_stock', 'denature', 'circle_stock', 'circle_conditions',
         'circle', 'cut_oligo', 'anneal_cut', 'bamhi_stock', 'bamhi',
         'postcut_ethanol_condition', 'postcut_ethanol', 'forward', 'reverse', 'phusion',
-        'pcr', 'gel_condition', 'gel', 'bioanalyzer', 'library_identity', 'library',
+        'pcr', 'gel_condition', 'gel', 'dissolve_gel_stock', 'dissolve_gel',
+        'minelute_bind_condition', 'minelute_bind', 'minelute_wash_condition', 'minelute_wash',
+        'minelute_elute_condition', 'minelute_elute', 'bioanalyzer', 'library_identity', 'library',
     ), SOURCE)
     return g.require_publishable()
 

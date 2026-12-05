@@ -67,3 +67,13 @@ assign exact ends or PCR primer contacts to the 2018 material.
 The period KAPA HyperPrep sheet identifies the product of its combined end preparation as 5′-phosphorylated duplex DNA with a 3′ dA tail at each end. The schematic now shows the two opposed tails on the same duplex, with the genomic sequence and length variable. The sheet identifies the P5 and P7 regions as targets of the amplification mix. This still leaves the sequence of the actual primer stock and its contacts on the study’s PentaBase SKU 310 ligation product open. [KAPA Hyper Prep, pp. 2 and 6](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)
 
 The published wash and PCR procedure uses the streptavidin bead suspension directly. The PCR suspension view shows the captured EdU DNA and representative copies before magnetic separation. The supernatant continues to AMPure cleanup, and the separate bead residue retains its own template view. How much original template stays on the beads or carries over remains open. [ChOR-seq STAR Methods](https://doi.org/10.1016/j.molcel.2018.08.010)
+
+## Click-reaction inputs
+
+The click reaction on the indexed DNA pool now shows the biotin-TEG
+azide label donor, copper catalyst supply, THPTA ligand,
+aminoguanidine additive and sodium ascorbate reductant as distinct
+inputs. The published ChOR-seq method modifies the cited CuAAC
+protocol and specifies its own reagent concentrations.
+[Published ChOR-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6202308/),
+[Presolski et al. 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3404492/)

@@ -13,9 +13,18 @@
       "id": "article",
       "role": "defining",
       "locator": "https://www.tandfonline.com/doi/pdf/10.2144/02335st03",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher retrieval returned HTTP403 within capped pass; abstract is not full methods."
+      "source_version": "Original BioTechniques November 2002 article on publisher PDF viewer.",
+      "inspection_scope": "Printed pp. 1033\u20131034: PCR, Figure 1 and Non-Mutagenic PCR Library of GFP. Original prints flanking primers and names both reporter inputs. Exact empirical plasmid and recovered construct maps are unresolved."
+    },
+    {
+      "id": "ptd_tac_predecessor",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC168288/",
+      "availability": "unread",
+      "relevance": "relevant",
+      "inspection_scope": "Identity checked against reference 6 and PMID 8953733; defer pTD-tac backbone sections. Source predates the study GFP derivative."
     }
   ],
   "bounded_checks": [
@@ -49,8 +58,8 @@
   ],
   "missing_claims": [],
   "linked_information": {
-    "result": "blocked",
-    "reason": "Original methods unavailable; links cannot yet be inventoried."
+    "result": "enumerated",
+    "notes": "Reference 6 identified for the pTD-tac backbone. Full empirical GFP reporter, non-fluorescent derivative and recovered maps remain component questions."
   },
-  "conclusion": "Blocked for public page: full original methods and actual product/recovery boundary unverified. Existing abstract-only construct-class sketch remains notes; no absence claim."
+  "conclusion": "Publisher original establishes the non-mutagenic GFP comparator and flanking primer orders. A complete construct remains blocked by unverified empirical maps, backbone review and recovered-clone scope."
 }

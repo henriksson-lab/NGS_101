@@ -84,3 +84,10 @@ this DNA workflow's source scope. [Schutz et al., 2010](https://doi.org/10.1261/
 The PCR details now trace one continuous reference from the circular PCR.2 contact through the UMI, the captured-ribonucleotide position, and the unknown genomic interval to the far side of Adaptor.L. The computed DNA copy supplies the checked 27-base PCR.1 contact. The circular view retains the captured rNMP. Its complementary position in the daughter is modeled as part of ordinary DNA, with no assigned base. The window ends at the edge of the modeled traversal for display. It leaves native bypass, polymerase stopping position, repeated traversals and the mature product distribution open. [Library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4686381/) · [Corrected Supplementary Table 8](https://doi.org/10.1038/s41592-019-0505-9)
 
 Schutz et al. Figure 1 and the Tpt1 results explain the upstream cyclic-phosphate capture and junction phosphate removal. They do not assign ribose-seq’s PCR route. No sequencing files were sampled. [Cited predecessor](https://doi.org/10.1261/rna.1934910)
+
+The library-construction Methods report confirmation by 6% PAGE with
+a 100 bp DNA ladder and SYBR Gold visualization. The schematic shows
+the analytical aliquot separated alongside the reference lane and
+then imaged under ultraviolet light. Retained PCR material proceeds
+to library purification on its own branch.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4686381/)

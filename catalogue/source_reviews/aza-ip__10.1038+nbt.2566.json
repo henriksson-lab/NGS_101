@@ -176,6 +176,21 @@
       "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "illumina_legacy_srna_v01",
+      "role": "vendor",
+      "locator": "https://studylib.net/doc/18346262/illumina-adapter-sequences",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v01, February 2016, vendor original mirrored",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "aza_ip_source_reader",
+        "date": "2026-12-05",
+        "locations": "p. 36, Oligonucleotide Sequences for the v1 and v1.5 Small RNA Kits",
+        "finding": "The named v1.5 3\u2032 RNA ligation adapter has a DNA body with 5\u2032 rApp and 3\u2032 ddC."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -261,6 +276,20 @@
         "Detailed 2014 protocol full text still gated; cited ring-open original and full read geometry remain open"
       ],
       "verification": "Five protocol checks, private build, workflow chain and blocked publication assertions, duplex lint, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2920",
+      "reviewer": "aza_ip_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Selected directional RNA library, guide-named first adapter.",
+      "locations": "Associated manuscript PDF library Methods lines 456\u2013459; period Illumina directional guide 15018460 Rev. A pp. 19\u201320; Illumina oligo table #1000000002694 v01 p. 36.",
+      "findings": "The guide v1.5 adapter name matches the legacy vendor table. The first conditional single-stranded ligation now shows the activated adapter end, eligible RNA end and sealed product with distal block. The private site meets the visible-sequence gate.",
+      "deferred": [
+        "Actual study stock and reagent revision, 5\u2032 adapter contact, RT and PCR occupancy, and remaining cited originals. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the acquired bundle scraper.",
+      "verification": "5 local tests, private HTML build, zero duplex lint and direct molecular and visible-sequence assertions."
     }
   ]
 }

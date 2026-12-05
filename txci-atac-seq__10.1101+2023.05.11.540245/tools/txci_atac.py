@@ -302,15 +302,26 @@ def protocol_graph() -> ProtocolGraph:
     graph.annotate(DetailView("library_pcr","P7.S701 contact before sample indexing",
         "The printed P7.S701 has a paired 3′ arm and a free 5′ tail here.",
         state=b_side_landing(gem_reference,p7_primer(),"P7.S701")))
-    spri=graph.input("size_selection","kit Double Sided Size Selection (CG000209 Rev D step 4.2)",
-                     MaterialKind.SELECTION)
+    size_source = ("Published txci-ATAC-seq Methods, 10× library generation; "
+                   "10x CG000209 Rev D §4.2, p. 38")
+    spri=graph.input("size_selection", "SPRIselect for the two successive additions",
+                     MaterialKind.SELECTION, source=size_source)
+    supernatant = graph.product("first_size_supernatant", "Supernatant retained from the first bead cut",
+                                MaterialKind.MOLECULAR)
+    first_reject = graph.product("first_size_beads", "Bead-bound fraction excluded at the first cut",
+                                 MaterialKind.WASTE)
+    graph.react("size_select_upper", "Retain the first SPRIselect supernatant",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),(spri, InputRole.SELECTION)),
+                (supernatant, first_reject), changes_molecule=False, source=size_source)
+    graph.discard(first_reject, "The first bead-bound fraction is outside the transferred supernatant.")
     selected = graph.product("size_selected", "Size-selected indexed txci-ATAC library",
                              MaterialKind.MOLECULAR,state=final,inferred=True,source=kit_source)
-    size_waste=graph.product("size_excluded","fragments outside the double-sided size window",
+    size_waste=graph.product("size_excluded","Second supernatant and excluded wash fractions",
                              MaterialKind.WASTE)
-    graph.react("size_select","Double-sided size selection",StepKind.SELECTION,
-                ((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(selected,size_waste))
-    graph.discard(size_waste,"removed by the double-sided bead size selection")
+    graph.react("size_select", "Wash and elute DNA retained on the second SPRIselect beads",
+                StepKind.CLEANUP, ((supernatant, InputRole.TEMPLATE),(spri, InputRole.SELECTION)),
+                (selected,size_waste), changes_molecule=False, source=size_source)
+    graph.discard(size_waste, "The second bead-bound fraction supplies the retained library.")
     library = graph.product("library", final.name, MaterialKind.LIBRARY,state=final,
                             inferred=True,source=kit_source)
     quantified = graph.product("qubit_qc", "Qubit dsDNA HS analytical allocation",
@@ -334,6 +345,6 @@ def protocol_graph() -> ProtocolGraph:
         "nuclei","tn5_split","tagment_a","tagment_b",
         "pool","tmg_wash","wash_pooled_nuclei","nuclei_strainer","filter_nuclei","pellet_filtered_nuclei","gem_loading",
         "resuspend_for_loading","allocate_gem_load","partition","bead_oligo","short_sbs","polymerase",
-        "gem_gap_fill","gem_pcr","gem_cleanup","p7_primer","library_pcr","size_selection","size_select","allocate_final_qc","qubit_qc","page_qc",
+        "gem_gap_fill","gem_pcr","gem_cleanup","p7_primer","library_pcr","size_selection","size_select_upper","size_select","allocate_final_qc","qubit_qc","page_qc",
         "library"),source)
     return graph.require_publishable()

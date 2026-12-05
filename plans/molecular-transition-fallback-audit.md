@@ -2032,3 +2032,12 @@ contains alternate copies and supplements for unrelated experiments.
 Give priority to a review that can resolve a source obligation or verify
 an end-to-end route. Continue reviewing public workflows with unresolved
 contacts alongside the disabled previews.
+
+### Checkpoint 2940 source priorities
+
+The latest reviews closed individual procedural and verifier obligations
+while leaving several study-specific contacts unresolved. Prioritize a
+visible reaction where an original can verify an incoming substrate
+and its outgoing product, or establish that a delegated operation can
+be split into checked stages. Record conditional vendor comparisons at
+the corresponding reaction and preserve the unresolved native geometry.

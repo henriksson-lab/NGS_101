@@ -298,14 +298,19 @@ def protocol_graph():
     p.op('hydrolyze_rna','Hydrolyze RNA with NaOH before cDNA cleanup',
          (p.condition('naoh','Actual 10 µL of 1 N NaOH added after EDTA'),),
          kind=S.CHEMICAL_CONVERSION, state=copied_view)
-    p.workup('cdna_clean', 'INFERRED ends — recover first-strand cDNA for CircLigase',
-             (p.supply('cdna_clean_stock', 'Source Zymo Oligo Clean & Concentrator kit',
-                       K.SELECTION, R.SELECTION,
-                       chemical_state={'reference': 'Zymo D4060/D4061 guide, DNA/RNA Clean-up '
-                                                    'and post-RT cDNA appendix',
-                                       'limit': 'Guide column binding, washing and elution are a '
-                                                'same-named kit reference; historical kit and '
-                                                'study cleanup volumes remain open.'}),),
+    p.op('cdna_neutralization', 'INFERRED — neutralize the hydrolysate with Oligo Binding Buffer',
+         (p.condition('cdna_binding_buffer', 'Zymo kit reference Oligo Binding Buffer'),),
+         kind=S.QUENCHING, state=copied_view)
+    p.workup('cdna_column_load', 'INFERRED — load cDNA in ethanol onto the spin column',
+             (p.supply('cdna_clean_stock', 'Zymo Oligo Clean & Concentrator spin column',
+                       K.SELECTION, R.SELECTION, inferred=True),
+              p.condition('cdna_loading_ethanol', 'Ethanol for reference column loading')),
+             state=copied_view)
+    p.workup('cdna_column_wash', 'INFERRED — wash the retained column-bound cDNA',
+             (p.condition('cdna_wash_buffer', 'Zymo kit reference DNA Wash Buffer'),),
+             state=copied_view)
+    p.workup('cdna_clean', 'INFERRED — elute first-strand cDNA for CircLigase',
+             (p.condition('cdna_elution_water', 'Water elution in the kit reference'),),
              state=cdna_scene(cdna, prepared_for_circle=True))
     p.op('circle', 'Close the selected single-stranded cDNA',
          (p.supply('circligase', 'Source CL4115K CircLigase'),),
@@ -385,6 +390,9 @@ def _cover_reviewed_targets(g,groups):
 
 PAGE_FILE='cola-seq.html'
 SOURCE_TARGETS=(
+ ('Zymo Oligo Clean & Concentrator D4060/D4061 v2.0.1, pp. 5–6. Conditional kit-family workup; historical identity and study volumes open.',
+  ('cdna_binding_buffer','cdna_neutralization','cdna_column_load_conditions','cdna_column_load',
+   'cdna_loading_ethanol','cdna_column_wash_conditions','cdna_column_wash','cdna_wash_buffer','cdna_elution_water')),
  ('AcceptedNIHMS1854138/PMC10448999 STARMethods216–220: coldEDTAchromatinfractionation/actualbiologicalQC/reagentstockclasses andRNAextraction.50Mreferencevs200Mcohortscalingunassigned; JATSliteral200mLnotcorrected.',
   ('cells','pbs','wash_conditions','wash','buffer_a','lysis','nuclei_conditions','nuclei','nuclei_other_qc_allocate','nrb','nun','buffer_formulas','nrb_nun','chromatin_conditions','chromatin','chromatin_other_qc_allocate','wash_premix','chromatin_wash_conditions','chromatin_wash','chromatin_qc','pellet_nrb','resuspend','extraction_reagents','trizol_conditions','trizol','dnase_genome','genomic_dnase','dnase_workup_conditions','dnase_workup')),
  ('SameacceptedSTARMethods224–226: twoSPRIselections/RiboZero/ncRNAASO/C1retainedsupernatant/TurboDNase/RppH/Terminator. Kitinventoryviewsbookkeep documentedclasses, not unknownwholeoligoorders or independentfreshdoses.',

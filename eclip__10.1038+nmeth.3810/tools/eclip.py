@@ -9,8 +9,8 @@ from adapter_ligation import reported_adapter_end
 from batch_ngs import seg
 from chemdraw import Construct, Scene, complement_segments, feature, panel, revcomp
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceClaim, SourceDiscrepancy, StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 TITLE = "eCLIP — enhanced crosslinking and immunoprecipitation"
 NOTES = "01_eclip.html"
@@ -310,6 +310,43 @@ def protocol_graph():
                 StepKind.LIGATION,
                 ((clean_cdna,InputRole.TEMPLATE),(cdna_adapter,InputRole.STRUCTURAL),
                  (cdna_ligase,InputRole.CATALYST)),(dual,),geometry=cdna_geometry)
+    day4_source = "Supplementary Protocol 1, Day 4, pp. 14–15"
+    ligand_cleanup = graph.input("ligated_cdna_silane", "Fresh MyONE Silane beads for linker-ligated cDNA",
+                                 MaterialKind.SELECTION)
+    recovered = graph.product("ligated_cdna_eluate", "Recovered adapter-ligated cDNA eluate",
+                              MaterialKind.MOLECULAR, state=dual.state)
+    rejects = graph.product("ligated_cdna_rejects", "Separated Silane binding and wash fractions",
+                            MaterialKind.WASTE)
+    graph.react("cleanup_ligated_cdna", "Purify adapter-ligated cDNA with fresh Silane beads",
+                StepKind.CLEANUP, ((dual, InputRole.TEMPLATE), (ligand_cleanup, InputRole.SELECTION)),
+                (recovered, rejects), source=day4_source)
+    graph.discard(rejects, "Only the transferred Tris eluate proceeds to qPCR sampling and production PCR.")
+    assay = graph.product("qpcr_aliquot", "cDNA aliquot for 1:10 dilution in water", MaterialKind.QC)
+    stock = graph.product("pcr_cdna_stock", "Retained production cDNA stock",
+                          MaterialKind.MOLECULAR, state=recovered.state)
+    graph.react("allocate_qpcr", "Reserve a separate sample for qPCR before library amplification",
+                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (assay, stock), source=day4_source)
+    qpcr_mix = graph.input("qpcr_mix", "qPCR-grade D5x/D7x primer mix", MaterialKind.MOLECULAR)
+    qpcr_d5 = graph.product("qpcr_d5", "D5x contribution from the analytical mix", MaterialKind.OLIGO)
+    qpcr_d7 = graph.product("qpcr_d7", "D7x contribution from the analytical mix", MaterialKind.OLIGO)
+    graph.react("qpcr_mix_components", "Identify the two primer contributions from one assay stock",
+                StepKind.GENERIC, ((qpcr_mix, InputRole.STRUCTURAL),), (qpcr_d5, qpcr_d7),
+                source=day4_source, changes_molecule=False)
+    power_sybr = graph.input("power_sybr", "PowerSYBR qPCR master mix", MaterialKind.CATALYST)
+    measured = graph.product("qpcr_spent", "Spent analytical qPCR reaction", MaterialKind.QC)
+    cycle_plan = graph.product("pcr_cycle_plan", "Production cycle estimate from the observed Cq",
+                               MaterialKind.CONDITION)
+    graph.react("measure_qpcr", "Estimate production PCR cycles from the diluted cDNA assay",
+                StepKind.PCR, ((assay, InputRole.TEMPLATE), (qpcr_d5, InputRole.STRUCTURAL),
+                               (qpcr_d7, InputRole.STRUCTURAL), (power_sybr, InputRole.CATALYST)),
+                (measured, cycle_plan), source=day4_source,
+                geometry=PCRGeometry.unavailable(
+                    recovered.state, reason="Occupied assay primer geometry remains open."))
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical reaction."))
+    graph.declare_reviewed_scope((
+        "ligated_cdna_silane", "cleanup_ligated_cdna", "allocate_qpcr", "qpcr_mix",
+        "qpcr_mix_components", "power_sybr", "measure_qpcr",
+    ), day4_source)
     d5=graph.input("d5_primer","D501 indexed PCR primer",MaterialKind.OLIGO,state=PCR_F_D501)
     d7=graph.input("d7_primer","D701 indexed PCR primer",MaterialKind.OLIGO,state=PCR_R_D701)
     polymerase=graph.input("pcr_polymerase","Q5 PCR master mix (cycles from qPCR Ct)",MaterialKind.CATALYST)
@@ -318,8 +355,9 @@ def protocol_graph():
     native_pcr_state.strand("native_cdna", list(NATIVE_CDNA),
                             label=NATIVE_CDNA.name, mod3="SpC3")
     graph.react("library_pcr","Amplify and add D5/D7 indexes",StepKind.PCR,
-                ((dual,InputRole.TEMPLATE),(d5,InputRole.STRUCTURAL),
-                 (d7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+                ((stock,InputRole.TEMPLATE),(d5,InputRole.STRUCTURAL),
+                 (d7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+                 (cycle_plan,InputRole.CONDITION)),
                 (amplified,),geometry=PCRGeometry.unavailable(
                     native_pcr_state, reason="The companion views verify the successive attachments on the X1A strand; other native product classes remain outside this view."))
     gel=graph.input("agarose_gel","agarose gel size selection",MaterialKind.SELECTION)

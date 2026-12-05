@@ -67,3 +67,5 @@ its P7 and index tail on the daughter. Its copy exposes the complement
 needed by PE2. The two sites are checked on that paired precursor and the
 example product uses the printed index 1. The randomer register remains
 symbolic.
+
+After PE2-N6 reverse transcription, the source dilutes the RT mixture and reserves half as a frozen pre-PCR backup. The other half undergoes 1.2× AMPure recovery. The retained eluate feeds the representative first indexed copy. [Zilionis et al., Steps 155–156](https://doi.org/10.1038/nprot.2016.154).

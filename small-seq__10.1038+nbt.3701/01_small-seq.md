@@ -296,3 +296,5 @@ route specifies the 1 µL per-well transfer in Step 32 and offers the same
 column in Step 32A. The graph follows one tagged well's aliquot into the
 combined pool, preserves its well remainder, and carries the column eluate
 to the 2018 optional size-selection stage. [2016 article](https://doi.org/10.1038/nbt.3701) · [2018 detailed protocol](https://doi.org/10.1038/s41596-018-0049-y)
+
+The modeled Zymo cleanup follows the detailed protocol’s Step 32A. The PCR pool enters binding buffer before column loading and centrifugation. Two washes precede elution into TE or water, and the recovered eluate supplies the analytical aliquot. [Hagemann-Jensen et al., Step 32A](https://doi.org/10.1038/s41596-018-0049-y).

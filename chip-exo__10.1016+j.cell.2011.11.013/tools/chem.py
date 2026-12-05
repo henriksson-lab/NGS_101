@@ -29,11 +29,33 @@ def adapter_boundary(precursor, statement):
 
 def p2_retained_segments():
     return (
+        Segment('Retained paired genomic center', 'N' * 8, placeholder=True,
+                inferred=True),
         Segment('Retained genomic span', 'N' * 12, placeholder=True,
                 note='Schematic width; fragment bases unassigned'),
         Segment('Native 3′ P2-bearing end', 'N' * 8, placeholder=True,
                 note='Schematic width; native adapter sequence unassigned'),
     )
+
+
+def resection_reference():
+    """Regional class with opposite 5′ borders and retained P2-bearing ends."""
+    parts = p2_retained_segments()
+    center = parts[0]
+    view = Scene()
+    for name in ('top', 'bottom'):
+        if name == 'top':
+            view.strand(name, parts, label='INFERRED — two resected 5′ borders')
+        else:
+            view.anneal(name, parts, to='top', pair=(center.name, center.name),
+                        label='INFERRED — opposite P2-bearing strand')
+        view.mark(name, center.name, '5′ resection boundary at the crosslink barrier')
+    view.strand('digestion products', [
+        Segment('Released DNA digestion products', '[digestion products]', placeholder=True)
+    ])
+    view.note('top', 'The overlap and flanks are schematic. Barrier positions, adapter ends and '
+              'other retained molecule classes remain unassigned.')
+    return view
 
 
 def denatured_p2_precursor():
@@ -89,7 +111,8 @@ def protocol_graph():
     g.react('p2_ligate','Sourceon-resinP2adapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=adapter_boundary(
         scene('polished on-resin DNA'),
         'The source places P2 ligation on polished DNA before resection. The P2 end structure remains open.'))
-    x=op(g,'lambda',y,'Sourcelambda5to3exonucleaseresectiontowardcrosslinkbarriers',S.DIGESTION,reagent='Sourcelambdaexonuclease;stopdistribution/yieldnotpredicted',catalyst=True,product='SelectedresectedDNAclassesplusremovedDNAproducts,unresectedDNA,P2/protein/resin/reagents;digestionnotphysicaldiscard')
+    x=op(g,'lambda',y,'INFERRED — λ exonuclease resects opposing 5′ strands toward crosslink barriers',S.DIGESTION,reagent='Sourcelambdaexonuclease;stopdistribution/yieldnotpredicted',catalyst=True,product='Selected resected DNA plus digestion products, unresected DNA and reaction companions',
+         state=resection_reference())
     x=cleanup(g,'elute',x,'Sourceelutionoflambda-treatedDNAfromresin;exactworkupunreviewed')
     x=op(g,'pk',x,'Sourcecrosslinkreversal/proteinaseK65C',S.DEPROTEINIZATION,reagent='SourcePK/65C;detailedconditionsunreviewed',catalyst=True,product='DNAincludingselectedresectionproductsplusprotein/peptideremnantsandreagentsuntilprecipitation')
     x=cleanup(g,'ethanol',x,'SourceethanolprecipitationafterPK')

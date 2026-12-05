@@ -165,6 +165,20 @@
         "Exact historical bead and P5-side oligos, full native paired PCR geometry and other product fates."
       ],
       "verification": "Four source checks, two precursor identity assertions, public local diagrams, pairing lint and diff check passed."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2920",
+      "reviewer": "txci_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Post-index double-sided size selection in the published txci-ATAC-seq route.",
+      "locations": "Published Genome Biology PDF library Methods around lines 1044–1057; cited protocols.io v1 (24 October 2023) steps 48–51; 10x CG000209 Rev D §4.2 p. 38.",
+      "findings": "The study adopts vendor Step 4.2. The graph now selects the first supernatant and then washes and elutes the retained second bead fraction, with both rejected fractions distinct.",
+      "deferred": [
+        "Native primer and index geometry limits from prior reviews. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper.",
+      "verification": "4 module checks, normal public HTML build, zero duplex lint and direct fraction and publication assertions."
     }
   ]
 }

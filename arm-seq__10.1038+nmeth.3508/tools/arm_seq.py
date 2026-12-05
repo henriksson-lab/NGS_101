@@ -192,9 +192,35 @@ def protocol_graph():
         g.react(prefix + "qa_dilute", "Dilute the withdrawn library sample for BioAnalyzer",
                 StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (diluent, InputRole.CONDITION)),
                 (qa,), changes_molecule=False, source=SOURCE)
-        qa_reagent=g.input(prefix+'qa_reagents','Actual Agilent High Sensitivity DNA kit analytical contributions; composition unassembled',MaterialKind.MOLECULAR)
-        qa_result=g.product(prefix+'qa_readout','Actual BioAnalyzer analytical readout; not production library input',MaterialKind.QC)
-        g.react(prefix+'qa','Actual source BioAnalyzer traces',StepKind.MAGIC,((qa,InputRole.TEMPLATE),(qa_reagent,InputRole.STRUCTURAL)),(qa_result,),reason='Source-positive analytical assay; detailed analytical reagent chemistry unassembled.');g.mark_terminal(Terminal(qa_result.id,Disposition.QC,'Source analytical allocation'))
+        assay_source = (SOURCE + '; Agilent High Sensitivity DNA Kit Guide '
+                        'G2938-90321 Rev. B, pp. 14–19, 21–23')
+        chip = g.input(prefix + 'qa_chip', 'Agilent analytical chip with gel-dye matrix',
+                       MaterialKind.CONDITION, source=assay_source)
+        marker = g.input(prefix + 'qa_marker', 'High Sensitivity DNA marker in the sample and ladder wells',
+                         MaterialKind.MOLECULAR, source=assay_source)
+        ladder = g.input(prefix + 'qa_ladder', 'High Sensitivity DNA ladder in its own well',
+                         MaterialKind.MOLECULAR, source=assay_source)
+        loaded = g.product(prefix + 'qa_loaded_chip', 'Loaded chip with diluted library and separate ladder',
+                           MaterialKind.QC)
+        g.react(prefix + 'qa_load_chip', 'Load the analytical dilution and sizing standards on the assay chip',
+                StepKind.GENERIC,
+                ((qa, InputRole.TEMPLATE), (marker, InputRole.STRUCTURAL),
+                 (ladder, InputRole.STRUCTURAL), (chip, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=assay_source)
+        analyzer = g.input(prefix + 'qa_instrument', 'BioAnalyzer chip electrophoresis and fluorescence detection',
+                           MaterialKind.CONDITION, source=assay_source)
+        qa_result = g.product(prefix + 'qa_readout', 'Library and ladder electropherograms',
+                              MaterialKind.QC)
+        used_chip = g.product(prefix + 'qa_used_chip', 'Used chip with analytical DNA and assay materials',
+                              MaterialKind.WASTE)
+        g.react(prefix + 'qa', 'Separate and detect library DNA on the BioAnalyzer chip',
+                StepKind.GENERIC, ((loaded, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+                (qa_result, used_chip), changes_molecule=False, source=assay_source)
+        g.mark_terminal(Terminal(qa_result.id, Disposition.QC, 'Source analytical library traces.'))
+        g.discard(used_chip, 'Removed after the analytical run according to the kit guide.')
+        g.declare_reviewed_scope(tuple(prefix + key for key in
+            ('qa_chip', 'qa_marker', 'qa_ladder', 'qa_load_chip', 'qa_instrument', 'qa')),
+            assay_source)
         load=g.product(prefix+'loading','Actual selected MiSeq library loading contribution; amount unassigned',MaterialKind.LIBRARY)
         stored=g.product(prefix+'library_stock','Untransferred prepared library stock; amount/fate unassigned',MaterialKind.LIBRARY)
         g.react(prefix+'load_allocate','Actual source sequencing allocation',StepKind.SPLIT,((library,InputRole.TEMPLATE),),(load,stored));g.mark_terminal(Terminal(stored.id,Disposition.UNRESOLVED,'Prepared library remainder, not discarded'))
@@ -205,7 +231,7 @@ def protocol_graph():
     return g.require_publishable()
 
 # Curator-written target inventory for the inspected source route. No graph/node enumeration.
-SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol phenol_extract phenol_extract_kept phenol_extract_waste ethanol ethanol_precipitate ethanol_precipitate_kept ethanol_precipitate_waste pellet_wash pellet_wash_kept pellet_wash_waste water resuspend resuspend_product mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_adapter3 kit_ligase3 kit_ligate3 kit_ligated3 kit_rt_primer kit_prime kit_primed kit_adapter5 kit_ligase5 kit_ligate5 kit_ligated5 kit_rt_enzyme kit_rt kit_cdna kit_forward kit_index kit_polymerase kit_prepare kit_library gel_material gel_ladder egel egel_kept egel_waste recover_egel recover_egel_kept recover_egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate analytical_library_aliquot bioanalyzer_diluent qa_dilute bioanalyzer_input qa_stock qa_reagents qa qa_readout load_allocate loading library_stock""".split())
+SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol phenol_extract phenol_extract_kept phenol_extract_waste ethanol ethanol_precipitate ethanol_precipitate_kept ethanol_precipitate_waste pellet_wash pellet_wash_kept pellet_wash_waste water resuspend resuspend_product mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_adapter3 kit_ligase3 kit_ligate3 kit_ligated3 kit_rt_primer kit_prime kit_primed kit_adapter5 kit_ligase5 kit_ligate5 kit_ligated5 kit_rt_enzyme kit_rt kit_cdna kit_forward kit_index kit_polymerase kit_prepare kit_library gel_material gel_ladder egel egel_kept egel_waste recover_egel recover_egel_kept recover_egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate analytical_library_aliquot bioanalyzer_diluent qa_dilute bioanalyzer_input qa_stock qa_readout load_allocate loading library_stock""".split())
 
 def render_page():
     graph = protocol_graph()
@@ -223,7 +249,7 @@ def render_page():
         WorkflowSection("Matched source preparations and separate DNA-library outputs"),
         '<h2>Library selection and reads</h2>'
         '<p>The DNA libraries undergo 2% SizeSelect E-Gel selection corresponding to 18–120 nt RNA inserts. '
-        'BioAnalyzer dilution and MiSeq loading use separate allocations. The source reports paired-end '
+        'The diluted BioAnalyzer aliquots go on assay chips with separate sizing ladders. The retained library stock supplies MiSeq loading. The source reports paired-end '
         'sequencing. Acquired cycle counts, index masks and read-primer sites remain open.</p></main>',
     ))
 

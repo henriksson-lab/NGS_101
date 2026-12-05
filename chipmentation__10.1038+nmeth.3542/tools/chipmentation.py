@@ -137,17 +137,31 @@ def protocol_graph():
  g.react('allocate_kapa','Allocate ReadyMix separately to qPCR and enrichment',K.SPLIT,
          ((activated,I.TEMPLATE),),(q_pol,pol))
  sybr=inp('qpcr_sybr','SYBR Green for the analytical qPCR only',M.CONDITION)
- qex=op('q_nick','qPCR initial72°C5min nick translation',K.EXTENSION,q,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),chromatin_scene(tagged=True, extended=True, context=False))
+ def nick_translation(key, label, template, catalyst, conditions=()):
+  extended = g.product(key+'_out', label, M.MOLECULAR,
+                       state=chromatin_scene(tagged=True, extended=True, context=False))
+  forward = g.product(key+'_forward', 'Forward primer carried into cycling in the same tube', M.OLIGO)
+  reverse = g.product(key+'_reverse', 'Reverse primer carried into cycling in the same tube', M.OLIGO)
+  polymerase = g.product(key+'_polymerase', 'Activated ReadyMix carried into cycling in the same tube', M.CATALYST)
+  g.react(key, label, K.EXTENSION,
+          ((template,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(catalyst,I.CATALYST),*conditions),
+          (extended,forward,reverse,polymerase))
+  return ((extended,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(polymerase,I.CATALYST))
+
+ q_ports=nick_translation('q_nick','Initial qPCR nick translation at 72 °C for 5 min',q,q_pol,
+                          ((sybr,I.CONDITION),))
+ qex=q_ports[0][0]
  qamp=g.product('qamp','24-cycle qPCR products for cycle estimation',M.MOLECULAR,state=daughter_scene())
  choice=g.product('cycles','Production cycle count, determined by rounding up qPCR Cq',M.CONDITION)
- g.react('qpcr',f'qPCR{QPCR_CYCLES}cycles98/63/72 after98°C30s',K.PCR,((qex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),(qamp,),geometry=PCRGeometry.unavailable(qex.state,reason='Actual native nick-translated aliquot; the cited ATAC primer family is known. The study index member and initial footprints remain unresolved.'))
+ g.react('qpcr',f'Continue with {QPCR_CYCLES} qPCR cycles at 98/63/72 °C in the same tube',K.PCR,q_ports,(qamp,),geometry=PCRGeometry.unavailable(qex.state,reason='Actual native nick-translated aliquot; the cited ATAC primer family is known. The study index member and initial footprints remain unresolved.'))
  assay = g.product('qpcr_assessment', 'Analytical qPCR result', M.QC, state=qamp.state)
  g.react('read_qpcr', 'Round up the measured Cq to select the production cycle count',
          K.GENERIC, ((qamp, I.TEMPLATE),), (assay, choice), changes_molecule=False)
  g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical qPCR fraction.'))
- ex=op('main_nick','Enrichment native first-step nick translation; exact fill geometry unassigned',K.EXTENSION,main,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),chromatin_scene(tagged=True, extended=True, context=False))
+ main_ports=nick_translation('main_nick','Initial library nick translation; exact fill geometry unassigned',main,pol)
+ ex=main_ports[0][0]
  amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene())
- g.react('enrich','Enrich in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,((ex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST),(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))
+ g.react('enrich','Continue amplification in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,(*main_ports,(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))
  g.annotate(DetailView(
      'enrich', 'INFERRED — primer orders from the cited ATAC-seq family',
      'Buenrostro et al., Supplementary Table 1, lists unindexed Ad1_noMX and indexed Ad2 primers. '

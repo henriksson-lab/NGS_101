@@ -61,7 +61,8 @@ REVIEWED_SCOPE = (
         "other_indexed_timepoints", "pool_timepoints",
     )),
     ("Methods 393: click reaction, size selection and affinity capture", (
-        "click_input", "click", "biotin_teg_azide", "click_copper", "click_conditions",
+        "click_input", "click", "biotin_teg_azide", "click_copper", "click_thpta",
+        "click_aminoguanidine", "click_ascorbate", "click_conditions",
         "postclick_size", "postclick_size_condition", "postclick_resuspend", "postclick_te",
         "t1_bead_stock", "t1_prewash", "t1_bw_stock", "t1_prepare", "t1_2x_bw",
         "t1_capture", "t1_beads",
@@ -166,8 +167,15 @@ def protocol_graph():
     others=g.input('other_indexed_timepoints','Separately prepared indexed T1, T6 and T12 samples',K.MOLECULAR)
     pool=g.product('indexed_timecourse_pool','Indexed time-course DNA pool before click labeling',K.MOLECULAR,state=own.state);g.react('pool_timepoints','Pool the indexed libraries before the click reaction',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
     b.split('click_input','Allocate 200 ng of pooled indexed DNA to click labeling','200 ng of pooled indexed DNA','Remaining indexed DNA pool')
-    b.op('click','Click-label EdU in the indexed DNA pool',S.CHEMICAL_CONVERSION,(b.stock('biotin_teg_azide','0.5 mM biotin-TEG azide',K.MOLECULAR,R.STRUCTURAL),b.stock('click_copper','0.1 mM CuSO₄ catalyst',K.CATALYST,R.CATALYST),b.cond('click_conditions','Click-iT buffer with THPTA, aminoguanidine and sodium ascorbate, 30 min at room temperature')),
-       product='Biotin-tagged EdU DNA and unreacted companion material',state=indexed_fragment(index,clicked=True))
+    b.op('click', 'Click-label EdU in the indexed DNA pool', S.CHEMICAL_CONVERSION, (
+        b.stock('biotin_teg_azide', 'Biotin-TEG azide label donor', K.MOLECULAR, R.STRUCTURAL),
+        b.stock('click_copper', 'Copper sulfate catalyst supply', K.CATALYST, R.CATALYST),
+        b.stock('click_thpta', 'THPTA copper ligand', K.MOLECULAR, R.STRUCTURAL),
+        b.stock('click_aminoguanidine', 'Aminoguanidine additive', K.MOLECULAR, R.STRUCTURAL),
+        b.stock('click_ascorbate', 'Sodium ascorbate reductant', K.MOLECULAR, R.STRUCTURAL),
+        b.cond('click_conditions', 'Source Click-iT buffer and room-temperature incubation'),
+    ), product='Biotin-tagged EdU DNA and unreacted companion material',
+        state=indexed_fragment(index, clicked=True))
     size_beads = g.input('postclick_size_condition', 'Agencourt AMPure XP beads for 200–700 bp selection',
                          K.SELECTION)
     selected = g.product('postclick_size_kept', 'Recovered post-click size fraction',

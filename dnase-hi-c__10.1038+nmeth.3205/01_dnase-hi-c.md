@@ -84,3 +84,5 @@ precedes GlycoBlue-assisted isopropanol precipitation. The recovered
 precipitate then enters QIAquick purification before the dangling-end
 treatment. These are separate physical recoveries. Exact carrier
 carryover and the discarded molecular composition remain open.
+
+The dangling-end treatment supplies T4 DNA polymerase and the two nucleotide substrates dATP and dGTP. The EDTA-stopped preparation is concentrated through the Amicon filter. TE lysis buffer is added to the retained DNA afterward, before Covaris shearing. [Associated manuscript, Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4281301/).

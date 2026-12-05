@@ -42,3 +42,10 @@ The defining study names separate forward and indexed reverse PCR primers
 in Table S2 and gives the final native PAGE and Bioanalyzer workups.
 The published Table S2 body and exact acquisition geometry remain open.
 [Corrected Ingolia protocol](https://courses.cs.duke.edu/spring15/cps262/pdf/ingolia.2012.pdf)
+
+The Reagents section of the cited Ingolia protocol prints its
+Linker 1 body and both terminal modifications. The private page
+shows the corresponding reference ligation product, with the
+original activation group consumed and the distal ddC retained.
+The RiboLace material path keeps the actual linker unresolved.
+[Ingolia protocol, Reagents](https://www.beyondsciences.org/wp-content/uploads/Ingolia-et-al.-2012-The-ribosome-profiling-strategy-for-monitoring-tra.pdf#page=6)

@@ -71,3 +71,5 @@ then the retained nuclei are washed and resuspended in digestion buffer
 before calcium activation. The schematic tracks each removed wash
 fraction. The separate K562 centrifugation route remains outside
 this workflow.
+
+Appendix 2 divides the digestion-buffer suspension into eight time-point aliquots before calcium activation. The selected soluble-DNA route follows one aliquot through digestion and recovery. The other seven aliquots represent independent time points. [Published Appendix 2](https://elifesciences.org/articles/21856#app2).

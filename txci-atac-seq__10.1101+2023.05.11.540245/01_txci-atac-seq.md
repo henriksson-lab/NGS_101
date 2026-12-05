@@ -345,3 +345,13 @@ partitioning and records the post-filtration supernatant and unused
 loading suspension as separate materials.
 [Genome Biology Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10958877/)
 · [Protocols.io v1](https://doi.org/10.17504/protocols.io.dm6gp3o68vzp/v1)
+
+## Double-sided size selection
+
+The study delegates post-index size selection to step 4.2 of the
+Chromium guide. The workflow now follows the supernatant from the
+first bead addition, then the DNA retained on the beads from the
+second addition. The first bead fraction, second supernatant and
+washes remain outside the selected sequencing library.
+[Published txci-ATAC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10958877/),
+[10x CG000209 Rev D, step 4.2](https://assets.ctfassets.net/an68im79xiti/7L2MU4QSWfrEgd2h13Efac/d5326fcdc6363aa04e4fdf11b2a1f2f8/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevD.pdf#page=38)

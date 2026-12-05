@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from page import head, info
@@ -19,6 +19,16 @@ SOURCE = "Clamer et al. (2018), doi:10.1016/j.celrep.2018.09.084, STAR Methods: 
 
 LIBRARY_REFERENCE = ("Corrected Ingolia 2012, Fig. 1 and steps 18–64; "
                      "Epicentre ARTseq EPILIT360 Rev. C, Fig. 1 and parts 4–9")
+
+
+def ingolia_linker_reference():
+    footprint = role("Selected footprint RNA", inferred=True)
+    linker = Segment("Ingolia Linker 1 body", "CTGTAGGCACCATCAAT", inferred=True)
+    reference = Scene()
+    reference.strand("ligated reference", [footprint, linker], mod3="ddC")
+    reference.junction("ligated reference", footprint.name, linker.name,
+                       "INFERRED — footprint 3′ end joined to the activated linker")
+    return reference
 
 
 def prepare_library(graph, footprints):
@@ -243,6 +253,11 @@ def render_page():
              "stages reflect the shared Ingolia and ARTseq procedure. They do not assign "
              "the study linker, exact reaction stocks, or any separate wet depletion."),
         workflow_panel(workflow_from_protocol_graph(graph, "retained_library")),
+        "<h2>Conditional linker reference</h2>",
+        panel(ingolia_linker_reference().rows(), caption="INFERRED — product using the cited "
+              "Ingolia Linker 1 option. Ligation consumes the 5′ activation group and retains "
+              "the distal ddC. The local RiboLace linker has not been assigned."),
+        '<p><a href="https://www.beyondsciences.org/wp-content/uploads/Ingolia-et-al.-2012-The-ribosome-profiling-strategy-for-monitoring-tra.pdf#page=6">Cited Ingolia protocol, Reagents</a></p>',
         info("The defining study reports selection of the amplified library at 175 nt. "
              "The exact local adaptations to the delegated protocol and the study primer table remain open."),
         "</main>",

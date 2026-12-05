@@ -57,6 +57,19 @@ READOUT = ("The article reports 36-base reads on the Illumina Genome Analyzer II
 
 
 def add_library(graph, dna):
+    def reference_column_cleanup(key, substrate, column, page):
+        source = f"Illumina Sample Preparation for ChIP, v1.0, p. {page}; conditional kit workup"
+        selection = graph.input(key + "_column", column, K.SELECTION, source=source, inferred=True)
+        retained = graph.product(key + "_eluate", "Recovered DNA in the column eluate",
+                                 K.MOLECULAR, state=substrate.state, inferred=True)
+        excluded = graph.product(key + "_excluded", "Column flow-through and washes", K.WASTE)
+        graph.react(key, "INFERRED — recover the DNA from the " + column + " column",
+                    S.CLEANUP, ((substrate, R.TEMPLATE), (selection, R.SELECTION)),
+                    (retained, excluded), source=source, changes_molecule=False)
+        graph.discard(excluded, "Only the reference column eluate proceeds.")
+        graph.declare_reviewed_scope((key, selection.id), source)
+        return retained
+
     repair = graph.input("end_repair_enzymes",
                          "T4 DNA polymerase, Klenow fragment and T4 polynucleotide kinase",
                          K.CATALYST, source=SAMPLE)
@@ -67,6 +80,7 @@ def add_library(graph, dna):
                           K.MOLECULAR, state=blunt_view)
     graph.react("end_repair", "Repair and phosphorylate the fragment ends", S.END_REPAIR,
                 ((dna, R.TEMPLATE), (repair, R.CATALYST)), (blunt,), source=SAMPLE)
+    repaired_eluate = reference_column_cleanup("end_repair_cleanup", blunt, "QIAquick", 2)
     enzyme = graph.input("tailing_enzyme", "Klenow exo-minus", K.CATALYST, source=SAMPLE)
     datp = graph.input("tailing_datp", "dATP", K.MOLECULAR, source=SAMPLE)
     tail_view = dA_tailed_scene(dA_tail_only(
@@ -75,8 +89,9 @@ def add_library(graph, dna):
     tailed = graph.product("tailed_dna", "DNA class with opposed 3′ dA overhangs",
                            K.MOLECULAR, state=tail_view)
     graph.react("a_tail", "Add 3′ dA overhangs", S.TAILING,
-                ((blunt, R.TEMPLATE), (enzyme, R.CATALYST), (datp, R.STRUCTURAL)),
+                ((repaired_eluate, R.TEMPLATE), (enzyme, R.CATALYST), (datp, R.STRUCTURAL)),
                 (tailed,), source=SAMPLE)
+    tailed_eluate = reference_column_cleanup("a_tail_cleanup", tailed, "MinElute", 3)
     ready = Scene()
     ready.strand("fragment", [role("recovered genomic DNA"), Segment("dA", "A")])
     ready.anneal("adapter", [role("Illumina adapter body"), Segment("dT", "T")],
@@ -93,10 +108,11 @@ def add_library(graph, dna):
             role("adapter region"), role("captured genomic insert"), role("opposite adapter region"),
         )))
     graph.react("adapter_ligation", "Ligate the library adapters", S.LIGATION,
-                ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                ((tailed_eluate, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
                 (adapted,), source=SAMPLE, geometry=AdapterLigationGeometry.known(
                     "cohesive", ready, statement="GSM820431 reports both complementary termini. "
                     "The local check leaves the stock strand arrangement and both sealed links open."))
+    adapted_eluate = reference_column_cleanup("ligation_cleanup", adapted, "QIAquick", 4)
     polymerase = graph.input("library_polymerase", "Library PCR enzyme, identity open",
                              K.CATALYST, source=SAMPLE)
     forward = graph.input("library_forward", "Inferred genomic DNA PCR primer 1.1",
@@ -112,9 +128,9 @@ def add_library(graph, dna):
             Segment("Opposite primer-derived arm", revcomp(PCR_2_1.top), inferred=True),
         )))
     graph.react("library_pcr", "INFERRED — Amplify with genomic DNA kit primers for 15 cycles", S.PCR,
-                ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                ((adapted_eluate, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (polymerase, R.CATALYST)), (amplified,), source=SAMPLE,
-                geometry=PCRGeometry.unavailable(adapted.state,
+                geometry=PCRGeometry.unavailable(adapted_eluate.state,
                     reason="The historical kit identifies the primer bodies. Native binding "
                            "sites, modifications and first-copy pairing remain open."))
     gel = graph.input("library_gel", "Agarose gel band recovery around 250 bp",

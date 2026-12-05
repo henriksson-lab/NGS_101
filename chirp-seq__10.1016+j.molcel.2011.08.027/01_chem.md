@@ -65,3 +65,10 @@ The schematic follows that bead stock into the aliquot added to the
 hybridized chromatin. Its starting stock volume and any untransferred
 amount remain unassigned.
 [Published ChIRP article, p. 675](https://qulab.ustc.edu.cn/wp-content/uploads/2017/06/Genomic-Maps-of-Long-Noncoding-RNA-Occupancy-Reveal-Principles-of-RNA-Chromatin-Interactions.pdf)
+
+The Illumina v1.0 guide for the matching kit lists a QIAquick recovery
+after end repair, a MinElute recovery after dA-tailing, and a QIAquick
+recovery after adapter ligation. The selected schematic marks these
+as reference workups and carries each DNA eluate into the following
+reaction. Their exact use and volumes in the study remain unassigned.
+[Illumina ChIP kit protocol, v1.0, pp. 2–4](https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/illumina-chip-seq-protocol-v1_pb_041007.pdf)

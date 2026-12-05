@@ -74,3 +74,14 @@ circularization. Its unknown base remains next to the fixed barcode
 after BamHI reopening and amplification, at Read 1 cycle 10 on the
 representative construct. The actual endpoint and recovery of alternative
 molecules remain open. [Published protocol and Figure 1a](https://doi.org/10.1038/nbt.3121) · [NEB exonuclease reference](https://www.neb.com/en/tools-and-resources/selection-charts/properties-of-exonucleases-and-nonspecific-endonucleases)
+
+## Recovery from the preparative gel
+
+Part E of Supplementary Protocol 1 gives the local MinElute procedure.
+The schematic now follows the excised slice through room-temperature
+dissolution, column binding, washing and recovery in Buffer EB
+before Bioanalyzer QC. The selected library geometry is carried
+through the workup, with column flowthrough and wash fractions
+shown separately.
+[Published article and Supplementary Protocol 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4390430/),
+[QIAGEN MinElute Handbook, June 2004, pp. 19–20](https://www.patellab.net/wp-content/uploads/2014/02/QIAGEN-MinElute.pdf)

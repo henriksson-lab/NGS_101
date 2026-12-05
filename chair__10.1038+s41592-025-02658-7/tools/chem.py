@@ -14,7 +14,7 @@ import illumina as il
 import nextera as nx
 from chemdraw import Construct, Scene, Segment, complement, feature, revcomp
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceClaim, SourceDiscrepancy, StepKind)
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal, Disposition)
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -337,8 +337,22 @@ def protocol_graph():
         "cdna_amplification_cleanup", "Recover amplified cDNA by 0.6× SPRI",
         cdna_full, "42 µL recovered cDNA for GEX library construction")
     gex_source = "Published ChAIR Supplementary Information steps 78–81; CG000338 Rev G §7"
+    gex_input = g.product("gex_end_prep_input",
+                          "Selected cDNA aliquot for fragmentation and end preparation",
+                          M, state=cdna_full_clean.state, inferred=True)
+    unused = g.product("gex_cdna_remainder", "Remaining amplified cDNA stock",
+                       M, state=cdna_full_clean.state, inferred=True)
+    g.react("gex_allocate_end_prep",
+            "INFERRED — allocate cDNA for end preparation (10 µL in the Rev G guide)",
+            StepKind.SPLIT, ((cdna_full_clean, R),), (gex_input, unused),
+            changes_molecule=False, source=gex_source)
+    g.mark_terminal(Terminal(unused.id, Disposition.UNRESOLVED,
+                             "ChAIR reports recovery of 42 µL before QC. The study reaction "
+                             "allocation and fate of the remainder are unassigned."))
     prep = g.input("gex_prep_mix", "GEX enzymatic fragmentation and end preparation mix",
                    MaterialKind.CATALYST, source=gex_source)
+    dilution = g.input("gex_prep_elution_buffer", "Buffer EB in the Rev G end-preparation recipe",
+                       MaterialKind.CONDITION, inferred=True, source=gex_source)
     cdna_insert = Construct([Segment("Fragmented cDNA insert", "X" * 24, placeholder=True)])
     ready = g.product("gex_end_prepared", "Representative fragmented and end-prepared cDNA", M,
                       state=dA_tailed_scene(EndPreparedDuplex(
@@ -346,7 +360,8 @@ def protocol_graph():
                           label="Representative GEX cDNA ends; 5′ modifications unassigned"),
                       inferred=True)
     g.react("gex_end_prep", "INFERRED end geometry — fragment, end-repair and dA-tail the GEX cDNA",
-            StepKind.END_REPAIR, ((cdna_full_clean, R), (prep, C)), (ready,), source=gex_source)
+            StepKind.END_REPAIR, ((gex_input, R), (prep, C), (dilution, InputRole.CONDITION)),
+            (ready,), source=gex_source)
 
     def gex_cleanup(key, label, material, *, sequence_ready=False,
                     waste_label="Physically separated SPRI fractions"):

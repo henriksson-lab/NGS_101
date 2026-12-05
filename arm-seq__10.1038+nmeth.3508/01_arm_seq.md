@@ -102,3 +102,14 @@ separate sequencing allocation. The Methods leave the diluent
 and analytical volumes unspecified.
 [ARM-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4553111/)
 · [Life Technologies MAN0006812, 2012](https://assets.fishersci.com/TFS-Assets/LSG/manuals/egel_sizeselect_qrc.pdf)
+
+### BioAnalyzer chip inputs and outputs
+
+The library Methods specify the Agilent High Sensitivity DNA kit.
+Agilent's G2938-90321 Rev. B guide (2013, pp. 14–19 and 21–23)
+identifies the gel-dye chip, the marker, a ladder in its own well and
+electropherograms from the run. The graph follows each diluted aliquot
+to the analytical chip, distinguishes the traces from the spent
+physical chip and preserves the concentrated stock for sequencing.
+Study-specific dilution and loading quantities remain open.
+[Agilent High Sensitivity DNA Kit Guide](https://www.agilent.com/library/usermanuals/Public/G2938-90321_SensitivityDNA_KG_EN.pdf#page=14)
