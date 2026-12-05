@@ -43,3 +43,15 @@ Inspected scopes: Associated accepted manuscript PMC4320661 XML/PDF: Methods105 
 Remaining obligations: Documentation-only source/model hold recommended under current cap; retain exact original required item. A later molecular pass must expose Taq/nucleotide/primer inputs and bridge ligase/supplies, with actual end-conditioned stock allocation, typed linear extension/ligation/PCR and correct physical workups. PEG/hexamminecobalt cannot disappear into a generic operation label. Source Table8 provides actual whole P5/P7/PCR-tail orders and selected bait primer families. Those known constant bodies should not remain only K.OLIGO placeholders when revisited; study-specific bait/member/index assignment remains separate. FinalPCR reaction mixture cannot become a completed sequencing library by label alone. Actual post-PCR cleanup/QC/selected loading stock/remainders and full source scope need source-backed treatment. Older Methods105700bp–1.5kb sonication/end-repair/A-tail/emulsion recipe is a separate protocol; do not import it into LAM107, which explicitly bypasses end-repair/A-tail. Associated107 references Table6 for final sequence-tag PCR while published Table8 shows actual P5/P7PCRIII; record actual inspected pointers without silently declaring all source tables or final main equivalent. Cited LAM28/bridge44 originals and historical kits remain genuine unreviewed targets.
 
 The actual broad source item remains uncovered and private source/terminal gates remain false. No obligation is excluded or renamed, no unavailable full preparation is supplied by a component/primer inventory, and no source information is claimed confirmed absent. No new originals or architecture work were introduced.
+
+### Same-tube linear copying and the blocking digest
+
+The LAM-specific paragraph in the associated manuscript Methods uses
+one biotinylated primer and Taq for the first extension block. Fresh
+Taq is added to that same mixture for the second block. Both are now
+typed as primer extension. The second block consumes the first
+reaction mixture and does not receive a newly added primer. The
+specific genomic contact remains open. The later EcoNI stage now
+uses the enzyme as a distinct catalyst and retains the intact and
+cut classes together as the input to final tagging PCR.
+[Associated manuscript Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4320661/)

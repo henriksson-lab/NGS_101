@@ -222,7 +222,9 @@ def splinted_rta_scene(*, sealed=False, copied=False, both=False):
 
 
 def affinity(g,key,x,label,*,retained):
-    beads=g.input(key+'_beads',label,K.SELECTION);k=g.product(key+'_kept',retained,K.MOLECULAR);w=g.product(key+'_removed','Actual physically separated capture fraction; nonideal partition unquantified',K.WASTE)
+    beads = g.input(key + '_beads', label, K.SELECTION)
+    k = g.product(key + '_kept', retained, K.MOLECULAR, state=x.state)
+    w = g.product(key + '_removed', 'Physically separated fraction; partition unquantified', K.WASTE)
     g.react(key,label,S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(k,w))
     g.discard(w,'Physical capture separation; no perfect biological specificity assumed')
     return k
@@ -319,7 +321,9 @@ def protocol_graph_for(mode='both'):
            S.REVERSE_TRANSCRIPTION, reagent='Source SuperScript III',
            structural=(rt_primer,), state=hybrid,
            product='Native RNA with companion cDNA and other reaction components')
-    x=clean(g,'rt_clean',x,'RNACleanXPrecovery/20ulelution')
+    x = affinity(g, 'rt_clean', x, 'Recover the RNA/cDNA hybrid on RNAClean XP beads',
+                 retained='RNA/cDNA hybrid associated with cleanup beads')
+    x = clean(g, 'rt_elute', x, 'Elute the RNA/cDNA hybrid in 20 µL nuclease-free water')
     motor = g.input('sequencing_adapter', 'Source nanopore sequencing adapter; RNA002 guide calls it RMX',
                     K.ADAPTER, state=scene('sequencing adapter', '[native motor adapter strands unresolved]'))
     views = (x.state, motor.state) if custom_rta else (motor.state,)
@@ -392,7 +396,7 @@ def protocol_graph_for(mode='both'):
             'Published 5TERA3 procedure (PMC8599856 JATS line 71) and Supplementary Table S1.')
     if custom_rta:
         g.declare_reviewed_scope(('rta_ligation_reagent','rta_ligation','rt_components',
-                                  'rt_reagent','rt','rt_clean_condition','rt_clean'),
+                                  'rt_reagent','rt','rt_clean_beads','rt_clean','rt_elute_condition','rt_elute'),
                                  'Published TERA3/5TERA3 handoff (JATS lines 69–71), shared ligation and RT Methods (line 65), and Supplementary Table S1.')
         g.declare_reviewed_scope(('sequencing_adapter','motor_adapter_reagent','motor_adapter',
                                   'qubit','qubit_dna_hs',
@@ -432,7 +436,7 @@ def selftest():
     c('RT primer is allocated from the RTA ligation, not a fresh stock',
       g.steps['rt_components'].inputs[0].material, 'rta_ligation_product')
     c('Motor ligation receives the recovered RTA-primed hybrid',
-      g.materials['rt_clean_kept'].state is g.materials['rt_product'].state, True)
+      g.steps['motor_adapter'].inputs[0].material, 'rt_elute_kept')
     c('Library retains the verified RNA/cDNA interval after the Qubit split',
       g.materials['library'].state is g.materials['rt_product'].state, True)
     try:MixedAdapter().flatten_as_dna();bad=False

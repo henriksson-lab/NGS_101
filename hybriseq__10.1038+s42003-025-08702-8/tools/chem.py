@@ -69,7 +69,7 @@ def round3_landing():
 def unknown():
     s=Scene();s.strand('unassembled',[Segment('unassembled','[unassembled]',placeholder=True)]);return s
 
-def protocol_graph():
+def protocol_graph(*, gel_purification=True):
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('cells','Sourcefilteredcellpreparation for standard96wellHybriseq; exactsampleandprobe-panelallocationunassigned',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(g.input(k,label,kind,**kw),role)
     def cond(k,label):return inp(k,label,K.CONDITION,R.CONDITION)
@@ -130,7 +130,19 @@ def protocol_graph():
             changes_molecule=False, source='Published single-cell library preparation Methods.')
     clean('round3_clean', 'Column-purify the pooled solutions with Zymo DNA Clean & Concentrator')
     q=g.product('tapestation','SourceTapeStationQCaliquot,amountunassigned',K.MOLECULAR);k=g.product('qc_kept','RetainedpooledPCRstock',K.MOLECULAR);g.react('qc','SourceanalyticalTapeStationQCseparatefromproduction',S.SPLIT,((x,R.TEMPLATE),),(q,k));g.mark_terminal(Terminal(q.id,Disposition.QC,'AnalyticalQCnotreturned.'));x=k
-    op('conditional_gel','Sourceconditional3percentagarose200V20min/correctsizegelrecovery whenrequired;252±2or232±2bpdependsonleftprimerbody',S.MAGIC,(cond('gel_choice','Sourcebandpurity/leftprobearchitecturecondition; selectedbranchunassigned'),))
+    if gel_purification:
+        source = 'Published single-cell library preparation Methods, round 3 product QC.'
+        gel = inp('gel_choice', '3% TAE agarose gel', K.SELECTION, R.SELECTION)
+        selected = g.product('selected_gel_band', 'Excised band at the size specified for the left probe',
+                             K.MOLECULAR)
+        excluded = g.product('outside_gel_band', 'Gel regions outside the chosen band', K.WASTE)
+        g.react('conditional_gel', 'Excise the expected 252 ± 2 bp or 232 ± 2 bp band when '
+                'it is the predominant band and represents less than 90% of the library',
+                S.SELECTION, ((x, R.TEMPLATE), gel), (selected, excluded),
+                changes_molecule=False, source=source)
+        g.discard(excluded, 'Gel regions outside the excised interval.')
+        x = selected
+        clean('gel_recovery', 'Recover DNA from the excised band with Zymo D4002')
     a=g.product('adapter_pcr_input','Source.5ngpooledround3productforadapterPCR',K.MOLECULAR);r=g.product('pcr_stock_remainder','Untransferredround3DNAstock,fateunassigned',K.MOLECULAR);g.react('adapter_pcr_aliquot','Source.5ngaliquot',S.SPLIT,((x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Actualstocknotallconsumed.'));x=a
     p7_forward = inp('adapter_p7_forward', 'P7 forward primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
     p5_reverse = inp('adapter_p5_reverse', 'P5 reverse primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)

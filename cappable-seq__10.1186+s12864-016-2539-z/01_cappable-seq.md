@@ -63,3 +63,11 @@ reference. The actual study member and any pairing upstream of
 the checked 21-base interval remain unassigned.
 
 [November 2015 NEB manual, pp. 25 and 33–34](https://paperzz.com/doc/7038866/manual-nebnext-multiplex-small-rna-library-prep-set-for-i...)
+
+The indexed-primer contact from the November 2015 NEB kit reference now
+extends to one computed daughter strand. The model checks the primer's
+3′ pairing on the initial forward copy and carries the six-base sample
+index feature into the daughter while leaving its value unassigned.
+These are representative copies within the study's 15-cycle PCR.
+The exact original kit, selected index, and native PCR and sequencing
+contacts remain open.

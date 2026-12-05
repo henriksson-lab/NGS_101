@@ -216,17 +216,22 @@ def protocol_graph():
                           (comparator, R.STRUCTURAL)), (band, other_bands),
             changes_molecule=False)
     g.discard(other_bands, 'Outside the selected gel pieces.')
-    water = g.input('gel_recovery_condition', 'Nuclease-free water for overnight elution from crushed gel',
+    water = g.input('gel_elution_water', 'Nuclease-free water for overnight elution from crushed gel',
                     K.CONDITION)
-    eluate = g.product('gel_recovery_kept', 'Recovered aqueous cDNA eluate',
+    slurry = g.product('gel_eluate_slurry', 'Eluted cDNA in the presence of crushed gel',
                        K.MOLECULAR, state=band.state)
-    gel_debris = g.product('gel_recovery_waste', 'Gel debris outside the collected eluate', K.WASTE)
-    g.react('gel_recovery', 'Elute the selected cDNA from crushed gel and transfer the eluate',
-            S.EXTRACTION, ((band, R.TEMPLATE), (water, R.CONDITION)), (eluate, gel_debris),
-            changes_molecule=False)
-    g.discard(gel_debris, 'Outside the transferred eluate.')
-    x = eluate
-    x=clean(g,'final_precipitation',x,'Ethanol-precipitate the gel eluate and resuspend in 10 µl water')
+    g.react('elute_cdna', 'Elute cDNA from crushed gel overnight', S.EXTRACTION,
+            ((band, R.TEMPLATE), (water, R.CONDITION)), (slurry,), changes_molecule=False)
+    eluate = clean(g, 'gel_recovery', slurry, 'Clarify the eluate and collect it through the spin filter')
+    pellet = clean(g, 'final_precipitation', eluate,
+                   'Recover the cDNA pellet by precipitation (step 70 names ethanol; '
+                   'the referenced step 23 names isopropanol)')
+    dried = clean(g, 'final_pellet_wash', pellet, 'Wash the pellet with 70% ethanol and dry it')
+    water = g.input('final_resuspension_water', '10 µL nuclease-free water', K.CONDITION)
+    x = g.product('resuspended_cdna', 'Resuspended cDNA for library quality assessment',
+                  K.MOLECULAR, state=dried.state)
+    g.react('final_resuspension', 'Dissolve the washed cDNA pellet', S.GENERIC,
+            ((dried, R.TEMPLATE), (water, R.CONDITION)), (x,), changes_molecule=False)
     lib=g.product('library','SelectedcP-RNA-seqcDNAclasses;exactkitadapters/junctionsnotassembled',K.LIBRARY)
     g.react('library_identity','Partialphysicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='The 2016 manuscript calls for Illumina sequencing and gives no run mask. The defining 2015 experiment reports HiSeq 2000 separately.'))
@@ -246,9 +251,11 @@ def protocol_graph():
                               'rt_reagent','rt_dntps','rt','pcr_f','pcr_r','pcr_reagent','pcr'),
                              procedure + ' steps 54–59; ' + ADAPTER_SOURCE)
     g.declare_reviewed_scope(('native_page_condition','native_page_markers','native_page_negative_control',
-                              'native_page','gel_recovery_condition',
+                              'native_page','gel_elution_water','elute_cdna','gel_recovery_condition',
                               'gel_recovery','final_precipitation_condition','final_precipitation',
-                              'library_identity','library'), procedure + ' steps 60–72.')
+                              'final_pellet_wash_condition','final_pellet_wash',
+                              'final_resuspension_water','final_resuspension',
+                              'library_identity','library'), procedure + ' steps 60–72, referring to 21–26.')
     g.add_source_item(SourceItem(
         'pending', '2015 SI Appendix and run geometry; historical TruSeq primer-to-product geometry',
         'The 2015 article names pnas.1510077112.sapp.pdf. The original attachment remains unread. '

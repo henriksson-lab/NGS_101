@@ -42,8 +42,29 @@ def split(g,key,x,labels):
 def qc(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after assay allocation; exact fraction unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate source diagnostic material; not returned to preparation.'));return y
 
-def pcr(g,key,x,label,pair_labels):
- ps=[g.input(key+'_p'+str(i),p,K.OLIGO) for i,p in enumerate(pair_labels)];e=g.input(key+'_catalyst','Source PCR enzyme/conditions; full molecular geometry unassembled',K.CATALYST);y=g.product(key+'_product','New PCR DNA plus original DNA, free primers, and reagents',K.MOLECULAR,state=x.state);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The source names Illumina backbone oligos, but exact stock sequences and occupied inward sites remain unassigned.'));return y
+def pcr(g,key,x,label,pair_labels,*,postcapture=False):
+    primers = tuple(g.input(key+'_p'+str(i), primer, K.OLIGO)
+                    for i,primer in enumerate(pair_labels))
+    if postcapture:
+        source = 'Associated PMC4016134 Methods line 146, hybrid selection and post-capture PCR'
+        stock = g.input(key+'_mix', 'Source KAPA HiFi HotStart ReadyMix', K.MOLECULAR, source=source)
+        enzyme = g.product(key+'_catalyst', 'KAPA HiFi HotStart polymerase in the same stock', K.CATALYST)
+        nts = g.product(key+'_nucleotides', 'Nucleotide contribution of the same stock', K.MOLECULAR)
+        buffer = g.product(key+'_buffer', 'Buffer contribution of the same stock', K.CONDITION)
+        g.react(key+'_mix_inventory', 'Identify the components of one ReadyMix contribution',
+                S.GENERIC, ((stock,R.TEMPLATE),), (enzyme,nts,buffer), changes_molecule=False,
+                source=source)
+        reagents = ((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION))
+        g.declare_reviewed_scope((key+'_mix',key+'_mix_inventory'), source)
+    else:
+        enzyme = g.input(key+'_catalyst','KAPA HiFi library amplification catalyst',K.CATALYST)
+        reagents = ((enzyme,R.CATALYST),)
+    product = g.product(key+'_product','New PCR DNA plus original DNA, free primers, and reagents',
+                        K.MOLECULAR,state=x.state)
+    g.react(key,label,S.PCR,((x,R.TEMPLATE),*((primer,R.STRUCTURAL) for primer in primers),*reagents),
+            (product,),geometry=PCRGeometry.unavailable(
+                x.state,reason='The source names Illumina backbone oligos, but exact stock sequences and occupied inward sites remain unassigned.'))
+    return product
 
 def library(g,x,label,limitation):
  y=g.product('library',label,K.LIBRARY,state=x.state);g.react('library_identity','Source recovered sequencing preparation',S.GENERIC,((x,R.TEMPLATE),),(y,),changes_molecule=False);g.sequence(y,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry','Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'));return g
@@ -90,7 +111,7 @@ def graph_for_replicates(replicates):
  x=op(g,'hybrid_selection',pool,'Source custom biotinylatedDNASeqCapEZChoice selector hybridselection; historical kit protocol unreviewed',S.HYBRIDIZATION,'SourceRocheNimbleGenSeqCapEZChoice,hg19panel; exact probe/end/capturegeometryunassembled')
  x=cleanup(g,'capture_recovery',x,'Source hybrid-selection physical retained/unbound separation; exactworkupunassembled')
  branches=split(g,'post_capture_split',x,tuple('Source parallel50ulPCR'+str(i+1)+' input; exactfractionunassigned' for i in range(replicates)))
- ys=[pcr(g,'post_capture_'+str(i),t,'Source12–14cycles,1xKAPAHiFiHotStartReadyMix,2uMbackboneprimers,50ul;exactcyclechoiceunassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer')) for i,t in enumerate(branches)]
+ ys=[pcr(g,'post_capture_'+str(i),t,'Source12–14cycles,1xKAPAHiFiHotStartReadyMix,2uMbackboneprimers,50ul;exactcyclechoiceunassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'),postcapture=True) for i,t in enumerate(branches)]
  pooled=g.product('post_capture_pool','Pooled source parallelPCRproducts',K.MOLECULAR,state=x.state);g.react('pool_post_capture','Source4–6PCRreactions physically pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,));x=cleanup(g,'qiaquick',pooled,'SourceQIAquickPCRpurification')
  return library(g,x,'OriginalCAPPSeq sequencing library; fullkit/adapter/readgeometryunassembled','IlluminaHiSeq2000 PE100. OriginalindexedTruSeqsamples; no assignedmoleculeUMI/lateriDESrecipe. Barcode/variantfiltering computational,not chemical removal. PlasmaDNAunfragmented;Covaris200bp appliesothergenomicDNA route only.')
 

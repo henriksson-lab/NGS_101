@@ -172,15 +172,24 @@ def protocol_graph():
         y.state, 'P1 joins at the reported exonuclease-defined boundary after P2-primed copying. '
         'The exact native end chemistry and strand pairing remain open.'))
     x=unknown_pcr(g,'pcr',x,'SourcePCRamplification;cycles/completegeometryunreviewed','SourceoriginalSOLiDlibraryPCR')
+    source = 'Rhee and Pugh 2011, Experimental Procedures, PMC3243364 JATS line 132.'
     gel = g.input('gel_selection', 'Preparative gel purification; selected interval unresolved',
-                  K.SELECTION)
-    lib = g.product('library', 'Gel-purified ChIP-exo library for SOLiD', K.LIBRARY,
-                    state=x.state)
+                  K.SELECTION, source=source)
+    selected = g.product('selected_gel_fraction', 'Gel fraction containing amplified library',
+                         K.MOLECULAR, state=x.state, source=source)
     off_band = g.product('gel_nonretained', 'Material outside the retained library fraction',
-                          K.WASTE)
-    g.react('gel', 'Gel-purify the amplified SOLiD library', S.SELECTION,
-            ((x, R.TEMPLATE), (gel, R.SELECTION)), (lib, off_band))
+                          K.WASTE, source=source)
+    g.react('gel', 'Select the amplified SOLiD library fraction on a gel', S.SELECTION,
+            ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, off_band), source=source)
     g.discard(off_band, 'Outside the source-selected gel-purified library fraction.')
+    lib = g.product('library', 'Library recovered from the gel for SOLiD acquisition',
+                    K.LIBRARY, state=selected.state, source=source)
+    recovery = g.input('gel_recovery_condition', 'Recovery method unresolved', K.CONDITION)
+    g.react('recover_library', 'Recover the selected library for SOLiD sequencing',
+            S.EXTRACTION, ((selected, R.TEMPLATE), (recovery, R.CONDITION)), (lib,),
+            changes_molecule=False,
+            reason='The main article specifies gel purification but gives no recovery recipe.',
+            source=source)
     g.sequence(lib,SequencingPlan(limitation='SourceactualSOLiDsequencer,notIllumina. Exactreadcycles/colourspaceadapterlandingunreviewed. Shiftedtagcoordinatesandpeakpairsarecomputational;notgenomicDNAedits orproofeverymoleculestopsperfectlyatonebarrier.'))
     g.add_source_item(SourceItem('pending','Published Extended Experimental Procedures, upstream ChIP workup and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
     return g

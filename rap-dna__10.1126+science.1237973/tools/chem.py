@@ -119,7 +119,23 @@ def protocol_graph():
     g.react('capture','Sourceprobecomplexstreptavidincapture',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(beads,R.SELECTION)),(yes,no));g.mark_terminal(Terminal(no.id,Disposition.UNRESOLVED,'Noidealpurity orsourceunstateddownstreamfate.'))
     x=clean(g,'wash',yes,'Sourcesix45Cwashes retainingbeadprobe/chromatinpreparation')
     x=op(g,'proteinase_release',x,'SourceProteinaseK65Covernightrelease/de-crosslinking',S.DEPROTEINIZATION,reagent='SourceProteinaseK/65Cconditions',product='ReleasedchromatinDNAplusendogenousRNA/RNAprobes/protein/peptide/beadcompanions untilactualworkup; capturedDNAdoesnotinheritprobebiotin',state=released_library_input())
-    x=op(g,'dna_library',x,'SourcestandardIlluminaDNA-librarypreparationincludingrequiredDNAsampleworkup; detailedSIunreviewed',reagent='ActualDNAisolation/endprep/adapter/PCR/indexgeometryunreviewed; noRNA-libraryorRAPRNA2014recipeborrowed')
+    recovery_source = 'Engreitz et al. Science 2013, published PDF pp. 1–2 and 7, RAP recovery and library preparation'
+    recovery = g.input('released_dna_recovery_condition', 'Source DNA isolation workup after release; exact procedure open',
+                       K.SELECTION, source=recovery_source)
+    purified = g.product('isolated_dna_library_input', 'Recovered co-purified genomic DNA for library preparation',
+                         K.MOLECULAR, state=scene('recovered DNA', '[genomic DNA ends and sequence unresolved]'))
+    remainder = g.product('released_dna_recovery_remainder',
+                          'Source material outside the recovered DNA preparation; exact composition open',
+                          K.MOLECULAR)
+    g.react('recover_released_dna', 'Recover the co-purified genomic DNA after proteinase release',
+            S.EXTRACTION, ((x, R.TEMPLATE), (recovery, R.SELECTION)), (purified, remainder),
+            source=recovery_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'The detailed isolation procedure and residual material fate remain open.'))
+    g.declare_reviewed_scope(('released_dna_recovery_condition','recover_released_dna'),
+                             recovery_source)
+    x=op(g,'dna_library',purified,'Source standard Illumina library preparation from recovered genomic DNA',
+         reagent='Actual end-preparation, adapter and PCR contributions; native order and reagent identity unresolved')
     loaded = g.product('loading_selected', 'Selected DNA sequencing library fraction', K.LIBRARY)
     rest = g.product('loading_remainder', 'Untransferred DNA library preparation', K.MOLECULAR)
     g.react('loading', 'Allocate the selected DNA library fraction for sequencing', S.SPLIT,

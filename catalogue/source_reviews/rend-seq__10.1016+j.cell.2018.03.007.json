@@ -243,5 +243,10 @@
     "date": "2026-10-30",
     "scope": "Independent reader inspected associated author manuscript PMC5978003 Methods150\u2013156/294\u2013306 only, not newly fetched final PDF. Owner separately checked published final selected Methods/identity. Critical order/fate review, not independent full original/linked audit.",
     "finding": "Cappable bead-preparation order corrected; actual postbinding physical washes explicit. Rend inherited postcircle precipitation retained and actual Rend instruments explicit. Other selected order/allocations/branch distinctions checked. Focused checks rerun after fixes."
+  },
+  "author_linker_primer_reference_review": {
+    "locator": "Johnson and Li, Genome-Wide Quantitation of Protein Synthesis Rates in Bacteria (PMC6648704), §3.3 Common Oligos and §3.6.5, author-hosted PDF p. 12; Lalanne et al. 2018 defining Rend-seq first-strand preparation names linker1 and ocj485",
+    "finding": "The conditional comparator shows both verified 17-base orders at their primer contact and the linker’s distal ddC. It does not import the comparator’s wet-lab recipe or assign native Rend-seq oligo stocks.",
+    "remaining": "Defining Rend-seq Table S4 remains inaccessible in cached publisher/PMC routes. Native full stock orders, PCR contacts and run occupancy remain open."
   }
 }

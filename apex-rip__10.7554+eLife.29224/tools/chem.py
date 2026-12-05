@@ -166,7 +166,20 @@ def finish_library(g, second_cdna):
 def protocol_graph():
     g=ProtocolGraph('APEX-RIP — optimized published route',authority=SOURCE,representation='published_instance')
     current=g.input('cells','Source stable targetedAPEX2expressingHEK293T cells; alternatives/compartments not physically pooled',K.BIOLOGICAL,primary=True)
-    current=op(g,'bp',current,'BP500µM30min37°C',S.MAGIC,reagent='source BP/media',reason='Source exposure, distribution unassembled.',molecular=True)
+    labeling_source = 'Published Methods Part I, optimized in situ biotinylation and crosslinking.'
+    bp_medium = g.input('bp_stock', 'Biotin phenol in fresh growth medium',
+                        K.MOLECULAR, source=labeling_source)
+    preincubation = g.input('bp_conditions', 'Biotin phenol preincubation at 37 °C',
+                             K.CONDITION, source=labeling_source)
+    exposed = g.product('bp_product', 'Biotin phenol-exposed APEX2 cells and retained medium',
+                        K.MOLECULAR, source=labeling_source)
+    g.react('bp', 'Preincubate cells in biotin phenol-supplemented growth medium',
+            S.GENERIC, ((current, R.TEMPLATE), (bp_medium, R.STRUCTURAL),
+                        (preincubation, R.CONDITION)), (exposed,),
+            changes_molecule=False, source=labeling_source,
+            reason='Intracellular biotin phenol occupancy remains unassigned. '
+                   'The medium is retained for the subsequent oxidant addition.')
+    current = exposed
     current=op(g,'protein_label',current,'H2O2final1mM1min initiates source local proteinbiotinylation',S.CHEMICAL_CONVERSION,reagent='Actual source H2O2 oxidant;APEX2 retainedininputcells',molecular=True,product='Selected biotinylated proteins plus RNA/other cell material; not a declaration that RNA is directly biotinylated')
     current=clean(g,'remove_label_medium',current,'Source aspirateBP/H2O2labelingmedium beforequench')
     current=op(g,'radical_quench',current,'Source azide-free Trolox/ascorbatequench1min',S.QUENCHING,reagent='Actual source10mMascorbate/5mMTrolox quenchstock(noazide)',molecular=True)
@@ -187,9 +200,19 @@ def protocol_graph():
     current=op(g,'dilute',current,'Source1mlNLBdilution',S.GENERIC,reagent='source NLB/quenchers',reason='Buffer handling, no new covalent transformation assigned.',changes_molecule=False,molecular=True)
     control=g.product('input_control','Source20%inputaliquot; separately processed control route unassembled',K.MOLECULAR);rest=g.product('ip_input','Remaining sourcepreparation',K.MOLECULAR)
     g.react('split','Allocate20%input separately',S.SPLIT,((current,R.TEMPLATE),),(control,rest));g.mark_terminal(Terminal(control.id,Disposition.UNRESOLVED,'Independent source inputcontrol downstream preparation not fully assembled; not pooled by normalization.'))
-    bead=g.input('beads','Source50µlstreptavidinbeadslurry2h4°C;8specifiedwashes',K.SELECTION)
-    bound=g.product('bound','Captured protein-biotin/RNAcomplexes plus background',K.MOLECULAR);waste=g.product('ip_waste','Actual source captureflowthrough/wash fractions',K.WASTE)
-    g.react('capture','Source streptavidincapture/RIPA-highsalt-urea washes',S.AFFINITY_CAPTURE,((rest,R.TEMPLATE),(bead,R.SELECTION)),(bound,waste));g.discard(waste,'Actual source beadwashing fractions; no perfect specificity.')
+    capture_source = 'Published Methods Part II, streptavidin bead enrichment.'
+    bead = g.input('beads', 'Streptavidin magnetic beads equilibrated in 1:1 RIPA:NLB',
+                   K.SELECTION, source=capture_source)
+    captured = g.product('unwashed_capture', 'Captured crosslinked complexes and accompanying material',
+                         K.MOLECULAR)
+    flowthrough = g.product('capture_flowthrough', 'Lysate removed after bead capture', K.WASTE)
+    g.react('capture', 'Capture biotinylated complexes on streptavidin beads', S.AFFINITY_CAPTURE,
+            ((rest, R.TEMPLATE), (bead, R.SELECTION)), (captured, flowthrough), source=capture_source)
+    g.discard(flowthrough, 'Flow-through outside the retained bead fraction.')
+    bound = clean(g, 'wash_capture', captured,
+                  'Wash captured beads with the eight reported buffers, ending in TE',
+                  retained='Washed bead-bound complexes with possible carryover',
+                  source=capture_source)
     current=op(g,'proteolyze',bound,'ProteinaseK200µg42°C1h/55°C1h in sarcosidebuffer',S.DEPROTEINIZATION,reagent='source ProteinaseK',catalyst=True,product='Released RNA-containing mixture with possible crosslinked peptide remnants/protein fragments/beads; no direct transfer of proteinbiotin to RNA asserted')
     current=clean(g,'rna_clean1',current,'Source RNACleanXP purification')
     current=op(g,'dnase',current,'RQ1RNase-freeDNaseI5U37°C30min',S.DIGESTION,reagent='source DNaseI',catalyst=True,product='RNApreparation with DNA-digestion fragments retained until cleanup')
@@ -278,7 +301,7 @@ def protocol_graph():
         read_lengths={'Read 1':50,'Read 2':50},
         limitation='Study HiSeq 2500 rapid paired-end 50 with index acquisition. The kit has a six-base sample index. '
                    'The number of index cycles and the run-primer contacts remain open.'))
-    g.declare_reviewed_scope(('cells','bp_stock','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','shear_lysate_stock','shear_lysate','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
+    g.declare_reviewed_scope(('cells','bp_stock','bp_conditions','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','shear_lysate_stock','shear_lysate','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','wash_capture_condition','wash_capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
     g.declare_reviewed_scope(('post_qa_library', 'pool_aliquot', 'loaded_pool'),
                              'Published Methods Part III; indexed RNA libraries feed analytical QA, '
                              'equimolar pooling and PE50 followed by index acquisition.')

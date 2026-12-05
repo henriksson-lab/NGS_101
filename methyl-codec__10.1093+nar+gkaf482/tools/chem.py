@@ -175,7 +175,26 @@ def protocol_graph():
     ))
     clean('ligation_clean','Source0.9xAMPure/elute40ul')
     op('user','USER1.5ul37C30min',S.DIGESTION,'USERenzyme','SourceUSER-cleaved adapter substrates plusunprocessedDNA/fragments/reagents; exactcleavagegeometryunassembled')
-    op('copy','Source41.5ulUSERmixture+10ulbuffer+1ulPhi29+47ulwater+2ul10mMdNTP;30C20min',S.EXTENSION,'Phi29M0269L/dATP/dGTP/dTTP/5hydroxymethyl-dCTP equally','Selected annealed products with linked copies and native DNA',state=linked_strands(annealed=True))
+    extension_source = 'Methyl-CODEC Methods, Phi29 strand displacing extension.'
+    phi29 = g.input('copy_stock', 'Phi29 DNA polymerase (NEB M0269L)', K.CATALYST,
+                    source=extension_source)
+    copy_buffer = g.input('copy_buffer', 'Phi29 buffer and nuclease-free water', K.CONDITION,
+                          source=extension_source)
+    nucleotides = g.input('copy_nt_mix', 'Customized dNTP mix for the selected 5-hmdCTP route',
+                          K.MOLECULAR, source=extension_source)
+    bases = ('dATP', 'dTTP', 'dGTP', '5-hydroxymethyl-dCTP')
+    components = tuple(g.product(f'copy_nt_{i}', base, K.MOLECULAR, source=extension_source)
+                       for i, base in enumerate(bases))
+    g.react('copy_nt_components', 'Identify the nucleotide substrates in the same dNTP mix',
+            S.GENERIC, ((nucleotides, R.TEMPLATE),), components,
+            changes_molecule=False, source=extension_source)
+    extended = g.product('copy_product', 'Selected annealed products with linked copies and native DNA',
+                         K.MOLECULAR, state=linked_strands(annealed=True))
+    g.react('copy', 'Extend the linked copies with Phi29 at 30 °C for 20 min', S.EXTENSION,
+            ((x, R.TEMPLATE), (phi29, R.CATALYST), (copy_buffer, R.CONDITION),
+             *((component, R.STRUCTURAL) for component in components)),
+            (extended,), source=extension_source)
+    x = extended
     clean('copy_clean','Source0.75xAMPure/elute28ul')
     tet2 = g.input('protect_stock', 'TET2 enzyme from the oxidation reaction', K.CATALYST)
     bgt = g.input('protect_bgt', 'BGT oxidation enhancer in the same reaction', K.CATALYST)

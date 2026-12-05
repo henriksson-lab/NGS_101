@@ -215,5 +215,9 @@
     "date": "2026-10-29",
     "scope": "Selected cached originals only; no additional acquisition or full source/absence audit. TIF associatedmain217–290/publishedSIoverview/Table2; FLAMpublishedprotocol allpreparative/setupsections/originalp2; PALassociatedAM425–482/originalp8.",
     "finding": "31localchecks10+11+10pass. Corrected FLAM primer conditioning/addition temperatures and independentinternalcontrol physicalloadingpool; TIF SAP operation typeddephosphorylation. FixedTSO ACATtranscription and independentlyapproved iso_tso-only macro-normalizationtextmatchexemption; actualnoncanonicalbasesandterminalRNAretained. TIF fixedA/Binlinecontrolfeaturecoordinatesexplicitlyunassembled, actualwholeoligoskept. No consequential remaining defect in selected scope; no accepted absence. Final TIFpublishedSI NotI-beforepool order adopted; AMpool-beforeNotIdifference retained as versionqualification, exactintermediateconditions/workupunassembled."
+  },
+  "mammalian_flow_in_inventory_review": {
+    "locator": "PAL-seq published Methods; associated PMC4086860 JATS lines 458–465, Cluster Station tail extension",
+    "finding": "The same mammalian extension formulation supplies independent dTTP and biotin-16-dUTP molecular contributions and is replenished via repeated fresh aliquots before SBS. Geometry retains conditional mixed pyrimidine base class without predicting incorporation fractions."
   }
 }

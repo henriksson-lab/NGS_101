@@ -32,8 +32,11 @@ retains the distinction through poly(A) capture. Only the native-end class
 is drawn with a sealed GnomeGen adapter junction. Adapter activation, strand
 composition and exact sequence remain unassigned.
 
-The first cDNA shows the adapter-complementary RT primer followed by a
-copied poly(T) interval and upstream cDNA. The length and exact bases of a
+The RT input has a regional primer-contact view on the ligated GnomeGen
+adapter. The primer’s 3′ end faces the retained RNA. The paired columns
+are symbolic, with native bases and footprint length unresolved. The first
+cDNA retains that primer followed by a copied poly(T) interval and upstream
+cDNA. The length and exact bases of a
 particular molecule are unassigned. The NextSeq ScriptSeq and later
 SMARTer routes remain separate. The [related patent](https://patents.google.com/patent/CN105734053A/en)
 describes a GnomeGen K02420s and ScriptSeq combination, but the paper does

@@ -114,7 +114,7 @@ def render_page():
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,oligos=(),*,state=None):
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None,library_id=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -132,7 +132,10 @@ def protocol_graph():
             kw['geometry'] = PCRGeometry.unavailable(
                 x.state, reason='The incoming material is shown. Occupied primer contacts '
                                 'and complete amplicon geometry remain unresolved.')
-        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
+        y = g.product(library_id or key + '_product', product,
+                      K.LIBRARY if library_id else K.MOLECULAR, state=state)
+        g.react(key, label, kind, inputs, (y,), **kw)
+        x = y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
@@ -223,7 +226,8 @@ def protocol_graph():
     op('lm_pcr','Source100ulUracilPlus/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartUracilPlus7959052001','SourceLMlibraryPCRcopies;UreportedT,originalDNAmethylmarksnotchemicallycopied',('SourceLMprimer1','SourceLMprimer2'),state=library_amplicon('LM'))
     clean('lm_clean','Source180ulSPRISelect/elute100ulEB')
     aliquot('lm_wgs_input','Source100ngLMforWGS;remainingLMretainedoutsidechosenreaction')
-    op('lm_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLMWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'))
+    op('lm_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLMWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'),
+       library_id='lm_library')
     lm=x
     x=remain2
     la_input = Scene()
@@ -235,7 +239,8 @@ def protocol_graph():
     op('la_pcr','Source100ulHiFiHotStartK2601/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartK2601 (notLMUracilPlus)','SourceLAgeneticlibraryPCRcopies andoriginalreactioncompanions',('SourceLAprimer1','SourceLAprimer2'),state=library_amplicon('LA'))
     clean('la_clean','Source180ulSPRISelect/elute100ulEB')
     aliquot('la_wgs_input','Source100ngLAforWGS;remainingLAretainedoutsidechosenreaction')
-    op('la_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLAWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'))
+    op('la_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLAWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'),
+       library_id='la_library')
     la=x
     la_wgs_reference = PCRGeometry.exact(
         library_amplicon("LA"),
@@ -249,8 +254,12 @@ def protocol_graph():
     g.annotate(DetailView(
         "la_wgs_pcr", "INFERRED — WGS primer contacts on the LA-derived duplex",
         la_wgs_reference.statement, state=la_wgs_reference.rows()))
-    for key,material in [('lm',lm),('la',la)]:
-        lib=g.product(key+'_library','Source'+key.upper()+'WGSsequencingpreparation',K.LIBRARY);g.react(key+'_interface','Physical'+key+'libraryidentity',S.GENERIC,((material,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=READOUT))
+    for library in (lm, la):
+        g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=READOUT))
+    g.declare_reviewed_scope(
+        ('lm_wgs_pcr', 'la_wgs_pcr'),
+        'Published Methods, Library Preparation and Sequencing and Analysis '
+        '(PMC10104560 lines 406–410)')
 
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g

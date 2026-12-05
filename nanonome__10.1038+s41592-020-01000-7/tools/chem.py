@@ -137,7 +137,7 @@ class NOMePopulation:
         return self.scene().rows()
 
     def scene(self):
-        if self.stage not in {'nuclei','methylated','proteolyzed','sheared','end_repaired','end_prepared','library'}:raise ValueError('unsupported nanoNOMe state')
+        if self.stage not in {'nuclei','methylated','proteolyzed','aqueous','purified','sheared','end_repaired','end_prepared','library'}:raise ValueError('unsupported nanoNOMe state')
         sc=Scene()
         mark_scope = ('native endogenous methylation' if self.stage=='nuclei' else
                       'native CpG and introduced GpC methylation')
@@ -181,7 +181,15 @@ class NOMePopulation:
             sc.junction("bottom", insert.name + "'", tail.name + "'", "Leader 3′ dT to genomic 5′ end")
         else:
             sc.strand('genomic', genomic, label='genomic DNA, no C-to-T base conversion')
-        sc.strand('other',[role('proteinase peptides and possible other DNA/RNA/carryover' if self.stage in {'proteolyzed','sheared','end_repaired','end_prepared','library'} else 'source nuclear proteins/RNA and other material')],label='other physical material')
+        if self.stage == 'proteolyzed':
+            companions = 'protein digestion products and possible other RNA/DNA'
+        elif self.stage == 'aqueous':
+            companions = 'aqueous extraction solutes and possible carryover'
+        elif self.stage in {'purified', 'sheared', 'end_repaired', 'end_prepared', 'library'}:
+            companions = 'possible residual carryover and subsequent reaction companions'
+        else:
+            companions = 'source nuclear proteins/RNA and other material'
+        sc.strand('other', [role(companions)], label='other physical material')
         if self.stage=='library':sc.strand('motor',[role('source motor protein associated with the adaptor-linkedDNA; no covalent protein-DNA topology assigned')],label='motor-associated component, not a separate unligatedDNA adaptor')
         return sc
 
@@ -196,8 +204,10 @@ def protocol_graph():
     g.react('gpc_mark','Source GpC methyltransferase marking; no ideal access/saturation guarantee',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(enzyme,R.CATALYST),(sam,R.STRUCTURAL)),(marked,))
     current=op(g,'stop','Source equal-volumeTris/600mMNaCl/1%SDS/10mMEDTA stop solution',S.QUENCHING,marked,marked.state,'source stop solution; no physical removal at quench')
     current=op(g,'proteinase','Source proteinaseK55C over2h; peptide remnants retained until extraction',S.DEPROTEINIZATION,current,NOMePopulation('proteolyzed'),'sourceProteinaseK',K.CATALYST,R.CATALYST)
-    current=cleanup(g,'organic','Source phenol:chloroform extraction; wide-orifice tips avoid excessive fragmentation',current,current.state)
-    current=cleanup(g,'ethanol','Source ethanol precipitation recovery',current,current.state)
+    current = cleanup(g, 'organic', 'Recover the DNA-containing aqueous fraction after phenol:chloroform extraction',
+                      current, NOMePopulation('aqueous'))
+    current = cleanup(g, 'ethanol', 'Recover genomic DNA by ethanol precipitation',
+                      current, NOMePopulation('purified'))
     current=op(g,'shear','Selected source G-tube approximately10kb:2–3µg,5000g1min/invert/repeat',S.FRAGMENTATION,current,NOMePopulation('sheared'),'sourceCovarisG-tube; optional20kb/Circulomics branch unassembled separately')
     end_guide = 'NEBNext Ultra II End Repair/dA-Tailing Module E7546 Guide v4.0_9/22'
     end_mix=g.input('end_prep_stock','NEBNext Ultra II end-preparation module',K.CATALYST)

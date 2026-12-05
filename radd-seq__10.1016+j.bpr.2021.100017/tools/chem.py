@@ -206,14 +206,31 @@ def protocol_graph():
                           'strands give this representative junction after A:T pairing and sealing. '
                           'The RADD-seq study did not designate that adapter member or kit format.',
                           state=junction))
-    recovery=g.input('nano_recovery_beads','TruSeq Nano post-ligation purification beads',
-                     K.SELECTION,source=KIT_GUIDE)
-    recovered=g.product('nano_recovered','Recovered adapter-bearing preparation',
-                        K.MOLECULAR,state=adapted,inferred=True,source=KIT_GUIDE)
-    waste=g.product('nano_recovery_waste','Post-ligation purification fractions',K.WASTE)
-    g.react('nano_recover','INFERRED — purify the ligated DNA before PCR',
-            S.CLEANUP,((ligated,R.TEMPLATE),(recovery,R.SELECTION)),(recovered,waste))
-    g.discard(waste,'Physical kit workup with unquantified recovery and carryover.')
+    ligation_workup = KIT_GUIDE + ', Ligate Adapters and Clean Up Ligated Fragments, pp. 19–20'
+    stop = g.input('nano_ligation_stop_buffer', 'TruSeq Nano Stop Ligation Buffer',
+                   K.CONDITION, source=ligation_workup)
+    stopped = g.product('nano_stopped_ligation', 'Stopped ligation mixture, including companion species',
+                        K.MOLECULAR, state=adapted, inferred=True, source=ligation_workup)
+    g.react('nano_stop_ligation', 'INFERRED — stop the adapter ligation', S.QUENCHING,
+            ((ligated, R.TEMPLATE), (stop, R.CONDITION)), (stopped,), source=ligation_workup)
+    first_beads = g.input('nano_recovery_beads_1', 'Fresh Sample Purification Beads for round 1',
+                          K.SELECTION, source=ligation_workup)
+    second_beads = g.input('nano_recovery_beads_2', 'Fresh Sample Purification Beads for round 2',
+                           K.SELECTION, source=ligation_workup)
+    recovered = stopped
+    for number, beads in enumerate((first_beads, second_beads), start=1):
+        kept = g.product(f'nano_recovered_{number}', f'Ligated DNA eluate from cleanup round {number}',
+                         K.MOLECULAR, state=adapted, inferred=True, source=ligation_workup)
+        waste = g.product(f'nano_recovery_waste_{number}', f'Cleanup round {number} excluded fractions',
+                          K.WASTE)
+        g.react(f'nano_recover_{number}', f'INFERRED — recover the ligated DNA eluate, round {number}',
+                S.CLEANUP, ((recovered, R.TEMPLATE), (beads, R.SELECTION)), (kept, waste),
+                source=ligation_workup)
+        g.discard(waste, 'Physical kit workup with unquantified recovery and carryover.')
+        recovered = kept
+    g.declare_reviewed_scope(
+        ('nano_ligation_stop_buffer', 'nano_stop_ligation', 'nano_recovery_beads_1',
+         'nano_recover_1', 'nano_recovery_beads_2', 'nano_recover_2'), ligation_workup)
     primer_mix=g.input('nano_primer_mix','TruSeq Nano PCR primer cocktail',K.MOLECULAR,source=KIT_GUIDE)
     first=g.product('nano_forward','Primer cocktail component for the first adapter end',K.OLIGO)
     other=g.product('nano_reverse','Primer cocktail component for the opposite adapter end',K.OLIGO)
@@ -277,7 +294,7 @@ def selftest():
     c('TruSeq receives physically purified eluate',g.steps['library_kit'].inputs[0].material,'ip_clean_kept')
     c('No second fragmentation or size-selection transition',sum(st.kind==S.FRAGMENTATION for st in g.steps.values()),1)
     c('PCR fallback renders the recovered ligation precursor',
-      g.steps['nano_amplify'].geometry.template is g.materials['nano_recovered'].state, True)
+      g.steps['nano_amplify'].geometry.template is g.materials['nano_recovered_2'].state, True)
     c('Post-PCR recovery consumes amplified DNA',
       g.steps['nano_amplified_cleanup'].inputs[0].material, 'nano_amplified')
     reference_extensions = [view.state for view in g.annotations

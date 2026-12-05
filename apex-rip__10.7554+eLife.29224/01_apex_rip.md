@@ -101,3 +101,13 @@ and follows a representative adapter-bearing cDNA strand through both.
 The study’s exact kit implementation, occupied adapter and PCR
 junctions, and run-primer geometry remain unresolved.
 [Illumina TruSeq RNA Sample Preparation v2 Guide, Rev. F](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=52)
+
+### Biotin phenol exposure and bead recovery
+
+Part I places the biotin phenol preincubation before peroxide addition
+in the same growth medium. The model now carries the exposure medium
+into the oxidant step and leaves intracellular occupancy unassigned.
+Part II separates streptavidin capture from the subsequent eight
+washes. The bead flow-through and wash liquid are separate fractions,
+and the washed complexes supply RNA release by proteolysis.
+[Published Methods, Parts I–II](https://elifesciences.org/articles/29224)

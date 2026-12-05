@@ -85,3 +85,9 @@ complete study-specific PCR geometry remain open.
 ### Native PAGE handoff in the detailed procedure
 
 The associated 2016 cP-RNA-seq procedure selects bands present in the full reaction and absent in the comparison lane without CIP/T4 PNK treatment. Steps 60–71 describe excision on a native gel, overnight elution from crushed gel, and ethanol precipitation of the collected aqueous fraction. The private schematic traces the excised material and eluate separately. Applicability to the exact 2015 preparation still depends on the defining supplement.
+
+The 2016 accepted manuscript specifies overnight elution from crushed gel, spin
+filtration, pellet recovery and dissolution for QC (steps 67–72 and 21–26).
+Step 70 calls the precipitation ethanol precipitation, while the referenced
+step 23 names isopropanol. The graph leaves the precipitation solvent
+unassigned and distinguishes the subsequently specified ethanol wash.

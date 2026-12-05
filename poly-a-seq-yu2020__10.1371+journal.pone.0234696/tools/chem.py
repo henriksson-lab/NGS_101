@@ -91,10 +91,12 @@ def capture_view(*, named_stock):
     return view
 
 
-def rnase_end_scene(*, adapter=False, ligated=False):
+def rnase_end_scene(*, adapter=False, ligated=False, primed=False):
     sc=Scene()
     parts=native_tail_parts()
     adapter_end=role('GnomeGen adapter span; sequence and activation chemistry unassigned')
+    if primed:
+        adapter_end = Segment('GnomeGen adapter contact window', 'XXXXX', placeholder=True)
     if ligated:
         sc.strand('native RNA', [*parts,adapter_end], mod5='OH',
                   label='representative native RNA with ligated 3′ adapter')
@@ -102,6 +104,11 @@ def rnase_end_scene(*, adapter=False, ligated=False):
     else:
         sc.strand('native RNA',parts,mod5='OH',mod3='OH',
                   label='native 3′ end of a fragment cleaved upstream')
+    if primed:
+        primer = Segment('RT primer contact window', 'xxxxx', placeholder=True)
+        sc.anneal('DNA RT primer', [primer], to='native RNA',
+                  pair=(primer.name, adapter_end.name), mod3='OH',
+                  label='Adapter-complementary contact; window length symbolic')
     sc.strand('cleaved RNA',[role('possible carried fragment with a newly cleaved end')],
               label='independent RNase T1 cleavage-end class',mod3='phosphate')
     if adapter:
@@ -189,12 +196,19 @@ def protocol_graph_for(mode='nextseq'):
          reagent='Historical GnomeGen sRNA-seq kit; later route K02420-L',
          structural=(adapter,),geometry=geometry,state=rnase_end_scene(ligated=True),
          product='RNA with a sealed native-end junction plus possible unreacted components')
+    rt_source = "Yu et al., published Materials and Methods (PMC7297374, lines 79 and 99)"
+    g.annotate(DetailView(
+        x.id, 'RT primer contact on the ligated RNA adapter',
+        'The source primer binds the GnomeGen adapter. Its 3′ end faces the RNA to be copied. '
+        'The paired columns are symbolic and give neither the primer bases nor its footprint length.',
+        state=rnase_end_scene(ligated=True, primed=True)))
     rt_primer=g.input('rt_primer','Source primer complementary to the 3′ adapter',K.OLIGO,
                       state=scene('RT primer','[adapter-complementary DNA primer]'))
     x=op(g,'rt',x,'Copy the 3′-adapted RNA from the adapter-complementary RT primer',S.REVERSE_TRANSCRIPTION,
          reagent='Historical source RT component; enzyme and conditions unassigned',
          structural=(rt_primer,),state=first_cdna_scene(),
          product='Representative first cDNA and RNA/reagent companions; physical RNA fate unassigned')
+    g.declare_reviewed_scope(('rt_primer', 'rt'), rt_source)
     if mode=='nextseq':
         digestion_source = "Yu et al., Fig. 1A NextSeq path; " + SCRIPTSEQ_SOURCE
         degrader = g.input("rna_digest_reagent", "RNA-digesting contribution; study reagent unassigned",

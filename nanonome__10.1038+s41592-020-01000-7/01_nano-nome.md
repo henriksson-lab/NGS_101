@@ -115,3 +115,12 @@ material itself. The untransferred stock remains separate. The
 exact mass per run, selected flow cell, final-version applicability
 and study-specific genomic SQK-LSK108 instructions remain open.
 [Associated manuscript, Nanopore sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
+
+### DNA recovery after proteinase K
+
+The DNA-containing aqueous fraction from phenol:chloroform extraction
+feeds ethanol precipitation. Recovered genomic DNA then enters shearing.
+The model leaves carryover and recovery unquantified. The associated
+manuscript recommends large-orifice pipette tips from the proteinase K
+workup onward to limit unwanted fragmentation.
+[Associated manuscript, Nucleosome footprinting Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)

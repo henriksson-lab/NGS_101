@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Scene, Segment, complement_segments, revcomp
 from protocol_model import role
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -62,6 +62,7 @@ def finish(g, x, label, limitation):
 SOURCE_OLIGO_EXCEPTIONS = {'iso_tso': 'Independent DNA implementation reader verified published MOESM3 original p2 literal iCiGiCAAGCAGTGGTATCAACGCAGAGTACATrGrGrG on2026-10-29. Guard macro-normalization cannot match physical noncanonical iC/iG/iC placeholders; exact DNA body ACAT and terminal RNA retained. Narrow input-only text-match exception, no ordinary CGC substitution.'}
 SOURCE = 'Published2019 supplementary protocol MOESM3 all preparative/setup sections; published SI MOESM1 pp1–2 selected tail-anchoring limits. Main final text inaccessible; no preprint recipe.'
 RT1 = 'GGTAATACGACTCACTATAGCGAGA' + 'N'*10 + 'C'*9 + 'TTT'
+PCR1 = 'GGTAATACGACTCACTATAGCGAG'
 RT2 = 'TGAGTCGGCAGAGAACTGGCGAA' + 'N'*10 + 'C'*9 + 'TTT'
 from rt import SMART_HANDLE
 TSO_BODY = SMART_HANDLE + 'ACAT'
@@ -198,7 +199,37 @@ def protocol_graph():
     p = g.input('pcr_rv', 'Source Univ. RV Primer; identity relative to PCR primer 1 unresolved',
                 K.OLIGO, state=scene('pcr_rv', '[named source PCR primer]'))
     q=g.input('pcr_iia','Source5primePCRPrimerIIA; exactbody/landingnotassignedfromTSObody',K.OLIGO,state=scene('pcr_iia','[named source PCR primer]'))
-    x=op(g,'pcr',x,'SourceAdvantage2PCR; optimize18/20/22/24cycles if new sample',S.PCR,reagent='SourceAdvantage2SA/polymerasemix/dNTPs',structural=(p,q),product='AmplifieddsDNAclassesplusoriginalRNA/DNA/primers/TSO/reagents; noRNAhydrolysisstepinvented')
+    pcr_source = 'Published Supplementary Protocol MOESM3, cDNA library amplification, step 1'
+    buffer = g.input('pcr_buffer', 'Advantage 2SA PCR buffer', K.CONDITION, source=pcr_source)
+    polymerase = g.input('pcr_polymerase', 'Advantage 2 Polymerase Mix', K.CATALYST, source=pcr_source)
+    dntps = g.input('pcr_dntps', 'Separate dNTP mix', K.MOLECULAR, source=pcr_source)
+    amplified = g.product('pcr_product', 'Amplified dsDNA, original RNA and DNA, oligos and reagents',
+                          K.MOLECULAR)
+    g.react('pcr', 'Amplify cDNA using the Advantage 2 PCR enzyme system', S.PCR,
+            ((x, R.TEMPLATE), (p, R.STRUCTURAL), (q, R.STRUCTURAL), (buffer, R.CONDITION),
+             (polymerase, R.CATALYST), (dntps, R.STRUCTURAL)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                x.state,
+                reason='The study recipe names its primer stocks. The Univ. RV alias and '
+                       'occupied native sites on full-length products remain unresolved.'),
+            source=pcr_source)
+    g.declare_reviewed_scope(('pcr', 'pcr_rv', 'pcr_iia', 'pcr_buffer',
+                              'pcr_polymerase', 'pcr_dntps'), pcr_source)
+    for title, primer_sequence, sequence, caption in (
+        ('PCR primer 1 on a copied RT 1 handle', PCR1, RT1[:len(PCR1)],
+         'INFERRED — the listed PCR primer 1 lands on a complementary copy of the RT 1 handle. '
+         'The recipe names Univ. RV Primer separately, with the alias unresolved.'),
+        ('Vendor Primer II A on a copied isoTSO handle', SMART_HANDLE, TSO_BODY[:len(SMART_HANDLE)],
+         'INFERRED — the Primer II A sequence in Clontech PT3041-1, p. 8, '
+         'pairs with a complement of the printed isoTSO handle. Full native occupancy remains open.'),
+    ):
+        primer = Segment('Reference PCR primer', primer_sequence)
+        template = Segment('Conditional complementary copy', revcomp(sequence), inferred=True)
+        reference = Scene()
+        reference.strand('template', [template], label='Selected local handle copy')
+        reference.anneal('primer', [primer], to='template', pair=(primer.name, template.name))
+        g.annotate(DetailView('pcr', title, caption, state=reference))
+    x = amplified
     x=clean(g,'pcr_clean',x,'Source0.6xDNAbeads/80percentEtOHtwice/elutesupernatant')
     x=qc(g,'library_qc',x,'Source1ulFragmentAnalyzer and Qubit aliquots')
     x=op(g,'damage_repair',x,'SourceSMRTbell1.0SPv3DNArepair37C60min',S.END_REPAIR,reagent='NamedDNArepairmix/buffer/NAD+/ATP/dNTPs',product='Repair-treateddsDNAandoriginalmolecular/reagentcompanions')
@@ -264,7 +295,7 @@ def selftest():
     except ValueError:rejected=True
     c('Selected extension requires actual anchored register',rejected,True)
     g=protocol_graph();c('Tailing stop/cleanup precedes RT',g.steps['rna_primer_preheat'].inputs[0].material,'gi_clean_kept')
-    c('PCR retains source RNA remnant scope', 'originalRNA' in g.materials['pcr_product'].label,True)
+    c('PCR retains source RNA remnant scope', 'original RNA' in g.materials['pcr_product'].label,True)
     c('Exonuclease digestion precedes actual separation',g.steps['smrt_clean1'].inputs[0].material,'exo_product')
     c('TwoSMRTbellcleanupsarephysical',g.steps['smrt_clean2'].inputs[0].material,'smrt_clean1_kept')
     c('Sequencingprimerconditioningexcludeslibrary',tuple(i.material for i in g.steps['condition_sequencing_primer'].inputs),('sequencing_primer_stock','primer_condition_buffer'))
@@ -278,6 +309,6 @@ def selftest():
     c('Partial graph cannot publish',bool(g.publication_problems()),True)
     src=Source(sources_root()/'flam-seq__10.1038+s41592-019-0503-y'/'s41592-019-0503-y_41592_2019_503_MOESM3_ESM.pdf.txt','get_sources --slugs flam-seq__10.1038+s41592-019-0503-y')
     if have(c,src,label='published FLAM protocol'):
-        t=src.path.read_text();c('Published primer1 transcription',RT1 in t,True);c('Source says noethanol complex wash','do not wash with ethanol' in t,True)
+        t=src.path.read_text();c('Published RT and PCR primer 1 transcriptions', all(order in t for order in (RT1, PCR1)), True);c('Source says noethanol complex wash','do not wash with ethanol' in t,True)
     c.report()
 if __name__=='__main__':selftest()

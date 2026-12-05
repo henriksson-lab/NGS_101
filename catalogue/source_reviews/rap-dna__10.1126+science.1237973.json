@@ -132,5 +132,10 @@
     "locator": "Published science.1237973 publisher-layout PDF p. 7, RAP Materials and Methods and Data Analysis; Engreitz 141018 RAP Protocol §7 pp. 27–28 considered as later comparator",
     "finding": "Both acquired 25-base mates contribute to mouse mm9 genomic alignment. The later author protocol explicitly documents a separate 2014 implementation and cannot establish the exact 2013 kit/oligo or DNA workup.",
     "remaining": "Original Science supplement and exact documented 2013 purification, library contact and run details remain open."
+  },
+  "copurified_dna_recovery_boundary_review": {
+    "locator": "Engreitz et al. Science 2013 1237973 publisher-layout PDF pp. 1–2 (co-purified genomic DNA; Fig. 1D) and 7 (proteinase K release and standard Illumina library construction)",
+    "finding": "A separate, source-explicit recovery boundary passes genomic DNA from the released chromatin mixture to library construction. Extraction chemistry and the fate of material outside the recovered DNA remain explicit unknowns.",
+    "remaining": "The 2013 detailed protocol and occupied adapters, primer orders and run configuration remain open. Later RNase H/NEBNext methods are different scope."
   }
 }

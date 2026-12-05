@@ -134,19 +134,22 @@ def protocol_graph_for(exonuclease=False):
     x=ligated
     x=clean(g,'lig_clean',x,'10percentTBE-ureaPAGEsizeexcision')
     primer=g.input('ocj485','SourceS4RTprimerocj485;exactsequenceunreviewed',K.OLIGO,state=scene('ocj485','[source RT primer]'))
+    reference_source = ('Johnson and Li, Genome-Wide Quantitation of Protein Synthesis Rates '
+                        'in Bacteria, §3.3 Common Oligos and §3.6.5')
     contact = Scene()
-    linker_site = Segment('Linker1 contact region', 'XXXX', placeholder=True)
-    primer_site = Segment('ocj485 3′ contact region', 'xxxx', placeholder=True)
-    contact.strand('adapted RNA', [rna, linker_site], mod3='blocked')
+    linker_site = Segment('Reference Linker-1 body', 'CTGTAGGCACCATCAAT', inferred=True)
+    primer_site = Segment('Reference oCJ485 3′ arm', 'ATTGATGGTGCCTACAG', inferred=True)
+    contact.strand('adapted RNA', [rna, linker_site], mod3='ddC')
     contact.junction('adapted RNA', rna.name, linker_site.name, 'RNA–linker bond')
-    contact.anneal('ocj485', [primer_site], to='adapted RNA',
+    contact.anneal('ocj485 reference', [primer_site], to='adapted RNA',
                    pair=(primer_site.name, linker_site.name),
-                   label='Representative RT primer with an extendable 3′ end', mod3='OH')
+                   label='Reference primer 3′ arm with extendable 3′ hydroxyl', mod3='OH')
     g.annotate(DetailView(
-        'lig_clean_kept', 'INFERRED — regional ocj485 contact before first-strand copying',
-        'The retained RNA carries a 3′ linker. This reference shows primer orientation '
-        'for copying from that linker into RNA. The placeholder span fixes neither '
-        'the exact footprint nor its length. Table S4 remains a required original.',
+        'lig_clean_kept', 'INFERRED — sequence-backed oCJ485 reference contact',
+        reference_source + ' specifies the published Linker-1 and oCJ485 orders for '
+        'the authors’ ribosome-profiling workflow. The matching 17-base local contact '
+        'is a reference for the identically named Rend-seq reagents. Native Rend-seq '
+        'orders and occupied geometry still require Table S4.',
         state=contact))
     body = Construct([Segment('ocj485-derived region', '[primer-derived region]', placeholder=True),
                       Segment('copied RNA region', '[cDNA; sequence unassigned]', placeholder=True)])

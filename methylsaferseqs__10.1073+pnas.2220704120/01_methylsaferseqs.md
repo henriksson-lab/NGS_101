@@ -68,3 +68,11 @@ primers leaves the full WGS primer contacts open. The remaining
 adapter and initial PCR transitions still need structural evidence
 before the model can be published. No reads were sampled.
 [Defining Methods and Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)
+
+### WGS library handoff
+
+The LM and LA branches each produce a barcoded WGS library in their own
+seven-cycle Ultra Q5 PCR. Each PCR output feeds its own paired-end NovaSeq
+acquisition in the model. The Methods leave any handling between the
+barcoding PCR and sequencing unspecified.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10104560/)

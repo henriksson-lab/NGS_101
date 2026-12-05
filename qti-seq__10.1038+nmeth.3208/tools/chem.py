@@ -24,6 +24,18 @@ class B:
     def clean(self,key,label):
         y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
+    def recover_dna_band(self, key, size, gel):
+        g = self.g
+        selected = g.product(key + '_excised', f'Excised gel containing the {size} band',
+                             K.MOLECULAR, state=self.x.state)
+        excluded = g.product(key + '_excluded', 'Gel outside the excised interval', K.WASTE)
+        g.react(key + '_select', f'Excise the approximately {size} band', S.SELECTION,
+                ((self.x, R.TEMPLATE), self.stock(key + '_gel', gel, K.SELECTION, R.SELECTION)),
+                (selected, excluded), changes_molecule=False)
+        g.discard(excluded, 'Gel outside the selected interval does not enter recovery.')
+        self.x = selected
+        return self.clean(key, 'Recover DNA from the excised gel using NaCl/EDTA elution buffer')
+
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y = self.g.product(key+'_selected', kept, K.QC if qc else K.MOLECULAR,
                            state=self.x.state)
@@ -157,7 +169,7 @@ def protocol_graph():
     tmp=g.product('rt_template','Same-tubeRNAtail/templatecomponent',K.MOLECULAR);pr=g.product('retained_rt_primer','Same-tube retainedexternalMCA02primercomponent',K.OLIGO,state=primer_left_scene(),chemical_state={'source_ordering':SourceRTPrimer().ordering,'ordered_parts':SourceRTPrimer().parts})
     g.react('rt_components','Copresenttemplate andretainedexternalprimer, notphysicalfractions/freshaddition',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
     b.op('rt','SourceSSIII200U/RNaseOUT40U, vendorprogrammeunassembled',S.REVERSE_TRANSCRIPTION,((pr,R.STRUCTURAL),b.cat('ssiii','Actual200USSIII'),b.cat('rt_inhib','Actual40URNaseOUT'),b.cond('rt_buffer','Source20mMTris8.4/50mMKCl/5mMMgCl2/10mMDTT')))
-    b.clean('cdna_band','Source10percentTBEureaPAGE~100ntextendedcDNA/300mMNaCl1mMEDTArecovery')
+    b.recover_dna_band('cdna_band', '100 nt', '10% denaturing TBE-urea polyacrylamide gel')
     primer_reference=SourceRTPrimer()
     cdna_parts=(Segment('5′ primer DNA',primer_reference.left),
                 role('printed Ø abasic residue; exact synthetic chemistry unassigned'),
@@ -183,7 +195,11 @@ def protocol_graph():
          (b.cat('ape1','Source APE1'),b.cond('ape_buffer','Source acetate, magnesium and DTT buffer')),
          product='Representative opened strand with the abasic residue at its 5′ end; other classes remain',
          state=linear)
-    b.clean('linear_band','Source10percentdenaturingPAGE~100ntlinearproduct/recovery')
+    b.recover_dna_band('linear_band', '100 nt', 'Novex 10% denaturing TBE-urea gel')
+    g.declare_reviewed_scope((
+        'cdna_band_gel', 'cdna_band_select', 'cdna_band_condition', 'cdna_band',
+        'linear_band_gel', 'linear_band_select', 'linear_band_condition', 'linear_band',
+    ), 'Gao et al., Online Methods, Reverse transcription and cDNA circularization.')
     first_contact, second_contact = conditional_pcr_contacts()
     b.pcr('pcr','SourcePhusion.5U/HF/.2mMdNTP/.5uMeachprimer12cycles98C10/60C20/72C10s',
           oligo(PCR_F, 'qNTI201'), oligo(PCR_R, 'qNTI200'),
@@ -195,7 +211,7 @@ def protocol_graph():
     for primer_name, contact in (('qNTI201', first_contact), ('qNTI200', second_contact)):
         g.annotate(DetailView('pcr', f'INFERRED — conditional {primer_name} contact',
                               contact.statement, state=contact))
-    b.clean('pcr_band','Source8percentnativePAGE~120bpband/recovery')
+    b.recover_dna_band('pcr_band', '120 bp', '8% native TBE polyacrylamide gel')
     b.aliquot('bioanalyzer','SourceBioanalyzerDNA1000analyticalquantification amountunassigned',qc=True)
     own=b.aliquot('pool_input','Actualequal-amountbarcodedpool contribution, quantityunassigned')
     others=g.input('other_barcoded_libraries','Actualotherqualifiedbarcodedlibraryaliquots; wholeindependentpreparations/stockfatesunassembled',K.MOLECULAR)
@@ -208,7 +224,8 @@ def protocol_graph():
         'RT-primer arm. The modeled register requires that APE1 reopening preserves that arm.',
         state=conditional_read_primer_view()))
     g.declare_reviewed_scope((
-        'pcr_stock', 'pcr_components', 'pcr', 'pcr_band_condition', 'pcr_band',
+        'pcr_stock', 'pcr_components', 'pcr', 'pcr_band_gel', 'pcr_band_select',
+        'pcr_band_condition', 'pcr_band',
         'bioanalyzer', 'pool_input', 'other_barcoded_libraries', 'pool', 'loading',
         'library_load',
     ), 'Gao et al., final Online Methods, Deep sequencing, PDF p. 9.')

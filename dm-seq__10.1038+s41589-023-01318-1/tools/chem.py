@@ -34,7 +34,7 @@ def qc(g,key,x,label):
                    K.MOLECULAR,state=x.state);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
-def index_pcr(g, key, x, *, commercial):
+def index_pcr(g, key, x, cycles, *, commercial):
     forward_label = 'i5 indexing primer family; selected member unresolved'
     reverse_label = 'i7 indexing primer family; selected member unresolved'
     if commercial:
@@ -54,7 +54,7 @@ def index_pcr(g, key, x, *, commercial):
     buffer=g.product(key+'_buffer','Buffer component from same actual KAPA ReadyMix allocation; exact formulation unassigned',K.CONDITION)
     g.react(key+'_components','Expose actual ReadyMix components, not physical separation or fresh stocks',S.GENERIC,((master,R.STRUCTURAL),),(cat,nt,buffer),changes_molecule=False)
     y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,'Index the retained deaminated DNA by PCR',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
+    g.react(key,'Index the retained deaminated DNA by PCR',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION),(cycles,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
         x.state, reason='The retained original strand has adapter-derived ends. Exact 5pyC '
                         'orders, index primer footprints and strand associations at PCR entry remain open.'));return y
 
@@ -183,8 +183,26 @@ def graph_for_branch(branch='optimized_gbm'):
         x=op(g,'deaminate',x,'SourceoptimizedA3A50µlreactionperreference25',S.CHEMICAL_CONVERSION,product='Selectedoriginal5mC→T, unprotectedC→U;5cxmC/5gmC/5pyCretained; deaminatedsyntheticcopyandotherDNA/reagentsremainphysical',
              state=deaminated_template(),extra_inputs=((deaminase,R.CATALYST),))
     x=cleanup(g,'deamination_clean',x,'Source1.2xSPRI')
-    x=qc(g,'qpcr',x,'SourceSIanalyticalqPCRaliquotsetsindexcycles; materialnotreusedforlibrary')
-    x=index_pcr(g,'index_pcr',x,commercial=branch=='si_commercial')
+    qpcr_source = 'Published MOESM1 Supplementary Note, qPCR steps 1–3 and Indexing PCR'
+    analytical = g.product('qpcr_assay', 'Independent deaminated DNA aliquot for analytical qPCR',
+                           K.QC, state=x.state)
+    production = g.product('qpcr_retained', 'Deaminated DNA retained for production indexing',
+                           K.MOLECULAR, state=x.state)
+    g.react('qpcr', 'Withdraw the analytical template from the deaminated DNA',
+            S.SPLIT, ((x, R.TEMPLATE),), (production, analytical), changes_molecule=False,
+            source=qpcr_source)
+    assay = g.input('qpcr_master', 'KAPA qPCR Master Mix KK4621 and reference indexing primer supplies',
+                    K.CONDITION, source=qpcr_source)
+    result = g.product('qpcr_result', 'Analytical qPCR trace with estimated half-maximum cycle',
+                       K.QC)
+    cycles = g.product('index_cycle_decision', 'Production cycle selection informed by the analytical trace',
+                       K.CONDITION)
+    g.react('qpcr_measure', 'INFERRED from the detailed guide — estimate the cycle at half-maximum fluorescence',
+            S.GENERIC, ((analytical, R.TEMPLATE), (assay, R.CONDITION)), (result, cycles),
+            changes_molecule=False, source=qpcr_source)
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Only the cycle decision feeds production PCR.'))
+    g.declare_reviewed_scope(('qpcr', 'qpcr_master', 'qpcr_measure'), qpcr_source)
+    x=index_pcr(g,'index_pcr',production,cycles,commercial=branch=='si_commercial')
     x=cleanup(g,'pcr_clean',x,'Source0.8xSPRI')
     x=qc(g,'final_qc',x,'SourceQubit/Bioanalyzeranalyticalmaterialseparatefromproductionlibrary')
     loading=g.product('load_selected','Selected source sequencing contribution; amount unassigned',K.MOLECULAR)

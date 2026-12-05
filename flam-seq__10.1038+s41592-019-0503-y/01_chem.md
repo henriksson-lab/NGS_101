@@ -21,8 +21,8 @@ The source describes the `i` bases as stereoisomers of dC/dG; the physical nonca
 The supplementary protocol's oligo list pairs PCR primer 1 with RT primer 1.
 Its amplification recipe calls for 5′ PCR Primer II A and Univ. RV Primer.
 The workflow uses the recipe's stock names. The identity of Univ. RV Primer
-relative to the listed PCR primer 1, the sequence of Primer II A, and the
-occupied binding sites remain unresolved.
+relative to the listed PCR primer 1 and the occupied native sites remain
+unresolved. A conditional Primer II A reference is described below.
 
 🟡 For a selected canonical poly(A)-ending RNA and an explicitly resolved primer, the helper extends an anchored `C9TTT` primer by copying the remaining native tail and upstream RNA. The three anchoring Ts already occupy the final three native As; the helper neither double-counts them nor copies an invented entire artificial G/I tail. It does not model inosine pairing, switch-junction chemistry, kit composition, full molecule recovery or yield.
 
@@ -72,3 +72,18 @@ stock aliases, the opposite handle, or the complete PCR product.
 
 MOESM2 is a reporting summary. MOESM4–8 are the Figure 1–5 results workbooks.
 Their sheet inventories distinguish them from the preparative protocol.
+
+### Amplification stocks and local primer footprints
+
+MOESM3 lists PCR primer 1 for RT primer 1. The amplification recipe
+instead names 5′ PCR Primer II A and Univ. RV Primer, with separate
+Advantage 2SA buffer, polymerase mix and dNTPs. The graph now uses
+those separate supplies. A conditional contact checks the printed
+PCR primer 1 against a complementary copy of the RT 1 handle.
+Clontech's SMART PCR cDNA Synthesis Kit manual PT3041-1, version
+PR752244, p. 8, prints the sequence for 5′ PCR Primer II A. A
+second conditional contact checks that reference on a complementary
+copy of the isoTSO handle from MOESM3. The SMART kit manual establishes
+a same-name reference oligo and does not specify the study's stock
+revision. The Univ. RV relationship and full native duplex remain open.
+[Clontech PT3041-1, p. 8](https://takara.co.kr/file/manual/pdf/PT3041-1.pdf#page=8)

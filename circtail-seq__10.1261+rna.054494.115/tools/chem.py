@@ -165,7 +165,15 @@ def protocol_graph_for(gene='co1',replicate='a'):
             changes_molecule=False, source=recovery_source)
     x = clean(g, 'gel_recovery', eluate, 'Recover DNA eluate through two spin columns',
               source=recovery_source)
-    x = clean(g, 'dna_precipitation', x, 'Ethanol-precipitate DNA and resuspend the pellet')
+    pellet = clean(g, 'dna_precipitation', x, 'Ethanol-precipitate the recovered DNA',
+                   source=gel_source)
+    water = g.input('dna_resuspension_water', '15 µL water per sample', K.CONDITION,
+                    source=gel_source)
+    x = g.product('resuspended_dna', 'Recovered amplicons in water for library QC',
+                  K.MOLECULAR, state=pellet.state, source=gel_source)
+    g.react('resuspend_dna', 'Resuspend the DNA pellet for library QC', S.GENERIC,
+            ((pellet, R.TEMPLATE), (water, R.CONDITION)), (x,),
+            changes_molecule=False, source=gel_source)
     x=qc(g,'bioanalyzer',x,'SeparateBioanalyzerquality/quantityassay')
     x=qc(g,'kapaqc',x,'SeparateKapaQCtestofamplifiability')
     other=g.input('other_libraries','Otherfivelibrariesfortheactualsix-libraryrun;identities/amountsunassigned',K.LIBRARY,primary=True)

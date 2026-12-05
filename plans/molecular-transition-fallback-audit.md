@@ -2285,3 +2285,12 @@ order evidence to establish the reagent's own structure independently of
 whether the source establishes its occupied target or the final product.
 Continue splitting physical selection from recovery when they give different
 material inputs to downstream reactions.
+
+### Checkpoint 3420 source priorities
+
+Prioritize remaining opaque handoffs where the defining or delegated original
+names the recovered fraction or a decision passed to production. Distinguish
+reagent contributors that share a stock from physical transfers and analytical
+inputs. Where two source-backed routes exist, verify both routes through the
+next material consumer and leave study-specific branch allocation explicit
+when it remains unresolved.

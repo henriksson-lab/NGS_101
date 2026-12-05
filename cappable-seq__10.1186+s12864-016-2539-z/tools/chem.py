@@ -281,11 +281,10 @@ def protocol_graph_for(enriched=True):
     reverse_view.strand('index primer', list(reverse_primer))
     reverse_source = KIT_REFERENCE + ' Index 1–12 primer specification, pp. 33–34.'
     reverse = g.input('pcr_reverse', 'NEB reference index-primer family; study member unassigned',
-                      K.OLIGO, state=reverse_view, inferred=True, source=reverse_source)
+                      K.OLIGO, state=reverse_view, chemical_state=reverse_primer, inferred=True, source=reverse_source)
     polymerase = g.input('pcr_reagent', 'Source kit PCR mix; exact formulation unassigned', K.CATALYST)
     copy = extension.product('Conditional initial SR forward-primer copy')
     first_cycle = Scene()
-    first_cycle.strand('first cDNA', list(extension.template), label=extension.template.name)
     first_cycle.strand('forward copy', list(copy), label=copy.name)
     cycle_mix = g.product('first_cycle_mix', 'Representative initial copy alongside the first cDNA',
                            K.MOLECULAR, state=first_cycle, chemical_state=copy, inferred=True)
@@ -299,12 +298,27 @@ def protocol_graph_for(enriched=True):
                           'The terminal 21 bases shared by the November 2015 kit primers pair across the '
                           'copied RT-primer end. Upstream contacts, the kit revision and the '
                           'study index member remain unassigned.', state=indexed_contact.rows()))
+    indexed_copy = indexed_contact.product('Conditional SR indexed daughter strand')
+    daughter_view = Scene()
+    daughter_view.strand('initial first strand', list(extension.template), label=extension.template.name)
+    daughter_view.strand('SR forward copy', list(copy), label=copy.name)
+    daughter_view.strand('indexed daughter', list(indexed_copy), label=indexed_copy.name)
+    daughter = g.product('indexed_cycle_mix', 'Conditional indexed daughter and earlier DNA strands',
+                         K.MOLECULAR, state=daughter_view, chemical_state=indexed_copy,
+                         inferred=True)
+    g.react('sr_index_extension', 'INFERRED — extend the index primer within the library PCR',
+            S.EXTENSION, ((cycle_mix, R.TEMPLATE), *pcr_inputs), (daughter,),
+            geometry=indexed_contact, source=reverse_source)
     x = g.product('pcr_product', 'Amplified Cappable-seq library mixture', K.MOLECULAR)
-    g.react('pcr', 'Amplify the Cappable-seq library for 15 cycles', S.PCR,
-            ((cycle_mix, R.TEMPLATE), *pcr_inputs), (x,),
-            geometry=PCRGeometry.unavailable(cycle_mix.state,
-                reason='The forward copy is a conditional kit-family product. The exact study '
-                       'index primer, reverse contact and full amplification geometry remain open.'))
+    g.react('pcr', 'Amplify the Cappable-seq library for 15 cycles total', S.PCR,
+            ((daughter, R.TEMPLATE), *pcr_inputs), (x,),
+            geometry=PCRGeometry.unavailable(daughter.state,
+                reason='The two copied strands are one conditional kit-family lineage. '
+                       'The exact study index primer, native contacts and full amplification '
+                       'geometry remain open.'))
+    g.declare_reviewed_scope(('pcr_forward', 'sr_forward_extension'), SR_FORWARD_SOURCE)
+    g.declare_reviewed_scope(('pcr_reverse', 'sr_index_extension'), reverse_source)
+    g.declare_reviewed_scope(('pcr_reagent', 'pcr'), SOURCE)
     return finish(g, x)
 PAGE_FILE = 'cappable-seq.html'
 

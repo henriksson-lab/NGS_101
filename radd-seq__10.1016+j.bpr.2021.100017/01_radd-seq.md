@@ -48,3 +48,16 @@ The private graph includes a conditional TruSeq Nano LT adapter 1 junction. Rev.
 The new panels follow a representative strand with the printed TruSeq Universal Adapter at its 5′ end and the printed Index Adapter 1 at its 3′ end. Canonical P7 pairs to the distal arm of Index Adapter 1 and copies that strand. Canonical P5 then pairs to the copied universal region on the computed first product. The example preserves the printed sample index as a labelled feature.
 
 Illumina revision D, “Enrich DNA Fragments” and LT Set B contents, identifies the PCR Primer Cocktail and lists AD001. Its kit instructions do not identify the cocktail's oligo sequences. The reference contacts establish pairing in this selected example. The exact study kit format, adapter, primer identities and occupied PCR sites remain open. No reads were sampled.
+
+### Two post-ligation recoveries before enrichment
+
+The RADD-seq NGS Methods name TruSeq Nano and omit additional
+fragmentation and size selection. Guide 15041110 Rev. D, pp. 19–20,
+directs Stop Ligation Buffer addition and two successive cleanup rounds
+with fresh Sample Purification Beads. The first DNA eluate feeds
+the second recovery and the second feeds PCR. The reference model
+tracks both excluded fractions and retains the representative
+adapter-bearing duplex through both cleanups. The study kit format,
+recovery settings and complete occupied adapter and primer geometry
+remain unresolved.
+[Illumina TruSeq Nano DNA guide Rev. D, pp. 19–20](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqnanodna/truseq-nano-dna-library-prep-guide-15041110-d.pdf#page=19)

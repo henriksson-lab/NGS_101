@@ -283,15 +283,27 @@ def protocol_graph():
     polymerase = g.input('tail_extension_reagent', 'Klenow polymerase', K.CATALYST)
     nucleotide_mix = g.input('tail_extension_nucleotides',
                              'dTTP and biotin-16-dUTP for the mammalian PAL-seq route', K.MOLECULAR)
+    dtp = g.product('tail_extension_dttp', 'dTTP contribution to the flow-in extension mix',
+                    K.MOLECULAR)
+    biotin_dutp = g.product('tail_extension_biotin_dutp',
+                           'Biotin-16-dUTP contribution for the selected mammalian preparation',
+                           K.MOLECULAR)
+    g.react('tail_extension_components', 'Identify the two co-present extension nucleotide species',
+            S.GENERIC, ((nucleotide_mix, R.TEMPLATE),), (dtp, biotin_dutp),
+            changes_molecule=False, source=run_source)
+    flow_in = g.input('tail_extension_flow_in',
+                      'Fresh aliquots of the same extension formulation replenished every 2 min',
+                      K.CONDITION, source=run_source)
     x = g.product('tail_extension_product',
                   'Flow-cell DNA with extended tail copies and variable biotin incorporation',
                   K.MOLECULAR, state=conditional_flowcell_contact(extended=True), inferred=True)
     g.react('tail_extension', 'INFERRED — show the sequencing primer after poly(A)-directed extension',
             S.EXTENSION, ((transferred, R.TEMPLATE), (polymerase, R.CATALYST),
-                          (nucleotide_mix, R.STRUCTURAL)), (x,), source=run_source)
+                          (dtp, R.STRUCTURAL), (biotin_dutp, R.STRUCTURAL),
+                          (flow_in, R.CONDITION)), (x,), source=run_source)
     g.declare_reviewed_scope(
         ('transfer_flowcell', 'tail_extension_reagent', 'tail_extension_nucleotides',
-         'tail_extension'),
+         'tail_extension_components', 'tail_extension_flow_in', 'tail_extension'),
         'Published PAL-seq Methods and Fig. 1a; compatible legacy Read 1 from Illumina 1000000002694 v01')
     return finish(g,x,'PhysicalPALflowcellDNAtemplate/extendedprimerinterface; exactgeometryunassembled','SourceGenomeAnalyzerII36cycles SBS follows tail-extension. Fluorescentstreptavidin tail-length imaging occurs after SBS; fluorescence is separatequantitation,notbasecalledtailsequence. Source35ntArabidopsisbranch excludeslowqualityfirstcycle. Exactcluster/primerlandingandfullfatesunassembled.')
 

@@ -80,9 +80,24 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);o=Operations(g)
     x=g.input('genomic','SourceisolatedgenomicDNAaftercellularbait/preybreakjoining; cellularjoinnotaninvitronewligationstep',K.MOLECULAR,primary=True)
     x=o.op('sonicate',x,'SourcegenomicDNAsonication; LAM-specificsizeallocationunassembled','Sonication')
-    p=g.input('bio_primer','Sourcesingle5biotinLAMprimer; chosenlocus/wholepolymerunassembled',K.OLIGO)
-    x=o.join('lam50',(x,p),'Taqsingle-primerLAM50cyclesmakesnew5biotinDNAcopies; originalgDNA/unusedprimerstillpresent')
-    x=o.op('lam100',x,'AddmoreTaqandperformadditional50cycles,notreplacebyone-cyclePEMextension','AdditionalTaqpolymerase')
+    lam_source = 'Associated manuscript PMC4320661, Methods, LAM-specific paragraph.'
+    primer = g.input('bio_primer', 'Single 5′-biotin LAM primer; locus-specific member unassigned',
+                     K.OLIGO, source=lam_source)
+    taq = g.input('initial_taq', 'Taq polymerase added before the first block',
+                  K.CATALYST, source=lam_source)
+    first = g.product('lam50_out', 'Biotin-bearing extension copies with original DNA and unused primer',
+                      K.MOLECULAR)
+    g.react('lam50', 'Linearly amplify from one biotinylated primer', S.EXTENSION,
+            ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (taq, R.CATALYST)),
+            (first,), source=lam_source)
+    extra_taq = g.input('supplemental_taq', 'Fresh Taq added to the existing reaction',
+                        K.CATALYST, source=lam_source)
+    x = g.product('lam100_out', 'Biotin-bearing copies and companions after the second extension block',
+                  K.MOLECULAR)
+    g.react('lam100', 'Continue linear amplification in the same reaction', S.EXTENSION,
+            ((first, R.TEMPLATE), (extra_taq, R.CATALYST)), (x,), source=lam_source,
+            reason='The existing reaction provides template and any remaining primer. '
+                   'Primer choice, occupied landing and carryover remain unresolved.')
     x=o.clean('capture',x,'SourceMyOneC1streptavidinbindingretainsbiotin-bearingpreparation; exactwash/stranddenaturationunreviewed')
     u=g.input('upper','PublishedssA-upper-TN',K.OLIGO,state=upper())
     lo=g.input('lower','PublishedssA-lower; intendedA-tailedDNAinventory',K.OLIGO,state=lower())
@@ -95,7 +110,14 @@ def protocol_graph():
     f=g.input('nested_bait','Sourcesite-specificnestedprimerwithI5-relatedtail;wholepolymer/memberunassembled',K.OLIGO)
     r=g.input('nested_adapter','SourceadapterprimerwithI7-relatedtail;wholepolymerunassembled',K.OLIGO)
     x=o.join('nested',(x,f,r),'Source15cyclenested-locusPCR;newDNAcopiedfrombiotin/linker-bearingtemplates,biotin/blockersnotautomaticallycopied')
-    x=o.op('econi',x,'EcoNIblockingdigestcleavessite-containinggermlineclasses; site-freeclassesremainintact,allfragmentsremainuntilphysicalworkup','EcoNI',chemical_state=(DigestClass(True).digest(),DigestClass(False).digest()))
+    econi = g.input('econi_enzyme', 'EcoNI for the blocking digest', K.CATALYST,
+                    source=lam_source)
+    digested = g.product('econi_out', 'Intact site-free molecules and fragments from site-containing DNA',
+                         K.MOLECULAR, chemical_state=(DigestClass(True).digest(),
+                                                      DigestClass(False).digest()))
+    g.react('econi', 'Digest EcoNI-site-containing DNA before the final tagging PCR', S.DIGESTION,
+            ((x, R.TEMPLATE), (econi, R.CATALYST)), (digested,), source=lam_source)
+    x = digested
     f=g.input('p5','SourceTable8P5PCRIII whole primer body; occupied library landing unassembled',K.OLIGO,state=Construct([Segment('source P5 PCRIII',PCRIII_P5)]));r=g.input('p7','SourceTable8P7PCRIII whole primer body; occupied library landing unassembled',K.OLIGO,state=Construct([Segment('source P7 PCRIII',PCRIII_P7)]))
     x=o.join('final_pcr',(x,f,r),'Source10–15cyclesP5/P7step-outPCRreconstructsMiSeqsequencearms; intact/cuttemplates/reagentsremainwithoutinventedcleanup')
     x=o.opaque('loading',x,'MiSeq-directed library handoff; production cleanup, QC and loading allocation remain open')
