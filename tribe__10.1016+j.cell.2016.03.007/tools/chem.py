@@ -89,7 +89,15 @@ def graph_for_branch(branch='s2_rna'):
     current=op(g,'rna_preparation',current,'Source '+('nascentRNA extraction' if branch=='s2_nascent' else 'RNA extraction for selected source population'),S.MAGIC,reagent='actual source extraction/predecessor recipe unreviewed',reason='Exact physical extraction/removal/recovery not supplied by a generic family recipe.')
     if branch=='s2_nascent':
         current=op(g,'rrna_removal',current,'Source-cited nascentRNA rRNA depletion',S.MAGIC,reagent='Pennington2013 source procedure, actual components unreviewed',reason='Named source operation; no guessed capture/digestion mechanism or discarded molecular fraction.')
-        current=op(g,'polya_depletion',current,'Source two rounds of oligo-dT polyA depletion on nascentRNA preparation',S.MAGIC,reagent='source InvitrogenDynabeadsOligodT, historical protocol unreviewed',reason='Source depletion order known; exact bound/unbound/remnant partition and full nascent-library applicability unassembled.')
+        for round_number in (1, 2):
+            current = op(
+                g, f'polya_depletion_{round_number}', current,
+                f'Deplete poly(A) RNA with oligo(dT) beads, round {round_number}',
+                S.MAGIC, reagent='Invitrogen Dynabeads Oligo(dT); historical instructions under review',
+                product=f'Nascent RNA preparation retained after depletion round {round_number}',
+                reason='The study specifies two successive rounds. The historical instructions and '
+                       'molecular composition of the retained and excluded fractions remain open.',
+            )
     if branch=='sorted_neuron':
         current = neuronal_library_input(g, current)
     kit=g.input('library_reagents','Source historical IlluminaTruSeq for S2 RNAseq' if branch!='sorted_neuron' else 'Historical TruSeq used by the cited neuronal RNA-seq preparation; exact manual pending',K.CONDITION)

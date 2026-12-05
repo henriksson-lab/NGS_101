@@ -148,7 +148,13 @@ def protocol_graph():
     r3=g.input('illu_r','SourceILLU_r6Xwindow;acquiredindexboundaryunassembled',K.OLIGO,state=illumina_primer('r'))
     third=g.product('third_pcr','DNA-BCIlluminaadapterPCRpopulation',K.MOLECULAR)
     g.react('dna_pcr3','Source5cyclethirdPCRsameprogramwithILLU_f/ILLU_r',S.MAGIC,((second,R.TEMPLATE),(f3,R.STRUCTURAL),(r3,R.STRUCTURAL)),(third,),reason='Actualsource5cyclePCR; additionalreactioninventory/occupiedampliconunassembled, no namednewenzymeinvented.')
-    lib=clean('dna_pool_gel',third,'Poolmultiplewells;gelelectrophoresisandgelextraction')
+    peer_wells = g.input('dna_pcr3_peer_wells', 'Final DNA barcode PCR products from other wells',
+                         K.MOLECULAR)
+    pooled = g.product('dna_pcr3_pool', 'Physical pool of final DNA barcode PCR products',
+                       K.MOLECULAR)
+    g.react('pool_dna_wells', 'Pool DNA barcode libraries from multiple wells', S.POOL,
+            ((third, R.TEMPLATE), (peer_wells, R.TEMPLATE)), (pooled,))
+    lib = clean('dna_pool_gel', pooled, 'Purify pooled DNA barcode libraries by gel electrophoresis and extraction')
     end(g,lib,'SourceDNA-BClibrarysequencedatleast6000reads/cell;exactrun/read/indexgeometryunassembled. Synthetic12NMIDisnotlaterNHNHNpatternorwellbarcode.')
     return incomplete(g)
 def render_page():

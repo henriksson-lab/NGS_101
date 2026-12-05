@@ -354,8 +354,8 @@ def protocol_graph():
                                      (pcr_polymerase, InputRole.CATALYST)), (pre_pcr,),
                 reason="The N701 landing requires a complementary duplex end. The main Methods "
                        "does not assign a separate phase or timing to this closure.")
-    library = graph.product("sequencing_library", "sciTIP sequencing library",
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    amplified = graph.product("indexed_product", "Representative indexed sciTIP library",
+                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     geometry = PCRGeometry.exact(
         PRE_PCR, PCRPrimer("sciTIP S502", S502, anneal_nt=len(SSS_SCI)),
         PCRPrimer("N701", N701, anneal_nt=len(nx.S7)),
@@ -364,7 +364,28 @@ def protocol_graph():
                 StepKind.PCR,
                 ((pre_pcr, InputRole.TEMPLATE), (s502, InputRole.STRUCTURAL),
                  (n701, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)),
-                (library,), geometry=geometry)
+                (amplified,), geometry=geometry)
+    assay = graph.product("tapestation_aliquot", "TapeStation HS D1000 analytical material", MaterialKind.QC)
+    retained = graph.product("qc_retained", "Indexed library retained for equimolar pooling",
+                             MaterialKind.MOLECULAR, state=amplified.state)
+    graph.react("allocate_qc", "Reserve indexed library material for TapeStation QC", StepKind.SPLIT,
+                ((amplified, InputRole.TEMPLATE),), (assay, retained), changes_molecule=False)
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Library size and concentration check."))
+    peers = graph.input("other_indexed_libraries", "Other independently indexed and checked libraries",
+                        MaterialKind.MOLECULAR)
+    pooled = graph.product("library_pool", "Equimolar library pool with the representative index shown",
+                           MaterialKind.MOLECULAR, state=retained.state)
+    graph.react("pool_indexed", "Pool indexed libraries equimolarly", StepKind.POOL,
+                ((retained, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pooled,),
+                changes_molecule=False)
+    beads = graph.input("final_spri", "0.85× SPRI beads", MaterialKind.SELECTION)
+    library = graph.product("sequencing_library", "Size-selected sciTIP library pool",
+                            MaterialKind.LIBRARY, state=pooled.state)
+    waste = graph.product("final_spri_waste", "Excluded size-selection fraction", MaterialKind.WASTE)
+    graph.react("select_final_library", "Purify and left-side size-select the pool", StepKind.SELECTION,
+                ((pooled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, waste),
+                changes_molecule=False)
+    graph.discard(waste, "Excluded by the published SPRI size selection.")
     graph.sequence(library, SequencingPlan(
         FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS),
         READ_LENGTHS,
@@ -377,6 +398,7 @@ def protocol_graph():
         "second_strand_primer", "second_strand_polymerase", "second_strand",
         "meb_transposome", "second_tn5", "second_tagmentation", "s502", "n701",
         "meb_strip_condition", "meb_strip", "meb_cleanup_beads", "meb_cleanup", "meb_gap_extension",
-        "pcr_polymerase", "indexed_pcr", "sequencing_library",
+        "pcr_polymerase", "indexed_pcr", "allocate_qc", "other_indexed_libraries",
+        "pool_indexed", "final_spri", "select_final_library", "sequencing_library",
     ), source)
     return graph.require_publishable()

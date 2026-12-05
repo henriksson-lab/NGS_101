@@ -223,14 +223,27 @@ def protocol_graph():
  barcoding=g.input("barcoding_enzyme","Multiome Barcoding Enzyme Mix PN-2000266",MaterialKind.CATALYST)
  pool_state=molecule("barcoded TEA-seq mixture",(role("cell-barcoded transcript cDNA"),role("cell-barcoded ATAC DNA"),role("cell-barcoded ADT cDNA")))
  barcoded=g.product("barcoded_pool","barcoded GEX, ATAC and ADT molecules in one pool",MaterialKind.MOLECULAR,state=pool_state)
- g.react("reverse_transcribe","GEM reverse transcription, template switching and ATAC barcoding (37°C 45 min, 25°C 30 min; then Quenching Agent)",StepKind.REVERSE_TRANSCRIPTION,
+ g.react("reverse_transcribe","GEM reverse transcription, template switching and ATAC barcoding (37°C 45 min, 25°C 30 min)",StepKind.REVERSE_TRANSCRIPTION,
      ((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(atac_bead,InputRole.STRUCTURAL),
       (tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(barcoding,InputRole.CATALYST)),(barcoded,))
+ quench = g.input("gem_quench_agent", "5 µL Quenching Agent PN-2000269", MaterialKind.CONDITION)
+ stopped = g.product("quenched_gem_pool", "Quenched GEM mixture before phase separation",
+                     MaterialKind.MOLECULAR, state=pool_state)
+ g.react("quench_gems", "Quench the GEM incubation", StepKind.QUENCHING,
+     ((barcoded, InputRole.TEMPLATE), (quench, InputRole.CONDITION)), (stopped,), changes_molecule=False)
+ recovery = g.input("gem_recovery_agent", "Recovery Agent PN-220016", MaterialKind.CONDITION)
+ aqueous = g.product("gem_aqueous", "Retained aqueous phase containing barcoded molecules",
+                     MaterialKind.MOLECULAR, state=pool_state)
+ separated = g.product("gem_nonretained_phase", "Nonretained fraction from phase separation", MaterialKind.WASTE)
+ g.react("recover_aqueous", "Separate the phases and retain the aqueous fraction", StepKind.EXTRACTION,
+     ((stopped, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
+     (aqueous, separated), changes_molecule=False)
+ g.discard(separated, "Excluded during the phase separation.")
  cleanup=g.input("gem_cleanup","SILANE and 2.0x SPRI cleanup conditions",MaterialKind.SELECTION)
  recovered=g.product("recovered_pool","recovered barcoded TEA-seq molecules",MaterialKind.MOLECULAR,state=pool_state)
  spent=g.product("gem_cleanup_waste","removed barcoding reagents and unretained molecules",MaterialKind.WASTE)
  g.react("recover","Recover GEM products and remove barcoding reagents",StepKind.CLEANUP,
-     ((barcoded,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(recovered,spent),changes_molecule=False)
+     ((aqueous,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(recovered,spent),changes_molecule=False)
  g.discard(spent,"does not enter the retained preamplification mixture")
  preamp=g.input("preamp_primers","Pre-Amp Primers PN-2000271",MaterialKind.OLIGO,inferred=True,
      source=SOURCE+" (named reagent; exact primer states undeclared in this model)")
@@ -334,4 +347,5 @@ def protocol_graph():
          statement="TEA-seq Supplementary file 5 prints SI-PCR-Oligo and ADT-i7 primer; the precursor uses the printed Multiome bead scaffold."),
      limitation=ADT_LIMITATION)
  g.declare_reviewed_scope(reviewed,SOURCE)
+ g.declare_reviewed_scope(("gem_quench_agent", "quench_gems", "gem_recovery_agent", "recover_aqueous"), SOURCE)
  return g.require_publishable()

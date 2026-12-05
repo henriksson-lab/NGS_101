@@ -79,23 +79,37 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
                                   MaterialKind.CATALYST, source=f"{source}; {METHODS}")
     indexed = graph.product("well_indexed_products", "well-indexed TIRTL-seq amplicons (well A1 example shown)",
                             MaterialKind.MOLECULAR, state=final)
+    water = graph.input("pcr1_dilution_water", "Nuclease-free water for PCR I dilution",
+                        MaterialKind.CONDITION)
+    diluted = graph.product("diluted_pcr1", "Diluted PCR I stock in the original well",
+                            MaterialKind.MOLECULAR, state=pcr1.state)
+    graph.react("dilute_pcr1", "Dilute PCR I products approximately tenfold", StepKind.GENERIC,
+                ((pcr1, InputRole.TEMPLATE), (water, InputRole.CONDITION)), (diluted,),
+                changes_molecule=False)
     graph.react(
-        "pcr2", "Indexing PCR II on ~1:10 diluted PCR-I product (15 cycles)",
+        "pcr2", "Indexing PCR II on transferred diluted PCR I product (15 cycles)",
         StepKind.PCR,
-        ((pcr1, InputRole.TEMPLATE), (pcr2_forward, InputRole.STRUCTURAL),
+        ((diluted, InputRole.TEMPLATE), (pcr2_forward, InputRole.STRUCTURAL),
          (pcr2_reverse, InputRole.STRUCTURAL), (pcr2_polymerase, InputRole.CATALYST)),
         (indexed,), geometry=PCRGeometry.exact(
-            pcr1.state, A1_FORWARD, A1_REVERSE,
+            diluted.state, A1_FORWARD, A1_REVERSE,
             statement="Supplementary Data 1 well A1 example. The 3′ Nextera arms of the A1 primers bind the shared PCR-I tails, leaving P5/P7 and the well indexes as 5′ primer tails."),
         source=f"{source}; {METHODS}; {SUPP1}")
+    peers = graph.input("other_indexed_wells", "Indexed PCR II products in other plate wells",
+                        MaterialKind.MOLECULAR)
+    pooled = graph.product("pooled_plate", "Physical plate pool with the A1 example shown",
+                           MaterialKind.MOLECULAR, state=indexed.state)
+    graph.react("pool_plate", "Pool indexed wells by inverted plate centrifugation", StepKind.POOL,
+                ((indexed, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pooled,),
+                changes_molecule=False)
     beads = graph.input("ampure_1x", "1X AMPure XP beads", MaterialKind.SELECTION,
                         source=f"{source}; {METHODS}")
     library = graph.product("sequencing_library", "purified TIRTL-seq library",
                             MaterialKind.LIBRARY, state=final)
     waste = graph.product("ampure_waste", "unbound primers and short products",
                           MaterialKind.WASTE)
-    graph.react("bead_cleanup", "Pool the plate by inverted centrifugation and purify with 1X AMPure XP",
-                StepKind.CLEANUP, ((indexed, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+    graph.react("bead_cleanup", "Purify the plate pool with 1× AMPure XP",
+                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (library, waste), changes_molecule=False, source=f"{source}; {METHODS}")
     graph.discard(waste, "AMPure XP supernatant")
     graph.sequence(library, SequencingPlan(limitation=SEQUENCING_LIMITATION))
@@ -104,6 +118,7 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
         "reverse_transcriptase", "reverse_transcription", "vc_forward_pool",
         "vc_reverse_pool", "pcr1_polymerase", "pcr1", "pcr2_forward",
         "pcr2_reverse", "pcr2_polymerase", "pcr2", "ampure_1x",
+        "dilute_pcr1", "pcr1_dilution_water", "other_indexed_wells", "pool_plate",
         "bead_cleanup", "sequencing_library",
     ), source)
     return graph.require_publishable()

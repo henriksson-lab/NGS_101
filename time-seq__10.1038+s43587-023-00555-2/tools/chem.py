@@ -308,14 +308,27 @@ def protocol_graph():
                  (n701, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=geometry)
     spri = graph.input("spri_beads", "1.8× CleanNGS SPRI beads", MaterialKind.SELECTION)
-    final = graph.product("sequencing_library", "final TIME-seq library",
-                          MaterialKind.LIBRARY, state=library)
+    cleaned_pcr = graph.product("cleaned_indexed_pool", "Cleaned indexed TIME-seq pool",
+                                MaterialKind.MOLECULAR, state=library)
     spri_waste = graph.product("spri_supernatant", "SPRI supernatant and ethanol washes",
                                MaterialKind.WASTE)
     graph.react("pcr_cleanup", "Clean the PCR with 1.8× SPRI beads", StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
-                (final, spri_waste), changes_molecule=False)
+                (cleaned_pcr, spri_waste), changes_molecule=False)
     graph.discard(spri_waste, "primers and reaction components not retained by 1.8× SPRI")
+    assay = graph.product("tapestation_qc", "TapeStation analytical material", MaterialKind.QC)
+    retained = graph.product("checked_indexed_pool", "Indexed pool retained after QC allocation",
+                             MaterialKind.MOLECULAR, state=cleaned_pcr.state)
+    graph.react("allocate_pool_qc", "Reserve material for TapeStation size and yield checks", StepKind.SPLIT,
+                ((cleaned_pcr, InputRole.TEMPLATE),), (assay, retained), changes_molecule=False)
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Analytical material for size and yield assessment."))
+    peers = graph.input("other_checked_pools", "Other independently indexed and checked pools",
+                        MaterialKind.MOLECULAR)
+    final = graph.product("sequencing_library", "Combined TIME-seq sequencing pools",
+                          MaterialKind.LIBRARY, state=retained.state)
+    graph.react("combine_pools", "Combine indexed pools for sequencing", StepKind.POOL,
+                ((retained, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (final,),
+                changes_molecule=False)
     graph.sequence(final, SequencingPlan(
         library, tuple(primers), tuple(p.role for p in primers),
         {"Read 1": 145, "Index 1 (i7)": 8, "Index 2 (i5)": 8, "Read 2": 5},
@@ -326,7 +339,8 @@ def protocol_graph():
         "repair_column", "repair_cleanup", "hyb_blockers", "hyb_conditions",
         "biotin_rna_baits", "bait_hybridization", "capture_beads", "target_capture",
         "bisulfite", "bisulfite_conversion", "n501_primer", "n701_primer",
-        "pcr_polymerase", "indexed_pcr", "spri_beads", "pcr_cleanup", "sequencing_library",
+        "pcr_polymerase", "indexed_pcr", "spri_beads", "pcr_cleanup", "allocate_pool_qc", "other_checked_pools",
+        "combine_pools", "sequencing_library",
     ))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

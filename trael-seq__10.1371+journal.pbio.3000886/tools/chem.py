@@ -173,8 +173,23 @@ def protocol_graph():
  ampure=g.input('ampure','AMPureXP',MaterialKind.SELECTION)
  clean1=g.product('clean1','first40µl-bead cleanup eluate26µl',MaterialKind.LIBRARY,state=POST_PCR);w1=g.product('waste1','firstAMPure non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup1','First40µlAMPure cleanup; elute26µl',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(clean1,w1));g.discard(w1,'Physical first cleanup fraction.')
- library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=POST_PCR);w3=g.product('waste2','secondAMPure non-retained fraction',MaterialKind.WASTE)
- g.react('cleanup2','Take25µl;20µlAMPure cleanup, elute11µl and QC',StepKind.CLEANUP,((clean1,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(library,w3));g.discard(w3,'Physical second cleanup fraction.')
+ selected = g.product('cleanup2_input', '25 µL of first AMPure eluate', MaterialKind.MOLECULAR,
+                      state=clean1.state)
+ remainder = g.product('cleanup1_remainder', 'Untransferred first AMPure eluate',
+                       MaterialKind.MOLECULAR, state=clean1.state)
+ g.react('allocate_cleanup2', 'Transfer 25 µL of first eluate to the second cleanup', StepKind.SPLIT,
+         ((clean1, InputRole.TEMPLATE),), (selected, remainder), changes_molecule=False)
+ g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The published method gives no later fate.'))
+ eluate = g.product('cleanup2_eluate', 'Second AMPure eluate', MaterialKind.MOLECULAR, state=selected.state)
+ w3 = g.product('waste2', 'Second AMPure non-retained fraction', MaterialKind.WASTE)
+ g.react('cleanup2', 'Second AMPure cleanup and elution', StepKind.CLEANUP,
+         ((selected, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (eluate, w3))
+ g.discard(w3, 'Physical second cleanup fraction.')
+ assay = g.product('final_qc', 'Bioanalyzer and KAPA qPCR analytical material', MaterialKind.QC)
+ library = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=eluate.state)
+ g.react('allocate_final_qc', 'Reserve analytical material for final library QC', StepKind.SPLIT,
+         ((eluate, InputRole.TEMPLATE),), (assay, library), changes_molecule=False)
+ g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material is separate from the sequencing library.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),limitation='Source MiSeq50SR/NextSeq75SE; UMI8 and antisense readout known, native index allocation and primer/USER end geometry unassigned.'))
- g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','forward','reverse','q5','test_pcr','test_amp','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','cleanup2','library'),SOURCE)
+ g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','forward','reverse','q5','test_pcr','test_amp','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
  return g.require_publishable()

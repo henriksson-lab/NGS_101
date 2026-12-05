@@ -152,9 +152,9 @@ def library_preparation(graph, partitioned, barcode_primers):
     graph.react('fractionate', 'Separate the transcript-derived and tag fractions',
                 S.CLEANUP, ((clean,R.TEMPLATE),(spri,R.SELECTION)), (cdna,tags,discarded))
     graph.discard(discarded, 'Excluded physical workup fractions; exact partition remains open.')
-    mrna = graph.product('mrna_library', 'mRNA-derived library', K.LIBRARY)
+    mrna_prepared = graph.product('mrna_prepared', 'Prepared mRNA-derived library', K.MOLECULAR)
     graph.react('gex_finish', 'Construct the gene expression library following the kit',
-                S.MAGIC, ((cdna,R.TEMPLATE),), (mrna,),
+                S.MAGIC, ((cdna,R.TEMPLATE),), (mrna_prepared,),
                 reason='The deposited sample delegates these steps to the kit. '
                        'The precise stock, geometry and study edition remain open.')
     protein = graph.product('protein_aliquot', '5 µL for surface-marker and cytokine library',
@@ -181,6 +181,13 @@ def library_preparation(graph, partitioned, barcode_primers):
                     geometry=PCRGeometry.unavailable(
                         aliquot.state, reason='The matched deposit identifies the fraction and primer '
                                                'roles but leaves native structures unassigned.'))
+    assay = graph.product('mrna_bioanalyzer', 'mRNA library material for Bioanalyzer QC', K.QC)
+    mrna = graph.product('mrna_library', 'Retained mRNA-derived library for sequencing pool',
+                         K.LIBRARY)
+    graph.react('mrna_qc_allocation', 'Reserve analytical material for size and concentration QC',
+                S.SPLIT, ((mrna_prepared, R.TEMPLATE),), (assay, mrna),
+                changes_molecule=False, source='GSM6042328 deposited extraction protocol')
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC, 'Bioanalyzer analytical material.'))
     return mrna, hto, surface, cytokine
 
 def render_page():

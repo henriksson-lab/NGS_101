@@ -116,7 +116,14 @@ def protocol_graph():
     g.react('maxima_components','Expose same-stock master components, not a physical separation or fresh additions',S.GENERIC,((master,R.STRUCTURAL),),(poly,nts,buffer),changes_molecule=False)
     y=g.product('amp','Source15cycleindexedPCRproducts plus original tagged templates/primers/reagents; complete backbone unassembled',K.MOLECULAR)
     g.react('pcr','Source94°C4min then15cycles95/60/72°C1min',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(top_pcr_contacts(show_primers=True), reason='The printed fusion primer ends are compatible with inferred copies of A2 and EP. The connected template and exact modified oligo geometry remain open.'))
-    x=cleanup(g,'size',y,'Source Zymocolumn thenMagJet~250bp sizeselection')
+    column_recovered = cleanup(g, 'post_pcr_column', y, 'Purify PCR products through Zymo columns')
+    magjet = g.input('magjet', 'MagJet NGS Cleanup and Size-selection kit', K.SELECTION)
+    x = g.product('size_kept', 'Library fragments selected around 250 bp', K.MOLECULAR)
+    excluded = g.product('size_waste', 'Excluded size-selection fractions', K.WASTE)
+    g.react('size', 'Select library fragments around 250 bp', S.SELECTION,
+            ((column_recovered, R.TEMPLATE), (magjet, R.SELECTION)), (x, excluded),
+            changes_molecule=False)
+    g.discard(excluded, 'Physical fractions excluded by the size-selection step.')
     g.sequence(x,SequencingPlan(limitation='SourceIonProtonPI single-end acquisition; raw cycle count/primer geometry unreviewed. Source trims70/165nt computationally; these are not physical run lengths.'))
     g.add_source_item(SourceItem('pending','ChemistrySI/table originals and source TO alternatives','Actual PMC gates in note; MethodsTO has extra leadingT versus table. LNA/PS and complete read geometry unresolved, no absence claim.'))
     return g

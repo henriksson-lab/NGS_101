@@ -107,13 +107,24 @@ def protocol_graph():
  cell=g.input('cell','one sortedHSPC; selected full-length96well route',M.BIOLOGICAL,state=mixed(),primary=True)
  ercc=g.input('ercc','independentERCC RNA spike-in',M.MOLECULAR,state=mol('ERCC',role('ERCCRNA')))
  dt=g.input('dt','sourceOligodT-ISPCR in lysisbuffer',M.OLIGO,state=''.join(p.top for p in DT))
- lysis=g.input('lysis','Triton/protease/RNaseinhibitor; sourceRTlysis then72C15min inactivation',M.CONDITION)
- x=g.product('lysate','lysedDNA/RNA/ERCC withnativeDT',M.MOLECULAR,state=mixed())
- g.react('lyse_inactivate','Lyse and heat-inactivate protease before adding RTenzymes',K.GENERIC,((cell,I.TEMPLATE),(ercc,I.TEMPLATE),(dt,I.STRUCTURAL),(lysis,I.CONDITION)),(x,),changes_molecule=False)
+ lysis = g.input('lysis', 'Triton, protease and RNase inhibitor', M.CONDITION)
+ lysate = g.product('lysate', 'Lysed DNA and RNA, ERCC and oligo(dT) in the same well',
+                    M.MOLECULAR, state=mixed())
+ g.react('lyse', 'Lyse sorted cells in the oligo(dT)-containing buffer', K.GENERIC,
+         ((cell, I.TEMPLATE), (ercc, I.TEMPLATE), (dt, I.STRUCTURAL), (lysis, I.CONDITION)),
+         (lysate,), changes_molecule=False)
+ heat = g.input('lysis_heat', '72 °C for 15 min', M.CONDITION)
+ x = g.product('heated_lysate', 'Lysate after protease heat inactivation',
+               M.MOLECULAR, state=lysate.state)
+ carried_dt = g.product('carried_dt', 'Co-present oligo(dT) from the lysis buffer',
+                        M.OLIGO, state=dt.state)
+ g.react('inactivate_protease', 'Heat-inactivate protease before adding RT enzymes',
+         K.THERMAL_TREATMENT, ((lysate, I.TEMPLATE), (heat, I.CONDITION)),
+         (x, carried_dt), changes_molecule=False)
  target_rt=g.input('mrna_targets','source sample-specificmRNA-target primerpool TableS2a',M.OLIGO)
  rt=g.input('rt','SMARTScribe42C90min;10×50C2min/42C2min;70C15min',M.CATALYST)
  first=g.product('first','actualss firststrand copies plusnative originals',M.MOLECULAR,state=mixed('firstcopy'))
- g.react('rt_copy','Copy endogenous/ERCCRNA withDT andtargetRTprimers',K.REVERSE_TRANSCRIPTION,((x,I.TEMPLATE),(dt,I.STRUCTURAL),(target_rt,I.STRUCTURAL),(rt,I.CATALYST)),(first,))
+ g.react('rt_copy','Copy endogenous/ERCCRNA withDT andtargetRTprimers',K.REVERSE_TRANSCRIPTION,((x,I.TEMPLATE),(carried_dt,I.STRUCTURAL),(target_rt,I.STRUCTURAL),(rt,I.CATALYST)),(first,))
  tso=g.input('tso','nativeTSO-LNA …ACATrGrG+G',M.OLIGO,state=mol('physicalTSO',Segment('nativeTSO',TSO_BASES,note='terminal rGrG+G; RNA/RNA/LNA')))
  switched=g.product('switched','actual switchedssDNA and independently targeted material',M.MOLECULAR,state=mixed('switched'))
  g.react('switch','Native template switching during RTprogram',K.TEMPLATE_SWITCHING,((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rt,I.CATALYST)),(switched,))
@@ -160,4 +171,4 @@ def protocol_graph():
  pool=recover(g,'geno_cleanup',pool,'Sourcepooled0.8XAMPure cleanup')
  finish(g,pool,'genotype_library','native TARGETgenotype library',{'acquired_roles':('Read 1','Read 2','Index 1 (i7)'),'read_lengths':{'Read 1':151,'Read 2':151,'Index 1 (i7)':10}})
  return manual_scope(g)
-REVIEWED=('cell','ercc','dt','lysis','lyse_inactivate','mrna_targets','rt','rt_copy','tso','switch','ispcr','targets','seqamp','preamp','allocate','tx_cleanup_selection','tx_cleanup','xt_adapters','xt_tn5','tagment','nt','neutralize','npm','initial_extension','i5','i7','tx_pcr','tx_final_cleanup_selection','tx_final_cleanup','tx_peers','tx_pool','transcriptome_library_retain','transcriptome_library','pcr1f','pcr1r','kapa','pcr1','pcr2f','pcr2r','fast','pcr1_transfer','sample_pcr1','pcr2','genotype_peers','pool_genotype','geno_cleanup_selection','geno_cleanup','genotype_library_retain','genotype_library')
+REVIEWED=('cell','ercc','dt','lysis','lyse','lysis_heat','inactivate_protease','mrna_targets','rt','rt_copy','tso','switch','ispcr','targets','seqamp','preamp','allocate','tx_cleanup_selection','tx_cleanup','xt_adapters','xt_tn5','tagment','nt','neutralize','npm','initial_extension','i5','i7','tx_pcr','tx_final_cleanup_selection','tx_final_cleanup','tx_peers','tx_pool','transcriptome_library_retain','transcriptome_library','pcr1f','pcr1r','kapa','pcr1','pcr2f','pcr2r','fast','pcr1_transfer','sample_pcr1','pcr2','genotype_peers','pool_genotype','geno_cleanup_selection','geno_cleanup','genotype_library_retain','genotype_library')

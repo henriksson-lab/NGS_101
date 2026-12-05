@@ -211,12 +211,13 @@ def protocol_graph():
     carrier=g.input('free_m7gtp','1mM free m7GTP methylation carrier; separate from covalent RNA residues',K.MOLECULAR)
     reduced=g.product('reduced','Reduced RNA-site paths plus free carrier/reduction products and unreacted material; no residue deletion',K.MOLECULAR,chemical_state={'RNA_site':'reduction-treated selected m7G; detailed reduced/intermediate structure unassigned','free_carrier':'separate molecular population; not RNA incorporation'})
     g.react('reduce','Source RNA reduction in free m7GTP-containing solution',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(hydride,R.CONDITION),(carrier,R.STRUCTURAL)),(reduced,))
-    def precipitate(key,x):
-        reagent=g.input(key+'_reagents','Source sodium acetate/coldethanol precipitation',K.SELECTION)
+    def precipitate(key, x, reagent_label):
+        reagent = g.input(key + '_reagents', reagent_label, K.SELECTION)
         keep=g.product(key+'_rna','Physically recovered RNA-containing population; soluble-product carryover unassigned',K.MOLECULAR,state=x.state)
         waste=g.product(key+'_waste','Physical precipitation supernatant/wash fractions',K.WASTE)
         g.react(key,'Source ethanol precipitation',S.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(keep,waste));g.discard(waste,'Physical source precipitation fractions');return keep
-    ready=precipitate('first_precipitation',reduced)
+    ready = precipitate('first_precipitation', reduced,
+                        'Sodium acetate and cold ethanol for recovery after reduction')
     aniline=g.input('aniline','Water/glacialaceticacid/aniline7:3:1,roomtemperature/dark2h',K.CONDITION)
     cleavage_products = Scene()
     cleavage_products.strand('downstream RNA', [RNA_FRAGMENT],
@@ -236,7 +237,8 @@ def protocol_graph():
     g.react('cleave', 'INFERRED — aniline cleavage separates the flanking RNA intervals',
             S.CHEMICAL_CONVERSION, ((ready, R.TEMPLATE), (aniline, R.CONDITION)),
             (cleaved,))
-    final=precipitate('second_precipitation',cleaved)
+    final = precipitate('second_precipitation', cleaved,
+                        'Ethanol precipitation after aniline cleavage; other additives unspecified')
     inferred_library(g, final)
     g.declare_reviewed_scope(['alkb_rna','hydride','free_m7gtp','reduce','first_precipitation_reagents','first_precipitation','aniline','cleave','second_precipitation_reagents','second_precipitation'],SOURCE)
     g.add_source_item(SourceItem('unreviewed_full_chemistry','Remaining defining originals, Zueva cleavage predecessor, AlkB, historical kit and final read layout','Defining DOI10.1016/j.molcel.2018.06.001 and cited source methods'))

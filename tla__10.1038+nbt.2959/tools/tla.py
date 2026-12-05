@@ -129,10 +129,26 @@ def protocol_graph():
     released=g.product("released","de-crosslinked chimeric DNA",K.MOLECULAR,state=contact_state)
     g.react("de_crosslink","Reverse crosslinks and remove protein",S.DEPROTEINIZATION,[(contact,R.TEMPLATE),(protease,R.CATALYST)],[released])
     rnase=g.input("rnase","RNase A",K.CATALYST)
-    clean=g.product("clean","purified chimeric DNA",K.MOLECULAR,state=contact_state)
-    extraction_waste=g.product("extraction_waste","removed extraction/precipitation fractions",K.WASTE)
-    g.react("purify","RNase treatment, extraction and precipitation",S.CLEANUP,[(released,R.TEMPLATE),(rnase,R.CATALYST)],[clean,extraction_waste])
-    g.discard(extraction_waste,"Supplementary Protocol steps29–37 transfer the aqueous fraction and retain the DNA pellet. No molecule-specific recovery or depletion is asserted.")
+    digested = g.product("rnase_treated", "Chimeric DNA and RNA digestion products",
+                         K.MOLECULAR, state=contact_state)
+    g.react("digest_rna", "Digest residual RNA with RNase A", S.DIGESTION,
+            [(released, R.TEMPLATE), (rnase, R.CATALYST)], [digested])
+    solvent = g.input("extraction_solvent", "Phenol-chloroform", K.CONDITION)
+    aqueous = g.product("aqueous_dna", "Recovered DNA-containing aqueous fraction",
+                        K.MOLECULAR, state=contact_state)
+    extraction_waste = g.product("extraction_waste", "Excluded extraction fraction", K.WASTE)
+    g.react("extract_dna", "Extract DNA and transfer the aqueous fraction", S.EXTRACTION,
+            [(digested, R.TEMPLATE), (solvent, R.CONDITION)], [aqueous, extraction_waste],
+            changes_molecule=False)
+    g.discard(extraction_waste, "Excluded during aqueous phase transfer.")
+    precipitation = g.input("precipitation_supplies", "DNA precipitation and ethanol wash supplies",
+                            K.SELECTION)
+    clean = g.product("clean", "Purified chimeric DNA", K.MOLECULAR, state=contact_state)
+    precipitation_waste = g.product("precipitation_waste", "Excluded supernatant and wash", K.WASTE)
+    g.react("purify", "Precipitate, wash and resuspend extracted DNA", S.CLEANUP,
+            [(aqueous, R.TEMPLATE), (precipitation, R.SELECTION)], [clean, precipitation_waste],
+            changes_molecule=False)
+    g.discard(precipitation_waste, "Excluded during precipitation and washing.")
     nsp=g.input("nsp","NspI; secondary RCATGY recognition motif",K.CATALYST)
     trimmed=g.product("trimmed","secondary restriction-fragment classes",K.MOLECULAR,
         state=cohesive_ends(secondary=True))
@@ -203,7 +219,7 @@ def protocol_graph():
 # Independently curated source obligations and the source-defined eightfold array.
 QC_ITEMS=tuple(key+suffix for key in ("undigested_qc","digested_qc","ligated_qc","secondary_digest_qc","qubit_qc") for suffix in ("","_analytical","_continuing"))
 PCR_ITEMS=tuple(key+suffix for key in ("pcr1","pcr2","pcr3","pcr4","pcr5","pcr6","pcr7","pcr8") for suffix in ("_aliquot","_components","_template","_f","_r","_enzyme","_nt","_buffer","_reaction","_product"))
-SOURCE_INVENTORY=("cells","formaldehyde","fixation_conditions","crosslink","glycine","quench","lysis_buffer","lyse","nla","digest_primary","ligase","proximity","protease","de_crosslink","rnase","purify","nsp","digest_secondary","dilution","circularize","cleanup_circles","forward","reverse","polymerase","pcr_nucleotides","pcr_buffer","pcr_mix","make_pcr_mix","divide_pcr_mix","pool_pcr","pcr_template","template_stock","select_pcr_template","ngs_prep","prepare_library","library","secondary_ligase","loading","library_stock","select_loading") + QC_ITEMS + PCR_ITEMS
+SOURCE_INVENTORY=("cells","formaldehyde","fixation_conditions","crosslink","glycine","quench","lysis_buffer","lyse","nla","digest_primary","ligase","proximity","protease","de_crosslink","rnase","digest_rna","extraction_solvent","extract_dna","precipitation_supplies","purify","nsp","digest_secondary","dilution","circularize","cleanup_circles","forward","reverse","polymerase","pcr_nucleotides","pcr_buffer","pcr_mix","make_pcr_mix","divide_pcr_mix","pool_pcr","pcr_template","template_stock","select_pcr_template","ngs_prep","prepare_library","library","secondary_ligase","loading","library_stock","select_loading") + QC_ITEMS + PCR_ITEMS
 
 
 def walkthrough(g):

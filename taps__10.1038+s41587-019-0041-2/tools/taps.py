@@ -193,19 +193,27 @@ def protocol_graph() -> ProtocolGraph:
         g.react(f"{prefix}_deproteinate", "Treat the oxidation mixture with proteinase K",
                 StepKind.DEPROTEINIZATION,
                 ((oxidized, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)), (treated,))
-        cleanup = g.input(f"{prefix}_supplies", "Bio-Spin P-30 column, then 1.8X AMPure XP beads; elute 35 µL",
-                          MaterialKind.SELECTION)
+        column = g.input(f"{prefix}_column", "Bio-Spin P-30 gel column", MaterialKind.SELECTION)
+        column_recovered = g.product(f"{prefix}_column_recovered", "DNA recovered from the P-30 column",
+                                     MaterialKind.MOLECULAR, state=treated.state)
+        column_waste = g.product(f"{prefix}_column_waste", "Excluded column fraction", MaterialKind.WASTE)
+        g.react(f"{prefix}_column_cleanup", "Recover DNA through the P-30 column", StepKind.CLEANUP,
+                ((treated, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (column_recovered, column_waste), changes_molecule=False)
+        g.discard(column_waste, "Excluded column fraction; exact composition remains open.")
+        cleanup = g.input(f"{prefix}_supplies", "1.8× AMPure XP beads; elute 35 µL", MaterialKind.SELECTION)
         oxidized_clean = g.product(f"{prefix}_purified", "Recovered DNA after column and bead cleanup",
                                    MaterialKind.MOLECULAR, state=treated.state)
-        waste = g.product(f"{prefix}_waste", "Excluded column and bead cleanup fractions",
+        waste = g.product(f"{prefix}_waste", "Excluded bead cleanup fractions",
                           MaterialKind.WASTE)
-        g.react(f"{prefix}_cleanup", "Recover DNA through P-30 column then AMPure XP cleanup",
+        g.react(f"{prefix}_cleanup", "Recover column eluate with AMPure XP beads",
                 StepKind.CLEANUP,
-                ((treated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                ((column_recovered, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
                 (oxidized_clean, waste))
         g.discard(waste, "Excluded cleanup fractions; exact composition and recovery open.")
         oxidation_targets.extend((f"{prefix}_tet", prefix, f"{prefix}_proteinase",
-                                  f"{prefix}_deproteinate", f"{prefix}_supplies", f"{prefix}_cleanup"))
+                                  f"{prefix}_deproteinate", f"{prefix}_column", f"{prefix}_column_cleanup",
+                                  f"{prefix}_supplies", f"{prefix}_cleanup"))
 
     borane = g.input("pyridine_borane", "1 M pyridine borane, 600 mM sodium acetate pH 4.3; 37 °C 16 h, 850 rpm",
                      MaterialKind.CONDITION)

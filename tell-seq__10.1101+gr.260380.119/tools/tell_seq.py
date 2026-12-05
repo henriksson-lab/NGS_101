@@ -177,18 +177,26 @@ def protocol_graph():
                         source=AMPLIFICATION_GUIDE + "; Fig. 1B inferred end assignment")
     polymerase=graph.input("pcr_polymerase","library PCR polymerase in vendor 2× master mix",MaterialKind.CATALYST,
                             source=AMPLIFICATION_GUIDE)
-    library=graph.product("library",FINAL.name,MaterialKind.LIBRARY,state=FINAL,
+    amplified=graph.product("amplified_library",FINAL.name,MaterialKind.MOLECULAR,state=FINAL,
                           inferred=True,source=SOURCE+" (Figure 1B architecture; primer-site sequences unassigned)")
     graph.react("library_pcr","Amplify off beads (8 cycles human, 13–14 microbial); add P5, sample index and P7",StepKind.PCR,
                 ((washed,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=PCRGeometry.unavailable(
+                (amplified,),geometry=PCRGeometry.unavailable(
                     washed.state,
                     reason="Figure 1A establishes the second-transfer priming region. "
                            "Figure 1B constrains the P7-side region to the bead side of "
                            "the retained barcode. Exact footprints and complete primer "
                            "bodies remain unassigned."))
-    graph.sequence(library,SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,
+    assay = graph.product("qubit_aliquot", "Library aliquot for Qubit dsDNA BR quantification",
+                          MaterialKind.QC)
+    library = graph.product("library", "Retained quantified library for sequencing-pool contribution",
+                            MaterialKind.LIBRARY, state=amplified.state)
+    graph.react("allocate_qubit", "Allocate a library aliquot for Qubit quantification",
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (assay, library),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Analytical aliquot for library quantification."))
+    graph.sequence(library,SequencingPlan(limitation=SEQUENCING_UNAVAILABLE + " Quantified libraries were pooled before sequencing.",
                                           read_lengths={"Read 1":146,"Index 1 (i7)":18,
                                                         "Index 2 (i5)":8,"Read 2":146},
                                           read_uses={"Read 1":"include","Index 1 (i7)":"extract",
@@ -197,5 +205,5 @@ def protocol_graph():
         "hmw_dna","bead_adapter","spacer_beads","mua","capture_ligase","capture_transfer",
         "second_adapter","second_transfer","like_ended_candidates","disruption_condition",
         "release","magnetic_wash","wash_beads","pcr_forward",
-        "pcr_reverse","pcr_polymerase","library_pcr","library"),SOURCE)
+        "pcr_reverse","pcr_polymerase","library_pcr","allocate_qubit","library"),SOURCE)
     return graph.require_publishable()

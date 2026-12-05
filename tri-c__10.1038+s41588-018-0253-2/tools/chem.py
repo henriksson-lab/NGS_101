@@ -154,15 +154,29 @@ def _tri_c_graph(definition, final: Construct,
                 StepKind.DEPROTEINIZATION,
                 ((contact, InputRole.TEMPLATE), (proteinase, InputRole.CONDITION)),
                 (deproteinized,), source=ARTICLE)
-    extraction = graph.input("dna_extraction",
-                             "RNase (7.5 mU), phenol-chloroform, sodium acetate/ethanol "
-                             "precipitation at -80 °C, 70% ethanol wash",
-                             MaterialKind.CONDITION, source=ARTICLE)
+    rnase = graph.input("extraction_rnase", "RNase (7.5 mU)", MaterialKind.CATALYST, source=ARTICLE)
+    rnase_treated = graph.product("rnase_treated_3c", "3C DNA and RNA digestion products",
+                                  MaterialKind.MOLECULAR, state=contact_state)
+    graph.react("digest_rna", "Treat de-crosslinked 3C preparation with RNase", StepKind.DIGESTION,
+                ((deproteinized, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)),
+                (rnase_treated,), source=ARTICLE)
+    extraction = graph.input("dna_extraction", "Phenol-chloroform", MaterialKind.CONDITION, source=ARTICLE)
+    aqueous = graph.product("aqueous_3c_dna", "DNA-containing aqueous fraction",
+                            MaterialKind.MOLECULAR, state=contact_state)
+    extraction_waste = graph.product("extraction_waste", "Excluded extraction fractions", MaterialKind.WASTE)
+    graph.react("extract_3c_dna", "Extract 3C DNA with phenol-chloroform", StepKind.EXTRACTION,
+                ((rnase_treated, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
+                (aqueous, extraction_waste), source=ARTICLE, changes_molecule=False)
+    graph.discard(extraction_waste, "Excluded by solvent extraction.")
+    precipitation = graph.input("dna_precipitation", "Sodium acetate and ethanol; 70% ethanol wash",
+                                MaterialKind.SELECTION, source=ARTICLE)
     library_3c = graph.product("purified_3c_library", "purified 3C library DNA",
                                MaterialKind.MOLECULAR, state=contact_state, source=ARTICLE)
-    graph.react("extract_3c_dna", "RNase-treat and extract 3C DNA", StepKind.EXTRACTION,
-                ((deproteinized, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
-                (library_3c,), source=ARTICLE, changes_molecule=False)
+    wash_waste = graph.product("precipitation_waste", "Precipitation supernatant and wash", MaterialKind.WASTE)
+    graph.react("precipitate_3c_dna", "Precipitate, wash and resuspend extracted 3C DNA", StepKind.CLEANUP,
+                ((aqueous, InputRole.TEMPLATE), (precipitation, InputRole.SELECTION)),
+                (library_3c, wash_waste), source=ARTICLE, changes_molecule=False)
+    graph.discard(wash_waste, "Excluded during precipitation and washing.")
 
     sonication = graph.input("sonication",
                              "Covaris S220, one 55-s cycle, 10% duty, intensity 4, "
@@ -371,7 +385,8 @@ def _tri_c_graph(definition, final: Construct,
         "fixed_chromatin", "primary_restriction_enzyme", "primary_digest",
         "digest_heat_inactivation", "inactivate_digest", "proximity_ligase",
         "proximity_ligation", "crosslink_reversal", "reverse_crosslinks", "dna_extraction",
-        "extract_3c_dna", "sonication", "sonicate", "sonication_ampure", "sonication_cleanup",
+        "extract_3c_dna", "extraction_rnase", "digest_rna", "dna_precipitation",
+        "precipitate_3c_dna", "sonication", "sonicate", "sonication_ampure", "sonication_cleanup",
         "end_repair_enzymes", "end_repair", "a_tailing_enzyme", "da_tail",
         "illumina_adapters", "adapter_ligase", "adapter_ligation", "user_enzyme",
         "user_treatment", "ligation_ampure", "ligation_cleanup", "pcr_polymerase",

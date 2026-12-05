@@ -149,8 +149,14 @@ def protocol_graph():
         g.react(k+'ligate', 'INFERRED contact — blunt ligation of tethered fragments',
                 S.PROXIMITY_LIGATION, ((z,R.TEMPLATE),(lig,R.CATALYST)), (out,))
         z=op(g,k+'stop_lig',out,'SourceEDTAstopsbeforemagnetcollection',S.QUENCHING,reagent='SourceEDTA;preventsnewligationduringcollection',state=out.state);z=cleanup(g,k+'aspirate',z,'Sourceaspiratesupernatantafterligationquench',state=z.state)
-        z=op(g,k+'pk',z,'SourcePK65CovernightthenadditionalPK65C2h',S.DEPROTEINIZATION,reagent='SourcePK/SDS/extractionbuffer',catalyst=True,product='ReleasedDNAplusprotein-biotinpeptides/beads/reagents;proteinbiotindoesnotbecomeDNAmark')
-        z=cleanup(g,k+'collect_dna',z,'Sourcetransfersupernatantfrombeads,PCIextracttwice/chloroformonce')
+        z = op(g, k+'pk', z, 'Digest with proteinase K overnight at 65 °C',
+               S.DEPROTEINIZATION, reagent='Proteinase K in SDS extraction buffer',
+               catalyst=True, product='DNA, beads and digestion products after the first incubation')
+        z = op(g, k+'pk_second', z, 'Add fresh proteinase K and continue digestion at 65 °C',
+               S.DEPROTEINIZATION, reagent='Additional proteinase K', catalyst=True,
+               product='Released DNA with beads and digestion products before separation')
+        z = cleanup(g, k+'collect_dna', z, 'Transfer DNA-containing supernatant from the beads')
+        z = cleanup(g, k+'extract_dna', z, 'Extract the recovered supernatant with PCI and chloroform')
         z=cleanup(g,k+'ethanol',z,'SourceEtOHminus20Covernight/pellet80%wash/resuspend20ul');recovered.append(z)
     x=g.product('pooled','Sourceallfiverecoveredaliquotspooled100ul',K.MOLECULAR);g.react('pool_five','Sourceactualpooloffiveparallelpreparations',S.POOL,tuple((z,R.TEMPLATE) for z in recovered),(x,))
     x=op(g,'rnase',x,'SourceRNaseA37C30min',S.DIGESTION,reagent='SourceRNaseA',catalyst=True,product='DNAplusdigestedRNAproductsuntilQIAquickcleanup');x=cleanup(g,'qiaquick',x,'SourceQIAquickelute50ul')

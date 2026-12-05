@@ -135,7 +135,15 @@ def protocol_graph():
     first=pcr(g,'outer',cdna,'Source outer gene-primer pool; ARFIP2 example and separate CROPouter','PartialRead1 universal bead-handle primer','Outer targetedPCR products','PublishedSI representativePCR1x12 (recommended11–14); AMstandard11 differs. PrintedPCR1components101.5µl beforewaterad100µl unresolved; no negativewater or silent correction')
     first=clean(g,'outer_cleanup',first,'Purified outerPCR products','1.5×AMPureXP; publishedSIonce300µl+twice200µl80percentEtOH;30µl elution')
     first=qc(g,'outer_qubit',first,'PublishedSI1µl eluate forQubitDNAHS')
-    second=pcr(g,'inner',aliquot(g,'outer_transfer',first,'10ng outerPCR product'),
+    hold_condition = g.input('outer_hold_condition', '4 °C for 12 h or overnight', K.CONDITION)
+    held = g.product('outer_held', 'Purified PCR1 stock after the optional cold hold',
+                     first.kind, state=first.state, chemical_state=first.chemical_state)
+    g.react('outer_hold', 'Optional PCR1 pause before starting PCR2', S.THERMAL_TREATMENT,
+            ((first, R.TEMPLATE), (hold_condition, R.CONDITION)), (held,),
+            changes_molecule=False)
+    g.declare_reviewed_scope(('outer_hold', 'outer_hold_condition'),
+                             'Published Supplementary Information MOESM1, step 24')
+    second=pcr(g,'inner',aliquot(g,'outer_transfer',held,'10ng outerPCR product'),
         'Source inner gene-primer pool; ARFIP2 example and separate CROPinner','PartialRead1 universal bead-handle primer','Semi-nested targetedPCR products','KAPA HiFi;8cycles')
     second=clean(g,'inner_cleanup',second,'Purified nestedPCR products','1.5×AMPureXP; publishedSIonce300µl+twice200µl80percentEtOH;30µl elution')
     second=qc(g,'inner_qubit',second,'PublishedSI1µl eluate forQubitDNAHS')

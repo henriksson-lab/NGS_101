@@ -84,6 +84,19 @@ def pcr_input_scene():
     return scene
 
 
+def _capture_cleanup(graph, substrate, key, label, reagent, retained, reject):
+    selection = graph.input(key + "_selection", reagent, MaterialKind.SELECTION,
+                            source=CAPTURE_SOURCE)
+    recovered = graph.product(key + "_recovered", retained, MaterialKind.MOLECULAR)
+    waste = graph.product(key + "_reject", reject, MaterialKind.WASTE)
+    graph.react(key, label, StepKind.CLEANUP,
+                ((substrate, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+                (recovered, waste), changes_molecule=False, source=CAPTURE_SOURCE)
+    graph.discard(waste, "Physically separated in the cited purification method.")
+    graph.declare_reviewed_scope((key, selection.id), CAPTURE_SOURCE)
+    return recovered
+
+
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
     cells=graph.input("cells","cells during the five-minute pulse",MaterialKind.BIOLOGICAL,
@@ -135,13 +148,23 @@ def protocol_graph():
                 StepKind.CHEMICAL_CONVERSION,
                 ((fragmented,InputRole.TEMPLATE),(biotin,InputRole.CONDITION)),
                 (biotinylated,))
+    aqueous = _capture_cleanup(
+        graph, biotinylated, "extract_biotin", "Extract excess biotin reagent",
+        "Chloroform/isoamyl alcohol and phase-lock gel",
+        "Aqueous RNA fraction", "Separated extraction fraction"
+    )
+    recovered = _capture_cleanup(
+        graph, aqueous, "recover_biotinylated_rna", "Precipitate, wash and resuspend extracted RNA",
+        "NaCl and isopropanol precipitation, followed by ethanol wash",
+        "Resuspended RNA for streptavidin capture", "Precipitation supernatant and wash"
+    )
     streptavidin=graph.input("streptavidin","streptavidin selection reagent",
                             MaterialKind.SELECTION)
     captured=graph.product("captured","streptavidin-bound newly synthesized RNA fragments",
                            MaterialKind.MOLECULAR)
     unlabelled=graph.product("unlabelled","unlabelled RNA fragments",MaterialKind.WASTE)
     graph.react("capture","Capture biotinylated RNA fragments",StepKind.AFFINITY_CAPTURE,
-                ((biotinylated,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
+                ((recovered,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
                 (captured,unlabelled))
     graph.discard(unlabelled,"unlabelled RNA is removed by streptavidin washing")
     dtt=graph.input("dtt","DTT elution reagent",MaterialKind.CONDITION,
@@ -150,11 +173,16 @@ def protocol_graph():
                          MaterialKind.MOLECULAR)
     graph.react("release","Release captured RNA with DTT",StepKind.CHEMICAL_CONVERSION,
                 ((captured,InputRole.TEMPLATE),(dtt,InputRole.CONDITION)),(eluted,))
+    purified = _capture_cleanup(
+        graph, eluted, "purify_captured_rna", "Recover released RNA on RNeasy MinElute columns",
+        "RNeasy MinElute spin column", "Purified labelled RNA for DNase treatment",
+        "Separated column fractions"
+    )
     dnase=graph.input("turbo_dnase","2 U Turbo DNase",MaterialKind.CATALYST,source=SOURCE)
     dnase_treated=graph.product("dnase_treated","Labelled RNA in the DNase-treated mixture",
                                 MaterialKind.MOLECULAR)
     graph.react("dnase","Treat purified labelled RNA with Turbo DNase",StepKind.DIGESTION,
-                ((eluted,InputRole.TEMPLATE),(dnase,InputRole.CATALYST)),
+                ((purified,InputRole.TEMPLATE),(dnase,InputRole.CATALYST)),
                 (dnase_treated,))
     # The supplement names no separation between digestion and library preparation.
     rt_primer=graph.input("rt_primer","NuGEN strand-specific RT primer",MaterialKind.OLIGO,
