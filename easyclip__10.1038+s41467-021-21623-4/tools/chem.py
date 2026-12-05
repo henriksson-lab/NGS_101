@@ -126,12 +126,17 @@ def protocol_graph():
     for i,t in enumerate(branches):
         f=g.input('p6_'+str(i),'SourceP6solexa aliquot',K.OLIGO,state=Construct([Segment('source P6',P6)]));r=g.input('p3_'+str(i),'SourceP3solexa aliquot',K.OLIGO,state=Construct([Segment('source P3',P3)]));e=g.input('pcr_enzyme_'+str(i),'SourcePrimeSTARMax/SYBR mix;Phusionalternative unselected;8reactionstockremainder unassembled',K.CATALYST);y=g.product('pcr_'+str(i),'PCRcopies plusoriginalDNA/primers/reagents',K.MOLECULAR)
         g.react('amplify_'+str(i),'Workbook12–18cycles/exponentialstop;optional9+5–8 programme unselected',S.PCR,((t,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(pcr_contacts(), reason='The terminal P6 footprint is compatible with the L5 precursor complement. The full P6 register at the handle discrepancy and the amplicon remain open.'));products.append(y)
-    # Unknown aggregation is a declared boundary, never seven invented cleanup tubes.
-    lib=g.product('library','Collection of source purified PCR recoveries; physical aggregation/run assignment unassembled',K.LIBRARY)
-    removed=g.product('pcr_cleanup_removed','Source physically removed cleanup fractions; individual tube/pool assignment unassembled',K.WASTE)
-    wash=g.input('pcr_cleanup_stock','Source NucleoSpinGel/PCRcleanup;85percentethanol replaceskitwash',K.SELECTION)
-    g.react('library_boundary','Source purification/quantification/acquisition boundary; pool timing and tube assignments unassembled',S.MAGIC,tuple((x,R.TEMPLATE)for x in products)+((wash,R.SELECTION),),(lib,removed),reason='The workbook says purify PCR reactions and quantify/sequence; the physical tube/aggregation scheme is unassigned rather than invented.')
-    g.discard(removed,'Source cleanup removes physical fractions; no perfect purity or per-tube allocation asserted.')
+    # The collection records recoveries without assigning them to tubes or a pool.
+    lib = g.product('library', 'Collection of cleaned PCR products; tube and pooling assignments open',
+                    K.LIBRARY)
+    removed = g.product('pcr_cleanup_removed', 'Physical cleanup fractions excluded from the libraries',
+                        K.WASTE)
+    wash = g.input('pcr_cleanup_stock', 'NucleoSpin Gel and PCR Clean-up kit with freshly prepared '
+                   '85% ethanol in place of kit wash buffer', K.SELECTION)
+    g.react('library_boundary', 'Clean up the PCR reactions', S.CLEANUP,
+            tuple((product, R.TEMPLATE) for product in products) + ((wash, R.SELECTION),),
+            (lib, removed), source='Published Supplementary Data 1, PCR subsection.')
+    g.discard(removed, 'Removed fractions are recorded collectively. Recovery by tube is unassigned.')
     g.sequence(lib,SequencingPlan(limitation='SourceIlluminaHiSeq mentioned; exact run cycles/primer landing unassigned. BothL5/L3barcodes andPCRduplicate filtering computational; sevenRNA precursor positions versushexamer processing unresolved.'))
     g.add_source_item(SourceItem('pending','Fullfinaldye-conjugate/end geometry,exactPCRpooling/run/coverage anddirectcitedprotocol','Three-originalpassclosed;ProtocolExchange2021rs.3.pex-1333/v1/vendororiginals andunselectedexperimentsunread. No confirmedabsence.'))
     return g

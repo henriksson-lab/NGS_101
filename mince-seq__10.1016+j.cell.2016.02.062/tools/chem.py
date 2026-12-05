@@ -79,7 +79,8 @@ REVIEWED_SCOPE = (
     'quench_programme', 'quench', 'quench_stock', 'fixed_wash_step', 'fixed_wash_condition',
     'permeabilize', 'permeabilize_stock', 'bsa', 'bsa_wash_step', 'bsa_wash_condition',
     'click_tag', 'click_ascorbate', 'click_copper', 'click_programme', 'click',
-    'click_wash_step', 'click_wash_condition', 'lysis', 'lysis_stock', 'mnase', 'mnase_stock',
+    'click_wash_step', 'click_wash_condition', 'lysis', 'lysis_stock', 'dilute_lysate', 'dilution_buffer',
+    'sonicate', 'sonicate_stock', 'mnase', 'mnase_stock',
     'stop_pk', 'stop', 'stop_stock', 'organic_one_step', 'organic_one_condition',
     'rnase', 'rnase_stock', 'organic_two_step', 'organic_two_condition',
     'precipitate_step', 'precipitate_condition', 'input_split', 'beads', 'capture',
@@ -102,7 +103,7 @@ def protocol_graph():
     quenching=g.input('quench_programme','Source quench5min',K.CONDITION)
     x=op(g,'quench','Source250mMglycine5min',S.QUENCHING,x,x.state,'Actual source glycine contribution250mM',K.MOLECULAR,R.STRUCTURAL,extra_inputs=((quenching,R.CONDITION),))
     x=cleanup(g,'fixed_wash','Source3PBSwashes',x,x.state)
-    x=op(g,'permeabilize','Source0.25%Triton/PBS30minRT',S.MAGIC,x,x.state,'Actual source TritonX100 contribution0.25percent',K.MOLECULAR,R.STRUCTURAL)
+    x=op(g,'permeabilize','Source0.25%Triton/PBS30minRT',S.PERMEABILIZATION,x,x.state,'0.25% Triton X-100 in PBS for 30 min at room temperature')
     bsa=g.input('bsa','Actual BSA protein contribution in source0.5percentBSA/PBS wash; residual carryover unassigned',K.MOLECULAR)
     x=cleanup(g,'bsa_wash','Source0.5%BSA/PBSwash/PBSresuspension',x,x.state,supplies=((bsa,R.STRUCTURAL),))
     tag=g.input('click_tag','Actual source biotinTEGazide first addition100uM; chemical tag, not sequencing identifier',K.MOLECULAR)
@@ -112,7 +113,17 @@ def protocol_graph():
     clicked=g.product('click_product','Source clicked preparation and reaction remnants',K.MOLECULAR,state=pop('covalentlyclickedbiotin-EdUDNA and unclicked/unlabelledDNA/proteins/RNA/reagents'))
     g.react('click','Source ordered biotinTEGazide→ascorbate→CuSO4 additions,1hRT; no premix assumed',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(tag,R.STRUCTURAL),(reductant,R.STRUCTURAL),(copper,R.STRUCTURAL),(clicktime,R.CONDITION)),(clicked,));x=clicked
     x=cleanup(g,'click_wash','Source3PBSwashes afterclick',x,x.state)
-    x=op(g,'lysis','SourceSDS/EDTA/Trisice10min,10fold dilutionbuffer andBransonsonication40stotal30%power2.5son/5soff',S.MAGIC,x,x.state,'sourcecelllysis/dilution/sonication; no invariantfragmentends assumed')
+    x = op(g, 'lysis', 'Lyse cells in SDS buffer on ice', S.MAGIC, x,
+           pop('lysed cells with crosslinked chromatin, RNA and other cell material'),
+           '1% SDS, 10 mM EDTA and 50 mM Tris-HCl pH 8.1 on ice for 10 min')
+    dilution = g.input('dilution_buffer', 'Ten lysis-buffer volumes of 1% Triton X-100, '
+                       '2 mM EDTA, 150 mM NaCl, 20 mM Tris-HCl pH 8.1 and 3 mM CaCl₂', K.CONDITION)
+    diluted = g.product('diluted_lysate', 'Diluted whole lysate', K.MOLECULAR, state=x.state)
+    g.react('dilute_lysate', 'Add dilution buffer and mix', S.GENERIC,
+            ((x, R.TEMPLATE), (dilution, R.CONDITION)), (diluted,), changes_molecule=False)
+    x = op(g, 'sonicate', 'Sonicate the diluted lysate before MNase digestion', S.FRAGMENTATION,
+           diluted, pop('sonicated crosslinked chromatin with unresolved fragment ends and lengths'),
+           'Branson sonifier at 30% power, 2.5 s on and 5 s off, for 40 s total on time')
     x=op(g,'mnase','Source37C5minprewarm thenMNase; dose/time titratedto di-/trinucleosomes',S.DIGESTION,x,pop('MNasefragmented protein-associatedbiotinDNA plusunlabelledDNA,cleavageremnants/RNA/proteins'),'sourceMNase',K.CATALYST,R.CATALYST)
     pk=g.input('stop_pk','Actual source proteinaseK20ug/ml contribution before65C12h',K.CATALYST)
     x=op(g,'stop','Source2mMEGTA/0.9%SDS quench plusPK20µg/ml,65C12h crosslinkreversal/proteolysis',S.MAGIC,x,pop('DNA withcovalentclickedEdUbiotin pluspeptides/RNA/remnants; no physicaldebrisdisposal'),'Actual source EGTA/SDS contributions;65C12h programme; packaging unassigned',K.MOLECULAR,R.STRUCTURAL,extra_inputs=((pk,R.CATALYST),))

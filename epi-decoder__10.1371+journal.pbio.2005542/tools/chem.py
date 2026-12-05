@@ -115,7 +115,14 @@ def protocol_graph():
     pool=g.product('amplicon_pool','Actual equimolar pool of four input/IP UP/DN PCR contributions',K.MOLECULAR);g.react('equimolar_pool','Actual source equimolar PCR pooling',S.POOL,tuple((x,R.TEMPLATE)for x in products),(pool,));b.x=pool
     b.clean('gel','Source100–150bp agarose fraction; recovery/other molecular classes unassigned')
     b.split('master_select','Selected share for indexed sequencing masterpool','Selected sample pool contribution','Untransferred size-selected stock')
-    b.op('masterpool','Source indexed multiple-pool sequencing masterpool',S.MAGIC,(b.stock('other_pools','Other actual indexed sample-pool contributions; count/amounts unassigned',K.MOLECULAR,R.STRUCTURAL),))
+    other_pools = g.input('other_pools', 'Other indexed input and ChIP pool contributions; '
+                          'sample identities, quantities and count unassigned', K.MOLECULAR)
+    masterpool = g.product('masterpool_product', 'Combined indexed sequencing master pool',
+                           K.MOLECULAR)
+    g.react('masterpool', 'Combine indexed contributions from multiple sample pools',
+            S.POOL, ((b.x, R.TEMPLATE), (other_pools, R.TEMPLATE)), (masterpool,),
+            changes_molecule=False, source='Published Figure 1B and Barcode data preprocessing.')
+    b.x = masterpool
     b.split('load_select','Selected final pooled loading allocation','Actual loading aliquot','Untransferred sequencing masterpool')
     seq=[b.stock('read_'+loc,'Actual custom sequencing primer '+name,K.OLIGO,R.STRUCTURAL,state=oligo(name))for loc,name in [('up','2B_UP_Seq'),('dn','2B_DN_Seq')]]
     lib=g.product('library','Selected barcode library loading mixture; actual complete allele/index geometry unassembled',K.LIBRARY);g.react('load','Custom UP/DN primer mixture; single-end HiSeq2500/MiSeq',S.MAGIC,((b.x,R.TEMPLATE),)+tuple(seq),(lib,),reason='Source custom primers one or mixture; selected mixed UP/DN library uses both. Complete selected genomic insert and landing/read-index allocation unresolved.')

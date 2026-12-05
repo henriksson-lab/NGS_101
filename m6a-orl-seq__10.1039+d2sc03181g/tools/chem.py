@@ -31,7 +31,7 @@ REVIEWED_SCOPE = (
     'pnk', 'pnk_enzyme', 'pnk_conditions', 'rna3_linker', 'rna3_ligate',
     'rnl2', 'rna3_conditions', 'deadenylase', 'deadenylase_enzyme', 'recjf',
     'recjf_enzyme', 'rna3_occ', 'rna3_occ_conditions', 'rt_transfer', 'rt_primer',
-    'rt', 'ssiii', 'rt_nts', 'rt_conditions', 'exoi', 'exoi_enzyme',
+    'rt_preheat', 'rt_preheat_conditions', 'rt', 'ssiii', 'rt_nts', 'rt_conditions', 'exoi', 'exoi_enzyme',
     'rna_hydrolysis', 'hydroxide', 'hydrolysis_conditions', 'cdna_occ',
     'cdna_occ_conditions', 'dna5_transfer', 'dna5_adapter', 'dna5_ligate',
     'rnl1', 'dna5_atp', 'dna5_conditions', 'dna5_occ', 'dna5_occ_conditions',
@@ -226,9 +226,21 @@ def protocol_graph():
     cleanup('rna3_occ','SourceOCC cleanup/elute12ul; copresentAMP/linker/byproductpartitionandrecoveryunassigned')
     transfer('rt_transfer','Source10ul from12ulRNAeluate')
     rt=g.input('rt_primer','Source1ul2uMRTprimer20nt',K.OLIGO,state=rt_primer_scene())
-    op('rt','SourceRNA10+primer1/preheat65C5minice+mix9→20ul;25C3min42C7min52C30min4Chold',S.MAGIC,
-       ((rt,R.STRUCTURAL),reagent('ssiii','Source1ulSSIII',K.CATALYST,R.CATALYST),reagent('rt_nts','Actual2ul10mM-eachdNTP',K.MOLECULAR,R.STRUCTURAL),reagent('rt_conditions','Source4ulbuffer/1DTT/1inhibitor; immediatefollowing≤37Chandlingwarning scopeambiguous')),
-       reason='SourceRTstops/copyingpositive; 19bpprimer-linkerlocalduplex known, wholeRNA/cDNA/stoppositionsunassembled.')
+    op('rt_preheat', 'Heat the RNA and RT primer together, then chill on ice',
+       S.THERMAL_TREATMENT,
+       ((rt, R.STRUCTURAL),
+        reagent('rt_preheat_conditions', '65 °C for 5 min, then immediately chill on ice')),
+       product='Cooled RNA and RT primer in the same tube, before enzyme addition',
+       changes_molecule=False)
+    op('rt', 'Add the reverse transcription mix and incubate', S.REVERSE_TRANSCRIPTION,
+       ((rt, R.STRUCTURAL),
+        reagent('ssiii', '1 µL SuperScript III in the 9 µL added mix', K.CATALYST, R.CATALYST),
+        reagent('rt_nts', '2 µL of 10 mM each dNTP mix', K.MOLECULAR, R.STRUCTURAL),
+        reagent('rt_conditions', '4 µL First Strand Buffer, 1 µL DTT and 1 µL inhibitor. Source program: '
+                '25 °C for 3 min, 42 °C for 7 min, 52 °C for 30 min, then hold at 4 °C. '
+                'The scope of the adjacent ≤37 °C handling warning is ambiguous.')),
+       product='RNA and cDNA mixture with the primer already supplied at preheat. '
+               'Whole cDNA sequences and actual stop positions are unassigned.')
     op('exoi','Source1ulExoI37C30min afterRT',S.MAGIC,(reagent('exoi_enzyme','SourceExonucleaseI',K.CATALYST,R.CATALYST),),reason='SourceRTprimerdigestion positive; actualfullsubstrate/offproductpopulationsunassembled.')
     op('rna_hydrolysis','Source+10ul1MNaOH+10ul.5MEDTA+10ulwater65C15min',S.MAGIC,
        (reagent('hydroxide','SourceNaOHhydrolysisreactant',K.MOLECULAR,R.STRUCTURAL),reagent('hydrolysis_conditions','SourceNaOH/EDTA/waterheatingconditions')),
@@ -362,7 +374,7 @@ def selftest():
     c('SecondDTTusesactualresidualbeads',g.steps['dtt_release2'].inputs[0].material,'dtt_residual1')
     c('Poolactualtwoeluates',tuple(p.material for p in g.steps['eluate_pool'].inputs),('dtt_eluate1','dtt_eluate2'))
     c('DeadenylasebeforeRecJf',g.steps['recjf'].inputs[0].material,'deadenylase_product')
-    c('RTafteractual10ultransfer',g.steps['rt'].inputs[0].material,'rt_transfer_used')
+    c('RT preheat uses the actual 10 µL aliquot',g.steps['rt_preheat'].inputs[0].material,'rt_transfer_used')
     c('PCRfrompostQC23ultransfer',g.steps['pcr'].inputs[0].material,'pcr_transfer_used')
     c('qPCRnotproduction',g.terminals['cycle_qc_assay'].disposition,Disposition.QC)
     c('QCmasteronephysicalstock',g.steps['qpcr_components'].inputs[0].material,'qpcr_master')

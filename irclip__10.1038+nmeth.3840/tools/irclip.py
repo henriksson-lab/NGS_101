@@ -152,13 +152,13 @@ def protocol_graph():
         rest=g.product(i+'_remaining','Other source stock fraction; quantity/future use unassembled',x.kind,state=x.state,chemical_state=x.chemical_state)
         g.react(i,label,S.SPLIT,((x,R.TEMPLATE),),(y,rest));g.mark_terminal(Terminal(rest.id,disposition,'Untransferred actual stock; not automatically discarded.'))
         return y
-    def clean(i,x,label,carrier=None,compound=False):
+    def clean(i,x,label,carrier=None):
         c=g.input(i+'_conditions',label,K.CONDITION)
         y=g.product(i+'_retained','Retained '+label,x.kind,state=x.state,chemical_state=x.chemical_state)
         w=g.product(i+'_removed','Physical separation reject; composition unassigned',K.WASTE)
         ports=[(x,R.TEMPLATE),(c,R.CONDITION)]
         if carrier:ports.append((carrier,R.STRUCTURAL))
-        g.react(i,label,S.MAGIC if compound else S.CLEANUP,ports,(y,w),reason=('Source array cleanup/eluate pooling; individual recovery/yield unassembled.' if compound else ''))
+        g.react(i,label,S.CLEANUP,ports,(y,w))
         g.discard(w,'Source physical fractionation only; no quantitative recovery guarantee.')
         return y
     def qc(i,x,label):
@@ -191,7 +191,32 @@ def protocol_graph():
         elif ident=='adenylate':
             prior=select('preadapter_half',prior,'Source half of the preadenylated reaction (published 0.37 mL); other half retained')
             prior=clean('preadapter_precipitation',prior,'Source half-reaction acetate/ethanol recovery;0.18mlPBS')
-        else:prior=clean('adapter_columns',prior,'Source200µlclick+4.8mlPNI→20columns250µleach→50µleluates pooled',compound=True)
+        else:
+            pni = g.input('adapter_pni', '4.8 mL PNI binding buffer', K.CONDITION)
+            diluted = g.product('adapter_diluted', 'Click mixture diluted with PNI', K.ADAPTER,
+                                state=prior.state, chemical_state=prior.chemical_state)
+            g.react('adapter_dilution', 'Mix the 200 µL click reaction with PNI', S.GENERIC,
+                    ((prior, R.TEMPLATE), (pni, R.CONDITION)), (diluted,), changes_molecule=False)
+            portions = tuple(
+                g.product(key, label, K.ADAPTER, state=prior.state, chemical_state=prior.chemical_state)
+                for key, label in (
+                    ('adapter_column_one', 'One 250 µL column allocation'),
+                    ('adapter_column_peers', 'Nineteen separate 250 µL column allocations'),
+                )
+            )
+            g.react('adapter_column_split', 'Distribute across 20 columns', S.SPLIT,
+                    ((diluted, R.TEMPLATE),), portions, changes_molecule=False)
+            eluates = tuple(
+                clean(key, portion, 'Bind separately, wash with 80% ethanol and elute each '
+                      'column in 50 µL water')
+                for key, portion in zip(('adapter_columns', 'peer_adapter_columns'), portions)
+            )
+            pooled = g.product('adapter_pooled', 'Combined adapter column eluates', K.ADAPTER,
+                               state=prior.state, chemical_state=prior.chemical_state)
+            g.react('adapter_elution_pool', 'Pool all 20 adapter column eluates', S.POOL,
+                    tuple((eluate, R.TEMPLATE) for eluate in eluates), (pooled,),
+                    changes_molecule=False)
+            prior = pooled
     prior=select('adapter_ligation_aliquot',prior,'Source1pmol prepared adapter selected for ligation; parent working stock retained')
     rna=g.input('rna_3oh','RNase-A/1-treated and PNK-dephosphorylated crosslinked RNA on beads',
                 MaterialKind.MOLECULAR,primary=True,
@@ -368,7 +393,7 @@ def selftest():
 
 
 
-ADDITIONAL_SOURCE_INVENTORY=('phosphorylate_atp','adenylate_atp','click_conditions','phospho_precipitation_conditions','phospho_precipitation','preadapter_half','preadapter_precipitation_conditions','preadapter_precipitation','adapter_columns_conditions','adapter_columns','adapter_ligation_aliquot','proteinase_qc','rna_extraction_conditions','rna_extraction','linear_polyacrylamide','rna_precipitation_conditions','rna_precipitation','rna_recovery_qc','rna_rt_aliquot','anneal_rt','rt_nucleotides','rt_preincubation','conditional_extend','pcr1_primer_stock','pcr1_primer_components','pcr1_mix_stock','pcr1_mix_components','sybr_green','pcr1','pcr1_size1_conditions','pcr1_size1','pcr1_size2_conditions','pcr1_size2','pcr2_elution_primers','pcr2_elution_conditions','pcr2_elute','pcr2_mix_stock','pcr2_mix_components','pcr2','final_cleanup_conditions','final_cleanup','library_qc','loading','loading_selected')
+ADDITIONAL_SOURCE_INVENTORY=('phosphorylate_atp','adenylate_atp','click_conditions','phospho_precipitation_conditions','phospho_precipitation','preadapter_half','preadapter_precipitation_conditions','preadapter_precipitation','adapter_pni','adapter_dilution','adapter_column_split','adapter_columns_conditions','adapter_columns','peer_adapter_columns_conditions','peer_adapter_columns','adapter_elution_pool','adapter_ligation_aliquot','proteinase_qc','rna_extraction_conditions','rna_extraction','linear_polyacrylamide','rna_precipitation_conditions','rna_precipitation','rna_recovery_qc','rna_rt_aliquot','anneal_rt','rt_nucleotides','rt_preincubation','conditional_extend','pcr1_primer_stock','pcr1_primer_components','pcr1_mix_stock','pcr1_mix_components','sybr_green','pcr1','pcr1_size1_conditions','pcr1_size1','pcr1_size2_conditions','pcr1_size2','pcr2_elution_primers','pcr2_elution_conditions','pcr2_elute','pcr2_mix_stock','pcr2_mix_components','pcr2','final_cleanup_conditions','final_cleanup','library_qc','loading','loading_selected')
 
 def render_page():
     g=protocol_graph()

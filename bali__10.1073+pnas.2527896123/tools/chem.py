@@ -44,8 +44,8 @@ def paired_index(top_name,bottom_name):
     return sc
 
 # Literal curator-reviewed selected published preparation, not graph enumeration.
-REVIEWED_INPUTS = '''input equilibrate_stock oct_buffer fix_stock quench_stock pbs_buffer permeabilize_stock perm_wash_buffer acid_stock acid_wash_buffer heat_stock rt_switch_stock rt_switch_oligo_0 rt_switch_oligo_1 rt_wash_buffer stain_stock stain_wash_buffer svz_index_top svz_index_bottom svz_anneal_condition svz_uncage_stock svz_uncage_wash_buffer svz_ligate_stock svz_lig_wash_buffer cortex_index_top cortex_index_bottom cortex_anneal_condition cortex_uncage_stock cortex_uncage_wash_buffer cortex_ligate_stock cortex_lig_wash_buffer lysis_stock minelute_buffer qpcr_forward qpcr_reverse qpcr_mix pcr_stock pcr_oligo_0 pcr_oligo_1 ampure_buffer other_libraries'''.split()
-REVIEWED_OPERATIONS = '''equilibrate oct fix quench pbs permeabilize perm_wash acid acid_wash heat rt_switch_components rt_switch rt_wash stain stain_wash svz_index_anneal svz_index_aliquot svz_uncage svz_uncage_wash svz_ligate svz_lig_wash cortex_index_anneal cortex_index_aliquot cortex_uncage cortex_uncage_wash cortex_ligate cortex_lig_wash lysis minelute qpcr_input qpcr_components qpcr qpcr_cycle_choice pcr_cycle_choice unused_lysate pcr_components pcr ampure tapestation pool interface library'''.split()
+REVIEWED_INPUTS = '''input equilibrate_stock oct_buffer fix_stock quench_stock pbs_buffer permeabilize_stock perm_wash_buffer acid_stock acid_wash_buffer heat_stock rt_switch_oligo_0 rt_dntp_stock rt_primer_condition rt_switch_oligo_1 rt_switch_enzyme rt_switch_buffer rt_switch_companions rt_wash_buffer stain_stock stain_wash_buffer svz_index_top svz_index_bottom svz_anneal_condition svz_uncage_stock svz_uncage_wash_buffer svz_ligate_stock svz_lig_wash_buffer cortex_index_top cortex_index_bottom cortex_anneal_condition cortex_uncage_stock cortex_uncage_wash_buffer cortex_ligate_stock cortex_lig_wash_buffer lysis_stock minelute_buffer qpcr_forward qpcr_reverse qpcr_mix pcr_stock pcr_oligo_0 pcr_oligo_1 ampure_buffer other_libraries'''.split()
+REVIEWED_OPERATIONS = '''equilibrate oct fix quench pbs permeabilize perm_wash acid acid_wash heat rt_prepare_primer rt_copy rt_switch rt_wash stain stain_wash svz_index_anneal svz_index_aliquot svz_uncage svz_uncage_wash svz_ligate svz_lig_wash cortex_index_anneal cortex_index_aliquot cortex_uncage cortex_uncage_wash cortex_ligate cortex_lig_wash lysis minelute qpcr_input qpcr_components qpcr qpcr_cycle_choice pcr_cycle_choice unused_lysate pcr_components pcr ampure tapestation pool interface library'''.split()
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('input','SourcefreshfrozenE16.5embryonicbraincoronalcryosection; selectedRNAbranch',K.BIOLOGICAL,primary=True)
@@ -53,13 +53,13 @@ def protocol_graph():
         nonlocal x
         enzyme=kind in {S.REVERSE_TRANSCRIPTION,S.DEPROTEINIZATION,S.PCR,S.LIGATION,S.DIGESTION}
         if catalyst is not None:enzyme=catalyst
-        component_supply=key in {'rt_switch','pcr'}
+        component_supply=key == 'pcr'
         c=g.input(key+'_stock',stock,K.MOLECULAR if component_supply else K.CATALYST if enzyme else K.CONDITION);ins=[(x,R.TEMPLATE)]
         if component_supply:
-            enz=g.product(key+'_enzyme','Actual SSIV enzyme component'if key=='rt_switch'else'Q5 polymerase component of actual25ul2xQ5 master mix',K.CATALYST)
+            enz=g.product(key+'_enzyme','Q5 polymerase component of actual25ul2xQ5 master mix',K.CATALYST)
             nts=g.product(key+'_nts','Actual source dNTP substrates from the same reaction supplies',K.MOLECULAR)
             buf=g.product(key+'_buffer','Actual source reaction buffer component',K.CONDITION)
-            companion=g.product(key+'_companions','Actual source RNAsin/ETSSB proteins, betaine/DTT companions'if key=='rt_switch'else'Actual source2.5ul20xEvaGreen dye contribution',K.MOLECULAR)
+            companion=g.product(key+'_companions','Actual source2.5ul20xEvaGreen dye contribution',K.MOLECULAR)
             g.react(key+'_components','Co-present supply functions; no extra doses or assumed aggregate premix/stock count',S.GENERIC,((c,R.TEMPLATE),),(enz,nts,buf,companion),changes_molecule=False)
             ins.extend(((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(companion,R.STRUCTURAL)))
         else:ins.append((c,R.CATALYST if enzyme else R.CONDITION))
@@ -86,7 +86,31 @@ def protocol_graph():
     op('permeabilize','.5percentTritonX100/PBS15minRT',S.PERMEABILIZATION,'SourceTriton','Sourcepermeabilizedsection');wash('perm_wash','ThreePBS5minwashes')
     op('acid','.1NHCl5min',S.CHEMICAL_CONVERSION,'SourceHCl','Sourceacidtreatedsection');wash('acid_wash','PBS2quick+one5minwash')
     op('heat','PrewarmedPBS65C5min→icecoldPBS10min',S.THERMAL_TREATMENT,'Sourceheating/cooling','SourcesectionreadyforlightprotectedRT')
-    op('rt_switch','SourceBL621/dNTPfirst14ulmix65C5min→ice>2minbeforeenzymeaddition;assembled50ulRT+TS42C~16hlightprotected',S.MAGIC,'Source2.5ulSSIV/10ul5xbuffer/1ulRNAsin/5ul5Mbetaine/.5ulETSSB/2.5ul100mMDTT/2.5uldNTP10mMeach/water; sourceprimersseparateinputs','SourceRNA/cDNAandcappedroot-containingmixture; sourceRT/TScombinedtransitionunassembled',('BL621','BL617'),catalyst=True,magic_reason='SourceSSIVRT/templateswitchingknown;explicitwholecopyjunctionunassembled.')
+    primer = g.input('rt_switch_oligo_0', '1.5 µL of 100 µM caged RT primer BL621', K.OLIGO,
+                     state=inventory('BL621'), chemical_state=chemistry('BL621'))
+    dntps = g.input('rt_dntp_stock', '2.5 µL of 10 mM each dNTP', K.MOLECULAR)
+    primer_prep = g.input('rt_primer_condition', '14 µL water-based primer mix; 65 °C for 5 min, then ice for more than 2 min', K.CONDITION)
+    prepared_primer = g.product('rt_prepared_primer', 'BL621 in the heated and cooled primer mixture',
+                                K.OLIGO, state=primer.state, chemical_state=primer.chemical_state)
+    nts = g.product('rt_switch_nts', 'dNTPs carried in the same primer preparation', K.MOLECULAR)
+    g.react('rt_prepare_primer', 'Heat and cool the BL621 and dNTP preparation', S.THERMAL_TREATMENT,
+            ((primer, R.TEMPLATE), (dntps, R.STRUCTURAL), (primer_prep, R.CONDITION)),
+            (prepared_primer, nts), changes_molecule=False)
+    tso = g.input('rt_switch_oligo_1', '3 µL of 100 µM template-switching oligo BL617', K.OLIGO,
+                  state=inventory('BL617'), chemical_state=chemistry('BL617'))
+    enzyme = g.input('rt_switch_enzyme', '2.5 µL SuperScript IV', K.CATALYST)
+    buffer = g.input('rt_switch_buffer', '10 µL of 5× SSIV buffer in the combined 50 µL reaction, light protected at 42 °C overnight',
+                     K.CONDITION)
+    companions = g.input('rt_switch_companions', '1 µL RNAsin, 5 µL 5 M betaine, 0.5 µL ETSSB and 2.5 µL 100 mM DTT', K.MOLECULAR)
+    cdna = g.product('rt_first_copy', 'Copied cDNA and RNA in the tissue section', K.MOLECULAR)
+    g.react('rt_copy', 'Reverse-transcribe from BL621', S.REVERSE_TRANSCRIPTION,
+            ((x, R.TEMPLATE), (prepared_primer, R.STRUCTURAL), (enzyme, R.CATALYST),
+             (nts, R.STRUCTURAL), (buffer, R.CONDITION), (companions, R.STRUCTURAL)), (cdna,))
+    switched = g.product('rt_switch_product', 'Template-switched cDNA and other reaction material', K.MOLECULAR)
+    g.react('rt_switch', 'Copy BL617 by template switching in the same incubation', S.TEMPLATE_SWITCHING,
+            ((cdna, R.TEMPLATE), (tso, R.STRUCTURAL), (enzyme, R.CATALYST),
+             (nts, R.STRUCTURAL), (buffer, R.CONDITION), (companions, R.STRUCTURAL)), (switched,))
+    x = switched
     wash('rt_wash','PBSonce/2xSSCtwice5min');op('stain','Draq5 1:1000in2xSSC10min',S.GENERIC,'SourceDraq5','Sourceimagedsection; histologyguidesROIselection');wash('stain_wash','Two2xSSC5minwashes')
     for region,pair in [('svz',('BL599','BL623')),('cortex',('BL601','BL624'))]:
         top=g.input(region+'_index_top',pair[0],K.OLIGO,state=inventory(pair[0]),chemical_state=chemistry(pair[0]));bottom=g.input(region+'_index_bottom',pair[1],K.OLIGO,state=inventory(pair[1]),chemical_state=chemistry(pair[1]))

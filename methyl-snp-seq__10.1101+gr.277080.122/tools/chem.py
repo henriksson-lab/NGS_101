@@ -171,9 +171,14 @@ def graph_for_scope(targeted=False):
                 K.OLIGO,state=h.scene(),chemical_state=h)
     prep=g.product('hairpin_stock','Prepared hairpin stock with representative inferred fold',
                    K.ADAPTER,state=h.folded_end(),chemical_state=h,inferred=True)
-    cond=g.input('hairpin_anneal','Source hairpin annealing and controlled cooling',K.CONDITION)
-    g.react('prepare_hairpin','INFERRED — fold the ordered DNA hairpin',S.THERMAL_TREATMENT,
-            ((raw,R.TEMPLATE),(cond,R.CONDITION)),(prep,))
+    heat = g.input('hairpin_heat', '20 µM oligo in 1× annealing buffer, 80 °C for 2 min', K.CONDITION)
+    heated = g.product('hairpin_heated', 'Heated hairpin oligo preparation', K.OLIGO,
+                       state=raw.state, chemical_state=h)
+    g.react('heat_hairpin', 'Heat the hairpin oligo in annealing buffer', S.THERMAL_TREATMENT,
+            ((raw, R.TEMPLATE), (heat, R.CONDITION)), (heated,), changes_molecule=False)
+    cond = g.input('hairpin_anneal', 'Cool to 25 °C at 0.1 °C per second', K.CONDITION)
+    g.react('prepare_hairpin', 'INFERRED — fold the ordered DNA hairpin during cooling', S.FOLDING,
+            ((heated, R.TEMPLATE), (cond, R.CONDITION)), (prep,))
     hp=selected(g,'hairpin_allocate',prep,'Actual4ul20uMpreparedhairpin contribution; otherstockretained')
     mix=g.input('hairpin_ligation_mix','Actual30ulsource2xNEBM0367ligationmix',K.MOLECULAR)
     cat=g.product('hairpin_ligase','CopresentactualM0367catalystcomponent',K.CATALYST);other=g.product('hairpin_ligation_other','OtheractualM0367molecularcomponents, identitiesunreviewed',K.MOLECULAR);buffer=g.product('hairpin_ligation_buffer','CopresentactualM0367buffer;20C1h',K.CONDITION)
@@ -187,7 +192,7 @@ def graph_for_scope(targeted=False):
     g.react('ligate_hairpin','INFERRED — ligate hairpins to dA-tailed genomic DNA',S.LIGATION,
             ((x,R.TEMPLATE),(hp,R.STRUCTURAL),(cat,R.CATALYST),(other,R.STRUCTURAL),
              (buffer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry.known(
-                 'cohesive', ready, h.folded_end(),
+                 'cohesive', ready, hp.state,
                  statement='The selected fold places the source 3′ dT at the ligating end. '
                            'The phosphorylated, dA-tailed genomic end forms a local A:T contact.'))
     x=clean(g,'ligation_cleanup',y,'Source0.9xSPRI cleanup')

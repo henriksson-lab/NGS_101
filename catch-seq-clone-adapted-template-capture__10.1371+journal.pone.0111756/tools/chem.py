@@ -61,7 +61,7 @@ class T:
 
 def repair_tail(t,key, *, tail_state=None):
     er=t.components(key+'_repair','ActualNEBNextEndRepairModule aggregateallocation; precisepackaging/doses/historicalformulation unassigned',(('enz','Source end-repair catalyst components',K.CATALYST,R.CATALYST),('other','Source module nucleotide/cofactor/buffer components; exactidentities/doses unassembled',K.MOLECULAR,R.STRUCTURAL)))
-    t.op(key+'_end_repair','SourceNEBNextEndRepairModule',er);t.clean(key+'_repair_clean','Source1.8xSPRI afterend-repair')
+    t.op(key+'_end_repair','Repair DNA ends with the NEBNext module',er,kind=S.END_REPAIR);t.clean(key+'_repair_clean','Source1.8xSPRI afterend-repair')
     at=t.components(key+'_tail','ActualNEBNextdA-TailingModule aggregateallocation; precise stockcounts/doses unassigned',(('enz','Source dA-tailcatalyst components',K.CATALYST,R.CATALYST),('other','Source tailmodule nucleotide/cofactor/buffer components; fullformulation unassembled',K.MOLECULAR,R.STRUCTURAL)))
     t.op(key+'_a_tail','Source NEBNext dA-Tailing Module',at,kind=S.TAILING,state=tail_state)
     t.clean(key+'_tail_clean','Source 1.8× SPRI after dA-tailing',preserve=tail_state is not None)
@@ -78,12 +78,18 @@ def protocol_graph():
         t.take(k+'_input_qc','SourceQubitHS orPicogreen and1–3ul1percentagaroseSybrGreen analytical allocations; exactchoices/volumesunassigned','Remaining independent sampleDNA afterQC',qc=True)
         t.op(k+'_volume','Adjust selectedsampleDNA to80ulwater afterinputQC',ports=(t.stock(k+'_water','Actualwaterallocationto80ul; amountunassigned',K.MOLECULAR,R.STRUCTURAL),),kind=S.GENERIC)
         t.op(k+'_shear','CovarisE210:4C/20percentduty/intensity5/200cyclesperburst/165s',ports=(t.cond(k+'_covaris','Actual80ul source referenceafterQC; exactDNArecoveryunassigned'),),kind=S.FRAGMENTATION)
-        repair_tail(t,k)
+        insert = Construct([Segment('Unassigned sample duplex interval', 'XXXXXXXX', placeholder=True)])
+        sample_tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                                       label='Selected A-tailed sample DNA')
+        repair_tail(t,k,tail_state=sample_tailed)
         sc=Scene();sc.strand('adapter',[Segment('source inline sample adapter','[whole nonmethylated inline adapter set unassembled]',placeholder=True,feature=feature('catch.sample.'+str(i),'sample_index','unknown',note='Source distinctinlinebarcodedadapterset per sample; width/selectedvalues/fullstrandset unassembled, not molecularUMI'))])
-        inv=g.input(k+'_adapter_inventory','Actual source synthesizedoligo inventory fornonmethylatedadapterset; constituentwholeorders/speciescounts unassembled',K.OLIGO,state=sc);ad=g.product(k+'_annealed_adapter','Actual sourceannealednonmethylated inlinebarcodedadapterstock',K.ADAPTER,state=sc)
-        g.react(k+'_adapter_anneal','Source oligo synthesis/annealing prepares thissample adapterset',S.MAGIC,((inv,R.TEMPLATE),),(ad,),reason='Source-specific24nonmethylatedsets, not canonicalIllumina wholeorders. Actualoligostrands/annealing/endmods unassembled.')
+        ad = g.input(k+'_annealed_adapter', 'Prepared nonmethylated inline-barcoded adapter set',
+                     K.ADAPTER, state=sc, source='Published library Methods, Oblique Bio adapter sets')
         before=t.x;t.x=ad;adpart=t.take(k+'_adapter_take','Actual80–100pmoladapter contribution; exactsampledoseunassigned','Untransferred preparedadapterstock');t.x=before
-        geom=AdapterLigationGeometry('unavailable','unavailable',(sc,),'Sourcepositiveadapterligation, but wholecustominlineadapter ends/occupiedgenomicjunctions unassembled; no canonical shell/5P borrowed.')
+        geom = AdapterLigationGeometry.unavailable(
+            'The selected sample duplex is A-tailed. The custom adapter ends and sealed junctions remain unresolved.',
+            sample_tailed, sc,
+        )
         t.op(k+'_adapter_ligate','Actual selectedsampleadapterset QuickLigation',((adpart,R.STRUCTURAL),)+ligase(t,k+'_ligation'),kind=S.LIGATION,geometry=geom)
         t.clean(k+'_library_clean','Source1.8xSPRI/elute40ulwater')
         t.take(k+'_library_qc','Actual1:20dilution forQubitHS/Picogreen analytical allocation; amountunassigned','Samplelibrary stock afterQC',qc=True)
@@ -225,7 +231,7 @@ def declare_page_scope(g):
         'dna','input_qc','water','volume','covaris','shear','repair_inventory',
         'repair_components','end_repair','repair_clean_conditions','repair_clean_beads',
         'repair_clean','tail_inventory','tail_components','a_tail','tail_clean_conditions',
-        'tail_clean_beads','tail_clean','adapter_inventory','adapter_anneal','adapter_take',
+        'tail_clean_beads','tail_clean','annealed_adapter','adapter_take',
         'ligation_inventory','ligation_components','adapter_ligate','library_clean_conditions',
         'library_clean_beads','library_clean','library_qc','pool_quant','pool_share',
     )

@@ -152,13 +152,33 @@ def protocol_graph():
     fix_environment=g.input('fix_environment','Actual main crosslinking/lysis conditions unreviewed; selected SI establishes operations',K.CONDITION)
     x=g.product('fix_product','Crosslinked chromatin plus cellular/reagent companions',K.MOLECULAR)
     g.react('fix','Source EGS/formaldehyde double crosslinking and lysis interface',S.MAGIC,((cells,R.TEMPLATE),(egs,R.STRUCTURAL),(fa,R.STRUCTURAL),(fix_environment,R.CONDITION)),(x,),reason='Selected SI establishes molecular crosslinkers; full main dose/order/lysis recipe remains unreviewed.')
-    tops=[]
-    for which in ('A','B'):
-        from chemdraw import revcomp
-        a=g.input('linker_'+which.lower()+'_top','SourceK562HindIII'+which+'top;T4PNKphosphorylated',K.OLIGO,state=Scene());a.state.strand('oligo',[Segment('source half',HALVES[which])],mod5='P')
-        b=g.input('linker_'+which.lower()+'_bottom','SourceK562HindIII'+which+'bottom;T4PNKphosphorylated',K.OLIGO,state=Scene());b.state.strand('oligo',[Segment('source bottom','AGCT'+revcomp(HALVES[which]))],mod5='P')
-        h=g.product('half_'+which.lower(),'Sourceindependentlypreparedphosphorylatedhalflinker'+which,K.MOLECULAR,state=half_linker(which))
-        g.react('anneal_'+which.lower(),'SourceT4PNKphosphorylation/95°C5mincool5°Cminto25°C;inputstatesarepostPNK',S.HYBRIDIZATION,((a,R.TEMPLATE),(b,R.STRUCTURAL)),(h,));tops.append(h)
+    tops = []
+    pnk = g.input('half_linker_pnk', 'T4 polynucleotide kinase', K.CATALYST)
+    anneal_conditions = g.input('half_linker_anneal_conditions',
+                                '95 °C for 5 min, then cool to 25 °C at 5 °C/min', K.CONDITION)
+    for which in ('A', 'B'):
+        key = which.lower()
+        phosphorylated = []
+        raw_strands = []
+        for side, sequence in (('top', HALVES[which]), ('bottom', 'AGCT' + revcomp(HALVES[which]))):
+            raw_scene = Scene()
+            raw_scene.strand('oligo', [Segment(f'Half-linker {which} {side}', sequence)])
+            raw_strands.append(g.input(f'linker_{key}_{side}', f'Ordered half-linker {which} {side} oligo',
+                                       K.OLIGO, state=raw_scene))
+            phosphorylated_scene = Scene()
+            phosphorylated_scene.strand('oligo', [Segment(f'Half-linker {which} {side}', sequence)], mod5='p')
+            phosphorylated.append(g.product(f'linker_{key}_{side}_p', f'Phosphorylated {which} {side} oligo',
+                                             K.OLIGO, state=phosphorylated_scene))
+        g.react(f'phosphorylate_{key}', f'Phosphorylate the half-linker {which} oligo pair',
+                S.PHOSPHORYLATION, ((raw_strands[0], R.TEMPLATE), (raw_strands[1], R.TEMPLATE), (pnk, R.CATALYST)),
+                tuple(phosphorylated))
+        h = g.product(f'half_{key}', f'Annealed phosphorylated half-linker {which}',
+                      K.MOLECULAR, state=half_linker(which))
+        g.react(f'anneal_{key}', f'Anneal the phosphorylated half-linker {which} oligos',
+                S.HYBRIDIZATION,
+                ((phosphorylated[0], R.TEMPLATE), (phosphorylated[1], R.STRUCTURAL),
+                 (anneal_conditions, R.CONDITION)), (h,))
+        tops.append(h)
     enzyme=g.input('hind_t7','SourceHindIII/T7DNAligase;fullconditionsunreviewed',K.CATALYST)
     linked=g.product('half_linked','Sourcehalf-linker-bearingchromatinpopulationplusunligatedDNA/freehalflinkers/enzymes;sourceA/Ballocation/mixinggeometryunreviewed',K.MOLECULAR)
     g.react('digest_half_ligate','SourceHindIII/T7simultaneousdigestionandcohesivehalf-linkerligation;A/Bbatchallocationunassembled',S.MAGIC,((x,R.TEMPLATE),(tops[0],R.STRUCTURAL),(tops[1],R.STRUCTURAL),(enzyme,R.CATALYST)),(linked,),reason='PublishedSIestablisheshalf-linkerligationandfourresultinglinkerclasses;preciseA/Ballocation/mixingtimingisoutsideinspectedmainMethods,notinvented.')

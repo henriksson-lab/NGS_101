@@ -39,7 +39,8 @@ L3='AGATCGGAAGAGCGGTTCAG';RT_FIXED=revcomp(TRUSEQ_READ1[-18:])+'GGATCC'+'TGAACCG
 # Literal curator-reviewed inventories: adding graph targets does not extend review.
 REVIEWED_TRAP = '''source fu_reagent fu_conditions lysis_buffer turbo_dnase rnase_i
 clarify_condition protein_g_beads anti_trmt2a antibody_buffer ip_wash_condition
-fu_exposure lysis nuclease clarify prepare_antibody_beads ip ip_wash'''.split()
+fu_exposure lysis nuclease clarify antibody_prewash antibody_prewash_condition
+antibody_bind prepare_antibody_beads antibody_postwash_condition ip ip_wash'''.split()
 REVIEWED_RNA = '''pnk3_enzyme pnk3_conditions pnk3_wash_condition l3_adapter l3_ligase
 l3_conditions l3_wash_condition radio_pnk_enzyme gamma_atp radio_conditions
 radio_supernatant_condition heat_conditions gel_transfer_conditions pk pk_urea_conditions
@@ -129,14 +130,34 @@ def protocol_graph():
     g.react('fu_exposure','Source100uM5FU24hthenharvest',S.MAGIC,((b.x,R.TEMPLATE),b.stock('fu_reagent','Actual100uM5FUmediumcontribution'),b.cond('fu_conditions','Source24hcelltreatment')),(adduct,),reason='Positiveintracellularcatalytictrap; metabolicconversion/fullatommap/occupancy/yieldunassembled. NotordinaryUVcrosslinking.');b.x=adduct
     b.op('lysis','Source0.8mllysisbuffer4C30minintermittentpipetting',inputs=(b.cond('lysis_buffer','SourceTris7.4/100mMNaCl/NP40/SDS/deoxycholate'),))
     b.op('nuclease','Source2ulTurboDNase+2ulRNaseI1to200/37C3min/ice5min',S.DIGESTION,(b.cat('turbo_dnase','Actual2ulTurboDNaseAM2239'),b.cat('rnase_i','Actual2ulRNaseI1to200AM2295')));b.clean('clarify','Source13000rpm15min4Cinsolublematerialexcluded')
-    raw_beads=g.input('protein_g_beads','Actual100ulProteinGDynabeadstock; physicalsupport/proteinpreparationsubstrate',K.MOLECULAR);ab=g.input('anti_trmt2a','Actual5ugantiTRMT2AOTI1C3antibody',K.MOLECULAR);loaded=g.product('prepared_antibody_beads','ActualwashedProteinG/antiTRMT2Apreparedbeads',K.SELECTION);wash=g.product('antibody_wash','Actualbeadpreparationwashfractions',K.WASTE)
-    g.react('prepare_antibody_beads','Sourcebeadwash3x/antibody0.5mlbuffer30min4C/wash3x',S.MAGIC,((raw_beads,R.TEMPLATE),(ab,R.STRUCTURAL),b.cond('antibody_buffer','Actualsource0.5mllysisbuffer')),(loaded,wash),reason='Sourcephysicalaffinitybeadpreparation; stoichiometry/occupiedconjugatesunassembled.');g.discard(wash,'Actualantibodybeadpreparationwashfractions')
+    lysate = b.x
+    b.x = g.input('protein_g_beads', '100 µL source Protein G Dynabead stock', K.MOLECULAR)
+    ab = g.input('anti_trmt2a', '5 µg source anti-TRMT2A antibody (OTI1C3)', K.MOLECULAR)
+    b.clean('antibody_prewash', 'Wash the Protein G beads three times with 1 mL lysis buffer per wash')
+    b.op('antibody_bind', 'Bind anti-TRMT2A to the prewashed Protein G beads', S.BINDING,
+         ((ab, R.STRUCTURAL), b.cond('antibody_buffer', '0.5 mL lysis buffer, 30 min at 4 °C')),
+         product='Antibody loading mixture with the source Protein G beads')
+    loaded = g.product('prepared_antibody_beads', 'Washed Protein G–antibody beads', K.SELECTION)
+    wash = g.product('antibody_wash', 'Antibody-loading wash fractions', K.WASTE)
+    g.react('prepare_antibody_beads', 'Wash the antibody-loaded beads three times with lysis buffer',
+            S.CLEANUP, ((b.x, R.TEMPLATE),
+                        b.cond('antibody_postwash_condition', '1 mL lysis buffer per wash')),
+            (loaded, wash))
+    g.discard(wash, 'Actual wash fractions excluded before immunoprecipitation')
+    b.x = lysate
     bound=g.product('ip_bound','ActualselectedTRMT2A-RNA/beadpreparation',K.MOLECULAR);sup=g.product('ip_supernatant','ActualexcludedIPsupernatant',K.WASTE);g.react('ip','SourceendogenousTRMT2AIP2h4Cgentlerotation',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(loaded,R.SELECTION)),(bound,sup));g.discard(sup,'ActualunboundIPfractionexcluded, nopurecapture/yieldclaim');b.x=bound;b.clean('ip_wash','Source5xlysisbuffer/2xPNKwash')
     b.op('pnk3','Source20ulPNKpH6.5noaddedATP37C20min',S.DEPHOSPHORYLATION,(b.cat('pnk3_enzyme','Actual.5ulT4PNK'),b.cond('pnk3_conditions','Actual4ul5xPNK6.5/.5ulRNaseinhibitor/15ulwater')));b.clean('pnk3_wash','Source3xPNKwash')
     l3=oligo_input(b,'l3_adapter','l3')
     b.op('l3_ligation','Source5ul4xbuffer/1ulligase/.5ulinhibitor/1.5ul20uML3/4ulPEG400/16Covernight1100rpm',S.LIGATION,((l3,R.STRUCTURAL),b.cat('l3_ligase','ActualT4RNAligaseNEB, exactsubtypeunassigned'),b.cond('l3_conditions','Source4xbufferTris/Mg/DTT/PEG400; listed12ul, no furtherwateraddedinmodel')),geometry=AdapterLigationGeometry.known('single-strand',oligo_scene('l3'),statement='Sourceknown5App/3ddCL3localend; healedRNA3OHconditional, wholeRNA/adduct/sealedjunctionunassembled.'));b.clean('l3_wash','Source3xPNKwash')
     b.op('radio_pnk','SourcefreshPNK/gamma32PATP37C5min5endlabel',S.PHOSPHORYLATION,(b.cat('radio_pnk_enzyme','Actual1ulPNK'),b.stock('gamma_atp','Actual2ulgamma32P-ATPphosphatedonor'),b.cond('radio_conditions','Actual2ul10xPNKbuffer/15ulwater')));b.clean('radio_supernatant','Actualsupernatantremovedbeforeloadingbuffer')
-    eluate=g.product('gel_input','Actualheat-elutedRNPpreparation',K.MOLECULAR);beads=g.product('heat_residual_beads','Actualresidualaffinitybeads/material',K.MOLECULAR);g.react('heat_elute','Source20ul1xNuPAGEloadingbuffer70C5min',S.MAGIC,((b.x,R.TEMPLATE),b.cond('heat_conditions','Actualsourceheatloadingbuffer')),(eluate,beads),reason='Sourcegel-loadedeluate; exactbeadretention/recoveryandwholeRNPunassembled.');g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'Residualbeadfateoutsidepartialtrace'));b.x=eluate
+    eluate = g.product('gel_input', 'Heat eluate containing labelled RNPs', K.MOLECULAR)
+    beads = g.product('heat_residual_beads', 'Residual bead fraction', K.MOLECULAR)
+    g.react('heat_elute', 'Heat-elute labelled protein–RNA complexes for gel loading',
+            S.CLEANUP, ((b.x, R.TEMPLATE),
+                        b.cond('heat_conditions', '20 µL 1× NuPAGE loading buffer, 70 °C for 5 min')),
+            (eluate, beads))
+    g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED, 'Residual bead fate unassigned'))
+    b.x = eluate
     b.op('gel_transfer','Source4to12percentBisTris/MOPS→nitrocellulosetransfer/filmexposure',inputs=(b.cond('gel_transfer_conditions','Actualgel/membrane/autoradiographyprogramme'),));selected=g.product('membrane_slice','ActualexcisedradioactiveTRMT2A-RNPnitrocellulosepiece',K.MOLECULAR);excluded=g.product('membrane_rest','Unselectedmembrane/othermaterial',K.MOLECULAR);g.react('membrane_select','Sourceradioactivity-guidedRNPmembraneexcision',S.SPLIT,((b.x,R.TEMPLATE),),(selected,excluded));g.mark_terminal(Terminal(excluded.id,Disposition.UNRESOLVED,'Unselectedmembranefateunassigned'));b.x=selected
     b.op('pk_urea','Source200ugPK200ul37C20minthen200ul7Mureamix/further20min',S.DEPROTEINIZATION,(b.cat('pk','Actual200ugPK'),b.cond('pk_urea_conditions','SourceTris/NaCl/EDTA; secondadditiongives3.5Murea')),product='ReleasedRNA/adapter/peptideremnantclasses; completeadductproteolysis/yieldunassembled')
     b.clean('phenol','Source400ulsolution+400ulphenol/chloroform30C5min/spin; retainaqueousphase')

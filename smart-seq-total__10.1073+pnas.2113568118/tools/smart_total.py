@@ -70,9 +70,21 @@ def graph_for_version(version=2,collection=False):
         raw=g.input('sorted_cells','Actual sorted single-cell collection across source eight384-well plates; occupied well counts/identities unassigned',K.BIOLOGICAL,primary=True)
         lysis=g.input('lysis_allocations','Per-well0.3ul source lysis buffer allocations:4U RRI/0.12percentTriton/TE; total quantity/occupied well multiplicity unassigned. Biotin oligo(dT) component declared separately below from same lysis inventory.',K.MOLECULAR)
         ercc=g.input('ercc','Actual per-well0.1ul1:300000 ERCC spike allocations, total occupied well count unassigned',K.MOLECULAR)
-        prior=g.product('cell_rna','Compartment-resolved RNA collection after per-well72°C3min lysis; no cell/well identities or original RNA end classes invented',K.MOLECULAR)
-        g.react('cell_lysis','Per-well72°C3min lysis across actual reaction collection; cool on ice',S.MAGIC,((raw,R.TEMPLATE),(lysis,R.STRUCTURAL),(ercc,R.SPIKE_IN)),(prior,),reason='Array of source single-cell reactions, not a cloned representative. Per-well quantities do not imply all wells occupied.')
-        g.declare_reviewed_scope(('sorted_cells','lysis_allocations','ercc','cell_lysis'),SOURCE)
+        heat = g.input('lysis_heat', '72 °C for 3 min in each well', K.CONDITION)
+        heated = g.product('heated_cell_rna', 'Heated lysates and ERCC spike-ins in their source wells',
+                           K.MOLECULAR)
+        g.react('cell_lysis', 'Heat the plates to lyse cells and denature RNA',
+                S.THERMAL_TREATMENT,
+                ((raw, R.TEMPLATE), (lysis, R.STRUCTURAL), (ercc, R.SPIKE_IN), (heat, R.CONDITION)),
+                (heated,), source=SOURCE)
+        ice = g.input('lysis_ice', 'Immediately place the plates on ice', K.CONDITION)
+        prior = g.product('cell_rna', 'Cooled lysates in their source wells; native RNA ends unassigned',
+                          K.MOLECULAR)
+        g.react('cool_lysate', 'Cool each lysate on ice before adding the tailing mix',
+                S.THERMAL_TREATMENT, ((heated, R.TEMPLATE), (ice, R.CONDITION)), (prior,),
+                changes_molecule=False, source=SOURCE)
+        g.declare_reviewed_scope(('sorted_cells', 'lysis_allocations', 'ercc', 'lysis_heat',
+                                  'cell_lysis', 'lysis_ice', 'cool_lysate'), SOURCE)
     else:
         prior=g.input('cell_rna','Single-cell total RNA after source72°C3min lysis; original RNA ends/circular species retained as unassigned populations',K.MOLECULAR,primary=True)
     polya=g.input('polya','E.coli poly(A) polymerase, source version-specific activity,37°C15min',K.CATALYST)
@@ -216,9 +228,9 @@ def full_v2_graph():
     # The prefix represents the complete reaction collection, not one cell copied eight times.
     del g.terminals['abasic_tso']
     def inp(k,label,kind=K.MOLECULAR):return g.input(k,label,kind)
-    def op(k,label,x,extras=(),kind=S.MAGIC,outkind=K.MOLECULAR,geometry=None):
-        out=g.product(k+'_product',label+'; whole occupied library molecules and recovery distributions unassembled',outkind)
-        g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(extras),(out,),geometry=geometry,reason='Source-selected v2 direct-index workflow. Compartment arrays retained; unknown whole source polymers do not supply a canonical kit recipe.' if kind is S.MAGIC else '')
+    def op(k,label,x,extras,kind,geometry=None):
+        out=g.product(k+'_product',label+'; whole occupied library molecules and recovery distributions unassembled',K.MOLECULAR)
+        g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(extras),(out,),geometry=geometry,source=SOURCE)
         return out
     def clean(k,x,ratio):
         b=inp(k+'_beads',ratio+' source AMPure allocations per corresponding compartment',K.SELECTION)

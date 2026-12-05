@@ -90,13 +90,14 @@ def pcr_primer_references(opened):
     return first, opposite
 
 
-def hairpin_scene(barcode=None):
+def hairpin_scene(barcode=None, *, folded=True):
     bc=barcode or BARCODES[0]
     if bc not in BARCODES:raise ValueError('Selectpublishedbaselinebarcode')
     left,right=('A'+NEBNEXT_HAIRPIN).split('U')
     barcoded_hairpin(bc)
     sc=Scene();sc.strand('hairpin',[Segment('nuclear_sample_barcode',bc,feature=NUCLEAR_BARCODE),Segment('canonicalhairpinleft',left),Segment('physicaldeoxyU','U',note='SourceinternalDNAuracil; USERopensloopafterChIP'),Segment('canonicalhairpinright',right),Segment('nuclear_barcode_complement',revcomp(bc),feature=NUCLEAR_BARCODE),Segment('terminal3T','T',note='SourcePSbondimmediatelybeforethisT; physicalnucleotide, noextraPSbase')],mod5='P')
-    sc.ligation_end('hairpin','terminal3T',kind='cohesive',polarity='3-prime',text='Source3Tprotrusion/5Psinglehairpin compatiblewithsource3AdA-tailedchromatin; occupiedwholejunctionunassembled')
+    if folded:
+        sc.ligation_end('hairpin','terminal3T',kind='cohesive',polarity='3-prime',text='Source3Tprotrusion/5Psinglehairpin compatiblewithsource3AdA-tailedchromatin; occupiedwholejunctionunassembled')
     return sc
 
 def unknown_scene():
@@ -175,13 +176,22 @@ def protocol_graph():
         label='INFERRED — representative ligation-ready chromatin fragment')
     op('endprep','Source25ulnuclei+1.5enzyme+3.5buffer20C30min65C5min',prep+(inp('endprep_buffer','Actual3.5ulendprepreactionbuffer; nucleotideco-components/stockformulationunassembled',K.MOLECULAR,R.STRUCTURAL),),kind=S.END_REPAIR, state=tailed,
        product='Sourceend-repaired3A-tailedchromatinclassesinsidenuclei plusunprocessedclasses; wholemoleculesunassembled')
-    hairpin=g.input('hairpin_stock','Actualsourcehairpinbarcodeoligo; Bar1localreference, experimentalsampleassignmentunassigned',K.OLIGO,state=hairpin_scene(),chemical_state={'raw_order':SOURCE_ORDERS[0],'five_prime':'P','internal_dU':8+len(('A'+NEBNEXT_HAIRPIN).split('U')[0]),'phosphorothioate':'Bondimmediatelybeforeterminal3T; noextraresidue','source_concentrations':'Mainliteral100mMstock/15mManneal retained, interpretationunassigned','baseline':'20nuclearbarcodes; 15UMIvariantsnotselected'})
+    hairpin=g.input('hairpin_stock','Actualsourcehairpinbarcodeoligo; Bar1localreference, experimentalsampleassignmentunassigned',K.OLIGO,state=hairpin_scene(folded=False),chemical_state={'raw_order':SOURCE_ORDERS[0],'five_prime':'P','internal_dU':8+len(('A'+NEBNEXT_HAIRPIN).split('U')[0]),'phosphorothioate':'Bondimmediatelybeforeterminal3T; noextraresidue','source_concentrations':'Mainliteral100mMstock/15mManneal retained, interpretationunassigned','baseline':'20nuclearbarcodes; 15UMIvariantsnotselected'})
     annealed=g.product('hairpin_annealed','Actualsourcefoldedbarcodehairpinstock; partialfold/occupancyunassigned',K.ADAPTER,state=hairpin_scene())
-    g.react('hairpin_anneal','Source100mMstock→15mManneal/95C2min/slowcoolRT',S.MAGIC,((hairpin,R.TEMPLATE),inp('hairpin_buffer','Actual10mMTris8/50mMNaCl/1mMEDTA')),(annealed,),reason='Sourcehairpinannealingpositive; exactwholefold/stockamounts unassembled, sourceunitsnotnormalized.')
-    hu=g.product('hairpin_used','Actual1.2ulhairpinbarcodeallocation',K.ADAPTER);hr=g.product('hairpin_rest','Actualunusedannealedhairpinstock',K.ADAPTER);g.react('hairpin_allocation','Allocateactual1.2ulhairpinstock',S.SPLIT,((annealed,R.TEMPLATE),),(hu,hr));g.mark_terminal(Terminal(hr.id,Disposition.UNRESOLVED,'Unusedadapterstockamountunassigned'))
+    g.react('hairpin_anneal', 'Heat the hairpin oligo and cool to room temperature',
+            S.FOLDING, ((hairpin, R.TEMPLATE),
+                        inp('hairpin_buffer', '10 mM Tris pH 8, 50 mM NaCl, 1 mM EDTA; 95 °C for 2 min, then slow cooling')),
+            (annealed,), reason='The source describes intramolecular folding. Complete stem occupancy remains unresolved.')
+    used = g.product('hairpin_used', '1.2 µL of folded barcode adapter', K.ADAPTER,
+                     state=annealed.state)
+    rest = g.product('hairpin_rest', 'Remaining folded adapter stock', K.ADAPTER,
+                     state=annealed.state)
+    g.react('hairpin_allocation', 'Allocate folded barcode adapter to the well', S.SPLIT,
+            ((annealed, R.TEMPLATE),), (used, rest), changes_molecule=False)
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Unused adapter stock.'))
     lig=components('ligation_master','Actual15ulNEBNextUltraIIligationmastermix',[
         ('ligase',K.CATALYST,R.CATALYST,'Actualligasecomponentclassofsame15ulstock'),('other',K.MOLECULAR,R.STRUCTURAL,'Othercopresentligationmasterco-componentsunassembled')])
-    op('barcode_ligate','Source1.2ulhairpin+15ulligmaster+.5enhancer30C15min20C15min',((hu,R.STRUCTURAL),)+lig+(inp('lig_enhancer','Actual.5ulligationenhancer',K.MOLECULAR,R.STRUCTURAL),),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',tailed,hairpin_scene(),statement='SourceSI1known5P/hairpin3T/PS-protectedterminalT compatiblewithsource3Arecipientclass; fulloccupiedchromatinjunctionsunassembled.'))
+    op('barcode_ligate','Source1.2ulhairpin+15ulligmaster+.5enhancer30C15min20C15min',((used,R.STRUCTURAL),)+lig+(inp('lig_enhancer','Actual.5ulligationenhancer',K.MOLECULAR,R.STRUCTURAL),),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',tailed,used.state,statement='SourceSI1known5P/hairpin3T/PS-protectedterminalT compatiblewithsource3Arecipientclass; fulloccupiedchromatinjunctionsunassembled.'))
     op('inhibit_ligase','Source4.7ul3MNaClperwell',ports=(inp('lig_stop','Actual4.7ul3MNaCl'),),kind=S.GENERIC)
     other=g.input('other_barcoded_nuclei','Otheractualindependentlybarcoded/inhibitednucleicontributions; samplecount/barcodes/quantitiesunassigned; upstreampreparationoutside singledetailedbranch',K.MOLECULAR)
     pool=g.product('pooled_nuclei','Actualpooledbarcodednuclei',K.MOLECULAR);g.react('pool_nuclei','Physicallypoolactualindependentlybarcodednucleicontributions',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool

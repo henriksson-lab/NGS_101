@@ -7,6 +7,7 @@ import illumina as il
 from chemdraw import Scene,Construct,Segment,complement_segments,feature,revcomp,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from circular import CircularizationGeometry
 from page import head,info
@@ -41,18 +42,6 @@ class PhysicalOligo:
         sc=Scene();sc.strand('oligo',parts,mod5='phosphate' if self.phosphate5 else '')
         sc.note('oligo','Source physical ordering: '+self.source_notation+';sugar/linkage annotations apply to this reagent,not polymerase copies.')
         sc.source_physical_oligo=self
-        return sc
-    def rows(self):return self.as_scene().rows()
-
-@dataclass(frozen=True)
-class SourceAdapterPreparation:
-    oligos:tuple[PhysicalOligo,...]
-    def as_scene(self):
-        sc=Scene()
-        for i,o in enumerate(self.oligos):
-            sc.strand('oligo'+str(i),[Segment(o.name,o.sequence)],mod5='phosphate' if o.phosphate5 else '',label='Source ordering component;annealed geometry unassembled')
-            sc.note('oligo'+str(i),'Physical source ordering: '+o.source_notation)
-        sc.source_adapter_preparation=self
         return sc
     def rows(self):return self.as_scene().rows()
 
@@ -145,10 +134,10 @@ def variant_graph(variant):
         if enzyme is None:
             enzyme=inp(key+'_polymerase','Source Phusion HF for 18-cycle lcPCR')
         return op(key,x,label,S.PCR,tuple((p,R.STRUCTURAL) for p in primers)+((enzyme,R.CATALYST),),PCRGeometry.unavailable(x.state or unknown_scene(),reason='Complete source strands/primer sites unassembled;physical primer inventory is source-specific.',symmetric_species=symmetric))
-    def ligate(key,x,adapter,label):
+    def ligate(key,x,adapter,label,geometry=None):
         enzyme=inp(key+'_ligase','Source NEB TA/Blunt ligase master mix')
         scenes = (x.state, adapter.state) if key == 'barcode_ligation' else (unknown_scene(),)
-        return op(key,x,label,S.LIGATION,((adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),AdapterLigationGeometry.unavailable('Complete ligation-ready adapter ends and sealed junction geometry remain unresolved.', *scenes))
+        return op(key,x,label,S.LIGATION,((adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),geometry or AdapterLigationGeometry.unavailable('Complete ligation-ready adapter ends and sealed junction geometry remain unresolved.', *scenes))
     ol2=inp('oligo2','Physical dU-containing Oligo2 selected variant',K.OLIGO,PRIMER2)
     if variant.startswith('rna'):
         rna=g.input('rna','Source mRNA;upstream extraction outside graph',K.MOLECULAR,primary=True)
@@ -229,9 +218,38 @@ def variant_graph(variant):
     repair=inp('bead_repair_reagents','NEBNextEndRepair20C30min');main=op('bead_repair',main,'Bead-bound end repair',S.END_REPAIR,((repair,R.CATALYST),));main=clean('bead_repair_wash',main,'Magnet-retain beadDNA and wash')
     atail=inp('a_tail_reagents','Klenow exo− polymerase')
     datp=inp('a_tail_datp','Source dATP supply for bead-bound DNA',K.MOLECULAR)
-    main=op('a_tail',main,'Bead-bound dA tailing',S.TAILING,((atail,R.CATALYST),(datp,R.STRUCTURAL)));main=clean('a_tail_wash',main,'Magnet-retain beadDNA and wash')
-    adapter34=inp('adapter34','Source annealed Oligo3+4 lcPCR adapter;exact annealed end geometry unassembled',K.ADAPTER,state=SourceAdapterPreparation((OL3,OL4)))
-    main=ligate('main_ligation',main,adapter34,'Ligate Oligo3+4,roomtemperature15min');main=clean('main_ligation_wash',main,'Magnet-retain beadDNA and wash')
+    insert = Construct([Segment('Unassigned bead-bound duplex interval', 'XXXXXXXX', placeholder=True)])
+    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                             label='Selected dA-tailed bead-bound DNA')
+    main = op('a_tail', main, 'Bead-bound dA tailing', S.TAILING,
+              ((atail,R.CATALYST),(datp,R.STRUCTURAL)), state=tailed)
+    main = clean('a_tail_wash', main, 'Wash twice with B&W buffer and twice with EB')
+    oligo3 = inp('oligo3_stock', 'Source Oligo 3', K.OLIGO, state=OL3)
+    oligo4 = inp('oligo4_stock', 'Source phosphorylated Oligo 4', K.OLIGO, state=OL4)
+    adapter_view = Scene()
+    adapter_view.strand('Oligo 3', [Segment('Oligo 3 core', OL3.sequence[:-1]),
+                                     Segment('Oligo 3 terminal T', OL3.sequence[-1:],
+                                             note='Source phosphorothioate bond upstream of terminal T')])
+    core_length = len(OL3.sequence) - 1
+    adapter_view.anneal('Oligo 4', [Segment('Oligo 4 core', OL4.sequence[:core_length]),
+                                     Segment('Oligo 4 unpaired arm', OL4.sequence[core_length:])],
+                        to='Oligo 3', pair=('Oligo 4 core', 'Oligo 3 core'),
+                        unpaired=('Oligo 4 unpaired arm',), mod5='p')
+    adapter_view.overhang('Oligo 3', 'Oligo 3 terminal T', polarity='3-prime', owner='adapter')
+    adapter34 = g.product('adapter34', 'Annealed Oligo 3 and Oligo 4 adapter', K.ADAPTER,
+                          state=adapter_view)
+    anneal_condition = inp('adapter34_conditions', 'Equimolar oligos in T4 ligase buffer; 95 °C for 2 min then cool over 30 min', K.CONDITION)
+    g.react('anneal_adapter34', 'Anneal Oligo 3 and Oligo 4', S.HYBRIDIZATION,
+            ((oligo3, R.TEMPLATE), (oligo4, R.STRUCTURAL), (anneal_condition, R.CONDITION)),
+            (adapter34,))
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', main.state, adapter34.state,
+        statement='The S13 oligos form a 12-base core with a terminal 3′ dT compatible with the sample dA tail. '
+                  'The complete sealed products remain unresolved.',
+    )
+    main = ligate('main_ligation', main, adapter34, 'Ligate Oligo 3 and Oligo 4 at room temperature for 15 min',
+                  geometry=geometry)
+    main = clean('main_ligation_wash', main, 'Magnet-retain bead DNA and wash')
     five=inp('oligo5','Source mainPCRindex primer;index6 not assigned',K.OLIGO,state=index_primer())
     six=inp('oligo6','Source Oligo6 with terminalPS bond',K.OLIGO,state=OL6)
     primers=(five,six)
@@ -253,8 +271,34 @@ def variant_graph(variant):
     main = library_allocations('main', main, 'Bioanalyzer size and qPCR cluster-forming DNA measurements')
     if pair is not None:
         sap=inp('sapi','SapI37C1h');pair=op('pair_sapi',pair,'Separate pairing tube SapI digest',S.DIGESTION,((sap,R.CATALYST),));pair=clean('pair_sapi_wash',pair,'Magnet-retain beadDNA and wash')
-        adapter78=inp('adapter78','Source annealed Oligo7+8 Yadapter;exact annealed end geometry unassembled',K.ADAPTER,state=SourceAdapterPreparation((OL7,OL8)))
-        pair=ligate('pair_ligation',pair,adapter78,'Pairingadapterligation4C15min then20C15min');pair=clean('pair_ligation_wash',pair,'Magnet-retain beadDNA and wash')
+        oligo7 = inp('oligo7_stock', 'Source Oligo 7', K.OLIGO, state=OL7)
+        oligo8 = inp('oligo8_stock', 'Source phosphorylated Oligo 8', K.OLIGO, state=OL8)
+        pair_adapter = Scene()
+        pair_adapter.strand('Oligo 7', [Segment('Oligo 7 arm', OL7.sequence[:-8]),
+                                         Segment('Oligo 7 core', OL7.sequence[-8:])])
+        pair_adapter.anneal(
+            'Oligo 8', [Segment('Oligo 8 ATC tip', OL8.sequence[:3],
+                                note='Source phosphorothioate bond after the first base'),
+                        Segment('Oligo 8 core', OL8.sequence[3:11]),
+                        Segment('Oligo 8 arm', OL8.sequence[11:])],
+            to='Oligo 7', pair=('Oligo 8 core', 'Oligo 7 core'),
+            unpaired=('Oligo 8 ATC tip', 'Oligo 8 arm'), mod5='p',
+        )
+        pair_adapter.overhang('Oligo 8', 'Oligo 8 ATC tip', polarity='5-prime', owner='adapter')
+        adapter78 = g.product('adapter78', 'Annealed Oligo 7 and Oligo 8 pairing adapter',
+                              K.ADAPTER, state=pair_adapter)
+        cond78 = inp('adapter78_conditions', 'Equimolar oligos in T4 ligase buffer; 95 °C for 2 min then cool over 30 min', K.CONDITION)
+        g.react('anneal_adapter78', 'Anneal Oligo 7 and Oligo 8', S.HYBRIDIZATION,
+                ((oligo7, R.TEMPLATE), (oligo8, R.STRUCTURAL), (cond78, R.CONDITION)),
+                (adapter78,))
+        geometry78 = AdapterLigationGeometry.known(
+            'cohesive', pair_adapter,
+            statement='The printed adapter has an eight-base core and a 5′ ATC tip. '
+                      'The native SapI substrate register and sealed junction remain unresolved.',
+        )
+        pair = ligate('pair_ligation', pair, adapter78, 'Ligate pairing adapter at 4 °C then 20 °C',
+                      geometry=geometry78)
+        pair = clean('pair_ligation_wash', pair, 'Magnet-retain bead DNA and wash')
         nine=inp('oligo9','Pairing index primer uses a DIFFERENT source6base index from Oligo5;terminalPS bond',K.OLIGO,state=IndexedPrimer(index_primer(True),(len(index_primer(True))-2,)))
         pair=pcr('pair_pcr',pair,(six,nine),'Pairing18cyclelcPCR')
         pair=clean('pair_release',pair,'Retain pairingPCR supernatant;discard beads');pair=clean('pair_size',pair,'1.8×AMPure pairing-library cleanup')
@@ -283,7 +327,7 @@ COMMON_TARGETS = tuple("""
     circle_column_selection circle_column covaris circle_shear streptavidin_stock
     streptavidin_prepare_selection streptavidin_prepare capture
     bead_repair_reagents bead_repair bead_repair_wash_selection bead_repair_wash a_tail_reagents
-    a_tail_datp a_tail a_tail_wash_selection a_tail_wash adapter34 main_ligation_ligase
+    a_tail_datp a_tail a_tail_wash_selection a_tail_wash oligo3_stock oligo4_stock adapter34_conditions anneal_adapter34 adapter34 main_ligation_ligase
     main_ligation main_ligation_wash_selection main_ligation_wash oligo5 oligo6
     main_pcr_polymerase main_pcr main_release_selection main_release main_size_selection main_size
     main_allocate
@@ -297,7 +341,7 @@ DNA_TARGETS = tuple("""
 RNA_TARGETS = ('rna', 'rt12', 'tso13', 'rt_reagents', 'rna_front')
 # Published Methods 191–193: separate barcode-pairing tube.
 PAIR_TARGETS = tuple("""
-    pair_split sapi pair_sapi pair_sapi_wash_selection pair_sapi_wash adapter78
+    pair_split sapi pair_sapi pair_sapi_wash_selection pair_sapi_wash oligo7_stock oligo8_stock adapter78_conditions anneal_adapter78 adapter78
     pair_ligation_ligase pair_ligation pair_ligation_wash_selection pair_ligation_wash
     oligo9 pair_pcr_polymerase pair_pcr pair_release_selection pair_release pair_size_selection
     pair_size pair_allocate run_pooling run_pool

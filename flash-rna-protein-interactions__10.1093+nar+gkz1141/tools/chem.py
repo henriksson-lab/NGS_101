@@ -109,7 +109,14 @@ def protocol_graph():
     b.clean('rna_column','SourceZymoOligo200ulbinding/400ulEtOH/elute9.5ul')
     b.aliquot('rt_input','Actual9of9.5ulRNAeluate','Actual9ulRNAforRT','Actual.5uluntransferredRNAeluate')
     rt=g.product('rt_product','Sourceintramoleculars-oligoselfprimedcDNA/RNAhybridclasses',K.MOLECULAR,chemical_state={'primer_provenance':'Covalentlyretaineds-oligoDNA3OHaftersecondPNK; nofreshRTprimer','copied_tags':'Source13ntRNAadaptersegmentcopiedintoDNA; fullwholecDNAsequenceunassembled','self_priming_geometry':'Sourcepositivehairpincontext; completeoccupiedstructureunassembled'})
-    g.react('rt','Source20ulSSIII42/50/55C10mineach',S.MAGIC,((b.x,R.TEMPLATE),b.cat('ssiii','Actual1ulSuperScriptIII'),b.stock('rt_dntp','Actual1ul10mMdNTP'),b.cond('rt_conditions','Actual2ul10xbuffer/4ul25mMMg/2ul.1MDTT/1ulRNaseOUT')),(rt,),reason='Actualintramolecularhairpinpriming; fullRNA/cDNAhybrid/branchendgeometriesunassembled. Noexternaloligoprimeraddition.');b.x=rt
+    g.react('rt', 'Reverse-transcribe from the retained s-oligo 3′ end', S.REVERSE_TRANSCRIPTION,
+            ((b.x, R.TEMPLATE), (b.x, R.SELF_PRIMER),
+             b.cat('ssiii', '1 µL SuperScript III'),
+             b.stock('rt_dntp', '1 µL 10 mM dNTPs'),
+             b.cond('rt_conditions', '42, 50 and 55 °C for 10 min each; 2 µL 10× buffer, 4 µL 25 mM MgCl₂, 2 µL 0.1 M DTT and 1 µL RNaseOUT')),
+            (rt,), reason='The covalently retained s-oligo supplies the primer after removal of its '
+                          '3′ phosphate. The complete occupied RNA–cDNA geometry remains unresolved.')
+    b.x = rt
     parts = circle_precursor_parts()
     precursor = Scene()
     precursor.strand('cDNA', parts, mod5='phosphate', mod3='OH',

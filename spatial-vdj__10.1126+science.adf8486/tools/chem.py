@@ -160,7 +160,14 @@ def protocol_graph():
     cleanup(b,'index_clean','SourceAMPureandEtOHwashafterindexPCR')
     qc(b,'final_qc','SourceQubit/Bioanalyzerfinalanalyticalallocation; amountunassigned')
     b.split('load_select','Actualsamplesselectedforsequencingpool; amountsunassigned','SelectedindexedSRTRBsamplelibraryallocation','UntransferredindexedSRTRBlibrary')
-    b.op('sequencing_pool','Sourcepoolsindexed samples forsequencing; otheractualsamples/molaritiesunassembled',S.MAGIC,(b.stock('other_samples','Otheractualindexedlibraryallocations in sourcepool; sourcebodiesandamountsunassembled',K.MOLECULAR,R.STRUCTURAL),))
+    other_samples = g.input('other_samples', 'Other indexed sample contributions; identities and '
+                            'amounts unassigned', K.MOLECULAR)
+    sequencing_pool = g.product('sequencing_pool_product', 'Physical pool of indexed sample libraries',
+                                K.MOLECULAR)
+    g.react('sequencing_pool', 'Pool indexed sample libraries for sequencing', S.POOL,
+            ((b.x, R.TEMPLATE), (other_samples, R.TEMPLATE)), (sequencing_pool,),
+            changes_molecule=False, source='Final published SR-TRB Methods, library sequencing.')
+    b.x = sequencing_pool
     b.split('pool_loading','Actualsequencingloadingallocationfrompreparedmultisamplepool; amountunassigned','Selectedpooledlibraryloadingaliquot','Untransferredpreparedsequencingpool')
     lib=g.product('library','Published-source SRTRBsequencinglibrary; source spatial primers declared; full amplicons and selected sample index unassembled',K.LIBRARY);g.react('load','SourceNovaSeq6000SP; R135/I6/R2259',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(read_lengths={'R1':35,'I1':6,'R2':259},limitation='The published run lengths are reported here. Data S1 supplies the spatial primer/probe inventories; Ståhl reference6 resolves the three primer patterns and six-base index placement; selected sample index, occupied transcript sites and full amplicons remain unassigned. Run lengths alone do not establish molecular products.'))

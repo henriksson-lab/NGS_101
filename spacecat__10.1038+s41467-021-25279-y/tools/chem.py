@@ -102,10 +102,30 @@ def protocol_graph():
  x=cleanup(g,'array_wash',x,'Source4xPBS0thenRPMIwashbeforesealing;unloadedcells/fractionsremainphysicalwaste')
  x=op(g,'seal_lysis_capture',x,'Sourceplasmafunctionalized0.01umporepolycarbonatemembrane,37Cdry40min;lysis5Mguanidiniumthiocyanate/1mMEDTA/1%betaME/0.05%sarkosyl20minRT;hybridize2MNaCl8%PEG40minRT')
  x=cleanup(g,'collect_beads',x,'SourcecollectmRNAcapturebeadsin2MNaCl/3mMMgCl2/20mMTris/8%PEGwashbuffer,pellet1000g3min;actualarray/solution fractionsseparated')
- tso=g.input('tso','Seq-Well TSO from Supplementary Table 1', K.OLIGO,
+ tso=g.input('tso','5 µL of 100 µM Seq-Well TSO from Supplementary Table 1', K.OLIGO,
              state=oligo_scene("Seq-Well TSO", SEQWELL_TSO + "GGG", mod3="terminal rGrGrG"),
              source=TABLE_1)
- rt=g.input('rt','SourceMaximaHMinus10ul in200ulRTmix40ulH2O/40ul5xbuffer/80ul30%PEG/20uldNTP/5ulTSO/5ulRNaseinhibitor',K.CATALYST);xrt=g.product('rt_product','Sourcebead-boundcDNA/RNAcomplexeswithoriginalRNA,freeTSO/reagents andconversion/carryoverclasses; fullfirstcopy/TSgeometryunassembled',K.MOLECULAR);g.react('rt_ts','SourceRT/TS30minRT thenovernight52C endoverend;beadprimerisalreadyininputpreparation',S.MAGIC,((x,R.TEMPLATE),(tso,R.STRUCTURAL),(rt,R.CATALYST)),(xrt,),reason='KnowncompoundsourceRT/TSwithalready-carriedbeadprimer;The bead primer is already present; the TSO is from Table 1.');x=cleanup(g,'rt_wash',xrt,'Source1000g1minbeadwashes,1xTE0.5%SDS/2xTE0.01%Tween')
+ captured_rna = g.product('rt_template', 'RNA held on the Seq-Well beads', K.MOLECULAR)
+ bead_primer = g.product('rt_bead_primer', 'Oligo(dT) primer already attached to the capture beads',
+                         K.OLIGO, state=Construct(first_strand_parts()[:-1]), source=SEQWELL_BEAD)
+ g.react('rt_capture_components', 'Identify the RNA and primer in the same captured preparation',
+         S.GENERIC, ((x, R.TEMPLATE),), (captured_rna, bead_primer), changes_molecule=False)
+ enzyme = g.input('rt', '10 µL Maxima H Minus reverse transcriptase', K.CATALYST)
+ nts = g.input('rt_nts', '20 µL of 10 mM dNTPs in the shared reaction', K.MOLECULAR)
+ buffer = g.input('rt_buffer', 'Shared 200 µL RT mix with buffer, PEG and RNase inhibitor; 30 min at room temperature and overnight at 52 °C', K.CONDITION)
+ cdna = g.product('rt_first_copy', 'Bead-linked nascent first-strand cDNA and RNA template', K.MOLECULAR)
+ g.react('rt_copy', 'Copy bead-captured RNA from the bead oligo(dT) primer', S.REVERSE_TRANSCRIPTION,
+         ((captured_rna, R.TEMPLATE), (bead_primer, R.STRUCTURAL), (enzyme, R.CATALYST),
+          (nts, R.STRUCTURAL), (buffer, R.CONDITION)), (cdna,))
+ copied = Scene()
+ copied.strand('First strand', list(first_strand_parts()), label='Selected bead-linked cDNA after template switching')
+ copied.note('First strand', 'The TSO-derived end is outside this displayed interval.')
+ xrt = g.product('rt_product', 'Bead-linked first-strand cDNA after template switching and reaction companions',
+                 K.MOLECULAR, state=copied, inferred=True)
+ g.react('rt_ts', 'INFERRED — copy the switching oligo in the same RT reaction', S.TEMPLATE_SWITCHING,
+         ((cdna, R.TEMPLATE), (tso, R.STRUCTURAL), (enzyme, R.CATALYST),
+          (nts, R.STRUCTURAL), (buffer, R.CONDITION)), (xrt,))
+ x = cleanup(g, 'rt_wash', xrt, 'Source 1000g 1 min bead washes, 1× TE-SDS and 2× TE-Tween')
  x=op(g,'exoi',x,'Source170ulH2O/20ul10xExoIbuffer/10ulExoI37C1h endoverend;hydrolysisproductsretaineduntilwash',S.DIGESTION,'SourceExonucleaseI')
  x=cleanup(g,'exoi_wash',x,'SourceTE-SDSonce/TE-TWtwice physicalbeadwashes')
  x=op(g,'alkali',x,'Source500ul0.1MNaOH5minRT denaturation;bothstrandclasses/reagentsremainuntilwash')

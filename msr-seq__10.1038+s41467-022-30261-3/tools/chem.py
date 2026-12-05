@@ -184,7 +184,14 @@ def protocol_graph():
     master=g.input('vilo_master','Actual5ulSSIVVILO5xmasteraddedto20ulbeads; formulationunassembled',K.MOLECULAR);enzyme=g.product('vilo_ssiv','SameactualSSIVVILOenzymecomponent',K.CATALYST);nt=g.product('vilo_nt','SameactualVILOnucleotideinventory; exactdoseunassembled',K.MOLECULAR);other=g.product('vilo_other','OtheractualVILOsupplies/conditions, fullcompositionunassembled',K.MOLECULAR)
     g.react('vilo_components','Copresentactualmastercomponents, notnewindependentadditions',S.GENERIC,((master,R.TEMPLATE),),(enzyme,nt,other),changes_molecule=False)
     rtproduct=g.product('rt_product','Sourcehairpin-extendedcDNA/RTstop/fullproducts+unextendedCHO mixture',K.MOLECULAR,state=selected_capture_scene(extended=True),chemical_state={'primer_provenance':{'kind':'intramolecularCHO3primeend','whole_covalent_occupied_geometry':'unassembled'},'terminal_classes':'ExtendedDNA3OH versus unextendedCHO3rU3OH; unreacted/TdTclassesretained'})
-    g.react('rt','INFERRED — RT extends the CHO 3′ end at 55 °C for 10 min',S.MAGIC,((b.x,R.TEMPLATE),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL)),(rtproduct,),reason='SourceCIP/CHOselfprimingpositive; fullRNA/hairpin/cDNA/bondgeometry andVILOinternalsunassembled. No new externalRTprimeror overnightbranchinvented.');b.x=rtproduct;b.clean('rt_wash','Sourcehighsaltthenlowsaltwash')
+    g.react('rt', 'INFERRED — reverse-transcribe from the CHO 3′ end', S.REVERSE_TRANSCRIPTION,
+            ((b.x, R.TEMPLATE), (b.x, R.SELF_PRIMER), (enzyme, R.CATALYST),
+             (nt, R.STRUCTURAL), (other, R.STRUCTURAL)), (rtproduct,),
+            reason='The dephosphorylated CHO 3′ end provides the intramolecular primer. '
+                   'The full occupied hairpin and copied interval remain unresolved.')
+    b.x = rtproduct
+    b.clean('rt_high_salt', 'Wash once with high-salt buffer')
+    b.clean('rt_wash', 'Wash once with low-salt buffer')
     b.op('rnase_h','Source50ul.4UulRNaseH37C15min',S.DIGESTION,(b.cat('rnase_h_enzyme','ActualRNaseH'),b.cond('rnase_h_buffer','Actual1xRNaseHbuffer')));b.clean('rnase_h_wash','Sourcehighsalt/lowsaltwash/resuspend40ulwater')
     b.op('periodate','Source10ul250mMperiodate/.5MNaOAc5 added/RT30min',inputs=(b.stock('periodate_reagent','Actualperiodatechemicalcontributor'),b.cond('periodate_conditions','Actualsourceconditions')),product='SourceunextendedterminalrUoxidizedclasses and DNA-endedcDNAremainingligationclasses; fullconversion/offproductsunassembled')
     b.op('quench_periodate','Source167mMriboseRT5min',S.QUENCHING,(b.stock('ribose','Actualribosequenchreagent'),b.cond('ribose_conditions','Source167mMfinal/RT5min')));b.clean('periodate_wash','Sourcehighsalt/lowsaltwash')

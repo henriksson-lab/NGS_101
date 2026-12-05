@@ -82,13 +82,13 @@ def graph_for_letters(letters=5):
     g=ProtocolGraph(f'{TITLE}: {letters}-letter80nggDNA branch',authority=AUTHORITY,representation='published_instance')
     x=g.input('input','Selected 80 ng of endogenous human NA12878 genomic DNA',K.MOLECULAR,primary=True)
     def stock(key,label,kind=K.CATALYST,role=R.CATALYST,chem=None,state=None):return(g.input(key,label,kind,chemical_state=chem,state=state),role)
-    def op(key,label,kind,inputs=(),product='Source reaction mixture, residual substrates/free reagents/off-products retained until workup',geometry=None):
+    def op(key,label,kind,inputs=(),product='Source reaction mixture, residual substrates/free reagents/off-products retained until workup',geometry=None, *, state=None, inferred=False):
         nonlocal x
         kw={}
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.MAGIC:kw['reason']='Source-specific physical transition/bookkeeping remains unassembled in this selected model.'
         if geometry is not None:kw['geometry']=geometry
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=inferred);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def cond(key,label):return stock(key,label,K.CONDITION,R.CONDITION)
     def clean(key,label):
         nonlocal x
@@ -109,7 +109,15 @@ def graph_for_letters(letters=5):
     copying=[stock('klenow','Source2ul Klenow exo-minus'),stock('pnk','Source2ul T4PNK'),stock('copy_nts','Source2ul10mM each dNTP',K.MOLECULAR,R.STRUCTURAL),cond('copy_condition','Source12ulDNA+2ul10xNEBbuffer4,37C30min; source3prime-end copying relation unassembled, no external primer addition')]
     if letters==6:copying.extend([stock('early_bgt','Source extra1ulT4BGT added in same PNK/Klenow reaction'),stock('early_udp','Source extra2.5ulUDPglucose in same reaction',K.MOLECULAR,R.STRUCTURAL)])
     op('copy','Source simultaneous PNK/Klenow'+('/earlyBGT'if letters==6 else '')+' treatment; original plus newly synthesized unmodified copy linked by hairpin',S.EXTENSION,copying,product='Source original/template-copy linked DNA classes; no perfect copy completion/sequence/ligation topology imposed')
-    op('reanneal','Source95C2min, cooling-0.1C/sec reanneal',S.GENERIC,(cond('cool_condition','Source controlled cooling/annealing'),))
+    op('denature_before_reanneal', 'Denature the copied preparation for 2 min at 95 °C',
+       S.THERMAL_TREATMENT, (cond('reanneal_heat', '95 °C for 2 min'),),
+       product='Denatured template and copy preparation')
+    insert = Segment('Unassigned template and copy interval', 'XXXXXXXX', placeholder=True)
+    paired = Scene.duplex([insert], label='Selected reannealed template–copy interval')
+    paired.note('top', 'The hairpin connection and outer ends are outside the paired interval.')
+    op('reanneal', 'INFERRED — reanneal paired intervals during controlled cooling', S.FOLDING,
+       (cond('cool_condition', 'Cool at 0.1 °C per second'),),
+       product='Reannealed template and copy preparation', state=paired, inferred=True)
     ya=stock('adapter2','Source2.5ul TOTAL ready Y-adapter stock; not2.5ul of each free strand',K.ADAPTER,R.STRUCTURAL,{'source_top':Y_TOP,'source_bottom':Y_BOTTOM,'top_modified_bases':methylation(Y_TOP),'bottom_modified_bases':methylation(Y_BOTTOM),'top_phosphorothioate_after':(len(Y_TOP)-2,),'five_prime':'unassigned'},y_scene())
     op('ligate2','Source2.5ul ready adapter2+0.5ulenhancer+15ulligationmix+12ulwater20C15min',S.LIGATION,(ya,stock('ligase2','Source fresh second ligation master mix'),cond('ligation2_condition','Source stated ligation programme')),geometry=local_geometry(2))
     clean('ligate2_clean','Source SPRI after second ligation; five-letter elute30ul; six-letter source uses15ulDNA forDNMT5')

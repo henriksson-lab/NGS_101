@@ -61,11 +61,29 @@ def protocol_graph():
     b=B('CC-seq selected human component','Publishedmain205–225/261 plusSI Table5originalp17;2originals. Initial nonproteolysed extraction described in notes, outside this selected component.','Source pooled1ml nonproteolysed/RNase-treated humanDNA; individual aliquot allocations/leftovers unassembled');g=b.g
     b.op('sonicate','Source Covaris300–400bp 15min',S.FRAGMENTATION,(b.cond('covaris','10percentduty75W200cycles/burst'),))
     b.op('binding_buffer','Source1mlTE dilution plus.3MNaCl/.2percentTriton/.1percentsarcosyl',S.GENERIC,(b.cond('binding_conditions','Source protein-binding buffer'),))
-    b.split('column_aliquot','Source divided acrosssilica columns approximately20ugDNAeach',[('selected','Selected approximately20ug column input',None),('others','Other source column input aliquots for actualparallelcapture/elution',None)])
-    b.capture('silica','Source QIAGEN silica protein-binding capture, flowthrough reapplied', (b.stock('silica_membrane','Source silica-fibre membrane',K.SELECTION,R.SELECTION),))
-    b.clean('wash','Source6x600ulTEN1min, retainmembrane')
-    y=g.product('tes_eluate','Source100ulTES eluate',K.MOLECULAR);r=g.product('silica_residual','Membrane/residual fraction',K.MOLECULAR);g.react('elute','Source100ulTES .5percentSDS releases CCs',S.CLEANUP,((b.x,R.TEMPLATE),b.cond('tes','10mMTris/1mMEDTA/.5percentSDS')),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Residualmembrane'));b.x=y
-    others=g.product('other_column_eluates','Other actualparallelcolumns retained eluates for500ulpool; allocationsunassembled',K.MOLECULAR);other_residual=g.product('other_column_residual','Othercolumns separatedunretained/wash/membranefractions; recoveryunassigned',K.MOLECULAR);g.react('parallel_columns','Otheractualcolumns highsaltcapture/flowthroughreapply/6TENwashes/100ulTESelution; detailedpercolumnallocationunassembled',S.MAGIC,((g.materials['column_aliquot_others'],R.TEMPLATE),b.stock('parallel_column_membranes','Sourceotheractualsilicacolumnmembranes',K.SELECTION,R.SELECTION),b.cond('parallel_column_conditions','Same sourcebinding/wash/TESrecipe, quantitiesperpoolunassembled')),(others,other_residual),reason='Sourceparallel-columnworkuppositive; exactallocation/internalintermediategeometryunassembled.');g.mark_terminal(Terminal(other_residual.id,Disposition.UNRESOLVED,'Physicalothercolumnworkupfractions.'));pool=g.product('pooled_eluates','Source500ul pooledTES eluates',K.MOLECULAR);g.react('elution_pool','Source pool columneluates to500ul',S.POOL,((b.x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
+    selected, peers = b.split(
+        'column_aliquot', 'Divide the DNA across silica columns at approximately 20 µg per column',
+        [('selected', 'Selected column input', None),
+         ('others', 'Inputs to the other columns, kept separate', None)])
+    eluates = []
+    for prefix, aliquots, scope in (('', selected, 'selected column'),
+                                    ('peer_', peers, 'other columns independently')):
+        b.x = aliquots
+        b.capture(prefix + 'silica', 'Bind to silica and reapply flowthrough: ' + scope,
+                  (b.stock(prefix + 'silica_membrane', 'Source silica-fibre membranes',
+                           K.SELECTION, R.SELECTION),))
+        b.clean(prefix + 'wash', 'Wash each membrane six times with TEN: ' + scope)
+        eluate = g.product(prefix + 'tes_eluate', 'Retained TES eluates: ' + scope, K.MOLECULAR)
+        residual = g.product(prefix + 'silica_residual', 'Residual membranes: ' + scope, K.MOLECULAR)
+        g.react(prefix + 'elute', 'Elute with 100 µL TES per column: ' + scope, S.CLEANUP,
+                ((b.x, R.TEMPLATE), b.cond(prefix + 'tes', '10 mM Tris, 1 mM EDTA, 0.5% SDS')),
+                (eluate, residual))
+        g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, 'Residual membrane fraction'))
+        eluates.append(eluate)
+    pool = g.product('pooled_eluates', 'Source 500 µL pooled TES eluates', K.MOLECULAR)
+    g.react('elution_pool', 'Pool the separate column eluates', S.POOL,
+            tuple((eluate, R.TEMPLATE) for eluate in eluates), (pool,), changes_molecule=False)
+    b.x = pool
     b.op('proteinase','Source1mg/mlPK30min60C',S.DEPROTEINIZATION,(b.stock('pk','SourceProteinaseK'),))
     b.op('carrier','Source.2mg/mlglycogen/200mMNaOAc/1.41mlethanol−80Covernight',S.GENERIC,(b.stock('glycogen','Sourcephysicalglycogencarrier',K.MOLECULAR,R.STRUCTURAL),b.cond('precip_conditions','Sourceethanol/acetate/temperature')))
     b.clean('precipitate','Source20,000g1h4C/1.5ml70percentethanol/airdry10min/resuspend52ulTris')
@@ -117,7 +135,7 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     import re
-    c=Check();g=protocol_graph();c('P7 before unmask',g.steps['tdp2'].inputs[0].material,'p7_clean_kept');c('No secondendprep',g.steps['ligate_p5'].inputs[0].material,'tdp2_clean_kept');c('Qubitactualaliquot',g.terminals['qubit1_qc'].disposition,Disposition.QC);c('Qubitnotwholeproduction',g.steps['endprep'].inputs[0].material,'qubit1_production');c('SecondQubitnotPCR',g.steps['pcr'].inputs[0].material,'qubit2_production');c('Silicaunretainedopen',g.terminals['silica_unbound'].disposition,Disposition.UNRESOLVED);c('Actualcolumnpool',g.steps['elution_pool'].kind,S.POOL);c('OthercolumneluatesderivefromsameinitialDNA',g.steps['parallel_columns'].inputs[0].material,'column_aliquot_others')
+    c=Check();g=protocol_graph();c('P7 before unmask',g.steps['tdp2'].inputs[0].material,'p7_clean_kept');c('No secondendprep',g.steps['ligate_p5'].inputs[0].material,'tdp2_clean_kept');c('Qubitactualaliquot',g.terminals['qubit1_qc'].disposition,Disposition.QC);c('Qubitnotwholeproduction',g.steps['endprep'].inputs[0].material,'qubit1_production');c('SecondQubitnotPCR',g.steps['pcr'].inputs[0].material,'qubit2_production');c('Silicaunretainedopen',g.terminals['silica_unbound'].disposition,Disposition.UNRESOLVED);c('Actualcolumnpool',g.steps['elution_pool'].kind,S.POOL);c('OthercolumneluatesderivefromsameinitialDNA',g.steps['peer_silica'].inputs[0].material,'column_aliquot_others')
     c('P5wholeupper',P5TOP,'ACACTCTTTCCCTACACGACGCTCTTCCGATCT');c('P5wholelowerinclinvT',P5BOTTOM,'GATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTT');c('P7wholeupperinclinvT',P7TOP,'GATCGGAAGAGCACACGTCTGAACTCCAGTCACT');c('P7wholelower',P7BOTTOM,'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT')
     c('Invertedbaseinventoryretained',sum(len(z.top)for z in adapter(7).strands['top'].segs),len(P7TOP));c('Privatepartial',bool(g.publication_problems()),True)
     path=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-019-12802-5_supp_41467_2019_12802_MOESM1_ESM.pdf.txt'
