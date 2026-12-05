@@ -57,3 +57,7 @@ The private schematic marks both junctions and retains the Bridge-1
 3′ amine through the wash into tagging PCR. The genomic ends and
 corresponding splint pool members remain unassigned.
 [Published Methods and Additional file 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC8188667/)
+
+### Sequential thymidine-analog incorporation
+
+The defining Methods distinguish EdU and BrdU exposures in released K562 cells, with an intervening wash. The preview now shows the successive populations of nascent DNA that carry the two thymidine analogs. Intracellular nucleotide pools, genomic positions and occupancy remain unresolved.

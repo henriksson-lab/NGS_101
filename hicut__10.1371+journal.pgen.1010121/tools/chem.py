@@ -37,6 +37,22 @@ def inferred_pcr_contacts():
     scene.blank('i7')
     return scene
 
+def cutana_adapter_reference():
+    """Vendor lot 20142001-C1 (15-1117), not a HiCuT lot assignment."""
+    scene = Scene()
+    for arm, prefix in (('A', 'GCTCTTCCGGCAGCGTCA'), ('B', S7)):
+        strand = f'Tn5ME-{arm}'
+        scene.strand(strand, [Segment('vendor arm', prefix, inferred=True),
+                              Segment('mosaic end', ME, inferred=True)],
+                     label=f'INFERRED {strand} vendor-lot reference')
+        scene.anneal(strand + '_reverse',
+                     [Segment('mosaic-end reverse', revcomp(ME), inferred=True)],
+                     to=strand, pair=('mosaic-end reverse', 'mosaic end'),
+                     label='Vendor-lot reverse oligo', mod5='P')
+        if arm == 'B':
+            scene.blank(strand)
+    return scene
+
 def protocol_graph():
     g=ProtocolGraph('HiCuT selected CTCF contact/tagmentation preparation',authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','Source100000cells; selectedCTCFpreparation, exactcell/genomeunassigned',K.BIOLOGICAL,primary=True)
@@ -58,7 +74,7 @@ def protocol_graph():
         g.react(k+'_components','CopresentcomponentsofONEactualsourcepreparedstock; nofreshduplicateadditions',S.GENERIC,((st,R.TEMPLATE),),tuple(outs),changes_molecule=False);return tuple(ports)
     def allocate(k,label,qc=False):
         nonlocal x
-        u=g.product(k+'_used',label,K.MOLECULAR);r=g.product(k+'_rest','Actualremainingstock; amount/fateunassigned',K.MOLECULAR)
+        u=g.product(k+'_used',label,K.QC if qc else K.MOLECULAR);r=g.product(k+'_rest','Actualremainingstock; amount/fateunassigned',K.MOLECULAR)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(u,r));g.mark_terminal(Terminal(u.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else'Untransferredstocknotautomaticallydiscarded'));x=r if qc else u
     op('formaldehyde','Source.5ml1percentFA10minRT/.2Mglycine5minRT15minice',(inp('fa_supplies','Actualformaldehyde/glycinechemicalsupplies; packagingunassigned',K.MOLECULAR,R.STRUCTURAL),))
     clean('first_wash','Source.05percentBSA/PBSwash/2000g5min',(inp('first_bsa','ActualBSAwashmolecularcarrier',K.MOLECULAR,R.STRUCTURAL),))
@@ -112,6 +128,13 @@ def protocol_graph():
        product='Tag-bearing DNA in the retained preparation, with other DNA and reaction material',
        reason='The bound stock comes from the earlier targeting step. The actual retained adapter '
               'strand orders and occupied DNA ends remain open.')
+    g.annotate(DetailView(
+        'tagment', 'INFERRED — period CUTANA loaded adapter reference',
+        'The supplier data sheet for catalog 15-1117, lot 20142001-C1, lists both '
+        'long strands and the phosphorylated mosaic-end reverse strand. HiCuT names '
+        'the preloaded 20× product family without a lot. This comparison checks the '
+        'vendor duplexes and leaves the study adapter lot and occupied fragment ends open.',
+        cutana_adapter_reference()))
     clean('tagment_supernatant','SourceREMOVEactualposttagmentationsupernatant; RETAINmaterialforrelease')
     op('release','Release tagged DNA with Proteinase K and Release Buffer at 58 °C for 1 hour, then 68 °C for 2 hours',
        (inp('release_pk','1 µL of 20 mg/mL Proteinase K for DNA release',K.CATALYST,R.CATALYST),

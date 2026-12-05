@@ -87,8 +87,14 @@ def finish_library(g, second_cdna):
     adapter = g.input('indexed_adapter', 'TruSeq v2 indexed adapter; study member unassigned',
                       K.ADAPTER, source=FINISHING_GUIDE)
     ligase = g.input('ligase_mix', 'DNA Ligase Mix', K.CATALYST, source=FINISHING_GUIDE)
+    adapted_view = Scene()
+    adapted_view.strand('adapter-ligated DNA', [
+        Segment('unassigned first adapter interval', '[adapter]', placeholder=True, inferred=True),
+        insert,
+        Segment('unassigned opposite adapter interval', '[adapter]', placeholder=True, inferred=True),
+    ], label='INFERRED — one strand of a representative adapter-bearing cDNA')
     attached = g.product('adapted_cdna', 'Adapter ligation reaction products', K.MOLECULAR,
-                         inferred=True, source=FINISHING_GUIDE)
+                         state=adapted_view, inferred=True, source=FINISHING_GUIDE)
     geometry = reported_adapter_end(
         'TruSeq v2 indexed adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
         substrate_scenes=(tailed,), inferred=True,
@@ -98,8 +104,29 @@ def finish_library(g, second_cdna):
             S.LIGATION, ((adenylated, R.TEMPLATE), (adapter, R.STRUCTURAL),
                          (ligase, R.CATALYST)), (attached,), geometry=geometry,
             source=FINISHING_GUIDE)
-    ligated = clean(g, 'purify_ligated', attached, 'INFERRED — clean up the ligation products',
-                    source=FINISHING_GUIDE)
+    ligation_workup = ('Illumina TruSeq RNA v2 15026495 Rev F, Clean Up ALP, '
+                       'LS pp. 36–38 and HS pp. 78–80; conditional kit workup.')
+    stop = g.input('ligation_stop_buffer', 'Reference Stop Ligation Buffer', K.CONDITION,
+                   source=ligation_workup, inferred=True)
+    stopped = g.product('stopped_ligation', 'Stopped ligation mixture with adapter-bearing DNA',
+                        K.MOLECULAR, state=adapted_view, inferred=True)
+    g.react('stop_ligation', 'INFERRED — stop the adapter ligation before cleanup',
+            S.QUENCHING, ((attached,R.TEMPLATE),(stop,R.CONDITION)), (stopped,),
+            source=ligation_workup)
+    first_recovery = clean(
+        g, 'first_ligation_cleanup', stopped,
+        'INFERRED — first AMPure XP cleanup, then transfer the DNA eluate',
+        retained='First ligation-cleanup eluate for the second bead recovery',
+        source=ligation_workup, state=stopped.state)
+    ligated = clean(
+        g, 'purify_ligated', first_recovery,
+        'INFERRED — second AMPure XP cleanup, then transfer the eluate for PCR',
+        retained='Second ligation-cleanup eluate for PCR',
+        source=ligation_workup, state=first_recovery.state)
+    g.declare_reviewed_scope((
+        'ligation_stop_buffer', 'stop_ligation', 'first_ligation_cleanup_condition',
+        'first_ligation_cleanup', 'purify_ligated_condition', 'purify_ligated',
+    ), ligation_workup)
     primers = g.input('primer_cocktail', 'TruSeq v2 PCR Primer Cocktail', K.MOLECULAR,
                       source=FINISHING_GUIDE)
     forward = g.product('primer_cocktail_forward', 'One adapter-binding role in the PCR Primer Cocktail',
@@ -129,7 +156,7 @@ def finish_library(g, second_cdna):
         ('purify_cdna_condition', 'purify_cdna', 'repair_ends_mix', 'repair_ends',
          'purify_repaired_condition', 'purify_repaired', 'tail_ends_mix', 'tail_ends',
          'indexed_adapter', 'ligase_mix', 'ligate_adapters',
-         'purify_ligated_condition', 'purify_ligated', 'primer_cocktail',
+         'primer_cocktail',
          'describe_primer_cocktail', 'pcr_master_mix', 'enrich_library',
          'purify_amplified_condition', 'purify_amplified'),
         FINISHING_GUIDE + '; conditional kit implementation. ' + ADAPTER_SEQUENCE_SOURCE)

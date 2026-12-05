@@ -11,6 +11,21 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
+def capture_rna_contact():
+    """Representative RNA contact. The genomic DNA has its own material role."""
+    sc = Scene()
+    region = Segment('Xist RNA target region', 'X' * 24, placeholder=True, inferred=True)
+    complement = Segment('antisense RNA probe region', 'x' * 24, placeholder=True, inferred=True)
+    sc.strand('target RNA', [region], label='INFERRED — endogenous Xist RNA region')
+    sc.anneal('capture probe', [complement], to='target RNA',
+              pair=(complement.name, region.name), label='INFERRED — biotinylated antisense RNA')
+    sc.note('capture probe', 'One intended 120-nt complementary region, drawn schematically. '
+                            'Probe ends and the distribution of biotinylated U residues are open.')
+    sc.strand('associated DNA',
+              [Segment('associated chromatin DNA', '[associated chromatin DNA]', placeholder=True)],
+              label='Separate DNA population carried with the captured RNA complex')
+    return sc
+
 def released_library_input():
     sc=Scene()
     sc.strand('genomic fragment', [
@@ -96,8 +111,10 @@ def protocol_graph():
     x=op(g,'denaturing_conditions',x,'Source3Mguanidinethiocyanatehybridizationbuffer',S.GENERIC,reagent='Sourceguanidinethiocyanate/buffer')
     beads=g.input('preclear_beads','Sourcestreptavidinmagneticpreclearbeads',K.SELECTION);kept=g.product('precleared','SourcepreclearedlysateforRNAprobehybridization; noidealnonbindingpopulationasserted',K.MOLECULAR);bound=g.product('preclear_bound','Physicalpreclearbead-associatedcompanionmaterial, laterfateunreviewed',K.MOLECULAR)
     g.react('preclear','Source45C20minstreptavidinpreclear',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(kept,bound));g.mark_terminal(Terminal(bound.id,Disposition.UNRESOLVED,'Actualpreclearcompanionfraction; exactfate/unwantedcompositionunassembled.'))
-    condition=g.input('hyb_conditions','Sourceheatedlysate/RNAprobes45C2h',K.CONDITION);y=g.product('hybridized','RNAprobes/endogenousRNA/chromatinDNAcomplexpopulation plusfreeprobes/background/remnants',K.MOLECULAR)
-    g.react('hybridize','SourceRNAantisensecapturehybridization',S.HYBRIDIZATION,((kept,R.TEMPLATE),(probe,R.STRUCTURAL),(condition,R.CONDITION)),(y,))
+    condition=g.input('hyb_conditions','Sourceheatedlysate/RNAprobes45C2h',K.CONDITION);y = g.product('hybridized', 'RNA probe and chromatin complex mixture with free probes',
+                  K.MOLECULAR, state=capture_rna_contact(), inferred=True)
+    g.react('hybridize','INFERRED RNA contact — hybridize the antisense probes to Xist',S.HYBRIDIZATION,((kept,R.TEMPLATE),(probe,R.STRUCTURAL),(condition,R.CONDITION)),(y,))
+    g.declare_reviewed_scope(('hybridize',), 'Published Science Methods, RAP and figure 1A')
     beads=g.input('capture_beads','SourcestreptavidincoatedbeadsforbiotinRNAprobecomplexes',K.SELECTION);yes=g.product('bound','Sourceprobe-boundRNA/chromatinDNA/proteinbeadpreparation',K.MOLECULAR);no=g.product('capture_unbound','Physicallyseparatedunboundcapturecompanion, sourceexactfateunassigned',K.MOLECULAR)
     g.react('capture','Sourceprobecomplexstreptavidincapture',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(beads,R.SELECTION)),(yes,no));g.mark_terminal(Terminal(no.id,Disposition.UNRESOLVED,'Noidealpurity orsourceunstateddownstreamfate.'))
     x=clean(g,'wash',yes,'Sourcesix45Cwashes retainingbeadprobe/chromatinpreparation')

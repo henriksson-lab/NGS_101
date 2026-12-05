@@ -56,3 +56,17 @@ bundle primer scraper was rerun for this pass.
 The historical E7300 v5.0 manual puts PCR directly after RT and prints the 5′ SR adapter, SR PCR primer, SR RT primer and example Index Primer 1. In a reference cDNA that reaches the 5′ RNA adapter, the SR PCR primer binds to the copied 5′ adapter and extends through the insert and RT-primer-derived region. The reverse primer then pairs with the complement of the RT-primer-derived segment in that first PCR copy. The ordered panels compute both contacts. [NEB E7300 v5.0, pp. 8 and 18](https://s3.amazonaws.com/pr-journal/77pfw26.pdf)
 
 This is a reference for the kit family. The actual study kit revision, primer index, extent of first-strand synthesis and native PCR template contacts remain open. The bound and free-adapter reference populations stay separate. No sequencing files were sampled.
+
+### End-repair RNA cleanup and publication status
+
+The defining HAC-seq Methods (PMC7969016, JATS line 85) name Zymo
+RNA Clean & Concentrator-5 after end repair. The later manufacturer
+guide v3.1.3, p. 5, describes loading RNA in binding buffer and
+ethanol, washing the membrane and recovering the eluate. The
+maintenance graph follows those reference fractions in all three
+groups while retaining the source-supported 5′ phosphate/3′ hydroxyl
+end class. The exact study kit revision and cleanup procedure remain
+open. The audit still needs a complete source inventory and evidence
+for the study library oligos and acquired run geometry before
+publication.
+[Zymo RNA Clean & Concentrator-5 guide v3.1.3](https://files.zymoresearch.com/protocols/_r1013_r1014_r1015_r1016_rna_clean_concentrator-5.pdf#page=7)

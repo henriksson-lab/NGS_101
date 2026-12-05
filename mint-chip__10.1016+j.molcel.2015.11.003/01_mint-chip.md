@@ -110,3 +110,17 @@ The reference assumes that the initial cDNA retained the SBS3-derived
 contact and that extension copied through to the RT-primer arm.
 The actual occupancy and full PCR1 product remain open.
 [Published Supplemental Information, Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)
+
+### First-strand synthesis handoff
+
+The associated Mint-ChIP methods §6 delegate reverse transcription to
+SuperScript III First-Strand Synthesis SuperMix 18080-400 and specify
+the custom Table S2 random-hexamer primer. The corresponding
+manufacturer sheet MAN0001347 Rev. A.0, p. 2, shows a distinct
+primer-annealing setup, addition of first-strand reaction and enzyme
+mixes, and heat termination. All four assay branches preserve the
+primed IVT RNA through synthesis and route the heat-terminated
+preparation into the study's 1× SPRI cleanup. The historical guide
+revision, primer occupancy, actual copy lengths and exact run
+configuration remain unresolved.
+[SuperScript III First-Strand Synthesis SuperMix instructions](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscript_firststrandsupermix_man.pdf#page=2)

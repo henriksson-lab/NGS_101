@@ -49,3 +49,16 @@ distinct. Index 1 is a reference member. The exact native ligation
 junction, selected index and occupied products remain open.
 No reads were sampled.
 [Defining NOIR sequencing article and Supplementary Table S3](https://pmc.ncbi.nlm.nih.gov/articles/PMC4535617/)
+
+### PCR reaction after linear-product recovery
+
+Published Supplementary Methods pp. 1–2 describes adding the PCR
+reagents to the post-linear AMPure preparation, removing the beads,
+and amplifying the remaining solution with Platinum Taq High Fidelity.
+The graph now follows the bead-cleared mixture into a typed PCR for
+both platform branches. The Ion reference carries the reported
+nucleotide, buffer, magnesium and target-dependent cycling conditions.
+The Illumina branch uses the printed indexed primer family and
+Platinum Taq. The study does not assign that branch the Ion cycling
+conditions. The study-specific post-linear precursors, occupied
+primer contacts and selected readout configurations remain open.

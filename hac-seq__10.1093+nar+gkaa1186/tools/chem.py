@@ -161,6 +161,50 @@ def vendor_pcr_copy_reference():
         "The index primer's 3′ arm can bind the copied RT-primer region in this product.")
     return forward, reverse
 
+def recover_end_repaired_rna(graph, repaired):
+ source = ('HAC-seq Methods line 85; Zymo RNA Clean & Concentrator-5 '
+           'manual v3.1.3, Total RNA Clean-up, p. 5, as a later reference.')
+ column = graph.input('end_repair_column', 'Reference Zymo-Spin IC column',
+                      K.SELECTION, source=source, inferred=True)
+ binding = graph.input('end_repair_binding', 'Reference RNA Binding Buffer and ethanol',
+                       K.CONDITION, source=source, inferred=True)
+ bound = graph.product('end_repair_bound', 'Representative RNA retained on the column',
+                       K.MOLECULAR, state=repaired.state, inferred=True)
+ flowthrough = graph.product('end_repair_load_waste', 'Separated column load flow-through',
+                             K.WASTE, inferred=True)
+ graph.react('end_repair_bind', 'INFERRED — bind end-repaired RNA to the cleanup column',
+             S.AFFINITY_CAPTURE, ((repaired,R.TEMPLATE),(column,R.SELECTION),
+                                  (binding,R.CONDITION)), (bound,flowthrough), source=source)
+ graph.discard(flowthrough, 'The reference total-RNA workup discards this flow-through.')
+ washes = graph.input('end_repair_wash_buffers', 'Reference RNA Prep and Wash Buffers',
+                      K.CONDITION, source=source, inferred=True)
+ retained = graph.product('end_repair_washed', 'RNA retained through the column washes',
+                          K.MOLECULAR, state=bound.state, inferred=True)
+ wash_liquid = graph.product('end_repair_wash_waste', 'Separated prep and wash solutions',
+                             K.WASTE, inferred=True)
+ graph.react('end_repair_wash', 'INFERRED — wash retained end-repaired RNA',
+             S.CLEANUP, ((bound,R.TEMPLATE),(washes,R.CONDITION)),
+             (retained,wash_liquid), source=source)
+ graph.discard(wash_liquid, 'Reference discarded wash fractions.')
+ water = graph.input('end_repair_eluent', 'Reference DNase/RNase-free water',
+                     K.CONDITION, source=source, inferred=True)
+ recovered = graph.product('end_repair_clean_kept', 'Recovered RNA with the source end class',
+                           K.MOLECULAR, state=retained.state, inferred=True)
+ residue = graph.product('end_repair_column_residue', 'Used column with possible RNA carryover',
+                         K.MOLECULAR, inferred=True)
+ graph.react('end_repair_clean', 'INFERRED — recover end-repaired RNA in the eluate',
+             S.EXTRACTION, ((retained,R.TEMPLATE),(water,R.CONDITION)),
+             (recovered,residue), source=source,
+             reason='The study names the kit but leaves the historical revision and exact cleanup settings open.')
+ graph.mark_terminal(Terminal(residue.id,Disposition.UNRESOLVED,
+                              'Used column remains outside the recovered RNA.'))
+ graph.declare_reviewed_scope((
+     'end_repair_column', 'end_repair_binding', 'end_repair_bind',
+     'end_repair_wash_buffers', 'end_repair_wash', 'end_repair_eluent', 'end_repair_clean',
+ ), source)
+ return recovered
+
+
 def graph_for_group(group):
  if group not in GROUPS:raise ValueError('Explicit source Ctrl/HAC/DM-HAC group required')
  g=ProtocolGraph('HAC-seq — source '+group+' library arm',authority=SOURCE,representation='published_instance')
@@ -172,7 +216,7 @@ def graph_for_group(group):
  x=cleanup(g,'fragment_ethanol',x,'Source ethanol precipitation afterfragmentation')
  x=op(g,'dephosphorylate',x,'Source Antarcticphosphatase followingmanufacturer protocol; before HAC',S.DEPHOSPHORYLATION,'SourceAntarcticphosphatase,fullconditionsunassembled')
  x=op(g,'rephosphorylate',x,'Source T4PNK followingmanufacturer protocol; sourceend-repaired RNA5P/3OH,exactsequence/endpopulationsunassembled',S.PHOSPHORYLATION,'SourceT4polynucleotidekinase; before chemicalcleavage,not after',state=rna_end_classes(cleaved=False))
- x=cleanup(g,'end_repair_clean',x,'SourceZymoRNA-CleanandConcentrator5 afterinitialendprocessing')
+ x=recover_end_repaired_rna(g,x)
  if group in {'HAC','DM-HAC'}:
   x=op(g,'hydrazine',x,'Source25ulicecold10%hydrazine/3MNaCl,onice4h; selectivechemistryreported,notcompleteconversion/absolute specificity imposed',S.CHEMICAL_CONVERSION,'Sourcehydrazine/highsalt conditions')
   x=cleanup(g,'hydrazine_ethanol',x,'Sourceethanolprecipitationstops hydrazinereaction;RNA pellet retained')

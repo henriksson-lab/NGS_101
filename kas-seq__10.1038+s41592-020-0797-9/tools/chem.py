@@ -152,41 +152,49 @@ def _bulk_library(g,prefix,dna,cycles):
               label='INFERRED complementary DNA interior and selected adaptor class')
   return view
 
- extension=stock('swift_extension_mix','Reference Extension reaction mix',K.CATALYST,R.CATALYST)
+ extension_y1=stock('swift_extension_y1','Reference Y1 contribution to Extension mix; role unresolved',
+                    K.MOLECULAR,R.STRUCTURAL)
+ extension_y2=stock('swift_extension_y2','Reference Enzyme Y2 contribution to Extension mix',
+                    K.CATALYST,R.CATALYST)
  duplex=g.product(prefix+'_swift_extended','DNA with a complementary strand copied from the adapted parent',
                   K.MOLECULAR,state=duplex_view(),inferred=True)
  g.react(prefix+'_swift_extend','INFERRED — extend a primer to make the complementary DNA strand',
-         S.EXTENSION,((adapted,R.TEMPLATE),extension),(duplex,),source=SWIFT_GUIDE)
+         S.EXTENSION,((adapted,R.TEMPLATE),extension_y1,extension_y2),(duplex,),source=SWIFT_GUIDE)
  clean=_cleanup(g,prefix+'_swift_extension_cleanup',duplex,
                 'Swift reference — recover extended DNA by bead cleanup')
  adapter=stock('swift_second_adapter','Reference second truncated adaptor in the ligation reagents',
                K.ADAPTER,R.STRUCTURAL)
  ligase=stock('swift_ligase','Reference ligation enzyme B3',K.CATALYST,R.CATALYST)
+ ligation_buffer=stock('swift_ligation_buffer','Reference Buffer B1 in the Ligation mix',
+                       K.CONDITION,R.CONDITION)
  ligated=g.product(prefix+'_swift_ligated','Reference DNA with the second truncated adaptor',
                    K.MOLECULAR,state=duplex_view(second_adaptor=True),inferred=True)
  adapter_view=Scene()
  adapter_view.strand('kit adaptor',[role('Second truncated adaptor; sequence and end geometry open')])
  g.react(prefix+'_swift_ligate','INFERRED — ligate the second truncated adaptor after extension',
-         S.LIGATION,((clean,R.TEMPLATE),adapter,ligase),(ligated,),source=SWIFT_GUIDE,
+         S.LIGATION,((clean,R.TEMPLATE),adapter,ligase,ligation_buffer),(ligated,),source=SWIFT_GUIDE,
          geometry=AdapterLigationGeometry.unavailable('The exact second-adaptor ligating ends remain open.',
                                                       adapter_view))
  prepared=_cleanup(g,prefix+'_swift_ligation_cleanup',ligated,
                    'Swift reference — recover adaptor-bearing DNA by bead cleanup')
  primers=(stock('swift_p5','P5-side PCR primer contribution, member unassigned',K.OLIGO,R.STRUCTURAL),
           stock('swift_p7','P7-side PCR primer contribution, member unassigned',K.OLIGO,R.STRUCTURAL))
- polymerase=stock('swift_pcr_mix','Reference indexing PCR polymerase',K.CATALYST,R.CATALYST)
+ polymerase=stock('swift_pcr_mix','Reference Enzyme R3 in the Indexing PCR mix',K.CATALYST,R.CATALYST)
+ pcr_buffer=stock('swift_pcr_buffer','Reference Buffer R1 in the Indexing PCR mix',K.CONDITION,R.CONDITION)
+ pcr_reagent=stock('swift_pcr_reagent','Reference Reagent R2 in the Indexing PCR mix; composition unresolved',
+                   K.MOLECULAR,R.STRUCTURAL)
  amplified=g.product(prefix+'_swift_amplified','Indexed PCR DNA before cleanup',K.MOLECULAR,
                      state=BULK_LIBRARY,inferred=True)
  g.react(prefix+'_library_prep','Amplify the bulk library for '+cycles+' PCR cycles',S.PCR,
-         ((prepared,R.TEMPLATE),*primers,polymerase),(amplified,),
+         ((prepared,R.TEMPLATE),*primers,polymerase,pcr_buffer,pcr_reagent),(amplified,),
          geometry=PCRGeometry.unavailable(prepared.state, reason='Actual Swift primer members and full binding sites remain open.'))
  library=_cleanup(g,prefix+'_swift_pcr_cleanup',amplified,
                   'Swift reference — recover the indexed DNA library',output_kind=K.LIBRARY)
  g.declare_reviewed_scope(tuple(prefix+'_'+suffix for suffix in (
-     'swift_adaptase_mix','swift_adaptase','swift_extension_mix','swift_extend',
+     'swift_adaptase_mix','swift_adaptase','swift_extension_y1','swift_extension_y2','swift_extend',
      'swift_extension_cleanup_condition','swift_extension_cleanup','swift_second_adapter',
-     'swift_ligase','swift_ligate','swift_ligation_cleanup_condition','swift_ligation_cleanup',
-     'swift_p5','swift_p7','swift_pcr_mix','swift_pcr_cleanup_condition','swift_pcr_cleanup',
+     'swift_ligase','swift_ligation_buffer','swift_ligate','swift_ligation_cleanup_condition','swift_ligation_cleanup',
+     'swift_p5','swift_p7','swift_pcr_mix','swift_pcr_buffer','swift_pcr_reagent','swift_pcr_cleanup_condition','swift_pcr_cleanup',
      'swift_pcr_cleanup_dna',
  )),SWIFT_GUIDE)
  g.sequence(_loading_portion(g,prefix,library),SequencingPlan(library=BULK_LIBRARY,limitation='Bulk completed arm is a vendor-supported inference; exact run primers and index mask are unassigned. Associated accepted manuscript specifies NextSeq500 SE80; publisher protocol specifies single-end.',read_lengths={'Read 1':80},acquired_roles=('Read 1',)))

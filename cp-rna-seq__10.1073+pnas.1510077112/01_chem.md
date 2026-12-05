@@ -81,3 +81,7 @@ from PMC and the publisher. Both attachment routes remained
 inaccessible during this pass. The original acquisition mask and
 complete study-specific PCR geometry remain open.
 [2015 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/) · [Named SI Appendix](https://pmc.ncbi.nlm.nih.gov/articles/instance/4517238/bin/pnas.1510077112.sapp.pdf)
+
+### Native PAGE handoff in the detailed procedure
+
+The associated 2016 cP-RNA-seq procedure selects bands present in the full reaction and absent in the comparison lane without CIP/T4 PNK treatment. Steps 60–71 describe excision on a native gel, overnight elution from crushed gel, and ethanol precipitation of the collected aqueous fraction. The private schematic traces the excised material and eluate separately. Applicability to the exact 2015 preparation still depends on the defining supplement.

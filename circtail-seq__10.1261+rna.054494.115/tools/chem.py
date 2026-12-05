@@ -161,11 +161,25 @@ def protocol_graph_for(gene='co1',replicate='a'):
     pool=g.product('pooled','Six-libraryapproximatelyequalBioanalyzerquantitypool',K.MOLECULAR);g.react('pool','Physicalsix-librarypool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
     phix=g.input('phix','IndependentdiversePhiXlibrary;sourcefractionunassigned',K.LIBRARY,primary=True);mixed=g.product('with_phix','PhysicalcircTAIL/PhiXloadingmixture',K.LIBRARY)
     g.react('spike','SourcePhiXadditiontounderclusteredrun',S.POOL,((pool,R.TEMPLATE),(phix,R.TEMPLATE)),(mixed,))
-    g.sequence(mixed,SequencingPlan(
+    g.sequence(mixed, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
-        limitation='MiSeq v2 paired-end run. Sample-index acquisition and primer coordinates '
-                   'remain unassigned. Diversity offsets are trimmed during read processing.'))
-    g.add_source_item(SourceItem('pending','FullgeneRNA/circle/PCRjunctiongeometry,sourceoptimizationreactionallocations,remainingrunmembers and procedural predecessor scope','Privatepartialgraph;source-tableoligosonly,nofullsource/absenceaudit.'));return g
+        read_uses={
+            'Read 1': 'Diversity offset followed by the gene-specific primer region and amplicon',
+            'Read 2': 'Diversity offset followed by the opposite primer region and amplicon',
+        },
+        limitation='MiSeq v2 paired-end run. Barcodes sort samples; the 4–6 nt diversity offsets '
+                   'are clipped from both mates during processing. Exact index acquisition and native '
+                   'sequencing-primer coordinates remain unassigned.'))
+    sequencing_source = 'Gazestani et al., published Methods: Sequencing and Read processing'
+    g.declare_reviewed_scope(('bioanalyzer', 'kapaqc', 'other_libraries', 'pool',
+                              'phix', 'spike', 'with_phix'), sequencing_source)
+    g.add_source_item(SourceItem(
+        'pending', 'Native transcript/circle and primer occupancy, PCR optimization allocations, '
+                   'index acquisition, remaining run members and predecessor scope',
+        'The private graph covers the selected paper route only. Source Tables and read processing '
+        'do not establish full native junction or complete run assignments.'))
+    return g
+
 
 def protocol_graph():return protocol_graph_for()
 def render_page():
@@ -181,7 +195,7 @@ def render_page():
         '<main class="wrap"><h1>circTAIL-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private preview of the source-selected library route. The diagram follows one '
-             'representative PCR aliquot. All five independent PCR products contribute to '
+             'representative PCR aliquot. All five PCR aliquot products contribute to '
              'the recombined material. The inferred amplicon illustrates incorporation '
              'of both printed primers on a full-length copy. Native junction sequence, '
              'occupied PCR primer sites and actual sequencing-primer assignments remain unresolved.'),

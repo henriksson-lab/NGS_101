@@ -3,7 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Scene,Segment,Construct,complement_segments,feature,panel,revcomp,workflow_from_protocol_graph,workflow_panel
-from pcr import PrimerExtension
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
 PAGE_FILE='chem.html'
@@ -141,9 +141,54 @@ def protocol_graph():
             f = g.input(k + "_pcr_f", "Source Ion PCR primer, whole member unassigned", K.OLIGO)
             r = g.input(k + "_pcr_r", "Source Ion PCR primer, whole body unassigned",
                         K.OLIGO, chemical_state=sample_inventory(platform))
-        x=o.join(k+'_pcr_mix',(x,f,r),'DissolvepurifiedDNAin20µLPlatinumTaqHighFidelityPCRmixture;Q5comparisonisaseparatesourcevariant')
-        x=o.clean(k+'_pcr_bead_remove',x,'SourceexplicitremovalofAMPurebeadsbeforePCR;retainsolution')
-        x=o.op(k+'_pcr',x,'Source30cyclesPCR95°C15s/60°C1minTP53or63°CKRAS/CTNNB1;targetallocationunreviewed','PlatinumTaqHighFidelity')
+        pcr_source = "NOIR published Supplementary Methods pp. 1–2, standard final amplification."
+        enzyme_label = ('Source 0.4 units Platinum Taq High Fidelity' if platform == 'Ion'
+                        else 'Source Platinum Taq High Fidelity polymerase')
+        platinum = g.input(k+'_platinum', enzyme_label, K.CATALYST, source=pcr_source)
+        buffer_label = ('1× High Fidelity PCR Buffer with 2 mM MgSO₄'
+                        if platform == 'Ion' else 'PCR buffer and magnesium supply; concentrations open')
+        buffer = g.input(k+'_pcr_buffer', buffer_label, K.CONDITION, source=pcr_source)
+        nts_label = 'Source 0.2 mM dNTP supply' if platform == 'Ion' else 'Source dNTP supply'
+        nts = g.input(k+'_pcr_nts', nts_label, K.MOLECULAR, source=pcr_source)
+        reaction = g.product(k+'_pcr_mix_out', 'Complete PCR mixture with residual purification beads',
+                             K.MOLECULAR)
+        g.react(k+'_pcr_mix', 'Resuspend the post-linear cleanup material in the PCR reaction mix',
+                S.GENERIC, ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
+                            (platinum,R.CATALYST),(buffer,R.CONDITION),(nts,R.STRUCTURAL)),
+                (reaction,), changes_molecule=False, source=pcr_source)
+        template_dna = Scene()
+        template_dna.strand('template', [Segment('amplifiable sequence unresolved',
+                                                 '[post-linear DNA]', placeholder=True)])
+        prepared = g.product(k+'_pcr_bead_remove_kept', 'PCR solution after removing the AMPure beads',
+                             K.MOLECULAR)
+        beads = g.product(k+'_pcr_bead_remove_removed', 'Removed AMPure beads', K.WASTE)
+        g.react(k+'_pcr_bead_remove', 'Remove the AMPure beads before thermal cycling',
+                S.CLEANUP, ((reaction,R.TEMPLATE),), (prepared,beads), source=pcr_source)
+        g.discard(beads, 'The source takes the reaction solution into thermal cycling.')
+        template = g.product(k+'_pcr_template', 'Post-linear DNA in the same PCR solution',
+                             K.MOLECULAR, state=template_dna)
+        forward = g.product(k+'_pcr_mixed_forward', f.label, K.OLIGO, state=f.state)
+        reverse = g.product(k+'_pcr_mixed_reverse', r.label, K.OLIGO, state=r.state,
+                            chemical_state=r.chemical_state)
+        enzyme = g.product(k+'_pcr_mixed_polymerase', 'Same Platinum Taq polymerase in solution', K.CATALYST)
+        in_buffer = g.product(k+'_pcr_mixed_buffer', 'Same PCR buffer in solution', K.CONDITION)
+        in_nts = g.product(k+'_pcr_mixed_nts', 'Same dNTP supply in solution', K.MOLECULAR)
+        g.react(k+'_pcr_components', 'Show the components still present in one PCR solution',
+                S.GENERIC, ((prepared,R.TEMPLATE),), (template,forward,reverse,enzyme,in_buffer,in_nts),
+                changes_molecule=False, source=pcr_source)
+        programme_label = ('2 min at 95 °C; 30 cycles of 15 s at 95 °C and 1 min at 60 °C '
+                           'for TP53 or 63 °C for KRAS/CTNNB1'
+                           if platform == 'Ion' else 'Study-specific Illumina cycling conditions open')
+        programme = g.input(k+'_pcr_programme', programme_label, K.CONDITION, source=pcr_source)
+        x = g.product(k+'_pcr_out', 'Amplified library mixture before product cleanup', K.MOLECULAR)
+        g.react(k+'_pcr', 'Amplify the bead-cleared library with Platinum Taq High Fidelity',
+                S.PCR, ((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+                        (enzyme,R.CATALYST),(in_buffer,R.CONDITION),(in_nts,R.STRUCTURAL),
+                        (programme,R.CONDITION)), (x,),
+                geometry=PCRGeometry.unavailable(
+                    template.state, reason='The source does not assign the whole occupied '
+                    'post-linear precursor for this branch. Table S3 contacts are conditional.'),
+                source=pcr_source)
         workup = ('AMPure XP or MinElute gel extraction' if platform == 'Ion' else
                   'two 1× AMPure XP cleanups, with gel purification also recommended')
         x = o.clean(k + '_purify', x, 'Recover PCR products by the reported cleanup: ' + workup

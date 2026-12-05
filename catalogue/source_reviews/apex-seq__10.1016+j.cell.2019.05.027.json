@@ -288,5 +288,10 @@
       "oligo_scraper": "Ran on external bundle. Validation and superseded-preprint oligos were not treated as source NGS reagents.",
       "verification": "Six tests, private page build, visible reaction sequence, pairing lint and source-review checker. No completion marker."
     }
-  ]
+  ],
+  "conditional_stranded_finishing_review": {
+    "locations": "Fazal Cell STAR Methods, APEX-seq library preparation, and Key Resources Table (cached associated manuscript PMC6786773 plus prior published comparison; bundle scraped). Illumina TruSeq Stranded mRNA 15031047 Rev. E, printed pp. 28–40.",
+    "finding": "The Methods-named guide provides a conditional local dA/dT ligation, fresh AMPure workup, two primer roles in one cocktail, and PCR/AMPure recovery that feed separate sequencing QC and production aliquots.",
+    "gate": "Uncovered pending_kit remains. Shared or conditional guide support does not reconcile the two named study kits, exact adapter arms, index and occupied primer sites."
+  }
 }

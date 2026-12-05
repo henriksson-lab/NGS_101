@@ -92,14 +92,17 @@ def _capture_release(graph, prefix, template):
     return released
 
 
-def _rna_product(*, ligated5=False):
+def _rna_product(*, ligated5=False, phosphorylated5=False):
     sc = Scene()
     nascent_rna = role("nascent run-on RNA with biotin near its 3′ end")
     parts = [nascent_rna, Segment("VRA3", VRA3, inferred=True)]
     if ligated5:
         parts.insert(0, role("study 5′ adapter"))
-    sc.strand("ligated RNA", parts, mod3="inverted dT", label="INFERRED — Jurkat VRA3 branch")
+    sc.strand("ligated RNA", parts, mod5="phosphate" if phosphorylated5 else "",
+              mod3="inverted dT", label="INFERRED — Jurkat VRA3 branch")
     sc.junction("ligated RNA", nascent_rna.name, "VRA3")
+    if ligated5:
+        sc.junction("ligated RNA", parts[0].name, nascent_rna.name)
     return sc
 
 
@@ -181,7 +184,9 @@ def protocol_graph():
     graph.react("decap", "Remove remaining 5′ caps with RppH", StepKind.DIGESTION,
                 ((second, InputRole.TEMPLATE), (rpph, InputRole.CATALYST)), (decapped,))
     pnk = graph.input("pnk", "polynucleotide kinase, source M0201L", MaterialKind.CATALYST)
-    phosphorylated = graph.product("phosphorylated", "5′-phosphorylated RNA", MaterialKind.MOLECULAR, state=decapped.state)
+    phosphorylated = graph.product("phosphorylated", "Selected 5′-phosphorylated RNA class",
+                                   MaterialKind.MOLECULAR,
+                                   state=_rna_product(phosphorylated5=True), inferred=True)
     graph.react("phosphorylate", "Phosphorylate RNA 5′ ends", StepKind.PHOSPHORYLATION,
                 ((decapped, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)), (phosphorylated,))
     cleanup = graph.input("repair_trizol", "Trizol purification after 5′ end preparation", MaterialKind.CONDITION)

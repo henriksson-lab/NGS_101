@@ -45,3 +45,7 @@ and the preview did not expose its text in this pass. The original
 library chemistry, index acquisition and primer placement remain open.
 [Defining paper](https://doi.org/10.1126/science.1237973)
 [Caltech supplementary attachment](https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1)
+
+## The RNA contact before capture
+
+The published RAP Methods and Figure 1A distinguish the intended antisense RNA probe–Xist hybrid from the associated chromatin DNA. The graph now shows those as separate populations. One schematic paired region represents the probe’s 120-nt target-complementary interval. Exact probe and target bases, ends, biotin occupancy and association geometry remain open. The supplemental PDF and manuscript attachment still failed retrieval in this pass. [Defining Science article](https://doi.org/10.1126/science.1237973) · [Supplemental record](https://authors.library.caltech.edu/records/amcs7-wre05)

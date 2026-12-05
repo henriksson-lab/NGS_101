@@ -9,7 +9,8 @@ import illumina as il
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_model import role
+from circular import CircularizationGeometry
+from protocol_model import closed_circle, role
 SOURCE='PublishedPMC5861125 Results45–53/Methods171/183–201; publishedSI/MOESM1 FigS1originalp2 andTable7originalp12. Main/SI two originals; no predecessor recipe imported.'
 TAG='AGTCA'
 P5_PRIMER=il.TRUSEQ_P5_FULL
@@ -43,8 +44,8 @@ def op(g,key,x,label,reagent='Source catalysts/conditions; complete mixture inve
     if kind==S.REVERSE_TRANSCRIPTION:inp.append((g.input(key+'_primer','Source barcodedRTprimer; wholeoligo/modifiedendsunassembled',K.OLIGO),R.STRUCTURAL))
     g.react(key,label,kind,inp,(y,),**kwargs);return y
 
-def separate(g,key,x,label):
-    r=g.input(key+'_selection',label,K.SELECTION);y=g.product(key+'_retained','Source retained physical preparation; exact composition/carryover unassigned',K.MOLECULAR);w=g.product(key+'_removed','Actual source separated/unbound/matrix fractions',K.WASTE)
+def separate(g,key,x,label,*,state=None):
+    r=g.input(key+'_selection',label,K.SELECTION);y=g.product(key+'_retained','Source retained physical preparation; exact composition/carryover unassigned',K.MOLECULAR,state=state);w=g.product(key+'_removed','Actual source separated/unbound/matrix fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(r,R.SELECTION)),(y,w));g.discard(w,'Source physical separation only; no perfect target/background classifier.');return y
 
 def protocol_graph():
@@ -84,8 +85,32 @@ def protocol_graph():
     x=separate(g,'column',x,'SourceZymoDNA CleanandConcentratorcolumn recovery')
     x=op(g,'rt',x,'SourceSuperScriptIII/barcodedRT, mixture retained beforepool',reagent='SourceSSIII/dNTPs;exactbuffer/timeunassembled',kind=S.REVERSE_TRANSCRIPTION)
     other=g.input('other_cdnas','Independent biologicalreplicate/condition/mockcontrolcDNAs; individualpreparations unassembled',K.MOLECULAR,primary=True);pool=g.product('cdna_pool','Source pooledcDNAs beforegel andjointPCR; no independentnormalization asserted',K.MOLECULAR);g.react('joint_pool','MixrelevantRTproducts before gel fractionation',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
-    x=separate(g,'urea_page',pool,'Source6percent/6MureaPAA fractionatescDNA; exact windows/fractionmembershipunassigned')
-    x=op(g,'circle',x,'SourceCircLigasecDNAcircularization;fullmolecules/junction/reagentinventoryunassembled')
+    circle_parts = (
+        role('RT-primer-derived region', inferred=True),
+        role('transcript-derived cDNA', inferred=True),
+        role('opposite cDNA end', inferred=True),
+    )
+    linear = Scene()
+    linear.strand('cDNA', circle_parts, label='INFERRED — circle-competent cDNA class',
+                  mod5='P', mod3='OH')
+    x = separate(g, 'urea_page', pool, 'Fractionate pooled cDNA on the source denaturing gel',
+                 state=linear)
+    ligase = g.input('circle_stock', 'Source CircLigase', K.CATALYST)
+    circularized = g.product(
+        'circle_product', 'Circularized selected cDNA and co-present reaction products',
+        K.MOLECULAR, inferred=True,
+        state=closed_circle('INFERRED — selected cDNA circle', circle_parts,
+                            closure_label='Original cDNA ends joined by CircLigase'))
+    g.react('circle', 'INFERRED local closure — join the ends of gel-recovered cDNA',
+            S.CIRCULARIZATION, ((x, R.TEMPLATE), (ligase, R.CATALYST)), (circularized,),
+            geometry=CircularizationGeometry.known(
+                'single-strand intramolecular ligation',
+                statement='The study reports CircLigase. The period product manual establishes '
+                          'ligation of a selected 5′ monophosphate to its own 3′ hydroxyl. '
+                          'Precursor end installation and complete orders remain open.'))
+    g.declare_reviewed_scope(('urea_page', 'circle_stock', 'circle'),
+                             'Published Methods 171 and MOESM1 Fig. S1; CircLigase manual p. 2')
+    x = circularized
     precursor=Scene()
     precursor.strand('linearized copy',[role('native cDNA end at restriction opening'),
                                        role('barcoded cDNA path through circle closure'),

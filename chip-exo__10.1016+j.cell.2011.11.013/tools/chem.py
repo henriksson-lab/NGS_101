@@ -105,7 +105,30 @@ def selected_5prime_resection(sequence,stop):
     return SelectedResection(sequence[stop:],sequence[:stop],sequence)
 def protocol_graph():
     g=ProtocolGraph('ChIP-exo — associated2011SOLiDmain-methodscope',authority=SOURCE,representation='published_instance')
-    x=g.input('chip','SourceimmunoprecipitatedcrosslinkedchromatinonSepharose;priorstandardChIPVenters2009methodunreviewed',K.MOLECULAR,primary=True)
+    chip_method = ('Venters and Pugh 2009, Genome Research p. 368, Chromatin '
+                   'immunoprecipitation; delegated by Rhee and Pugh 2011 Experimental Procedures')
+    chromatin = g.input('crosslinked_chromatin', 'Crosslinked yeast chromatin pellet after lysis',
+                        K.BIOLOGICAL, primary=True, source=chip_method)
+    sonication = g.input('chip_sonication', 'Predecessor chromatin sonication', K.CONDITION)
+    sheared = g.product('sheared_chromatin', 'Sheared crosslinked yeast chromatin', K.MOLECULAR)
+    g.react('shear_chromatin', 'Sonicate the recovered yeast chromatin pellet',
+            S.FRAGMENTATION, ((chromatin, R.TEMPLATE), (sonication, R.CONDITION)),
+            (sheared,), source=chip_method)
+    resin = g.input('chip_resin', 'Antibody capture on Sepharose; exact selected reagent open',
+                    K.SELECTION)
+    x = g.product('chip', 'Immunoprecipitated crosslinked chromatin still on Sepharose',
+                  K.MOLECULAR)
+    nonretained = g.product('chip_nonretained', 'Chromatin outside the affinity-captured fraction',
+                            K.MOLECULAR)
+    g.react('capture_chromatin', 'Immunoprecipitate the sheared chromatin and retain resin',
+            S.AFFINITY_CAPTURE, ((sheared, R.TEMPLATE), (resin, R.SELECTION)),
+            (x, nonretained), source=chip_method)
+    g.mark_terminal(Terminal(
+        nonretained.id, Disposition.UNRESOLVED,
+        'Outside the on-resin ChIP-exo library route. Exact workup and fate remain open.'))
+    g.declare_reviewed_scope(
+        ('crosslinked_chromatin', 'chip_sonication', 'shear_chromatin',
+         'chip_resin', 'capture_chromatin'), chip_method)
     x=op(g,'polish',x,'Sourceon-resinDNApolishing',S.END_REPAIR,reagent='ExactchemistrySIenzyme/endsunreviewed',catalyst=True)
     a=g.input('p2_adapter','SourceoriginalSOLiDP2adapterfamily;exactsequence/modifications/endgeometryunreviewed',K.OLIGO);cat=g.input('p2_ligase','Sourceadapterligationcatalyticconditionsunreviewed',K.CATALYST);y=g.product('p2_product','P2-bearingchromatinDNAplusunligatedDNA/freeP2/resin/reactioncompanions',K.MOLECULAR)
     g.react('p2_ligate','Sourceon-resinP2adapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=adapter_boundary(
@@ -140,7 +163,7 @@ def protocol_graph():
             ((x, R.TEMPLATE), (gel, R.SELECTION)), (lib, off_band))
     g.discard(off_band, 'Outside the source-selected gel-purified library fraction.')
     g.sequence(lib,SequencingPlan(limitation='SourceactualSOLiDsequencer,notIllumina. Exactreadcycles/colourspaceadapterlandingunreviewed. Shiftedtagcoordinatesandpeakpairsarecomputational;notgenomicDNAedits orproofeverymoleculestopsperfectlyatonebarrier.'))
-    g.add_source_item(SourceItem('pending','Published Extended Experimental Procedures, cited Venters 2009 ChIP and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
+    g.add_source_item(SourceItem('pending','Published Extended Experimental Procedures, upstream ChIP workup and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
     return g
 def selftest():
     from checks import Check

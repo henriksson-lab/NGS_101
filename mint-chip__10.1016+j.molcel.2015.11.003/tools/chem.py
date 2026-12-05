@@ -21,7 +21,9 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR)
+        remainder_kind = K.QC if disposition == Disposition.QC else K.MOLECULAR
+        r=self.g.product(key+'_remainder',remainder,remainder_kind)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
 
 AUTHORITY = ('Associated author manuscript PMC4707994 main 70–86 and 134–170; '
@@ -231,12 +233,38 @@ def protocol_graph():
         b.op(name+'_ivt','HiScribe T7 transcription at 37°C',S.TRANSCRIPTION,(b.stock(name+'_t7','ActualT7RNApolymerase mix'),b.stock(name+'_rntp','ActualkitNTPbuffermix',K.MOLECULAR,R.STRUCTURAL)),product='T7-derived RNA and residual DNA, including carrier DNA; transcript and template end details remain unassigned')
         b.op(name+'_dnase','1ulkitDNase37C15min after IVT',S.DIGESTION,(b.stock(name+'_dnase_stock','Actual1ulDNase'),))
         b.clean(name+'_rna','Source Silane RNA cleanup')
-        b.op(name+'_rt','Reverse-transcribe the recovered IVT RNA with the Table S2 primer',
-             S.REVERSE_TRANSCRIPTION,
-             (b.stock(name+'_rtmix','Source SSIII First-Strand Synthesis SuperMix'),
-              b.stock(name+'_rtprimer','Table S2 RT primer with random hexamer',
-                      K.OLIGO,R.STRUCTURAL,state=rt_primer_scene())),
-             state=first_strand_cdna())
+        rt_reference = ('Mint-ChIP manuscript §6 and SuperScript III First-Strand Synthesis '
+                        'SuperMix 18080-400, MAN0001347 Rev. A.0, p. 2, steps 2–6.')
+        rt_primer = g.input(name+'_rtprimer', 'Table S2 source RT primer with random hexamer',
+                            K.OLIGO, state=rt_primer_scene(), source=rt_reference)
+        annealing_buffer = g.input(name+'_rt_annealing_buffer', 'Reference kit Annealing Buffer',
+                                   K.CONDITION, source=rt_reference, inferred=True)
+        primed = g.product(name+'_rt_primed', 'IVT RNA and the annealed custom RT primer',
+                           K.MOLECULAR, inferred=True)
+        g.react(name+'_rt_anneal', 'INFERRED — anneal the Table S2 primer to the recovered IVT RNA',
+                S.HYBRIDIZATION, ((b.x,R.TEMPLATE),(rt_primer,R.STRUCTURAL),
+                                  (annealing_buffer,R.CONDITION)), (primed,), source=rt_reference)
+        enzyme_mix = g.input(name+'_rtmix', 'Reference SuperScript III/RNaseOUT enzyme mix',
+                             K.CATALYST, source=rt_reference, inferred=True)
+        reaction_mix = g.input(name+'_rt_reaction_mix', 'Reference First-Strand Reaction Mix',
+                               K.MOLECULAR, source=rt_reference, inferred=True)
+        cdna = g.product(name+'_rt_product', 'First-strand cDNA and retained reaction companions',
+                         K.MOLECULAR, state=first_strand_cdna(), inferred=True)
+        g.react(name+'_rt', 'Reverse-transcribe the primed IVT RNA', S.REVERSE_TRANSCRIPTION,
+                ((primed,R.TEMPLATE),(primed,R.SELF_PRIMER),(enzyme_mix,R.CATALYST),
+                 (reaction_mix,R.STRUCTURAL)), (cdna,), source=rt_reference)
+        heat = g.input(name+'_rt_heat', 'Reference heat termination of reverse transcription',
+                       K.CONDITION, source=rt_reference, inferred=True)
+        terminated = g.product(name+'_rt_terminated', 'Heat-terminated first-strand preparation',
+                               K.MOLECULAR, state=cdna.state, inferred=True)
+        g.react(name+'_rt_terminate', 'INFERRED — heat-terminate first-strand synthesis',
+                S.THERMAL_TREATMENT, ((cdna,R.TEMPLATE),(heat,R.CONDITION)),
+                (terminated,), source=rt_reference)
+        g.declare_reviewed_scope(tuple(name+suffix for suffix in (
+            '_rtprimer', '_rt_annealing_buffer', '_rt_anneal', '_rtmix',
+            '_rt_reaction_mix', '_rt', '_rt_heat', '_rt_terminate',
+        )), rt_reference)
+        b.x = terminated
         b.clean(name+'_cdna','1× SPRI, retain cDNA above 100 bp',state=b.x.state)
         pcr1_primers = []
         for key, sequence in (('for',TRUSEQ_READ1),('rev',TRUSEQ_READ2)):

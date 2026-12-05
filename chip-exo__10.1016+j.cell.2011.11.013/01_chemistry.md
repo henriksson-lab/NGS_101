@@ -8,11 +8,11 @@ Rhee and Pugh2011, *Comprehensive genome-wide protein-DNA interactions detected 
 
 ## Source operations
 
-🟢 Original SOLiD branch: start with immunoprecipitated crosslinkedDNA on Sepharose from prior Venters/Pugh2009 ChIP (not reviewed/imported); polish DNA, ligate P2adapter, lambda5′→3′digest onresin, elute DNA, reversecrosslinks/proteinaseK65°C, ethanolprecipitate, denature95°C, extend from P2primer, ligate P1adapter at the lambda-defined boundary, PCR, gelpurify and sequence on SOLiD. Exact adapter/primer bodies, modifications, ligation ends, enzymes/conditions beyond those named, cycles and read layout remain unreviewed. No later Illumina ChIP-exo or Nexus/iCLIP recipe supplies these.
+🟢 Original SOLiD branch: start with immunoprecipitated crosslinkedDNA on Sepharose from the cited Venters and Pugh 2009 yeast ChIP; polish DNA, ligate P2adapter, lambda5′→3′digest onresin, elute DNA, reversecrosslinks/proteinaseK65°C, ethanolprecipitate, denature95°C, extend from P2primer, ligate P1adapter at the lambda-defined boundary, PCR, gelpurify and sequence on SOLiD. Exact adapter/primer bodies, modifications, ligation ends, enzymes/conditions beyond those named, cycles and read layout remain unreviewed. No later Illumina ChIP-exo or Nexus/iCLIP recipe supplies these.
 
 🟡 A caller-selected resection reference retains both removedDNA and remainingDNA and creates a complementary copy without changing the native strand. The selected stop is inferred, not a factor-specific physical barrier/offset/yield prediction. Digestion fragments and protein remnants persist until the actual source elution/precipitation. Denaturation separates strands without destroying DNA. Peak-pair positioning and read-coordinate shifts are computational readouts, not physical editing.
 
-This private incomplete graph includes source-known downstream operations through SOLiD acquisition. The chemistry DOC, cited prior ChIP (Venters/Pugh2009 DOI10.1101/gr.084970.108) and historical SOLiD reagent/oligo/run originals remain explicit later targets; no information is claimed absent and no full-source audit completed.
+This private incomplete graph includes source-known downstream operations through SOLiD acquisition. The chemistry DOC, deeper ChIP dependency and historical SOLiD reagent/oligo/run originals remain explicit later targets; no information is claimed absent and no full-source audit completed.
 
 🟡 The regional model identifies the P2-defined side of the copy and the
 exonuclease-defined P1 attachment boundary. The PCR view references this
@@ -51,3 +51,10 @@ present before elution. The regional geometry represents a selected
 barrier outcome. The exact barrier positions, native P2 ends and final
 library primer sites remain open.
 [Published article](https://www.cell.com/article/S0092867411013511/pdf#page=2)
+
+
+## Delegated yeast ChIP handoff
+
+The defining Experimental Procedures cite Venters and Pugh 2009 for standard ChIP. Its Chromatin immunoprecipitation subsection on p. 368 places sonication before antibody capture of sheared yeast chromatin. The ChIP-exo graph now follows the retained Sepharose material directly into on-resin end polishing. The exact resin antibody and the upstream Zanton and Pugh 2004 workup remain open. The predecessor's later LM-PCR and microarray preparation do not apply to this SOLiD route. [Venters and Pugh, p. 368](https://genome.cshlp.org/content/19/3/360.full.pdf#page=9)
+
+The defining article identifies [SRA044886](https://www.ncbi.nlm.nih.gov/sra/?term=SRA044886) as the sequencing deposit. The Extended Experimental Procedures and historical library sources still block analysis of those reads for adapters and occupied sites. No reads were sampled.

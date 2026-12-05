@@ -6,6 +6,7 @@ from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, Ste
 from page import head,info
 from pcr import PCRGeometry, PrimerExtension
 from protocol_views import render_annotations
+from protocol_model import role
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -51,7 +52,7 @@ def index_primer(which):
     raise ValueError(which)
 
 def analytical_allocation(g, key, material, label):
-    analytical = g.product(key+'_analytical', 'Actual '+label+' analytical allocation; amount unassembled', K.MOLECULAR)
+    analytical = g.product(key+'_analytical', 'Actual '+label+' analytical allocation; amount unassembled', K.QC)
     production = g.product(key+'_production', 'Production DNA library retained separately from '+label+' assay; whole molecules unassembled', K.LIBRARY)
     g.react(key+'_allocation', 'Separate source '+label+' analytical material from production library', S.SPLIT, ((material, R.TEMPLATE),), (analytical, production))
     return analytical, production
@@ -73,8 +74,20 @@ def rna_library_qc(g, library):
     buffer = g.product('powerup_buffer', 'Buffer co-present in actual PowerUp master stock', K.CONDITION)
     dye = g.product('powerup_dye', 'SYBR Green reporter co-present in actual PowerUp master stock', K.MOLECULAR)
     g.react('powerup_components', 'Expose co-present master-stock components; no extra additions', S.GENERIC, ((stock, R.STRUCTURAL),), (enzyme, nts, buffer, dye), changes_molecule=False)
-    readout = g.product('rna_qa_readout', 'Source CFX qPCR analytical preparation/readout; assay primers and full chemistry unassembled', K.QC)
-    g.react('rna_qa', 'Source analytical library qPCR; production library remains separate', S.MAGIC, ((aliquot, R.TEMPLATE), (enzyme, R.CATALYST), (nts, R.STRUCTURAL), (buffer, R.CONDITION), (dye, R.STRUCTURAL)), (readout,), reason='Actual analytical assay known; whole analytical primer/amplicon geometry unassembled.')
+    source = 'Published scGR-seq Methods, Single-cell RNA sequencing'
+    forward = g.input('rna_qa_forward', 'Analytical qPCR forward primer role', K.OLIGO, source=source)
+    reverse = g.input('rna_qa_reverse', 'Analytical qPCR reverse primer role', K.OLIGO, source=source)
+    template = Construct([role('Single-cell cDNA library, analytical primer sites unresolved')])
+    reaction = g.product('rna_qa_mixture', 'Amplified analytical aliquot with SYBR Green', K.MOLECULAR)
+    g.react('rna_qa', 'Amplify the separate library aliquot for quantification', S.PCR,
+            ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (enzyme, R.CATALYST), (nts, R.STRUCTURAL), (buffer, R.CONDITION), (dye, R.STRUCTURAL)),
+            (reaction,), source=source,
+            geometry=PCRGeometry.unavailable(template, reason='The source names the assay and master mix. Exact primers and occupied sites remain open.'))
+    readout = g.product('rna_qa_readout', 'Source CFX qPCR analytical preparation and readout', K.QC)
+    g.react('rna_qa_measure', 'Quantify the analytical library on the CFX Connect',
+            S.GENERIC, ((reaction, R.TEMPLATE),), (readout,),
+            changes_molecule=False, source=source)
     g.mark_terminal(Terminal(readout.id, Disposition.QC, 'Analytical material is not loaded for production sequencing.'))
     standard = g.input('dna_standards', 'Actual source Takara DNA standards for library quantification; separate calibration preparations, quantities unassembled', K.MOLECULAR)
     calibrated = g.product('dna_standard_qa', 'Source calibration-standard analytical preparations; internal assay reagents unassembled', K.QC)

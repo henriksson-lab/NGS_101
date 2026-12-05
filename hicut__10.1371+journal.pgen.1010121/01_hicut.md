@@ -82,3 +82,7 @@ representative blunt DpnII end with its filled GATC sequence. The actual joined
 genomic fragments, cleavage sites and loaded adapter structures remain open.
 [In situ Hi-C](https://doi.org/10.1016/j.cell.2014.11.021) ·
 [Hi-C 3.0](https://doi.org/10.1002/cpz1.198)
+
+## Period pAG–Tn5 adapter reference
+
+The supplier's 20× CUTANA pAG–Tn5 data sheet for catalog 15-1117, lot 20142001-C1, names the two adapter orders and the 5′-phosphorylated reverse oligo. The private model pairs each long strand to its shared reverse partner as a conditional vendor-lot view. The studied reagent matches the named product family and stock concentration. The defining Methods give neither a catalog number nor a lot, so the exact study stock, retained adapter occupancy and occupied PCR geometry remain unresolved. The Qubit and qPCR allocations are now typed as QC material. Source inventory coverage is still required for publication. [Period EpiCypher data sheet](https://d1lqgfmy9cwjff.cloudfront.net/bio/pdf/admin/ep_15-1117_datasheet.pdf)

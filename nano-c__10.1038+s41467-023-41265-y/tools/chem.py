@@ -6,10 +6,12 @@ sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from chemdraw import Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import molecule, role
+from restriction import RestrictionEnzyme
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 AUTHORITY='PublishedPMC10497529 main231–245/113–121/Fig3PDFp5; SI1actualFigS4p7; Data4MOESM7 originalXLSX A72/B75–B104. Closed3originals.'
 LINKER='TTAGA'
 SBFI='CCTGCAGG'
+SBFI_CUT = RestrictionEnzyme('SbfI', SBFI, 6, 2)
 SPACER='TTAGA'
 T7='TAATACGACTCACTATAGGGAG'
 UP='CTAGGGAGTAAAATACAACAAAGTTGTCAA'
@@ -24,6 +26,36 @@ def binding_scene(side='up'):
     s.anneal('target',[Segment('INFERRED complementary genomic interval',revcomp(arm),inferred=True)],to='probe',pair=('INFERRED complementary genomic interval','30nttargetarm'));return s
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('Whole molecules unassembled','[unassembled]',placeholder=True)]);return s
+
+def sbfi_product_references():
+    """One local duplex cut with defined promoter and bead sides."""
+    enzyme = SBFI_CUT
+    upstream = Segment('biotin-side linker and site', LINKER + SBFI[:enzyme.bottom_cut],
+                       inferred=True)
+    promoter = Segment('site remnant and T7 promoter', SBFI[enzyme.top_cut:] + SPACER + T7,
+                       inferred=True)
+    top_overhang = Segment('biotin-side 3′ overhang', enzyme.overhang, inferred=True)
+    bottom_overhang = Segment('promoter-side 3′ overhang', revcomp(enzyme.overhang),
+                              inferred=True)
+
+    bead = Scene()
+    bead.strand('linker', [upstream, top_overhang], label='INFERRED biotin-bearing side')
+    bead.anneal('linker complement',
+                [Segment('linker complement', revcomp(upstream.top), inferred=True)],
+                to='linker', pair=('linker complement', upstream.name))
+    bead.overhang('linker', top_overhang.name, polarity=enzyme.end)
+    bead.note('linker', 'The source linker begins with a biotinylated T.')
+
+    released = Scene()
+    released.strand('promoter', [promoter], label='INFERRED — promoter-bearing released DNA')
+    released.anneal('promoter complement',
+                    [Segment('promoter complement', revcomp(promoter.top), inferred=True),
+                     bottom_overhang],
+                    to='promoter', pair=('promoter complement', promoter.name),
+                    unpaired=(bottom_overhang.name,))
+    released.overhang('promoter complement', bottom_overhang.name, polarity=enzyme.end)
+    released.note('promoter', 'The endogenous DNA continues beyond the local 3-prime edge.')
+    return released, bead
 
 RNA002_RTA_SOURCE = ('Oxford Nanopore SQK-RNA002 sequence-specific protocol, '
                      'Custom-ordered Reverse Transcription Adapter sequence')
@@ -143,8 +175,22 @@ def protocol_graph():
     x = bound
     clean('binding_wash', 'Wash the captured beads three times with 200 µL 1× Binding & Wash buffer')
     clean('bead_wash', 'Wash with water and CutSmart buffer for 20 min at 37 °C')
-    released=g.product('released_dna','ActualSbfIreleased3CDNA; exactstrandends/promoteroccupancyunassembled',K.MOLECULAR);residual=g.product('residual_beads','Actualresidualbead-boundbiotinfragments/unreleasedclasses; fatesunassigned',K.MOLECULAR)
-    g.react('sbfi_release','Release the DNA by SbfI digestion in fresh CutSmart buffer',S.DIGESTION,((x,R.TEMPLATE),inp('sbfi','Actual20USbfI',K.CATALYST,R.CATALYST),inp('sbfi_conditions','43 µL nuclease-free water and 5 µL CutSmart buffer, 37 °C for 20 min')),(released,residual),reason='SourceSbfIcleavesrecognitionsiteandreleasesDNA; fullsealedduplex/endcoordinatesunassembled. Biotin-streptavidinbondnotdeclaredcleaved.');g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'ResidualbeadmaterialnotreturnedtoIVT'));x=released
+    released_view, bead_view = sbfi_product_references()
+    released = g.product('released_dna', 'Released promoter-bearing 3C DNA mixture',
+                         K.MOLECULAR, state=released_view, inferred=True)
+    residual = g.product('residual_beads', 'Residual beads with biotin-linked fragments',
+                         K.MOLECULAR, state=bead_view, inferred=True)
+    g.react('sbfi_release', 'INFERRED local ends — release promoter-bearing DNA by SbfI digestion',
+            S.DIGESTION, ((x, R.TEMPLATE), inp('sbfi', 'Actual20USbfI', K.CATALYST, R.CATALYST),
+                          inp('sbfi_conditions', '43 µL nuclease-free water and 5 µL CutSmart buffer, 37 °C for 20 min')),
+            (released, residual),
+            reason='The source probe order leaves biotin and the T7 promoter on opposing sides '
+                   'of the cut. The inferred local duplex models cleavage at the intended site.')
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Residual bead material does not feed IVT.'))
+    g.declare_reviewed_scope(('sbfi_release', 'sbfi', 'sbfi_conditions'),
+                            'Nano-C Methods, Site-specific addition and capture; NEB SbfI cut coordinates')
+    x = released
     clean('released_clean','Source1xAMPure/elute11ulwater')
     allocate('ivt_aliquot','Actual10ulreleasedDNAforIVT','Nominal1ulof11uleluateuntransferred; fateunassigned')
     ivt_components=components('ivt_mix','Actual3ulT7EnzymeMix, ONEpreparedstock',[
@@ -158,7 +204,7 @@ def protocol_graph():
        product='SourcepolyAtail-bearingIVTRNApopulation pluscopresenttemplates/reagents/failedproducts; exacttailunassigned',
        state=molecule('Selected poly(A)-tailed IVT RNA', rna_parts))
     clean('rna_clean','Source100ulRNACleanXP/elute12ulwater')
-    qc=g.product('rna_qc','ActualQubitRNAHSQCaliquot; volumeunassigned',K.MOLECULAR);prod=g.product('rna_production','RemainingactualRNAproductionstock; volumeunassigned',K.MOLECULAR,state=x.state)
+    qc=g.product('rna_qc','ActualQubitRNAHSQCaliquot; volumeunassigned',K.QC);prod=g.product('rna_production','RemainingactualRNAproductionstock; volumeunassigned',K.MOLECULAR,state=x.state)
     g.react('rna_qc_split','SeparateactualQubitQCfromproduction',S.SPLIT,((x,R.TEMPLATE),),(qc,prod));g.mark_terminal(Terminal(qc.id,Disposition.QC,'ActualQubitRNAHS'));x=prod
     first_supplies=components('rna002_first','ActualhistoricalRNA002firstligation reagentinventory; packagingunassigned',[
         ('adaptor',K.OLIGO,R.STRUCTURAL,'Sourceknownfirstadaptoroligoclass; wholebody/modifications/strandsunassembled'),

@@ -4,12 +4,14 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 
-def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified', *, kind=K.MOLECULAR):
+def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified', *, kind=K.MOLECULAR, state=None):
     condition=g.input(key+'_condition',procedure,K.CONDITION)
-    out=g.product(key+'_kept',retained,kind)
+    out=g.product(key+'_kept',retained,kind,state=state)
     waste=g.product(key+'_separated','Source physically separated fractions; no perfect molecular recovery/removal claimed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(out,waste));g.discard(waste,'Actual source physical separation only.');return out
 
@@ -121,20 +123,58 @@ def protocol_graph():
     g.react('adenylate', 'INFERRED — add one dA to each cDNA 3′ end', S.TAILING,
             ((duplex, R.TEMPLATE), (tailing, R.CATALYST)), (tailed,),
             source='Illumina 15031047 Rev. E and 15026495 Rev. A, adenylation sections')
-    library = g.product('library', 'Reported stranded cDNA library from poly(A)-selected RNA',
-                        K.LIBRARY)
-    g.react('library_prep', 'Ligate adapters and finish the RNA sequencing library', S.MAGIC,
-            ((tailed, R.TEMPLATE), (kit, R.STRUCTURAL)), (library,),
-            reason='The Methods name Stranded mRNA, and the resource table specifies RNA v2. '
-                   'The preparation-specific polymer identities, reactions and exact '
-                   'adapter and index assignments remain open.')
+    finishing = 'Illumina TruSeq Stranded mRNA 15031047 Rev. E, pp. 28–40; conditional Methods-named route'
+    adapter_body = Segment('Unassigned TruSeq adapter region', 'XXXXXXXX', placeholder=True)
+    overhang = Segment('Adapter 3′ dT', 'T', inferred=True)
+    adapter_view = Scene()
+    adapter_view.strand('adapter', [adapter_body, overhang], mod3='OH')
+    adapter_view.ligation_end('adapter', overhang.name, kind='cohesive',
+                              polarity='3-prime', owner='adapter')
+    adapter = g.input('truseq_adapter', 'Reference TruSeq adapter with complementary 3′ dT',
+                      K.ADAPTER, state=adapter_view, inferred=True, source=finishing)
+    ligase = g.input('truseq_ligase', 'Reference TruSeq DNA Ligase Mix', K.CATALYST,
+                      inferred=True, source=finishing)
+    joined = Construct([adapter_body, overhang, insert], name='Conditional adapter-ligated DNA strand')
+    ligated = g.product('truseq_ligated', 'Representative adapter-ligated cDNA', K.MOLECULAR,
+                        state=joined, inferred=True, source=finishing)
+    g.react('library_prep', 'INFERRED — ligate adapters to the dA-tailed cDNA',
+            S.LIGATION, ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (ligated,), source=finishing, geometry=AdapterLigationGeometry.known(
+                'cohesive', tailed.state, adapter_view,
+                statement='The Stranded mRNA reference establishes a local dA/dT contact. '
+                          'Full study adapter arms and sealed junctions remain open.'))
+    recovered = clean(g, 'truseq_ligation_cleanup', ligated,
+                      'INFERRED — recover adapter-ligated DNA with AMPure XP', state=joined)
+    cocktail = g.input('truseq_primer_cocktail', 'Reference TruSeq PCR Primer Cocktail',
+                       K.MOLECULAR, inferred=True, source=finishing)
+    forward = g.product('truseq_forward', 'Forward contribution to the reference cocktail', K.OLIGO)
+    reverse = g.product('truseq_reverse', 'Reverse contribution to the reference cocktail', K.OLIGO)
+    g.react('truseq_primer_inventory', 'Identify the two primer roles in the cocktail',
+            S.GENERIC, ((cocktail, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
+            source=finishing)
+    pcr_mix = g.input('truseq_pcr_mix', 'Reference TruSeq PCR Master Mix catalytic contribution',
+                      K.CATALYST, inferred=True, source=finishing)
+    amplified = g.product('truseq_amplified', 'Reference amplified adapter-bearing cDNA',
+                          K.MOLECULAR, inferred=True)
+    g.react('truseq_pcr', 'INFERRED — enrich recovered adapter-bearing cDNA',
+            S.PCR, ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL),
+                    (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(recovered.state, reason='The guide identifies both primer roles. '
+                                             'Study primer orders and occupied contacts remain open.'),
+            source=finishing)
+    library = clean(g, 'truseq_pcr_cleanup', amplified,
+                    'INFERRED — recover the amplified library with AMPure XP', kind=K.LIBRARY)
+    g.declare_reviewed_scope(('truseq_adapter', 'truseq_ligase', 'truseq_ligation_cleanup_condition',
+                              'truseq_ligation_cleanup', 'truseq_primer_cocktail',
+                              'truseq_primer_inventory', 'truseq_pcr_mix', 'truseq_pcr',
+                              'truseq_pcr_cleanup_condition', 'truseq_pcr_cleanup'), finishing)
     g.annotate(SourceDiscrepancy(
         'library_prep', 'The published TruSeq kit identifiers differ',
         (SourceClaim('Cell STAR Methods, APEX-seq library preparation',
                      'TruSeq Stranded mRNA; libraries described as stranded.'),
          SourceClaim('Cell Key Resources Table, Critical Commercial Assays',
                      'TruSeq RNA Sample Preparation v2, RS-122-2001.')),
-        'The shared oligo(dT) selection and inferred cDNA-end geometry are shown.',
+        'The schematic shows shared oligo(dT) selection, inferred cDNA ends and conditional finishing from the Methods-named guide.',
         'Both Illumina manuals document oligo(dT) selection and dA addition to blunt cDNA before ligation.',
         'The exact kit used, its reagents and finished molecular structure remain unresolved.'))
     qa=g.product('miseq_qa','Source MiSeq library-QA contribution; aliquotamount/cyclesunassigned',K.LIBRARY)

@@ -88,3 +88,16 @@ complete historical kit implementation remain unresolved.
 [Illumina v00 sequence reference](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=16) · [Rev F index tables](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=120)
 
 The retained indexed product keeps its representative adapter intervals through analytical QA and aliquot selection for pooling. On the separate TruSeq v2 reference, both standard read primers have sequence-checked inward contacts at the insert boundaries. The study run’s primer stocks and the index junction remain unassigned. [Illumina Adapter Sequences v00, pp. 16–17](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=16) · [APEX-RIP Methods, Part III](https://elifesciences.org/articles/29224).
+
+### Adapter-ligation cleanup before enrichment
+
+The published Methods Part III directs the reader to TruSeq RNA
+Sample Preparation v2 from Incubate RFP. Illumina guide 15026495
+Rev. F, “Clean Up ALP” (LS pp. 36–38, HS pp. 78–80), stops ligation and
+uses two successive AMPure XP recoveries. The first DNA eluate
+enters the second cleanup, and the second eluate supplies enrichment
+PCR. The reference graph now distinguishes those physical fractions
+and follows a representative adapter-bearing cDNA strand through both.
+The study’s exact kit implementation, occupied adapter and PCR
+junctions, and run-primer geometry remain unresolved.
+[Illumina TruSeq RNA Sample Preparation v2 Guide, Rev. F](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=52)

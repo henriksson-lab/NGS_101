@@ -157,13 +157,22 @@ def protocol_graph():
     vector = g.input('cloning_vector', 'EcoRI-digested pGem7 reference vector', K.MOLECULAR,
                      source=CLONING_SOURCE, inferred=True)
     cloning = g.input('cloning', 'Conditions for EcoRI-site cloning; exact mix unassigned', K.CONDITION)
+    contact = Scene()
+    insert_end = Segment('insert EcoRI 5′ overhang', ECORI.overhang, inferred=True)
+    vector_end = Segment('vector EcoRI 5′ overhang', ECORI.overhang, inferred=True)
+    contact.strand('insert', [insert_end], label='Selected insert end')
+    contact.anneal('vector', [vector_end], to='insert', pair=(vector_end.name, insert_end.name),
+                   label='Cited vector end')
+    contact.ligation_end('insert', insert_end.name, kind='cohesive', polarity='5-prime', owner='substrate')
+    contact.ligation_end('vector', vector_end.name, kind='cohesive', polarity='5-prime')
     joined = g.product('joined_origin_dna', 'Representative insert–vector junction before propagation',
                        K.MOLECULAR, state=BubblePopulation('cloned'), inferred=True)
-    g.react('clone_boundary', 'INFERRED — join the insert at the vector EcoRI site', S.MAGIC,
+    g.react('clone_boundary', 'INFERRED — join the insert at the vector EcoRI site', S.LIGATION,
             ((cloning_input, R.TEMPLATE), (vector, R.STRUCTURAL), (cloning, R.CONDITION)),
             (joined,),
-            reason='The cited preparation supplies the EcoRI/pGem7 reference. The displayed '
-                   'junction is local; the full plasmid and cloning mixture remain open.',
+            geometry=AdapterLigationGeometry.known(
+                'cohesive', contact, statement='The cited EcoRI/pGem7 preparation supplies matching 5′ overhangs '
+                'for this local reference. The full study vector and cloning mixture remain open.'),
             source=CLONING_SOURCE)
     growth = g.input('clone_growth', 'Minimal growth on plates and in liquid medium; host unassigned',
                      K.CONDITION, source=CLONING_SOURCE)
@@ -173,6 +182,8 @@ def protocol_graph():
             S.GENERIC, ((joined, R.TEMPLATE), (growth, R.CONDITION)), (clones,),
             changes_molecule=False, source=CLONING_SOURCE,
             reason='Propagated copies retain the displayed local junction; clone recovery is unassigned.')
+    g.declare_reviewed_scope(('cloning_vector', 'cloning', 'clone_boundary',
+                              'clone_growth', 'propagate_clones'), CLONING_SOURCE)
     pooled=g.product('pooled','source pooled DNA from cloned origin libraries; separateB1/B2preparations retained as biological distinction',K.MOLECULAR,state=BubblePopulation('pooled'))
     pool=g.input('pool_condition','source pooled cloned libraryDNA, exact proportions unassigned',K.CONDITION)
     g.react('pool','Pool source cloned origin-library DNA for sequencing; no uniform clone recovery assumed',S.GENERIC,((clones,R.TEMPLATE),(pool,R.CONDITION)),(pooled,),changes_molecule=False,reason='Reported physical pooling, no new covalent product claimed.')

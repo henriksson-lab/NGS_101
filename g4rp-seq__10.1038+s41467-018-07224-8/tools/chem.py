@@ -194,19 +194,57 @@ def protocol_graph():
     insert_region = Segment('Unknown cDNA duplex interval', 'X' * 24, placeholder=True,
                             note='Sequence and length vary')
     insert = Construct([insert_region])
-    blunt = g.product('blunt_cdna', 'Representative blunt-ended cDNA before A-tailing',
-                      K.MOLECULAR, state=Scene.duplex(list(insert)), inferred=True)
-    g.react('prepare_cdna', 'INFERRED — make and prepare the cDNA duplex from the first strand',
-            S.MAGIC, ((first, R.TEMPLATE), (kit, R.CONDITION)), (blunt,),
-            source=end_reference, reason='The study names TruSeq RNA Library Prep. The exact '
-            'second-strand chemistry, study edition and 5′ end groups remain open.')
+    duplex_reference = ('Illumina TruSeq RNA v2 15026495 Rev. F, Synthesize Second Strand cDNA '
+                        'and Perform End Repair; Stranded Total RNA 15031048 Rev. E, '
+                        'Synthesize Second Strand cDNA')
+    duplex_view = Scene.duplex(list(insert), label='Paired cDNA interior; terminal geometry outside view')
+    blunt_view = Scene.duplex(list(insert), label='Reference blunt-ended cDNA')
+    second = g.input('truseq_second_mix', 'Reference TruSeq Second Strand Master Mix',
+                     K.CATALYST, inferred=True, source=duplex_reference)
+    duplex = g.product('truseq_duplex_cdna', 'Representative second-strand cDNA duplex',
+                       K.MOLECULAR, state=duplex_view, inferred=True)
+    g.react('prepare_cdna', 'INFERRED — synthesize the complementary cDNA strand',
+            S.EXTENSION, ((first, R.TEMPLATE), (second, R.CATALYST), (kit, R.CONDITION)),
+            (duplex,), source=duplex_reference,
+            reason='Both guide routes replace the RNA template with cDNA. Second-strand nucleotide identity '
+                   'and whether blunting is integrated or performed later depend on the exact edition.')
+    duplex_beads = g.input('truseq_duplex_beads', 'Guide-reference AMPure XP recovery',
+                           K.SELECTION, inferred=True, source=duplex_reference)
+    recovered = g.product('truseq_recovered_duplex', 'Bead-recovered double-stranded cDNA',
+                          K.MOLECULAR, state=duplex_view, inferred=True)
+    duplex_waste = g.product('truseq_duplex_waste', 'Excluded second-strand workup fractions', K.WASTE)
+    g.react('truseq_duplex_cleanup', 'INFERRED — recover the second-strand cDNA duplex',
+            S.CLEANUP, ((duplex, R.TEMPLATE), (duplex_beads, R.SELECTION)), (recovered, duplex_waste),
+            changes_molecule=False, source=duplex_reference)
+    g.discard(duplex_waste, 'Outside the recovered cDNA duplex preparation.')
+    end_mix = g.input('truseq_end_repair_mix', 'RNA v2 reference End Repair Mix',
+                      K.CATALYST, inferred=True, source=duplex_reference)
+    blunt = g.product('blunt_cdna', 'Reference blunt-ended cDNA before A-tailing',
+                      K.MOLECULAR, state=blunt_view, inferred=True)
+    g.react('truseq_end_repair', 'INFERRED RNA v2 example — prepare blunt duplex ends',
+            S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST)), (blunt,),
+            source=duplex_reference,
+            reason='The RNA v2 reference has a separate end-repair operation. The stranded reference '
+                   'can supply blunt ends during second-strand preparation. The study edition stays open.')
+    end_beads = g.input('truseq_end_repair_beads', 'RNA v2 reference end-repair AMPure XP recovery',
+                        K.SELECTION, inferred=True, source=duplex_reference)
+    blunt_recovered = g.product('truseq_blunt_recovered', 'Recovered blunt-ended cDNA',
+                                K.MOLECULAR, state=blunt_view, inferred=True)
+    end_waste = g.product('truseq_end_repair_waste', 'Excluded end-repair workup fractions', K.WASTE)
+    g.react('truseq_end_repair_cleanup', 'INFERRED RNA v2 example — recover the end-repaired duplex',
+            S.CLEANUP, ((blunt, R.TEMPLATE), (end_beads, R.SELECTION)), (blunt_recovered, end_waste),
+            changes_molecule=False, source=duplex_reference)
+    g.discard(end_waste, 'Outside the recovered end-prepared duplex.')
+    g.declare_reviewed_scope(('truseq_second_mix', 'prepare_cdna', 'truseq_duplex_beads',
+                              'truseq_duplex_cleanup', 'truseq_end_repair_mix', 'truseq_end_repair',
+                              'truseq_end_repair_beads', 'truseq_end_repair_cleanup'), duplex_reference)
     enzyme = g.input('truseq_tail_mix', 'TruSeq reference A-tailing enzyme mix',
                      K.CATALYST, inferred=True, source=end_reference)
     tailed = EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True)
     prepared = g.product('tailed_cdna', 'Reference A-tailed cDNA',
                          K.MOLECULAR, state=dA_tailed_scene(tailed), inferred=True)
     g.react('tail_cdna', 'INFERRED — add one dA to each 3′ end', S.TAILING,
-            ((blunt, R.TEMPLATE), (enzyme, R.CATALYST)), (prepared,), source=end_reference)
+            ((blunt_recovered, R.TEMPLATE), (enzyme, R.CATALYST)), (prepared,), source=end_reference)
     adapter_body = Segment('Unassigned TruSeq adapter arm', 'N' * 8, placeholder=True)
     adapter_end = Segment('Adapter 3′ dT', 'T', inferred=True)
     adapter_view = Scene()
@@ -270,7 +308,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('truseq_pre_pcr_beads', 'truseq_ligation_cleanup', 'truseq_pcr_primers',
                               'truseq_pcr_primer_inventory', 'truseq_pcr_mix', 'truseq_post_pcr_beads',
                               'truseq_pcr_cleanup'), finishing_source)
-    g.declare_reviewed_scope(('prepare_cdna', 'truseq_tail_mix', 'tail_cdna', 'truseq_adapter',
+    g.declare_reviewed_scope(('truseq_tail_mix', 'tail_cdna', 'truseq_adapter',
                               'truseq_ligase', 'truseq_ligation'), end_reference)
     input_library = g.product('input_library', 'Baseline input-control sequencing library', K.LIBRARY)
     g.react('input_library_prep', 'Prepare the independent input-control library',

@@ -2185,3 +2185,14 @@ published entries, prioritize opaque joins and primer contacts where
 the checked source provides a reaction component or a visible sequence
 window. Record any public-read follow-up only after reviewing the
 procedural citations for that specific library preparation.
+
+### Checkpoint 3240 source priorities
+
+Prioritize complete publication paths for disabled entries when the
+remaining verifier findings can be answered from identified originals.
+Check that the publication entry point renders a source-supported
+sequence within a visible reaction and reaches the source-reported
+endpoint. If a checked original supports recording only one part of a
+larger unresolved preparation, record the remaining dependency and move
+to another eligible entry. Use the same evidence standard when auditing
+published graphs and keep product ratios outside verification.

@@ -48,3 +48,7 @@ the article's barcode design and mate-specific trimming description.
 The example leaves actual tag combinations, index acquisition,
 sequencing-primer contacts and run lengths open.
 [Published barcode and read-processing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5861125/)
+
+## cDNA circle closure
+
+The published human Methods and Supplementary Figure 1 place CircLigase after the denaturing cDNA gel and before restriction linearization. The private model follows one circle-competent cDNA class whose ends are compatible with the CircLigase requirement for a 5′ monophosphate and 3′ hydroxyl. Their covalent closure remains part of the reaction mixture. How the study installed those ends, the exact sequences at the closure and the human restriction opening remain unresolved. [Published uvCLAP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5861125/) · [Period CircLigase manual, p. 2](https://biosearchtech.a.bigcontent.io/v1/static/manual_NXGENZ-002_circligase-ssdna-ligase#page=2)

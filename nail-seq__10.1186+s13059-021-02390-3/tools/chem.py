@@ -13,7 +13,7 @@ class B:
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
     def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture with incomplete/unreacted classes; occupancy and recovery unassigned',reason=None,*,state=None):
         y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
-        if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; whole source-specific molecular inputs/products unassembled, not a missing-information conclusion.'
+        if reason is not None:kw['reason']=reason
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
@@ -110,11 +110,26 @@ def protocol_graph():
     b=B('NAIL-seq published sequential EdU/BrdU K562 preparation',AUTHORITY,'Source cultured K562 cells; whole upstream cell-culture preparation outside graph');g=b.g
     b.op('arrest','Source5uMpalbociclib36h G1 arrest',S.GENERIC,(b.cond('arrest_conditions','SourceK5625uMpalbociclib36h'),))
     b.clean('release_wash','Source prewarmedRPMI1640wash and2.5h freshmedium release')
-    b.op('edu_pulse','Source10uMEdU15min cellular pulse',S.MAGIC,(b.stock('edu','Source suppliedEdU nucleoside10uM',K.MOLECULAR,R.STRUCTURAL),b.cond('edu_conditions','15min sourcepulse')),
-        reason='Positive metabolic incorporation; intracellular nucleotide intermediates and whole nascent-DNA classes unassembled. No fresh in-vitro EdUTP added.')
-    b.clean('between_labels','Source prewarmedRPMI1640wash between two pulses')
-    b.op('brdu_pulse','Source50uMBrdU15min subsequent pulse',S.MAGIC,(b.stock('brdu','Source suppliedBrdU nucleoside50uM',K.MOLECULAR,R.STRUCTURAL),b.cond('brdu_conditions','15min sourcepulse')),
-        reason='Sequential cellular labeling; exact fork incorporation/spatial occupancies and nucleotide intermediates unassembled.')
+    pulse_source = 'Published NAIL-seq Methods: cell culture, synchronization and thymidine-analog incorporation'
+    b.op('edu_pulse', 'Incorporate EdU into nascent DNA during the first cellular pulse',
+         S.CHEMICAL_CONVERSION,
+         (b.stock('edu', 'Source supplied EdU nucleoside, 10 µM', K.MOLECULAR, R.STRUCTURAL),
+          b.cond('edu_conditions', 'Source 15 min EdU pulse')),
+         product='Cells with an EdU-labeled nascent DNA population',
+         reason='The cells incorporate the supplied nucleoside after intracellular metabolism. '
+                'Intracellular nucleotide pools and genomic positions are unassigned.')
+    b.clean('between_labels', 'Wash with prewarmed RPMI1640 between the two pulses')
+    b.op('brdu_pulse', 'Incorporate BrdU into nascent DNA during the second cellular pulse',
+         S.CHEMICAL_CONVERSION,
+         (b.stock('brdu', 'Source supplied BrdU nucleoside, 50 µM', K.MOLECULAR, R.STRUCTURAL),
+          b.cond('brdu_conditions', 'Source 15 min BrdU pulse')),
+         product='Cells with sequentially EdU- and BrdU-labeled nascent DNA populations',
+         reason='The prior EdU mark stays in the preparation. The range of genomic positions '
+                'and occupancy for both labels remain unassigned.')
+    g.declare_reviewed_scope(('source', 'arrest_conditions', 'arrest', 'release_wash_condition',
+                              'release_wash', 'edu', 'edu_conditions', 'edu_pulse',
+                              'between_labels_condition', 'between_labels',
+                              'brdu', 'brdu_conditions', 'brdu_pulse'), pulse_source)
     b.clean('harvest','Source harvest/PBSwash')
     b.op('extract','Source gDNA extraction with ProteinaseK perref70',S.EXTRACTION,(b.stock('proteinasek','SourceProteinaseK',K.CATALYST,R.CATALYST),b.cond('extraction_conditions','Historicalref70 extraction internal stocks/fractions unassembled')))
     b.op('click_fragment','Source Click25C1h, copper hydrolyzesgDNA to~200–400bp',S.CHEMICAL_CONVERSION,

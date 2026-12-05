@@ -124,5 +124,10 @@
     "date": "2026-10-30",
     "scope": "TERApublishedmain59\u201373/wholeTableS1; circpublishedmain150\u2013160/SupplementaryMethod1\u201312/TableS1originalp2rendered;Yupublishedmain77\u201399/126\u2013130/299. Criticalsource/order/fate review, not independent full original/linked audit.",
     "finding": "31focusedchecks pass; nativeRNA/RNA-DNAadapters/actualTERAbranchcapture, circdiversityoffset/sampleindex/parallelPCR, and YuScriptSeqversusSMARTer branches preserved. CircRNAcircle has no inventedadapter. ParallelPCRreferences enzyme alreadyinmastermix ratherthannewstocks. Yu\u221280Cstorageexplicit and no globalPNKabsenceclaim. No consequential defect remains in selected reviewed scope."
+  },
+  "read_scope_publication_review": {
+    "locations": "Published PMC4748824 JATS text twin lines 154–160, Sequencing and Read processing. Defining bundle scraper run.",
+    "finding": "Source coverage now accounts for the two final analytical QC branches, pool contributions and sequencing input. Both mate read roles document the trimmed diversity offsets, distinct from sample-index sorting.",
+    "gate": "25 problems remain, including the uncovered pending native geometry, optimization allocation, index acquisition and predecessor item, plus 24 source-inventory targets."
   }
 }

@@ -62,5 +62,10 @@
     "scope": "Same2publishedoriginals:mainMethods145\u2013201; actualSI1Table2p22render/wholemodifiedfamily/Bar1polymer; noabsencepass2.",
     "findings": "Verifiedliteral100mM/15mM,5P/dU/PSbeforeterminalT/leadingcanonicalA andbaseline20populationbarcodesversus15UMIvariants. Actualinitial/digestionQC,25ulbarcodingstock,5000gfirstsupernatantrescue11000g/bothpelletspooled,18of20DNA andsameUSER/PCRcomponentcarry preservephysicalfates. RequestedstructuredRead1/Read2=75declarationnowadded; wholeprimerlanding/indexcyclesremainunassembled.57localchecksPASS;1externalexact/no failures; producedunknownPCRprimersoutsideguard. No fullmolecular/source/absenceaudit.",
     "absence_pass_2": false
+  },
+  "swelling_and_publication_review": {
+    "locations": "Defining published PMC6281648 JATS lines 145 and 155–161; published MOESM1 Supplementary Fig. 1 caption and Table 2 hairpin order. Bundle scraper run. Companion Protocol Exchange DOI 10.1038/protex.2018.098 did not resolve in the web tool; no cached original found.",
+    "finding": "SDS swelling, SDS quench and equilibration before CviKI-1 are separate operations. Source-literals coverage points to the hairpin stock, and printed concentrations are explicitly visible in the preview.",
+    "gate": "88 publication problems remain, all graph input/step inventory obligations. The bound pass did not establish the historical delegated workup and native PCR contacts."
   }
 }

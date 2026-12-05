@@ -47,3 +47,7 @@ shows a representative seal from the RNA 3′ hydroxyl to the
 phosphorylated A strand. The study's exact kit revision, native tail
 lengths, RMX receiving junction and complete read geometry remain open.
 [Oxford Nanopore RNA002 guide](https://nanoporetech.com/document/ss-direct-rna-sequencing-sqk-rna002)
+
+## SbfI release and the T7 template
+
+The published Methods place the SbfI site between the probe’s first biotinylated base and its T7 promoter. The reference cut leaves a four-base 3′ overhang on each side. The diagram now carries the selected promoter-bearing DNA into bead cleanup and IVT, with the biotin-bearing linker retained on the residual bead side. Actual native cleavage occupancy and distal ends remain open. The RNA Qubit aliquot is now typed as QC material. [Published Nano-C Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/) · [NEB SbfI cleavage](https://enzymefinder.neb.com/)

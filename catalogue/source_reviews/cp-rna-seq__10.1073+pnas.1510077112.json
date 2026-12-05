@@ -141,5 +141,10 @@
     "date": "2026-10-30",
     "scope": "PAT publishedmain/SuppMethods steps1\u20137/reagents; Tfill main42\u201360; cP2016associatedAM Procedure28\u201359. Selected critical review, not two-reader full original/linked absence audit.",
     "finding": "26localchecks pass; no consequential chemical/order defect in selected scope. Actual biotinDNA/RTprimer, physicalremainder/QC/pool/release, Tfilldualpolymerases and cP sequentialendselection/directreactiontransfers retained. Non-document manifest licence rows removed from checklist; actual originals kept."
+  },
+  "native_page_recovery_review": {
+    "locations": "Defining published PMC4517238 Supplementary Material link and acquisition context; associated 2016 detailed procedure cached accepted manuscript PMC4852555, steps 60–72. Bundle scrape run.",
+    "finding": "Represent the native PAGE candidate-band decision, separate excised gel material, aqueous elution and transfer before ethanol precipitation. Negative-control lane guides selection without entering production.",
+    "gate": "The uncovered 'pending' source obligation persists. Attempts at the exact PMC and publisher 2015 SI Appendix PDF links did not return the original in the web tool. Full 2015 preparation, exact primer/product occupancy and run mask remain open."
   }
 }

@@ -130,3 +130,7 @@ come from one cocktail. The exact study kit edition, ordered oligos,
 sample-specific index assignments and occupied primer sites remain open.
 [TruSeq RNA v2 Rev. F, pp. 36–42](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=52) ·
 [TruSeq Stranded Total RNA Rev. E, pp. 39–46](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqstrandedtotalrna/truseq-stranded-total-rna-sample-prep-guide-15031048-e.pdf#page=51)
+
+### Conditional TruSeq cDNA duplex recovery
+
+The published G4RP-seq Methods name TruSeq RNA Library Prep without an edition. Both historical Illumina references show second-strand cDNA synthesis and bead recovery. The TruSeq RNA v2 guide 15026495 Rev. F additionally shows separate end repair and AMPure recovery before dA tailing. The preview follows this conditional example. The Stranded Total RNA guide 15031048 Rev. E includes dUTP during second-strand synthesis and sends its recovered duplex directly to dA tailing. The actual study edition and native intermediates remain unresolved.

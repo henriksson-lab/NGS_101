@@ -65,3 +65,7 @@ starts before its diversity offset. This computed view uses the selected
 CO1 primer pair A. Actual index acquisition and native circle junctions
 remain open.
 [Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4748824/)
+
+### Sequencing read roles
+
+The published Sequencing and Read processing sections specify 150-base paired-end reads. Both mates contain a short diversity offset from the PCR primer that is trimmed during processing. Sample barcodes sort reads into libraries. The sequencing plan records these roles while leaving the exact index acquisition and native sequencing-primer coordinates open.

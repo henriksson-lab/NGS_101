@@ -75,3 +75,7 @@ unknown genomic insert and its CviKI-1 boundary bases. This reference
 does not assign a Bar1 sample or quantify which ligation products were
 recovered. Exact study PCR stocks and occupied contacts remain open.
 [Published article and supplementary materials](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)
+
+### Nuclei preparation for digestion
+
+The defining Methods separate SDS swelling of the pelleted nuclei, Triton X-100 quenching with water, and addition of CutSmart and protease inhibitors before CviKI-1 digestion. The preview carries the prepared nuclei through those three operations. It also reproduces the printed 100 mM stock and 15 mM hairpin annealing concentrations. Their interpretation remains open.

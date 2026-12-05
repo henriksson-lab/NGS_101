@@ -266,5 +266,10 @@
       "graph input/step 'truseq' has no source-inventory item"
     ],
     "verification": "rG4-seq10PASS/G4RP-seq10PASS; combinedsourceguard4checked0failed1unassigned-index input without exactstate,0exceptions; chemistry6+13unresolved0contradictory. No PAGE_FILE/builders; no failing builder introduced."
+  },
+  "conditional_truseq_duplex_review": {
+    "locations": "Yang et al. published PMC6226477 Methods, Library preparation and analysis, JATS line 148 (bundle scraped). Illumina TruSeq RNA v2 15026495 Rev. F pp. 24–30 and Stranded Total RNA 15031048 Rev. E sections Synthesize Second Strand cDNA and Adenylate 3′ Ends.",
+    "finding": "Typed second-strand cDNA synthesis and bead recovery replace an opaque duplex conversion; the separate end-repair operation and cleanup are explicitly scoped to the RNA v2 reference before dA tailing.",
+    "gate": "unreviewed_kit remains the graph's uncovered source item. Study TruSeq and Ribo-Zero editions, Ribo-Zero recovery route, precise input-control preparation and native primer/read geometry cannot be closed from the checked originals."
   }
 }

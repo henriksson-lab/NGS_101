@@ -201,8 +201,25 @@ def protocol_graph():
         g.annotate(DetailView('pcr','INFERRED — '+title,extension.statement+
                               ' Study-specific primer occupancy and index member remain open.',
                               state=extension.rows()))
-    x=clean(g,'native_page',x,'Select the target cDNA bands from the native 8% PAGE')
-    x=clean(g,'gel_recovery',x,'Recover the cDNA from crushed gel by overnight water elution')
+    page = g.input('native_page_condition', 'Native 8% PAGE, target band guided by negative-control lane',
+                   K.SELECTION)
+    band = g.product('native_page_kept', 'Excised target cDNA-containing gel pieces',
+                     K.MOLECULAR, state=x.state)
+    other_bands = g.product('native_page_waste', 'Gel regions outside the chosen bands', K.WASTE)
+    g.react('native_page', 'Resolve PCR products and excise the target cDNA bands',
+            S.SELECTION, ((x, R.TEMPLATE), (page, R.SELECTION)), (band, other_bands),
+            changes_molecule=False)
+    g.discard(other_bands, 'Outside the selected gel pieces.')
+    water = g.input('gel_recovery_condition', 'Nuclease-free water for overnight elution from crushed gel',
+                    K.CONDITION)
+    eluate = g.product('gel_recovery_kept', 'Recovered aqueous cDNA eluate',
+                       K.MOLECULAR, state=band.state)
+    gel_debris = g.product('gel_recovery_waste', 'Gel debris outside the collected eluate', K.WASTE)
+    g.react('gel_recovery', 'Elute the selected cDNA from crushed gel and transfer the eluate',
+            S.EXTRACTION, ((band, R.TEMPLATE), (water, R.CONDITION)), (eluate, gel_debris),
+            changes_molecule=False)
+    g.discard(gel_debris, 'Outside the transferred eluate.')
+    x = eluate
     x=clean(g,'final_precipitation',x,'Ethanol-precipitate the gel eluate and resuspend in 10 µl water')
     lib=g.product('library','SelectedcP-RNA-seqcDNAclasses;exactkitadapters/junctionsnotassembled',K.LIBRARY)
     g.react('library_identity','Partialphysicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
