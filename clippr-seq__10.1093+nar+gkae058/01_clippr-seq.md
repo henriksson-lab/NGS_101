@@ -62,3 +62,16 @@ now show that reference order and their separate retained RNA
 preparations. Historical kit revision, actual fragmentation conditions
 and the downstream molecular geometry remain open.
 [Collibri MAN0017583 Rev D.0, pp. 18–20](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017583_Collibri_Stranded_RNA_Library_Prep_Kit_for_Illumina_UG.pdf#page=19)
+
+## Collibri library assembly reference
+
+The published library Methods name the Collibri stranded RNA kit for both
+the 10 ng RNase R-treated sample and the 25 ng untreated sample. The
+reference guide shows helper adapters hybridizing to the fragmented RNA,
+directional ligation, SuperScript IV reverse transcription, bead recovery of
+cDNA, indexing PCR with a paired primer mix, and recovery of amplified cDNA.
+Both library branches show these steps as kit-reference inferences. The
+helper adapters attach to fragment ends; the preparation does not ligate
+the RNA interaction partners to each other. The exact study kit edition,
+adapter contacts, index assignments and read-primer geometry remain open.
+[Collibri MAN0017583 Rev. D.0, pp. 13 and 21–29](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017583_Collibri_Stranded_RNA_Library_Prep_Kit_for_Illumina_UG.pdf#page=23)

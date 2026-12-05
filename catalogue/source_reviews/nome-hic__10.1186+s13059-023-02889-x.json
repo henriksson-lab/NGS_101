@@ -92,6 +92,22 @@
         "finding": "The cited work establishes on-bead adapter ligation before bisulfite conversion and PCR as a design precedent. It names different kit identifiers and does not specify the NOMe-HiC Stubby oligo or primer footprints."
       },
       "pass_2": null
+    },
+    {
+      "id": "takara_smarter_634413_040822",
+      "role": "vendor",
+      "locator": "https://www.uth.edu/cgc/documents/smarter-stranded-total-rna-seq-kit-v2-pico-input-mammalian-user-manual.pdf",
+      "original": "https://www.uth.edu/cgc/documents/smarter-stranded-total-rna-seq-kit-v2-pico-input-mammalian-user-manual.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Takara SMARTer Stranded Total RNA-Seq v2 Pico Input Mammalian manual 040822",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "NOMe-HiC published Additional file 1 p. 4, RNA-seq library preparation, text lines 102–104; main PDF pp. 10–11, NOMe-HiC RNA data analysis; Takara 040822 manual kit 634413, Fig. 2 and sections V.A–F, pp. 14–23.",
+        "finding": "The nominal 10 ng RNA allocation enters the exact named kit. The guide supports random RT, template switching, indexing PCR 1, two AMPure preparation passes, rRNA-derived cDNA cleavage by R-Probes and ZapR, final PCR 2 enrichment and cleanup. The main study confirms paired RNA reads through its analysis section. Exact RNA cycles, sample indexes, oligo contacts and study modifications remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -111,7 +127,7 @@
       "scope": "Footprinting predecessor remains unread in this round. Methyl-HiC reference 14 was checked for applicability to the on-bead DNA branch."
     },
     {
-      "locator": "SIpp3\u20136MagMAXA31881/SMARTer634413/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
+      "locator": "SIpp3\u20136MagMAXA31881/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
       "scope": "Historical kit/oligo/end/acquisitiongeometry unreviewed; sourceprinted procedure controls localbranches."
     },
     {
@@ -184,6 +200,20 @@
       ],
       "oligo_scraper": "NOMe-HiC source bundle and associated bulk Methyl-HiC Methods searched. No source-absence claim.",
       "verification": "12 graph checks, source review validator and diff check passed."
+    },
+    {
+      "round": "2026-12-05-smarter-rna-library",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Named kit 634413 RNA library production on the separate NOMe-HiC RNA fraction.",
+      "locations": "NOMe-HiC published Additional file 1 p. 4, RNA-seq library preparation, text lines 102–104; main PDF pp. 10–11, NOMe-HiC RNA data analysis; Takara 040822 manual kit 634413, Fig. 2 and sections V.A–F, pp. 14–23.",
+      "findings": "The nominal 10 ng RNA allocation enters the exact named kit. The guide supports random RT, template switching, indexing PCR 1, two AMPure preparation passes, rRNA-derived cDNA cleavage by R-Probes and ZapR, final PCR 2 enrichment and cleanup. The main study confirms paired RNA reads through its analysis section. Exact RNA cycles, sample indexes, oligo contacts and study modifications remain open.",
+      "oligo_scraper": "Reran defining cached bundle scan. Selected named guide stages checked directly, with no stock oligo sequences asserted.",
+      "deferred": [
+        "Exact study RNA oligos, read cycles and indexes; remaining historical vendor originals and selected DNA and RNA end geometry. No public sequence reads sampled."
+      ],
+      "verification": "12 local checks, direct RNA workflow and parent provenance check, pairing lint, notes build and source review validation. Publication gate remains blocked by remaining authoritative inventory."
     }
   ]
 }

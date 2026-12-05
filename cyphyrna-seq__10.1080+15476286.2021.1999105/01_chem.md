@@ -57,3 +57,20 @@ workup carries it as one class in the recovered mixture. The distinct
 cyPhyRNA-seq conditions control the reaction shown.
 [cyPhyRNA-seq article and supplement](https://doi.org/10.1080/15476286.2021.1999105) ·
 [LOTTE-seq Figure 1A and Methods](https://doi.org/10.1080/15476286.2019.1664250)
+
+## Circular spike-in PCR
+
+Published Methods lines 211–215 and 239 supply the spacer-bearing circle and
+the partial-adapter PCR for Amplicon-EZ. The original Table S5 orders
+identify CEW317 and CEW318, with a six-base barcode in CEW318. The selected
+circle and its CEW317 contact are explicit in both spike-in graphs. The
+19-base CEW317 3′ arm is complementary to the end of the CEW432-derived DNA
+node. Both hexaethylene glycol spacers stay in the template. The actual
+CEW318 occupancy, polymerase traversal of the spacers, and amplified
+product and service finishing remain open.
+
+The original supplementary archive contains only the separately listed DOCX
+and Supplementary File 1 XLSX. The workbook's eleven tabs summarize filtered
+reads, peak counts and widths, coverage, scores and annotated peaks for the
+two capture preparations. These are analysis outputs; their headers and
+representative rows establish the scope of the workbook check.

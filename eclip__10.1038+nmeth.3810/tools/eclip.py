@@ -258,22 +258,44 @@ def protocol_graph():
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((released,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(truncated,readthrough))
-    cdna_pool=graph.product("cdna_pool","pooled truncated and read-through cDNA",
-                            MaterialKind.MOLECULAR)
-    graph.react("pool_cdna","Retain both informative cDNA classes",StepKind.POOL,
-                ((truncated,InputRole.TEMPLATE),(readthrough,InputRole.TEMPLATE)),
-                (cdna_pool,),changes_molecule=False)
-    exosap=graph.input("exosap","ExoSAP-IT, then NaOH 70 °C and HCl neutralisation",
-                       MaterialKind.CATALYST)
-    clean_cdna=graph.product("clean_cdna","single-stranded cDNA after primer and RNA removal",
+    cdna_mix = graph.product("cdna_mix", "Truncated and read-through cDNA in the same tube",
                              MaterialKind.MOLECULAR)
-    rt_waste=graph.product("rt_waste","excess AR17 primer and hydrolysed RNA template",
-                           MaterialKind.WASTE)
-    graph.react("cleanup_cdna","Remove excess primer, hydrolyse RNA, Silane cleanup",
+    graph.react("retain_cdna_classes", "Carry both co-present cDNA classes into cleanup",
+                StepKind.GENERIC, ((truncated, InputRole.TEMPLATE), (readthrough, InputRole.TEMPLATE)),
+                (cdna_mix,), changes_molecule=False)
+    exosap = graph.input("exosap", "ExoSAP-IT", MaterialKind.CATALYST)
+    digested_mix = graph.product("exo_treated_cdna", "cDNA and products of excess-primer digestion",
+                                 MaterialKind.MOLECULAR)
+    graph.react("digest_free_primer", "Treat the RT mixture with ExoSAP-IT",
+                StepKind.DIGESTION,
+                ((cdna_mix, InputRole.TEMPLATE), (exosap, InputRole.CATALYST)),
+                (digested_mix,))
+    edta = graph.input("exosap_edta", "EDTA stop solution", MaterialKind.CONDITION)
+    stopped = graph.product("exo_stopped_cdna", "Quenched cDNA and digestion mixture",
+                            MaterialKind.MOLECULAR)
+    graph.react("stop_exosap", "Add EDTA after ExoSAP-IT treatment", StepKind.QUENCHING,
+                ((digested_mix, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (stopped,))
+    naoh = graph.input("rna_hydrolysis_naoh", "NaOH and 70 °C incubation", MaterialKind.CONDITION)
+    hydrolysed = graph.product("hydrolysed_cdna_mix", "cDNA with RNA hydrolysis products",
+                               MaterialKind.MOLECULAR)
+    graph.react("hydrolyse_rna", "Hydrolyse RNA in the cDNA mixture", StepKind.CHEMICAL_CONVERSION,
+                ((stopped, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)), (hydrolysed,))
+    hcl = graph.input("hydrolysis_hcl", "HCl for pH adjustment", MaterialKind.CONDITION)
+    neutralised = graph.product("neutralised_cdna_mix", "Neutralised cDNA recovery input",
+                                MaterialKind.MOLECULAR)
+    graph.react("neutralise_hydrolysis", "Neutralise with HCl", StepKind.QUENCHING,
+                ((hydrolysed, InputRole.TEMPLATE), (hcl, InputRole.CONDITION)), (neutralised,))
+    silane = graph.input("silane_cdna_beads", "MyONE Silane beads in RLT with ethanol binding",
+                         MaterialKind.SELECTION)
+    clean_cdna = graph.product("clean_cdna", "Recovered single-stranded cDNA",
+                               MaterialKind.MOLECULAR)
+    rt_waste = graph.product("rt_waste", "Excluded Silane binding and wash fractions",
+                             MaterialKind.WASTE)
+    graph.react("cleanup_cdna", "Recover cDNA by MyONE Silane cleanup",
                 StepKind.CLEANUP,
-                ((cdna_pool,InputRole.TEMPLATE),(exosap,InputRole.CATALYST)),
-                (clean_cdna,rt_waste))
-    graph.discard(rt_waste,"ExoSAP digests excess oligonucleotide; NaOH hydrolyses RNA; MyONE Silane cleanup")
+                ((neutralised, InputRole.TEMPLATE), (silane, InputRole.SELECTION)),
+                (clean_cdna, rt_waste))
+    graph.discard(rt_waste, "Removed during magnetic cleanup; exact composition remains open")
     cdna_adapter=graph.input("cdna_adapter","5-prime-phosphorylated rand103Tr3 N10 adapter",
                              MaterialKind.ADAPTER,state=RAND103TR3)
     cdna_ligase=graph.input("cdna_ligase","T4 RNA ligase 1 high concentration, PEG 8000, DMSO, overnight",
@@ -329,8 +351,9 @@ def protocol_graph():
         "rbp_rna","uv","crosslink","rnase","trim","antibody_beads",
         "immunoprecipitate","fastap","t4_pnk","dephosphorylate","rna_adapter",
         "rna_ligase","ligate_rna_adapter","membrane","proteinase_k","membrane_select",
-        "rt_primer","reverse_transcriptase","reverse_transcribe","pool_cdna",
-        "exosap","cleanup_cdna",
+        "rt_primer","reverse_transcriptase","reverse_transcribe","retain_cdna_classes",
+        "exosap","digest_free_primer","exosap_edta","stop_exosap","rna_hydrolysis_naoh",
+        "hydrolyse_rna","hydrolysis_hcl","neutralise_hydrolysis","silane_cdna_beads","cleanup_cdna",
         "cdna_adapter","cdna_ligase","ligate_cdna_adapter","d5_primer",
         "d7_primer","pcr_polymerase","library_pcr","agarose_gel","size_select",
         "library"),SOURCE)

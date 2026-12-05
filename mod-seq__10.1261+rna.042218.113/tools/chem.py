@@ -146,6 +146,24 @@ def probe_capture_scene():
        label="source capture probe", mod3="Biotin-TEG")
     return sc
 
+def depletion_contact():
+    """Local probe duplex on a circular cDNA copy that reached the 5′ RNA linker."""
+    probe = Segment('5′ linker depletion probe', DEPLETION_PROBE)
+    copied_linker = Segment('DNA copy of the complete 5′ linker', MixedLinker().capture_probe())
+    scene = Scene()
+    scene.strand('runoff_cDNA', [
+        Segment('Upstream cDNA', '[copied RNA]', placeholder=True),
+        copied_linker,
+    ], label='Local window of a circular cDNA containing the copied 5′ linker')
+    scene.anneal('depletion_probe', [probe], to='runoff_cDNA',
+                 pair=(probe.name, copied_linker.name), mod5='Biotin-TEG',
+                 label='5′-biotinylated probe supplied for subtraction')
+    return scene
+
+
+DEPLETION_PROBE = 'ATCGTAGGCACCTGAAA'
+
+
 def reverse_primer():
     sc=Scene();sc.strand('corrected_reverse',[Segment('p7',P7),Segment('sampleindex','N'*6,placeholder=True,feature=feature('modseq.sample_index','sample_index','unknown')),Segment('correctedarm',CORRECTED_REVERSE_ARM)],label='corrected2019 reversePCR family; study index unassigned');return sc
 SOURCE_OLIGO_EXCEPTIONS={'reverse':CORRECTION+' No claim of absence; local main archived pre-correction value.'}
@@ -229,9 +247,26 @@ def graph_for_control(control='dms'):
     x=clean(g,'cdna_size',x,'Sourceethanolprecipitation then8%ureaPAGE150–330bpclass')
     cat=g.input('circligase','SourceCircLigase100U60°C1.5h',K.CATALYST);circle=rt_primer().extend().close();y=g.product('cdna_circle','SelectedcircularcDNAclass retainingC18nodes, plus unclosed/remnantpopulation unquantified',K.MOLECULAR,state=circle.scene(),chemical_state=circle)
     g.react('circularize','SourcecDNAcircularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST)),(y,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='SourceMethods114; exactpriming/spacertraversalPCRpath unassembled.'))
-    probe=g.input('cdna_depletion_probe','SourceBiotinTEG-5-ATCGTAGGCACCTGAAA-3; opposite orientation toRNAcaptureprobe',K.OLIGO,state=oligo_scene('cdna_probe','ATCGTAGGCACCTGAAA',mod5='Biotin-TEG'));bead=g.input('depletion_beads','SourceMyOneC1streptavidinbeads',K.SELECTION)
-    kept=g.product('depleted_cdna','Remaining cDNA enriched against5linker-completecopies; no puretrue-stop assertion',K.MOLECULAR,state=y.state);bound=g.product('depletion_bound','Physically removed source5linker-cDNA/probe/beadfraction',K.WASTE)
-    g.react('subtractive','Sourceanneal oppositebiotinprobe thenstreptavidin subtractivehybridization',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(probe,R.STRUCTURAL),(bead,R.SELECTION)),(kept,bound));g.discard(bound,'Source removes5linker-cDNAcontainingfraction from sequencingpreparation; not computationalreadfilter.')
+    depletion_source = 'Talkish et al., published Methods, cDNA circularization and subtraction'
+    probe = g.input('cdna_depletion_probe', 'Published 5′-biotinylated DNA depletion probe',
+                    K.OLIGO, state=oligo_scene('cdna_probe', DEPLETION_PROBE, mod5='Biotin-TEG'),
+                    source=depletion_source)
+    annealed = g.product('cdna_depletion_hybrids',
+                         'Circular cDNA and probe mixture with a selected full-runoff duplex',
+                         K.MOLECULAR, state=depletion_contact())
+    g.react('cdna_depletion_anneal', 'Anneal the biotinylated probe to copied 5′ linker sites',
+            S.HYBRIDIZATION, ((y, R.TEMPLATE), (probe, R.STRUCTURAL)),
+            (annealed,), source=depletion_source)
+    bead = g.input('depletion_beads', 'Dynabeads MyOne C1 streptavidin beads', K.SELECTION,
+                   source=depletion_source)
+    kept = g.product('depleted_cdna', 'Remaining cDNA enriched against 5′ linker-complete copies',
+                     K.MOLECULAR, state=y.state, chemical_state=circle)
+    bound = g.product('depletion_bound', 'Removed bead fraction with captured probe and cDNA',
+                      K.WASTE, state=annealed.state)
+    g.react('subtractive', 'Remove bead-bound probe complexes by streptavidin capture',
+            S.AFFINITY_CAPTURE, ((annealed, R.TEMPLATE), (bead, R.SELECTION)),
+            (kept, bound), source=depletion_source)
+    g.discard(bound, 'The physically separated bead fraction leaves the library preparation.')
     x=clean(g,'depletion_recover',kept,'Sourceethanolprecipitation ofremainingcDNA',drawing=kept.state)
     pcr_input=g.product('pcr_input','1 µL of source circular cDNA preparation',K.MOLECULAR,state=x.state)
     remainder=g.product('pcr_remainder','Untransferred circular cDNA preparation',K.MOLECULAR)

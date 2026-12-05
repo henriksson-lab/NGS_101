@@ -139,20 +139,44 @@ def protocol_graph():
                 source=guide)
         substrate = adapted
 
-    rt_primer = g.input('rt_primer', 'Directional reverse-transcription primer; identity unassigned',
-                        K.OLIGO)
-    rt = g.input('rt_enzyme', 'Reverse transcriptase; study stock unassigned', K.CATALYST)
+    rt_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 21–23'
+    rt_aliquot = g.product('rt_aliquot', 'Selected reference aliquot of the adapter-ligation mixture',
+                           K.MOLECULAR, state=adapted.state, inferred=True)
+    rt_remainder = g.product('rt_remainder', 'Ligation stock outside the chosen RT reaction',
+                              K.MOLECULAR, inferred=True)
+    g.react('allocate_rt', 'INFERRED — Allocate an aliquot of adapter-ligated RNA for RT',
+            S.SPLIT, ((adapted, R.TEMPLATE),), (rt_aliquot, rt_remainder),
+            changes_molecule=False, source=rt_source)
+    g.mark_terminal(Terminal(rt_remainder.id, Disposition.UNRESOLVED,
+                             'The guide stores the remainder. The study does not assign a fate.'))
+    rt_primer = g.input('rt_primer', 'Reference SRA RT primer; study order unassigned',
+                        K.OLIGO, inferred=True, source=rt_source)
+    annealed = g.product('rt_annealed', 'Reference primer-annealed RNA and reaction companions',
+                         K.MOLECULAR, inferred=True)
+    carried_primer = g.product('annealed_rt_primer', 'SRA RT primer carried from annealing',
+                               K.OLIGO, inferred=True, source=rt_source)
+    pretreatment = g.input('rt_anneal_conditions', 'Reference heating and cooling before RT',
+                           K.CONDITION, inferred=True, source=rt_source)
+    g.react('anneal_rt_primer', 'INFERRED — Anneal the SRA RT primer before adding enzyme',
+            S.HYBRIDIZATION, ((rt_aliquot, R.TEMPLATE), (rt_primer, R.STRUCTURAL),
+                              (pretreatment, R.CONDITION)), (annealed, carried_primer), source=rt_source)
+    rt = g.input('rt_enzyme', 'Reference SuperScript II reverse transcriptase',
+                 K.CATALYST, inferred=True, source=rt_source)
     cdna_state = Scene()
-    cdna_state.strand('rna', [role('Adapter-ligated RNA template; exact sites unresolved')])
+    cdna_state.strand('rna', parts, label='INFERRED — RNA template in the first-strand preparation')
     cdna_state.strand('cdna', [role('First-strand cDNA; copied boundaries unresolved')])
     cdna = g.product('first_strand_cdna', 'RNA and first-strand cDNA preparation',
                      K.MOLECULAR, state=cdna_state)
     g.react('first_strand', 'Reverse transcribe adapter-ligated RNA', S.REVERSE_TRANSCRIPTION,
-            ((adapted, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (rt, R.CATALYST)), (cdna,))
+            ((annealed, R.TEMPLATE), (carried_primer, R.STRUCTURAL), (rt, R.CATALYST)),
+            (cdna,), source=rt_source)
 
-    forward = g.input('pcr_forward', 'Forward amplification primer role; sequence unassigned', K.OLIGO)
-    reverse = g.input('pcr_reverse', 'Reverse amplification primer role; sequence unassigned', K.OLIGO)
-    pcr_mix = g.input('pcr_mix', 'PCR catalyst supply; study stock unassigned', K.CATALYST)
+    forward = g.input('pcr_forward', 'Reference GX1 primer; sequence unassigned', K.OLIGO,
+                      inferred=True, source=rt_source)
+    reverse = g.input('pcr_reverse', 'Reference GX2 primer; sequence unassigned', K.OLIGO,
+                      inferred=True, source=rt_source)
+    pcr_mix = g.input('pcr_mix', 'Reference Phusion DNA polymerase', K.CATALYST,
+                      inferred=True, source=rt_source)
     amplified = g.product('amplified_cdna', 'Amplified directional library and possible original templates',
                           K.MOLECULAR)
     g.react('library_pcr', 'Amplify the cDNA library', S.PCR,
@@ -175,10 +199,12 @@ def protocol_graph():
         ('three_adapter', 'three_ligase', 'three_ligation', 'five_adapter', 'five_ligase', 'five_ligation'),
         guide)
     g.declare_reviewed_scope(
-        ('rt_primer', 'rt_enzyme', 'first_strand', 'pcr_forward', 'pcr_reverse',
-         'pcr_mix', 'library_pcr', 'ampure', 'ampure_cleanup', 'loaded_library'),
-        SOURCE + ' Library preparation and high-throughput sequencing. '
-        'Primer names denote roles, corroborated by the candidate Illumina directional card at pp. 5–7.')
+        ('allocate_rt', 'rt_aliquot', 'rt_remainder', 'rt_primer', 'rt_anneal_conditions',
+         'anneal_rt_primer', 'rt_annealed', 'annealed_rt_primer', 'rt_enzyme', 'first_strand',
+         'pcr_forward', 'pcr_reverse', 'pcr_mix'), rt_source)
+    g.declare_reviewed_scope(
+        ('library_pcr', 'ampure', 'ampure_cleanup', 'loaded_library'),
+        SOURCE + ' Library preparation and high-throughput sequencing.')
     g.add_source_item(SourceItem('unreviewed_full_library','Complete directional mRNA library polymers/read plan and proposed ring-open mechanism applicability','The published Online Methods name the historical Illumina directional mRNA-Seq protocol without identifying its exact revision. The cited ring-opening original and the later 2014 protocol remain follow-up sources.'))
     return g
 
@@ -194,7 +220,7 @@ def render_page():
         info('Private preview using the published Online Methods. '
              'Adapter ligation, reverse transcription, PCR and AMPure cleanup follow RNA recovery. '
              'The HiSeq 2000 single-end run is reported as 50 cycles. '
-             'The two illustrated ligations follow the period guide as an inferred reference. '
+             'The inferred ligations, RT aliquot and primer annealing follow the period guide. '
              'The exact library sequences and primer contacts remain open.'),
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),

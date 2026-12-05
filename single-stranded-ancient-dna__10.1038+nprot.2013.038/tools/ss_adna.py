@@ -10,7 +10,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import revcomp, Construct, Scene, Segment, feature
 from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
 TITLE = "Single-stranded library preparation for ancient or damaged DNA"
@@ -30,6 +30,9 @@ CL53 = "CGACGCTCTTCC"                                 # CGACGCTCTTC-ddC (last C 
 CL73 = "GGAAGAGCGTCGTGTAGGGAAAGAGTGTA"                # Pho-…G*T*G*T*A (phosphorothioates)
 # Table 1 "Sequencing primer"; Step 34 replaces the first-read sequencing primer with CL72.
 CL72 = "ACACTCTTTCCCTACACGACGCTCTTCC"
+# Corrected Table 1 and Procedure Step 27, analytical assay A.
+IS7 = "ACACTCTTTCCCTACACGAC"
+IS8 = "GTGACTGGAGTTCAGACGTGT"
 # Inferred from 2013 Supplementary Fig. 1: "Read 4 seq" (the second index read) primes back
 # over the P5-side adaptor; no oligo is printed in Table 1 or Step 34.
 READ4_INDEX2 = "GGAAGAGCGTCGTGTAGGGAAAGAGTGT"
@@ -216,17 +219,61 @@ def protocol_graph():
     graph.discard(excess_adapter,"washed away from the beads")
     release_heat=graph.input("release_heat","95 °C for 1 min in 25 µl TET buffer",MaterialKind.CONDITION,
                              source=PROCEDURE+" Steps 24–25")
-    released=graph.product("released_library","released library strands (CL9-primed copy carrying CL73)",
-                           MaterialKind.MOLECULAR, state=released_copy())
-    released_templates=graph.product("released_templates","released fraction of biotinylated molecules, including original template strands",
-                                     MaterialKind.MOLECULAR)
+    released_view = released_copy()
+    released_view.strand("co-carried original templates", [
+        Segment("Original damaged DNA", "X" * 34, placeholder=True),
+        Segment("CL78", CL78),
+    ], mod3="C3 spacers / TEG-biotin",
+       label="Possible original DNA strands in the same released supernatant")
+    released=graph.product("released_library","Library copies and co-carried template strands in one supernatant",
+                           MaterialKind.MOLECULAR, state=released_view)
     retained=graph.product("bead_retained","biotinylated molecules remaining on the beads",MaterialKind.WASTE)
     graph.react("release","Heat-denature and collect the supernatant from the magnet",
                 StepKind.STRAND_SEPARATION,
                 ((dual,InputRole.TEMPLATE),(release_heat,InputRole.CONDITION)),
-                (released,released_templates,retained),source=PROCEDURE+" Steps 24–25")
+                (released,retained),source=PROCEDURE+" Steps 24–25")
     graph.discard(retained,"left on the streptavidin beads when the supernatant is transferred")
-    graph.mark_terminal(Terminal(released_templates.id, Disposition.UNRESOLVED, 'The source describes original template strands carried into the supernatant and PCR without the library priming sites. Lack of amplification is not physical separation; their later partition is not resolved by this graph.'))
+    qc_aliquot = graph.product("library_qpcr_aliquot", "The 1 µL assay A aliquot",
+                               MaterialKind.MOLECULAR, state=released_view)
+    production_stock = graph.product("library_stock_for_pcr", "Retained undiluted library stock",
+                                     MaterialKind.MOLECULAR, state=released_view)
+    graph.react("allocate_qpcr", "Withdraw a 1 µL library aliquot for qPCR and retain the production stock",
+                StepKind.SPLIT, ((released,InputRole.TEMPLATE),), (qc_aliquot,production_stock),
+                source=PROCEDURE+" Step 26")
+    tet = graph.input("qpcr_tet", "19 µL TET buffer for the library dilution", MaterialKind.CONDITION)
+    dilution = graph.product("library_qpcr_dilution", "Diluted library aliquot for assay A",
+                             MaterialKind.MOLECULAR, state=released_view)
+    graph.react("dilute_qpcr", "Dilute the analytical aliquot in TET buffer",
+                StepKind.GENERIC, ((qc_aliquot,InputRole.TEMPLATE),(tet,InputRole.CONDITION)),
+                (dilution,), changes_molecule=False, source=PROCEDURE+" Step 26")
+    qc_template = graph.product("qpcr_assay_a_template", "Library dilution contributions to replicate assay A wells",
+                                MaterialKind.MOLECULAR, state=dilution.state)
+    qc_stock = graph.product("qpcr_dilution_stock", "Remaining dilution reserved for repeat analysis",
+                             MaterialKind.MOLECULAR, state=dilution.state)
+    graph.react("allocate_qpcr_replicates", "Allocate 1 µL diluted library per assay A measurement",
+                StepKind.SPLIT, ((dilution,InputRole.TEMPLATE),), (qc_template,qc_stock),
+                source=PROCEDURE+" Steps 27–28")
+    graph.mark_terminal(Terminal(qc_stock.id, Disposition.STORED, "The guide keeps the dilution for further assays."))
+    is7 = graph.input("qpcr_is7", "IS7 assay A primer", MaterialKind.OLIGO,
+                      state=(IS7,), source="Table 1; "+PROCEDURE+" Step 27")
+    is8 = graph.input("qpcr_is8", "IS8 assay A primer", MaterialKind.OLIGO,
+                      state=(IS8,), source="Table 1; "+PROCEDURE+" Step 27")
+    qpcr_mix = graph.input("qpcr_mix", "Maxima SYBR Green qPCR master mix", MaterialKind.CATALYST)
+    measured = graph.product("library_qpcr_measured", "Assay A products for library quantification",
+                             MaterialKind.QC)
+    graph.react("qpcr_assay_a", "Quantify the analytical library dilution with IS7 and IS8",
+                StepKind.PCR, ((qc_template,InputRole.TEMPLATE),(is7,InputRole.STRUCTURAL),
+                               (is8,InputRole.STRUCTURAL),(qpcr_mix,InputRole.CATALYST)), (measured,),
+                geometry=PCRGeometry.unavailable(qc_template.state,
+                    reason="The assay uses common library arms. Complete founding cycles and strand occupancy remain open."),
+                source=PROCEDURE+" Steps 27–29")
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "The qPCR assay does not supply production PCR template."))
+    graph.annotate(DetailView(
+        "allocate_qpcr", "Library quantification before indexing",
+        "Assay A uses IS7 and IS8 on diluted analytical aliquots. "
+        "The amplification curves guide cycle selection. The retained undiluted stock supplies indexing PCR.",
+        state=qc_template.state,
+    ))
     forward=graph.input("pcr_forward","P5 indexing primer (Supplementary Table 2 family) or IS4 without index (400 nM)",MaterialKind.OLIGO,
                         source="Table 1; Supplementary Table 2; "+PROCEDURE+" Step 30")
     reverse=graph.input("pcr_reverse","P7 indexing primer (Supplementary Table 2 family; 400 nM)",MaterialKind.OLIGO,
@@ -237,7 +284,7 @@ def protocol_graph():
                             state=FINAL_LIBRARY)
     graph.react("index_pcr","Amplify and index: 95 °C 2 min, then qPCR-chosen cycles of 95 °C 15 s / 60 °C 30 s / 68 °C 1 min",
                 StepKind.PCR,
-                ((released,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                ((production_stock,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
                     released_copy(show_primers=True),reason="The common P5 arm pairs to CL73, and the common P7 arm pairs to a copied CL9 interval. Individual index members and complete founding products remain unassigned."),
@@ -271,6 +318,8 @@ def protocol_graph():
         "circligase","ligate_cl78","streptavidin","capture","cl9",
         "copy_polymerase","copy_strand","uracil_enzymes","uracil_excision",
         "fastap","dephosphorylate","overhang_removal","remove_overhang","second_adapter","blunt_ligase",
-        "ligate_second","release_heat","release","pcr_forward","pcr_reverse","pcr_polymerase",
+        "ligate_second","release_heat","release","allocate_qpcr","qpcr_tet","dilute_qpcr",
+        "allocate_qpcr_replicates","qpcr_is7","qpcr_is8","qpcr_mix","qpcr_assay_a",
+        "pcr_forward","pcr_reverse","pcr_polymerase",
         "index_pcr","amplified_library","pcr_cleanup","purify","library"),SOURCE)
     return graph.require_publishable()

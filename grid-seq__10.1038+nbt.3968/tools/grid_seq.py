@@ -9,7 +9,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Scene, Workflow, feature, revcomp
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from rna_dna_bridge import BivalentRNADNABridge
@@ -339,13 +339,16 @@ def protocol_graph():
                 (selected, free_adapter), changes_molecule=False)
     graph.discard(free_adapter, "outside the excised 165–185-bp band")
 
+    primer1 = Construct(list(FINAL_LIBRARY)[:3], name="GRID PCR Primer #1")
     pcr1 = graph.input("pcr_primer_1", "GRID PCR Primer #1 with five-base index",
-                       MaterialKind.OLIGO, state=Construct([
-                           seg("P5", il.P5, "p5"),
-                           seg("five-base library index", "B" * GRID_BARCODE_LENGTH, "cbc",
-                               placeholder=True,
-                               feature=feature("sample_index_i5", "sample_index", "unknown")),
-                           seg("Read 1 site", GRID_R1, "r1")], name="GRID PCR Primer #1"))
+                       MaterialKind.OLIGO, state=primer1)
+    first_pcr1 = graph.product("initial_pcr1", "Primer #1 contributing to the complementary copy",
+                               MaterialKind.OLIGO, state=primer1)
+    later_pcr1 = graph.product("remaining_pcr1", "Remaining Primer #1 from the same addition",
+                               MaterialKind.OLIGO, state=primer1)
+    graph.react("account_pcr1", "Account for primer #1 contributions within the source PCR",
+                StepKind.GENERIC, ((pcr1, InputRole.TEMPLATE),), (first_pcr1, later_pcr1),
+                changes_molecule=False)
     primer2 = Construct([seg("PCR Primer #2", GRID_PCR2, "p7")], name="GRID PCR Primer #2")
     pcr2 = graph.input("pcr_primer_2", "GRID PCR Primer #2 stock", MaterialKind.OLIGO,
                        state=primer2)
@@ -368,14 +371,29 @@ def protocol_graph():
     graph.react("library_initial_copy", "Extend primer #2 within the published PCR program",
                 StepKind.EXTENSION, ((selected, InputRole.TEMPLATE), (first_pcr2, InputRole.STRUCTURAL),
                 (polymerase, InputRole.CATALYST)), (copied,), geometry=extension)
-    amplified = graph.product("pcr_product", "16-cycle PCR product", MaterialKind.MOLECULAR)
+    opposite_extension = PrimerExtension(
+        copied_reference, primer1, len(GRID_R1),
+        "Primer #1 binds the complement of the source Y long arm on the first PCR copy.")
+    indexed_reference = opposite_extension.product("Representative indexed GRID-seq duplex")
+    if indexed_reference.top() != FINAL_LIBRARY.top():
+        raise ValueError("The traced GRID-seq PCR copies must produce the modeled library strand")
+    initialized = graph.product("indexed_pcr_template", indexed_reference.name, MaterialKind.MOLECULAR,
+                                state=indexed_reference, inferred=True, source=SOURCE)
+    graph.react("library_opposite_copy", "Extend primer #1 on the complementary copy",
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (first_pcr1, InputRole.STRUCTURAL),
+                (polymerase, InputRole.CATALYST)), (initialized,), geometry=opposite_extension)
+    pcr_geometry = PCRGeometry.exact(
+        indexed_reference, PCRPrimer("Primer #1", GRID_PCR1, len(GRID_R1)),
+        PCRPrimer("Primer #2", GRID_PCR2, len(GRID_P7_ARM)),
+        statement="Both primers land inward on the representative initialized PCR duplex. "
+                  "The five-base member and native tag sequences remain unassigned.")
+    amplified = graph.product("pcr_product", "16-cycle PCR product", MaterialKind.MOLECULAR,
+                              state=indexed_reference)
     graph.react("library_pcr", "Complete amplification within the published GRID-seq PCR program",
                 StepKind.PCR,
-                ((copied, InputRole.TEMPLATE), (pcr1, InputRole.STRUCTURAL),
+                ((initialized, InputRole.TEMPLATE), (later_pcr1, InputRole.STRUCTURAL),
                  (later_pcr2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(
-                    copy_scene, reason="Subsequent paired occupancy and selected five-base "
-                    "index remain unassigned; first-copy geometry is verified separately."))
+                (amplified,), geometry=pcr_geometry)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             state=FINAL_LIBRARY)
     pcr_waste = graph.product("pcr_gel_waste", "primers and off-size PCR products",

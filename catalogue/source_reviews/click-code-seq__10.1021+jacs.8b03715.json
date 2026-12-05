@@ -13,10 +13,17 @@
     {
       "id": "supporting_information",
       "role": "supplement",
-      "locator": "https://www.academia.edu/50081376/Nucleotide_Resolution_Genome_Wide_Mapping_of_Oxidative_DNA_Damage_by_Click_Code_Seq",
-      "availability": "available",
+      "locator": "https://ndownloader.figshare.com/files/12533270?format=pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Author-posted original 2018 publisher supplement. Title leaf confirms source identity. Read in browser: yeast genomic DNA Methods, Figure S7 and Table S1. Local cached extracted supplement remains pending."
+      "original": "https://doi.org/10.1021/jacs.8b03715.s001",
+      "source_version": "Published ACS Supporting Information, Figshare file 12533270",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Published ACS Supporting Information DOI 10.1021/jacs.8b03715.s001, Steps I–III and delegated yeast Methods p. S6, extracted lines 120–133 and 149–166; Figure S1 caption lines 269–275; rendered Figure S7 p. S16. Defining ACS article access retried.",
+        "finding": "The yeast preparation delegates lesion excision, single-base addition and click labelling to Steps I–III of the same supplement and specifies biotin-tagged L-P5-azido. The graph shows the selected extension site opposite C, the terminal O-propargyl-dG, triazole-linked locator and downstream physical purification before bead capture."
+      }
     },
     {
       "id": "study_geo",
@@ -37,7 +44,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded yeast indexing-to-Q5 model verified. Full defining article and additional molecular obligations remain open. No missing-information claim accepted.",
+  "conclusion": "The private preview now follows selected lesion processing and locator attachment through the yeast MiSeq library route. Full defining methods, preparative details and complete physical geometry remain open. No missing-information claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-06",
@@ -68,6 +75,20 @@
       ],
       "oligo_scraper": "0 hits/0 files in local cache; supplement sequences verified in browser-rendered original Table S1.",
       "verification": "Three focused checks passed; private page built and linted without duplex problems; local transcription guard skipped unavailable extracted supplement."
+    },
+    {
+      "round": "2026-12-05-lesion-marking",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected BY4741 genomic material from preblocked DNA through lesion processing and locator attachment.",
+      "locations": "Published ACS Supporting Information DOI 10.1021/jacs.8b03715.s001, Steps I–III and delegated yeast Methods p. S6, extracted lines 120–133 and 149–166; Figure S1 caption lines 269–275; rendered Figure S7 p. S16. Defining ACS article access retried.",
+      "findings": "The yeast preparation delegates lesion excision, single-base addition and click labelling to Steps I–III of the same supplement and specifies biotin-tagged L-P5-azido. The graph shows the selected extension site opposite C, the terminal O-propargyl-dG, triazole-linked locator and downstream physical purification before bead capture.",
+      "oligo_scraper": "Reran the source bundle scan (21 hits); retained the selected published Table S1 locator.",
+      "deferred": [
+        "Full defining article still inaccessible on the checked ACS route, Roche extraction and exact preparative front-end, post-click purification implementation, actual occupied products and MiSeq index/primer binding. No public sequencing reads sampled."
+      ],
+      "verification": "3 checks, private page, zero duplex lint issues, notes build, and source review validation. Direct publication gate retains uncovered library_completion."
     }
   ],
   "integration_verification": {

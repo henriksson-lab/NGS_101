@@ -140,15 +140,12 @@ def protocol_graph() -> ProtocolGraph:
                  (klenow, InputRole.CATALYST)), (first,))
     exo = graph.input("exonuclease_i", "Exonuclease I for unused oligo1",
                       MaterialKind.CATALYST)
-    cleaned = graph.product("primer_cleaned", "oligo1 products after free-primer digestion",
+    cleaned = graph.product("primer_cleaned", "Oligo1 extension products with primer-digestion products",
                             MaterialKind.MOLECULAR)
-    primer_waste = graph.product("free_oligo1_waste", "digested free oligo1",
-                                 MaterialKind.MOLECULAR)
     graph.react("remove_free_oligo1", "Digest unused oligo1 with Exonuclease I",
                 StepKind.DIGESTION,
                 ((first, InputRole.TEMPLATE), (exo, InputRole.CATALYST)),
-                (cleaned, primer_waste))
-    graph.mark_terminal(Terminal(primer_waste.id, Disposition.UNRESOLVED, "Digested primer products are not separately tracked through the subsequent AMPure cleanup."))
+                (cleaned,))
     ampure = graph.input("ampure", "AMPure XP cleanup beads", MaterialKind.SELECTION)
     purified = graph.product("purified_oligo1_products", "purified oligo1 extension products",
                              MaterialKind.MOLECULAR)
@@ -165,11 +162,25 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.MOLECULAR)
     rejected = graph.product("uncaptured_material", "uncaptured conversion products",
                              MaterialKind.WASTE)
-    graph.react("capture", "Capture biotinylated products and wash",
+    graph.react("capture", "Capture biotinylated products on streptavidin beads",
                 StepKind.AFFINITY_CAPTURE,
                 ((purified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (captured, rejected))
-    graph.discard(rejected, "unbound material is removed during streptavidin washes")
+    graph.discard(rejected, "Unbound material is removed after magnetic capture")
+
+    def wash(key, template, label):
+        buffer = graph.input(key + "_buffer", label, MaterialKind.CONDITION)
+        retained = graph.product(key + "_retained", "Washed bead-associated DNA",
+                                 MaterialKind.MOLECULAR, state=template.state)
+        liquid = graph.product(key + "_liquid", "Separated wash liquid", MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((template, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+                    (retained, liquid))
+        graph.discard(liquid, "Removed at this wash stage")
+        return retained
+
+    alkali_washed = wash("alkali_wash", captured, "Wash captured DNA twice with 0.1 N NaOH")
+    ready = wash("tris_wash", alkali_washed, "Wash the beads twice with 10 mM Tris-Cl")
     oligo2 = graph.input("oligo2", "oligo2 random primer", MaterialKind.OLIGO,
                          state=OLIGO2_HANDLE + "N" * RANDOM_NT,
                          source=source + "; Online Methods, oligo2")
@@ -179,10 +190,13 @@ def protocol_graph() -> ProtocolGraph:
                              label=first_copy.template.name)
     second = graph.product("dual_handle_products", "dual-handle extension products",
                            MaterialKind.MOLECULAR, state=dual_handle_state)
+    oligo2_klenow = graph.input("oligo2_klenow", "Klenow exo− added after heating and cooling",
+                                MaterialKind.CATALYST)
     graph.react("oligo2_extension", "Random-prime the captured strand with oligo2",
                 StepKind.EXTENSION,
-                ((captured, InputRole.TEMPLATE), (oligo2, InputRole.STRUCTURAL),
-                 (klenow, InputRole.CATALYST)), (second,))
+                ((ready, InputRole.TEMPLATE), (oligo2, InputRole.STRUCTURAL),
+                 (oligo2_klenow, InputRole.CATALYST)), (second,))
+    pcr_template = wash("pre_pcr_wash", second, "Wash the beads with Tris-Cl before PCR")
     forward = graph.input("pe1_primer", "PE1.0 forward PCR primer", MaterialKind.OLIGO,
                           state=PE1, source=source + "; Online Methods, PE1.0")
     reverse = graph.input("ipcrtag_primer", "indexed iPCRTag reverse primer",
@@ -190,14 +204,23 @@ def protocol_graph() -> ProtocolGraph:
                           source="Quail et al. 2012, doi:10.1038/nmeth.1814, Supplementary Table 1 iPCRtagT1")
     polymerase = graph.input("pcr_polymerase", "library PCR polymerase",
                              MaterialKind.CATALYST)
-    library = graph.product("library", final_library().name, MaterialKind.LIBRARY,
+    amplified = graph.product("amplified_library", final_library().name, MaterialKind.MOLECULAR,
                             state=final_library())
     graph.react("indexed_pcr", "Add flow-cell arms and the cell index: 12–13 PCR cycles",
                 StepKind.PCR,
-                ((second, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
+                (amplified,), geometry=PCRGeometry.unavailable(
                     dual_handle_state, reason="The companion views verify the two initial sites for a selected extension that reaches the oligo1 handle. Other product classes and the study-specific index remain unresolved."))
+    final_beads = graph.input("final_ampure", "Fresh 0.8× AMPure XP cleanup", MaterialKind.SELECTION)
+    library = graph.product("library", "Purified indexed scBS-seq library", MaterialKind.LIBRARY,
+                            state=amplified.state)
+    final_waste = graph.product("final_ampure_waste", "Excluded PCR cleanup fractions", MaterialKind.WASTE)
+    graph.react("final_cleanup", "Purify amplified library with 0.8× AMPure XP",
+                StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)),
+                (library, final_waste))
+    graph.discard(final_waste, "Removed in the final magnetic cleanup")
     graph.sequence(library, SequencingPlan(
         library=final_library(), primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
@@ -209,6 +232,8 @@ def protocol_graph() -> ProtocolGraph:
         "genome", "bisulfite", "bisulfite_conversion", "oligo1", "klenow",
         "oligo1_extension", "exonuclease_i", "remove_free_oligo1",
         "ampure", "ampure_cleanup", "streptavidin_beads", "capture", "oligo2",
+        "alkali_wash_buffer", "alkali_wash", "tris_wash_buffer", "tris_wash",
+        "oligo2_klenow", "pre_pcr_wash_buffer", "pre_pcr_wash",
         "oligo2_extension", "pe1_primer", "ipcrtag_primer", "pcr_polymerase",
-        "indexed_pcr", "library"), source)
+        "indexed_pcr", "final_ampure", "final_cleanup", "library"), source)
     return graph.require_publishable()

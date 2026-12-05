@@ -31,6 +31,22 @@
       "inspection_scope": "Exact cited DOI protocol export ID32136/printed Oct2020 identity and selected standard full16page recipe; actualPDFp15 column DNase order independently rendered. LI export uninspected.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "trizol_ls_man0000806_reva",
+      "role": "vendor",
+      "locator": "https://tools.thermofisher.com/content/sfs/manuals/trizol_ls_reagent.pdf",
+      "original": "https://tools.thermofisher.com/content/sfs/manuals/trizol_ls_reagent.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Thermo Fisher TRIzol LS MAN0000806 Rev. A.0",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Published Cell Reports Methods p. e3, extracted lines 2224–2227; cited protocols.io export ID 32136, Total RNA precipitation steps 16–20, pp. 6–7; Thermo Fisher TRIzol LS MAN0000806 Rev. A.0 pp. 1–2, phase separation and Isolate RNA.",
+        "finding": "The published article delegates TRIzol LS extraction and specifies ethanol precipitation. Vendor guide and cited export support chloroform phase separation and aqueous-phase transfer, but report isopropanol precipitation. The graph follows the published ethanol workup and exposes the difference."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -90,6 +106,20 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "2026-12-05-trizol-ls-partition",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Standard published HPDP route, post-run-on extraction and precipitation only.",
+      "locations": "Published Cell Reports Methods p. e3, extracted lines 2224–2227; cited protocols.io export ID 32136, Total RNA precipitation steps 16–20, pp. 6–7; Thermo Fisher TRIzol LS MAN0000806 Rev. A.0 pp. 1–2, phase separation and Isolate RNA.",
+      "findings": "The published article delegates TRIzol LS extraction and specifies ethanol precipitation. Vendor guide and cited export support chloroform phase separation and aqueous-phase transfer, but report isopropanol precipitation. The graph follows the published ethanol workup and exposes the difference.",
+      "oligo_scraper": "Reran the cached original bundle scan. This extraction adds no oligo.",
+      "deferred": [
+        "Actual precipitation solvent and phase-separation settings; exact historical NEB kit library construction and run geometry. No public sequence reads sampled."
+      ],
+      "verification": "19 checks, public build and rendered discrepancy, zero duplex lint issues, notes build, and source review validation."
     }
   ],
   "linked_information": {

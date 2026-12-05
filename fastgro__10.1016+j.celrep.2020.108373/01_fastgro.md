@@ -76,3 +76,16 @@ adapter loops and leaves the exact historical reagent revision, sample
 index assignment and full PCR/read geometry open. The detailed graph
 still represents kit finishing as a combined interface. No public
 reads were sampled.
+
+## Separation and precipitation of run-on RNA
+
+The published fastGRO Methods direct readers to the TRIzol LS
+manufacturer's instructions for extraction, followed by ethanol
+precipitation and water resuspension. The MAN0000806 Rev. A.0 phase
+separation section describes chloroform addition and transfer of the
+RNA-containing upper aqueous phase. The cited protocols.io export also
+specifies that transfer in steps 16–19. The schematic tracks the other
+phases separately and follows the paper's ethanol precipitation.
+The vendor guide and export step 20 specify isopropanol instead.
+Actual precipitation solvent and phase-separation settings remain open.
+[Published fastGRO Methods](https://doi.org/10.1016/j.celrep.2020.108373) · [TRIzol LS user guide](https://tools.thermofisher.com/content/sfs/manuals/trizol_ls_reagent.pdf#page=2) · [Cited export](https://doi.org/10.17504/protocols.io.bbmgik3w)

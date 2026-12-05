@@ -377,6 +377,20 @@
       ],
       "scope": "Independent criticalimplementation-onlyreview; authorimplemented requestedcorrections, reviewer made no chemistrycode edits. No sourceexpansion orhistoricalstatusupgrade.",
       "verification": "1originaltranscriptioncheck;13steps;0established15unresolved0contradictory. Fourpagesbuild;combined62steps2established81unresolved0contradictory; sourceguard17checked0failed0skip9inputswithout exactstates;pairing0; schema/whitespace checkedafterrecordwrite."
+    },
+    {
+      "round": "2026-12-05-dash-assembly",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 1,
+      "scope": "Defining published source, local DASH physical and catalytic handoff. Bundle scraper run.",
+      "locations": "PMC11222150 JATS Methods, Removal of empty adaptors using DASH line 237 and PCR amplification and NGS line 241.",
+      "findings": "Model separately prepared Cas9–gRNA mixture and its catalytic input to the cleaned PCR mixture. Keep the cleaved empty-adapter fragments in the final PCR input.",
+      "deferred": [
+        "Guide order and occupancy",
+        "Exact native PCR oligo orders, contacts and product-end geometry"
+      ],
+      "verification": "Three existing checks, normal schematic build, direct preparation and PCR dependency assertions, duplex lint, visible sequence gate, source registry and diff validation."
     }
   ]
 }

@@ -1,4 +1,4 @@
-"""Private Click-code-seq preview from released yeast strand to indexed library."""
+"""Private Click-code-seq preview from prepared yeast DNA to indexed library."""
 from pathlib import Path
 import sys
 
@@ -53,6 +53,79 @@ def lp7_adapter_scene(*, tagged_parts=()):
     return scene
 
 
+def lesion_marking(graph, tagged_parts):
+    """Selected lesion-side strand and physical cleanup from the published yeast route."""
+    blocked = graph.input("blocked_yeast_dna", "Yeast DNA after shearing, APE1 treatment and ddNTP blocking",
+                          MaterialKind.MOLECULAR, primary=True, source=SOURCE)
+    fpg = graph.input("lesion_fpg", "Fpg for 8-oxoG excision", MaterialKind.CATALYST)
+    ape = graph.input("lesion_ape1", "Fresh APE1 for processing excision intermediates",
+                      MaterialKind.CATALYST)
+    gap = Scene()
+    flank = Segment("Selected upstream genomic interval", "XXXXXX", placeholder=True, inferred=True)
+    site_complement = Segment("C opposite the selected lesion site", "C", inferred=True)
+    gap.strand("opposite strand", [site_complement, *complement_segments((flank,))], rev=True)
+    gap.anneal("upstream strand", [flank], to="opposite strand",
+               pair=(flank.name, flank.name + "'"), above=True, mod3="OH",
+               label="INFERRED extendable upstream end after lesion processing")
+    exposed = graph.product("lesion_processed", "Processed DNA with selected lesion-side extension site",
+                            MaterialKind.MOLECULAR, state=gap, inferred=True)
+    graph.react("excise_lesion", "INFERRED — excise 8-oxoG with Fpg and process the site with APE1",
+                StepKind.DIGESTION,
+                ((blocked, InputRole.TEMPLATE), (fpg, InputRole.CATALYST), (ape, InputRole.CATALYST)),
+                (exposed,), source=SOURCE,
+                reason="The selected reference shows the local extension site. "
+                       "Other processed ends, residual material and occupancy remain open.")
+    prop_nucleotide = graph.input("prop_dgtp", "3′-O-propargyl-dGTP", MaterialKind.MOLECULAR)
+    therminator = graph.input("therminator_ix", "Therminator IX DNA polymerase", MaterialKind.CATALYST)
+    filled = Scene()
+    prop_g = next(part for part in tagged_parts if part.name == "Propargyl-dG")
+    filled.strand("opposite strand", [site_complement, *complement_segments((flank,))], rev=True)
+    filled.anneal("upstream strand", [flank, prop_g], to="opposite strand",
+                  pair=(prop_g.name, site_complement.name), above=True, mod3="O-propargyl",
+                  label="INFERRED selected chain-terminated product")
+    marked = graph.product("lesion_marked", "DNA containing a selected terminal 3′-O-propargyl-dG",
+                           MaterialKind.MOLECULAR, state=filled, inferred=True)
+    graph.react("incorporate_prop_dg", "INFERRED — add one propargyl-dG opposite C",
+                StepKind.EXTENSION, ((exposed, InputRole.TEMPLATE),
+                                     (prop_nucleotide, InputRole.STRUCTURAL),
+                                     (therminator, InputRole.CATALYST)),
+                (marked,), source=SOURCE,
+                reason="Supporting Fig. S1 shows single-base addition and chain termination.")
+    code = Scene()
+    code.strand("L-P5-azido", [tagged_parts[-1]], mod5="azide", mod3="TEG-biotin")
+    code_oligo = graph.input("click_locator", "Biotin-tagged L-P5-azido from Table S1",
+                             MaterialKind.OLIGO, state=code, source=SOURCE)
+    copper = graph.input("click_copper", "Copper-containing click reaction mixture",
+                         MaterialKind.CONDITION, source=SOURCE)
+    joined = Scene()
+    joined.strand("coded strand", tagged_parts, mod3="TEG-biotin",
+                  label="INFERRED selected strand with attached locator")
+    joined.junction("coded strand", prop_g.name, tagged_parts[-1].name,
+                    "Triazole linkage joins the modified nucleotide and locator")
+    labelled = graph.product("labelled_yeast_dna", "Click-labelled preparation before purification",
+                             MaterialKind.MOLECULAR, state=joined, inferred=True)
+    graph.react("click_attach_locator", "INFERRED — attach biotin-tagged L-P5 through a triazole junction",
+                StepKind.CHEMICAL_CONVERSION,
+                ((marked, InputRole.TEMPLATE), (code_oligo, InputRole.STRUCTURAL),
+                 (copper, InputRole.CONDITION)), (labelled,), source=SOURCE)
+    cleanup = graph.input("click_cleanup", "Post-click purification; study workflow details open",
+                          MaterialKind.CONDITION, source=SOURCE)
+    clicked = graph.product("clicked_yeast_dna", "Purified click-labelled yeast DNA before denaturation",
+                            MaterialKind.MOLECULAR, state=labelled.state, inferred=True)
+    excluded = graph.product("click_cleanup_excluded", "Reported purification fractions outside capture",
+                             MaterialKind.WASTE)
+    graph.react("purify_clicked_dna", "Purify labelled DNA before heat denaturation",
+                StepKind.CLEANUP, ((labelled, InputRole.TEMPLATE), (cleanup, InputRole.CONDITION)),
+                (clicked, excluded), source=SOURCE)
+    graph.discard(excluded, "Only the retained DNA preparation enters the reported capture.")
+    graph.declare_reviewed_scope((
+        "blocked_yeast_dna", "lesion_fpg", "lesion_ape1", "excise_lesion", "prop_dgtp",
+        "therminator_ix", "incorporate_prop_dg", "click_locator", "click_copper",
+        "click_attach_locator", "click_cleanup", "purify_clicked_dna",
+    ), SOURCE)
+    return clicked
+
+
 def protocol_graph():
     graph = ProtocolGraph("Click-code-seq: indexed yeast library amplification",
                           authority=SOURCE, representation="published_instance")
@@ -78,10 +151,8 @@ def protocol_graph():
                          "INFERRED — retained L-P7–genomic junction")
     native_view.junction("released", "Propargyl-dG", "L-P5-azido locator arm",
                          "INFERRED — triazole junction at the attached locator")
-    clicked = graph.input("clicked_yeast_dna",
-                          "Purified click-labelled yeast DNA before heat denaturation",
-                          MaterialKind.MOLECULAR, primary=True, source=SOURCE)
     tagged_parts = list(native)[1:]
+    clicked = lesion_marking(graph, tagged_parts)
     separated_view = Scene()
     separated_view.strand("tagged", tagged_parts, mod3="TEG-biotin",
                           label="Selected coded and biotinylated strand")
@@ -252,9 +323,11 @@ def protocol_graph():
                                   "wash_after_pnk", "phosphorylated_bead_dna", "lp7_adapter", "t4_ligase", "attach_lp7",
                                   "release_conditions", "collect_library", "released_strand", "p5_first", "p7_first", "vent_exo", "index_pcr",
                                   "spriselect", "index_cleanup", "p5_second", "p7_second",
-                                  "q5", "second_pcr", "final_beads", "final_cleanup"), SOURCE)
-    graph.add_source_item(SourceItem("library_completion", "Upstream lesion labeling and full run geometry",
-                                     "Published defining full text, physical adapter ligation, selected index and MiSeq primer geometry"))
+                                  "q5", "second_pcr", "final_beads", "final_cleanup",
+                                  "final_library"), SOURCE)
+    graph.add_source_item(SourceItem("library_completion", "Full defining methods and study-specific run geometry",
+                                     "Published defining full text, early extraction/end blocking, source-specific "
+                                     "physical adapter and index assignments, and MiSeq primer geometry"))
     return graph
 
 
@@ -263,7 +336,8 @@ def render_page():
     return "\n".join([
         head("Click-code-seq"), '<main class="wrap"><h1>Click-code-seq</h1>',
         '<p><a href="01_click-code-seq.html">Research notes</a></p>', info(SOURCE),
-        info("Private yeast library preview. The released strand and indexed-duplex termini "
+        info("Private yeast library preview. The selected lesion-side intermediate follows "
+             "Supporting Figures S1 and S7. The released strand and indexed-duplex termini "
              "are inferred from the printed adapter and indexing primers. The insert and sample index are symbolic."),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, "final_library")),

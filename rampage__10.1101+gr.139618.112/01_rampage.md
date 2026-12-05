@@ -61,3 +61,13 @@ rampage_R binds it through the terminal region shared with SBS8 and
 supplies the full SBS8 site. These views track an individual strand
 through initial copying. The study-specific inline barcode identity
 and other native product classes remain open.
+
+## Cap oxidation and biotin coupling
+
+Current Protocols Basic Protocol steps 14–21 distinguish periodate
+oxidation of the free ribose diols, the glycerol/Tris stop, recovery by
+RNAClean XP, and biotin hydrazide coupling to the RNA aldehydes. The
+schematic shows the cap and terminal ribose of a representative hybrid
+and follows the recovered oxidized fraction into coupling. The
+biotinylation mixture passes directly to RNase I.
+[Current Protocols](https://pmc.ncbi.nlm.nih.gov/articles/PMC4372803/)

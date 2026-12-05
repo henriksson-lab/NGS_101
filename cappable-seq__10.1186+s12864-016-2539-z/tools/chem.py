@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Scene, Segment, revcomp
 import illumina as il
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -20,7 +20,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='The conditional first-strand preparation is the PCR input. Historical primer contacts and whole amplicon geometry remain open.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='The conditional first-strand preparation is the PCR input. The kit-family forward-primer contact is conditional; the historical study primer assignments and whole amplicon remain open.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -191,6 +191,36 @@ def kit_cdna_view():
     return view
 
 
+SR_FORWARD_SITE = 'GTTCAGAGTTCTACAGTCCGA'
+SR_FORWARD_TAIL = il.P5
+SR_FORWARD_SOURCE = KIT_REFERENCE + ' PCR step 15 and SR primer specification p. 25.'
+
+
+def sr_forward_primer():
+    return (
+        Segment('SR PCR primer 5′ tail', SR_FORWARD_TAIL, inferred=True),
+        Segment('SR PCR primer 3′ tract', SR_FORWARD_SITE, inferred=True,
+                note='Vendor prints a phosphorothioate bond before the final A.'),
+    )
+
+
+def kit_forward_contact():
+    copied = revcomp(ADAPTER_5.top.replace('U', 'T'))
+    contact = revcomp(SR_FORWARD_SITE)
+    start = copied.index(contact)
+    view = Scene()
+    site = Segment('Copied 5′ adapter contact', contact, inferred=True)
+    view.strand('cDNA', [
+        Segment('Transcript-derived cDNA', '[insert cDNA]', placeholder=True),
+        Segment('5′ adapter copy next to the insert', copied[:start], inferred=True),
+        site,
+    ], label='Selected cDNA copied through the 5′ adapter')
+    tail, arm = sr_forward_primer()
+    view.anneal('SR PCR primer', [tail, arm], to='cDNA', pair=(arm.name, site.name),
+                unpaired=(tail.name,))
+    return view
+
+
 def protocol_graph_for(enriched=True):
     g=ProtocolGraph('Cappable-seq enriched'if enriched else'Cappable-seq independent unenriched control',authority=SOURCE,representation='published_instance')
     x=g.input('rna','3ug E.coli totalRNA after FastRNABlue/DNaseI/Megaclear; includes diverse5primeendclasses',K.MOLECULAR,primary=True)
@@ -242,7 +272,14 @@ def protocol_graph_for(enriched=True):
             ((x, R.TEMPLATE), (x, R.SELF_PRIMER), (reverse_transcriptase, R.CATALYST)),
             (cdna,), source=KIT_REFERENCE)
     x = cdna
-    forward = g.input('pcr_forward', 'Kit universal PCR primer class', K.OLIGO)
+    primer_view = Scene()
+    primer_view.strand('SR PCR primer', sr_forward_primer())
+    forward = g.input('pcr_forward', 'NEBNext SR PCR primer from the 2015 reference kit',
+                      K.OLIGO, state=primer_view, inferred=True, source=SR_FORWARD_SOURCE)
+    g.annotate(DetailView(cdna.id, 'INFERRED — SR forward primer on the 5′ adapter copy',
+                          'The November 2015 manual specifies the forward primer. Its 3′ tract '
+                          'pairs to the adapter copy on the conditional kit-family first strand.',
+                          state=kit_forward_contact()))
     reverse = g.input('pcr_reverse', 'Kit index PCR primer class; study member unassigned', K.OLIGO)
     x = op(g, 'pcr', x, 'Amplify the Cappable-seq library for 15 cycles', S.PCR,
            reagent='Source kit PCR mix; exact formulation unassigned', structural=(forward, reverse))
@@ -257,6 +294,9 @@ def protocol_graph():
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
     return ''.join((
         head('Cappable-seq — E. coli enriched library'),
         '<main class="wrap"><h1>Cappable-seq — E. coli enriched library</h1>',
@@ -264,7 +304,8 @@ def render_page():
         info('Private schematic of the enriched E. coli branch. The November 2015 NEB manual '
              'supports the inferred adapter and RT-primer views. The study kit revision, '
              'PCR primer assignment and complete sequencing construct remain unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

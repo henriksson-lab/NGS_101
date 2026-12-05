@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from illumina import TRUSEQ_READ1
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -22,16 +23,12 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind==S.PCR:kwargs['geometry']=PCRGeometry.unavailable(x.state, reason='Actual spacer-bearing cDNA template. Polymerase traversal of the HEG nodes and the full amplicon remain open.')
     if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
     if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION} and not catalyst:
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
     if kind==S.LIGATION:
         adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
-    if kind==S.PCR:
-        for arm in ('f','r'):
-            primer=g.input(key+'_primer_'+arm,'Source PCR primer family; exact oligo/endpoint unassembled',K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL))
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
@@ -144,6 +141,35 @@ def primer(which):
     if which!='r':raise ValueError('SourcePCRf/rrequired')
     sc=Scene();sc.strand('reverse',[Segment('p7',P7),Segment('index','N'*6,placeholder=True,feature=feature('cyphyrna.i7','sample_index','unknown')),Segment('source_arm','GTGACTGGAGTT'+revcomp(TRUSEQ_SMALL_RNA_RA3))]);return sc
 
+def spikein_primers():
+    forward = Segment('CEW317', TRUSEQ_READ1 + 'GTTCAGAGTTCTACAGTCC')
+    reverse = (
+        Segment('CEW318 fixed 5′ arm', 'GACTGGAGTTCAGACGTGTGCTCTTCCGATCT'),
+        Segment('CEW318 barcode', 'N' * 6, placeholder=True,
+                feature=feature('cyphyrna.spikein_barcode', 'sample_index', 'unknown')),
+        Segment('CEW318 fixed 3′ arm', 'CCTTGGCACCCG'),
+    )
+    return forward, reverse
+
+
+def spikein_pcr_contact(circle):
+    """CEW317 initiates at the adapter-derived DNA node on the HEG circle."""
+    sc = circle.scene()
+    forward, _ = spikein_primers()
+    template_node = circle.nodes[0][1]
+    overlap = max(
+        length for length in range(1, len(template_node) + 1)
+        if revcomp(forward.top[-length:]) == template_node[-length:]
+    )
+    bound = Segment('CEW317 3′ footprint', forward.top[-overlap:])
+    tail = Segment('CEW317 unpaired 5′ arm', forward.top[:-overlap])
+    sc.anneal('CEW317', (tail, bound), 'spacer_primer', pair=(bound.name, 'node0'),
+              shift=len(template_node) - overlap, unpaired=(tail.name,))
+    sc.note('CEW317', 'The contact is within one DNA node of the circle. '
+            'The drawing does not assign polymerase traversal of the HEG spacers.')
+    return sc
+
+
 def graph_for_scope(end='cP',route='linear'):
     if end not in {'cP','OH'} or route not in {'linear','circular_spikein'}:raise ValueError('Actualsourceend/librarybranchrequired')
     g=ProtocolGraph('cyPhyRNA-seq — '+end+'/'+route,authority=SOURCE,representation='published_instance')
@@ -215,7 +241,26 @@ def graph_for_scope(end='cP',route='linear'):
     if route=='linear':
         f=g.input('pcr_forward','PublishedCEW116Illuminaforwardprimer',K.OLIGO,state=primer('f'));r=g.input('pcr_reverse','PublishedIlluminai7reverseprimerfamily;6basememberunassigned',K.OLIGO,state=primer('r'));cat=g.input('phusion','SourcePhusionGCbuffer16cycles',K.CATALYST);amp=g.product('amplified','PCRDNAcopies plusoriginalblockedtemplates/cDNA/primers/reagents; originalAmino-C6/C7notmovedintonewunmodifiedcopies',K.MOLECULAR)
         g.react('pcr','SourceTruSeqcompatibleprimerPCR',S.PCR,((taken,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(linear_pcr_template(show_primers=True), reason='The two primer footprints are shown on the ligated cDNA and its first copy. Whole fragment and indexed product geometry remain open.'));x=amp
-    else:x=op(g,'pcr',taken,'SourcespikeinAmpliconEZpartialadapterPCR',S.PCR,reagent='SourceCEW317/318; fullspacertraversal/endgeometryunassembled')
+    else:
+        forward, reverse = spikein_primers()
+        f = g.input('spikein_pcr_forward', 'Table S5 CEW317 partial-adapter primer', K.OLIGO,
+                    state=oligo(forward.name, forward.top))
+        r_scene = Scene()
+        r_scene.strand('CEW318', reverse)
+        r = g.input('spikein_pcr_reverse', 'Table S5 CEW318 partial-adapter primer with six-base barcode',
+                    K.OLIGO, state=r_scene)
+        enzyme = g.input('spikein_polymerase', 'Source spike-in PCR polymerase; formulation unassigned',
+                         K.CATALYST)
+        amp = g.product('amplified', 'Spike-in PCR products and residual templates',
+                        K.MOLECULAR)
+        g.react('pcr', 'Amplify circular cDNA with CEW317 and CEW318', S.PCR,
+                ((taken, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST)),
+                (amp,), geometry=PCRGeometry.unavailable(
+                    spikein_pcr_contact(taken.chemical_state),
+                    reason='CEW317 has a checked contact in the conditional HEG circle. '
+                    'CEW318 occupancy, HEG traversal and amplified products remain unresolved.'),
+                source='Published Methods line 239 and Supplementary Table S5')
+        x = amp
     x=qc_split(g,'agarose_qc',x,'Source3%agarosePCRproductanalysis; analyticalfractionseparatefromproduction')
     x=clean(g,'library_cleanup',x,'SourceQIAquickPCRcleanuporVAHTSbeadslinearlibrary;QIAquickspikeinlibrary')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='SourceD.vulgarisHiSeq150bpPE~30millionreads; circularspikeinAmpliconEZ~10000–25000reads, sourcegeometryunassembled. Endcapturedoesnotproveribozymeorigin;UMIdeduplicationandcleavagesignalscomputational.'))
@@ -304,9 +349,19 @@ def selftest():
         with zipfile.ZipFile(original.path) as archive:
             document=ET.fromstring(archive.read('word/document.xml'))
         rows=[]
+        spikein_rows = {}
         for row in document.findall('.//w:tr',ns):
             cells=[''.join(t.text or '' for t in cell.findall('.//w:t',ns)) for cell in row.findall('w:tc',ns)]
             if cells and cells[0]=="Illumina 3'-PCR primer":rows.append(cells)
+            if cells and cells[0].startswith(('CEW317:', 'CEW318:')):
+                spikein_rows[cells[0].split(':', 1)[0]] = cells
+        f, r = spikein_primers()
+        for key, want in (('CEW317', f.top), ('CEW318', r[0].top + 'Barcode' + r[2].top)):
+            row = spikein_rows[key]
+            order = ''.join(row[1].replace("5'-", '').replace("-3'", '').split())
+            c(key + ' complete Table S5 order', order, want)
+        c('CEW318 barcode width supplied by Table S5',
+          'Barcode of six bases' in spikein_rows['CEW318'][2], True)
         c('Exactlyonesourceprimerfamilyrow',len(rows),1)
         if rows:
             written=''.join(rows[0][1].replace("5'-",'').replace("-3'",'').split())

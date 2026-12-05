@@ -204,34 +204,55 @@ def protocol_graph() -> ProtocolGraph:
                          MaterialKind.MOLECULAR)
     graph.react("pool","Pool the indexed-Tn5 wells",StepKind.POOL,
                 ((tagged_a,InputRole.TEMPLATE),(tagged_b,InputRole.TEMPLATE)),(pooled,))
-    tmg = graph.input("tmg_wash", "TMG washing buffer", MaterialKind.SELECTION)
+    tmg = graph.input("tmg_wash", "TMG washing buffer", MaterialKind.CONDITION)
     washed = graph.product("washed_nuclei", "Pooled nuclei recovered after TMG wash and pelleting",
                            MaterialKind.MOLECULAR)
     wash_waste = graph.product("tmg_supernatant", "Removed TMG supernatant", MaterialKind.WASTE)
     graph.react("wash_pooled_nuclei", "Wash and pellet pooled nuclei in TMG", StepKind.CLEANUP,
-                ((pooled, InputRole.TEMPLATE), (tmg, InputRole.SELECTION)), (washed, wash_waste),
+                ((pooled, InputRole.TEMPLATE), (tmg, InputRole.CONDITION)), (washed, wash_waste),
                 changes_molecule=False)
     graph.discard(wash_waste, "Removed before nuclei resuspension.")
-    strainer = graph.input("nuclei_strainer", "40 µm Flowmi strainer and post-filter centrifugation",
-                           MaterialKind.SELECTION)
-    loads = graph.product("filtered_nuclei", "Recovered nuclei after filtration and centrifugation",
-                          MaterialKind.MOLECULAR)
-    excluded_material = graph.product("strainer_waste", "Excluded filtration and supernatant fractions",
+    strainer = graph.input("nuclei_strainer", "40 µm Flowmi strainer", MaterialKind.SELECTION)
+    filtered = graph.product("filtered_nuclei", "Nuclei suspended in the TMG filtrate",
+                             MaterialKind.MOLECULAR)
+    excluded_material = graph.product("strainer_waste", "Material retained by the strainer",
                                       MaterialKind.WASTE)
-    graph.react("filter_nuclei", "Filter resuspended nuclei and recover them by centrifugation",
-                StepKind.CLEANUP, ((washed, InputRole.TEMPLATE), (strainer, InputRole.SELECTION)),
-                (loads, excluded_material), changes_molecule=False)
-    graph.discard(excluded_material, "Excluded before GEM loading.")
-    loading=graph.input("gem_loading",
-                        "overloaded Chromium ATAC GEM condition (100,000-200,000 nuclei in 15 µL "
-                        "loading buffer with 5 µM short SBS)",MaterialKind.CONDITION)
-    gems=graph.product("productive_gems","GEMs containing pre-indexed nuclei and gel beads",
-                       MaterialKind.MOLECULAR)
-    excluded=graph.product("excluded_gems","empty or multiplet GEMs",MaterialKind.WASTE)
-    graph.react("partition","Partition pooled nuclei into Chromium GEMs (CG000209 Rev D step 2)",
-                StepKind.PARTITION,
-                ((loads,InputRole.TEMPLATE),(loading,InputRole.CONDITION)),(gems,excluded))
-    graph.mark_terminal(Terminal(excluded.id,Disposition.UNRESOLVED,
+    graph.react("filter_nuclei", "Resuspend nuclei in TMG and collect the Flowmi filtrate",
+                StepKind.CLEANUP,
+                ((washed, InputRole.TEMPLATE), (tmg, InputRole.CONDITION),
+                 (strainer, InputRole.SELECTION)),
+                (filtered, excluded_material), changes_molecule=False, source=bench)
+    graph.discard(excluded_material, "Strainer-retained material leaves the loading preparation.")
+    pellet = graph.product("filtered_nuclei_pellet", "Pellet recovered from the filtered suspension",
+                           MaterialKind.MOLECULAR)
+    filtrate_supernatant = graph.product("filtered_nuclei_supernatant",
+                                         "Post-filtration TMG supernatant", MaterialKind.WASTE)
+    graph.react("pellet_filtered_nuclei", "Centrifuge the filtrate and aspirate the TMG supernatant",
+                StepKind.CLEANUP, ((filtered, InputRole.TEMPLATE),),
+                (pellet, filtrate_supernatant), changes_molecule=False, source=bench)
+    graph.discard(filtrate_supernatant, "The supernatant is aspirated before pellet resuspension.")
+    loading = graph.input("gem_loading", "Published loading buffer supplemented with 5 µM Short SBS",
+                          MaterialKind.CONDITION)
+    suspension = graph.product("loading_suspension", "Nuclei resuspended in 30 µL loading buffer",
+                               MaterialKind.MOLECULAR)
+    graph.react("resuspend_for_loading", "Resuspend the recovered pellet in Short SBS loading buffer",
+                StepKind.GENERIC, ((pellet, InputRole.TEMPLATE), (loading, InputRole.CONDITION)),
+                (suspension,), changes_molecule=False, source=bench)
+    load = graph.product("gem_load", "100,000–200,000 selected nuclei in a 15 µL Chromium input",
+                         MaterialKind.MOLECULAR)
+    remainder = graph.product("loading_remainder", "Remaining suspension outside the selected load",
+                              MaterialKind.MOLECULAR)
+    graph.react("allocate_gem_load", "Count nuclei and dilute the selected aliquot in loading buffer",
+                StepKind.SPLIT, ((suspension, InputRole.TEMPLATE), (loading, InputRole.CONDITION)),
+                (load, remainder), changes_molecule=False, source=bench)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "The article follows the selected 15 µL load."))
+    gems = graph.product("productive_gems", "GEMs containing pre-indexed nuclei and gel beads",
+                         MaterialKind.MOLECULAR)
+    excluded = graph.product("excluded_gems", "empty or multiplet GEMs", MaterialKind.WASTE)
+    graph.react("partition", "Partition the prepared nuclei load into Chromium GEMs (CG000209 Rev D step 2)",
+                StepKind.PARTITION, ((load, InputRole.TEMPLATE),), (gems, excluded))
+    graph.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
         "Empty-GEM and multiplet barcodes are filtered in analysis. Their DNA remains a possible co-carried population."))
     bead=graph.input("bead_oligo","P5-GEM-barcode-s5 gel-bead oligo",MaterialKind.OLIGO,
                      state=tuple(bead_oligo()),inferred=True,source=kit_source)
@@ -311,7 +332,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "tn5me_a","tn5me_b","tn5me_rev","anneal_linkers","tn5","load_tn5",
         "nuclei","tn5_split","tagment_a","tagment_b",
-        "pool","tmg_wash","wash_pooled_nuclei","nuclei_strainer","filter_nuclei","gem_loading","partition","bead_oligo","short_sbs","polymerase",
+        "pool","tmg_wash","wash_pooled_nuclei","nuclei_strainer","filter_nuclei","pellet_filtered_nuclei","gem_loading",
+        "resuspend_for_loading","allocate_gem_load","partition","bead_oligo","short_sbs","polymerase",
         "gem_gap_fill","gem_pcr","gem_cleanup","p7_primer","library_pcr","size_selection","size_select","allocate_final_qc","qubit_qc","page_qc",
         "library"),source)
     return graph.require_publishable()

@@ -25,7 +25,7 @@
 
 🟡 Supplementary Tables 8 and 9 print the same six-cycle 98 °C / 60 °C / 72 °C program although the Methods call the final one a "two-step" program; the model therefore states six cycles only for the pre-amplification and makes no claim about the final cycle count. This is shown on the page.
 
-🟢 For the two 43-nt designs, a separate RT primer is added; the 86-nt hairpin is itself the RT primer. The Methods specify a template-switching oligo, dual-index PCR primers, and a 64/43/8/8-cycle NovaSeq run, but do not print those ordering sequences. After the two-hour click reaction, the authors fragment the clicked RNA with ZnCl2, reverse-transcribe through the junction, size-select the cDNA on 10% denaturing PAGE, pre-amplify six cycles, cleave empty-adaptor amplicons with Cas9/guide RNA (DASH), then perform final indexed PCR (article Methods, lines 222–245). The undesired amplicons arise from RT of unclicked azide adaptor with TSO; they are an explicit discarded branch in the graph. The Methods print Read 1 trim motif `CCCCTGTCTCTTATACACAT` and Read 2 trim motif `AGATCGGAAGAGCGTCGTGT`, and extract cell barcodes and UMIs from the start of Read 1 (line 247).
+🟢 For the two 43-nt designs, a separate RT primer is added; the 86-nt hairpin is itself the RT primer. The Methods specify a template-switching oligo, dual-index PCR primers, and a 64/43/8/8-cycle NovaSeq run, but do not print those ordering sequences. After the two-hour click reaction, the authors fragment the clicked RNA with ZnCl2, reverse-transcribe through the junction, size-select the cDNA on 10% denaturing PAGE, pre-amplify six cycles, cleave empty-adaptor amplicons with Cas9/guide RNA (DASH), then perform final indexed PCR (article Methods, lines 222–245). The undesired amplicons arise from RT of unclicked azide adaptor with TSO; copies outside the selected band are excluded physically, while the co-recovered empty copies are cleaved and remain in the final PCR input. The Methods print Read 1 trim motif `CCCCTGTCTCTTATACACAT` and Read 2 trim motif `AGATCGGAAGAGCGTCGTGT`, and extract cell barcodes and UMIs from the start of Read 1 (line 247).
 
 🟡 The schematic uses design 3 as a representative 10/5 barcode/UMI construct; its final Illumina junction is inferred. 🔴 The exact 96-member cell-barcode inventories and the TSO, RT, PCR, and DASH guide ordering sequences remain unresolved from the source material reviewed here. The original DASH paper and its linked Table S1 explain Cas9 depletion but list guides for unrelated targets, so those guide sequences cannot be imported. The cited Miller–Kool 2004 azide-synthesis paper is purchase-gated; the defining article itself reports the iodinated-to-azide substitution conditions.
 
@@ -45,3 +45,13 @@ Verification: 1 modifiedoriginaladapter test;13steps/15unresolved0contradictory.
 The original graphic in Supplementary Fig. 3b (MOESM1 PDF, page 13) shows both internal PCR products in the sense orientation. The visible TSO-derived footprint is `CGGAGATGTGTATAAGAGACAG`, followed by the junction `GGG`. The desired branch contains a nascent-RNA-derived insert before `TACAGG`; the empty branch joins `GGG` directly to `TACAGG`. Both continue through the UMI, cell barcode and adaptor arm. The model draws the reverse-complement window on each single-stranded cDNA input and both strands on each pre-amplified product. [Published article and supplementary information](https://doi.org/10.1038/s41586-024-07517-7)
 
 The ends of both drawn products continue beyond the figure's window. The reviewed Methods, Supplementary Tables 7–9 and Fig. 3b establish the interior, the reagent class and the thermal programs. Both native primer 3′ landing spans and the complete ordered RT, template-switch and PCR oligos remain open. The reported FASTQ trim motifs provide an independent orientation check for the windows.
+
+## DASH assembly and mixed PCR handoff
+
+The defining Methods describe preparing the Cas9–gRNA complex separately
+before adding it to the cleaned pre-amplification mixture. The schematic
+shows that binding step and carries the prepared mixture into the cleavage
+reaction. Both classes enter as part of the same cleaned PCR preparation.
+The final PCR takes the surviving library and the cleaved empty-adapter
+fragments together. Guide ordering, target occupancy and the native PCR
+primer contacts remain unresolved.

@@ -83,3 +83,21 @@ the last DNA block from the other side of the circle before encountering
 a C18 spacer. The conditional diagram pairs the corrected indexed
 primer’s 3′ suffix with a copy of that block. Copy endpoints and the
 full product remain open.
+
+## The cDNA subtraction contact
+
+The published Methods (p. 718) specify two operations after circularization.
+First, a 5′ Biotin-TEG DNA probe pairs to the copied 5′ linker on
+cDNA that reached the RNA fragment end. Streptavidin beads then remove the
+bound complexes from that same annealed mixture. The private model
+shows the local 16-base duplex and carries the recovered circular cDNA
+forward. The PCR and sequencing contacts remain open.
+
+The publisher PDF identifies the separate Mod-seq supplemental package
+at an exact URL. That page was inaccessible in this pass. The Europe PMC
+ZIP inventory consists of the main article image assets. Lau et al.
+(2001), notes 23–24, confirms the predecessor’s sequential ligation design
+and directs readers to its supplementary methods. Mod-seq prints its own
+mixed-sugar linker and specifies its own end preparation.
+[Mod-seq supplements](https://rnajournal.cshlp.org/content/suppl/2014/03/03/rna.042218.113.DC1)
+· [Lau et al. reprint](https://bartellab.wi.mit.edu/publication_reprints/Lau_Science01.pdf)

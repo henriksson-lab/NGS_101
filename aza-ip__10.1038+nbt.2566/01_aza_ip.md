@@ -89,3 +89,15 @@ guide subsequently uses the SRA 5′ adapter with ATP and T4 RNA ligase.
 The 2013 Aza-IP article names the directional procedure without specifying
 the guide revision. The study's occupied ends, adapter sequences and
 upstream end-healing steps remain unresolved.
+
+## Candidate RT handoff and PCR reagents
+
+The October 2010 Illumina guide describes taking an aliquot of the completed
+ligation, annealing the SRA RT primer, and adding SuperScript II afterward.
+It specifies GX1 and GX2 with Phusion for the following amplification. The
+private preview shows the aliquot and primer annealing as inferred stages.
+The first-strand reaction uses the primer carried through annealing and
+retains the RNA template. The guide stores the remaining ligation stock,
+while the study leaves that stock's fate unassigned. The study also leaves
+the exact guide revision, oligo orders and occupied contacts open.
+[Illumina directional guide, pp. 21–23](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=21)

@@ -42,3 +42,11 @@ ligation to the 5′ adapter hydroxyl. Reverse transcription uses the
 primer already present from annealing. The exact study kit revision,
 index member and whole PCR and sequencing geometry remain open.
 [November 2015 NEB manual](https://paperzz.com/doc/7038866/manual-nebnext-multiplex-small-rna-library-prep-set-for-i...)
+
+The same November 2015 manual (PCR step 15 and p. 25) specifies the
+universal SR PCR primer, including its phosphorothioate bond before the
+terminal A. The private page shows the primer’s 3′ tract paired to the
+copy of the 5′ SR adapter on a selected first strand. This is a
+kit-family reference contact. The study stock assignment, indexed
+primer contact, and complete amplicon remain open. The separate GTF
+supplement contains called transcription-start coordinates and scores.

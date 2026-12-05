@@ -333,3 +333,15 @@ a physical discard.
 ### Final library quality checks
 
 The [published txci-ATAC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10958877/) describe Qubit measurement and a 6% PAGE check after the delegated double-sided size selection and before the library is pooled for sequencing. The schematic now shows the two analytical allocations separately from the retained txci-ATAC library. The source does not assign their volumes.
+
+### From the strainer to GEM loading
+
+The published lung/liver Methods and the authors’ protocols.io steps
+44–49 distinguish the Flowmi filtrate from the pellet recovered by a
+second centrifugation. The pellet is resuspended in 30 µL of
+Short SBS-supplemented loading buffer. Counting and dilution then set
+the selected 15 µL Chromium input. The workflow follows that input into
+partitioning and records the post-filtration supernatant and unused
+loading suspension as separate materials.
+[Genome Biology Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10958877/)
+· [Protocols.io v1](https://doi.org/10.17504/protocols.io.dm6gp3o68vzp/v1)

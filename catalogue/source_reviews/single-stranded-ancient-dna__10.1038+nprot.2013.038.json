@@ -190,7 +190,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Original supplements print P5/P7 index primer families and describe five-base P5 deletion; defining main Methods, corrigendum and later protocol remain unavailable.",
+  "conclusion": "The corrected defining procedure and original supplements establish the selected library route and assay A allocation. Physical index-sequencing geometry and remaining linked sources stay open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-18",
@@ -271,6 +271,20 @@
       ],
       "scope": "Regional common-family contacts only",
       "verification": "104 checks, 3 exact source oligos, build and pairing passed"
+    },
+    {
+      "round": "2026-12-05-release-and-qPCR",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Corrected 2013 procedure, release supernatant and selected assay A aliquot before production indexing PCR.",
+      "locations": "Corrected defining original Table 1 IS7/IS8 rows, PDF text 677–689; Procedure Steps 24–31, text lines 981–1038 and 1080–1088; published Supplementary Figure 4 MOESM476 worked cycle selection.",
+      "findings": "Released copies and any original template carryover remain in one transferred supernatant. An explicit 1 µL allocation supplies the TET dilution and separate IS7/IS8 assay A measurements. The unused dilution is stored. The undiluted stock enters production indexing PCR; the qPCR results inform cycle choice without transferring assay products.",
+      "oligo_scraper": "Reran the cached original bundle scrape. Confirmed source Table 1 IS7 and IS8 and their use in Step 27.",
+      "deferred": [
+        "Separate assay B and CL104 control preparation, per-library cycles and actual indexes, and exact read/index acquisition geometry. No public sequence reads sampled."
+      ],
+      "verification": "104 checks, normal public page, direct aliquot/stock provenance validation, zero duplex lint issues, notes build, and source review validation."
     }
   ]
 }

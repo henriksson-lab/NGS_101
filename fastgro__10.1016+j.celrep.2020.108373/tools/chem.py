@@ -33,6 +33,8 @@ def oligo(seq,name):
     sc=Scene();sc.strand('DNA',[Segment(name,seq)]);return sc
 
 AUTHORITY='Published Cell Reports33,108373(10Nov2020), actual publisher-layout PDF cached as NIHMS1645786-supplement-2, MethodsPDFp16/e3(lines2218–2240). Detailed cited protocol export is separate/version-qualified; no complete equivalence asserted.'
+TRIZOL_LS = ('Published Cell Reports Methods p. e3; Thermo Fisher TRIzol LS Reagent '
+             'User Guide MAN0000806 Rev. A.0, pp. 1–2, phase separation.')
 def protocol_graph():
     b=B('fastGRO selected standard HPDP-biotin preparation',AUTHORITY,'Source5–20million cells; upstream biological culture outside selected trace');g=b.g
     g.add_source_item(SourceItem('protocol_differences','Published MethodsPDFp16: freezing pH8.3/2x10^7nuclei per100ul; biotinylation20mMTris/2mMEDTA/25C. Exact cited DOI protocol export ID32136: pH8/2x10^7 per10ul(step8), later100ulnuclei+100ul2xNRO(step13); added recipe implies10mMTris/1mMEDTA and24C.','Selected model uses published Methods values. Actual executed values/final-volume conventions and complete historical revision equivalence unverified. Protocol58 self-refers to57–58/intended200ulDTT eluate; exact second addition not selected or silently reconstructed.'))
@@ -53,8 +55,29 @@ def protocol_graph():
     cond=g.product('nro_condition','Same buffer10mMTris8/5mMMg/300mMKCl/1mMDTT/1percentSarkosyl; equal-volume addition',K.CONDITION)
     g.react('nro_components','Components of one actual source reaction-buffer addition, not separate fresh doses',S.GENERIC,((mix,R.TEMPLATE),),(nt,protect,cond),changes_molecule=False)
     b.op('runon','Source nuclear run-on7min30C with equal-volume buffer',S.RUN_ON,((resident,R.CATALYST),(nt,R.STRUCTURAL),(protect,R.STRUCTURAL),(cond,R.CONDITION)),product='Actual nuclear run-on preparation with newly transcribed4sUTP-containing RNA classes; exact sequences/positions/label occupancy unassembled')
-    b.op('trizol','Source TRIzolLS extraction',S.EXTRACTION,(b.stock('trizol_inventory','Actual TRIzolLS extraction supplies; detailed phases and doses unassembled in selected published model'),b.cond('trizol_conditions','Source TRIzolLS extraction conditions; exact phases/doses unassembled in selected published model')))
-    b.clean('nro_precip','Published source ethanol precipitation and water resuspension; exact detailed-protocol isopropanol workup not substituted')
+    trizol = g.input('trizol_ls', 'TRIzol LS extraction reagent', K.MOLECULAR, source=TRIZOL_LS)
+    chloroform = g.input('trizol_chloroform', 'Chloroform for phase separation', K.MOLECULAR,
+                         source=TRIZOL_LS)
+    partition = g.input('trizol_phase_conditions', 'Phase-separation centrifugation; study settings open',
+                        K.CONDITION, source=TRIZOL_LS)
+    aqueous = g.product('trizol_aqueous', 'Transferred upper RNA-containing aqueous fraction', K.MOLECULAR)
+    excluded = g.product('trizol_other_phases', 'Interphase and lower organic phase', K.MOLECULAR)
+    g.react('trizol', 'Extract in TRIzol LS and transfer the RNA-containing aqueous phase',
+            S.EXTRACTION, ((b.x,R.TEMPLATE),(trizol,R.STRUCTURAL),(chloroform,R.STRUCTURAL),
+                           (partition,R.CONDITION)), (aqueous,excluded), source=TRIZOL_LS)
+    g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
+                             'These phases are outside the RNA route. Study disposition remains open.'))
+    ethanol = g.input('nro_ethanol', 'Ethanol for the published precipitation', K.CONDITION)
+    pellet = g.product('nro_rna_pellet', 'Recovered run-on RNA pellet', K.MOLECULAR)
+    supernatant = g.product('nro_precip_supernatant', 'Separated precipitation supernatant', K.WASTE)
+    g.react('nro_precip', 'Precipitate extracted RNA with ethanol and retain the pellet',
+            S.CLEANUP, ((aqueous,R.TEMPLATE),(ethanol,R.CONDITION)), (pellet,supernatant))
+    g.discard(supernatant, 'The recovered RNA pellet enters the published preparation.')
+    b.x = pellet
+    b.op('nro_resuspend', 'Resuspend the recovered run-on RNA in water', S.GENERIC,
+         (b.cond('nro_resuspension_water', 'Water for reported resuspension'),))
+    g.declare_reviewed_scope(('trizol_ls','trizol_chloroform','trizol_phase_conditions','trizol'),
+                             TRIZOL_LS)
     b.aliquot('rna_qubit','Actual Qubit RNAHS analytical allocation; volume unassigned',qc=True)
     b.aliquot('rna_transfer','Published selected up-to150ug RNA to new tube; untransferred extracted stock retained')
     b.op('spike','Source5–10percent prepared labelled Drosophila RNA spike; selected route has NO nuclei spike',S.GENERIC,(b.stock('spike_rna','Actual prepared labelled DrosophilaS9 RNA spike stock: published50mM4sU5minRT/Directzol/2ug frozen aliquots; amount, percent basis and number of aliquots used unassigned',K.MOLECULAR,R.SPIKE_IN),))
@@ -130,8 +153,8 @@ def declare_page_scope(g):
         'glycerol_wash_condition','glycerol_wash','lysis_supplies',
         'lysis_conditions','lyse','nuclei_wash_condition','nuclei_wash',
         'freeze_buffer','freeze','thaw','resident_components',
-        'nro_stock','nro_components','runon','trizol_inventory',
-        'trizol_conditions','trizol','nro_precip_condition','nro_precip',
+        'nro_stock','nro_components','runon','nro_ethanol','nro_precip',
+        'nro_resuspension_water','nro_resuspend',
         'rna_qubit','rna_transfer','spike_rna','spike','unfragmented_qc',
         'sonic_settings','sonicate','fragmented_qc','hpdp','bio_buffer',
         'biotinylate','bio_precip_condition','bio_precip','m280_stock',
@@ -208,7 +231,7 @@ def molecular_walkthrough():
     step('2 · Nuclear run-on incorporates 4-thio-UTP into new RNA','runon',
          'Mix nuclei with an equal volume of prewarmed run-on buffer and incubate 7 min at 30°C. Resident engaged polymerases extend existing RNA. The added buffer lists ATP, GTP and 4-thio-UTP at 500 µM each and CTP at 2 µM; these are not relabeled as final mixed concentrations. Actual genomic bases, extension length and label occupancy remain unassembled.')
     step('3 · Extract RNA; allocate up to 150 µg and add prepared RNA spike','isolated',
-         'TRIzol LS extraction, source ethanol precipitation and water resuspension precede Qubit quantification. Selected route adds 5–10% prepared labelled Drosophila RNA after run-on rather than spiking nuclei before run-on. Percentage basis and exact spike dose remain unassigned. Spike molecules are separate from sample RNA.')
+         'Chloroform separates the TRIzol LS extract into phases. The upper RNA-containing phase supplies the published ethanol precipitation and water resuspension before Qubit quantification. The selected route adds 5–10% prepared labelled Drosophila RNA after run-on. Percentage basis and exact spike dose remain open.')
     step('4 · Sonicate RNA and compare fragment QC with an unfragmented aliquot','fragmented',
          'Bioruptor UCD-200 high setting, 1–5 cycles of 30 s on / 30 s off. The run-on label is retained on label-bearing fragments. TapeStation uses separate analytical allocations; its QC material is not returned to the production stock. Fragment boundaries and chemical ends are not invented.')
     step('5 · Couple HPDP-biotin to incorporated thiols','biotin',
@@ -273,6 +296,9 @@ def render_page():
         +caveat('Published Methods use freezing-buffer pH8.3 and 2×10⁷ nuclei per 100 µl. The inspected cited protocol export uses pH8 and '
                 '2×10⁷ per 10 µl in step8, then 100 µl nuclei + 100 µl 2×NRO in step13. Published biotinylation specifies 20 mM Tris, '
                 '2 mM EDTA and 25°C; the export recipe implies 10 mM Tris, 1 mM EDTA and 24°C. This model selects the published Methods values. '
+                'For initial run-on RNA recovery, published Methods p. e3 specify ethanol precipitation, while the cited '
+                'export step 20 and the TRIzol LS guide specify isopropanol. The schematic uses the published ethanol '
+                'workup after transfer of the aqueous phase. The executed precipitation solvent remains unverified. '
                 'Actual executed values and full revision equivalence remain unresolved. The export’s step58 self-refers to steps57–58; '
                 'the model does not invent an exact second DTT-release schedule. The printed freezing-buffer notation “0.1 mM 0.5 M EDTA” is retained without selecting an intended concentration.')
     )

@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, Scene, complement_segments, feature, panel, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -151,6 +151,15 @@ def oligos():
     ]
 
 
+def cap_tag_view(cap, terminal_ribose):
+    view = Scene()
+    view.strand("selected RNA",
+                [Segment("Variable RNA sequence", "[RNA]", placeholder=True)],
+                label="RNA component of a representative RNA:cDNA hybrid",
+                mod5=cap, mod3=terminal_ribose)
+    return view
+
+
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     rna = graph.input("rna", "DNase I-treated total RNA (5 µg; 2–3 µg when pooling)",
@@ -197,20 +206,45 @@ def protocol_graph():
                 ((complete, InputRole.TEMPLATE), (pooling, InputRole.SELECTION)),
                 (pooled, rt_waste), changes_molecule=False)
     graph.discard(rt_waste, "bead supernatant and ethanol washes are discarded")
-    periodate = graph.input("periodate", "NaIO4 in NaOAc pH 4.5, 45 min on ice; glycerol/Tris stop; RNAClean XP",
-                            MaterialKind.CONDITION)
-    oxidized = graph.product("oxidized", "hybrids with oxidized cap and 3′-terminal riboses",
-                             MaterialKind.MOLECULAR)
-    graph.react("oxidize", "Oxidize diol-bearing riboses (cap and RNA 3′ ends)",
+    cap_source = "Batut & Gingeras, Current Protocols Basic Protocol steps 14–21"
+    periodate = graph.input("periodate", "Sodium periodate", MaterialKind.MOLECULAR)
+    acetate = graph.input("oxidation_buffer", "Sodium acetate pH 4.5", MaterialKind.CONDITION)
+    oxidized = graph.product("oxidized", "RNA:cDNA hybrids with oxidized RNA riboses",
+                             MaterialKind.MOLECULAR,
+                             state=cap_tag_view("Cap ribose aldehydes", "Terminal ribose aldehydes"))
+    graph.react("oxidize", "Oxidize cap and terminal ribose diols for 45 min on ice in the dark",
                 StepKind.CHEMICAL_CONVERSION,
-                ((pooled, InputRole.TEMPLATE), (periodate, InputRole.CONDITION)), (oxidized,))
-    biotin = graph.input("biotin_hydrazide", "biotin hydrazide (long arm), Na citrate pH 6.0, 14–15 h RT",
-                         MaterialKind.CONDITION)
-    biotinylated = graph.product("biotinylated", "hybrids biotinylated at the cap and RNA 3′ ends",
-                                 MaterialKind.MOLECULAR)
-    graph.react("biotinylate", "Biotinylate the oxidized riboses",
+                ((pooled, InputRole.TEMPLATE), (periodate, InputRole.STRUCTURAL),
+                 (acetate, InputRole.CONDITION)), (oxidized,), source=cap_source)
+    glycerol = graph.input("periodate_quench_glycerol", "Glycerol for the periodate stop",
+                           MaterialKind.MOLECULAR)
+    tris = graph.input("periodate_quench_tris", "Tris-HCl pH 8.5", MaterialKind.CONDITION)
+    quenched = graph.product("periodate_quenched", "Oxidized hybrids with quenched reaction material",
+                             MaterialKind.MOLECULAR, state=oxidized.state)
+    graph.react("quench_periodate", "Stop periodate oxidation with glycerol and Tris",
+                StepKind.QUENCHING,
+                ((oxidized, InputRole.TEMPLATE), (glycerol, InputRole.STRUCTURAL),
+                 (tris, InputRole.CONDITION)), (quenched,), source=cap_source)
+    oxidation_beads = graph.input("oxidation_cleanup_beads", "RNAClean XP cleanup supplies",
+                                  MaterialKind.SELECTION)
+    cleaned_oxidized = graph.product("oxidation_recovered", "Recovered aldehyde-bearing hybrids",
+                                     MaterialKind.MOLECULAR, state=oxidized.state)
+    oxidation_waste = graph.product("oxidation_cleanup_waste",
+                                    "Separated supernatant and ethanol wash fractions", MaterialKind.WASTE)
+    graph.react("oxidation_cleanup", "Recover oxidized RNA:cDNA hybrids by RNAClean XP",
+                StepKind.CLEANUP,
+                ((quenched, InputRole.TEMPLATE), (oxidation_beads, InputRole.SELECTION)),
+                (cleaned_oxidized, oxidation_waste), source=cap_source)
+    graph.discard(oxidation_waste, "The cleanup supernatant and wash fractions leave the preparation.")
+    biotin = graph.input("biotin_hydrazide", "Long-arm biotin hydrazide", MaterialKind.MOLECULAR)
+    citrate = graph.input("biotinylation_buffer", "Sodium citrate pH 6.0", MaterialKind.CONDITION)
+    biotinylated = graph.product("biotinylated", "Hybrids with labeled RNA termini and reaction companions",
+                                 MaterialKind.MOLECULAR,
+                                 state=cap_tag_view("Biotinylated cap", "Biotinylated terminal ribose"))
+    graph.react("biotinylate", "Couple biotin hydrazide to the RNA ribose aldehydes for 14–15 h at room temperature",
                 StepKind.CHEMICAL_CONVERSION,
-                ((oxidized, InputRole.TEMPLATE), (biotin, InputRole.CONDITION)), (biotinylated,))
+                ((cleaned_oxidized, InputRole.TEMPLATE), (biotin, InputRole.STRUCTURAL),
+                 (citrate, InputRole.CONDITION)), (biotinylated,), source=cap_source)
     rnase = graph.input("rnase_i", "RNase I, 37 °C 30–60 min, then 65 °C 5 min",
                         MaterialKind.CATALYST)
     trimmed = graph.product("trimmed", "Trimmed RNA:cDNA hybrids still mixed with RNase I digest products",
@@ -285,7 +319,9 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "rna", "tex", "tex_digest_step", "rt_primer", "tso", "reverse_transcriptase",
         "reverse_transcribe", "template_switch", "pooling", "pool", "periodate", "oxidize",
-        "biotin_hydrazide", "biotinylate", "rnase_i", "rnase_i_digest", "rnase_cleanup_beads", "rnase_cleanup", "streptavidin",
+        "oxidation_buffer", "periodate_quench_glycerol", "periodate_quench_tris",
+        "quench_periodate", "oxidation_cleanup_beads", "oxidation_cleanup",
+        "biotin_hydrazide", "biotinylation_buffer", "biotinylate", "rnase_i", "rnase_i_digest", "rnase_cleanup_beads", "rnase_cleanup", "streptavidin",
         "cap_trap", "naoh", "release_cdna", "pcr_forward", "pcr_reverse", "pcr_polymerase",
         "library_pcr", "size_selection", "size_select", "library"), SOURCE)
     return graph.require_publishable()

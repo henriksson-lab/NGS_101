@@ -7,7 +7,10 @@ import seqprimers as sp
 TITLE='scGRO-seq — single-cell nascentRNA byclick chemistry'
 NOTES='01_scgro-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41586-024-07517-7">Mahat etal.,Nature2024</a>; publishedMethods andSupplementaryTables7–9.'
-SUMMARY='Chain-terminatednascentRNA is clicked toazideDNA in single-wells, physicallypooled/cleaned/fragmented and reverse-transcribed throughtriazole. ActualSS cDNA feeds prePCR; DASHcleavage fragments remain molecularclasses throughfinalPCR ratherthanbeingphysicallydiscarded.'
+SUMMARY = ('Chain-terminated nascent RNA is clicked to azide DNA in single-cell wells, then pooled, '
+           'cleaned, fragmented and reverse-transcribed through the triazole. '
+           'The Cas9–gRNA complex is assembled separately and added to the cleaned pre-amplification pool. '
+           'The resulting cleavage fragments remain in the final PCR input.')
 CAVEAT='SelectedpublishedTable7design3: physical5′azideT plusACAGG,N5UMI,J10cellbarcode,sourcearm andphysical3′SpC3 block. Designs1 and2 are separate alternatives (10/6 and12/4 barcode/UMI); nohairpin primer inheritance into design3. SourceRTprimer,TSO,indexprimerstrands andcompletefirst-cycle/nativeendgeometry remain unassignedwithinboundedpass. Chemicalazide/triazole/SpC3 residues belongtooriginaltemplate, notnewDNAcopies. Source2×runonbuffer concentrations are notfinal concentrations. PublishedTable9sixcycles isselectedwhileMethodstwo-step wording remainsqualified.'
 CELL=feature('scgro.cell','cell_barcode','whitelist',whitelist='sourceperwell5AzScBc set3')
 UMI=feature('scgro.umi','umi','random')
@@ -178,11 +181,28 @@ def protocol_graph():
     clean_empty=graph.product('cleaned_empty_amplicon','co-recoveredemptyamplicons; samephysicalpool, notpurifiedbranch',MaterialKind.LIBRARY,state=empty_amplicon.state)
     preamp_waste=graph.product('preamp_cleanup_waste','actualnonretainedcleanupfraction; molecularpartitionunassigned',MaterialKind.WASTE)
     graph.react('preamp_cleanup','CleanmixedprePCR products beforeDASH; nativeconditionsunassigned',StepKind.CLEANUP,((pre_library,InputRole.TEMPLATE),(empty_amplicon,InputRole.TEMPLATE),(clean_rule,InputRole.SELECTION)),(clean_pre,clean_empty,preamp_waste));graph.discard(preamp_waste,'SourcecleanedPCR reaction; physicalnonretainedfraction only, no classpurityclaim.')
-    cas9 = graph.input('cas9', '6.6 µM S. pyogenes Cas9 (NEB M0386T), 1 h at 37 °C', MaterialKind.CATALYST)
-    guide = graph.input('dash_guide', '20 µM gRNA against the ACAGG-containing empty-adaptor amplicon', MaterialKind.OLIGO, inferred=True, source=source + ' (guide ordering sequence unresolved)')
-    dash_library = graph.product('dash_library', 'barcoded cDNA surviving DASH', MaterialKind.LIBRARY, state=native_state('dashed'))
-    cut_empty = graph.product('cut_empty', 'Cas9-cleaved empty-adaptor amplicons', MaterialKind.MOLECULAR, state=native_state('cut'))
-    graph.react('dash', 'DASH: cut empty-adaptor amplicons with the Cas9–gRNA complex', StepKind.DIGESTION, ((clean_pre, InputRole.TEMPLATE), (clean_empty, InputRole.TEMPLATE), (guide, InputRole.STRUCTURAL), (cas9, InputRole.CATALYST)), (dash_library, cut_empty))
+    dash_source = source + ', Removal of empty adaptors using DASH'
+    cas9 = graph.input('cas9', 'S. pyogenes Cas9 protein stock (NEB M0386T)', MaterialKind.MOLECULAR)
+    guide = graph.input('dash_guide', 'gRNA against the empty-adapter amplicon',
+                        MaterialKind.OLIGO, inferred=True, source=dash_source)
+    assembly_conditions = graph.input('dash_assembly_conditions', 'NEBuffer and duplex buffer '
+                                      'for the separate Cas9–gRNA assembly', MaterialKind.CONDITION)
+    complex_stock = graph.product('dash_complex', 'Prepared Cas9–gRNA mixture and residual components',
+                                  MaterialKind.CATALYST)
+    graph.react('assemble_dash', 'Assemble the Cas9–gRNA complex before adding it to the PCR pool',
+                StepKind.BINDING, ((cas9, InputRole.TEMPLATE), (guide, InputRole.STRUCTURAL),
+                                   (assembly_conditions, InputRole.CONDITION)),
+                (complex_stock,), source=dash_source)
+    dash_library = graph.product('dash_library', 'barcoded cDNA surviving DASH',
+                                 MaterialKind.LIBRARY, state=native_state('dashed'))
+    cut_empty = graph.product('cut_empty', 'Cas9-cleaved empty-adapter amplicons',
+                              MaterialKind.MOLECULAR, state=native_state('cut'))
+    graph.react('dash', 'Add the assembled complex and cleave empty-adapter amplicons',
+                StepKind.DIGESTION, ((clean_pre, InputRole.TEMPLATE), (clean_empty, InputRole.TEMPLATE),
+                                     (complex_stock, InputRole.CATALYST)), (dash_library, cut_empty),
+                source=dash_source)
+    graph.declare_reviewed_scope(('dash_assembly_conditions', 'assemble_dash', 'dash_complex'),
+                                 dash_source)
     library = graph.product('library', 'native scGRO-seq library', MaterialKind.LIBRARY, state=native_state('indexed'))
     graph.react('library_pcr', 'Final indexedPCR ofmixed DASHedmolecules:Table9sixcycles, sourceMethodstwo-step terminology', StepKind.PCR, ((dash_library, InputRole.TEMPLATE), (cut_empty, InputRole.TEMPLATE), (fwd_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(pcr_input(dash_library.state, cut_empty.state), reason='Actual mixed post-DASH population; first-cycle/fullnativeprimer geometry unassigned.'))
     graph.sequence(library, SequencingPlan(read_lengths={'Read 1': 64, 'Read 2': 43, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8}, acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)', 'Index 2 (i5)'), limitation=SEQUENCING_ENDING))

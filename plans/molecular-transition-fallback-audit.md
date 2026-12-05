@@ -1936,3 +1936,13 @@ chemistry open. Show that interval in its actual read orientation and retain
 the source limits on molecular use. For public workflows, prioritize remaining
 reactions where a carried component appears as a fresh supply or a recovered
 fraction bypasses a source-described preparation step.
+
+### Checkpoint 2780 source priorities
+
+Prioritize source-known contacts that can be computed through successive
+copies on the actual precursor. Verify the resulting product against the
+model's declared sequencing library before replacing unavailable geometry.
+For workup steps, trace discarded and retained fractions through their actual
+physical separations, including when a primer, opposite strand or digestion
+product remains in the same tube. Keep the pending original and its concrete
+publication blocker on each disabled entry.

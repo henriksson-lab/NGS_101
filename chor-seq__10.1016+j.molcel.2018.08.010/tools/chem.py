@@ -55,7 +55,7 @@ REVIEWED_SCOPE = (
         "minelute_condition",
     )),
     ("Methods 393: library end preparation, indexed ligation and pooling", (
-        "library_input", "kapa_end_preparation", "repair_ends", "end_a",
+        "library_input", "kapa_end_preparation", "end_prep",
         "indexed_adapters", "indexed_ligate", "kapa_ligase", "ligation_conditions",
         "postligation", "postligation_condition", "postligation_beads", "own_pool_input",
         "other_indexed_timepoints", "pool_timepoints",
@@ -141,15 +141,11 @@ def protocol_graph():
     end_prep=b.stock('kapa_end_preparation','Source KAPA HyperPrep end-prep enzyme mix')
     insert = Segment("genomic insert", "XXXXXXXX", placeholder=True,
                      note="Schematic width; fragment sizes vary.")
-    repaired = Scene.duplex([insert], label="Repaired ChIP DNA", mod5="p")
-    repaired.strands["top"].mod5 = "p"
-    b.op('repair_ends', 'Repair and 5′-phosphorylate the ChIP DNA ends', S.END_REPAIR,
-         (end_prep,), state=repaired)
     tailed = dA_tailed_scene(repair_and_dA_tail(Construct([insert])),
                              label="dA-tailed ChIP DNA")
-    b.op('end_a', 'Add dA in the same HyperPrep end-prep reaction', S.TAILING,
-         (end_prep,), state=tailed,
-         product='dA-tailed ChIP DNA with other end-prep components retained')
+    b.op('end_prep', 'Repair, phosphorylate and dA-tail the DNA in one HyperPrep reaction',
+         S.END_REPAIR, (end_prep,), state=tailed,
+         product='End-repaired ChIP DNA with opposed 3′ dA tails')
     index = feature('chor.sample','sample_index','unknown')
     adapters=g.input('indexed_adapters','PentaBase indexed PentAdapters, SKU 310',K.ADAPTER,
                      chemical_state={'sample_index_feature':index,'whole_adapter':'unassembled'})

@@ -14,9 +14,9 @@ from restriction import DPNII, Digest
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
-def clean(g,key,x,label,*,state=None):
+def clean(g,key,x,label,*,state=None,kind=K.MOLECULAR):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',kind,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -41,6 +41,68 @@ def qc_split(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 SOURCE='Fu et al.2023 DOI10.1186/s13059-023-02889-x publishedPMC10018866 mainMethods153/analysis155–163; publishedAdditionalfile1 SupplementaryMethodspp2–6, p3 allocationoriginalrendered.'
 ALLOCATION='PublishedSIp3 specifies300ulRNA/1200ulDNA; main153 saysone-thirdofnucleiRNA. Different allocation statements retained, volume homogeneity/nuclei-number relation unverified; selectedgraphusesSI volumes.'
+SMARTER_GUIDE = ('Takara SMARTer Stranded Total RNA-Seq v2 Pico Input Mammalian user manual '
+                 '040822, kit 634413, Fig. 2 and sections V.A–F.')
+
+
+def smarter_rna_library(g, rna):
+    """Follow the named kit's library production with its exact oligo sites open."""
+    primer = g.input('rna_random_primer', 'SMART Pico v2 random N6 priming mix',
+                     K.OLIGO, source=SMARTER_GUIDE)
+    rt = g.input('rna_smart_rt', 'SMARTScribe reverse transcriptase',
+                 K.CATALYST, source=SMARTER_GUIDE)
+    first = g.product('rna_first_cdna', 'RNA and first-strand cDNA, including rRNA-derived cDNA',
+                      K.MOLECULAR)
+    g.react('rna_library', 'Reverse-transcribe the RNA with random primers',
+            S.REVERSE_TRANSCRIPTION, ((rna,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),
+            (first,), source=SMARTER_GUIDE)
+    tso = g.input('rna_smart_tso', 'Pico v2 SMART template-switching adapter',
+                  K.OLIGO, source=SMARTER_GUIDE)
+    switched_view = scene('SMART cDNA', '[random-primed cDNA and template-switch end]')
+    switched = g.product('rna_switched_cdna', 'cDNA with a template-switch-derived end',
+                         K.MOLECULAR, state=switched_view)
+    g.react('rna_template_switch', 'Extend through the Pico v2 SMART template-switching adapter',
+            S.TEMPLATE_SWITCHING, ((first,R.TEMPLATE),(tso,R.STRUCTURAL),(rt,R.CATALYST)),
+            (switched,), source=SMARTER_GUIDE, reason='The reverse transcriptase is already present in the RT reaction.')
+
+    def amplify(key, template, label, meaning):
+        primers = tuple(g.input(key + '_' + end, meaning + ' ' + end + ' primer', K.OLIGO,
+                                source=SMARTER_GUIDE) for end in ('forward','reverse'))
+        enzyme = g.input(key + '_polymerase', 'SeqAmp DNA polymerase',
+                         K.CATALYST, source=SMARTER_GUIDE)
+        view = scene('Indexed cDNA', '[adapter and index geometry unassigned]')
+        copied = g.product(key + '_product', label, K.MOLECULAR, state=view)
+        g.react(key, label, S.PCR,
+                ((template,R.TEMPLATE), *((primer,R.STRUCTURAL) for primer in primers),
+                 (enzyme,R.CATALYST)), (copied,), source=SMARTER_GUIDE,
+                geometry=PCRGeometry.unavailable(template.state, reason='The guide supplies PCR order and primer roles. '
+                                                 'Study-specific primer orders and binding sites remain open.'))
+        g.declare_reviewed_scope((key, *(primer.id for primer in primers), enzyme.id), SMARTER_GUIDE)
+        return copied
+
+    indexed = amplify('rna_pcr1', switched, 'Install indexed Illumina ends in PCR 1', 'Indexing')
+    pcr1_eluate = clean(g, 'rna_pcr1_cleanup', indexed, 'Purify the PCR 1 products on AMPure beads and elute them',
+                        state=indexed.state)
+    cleaned = clean(g, 'rna_depletion_bead_cleanup', pcr1_eluate,
+                    'Bind the recovered DNA to fresh AMPure beads and wash before depletion',
+                    state=indexed.state)
+    probes = g.input('rna_r_probes', 'Mammalian R-Probes v2', K.OLIGO, source=SMARTER_GUIDE)
+    zapr = g.input('rna_zapr', 'ZapR v2 depletion nuclease', K.CATALYST, source=SMARTER_GUIDE)
+    depleted = g.product('rna_zapr_treated', 'Uncut cDNA and cleaved rRNA-derived cDNA in the same reaction',
+                         K.MOLECULAR, state=cleaned.state)
+    g.react('rna_deplete_cdna', 'Use R-Probes v2 and ZapR v2 to cleave rRNA-derived cDNA',
+            S.DIGESTION, ((cleaned,R.TEMPLATE),(probes,R.STRUCTURAL),(zapr,R.CATALYST)),
+            (depleted,), source=SMARTER_GUIDE, reason='Cleavage changes amplifiability. Physical removal is a separate workup.')
+    amplified = amplify('rna_pcr2', depleted, 'Enrich intact indexed DNA in PCR 2', 'Final amplification')
+    library = clean(g, 'rna_library_cleanup', amplified, 'Recover the final RNA-derived DNA library using AMPure beads',
+                    state=amplified.state, kind=K.LIBRARY)
+    g.declare_reviewed_scope((
+        'rna_random_primer','rna_smart_rt','rna_library','rna_smart_tso','rna_template_switch',
+        'rna_pcr1_cleanup_condition','rna_pcr1_cleanup','rna_depletion_bead_cleanup_condition',
+        'rna_depletion_bead_cleanup','rna_r_probes','rna_zapr','rna_deplete_cdna',
+        'rna_library_cleanup_condition','rna_library_cleanup',library.id,
+    ), SMARTER_GUIDE)
+    return library
 
 def dpnii_contact_scene():
     """Local reference for a selected fully filled and sealed contact."""
@@ -126,10 +188,13 @@ def protocol_graph():
     selected=g.product('rna_10ng','Actual10ng RNA library-input allocation from source30ul eluate',K.MOLECULAR)
     remaining=g.product('rna_stock','Untransferred RNA eluate; presence, mass, volume and later fate unassigned',K.MOLECULAR)
     g.react('rna_library_allocation','Source10ng RNA contribution to SMARTerv2 preparation',S.SPLIT,((rna,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'No RNA concentration or leftover amount inferred from30ul elution.'))
-    rna=op(g,'rna_library',selected,'Source10ngRNA SMARTerStrandedTotalRNASeqv2PicoMammalian634413',reagent='Actual historicalTAKARA634413 molecular supplies; internalRT/depletion/PCR/oligogeometry and stockpackagingunreviewed',molecular=True,product='SourceRNA-seqlibrarypreparation plus reactioncompanions; exact kitprocess andreadgeometry unassembled')
+    rna = smarter_rna_library(g, selected)
     # Exact RNA-kit QA/loading allocations are unreviewed; do not create an
     # asserted analytical aliquot by analogy with the explicit DNA-library QA.
-    g.sequence(rna,SequencingPlan(acquisition='unspecified',limitation='SourceRNAderivedlibrary PE150HiSeqXTen/NovaSeqS6000; actual kitlibrary/readprimers unassembled. RNAfraction distinct fromDNAfraction. '+ALLOCATION))
+    g.sequence(rna,SequencingPlan(acquired_roles=('Read 1','Read 2'),
+                                limitation='The published RNA analysis uses paired-end reads. '
+                                           'RNA-specific cycle counts, sequencing-primer contacts and sample indexes remain open. '
+                                           +ALLOCATION))
     dna=op(g,'dna_decrosslink',dna,'SourcePK/SDS55C30min thenNaCl68C4h',S.DEPROTEINIZATION,reagent='SourceproteinaseK/SDS/NaCl',product='DNAbranchDNA plusRNA/protein/crosslinkreactionproducts untilprecipitation')
     dna=clean(g,'dna_precipitate',dna,'SourceEtOH/NaAc minus20Covernight precipitation and80%EtOHwashes')
     dna=op(g,'sonicate',dna,'SourceCovarisM220 mean400bp sonication',S.FRAGMENTATION,reagent='SourceCovaris physicalsonication')
@@ -227,7 +292,8 @@ def protocol_graph():
     g.declare_reviewed_scope(('cells','crosslink_reagent','crosslink_conditions','crosslink','quench_reagent','quench_conditions','quench','sam','mcvi','footprint_buffer','footprint_first','sam_second','mcvi_second','footprint_second_conditions','footprint','stop_footprint_reagent','stop_footprint_conditions','stop_footprint','split_branches','rna_digestion_buffer','rna_decrosslink_reagent','rna_decrosslink','rna_library_allocation'),'Published main preparativeMethods and published SI text73–104. Literal inspected subset only; internal kit recipes, whole products and source allocation discrepancy remain unresolved.')
     g.declare_reviewed_scope(('balancing_library', 'balance_dna_pool', 'dna_sequencing_pool'),
                              'Published main Methods and Additional file 1, DNA library sequencing.')
-    g.add_source_item(SourceItem('pending','OriginalNOMe-seq/MethylHiC methods andhistoricalMagMAX/SMARTerv2/IDTstubby/TruSeq/Zymoguides','Cited componentpredecessors/vendors not read within cap; fullsource/oligo/end/acquisitiongeometry unassembled. No absenceclaim.'))
+    g.add_source_item(SourceItem('pending','Remaining predecessor and vendor methods and study-specific library geometry',
+                                 'Historical MagMAX, IDT Stubby, TruSeq and Zymo methods and exact DNA/RNA oligo, end and read geometry remain open.'))
     return g
 
 def selftest():

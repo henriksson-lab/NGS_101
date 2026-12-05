@@ -90,7 +90,7 @@ This protocol recovers individual highly degraded DNA strands instead of requiri
 - Steps 24–25: 25 µl TET, 95 °C 1 min, supernatant contains the library molecules. The
   Introduction notes that a fraction of biotinylated molecules, including the original
   template strands, is also released but lacks priming sites and is not amplified; the
-  graph records that as a computational/amplification fate, not a physical separation.
+  graph keeps those molecules in the same supernatant that supplies indexing PCR.
 - Steps 30–32: AccuPrime Pfx, 400 nM P7 indexing primer and P5 indexing primer or IS4,
   95 °C 2 min, then cycles of 95 °C 15 s / 60 °C 30 s / 68 °C 1 min; MinElute or AMPure XP
   purification, 20 µl TE. Step 33 Bioanalyzer; Step 34 sequencing with CL72.
@@ -107,8 +107,7 @@ P5, P7 or index windows, and the CL53 strand is not ligated.
 - Exact index-2 sequencing primer oligo (inferred from Supplementary Fig. 1; the protocol
   defers to Illumina instructions) and the acquired read/index lengths (not specified;
   the worked example is a paired-end MiSeq run with overlap merging).
-- The qPCR quantification branch (Steps 26–29, IS7/IS8 and CL107/CL108 assays) and the
-  CL104 positive control are not drawn.
+- The separate assay B and CL104 control preparation remain outside the selected assay A view.
 - PCR cycle number is sample-specific (chosen from the Step 29 qPCR plots); Supplementary
   Fig. 4 gives 11 and 16 cycles only for its worked example.
 
@@ -122,3 +121,16 @@ Inspected scope: Existing source-qualified Introduction and Procedure Steps 24�
 ## Released strand and founding PCR contacts
 
 After heat release, the CL9-primed copy carries CL73 at its 3′ end. The P5-family primer arm matches a region of CL73, and the P7-family arm matches a complementary copy of the CL9 interval. The diagram shows these contacts before the final flow-cell arms and indexes are installed. Individual index members and the complete founding products remain open.
+
+
+## Production stock and the assay A aliquot
+
+The released supernatant supplies both the retained production stock and
+a 1 µL aliquot for library quantification. Steps 26–29 dilute the aliquot
+in TET, then use IS7 and IS8 in separate assay A measurements. The guide
+stores the unused dilution for possible repeat measurements. The resulting
+amplification curves inform the production PCR cycle count in Step 31.
+Production PCR uses the retained undiluted stock, including any original
+template strands carried into the supernatant. Those originals lack the
+productive primer arrangement. Supplementary Figure 4 gives a worked
+calculation for particular samples. [Corrected procedure, Steps 24–31](https://doi.org/10.1038/nprot.2013.038)

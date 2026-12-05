@@ -76,12 +76,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/mod-seq__10.1261+rna.042218.113/rna.042218.113_PMC3988572_supplementary.zip",
       "original": "https://www.ebi.ac.uk/europepmc/webservices/rest/PMC3988572/supplementaryFiles",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "restoration_scope_review",
+        "date": "2026-12-05",
+        "locations": "ZIP member listing, 713f01–03 and 713ueq01",
+        "finding": "Main article image assets; the ZIP has no members from the separate publisher supplemental page."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+      "source_version": "Europe PMC endpoint ZIP, figure aliases for the journal article",
+      "reason": "Archive member listing shows alternate GIF/JPG files for main article figures 1–3 and a main article inline equation image. The separate publisher supplemental package remains unread."
     },
     {
       "id": "source_7",
@@ -111,6 +116,32 @@
         "locations": "Full publisher corrigendum doi:10.1261/rna.072405.119, correction paragraph",
         "finding": "Corrects the initial bases of the reverse PCR arm from TGTACTGG to GTGACTGG."
       }
+    },
+    {
+      "id": "publisher_modseq_supplement_dc1",
+      "role": "supplement",
+      "locator": "https://rnajournal.cshlp.org/content/suppl/2014/03/03/rna.042218.113.DC1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Publisher supplemental package linked from publisher article PDF download cover page",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "The publisher link is printed on the download cover page. Opening the linked page in the web tool returned an access failure. File identities and chemistry contents await retrieval."
+    },
+    {
+      "id": "lau_2001_published",
+      "role": "predecessor",
+      "locator": "https://bartellab.wi.mit.edu/publication_reprints/Lau_Science01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Science 294 858–862 (2001), author-hosted reprint",
+      "pass_1": {
+        "reviewer": "restoration_scope_review",
+        "date": "2026-12-05",
+        "locations": "p. 862 notes 23–24",
+        "finding": "Confirms the earlier end-selective sequential ligation design; material list is delegated to the supplementary methods. Mod-seq supplies its own target treatment and prints the mixed-sugar linker."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -126,16 +157,16 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "Published main Supplemental Material / Supplemental Files; exact attachment identity unresolved",
-      "scope": "Actual Supplemental Files named by original; current JATS lacks attachment identity and retrieved EuropePMC supplemental ZIP contains only figure aliases. Attachment not obtained or chemistry-read; no guessed download URL asserted."
+      "locator": "https://rnajournal.cshlp.org/content/suppl/2014/03/03/rna.042218.113.DC1",
+      "scope": "Publisher package locator verified on article PDF cover page; direct opening failed. Individual attachments and chemistry remain unread."
     },
     {
       "locator": "https://doi.org/10.1261/rna.072405.119",
       "scope": "Official corrigendum2019, indexed primary text read; full local JATS failedHTTP500, PMC HTML had no articlecontent and DOI route noopenfulltext."
     },
     {
-      "locator": "PublishedMethods108/112 Brar2012 and Lau2001; Zymo/MyOneC1/CircLigase historical guides",
-      "scope": "Actual named direct predecessors/vendor originals unreviewed; no whole recipe inherited from matching primer sequence."
+      "locator": "Lau et al. 2001 DC1, https://www.sciencemag.org/cgi/content/full/294/5543/858/DC1; historical Zymo/MyOne C1/CircLigase guides",
+      "scope": "Lau main notes 23–24 checked; only cited 5′ linker component applicable. The original methods supplement and historical vendor guides remain to be checked. Previously checked Brar/Ingolia scope is RT and PCR only."
     }
   ],
   "open_questions": [

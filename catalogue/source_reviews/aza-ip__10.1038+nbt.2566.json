@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "rna_round07_reader",
         "date": "2026-10-29",
-        "locations": "Accepted-manuscript provenance17; covalent mechanism27–31; experiment34–42; lysis/IP/fragmentation/extraction/library82–100; proposed ring-open Fig2caption372",
+        "locations": "Accepted-manuscript provenance17; covalent mechanism27\u201331; experiment34\u201342; lysis/IP/fragmentation/extraction/library82\u2013100; proposed ring-open Fig2caption372",
         "finding": "Actual covalent RNA capture and fragment/supernatant/precipitation/Trizol recovery read. Ring-opening/readout is retained as a source-proposed mechanism, not established universal RNA chemistry."
       },
       "pass_2": null
@@ -100,8 +100,8 @@
       "pass_1": {
         "reviewer": "checkpoint_2700_source_reader",
         "date": "2026-12-05",
-        "locations": "PDF text lines 432–459; Illumina 15018460 Rev. A pp. 19–21",
-        "finding": "The paper names directional adapter ligation before RT. The historical guide describes consecutive 3′ and 5′ adapter reactions, supplying order and enzyme classes for the conditional reference. Exact study stock and termini remain open."
+        "locations": "PDF text lines 432\u2013459; Illumina 15018460 Rev. A pp. 19\u201321",
+        "finding": "The paper names directional adapter ligation before RT. The historical guide describes consecutive 3\u2032 and 5\u2032 adapter reactions, supplying order and enzyme classes for the conditional reference. Exact study stock and termini remain open."
       },
       "pass_2": null,
       "source_version": "Associated NIH author manuscript PDF, PMC3791587"
@@ -210,7 +210,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Defining originals and available chemistry material first; precise limited inspection recorded",
-      "locations": "Accepted-manuscript provenance17; covalent mechanism27–31; experiment34–42; lysis/IP/fragmentation/extraction/library82–100; proposed ring-open Fig2caption372; Original title/DOI and opening SupplementaryResult1; validation-table headings and relevant tRNA/primer scraper contexts, not library-oligo assumptions",
+      "locations": "Accepted-manuscript provenance17; covalent mechanism27\u201331; experiment34\u201342; lysis/IP/fragmentation/extraction/library82\u2013100; proposed ring-open Fig2caption372; Original title/DOI and opening SupplementaryResult1; validation-table headings and relevant tRNA/primer scraper contexts, not library-oligo assumptions",
       "findings": "Actual covalent RNA capture and fragment/supernatant/precipitation/Trizol recovery read. Ring-opening/readout is retained as a source-proposed mechanism, not established universal RNA chemistry.",
       "deferred": [
         "https://doi.org/10.1038/nbt.2566",
@@ -225,8 +225,8 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Read-only publication eligibility preflight; required source obligation retained",
-      "locations": "Associated AM Methods82–100, especially actual per-replicate pooling96 and directional-library recipe100",
-      "findings": "Required final VOR/complete directional-library polymers/read plan/proposed processed-site chemistry applicability not adjudicated. AM100 positively names RNA-adapter ligation→RT→PCR→AMPure→HiSeq2000 SE50; current graph only recovers RNA. Existing publishedSI was not newly reopened; no VOR-equivalence or whole library obligation satisfied by endpoint prose.",
+      "locations": "Associated AM Methods82\u2013100, especially actual per-replicate pooling96 and directional-library recipe100",
+      "findings": "Required final VOR/complete directional-library polymers/read plan/proposed processed-site chemistry applicability not adjudicated. AM100 positively names RNA-adapter ligation\u2192RT\u2192PCR\u2192AMPure\u2192HiSeq2000 SE50; current graph only recovers RNA. Existing publishedSI was not newly reopened; no VOR-equivalence or whole library obligation satisfied by endpoint prose.",
       "deferred": [
         "unreviewed_full_library"
       ],
@@ -247,6 +247,20 @@
       ],
       "oligo_scraper": "Cached source-bundle scan. Top sequence is in tRNA validation material and was not assigned to a library reagent.",
       "verification": "Protocol test, private build, notes build, pairing lint, source audit and diff check; visible sequence remains unsatisfied."
+    },
+    {
+      "round": "2026-12-05-directional-rt-handoff",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 3,
+      "scope": "Library preparation cross-check and conditional historical reagent assignment; no study revision equivalence or sequence assignment.",
+      "locations": "Associated PMC3791587 manuscript PDF text lines 432\u2013459; NIHMS463348 supplement-1 Library preparation and high-throughput sequencing, line 67; Illumina 15018460 Rev. A pp. 21\u201323, Prepare Template, Reverse Transcription and PCR Amplification. Bundle scraper run.",
+      "findings": "Give the candidate reference separate ligation allocation and primer annealing stages. Carry the annealed primer into first-strand synthesis. Name the reference SuperScript II, GX1, GX2 and Phusion roles. Preserve the observed downstream AMPure and acquisition route.",
+      "deferred": [
+        "Exact study guide revision and full oligo orders and occupied sites",
+        "Detailed 2014 protocol full text still gated; cited ring-open original and full read geometry remain open"
+      ],
+      "verification": "Five protocol checks, private build, workflow chain and blocked publication assertions, duplex lint, source registry and diff validation."
     }
   ]
 }

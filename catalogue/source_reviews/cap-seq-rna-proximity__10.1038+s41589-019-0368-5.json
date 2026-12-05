@@ -34,11 +34,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/cap-seq-rna-proximity__10.1038+s41589-019-0368-5/s41589-019-0368-5_41589_2019_368_MOESM16_ESM.pdf.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM16_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-05",
+        "locations": "Reporting Summary, Research design: Replication and Randomization, PDF text lines 80–87",
+        "finding": "Study reports at least two biological replicates for high-throughput sequencing and alternation of library indexes between replicates. Exact members and physical placement remain unassigned."
+      },
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "Publisher version Reporting Summary reviewed for library replicate/index design."
     },
     {
       "id": "source_4",

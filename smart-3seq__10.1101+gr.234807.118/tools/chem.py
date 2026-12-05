@@ -61,6 +61,21 @@ PCR_P7=P7+'N'*6+TRUSEQ_READ2
 SOURCE_ORDERINGS={'first':'/5Biosg/'+FIRST,'second':'/5Biosg/'+SECOND_PREFIX+'N'*5+'rGrGrG','P5':PCR_P5[:-1]+'*'+PCR_P5[-1],'P7':P7+'[i7]'+TRUSEQ_READ2[:-1]+'*'+TRUSEQ_READ2[-1]}
 AUTHORITY='Published PMC6836736main136–146/154 plus SupplementalFile2 printedJan8,2019 standardintactRNA/option2/actualoligopage10. No FFPE/LCM merge.'
 def first_scene():return oligo(FIRST,mod5='biotin')
+def anchored_first_primer():
+    view = Scene()
+    anchor = Segment('Example RNA base before the tail', 'C', inferred=True)
+    tail = Segment('Representative 30-base poly(A) window', 'A' * 30, inferred=True)
+    handle = Segment('1S 5′ handle', FIRST[:-31])
+    primer_tail = Segment('1S dT30', FIRST[-31:-1])
+    primer_anchor = Segment('Example V member paired to C', 'G', inferred=True)
+    view.strand('RNA', [role('Upstream RNA'), anchor, tail],
+                label='INFERRED — representative tail-bearing fragment')
+    view.anneal('1S', [handle, primer_tail, primer_anchor], to='RNA',
+                pair=(primer_anchor.name, anchor.name), mod5='biotin',
+                unpaired=(handle.name,), label='1S primer already present in the mixture')
+    return view
+
+
 def second_scene():
     s=Scene();s.strand('tso',[Segment('source DNA handle',SECOND_PREFIX),Segment('source random molecularUMI','N'*5,placeholder=True,feature=feature('smart3seq.umi','umi','random')),Segment('source terminalrG3','GGG',note='Three source riboguanosines, not moleculeUMI')],mod5='biotin');return s
 
@@ -115,9 +130,13 @@ def protocol_graph():
     b=B('SMART-3SEQ standard RNA andpre-SPRIpool preparation',AUTHORITY,'Source1ul purifiednondegradedtotalRNA; concentration andactualbatchN unassigned');g=b.g
     first=g.input('first_primer','Source.5ul20uM1Swholebiotinprimer',K.OLIGO,state=first_scene(),chemical_state={'source_ordering':SOURCE_ORDERINGS['first'],'five_prime':'biotin','terminal_T_run':30})
     b.op('fragment','SourceRNAfragment80C5min in5ultotal beforeRT',S.FRAGMENTATION,((first,R.STRUCTURAL),b.stock('fragment_nt','Source1ul10mMeachdNTPs; retainedforRT'),b.cond('frag_buffer','Source2ul5xSMARTScribebuffer+.5ul80mMMgCl2;4ulmix added to1ulRNA')))
+    primed = b.op('anneal_first', 'INFERRED — the carried 1S primer anchors at the start of poly(A)',
+                  S.HYBRIDIZATION, ((first, R.STRUCTURAL),), state=anchored_first_primer(),
+                  source='Supplemental File 1, Detailed explanation of the Smart-3SEQ method',
+                  product='Selected tail-bearing RNA paired with the co-present 1S primer')
     tso=g.input('second_primer','Source.5ul20uM2SwholebiotinRNA-endedoligo',K.OLIGO,state=second_scene(),chemical_state={'source_ordering':SOURCE_ORDERINGS['second'],'terminal_sugar':'three riboguanosines','five_prime':'biotin'})
     template = cDNA_template()
-    b.op('rt_ts','INFERRED — template-switched cDNA after 42 °C RT',kind=S.REVERSE_TRANSCRIPTION,state=template,inputs=((tso,R.STRUCTURAL),b.cat('smartscribe','Source1ul100UulSMARTScribe addedonce'),b.cat('rt_inhib','Source.5ul20xRNaseinhibitor'),b.cond('tsrt_buffer','Source2ul5MTMG/1ul20mMDTT; prior1S/dNTP retainedfromfragmentmixture')),product='SourcefragmentedRNA/cDNA/template-switch populations, terminalbiotin/UMI-bearing classes; whole junctions and copying products unassembled')
+    b.op('rt_ts','INFERRED — template-switched cDNA after 42 °C RT',kind=S.REVERSE_TRANSCRIPTION,state=template,inputs=((primed,R.SELF_PRIMER),(tso,R.STRUCTURAL),b.cat('smartscribe','Source1ul100UulSMARTScribe addedonce'),b.cat('rt_inhib','Source.5ul20xRNaseinhibitor'),b.cond('tsrt_buffer','Source2ul5MTMG/1ul20mMDTT; prior1S/dNTP retainedfromfragmentmixture')),product='SourcefragmentedRNA/cDNA/template-switch populations, terminalbiotin/UMI-bearing classes; whole junctions and copying products unassembled')
     b.op('rt_heat', 'Heat the RT mixture and cool it before PCR', S.THERMAL_TREATMENT,
          (b.cond('rt_heat_condition', '70 °C for 10 min, then 4 °C hold'),),
          product='Same RNA and template-switched cDNA mixture after heating',
@@ -160,7 +179,7 @@ def protocol_graph():
     g.cover_source_item(SourceCoverage('source_scope', 'modelled', 'first_primer'))
     g.declare_reviewed_scope((
         'source','first_primer','fragment_nt','frag_buffer','fragment','second_primer',
-        'smartscribe','rt_inhib','tsrt_buffer','rt_ts','rt_heat_condition','rt_heat','pcr_stock','pcr_components','pcr',
+        'anneal_first','smartscribe','rt_inhib','tsrt_buffer','rt_ts','rt_heat_condition','rt_heat','pcr_stock','pcr_components','pcr',
         'other_indexed_pcr','pool','spri1_condition','spri1','respri_condition','respri','spri_elute_condition','spri_elute',
         'tapestation','qpcr','other_quantified_library_stocks','mix_quantified_libraries','loading','phix','loading_buffer','spike','library_load','library',
     ), AUTHORITY)
@@ -170,7 +189,9 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('Fragmentation precedesRT',g.steps['rt_ts'].inputs[0].material,'fragment_product')
+    c('1S annealing uses the fragmentation mixture', g.steps['anneal_first'].inputs[0].material,
+      'fragment_product')
+    c('RT uses the primed mixture', g.steps['rt_ts'].inputs[0].material, 'anneal_first_product')
     c('OnlyoneSMARTScribeaddition',sum(any(p.material=='smartscribe'for p in step.inputs)for step in g.steps.values()),1)
     c('ActualPCRpool beforeSPRI',g.steps['spri1'].inputs[0].material,'pre_spri_pool')
     c('OtherindexedPCR contributespool',len(g.steps['pool'].inputs),2)

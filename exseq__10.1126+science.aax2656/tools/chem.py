@@ -81,7 +81,7 @@ READOUT_SCOPE = ('anneal_sequencing_primer', 'in_situ_oligos', 'ligate_fluoresce
                  'quick_cip', 'solid_cleave_buffers', 'solid_dephosphorylate', 'solid_cleave',
                  'solid_cycle_wash_buffer', 'solid_wash_cleavage', 'solid_religate',
                  'solid_wash_ligation', 'solid_image_next',
-                 'strip_primer', 'strip_solution', 'strip_wash', 'digest_hydrogel',
+                 'strip_primer', 'strip_solution', 'strip_wash', 'wash_stripped_specimen', 'digest_hydrogel',
                  'periodate', 'gel_digestion_condition', 'extract_amplicons', 'elution_supplies',
                  'second_strand', 'second_strand_supply',
                  'duplex_cleanup', 'duplex_cleanup_supply', 'tagment', 'xt_adapter',
@@ -234,12 +234,16 @@ def protocol_graph():
          product='Gel specimen after the in-situ sequencing series',
          reason='The Supplementary Methods repeat the cycle three times per primer. '
                 'Individual states for all five primer offsets remain unresolved.')
-    stripped = g.product('stripped_specimen', 'Sequenced specimen after primer stripping and wash', K.MOLECULAR)
+    strip_source = 'Published ExSeq Supplementary Methods, Ex situ sequencing, p. 26'
+    b.op('strip_primer', 'Strip the in-situ sequencing primer from the specimen',
+         kind=S.GENERIC, ins=(b.cond('strip_solution', 'Source primer strip solution'),),
+         product='Specimen in the primer-stripping preparation', source=strip_source)
+    stripped = g.product('stripped_specimen', 'Sequenced specimen after instrument-buffer wash',
+                         K.MOLECULAR)
     rinse = g.product('strip_rinse', 'Excluded primer-stripping and wash fractions', K.WASTE)
-    g.react('strip_primer', 'Strip the in-situ sequencing primer and wash the specimen', S.CLEANUP,
-            ((b.x, R.TEMPLATE), b.stock('strip_solution', 'Source primer strip solution'),
-             b.stock('strip_wash', 'Source instrument-buffer wash')),
-            (stripped, rinse))
+    g.react('wash_stripped_specimen', 'Wash the stripped specimen with instrument buffer',
+            S.CLEANUP, ((b.x, R.TEMPLATE), b.cond('strip_wash', 'Source instrument-buffer wash')),
+            (stripped, rinse), source=strip_source)
     g.discard(rinse, 'Discarded wash fractions; completeness of primer removal unresolved')
     b.x = stripped
     b.op('digest_hydrogel', 'Digest the hydrogel and disperse the specimen',
@@ -290,6 +294,19 @@ def protocol_graph():
          geometry=PCRGeometry.unavailable(
              tagged, reason='The source names the index kit; primer sites and selected index members are unresolved.'),
          product='Indexed ex-situ sequencing library; complete molecular species unresolved')
+    cleanup_source = ('Illumina Nextera XT 15031942 v03, Clean Up Libraries pp. 9–10; '
+                      'study-specific cleanup settings remain unassigned')
+    final_beads = g.input('xt_cleanup_beads', 'AMPure XP in the period Nextera XT guide',
+                          K.SELECTION, inferred=True, source=cleanup_source)
+    purified = g.product('xt_purified', 'Library recovered after guide-qualified post-PCR cleanup',
+                         K.MOLECULAR, inferred=True, source=cleanup_source)
+    waste = g.product('xt_cleanup_waste', 'Excluded bead cleanup fractions', K.WASTE)
+    g.react('xt_cleanup', 'INFERRED — recover the indexed library by bead cleanup',
+            S.CLEANUP, ((b.x, R.TEMPLATE), (final_beads, R.SELECTION)),
+            (purified, waste), source=cleanup_source)
+    g.discard(waste, 'The guide separates these fractions during magnetic cleanup.')
+    b.x = purified
+    g.declare_reviewed_scope(('xt_cleanup_beads', 'xt_cleanup'), cleanup_source)
     selected=g.product('selected_loading','Actualselectedex-situsequencingloadingallocation; amountunassigned',K.MOLECULAR);rem=g.product('loading_remainder','Untransferredex-situlibrarystock; fateunassigned',K.MOLECULAR);g.react('loading_allocate','Actualsequencingallocationseparatefromwholestock',S.SPLIT,((b.x,R.TEMPLATE),),(selected,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredsequencingstockretained.'))
     lib = g.product('library', 'Selected ex-situ library for NextSeq 500', K.LIBRARY)
     g.react('load', 'Allocate the selected library to ex-situ sequencing',

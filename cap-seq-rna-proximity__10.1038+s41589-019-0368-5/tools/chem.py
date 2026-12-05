@@ -69,6 +69,7 @@ def render_page():
              'detail is conditional on use of the listed magnesium fragmentation module.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        info(graph.sequencing['library'].limitation),
         '</main>',
     ))
 
@@ -117,7 +118,15 @@ def protocol_graph():
     prep=g.input('ngs_reagents','Actual source-delegated NGS molecularsupplies; identities/packaging blockedonunreviewedmain, notqPCRrecipe',K.MOLECULAR)
     library=g.product('library','Source CAP-seq cDNA library; full ends/strands/primer/run geometry unassembled',K.LIBRARY)
     g.react('library_boundary','Opaque source NGS library continuation',S.MAGIC,((cdna,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),reason='SI Fig16 establishes sequencing endpoint; actual downstream original assembly/cleanup/adapters remain unreviewed.')
-    g.sequence(library,SequencingPlan(acquisition='unspecified',limitation='Source Fig16 NGS; exact acquired read roles/cycles/platform and priming sites unassembled.'))
+    g.sequence(library, SequencingPlan(
+        acquisition='unspecified',
+        limitation='The published Reporting Summary specifies alternation of library indexes '
+                   'between biological replicates. The selected index orders, acquisition roles, '
+                   'read cycles and priming sites remain unresolved.'))
+    g.add_source_item(SourceItem(
+        'replicate_indexes', 'Published Reporting Summary, Research design: Randomization',
+        'Library indexes were alternated between biological replicates. '
+        'The source does not assign members or place the indices physically.'))
     g.declare_reviewed_scope(('cells','photo_label_reagent','photo_label_conditions','photo_label','extract_reagent','extract','fragment_reagent','fragment','click_reagent','click_conditions','click','beads','capture','formamide','elute'),SOURCE)
     g.add_source_item(SourceItem('unreviewed_main','Defining main Methods and full original library/readout geometry','https://doi.org/10.1038/s41589-019-0368-5'))
     return g

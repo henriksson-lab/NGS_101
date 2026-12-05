@@ -51,3 +51,17 @@ inferred L-P7 3′ hydroxyl to genomic 5′ phosphate seal on the selected
 bead-associated product. Heat release retains the seam on the selected
 library strand while leaving splint carryover and other products unassigned.
 [Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)
+
+## Installing the locator at a reporter site
+
+The yeast Methods direct the reader from preblocked genomic DNA to
+the supplement's Steps I–III. In the private schematic, Fpg and APE1
+process a selected 8-oxoG site. Therminator IX adds a single
+3′-O-propargyl-dG opposite C and stops extension, as shown in the
+separate Figure S1 benchmark. The yeast route then uses the biotin-tagged
+L-P5-azido to form the triazole junction at the modified terminus.
+Purified DNA from that reaction enters the existing denaturation
+and bead capture steps. The schematic leaves exact genomic occupancy,
+early extraction conditions and the details of the post-click
+purification open. [Published Supporting Information, Steps I–III,
+yeast Methods and Figures S1 and S7](https://doi.org/10.1021/jacs.8b03715.s001)

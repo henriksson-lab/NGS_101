@@ -41,11 +41,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/cyphyrna-seq__10.1080+15476286.2021.1999105/15476286.2021.1999105_supp_KRNB_A_1999105_SM4973.zip",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8782182.1/KRNB_A_1999105_SM4973.zip",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded_workbook_curation",
+        "date": "2026-12-05",
+        "locations": "ZIP directory and member integrity; both extracted members compared byte for byte",
+        "finding": "Packaging only. The original archive contains exactly the separately listed DOCX and XLSX."
+      },
       "pass_2": null,
-      "source_version": "Published original or actual uninspected manifest target",
+      "source_version": "original published supplement in PMC Cloud",
       "reason": "supplementary file (PMC Cloud)"
     },
     {
@@ -70,11 +75,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/cyphyrna-seq__10.1080+15476286.2021.1999105/15476286.2021.1999105_supp_KRNB_A_1999105_SM4973_Supplementary_File_1_RNA_Biology.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8782182.1/KRNB_A_1999105_SM4973.zip#Supplementary information/Supplementary File 1_RNA Biology.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded_workbook_curation",
+        "date": "2026-12-05",
+        "locations": "Headers and representative rows of all eleven tabs, from filtered reads through peaks @ rz loci_heat",
+        "finding": "Analysis workbook for cP and 5\u2032 OH libraries. Inspected sample labels and peak, coverage and score outputs; no preparation inherited from those outputs."
+      },
       "pass_2": null,
-      "source_version": "Published original or actual uninspected manifest target",
+      "source_version": "original published supplement in PMC Cloud",
       "reason": "supplementary file (PMC Cloud) (from the zip)"
     },
     {
@@ -107,8 +117,8 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "Published Supplementary File1.xlsx and other data/validation sections",
-      "scope": "Available but uninspected within cap, not an unavailable source."
+      "locator": "Published Supplementary Data DOCX outside selected Figure S4 and active Table S5 rows",
+      "scope": "Other validation sections are deferred. Supplementary File 1 workbook and archive scope are recorded above."
     },
     {
       "locator": "Study methods: cited Tpt1 and TS2126 originals and historical named enzyme/vendor documents",
@@ -164,6 +174,20 @@
       ],
       "oligo_scraper": "Defining source bundle scraped and Table S5 and LOTTE-seq published order individually read.",
       "verification": "19 local graph tests, all four private route renders and duplex lint, source review validator and diff check."
+    },
+    {
+      "round": "2026-12-05-circular-spikein-primer",
+      "reviewer": "bounded_workbook_curation",
+      "documents": 3,
+      "date": "2026-12-05",
+      "scope": "Defining published manuscript, Supplementary Data DOCX and Supplementary File 1 workbook. ZIP verified as container of these two supplement members. No public reads.",
+      "locations": "PMC8782182 JATS 211\u2013215 and 235\u2013241; original DOCX Table S5 CEW317/318 (extracted lines 202\u2013203); all 11 XLSX headers and representative rows.",
+      "findings": "The sequence-qualified CEW317 and CEW318 orders now enter the spike-in PCR. The 19-base CEW317 contact is checked on one DNA interval of the two-HEG circle. Workbook is analysis output.",
+      "deferred": [
+        "CEW318 occupancy, HEG traversal and amplified products",
+        "Cited Tpt1 and TS2126 originals and historical PCR and sequencing guides"
+      ],
+      "verification": "22 checks including whole spike-in Table S5 orders, four graph gates, selected contact duplex lint, source registry and diff validation."
     }
   ],
   "source_oligo_exemption_review": {

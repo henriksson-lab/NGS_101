@@ -60,11 +60,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/cappable-seq__10.1186+s12864-016-2539-z/s12864-016-2539-z_supp_12864_2016_2539_MOESM1_ESM.gtf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4782308.1/12864_2016_2539_MOESM1_ESM.gtf",
-      "availability": "available",
-      "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
-      "reason": "supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published transcription start-site GTF",
+      "reason": "Genome-coordinate output records describe Cappable-seq TSS positions and scores.",
+      "pass_1": {
+        "reviewer": "restoration_scope_review",
+        "date": "2026-12-05",
+        "locations": "Opening GTF records, U00096.2",
+        "finding": "Feature records contain genomic coordinates and TSS scores."
+      },
       "pass_2": null
     },
     {
@@ -90,8 +95,8 @@
       "pass_1": {
         "reviewer": "cappable_source_reader",
         "date": "2026-12-05",
-        "locations": "pp. 5–7, RNA library preparation; pp. 16–17 and 20, adapter and SR RT primer sequence specifications; revision history p. 37",
-        "finding": "Supports conditional donor and acceptor geometry, 3′ adapter and SR RT contact, 5′ RNA adapter and first-strand copying. Exact study stock and index member remain unresolved."
+        "locations": "pp. 5–7, RNA library preparation; pp. 16–17 and 20, adapter and SR RT primer sequence specifications; revision history p. 37; PCR step 15 and SR primer specification p. 25",
+        "finding": "Supports conditional donor and acceptor geometry, 3′ adapter and SR RT contact, 5′ RNA adapter and first-strand copying. Exact study stock and index member remain unresolved. The printed universal SR primer contains a phosphorothioate bond before its terminal A. A conditional 3′ contact can be derived from its match to the modeled cDNA adapter copy."
       },
       "pass_2": null
     }

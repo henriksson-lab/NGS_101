@@ -106,7 +106,15 @@ def graph_for_scope(footprints=False,aha_present=True):
     g.react('click','Source solubleDBCO-biotin coupling beforemagneticcapture',S.CHEMICAL_CONVERSION,click_inputs,(clicked,))
     beads=g.input('capture_beads','Source50uleMagSi-cN018-eMS-001',K.SELECTION);bound=g.product('bound','Bead-associatedbiotinpeptide/ribosome/RNAcomplexpopulation, backgroundnotzero',K.MOLECULAR);flow=g.product('capture_flow','Actualmagnetseparatedsourceflowthrough',K.WASTE)
     g.react('capture','Source30min4Ccapture thenmagnetonice',S.AFFINITY_CAPTURE,((clicked,R.TEMPLATE),(beads,R.SELECTION)),(bound,flow));g.discard(flow,'Sourcesupernatantsdiscarded; noidealchemicalpartitionassumed.')
-    x=clean(g,'wash',bound,'Sourcetwo500ulPBS/Triton/sBlock/RiboLockwashes, beadsresuspendedWbufferandtransferred')
+    wash_label = '500 µL PBS with Triton X-100, sBlock and RiboLock'
+    first_wash = clean(g, 'wash_first', bound, 'First magnetic wash with ' + wash_label)
+    washed = clean(g, 'wash_second', first_wash, 'Second magnetic wash with fresh ' + wash_label)
+    w_buffer = g.input('capture_resuspension_buffer', '200 µL W-buffer', K.CONDITION)
+    x = g.product('resuspended_capture', 'Washed bead-associated complexes transferred in W-buffer',
+                  K.MOLECULAR, state=washed.state)
+    g.react('resuspend_capture', 'Resuspend washed beads and transfer to a new vial',
+            S.GENERIC, ((washed, R.TEMPLATE), (w_buffer, R.CONDITION)), (x,),
+            changes_molecule=False)
     sds,pk= supplies(g,'proteolysis','Actual source proteolysis additions',[
         ('sds','Source 20 ul 10% SDS added to 200 ul W-buffer suspension',K.MOLECULAR),
         ('pk','Source 5 ul Proteinase K Qiagen19131',K.CATALYST)])
