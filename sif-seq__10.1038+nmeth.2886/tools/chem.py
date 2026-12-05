@@ -15,6 +15,7 @@ CORE_B=STEM+'GA';CORE_A=revcomp(CORE_B)
 A=SOURCE_ORDERS['adaptor_a'].replace('*','');B=SOURCE_ORDERS['adaptor_b'].removeprefix('/5Phos/')
 F=SOURCE_ORDERS['forward'];REV=SOURCE_ORDERS['reverse']
 TRANSFECTIONS=10;RECOVERY_PCRS=5
+QIAAMP_GUIDE = 'QIAGEN QIAamp DNA Mini and Blood Mini Handbook, June 2012, Appendix B pp. 51–52 and spin protocol steps 3–11, pp. 27–28.'
 
 def oligo_scene(name):
     s=Scene()
@@ -128,13 +129,66 @@ class Trace:
 # Fixed curator-reviewed target lists; actual arrays follow source ten-transfection/five-PCR recipes.
 CONSTRUCTION_SCOPE = ('bac_dna', 'forward_stock', 'forward_allocations', 'reverse_stock', 'reverse_allocations', 'shear_bac', 'shear_conditions', 'size_select', 'size_select_conditions', 'end_it_supplies', 'end_it_supplies_components', 'end_repair', 'repair_cleanup', 'repair_cleanup_conditions', 'a_tail', 'klenow', 'datp', 'tail_conditions', 'tail_cleanup', 'tail_cleanup_conditions', 'adaptor_a', 'adaptor_b', 'anneal_adapter', 'anneal_conditions', 'adapter_use', 'ligation_supplies', 'ligation_supplies_components', 'adapter_ligate', 'ligation_cleanup', 'ligation_cleanup_conditions', 'qubit', 'clone_pcr_input', 'pfu_supplies', 'pfu_supplies_components', 'clone_pcr', 'clone_size', 'clone_size_conditions', 'bp_input', 'pdonr221', 'gateway_bp', 'bp_clonase', 'bp_conditions', 'bp_transfer', 'h19_vector', 'gateway_lr', 'lr_clonase', 'lr_conditions', 'lr_transform', 'top10_cells', 'transform', 'soc', 'transform_conditions', 'bacterial_growth', 'lb', 'ampicillin', 'growth_conditions', 'plasmid_maxi', 'plasmid_maxi_conditions', 'maxi_supplies', 'pmei', 'pmei_enzyme', 'pmei_conditions', 'linear_dna', 'linear_dna_conditions', 'transfection_dna_allocations')
 CELL_SELECTION_SCOPE = ('es1_cells', 'es1_components', 'es1_integration', 'es1_hbs', 'es1_electroporation', 'es1_hat', 'es1_hat_select', 'es1_hat_conditions', 'es1_ht', 'es1_ht_feed', 'es1_ht_conditions', 'es2_cells', 'es2_components', 'es2_integration', 'es2_hbs', 'es2_electroporation', 'es2_hat', 'es2_hat_select', 'es2_hat_conditions', 'es2_ht', 'es2_ht_feed', 'es2_ht_conditions', 'es3_cells', 'es3_components', 'es3_integration', 'es3_hbs', 'es3_electroporation', 'es3_hat', 'es3_hat_select', 'es3_hat_conditions', 'es3_ht', 'es3_ht_feed', 'es3_ht_conditions', 'es4_cells', 'es4_components', 'es4_integration', 'es4_hbs', 'es4_electroporation', 'es4_hat', 'es4_hat_select', 'es4_hat_conditions', 'es4_ht', 'es4_ht_feed', 'es4_ht_conditions', 'es5_cells', 'es5_components', 'es5_integration', 'es5_hbs', 'es5_electroporation', 'es5_hat', 'es5_hat_select', 'es5_hat_conditions', 'es5_ht', 'es5_ht_feed', 'es5_ht_conditions', 'es6_cells', 'es6_components', 'es6_integration', 'es6_hbs', 'es6_electroporation', 'es6_hat', 'es6_hat_select', 'es6_hat_conditions', 'es6_ht', 'es6_ht_feed', 'es6_ht_conditions', 'es7_cells', 'es7_components', 'es7_integration', 'es7_hbs', 'es7_electroporation', 'es7_hat', 'es7_hat_select', 'es7_hat_conditions', 'es7_ht', 'es7_ht_feed', 'es7_ht_conditions', 'es8_cells', 'es8_components', 'es8_integration', 'es8_hbs', 'es8_electroporation', 'es8_hat', 'es8_hat_select', 'es8_hat_conditions', 'es8_ht', 'es8_ht_feed', 'es8_ht_conditions', 'es9_cells', 'es9_components', 'es9_integration', 'es9_hbs', 'es9_electroporation', 'es9_hat', 'es9_hat_select', 'es9_hat_conditions', 'es9_ht', 'es9_ht_feed', 'es9_ht_conditions', 'es10_cells', 'es10_components', 'es10_integration', 'es10_hbs', 'es10_electroporation', 'es10_hat', 'es10_hat_select', 'es10_hat_conditions', 'es10_ht', 'es10_ht_feed', 'es10_ht_conditions', 'pool_es', 'expand_cells', 'expansion_medium', 'expansion_conditions', 'input_control_allocation', 'pre_trypsin_wash', 'pre_trypsin_wash_conditions', 'trypsin', 'trypsin_reagent', 'trypsin_conditions', 'post_trypsin_wash', 'post_trypsin_wash_conditions', 'sort_suspension', 'saline', 'strainer', 'strain_cells', 'strain_cells_conditions', 'facs', 'facs_conditions')
-RECOVERY_SCOPE = ('sorted_gdna', 'sorted_gdna_supplies', 'sorted_gdna_conditions', 'sorted_dna_allocations', 'sorted1_pcr_supplies', 'sorted1_pcr_supplies_components', 'sorted1_pcr', 'sorted2_pcr_supplies', 'sorted2_pcr_supplies_components', 'sorted2_pcr', 'sorted3_pcr_supplies', 'sorted3_pcr_supplies_components', 'sorted3_pcr', 'sorted4_pcr_supplies', 'sorted4_pcr_supplies_components', 'sorted4_pcr', 'sorted5_pcr_supplies', 'sorted5_pcr_supplies_components', 'sorted5_pcr', 'sorted_pool_pcr', 'sorted_ampure', 'sorted_ampure_conditions', 'sorted_loading', 'sorted_ngs_supplies', 'sorted_ngs_finish', 'sorted_library', 'input_gdna', 'input_gdna_supplies', 'input_gdna_conditions', 'input_dna_allocations', 'input1_pcr_supplies', 'input1_pcr_supplies_components', 'input1_pcr', 'input2_pcr_supplies', 'input2_pcr_supplies_components', 'input2_pcr', 'input3_pcr_supplies', 'input3_pcr_supplies_components', 'input3_pcr', 'input4_pcr_supplies', 'input4_pcr_supplies_components', 'input4_pcr', 'input5_pcr_supplies', 'input5_pcr_supplies_components', 'input5_pcr', 'input_pool_pcr', 'input_ampure', 'input_ampure_conditions', 'input_loading', 'input_ngs_supplies', 'input_ngs_finish', 'input_library')
+RECOVERY_SCOPE = ('sorted_dna_allocations', 'sorted1_pcr_supplies', 'sorted1_pcr_supplies_components', 'sorted1_pcr', 'sorted2_pcr_supplies', 'sorted2_pcr_supplies_components', 'sorted2_pcr', 'sorted3_pcr_supplies', 'sorted3_pcr_supplies_components', 'sorted3_pcr', 'sorted4_pcr_supplies', 'sorted4_pcr_supplies_components', 'sorted4_pcr', 'sorted5_pcr_supplies', 'sorted5_pcr_supplies_components', 'sorted5_pcr', 'sorted_pool_pcr', 'sorted_ampure', 'sorted_ampure_conditions', 'sorted_loading', 'sorted_ngs_supplies', 'sorted_ngs_finish', 'sorted_library', 'input_dna_allocations', 'input1_pcr_supplies', 'input1_pcr_supplies_components', 'input1_pcr', 'input2_pcr_supplies', 'input2_pcr_supplies_components', 'input2_pcr', 'input3_pcr_supplies', 'input3_pcr_supplies_components', 'input3_pcr', 'input4_pcr_supplies', 'input4_pcr_supplies_components', 'input4_pcr', 'input5_pcr_supplies', 'input5_pcr_supplies_components', 'input5_pcr', 'input_pool_pcr', 'input_ampure', 'input_ampure_conditions', 'input_loading', 'input_ngs_supplies', 'input_ngs_finish', 'input_library')
 def reviewed_inventory(g):
     g.declare_reviewed_scope(CONSTRUCTION_SCOPE,'AssociatedAMMethods113–127 BAC/Y-adaptor/PCR/Gateway/plasmidpreparation; publishedSI19TableS2p9 sixwholeoligos/Notep10–12 vectorroles. WholeBAC/vector/junctionsequencesremainunassembled.')
     g.declare_reviewed_scope(CELL_SELECTION_SCOPE,'AssociatedAMMethods129–137 tensourceEStransfections/HAT/HT/pool/FACS; publishedSI19FigS1p2 unsortedcontrolbeforeFACS. Literal0.4umstrainerretained; no differentiatedbranchPFAimport.')
     g.declare_reviewed_scope(RECOVERY_SCOPE,'AssociatedAMMethods145: separateinput/sortedgDNA, fiveactualPCRs/sample pooled/AMPure/PacBioRS. ActualSMRTfinishingclassesopaque; no modernkitrecipe orreadlength invented.')
     for item,target in (('source_version','sorted_library'),('known_interface','adapter_ligate'),('selection_scope','pool_es'),('source_literals','strain_cells'),('ngs_boundary','sorted_ngs_finish')):
         g.cover_source_item(SourceCoverage(item,'modelled',target))
+
+
+def recover_genomic_dna(g, group, population):
+    """Use the period cultured-cell handbook as a conditional local workup."""
+    prefix = group + '_gdna_'
+    protease = g.input(prefix + 'protease', 'Handbook protease or proteinase K',
+                       K.CATALYST, source=QIAAMP_GUIDE)
+    lysis = g.input(prefix + 'al', 'Handbook buffer AL', K.CONDITION, source=QIAAMP_GUIDE)
+    lysate = g.product(prefix + 'lysate', 'Protease-treated cell lysate', K.MOLECULAR,
+                       inferred=True, source=QIAAMP_GUIDE)
+    g.react(prefix + 'lyse', 'QIAamp reference — lyse cells with protease and buffer AL',
+            S.DEPROTEINIZATION, ((population, R.TEMPLATE), (protease, R.CATALYST),
+                                 (lysis, R.CONDITION)), (lysate,), source=QIAAMP_GUIDE)
+    ethanol = g.input(prefix + 'ethanol', 'Ethanol for membrane loading', K.CONDITION,
+                      source=QIAAMP_GUIDE)
+    column = g.input(prefix + 'column', 'QIAamp Mini spin column', K.SELECTION,
+                     source=QIAAMP_GUIDE)
+    retained = g.product(prefix + 'retained', 'DNA retained on the spin membrane', K.MOLECULAR,
+                         inferred=True, source=QIAAMP_GUIDE)
+    flowthrough = g.product(prefix + 'flowthrough', 'Separated column load filtrate', K.WASTE,
+                            inferred=True, source=QIAAMP_GUIDE)
+    g.react(prefix + 'bind', 'QIAamp reference — add ethanol and load the spin membrane',
+            S.AFFINITY_CAPTURE, ((lysate, R.TEMPLATE), (ethanol, R.CONDITION),
+                                 (column, R.SELECTION)), (retained, flowthrough), source=QIAAMP_GUIDE)
+    g.discard(flowthrough, 'The reference spin protocol removes the column load filtrate.')
+    for buffer in ('AW1', 'AW2'):
+        key = prefix + buffer.lower()
+        wash = g.input(key, 'Handbook buffer ' + buffer, K.CONDITION, source=QIAAMP_GUIDE)
+        washed = g.product(key + '_retained', 'DNA retained after the ' + buffer + ' wash',
+                           K.MOLECULAR, inferred=True, source=QIAAMP_GUIDE)
+        filtrate = g.product(key + '_filtrate', 'Separated ' + buffer + ' wash filtrate',
+                             K.WASTE, inferred=True, source=QIAAMP_GUIDE)
+        g.react(key + '_wash', 'QIAamp reference — wash the membrane with buffer ' + buffer,
+                S.CLEANUP, ((retained, R.TEMPLATE), (wash, R.CONDITION)), (washed, filtrate),
+                source=QIAAMP_GUIDE)
+        g.discard(filtrate, 'The reference spin protocol removes each liquid wash fraction.')
+        retained = washed
+    eluent = g.input(prefix + 'eluent', 'Buffer AE or water; study choice open', K.CONDITION,
+                     source=QIAAMP_GUIDE)
+    dna = g.product(prefix + 'kept', 'Recovered genomic DNA for this sample', K.MOLECULAR)
+    spent = g.product(prefix + 'spent_column', 'Used column with possible residual bound material',
+                      K.MOLECULAR, inferred=True, source=QIAAMP_GUIDE)
+    g.react(prefix + 'elute', 'QIAamp reference — collect genomic DNA in the eluate',
+            S.CLEANUP, ((retained, R.TEMPLATE), (eluent, R.CONDITION)), (dna, spent),
+            source=QIAAMP_GUIDE)
+    g.mark_terminal(Terminal(spent.id, Disposition.UNRESOLVED,
+                             'The used column is outside the PCR input. Its study disposition is open.'))
+    g.declare_reviewed_scope(tuple(prefix + key for key in (
+        'protease', 'al', 'lyse', 'ethanol', 'column', 'bind', 'aw1', 'aw1_wash',
+        'aw2', 'aw2_wash', 'eluent', 'elute',
+    )), QIAAMP_GUIDE)
+    return dna
+
 
 def protocol_graph():
     g=ProtocolGraph('SIF-seq selectedmNanogBAC/insulatedH19/ESYFPselectionandPacBioDNArecovery',authority=AUTHORITY,representation='published_instance')
@@ -233,7 +287,7 @@ def protocol_graph():
     yfp=g.product('yfp_cells','ActualFACSselectedrobustYFP-expressingcellpopulation',K.BIOLOGICAL);neg=g.product('nonselected_cells','ActualnonselectedFACSoutcome; amount/fateunassigned',K.BIOLOGICAL)
     g.react('facs','SourceInflux/Spigot6.1.10physicalYFPsorting; controlcalibrationoutsideproductiontrace',S.PARTITION,((b.x,R.TEMPLATE),b.inp('facs_conditions','Actualsourcegatecalibratedpositive/negativecontrols, numericgateunassigned')),(yfp,neg));g.mark_terminal(Terminal(neg.id,Disposition.UNRESOLVED,'NonselectedcellfractionnotNGSinputforselectedsortedbranch'))
     for group,population in [('sorted',yfp),('input',unsorted)]:
-        b.x=population;b.cleanup(group+'_gdna','SourceQIAampDNAMini genomicDNAisolation',ports=(b.inp(group+'_gdna_supplies','ActualQIAampDNAworkupinventory; recipevolumesunassembled',K.MOLECULAR,R.STRUCTURAL),))
+        b.x = recover_genomic_dna(g, group, population)
         genomic_view = Scene()
         genomic_view.strand("genomic recovery precursor", [
             Segment("genomic DNA carrying integrated inserts",
@@ -316,6 +370,8 @@ def render_page():
       '<h2>Y-adaptor interface</h2><p>The source 43/42-nt strands pair over a 14-bp core; their two 28-nt arms stay unpaired. A terminal 3′ T follows a phosphorothioate bond; the opposing strand has a 5′ phosphate. This local interface is distinct from an already completed two-primer PCR substrate.</p>',panel(adaptor_scene().rows(),caption='Source-known local Y-adaptor; heterogeneous BAC ligation products are not assigned.'),
       info('INFERRED — completed-adaptor and genomic recovery reference views describe intended primer-derived ends only. The ligation step shows the selected local dA/dT junctions. Complete inserts, occupied products and first-cycle PCR geometry remain open; original adaptor phosphorothioate bonds are not automatically assigned to newly copied PCR strands.'),
       '<h2>Insert recovery and readout</h2><p>Sorted and unsorted populations remain separate. Each supplies five genomic PCR reactions; products are pooled within each sample and AMPure-purified before PacBio RS sequencing. Selected DNA contributions and untransferred stocks are explicit. The two comparison libraries are not physically pooled together.</p>',
+      info('The QIAamp DNA Mini workup uses the 2012 cultured-cell handbook as a conditional '
+           'reference for the named kit. Study-specific settings and eluent remain open.'),
       PlanLimitationSection('sorted_library','YFP selected'),PlanLimitationSection('input_library','Unsorted control'),
       info('The associated manuscript prints <strong>1% w/v saline</strong> and a <strong>0.4 µm strainer</strong>. These literals are preserved; the executed strainer specification and final-publication wording remain unverified. No silent 40 µm substitution is made. Exact SMRT finishing adapters, polymerase/primer doses, barcodes and run length remain unresolved.'),
       WorkflowSection('Construction, selection and recovery workflow'),

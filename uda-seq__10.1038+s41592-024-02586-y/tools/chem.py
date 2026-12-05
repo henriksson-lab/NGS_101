@@ -283,15 +283,29 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 precursor, reason="This pre-PCR view tracks the barcode-bearing ATAC strand and co-carried cDNA. "
                 "The opposite native ATAC terminus and RNA primer sites remain unassigned."))
-    pooled=g.product("pooled","half of each well's product pooled and purified (1.6× XP, 160 µL EB)",MaterialKind.MOLECULAR)
-    unpooled=g.product("unpooled_half","the other half of each well's PCR product",MaterialKind.MOLECULAR)
-    xp=g.input("xp_beads","AMPure XP beads",MaterialKind.SELECTION)
-    pool_waste=g.product("pool_waste","1.6× XP supernatant",MaterialKind.WASTE)
-    g.react("pool_purify","Pool half of the plate's indexed products and purify (1.6× XP)",
-            StepKind.SELECTION,((indexed,InputRole.TEMPLATE),(xp,InputRole.SELECTION)),
-            (pooled,unpooled,pool_waste))
-    g.mark_terminal(Terminal("unpooled_half",Disposition.STORED,"not used in the described library construction"))
-    g.discard(pool_waste,"removed by the bead cleanup")
+    pool_input = g.product("pool_input", "Selected half-volume per indexed well",
+                           MaterialKind.MOLECULAR)
+    unpooled = g.product("unpooled_half", "Other half of each indexed well",
+                         MaterialKind.MOLECULAR)
+    g.react("select_pool_aliquots", "Allocate half of each indexed well to the plate pool",
+            StepKind.SPLIT, ((indexed, InputRole.TEMPLATE),), (pool_input, unpooled))
+    g.mark_terminal(Terminal(unpooled.id, Disposition.STORED,
+                             "Unpooled half outside the described library construction"))
+    combined = g.product("combined_well_products", "Combined indexed well aliquots",
+                         MaterialKind.MOLECULAR)
+    # The representative well branch summarizes the collection of indexed wells.
+    g.react("pool_wells", "Combine selected indexed aliquots from the 96-well plate",
+            StepKind.GENERIC, ((pool_input, InputRole.TEMPLATE),), (combined,),
+            changes_molecule=False)
+    pooled = g.product("pooled", "Purified well-indexed pool in 160 µL EB",
+                       MaterialKind.MOLECULAR)
+    xp = g.input("xp_beads", "AMPure XP beads at 1.6×", MaterialKind.SELECTION)
+    pool_waste = g.product("pool_waste", "Excluded bead cleanup supernatant and wash fractions",
+                           MaterialKind.WASTE)
+    g.react("pool_purify", "Purify combined indexed products with 1.6× XP beads",
+            StepKind.SELECTION, ((combined, InputRole.TEMPLATE), (xp, InputRole.SELECTION)),
+            (pooled, pool_waste))
+    g.discard(pool_waste, "Removed by the bead cleanup")
     atac_in=g.product("atac_input","40 µL post-indexing product for ATAC",MaterialKind.MOLECULAR,state=indexed.state)
     rna_in=g.product("rna_input","40 µL post-indexing product for cDNA",MaterialKind.MOLECULAR,state=indexed.state)
     g.react("split_modalities","Take 40 µL each for ATAC and cDNA enrichment",StepKind.SPLIT,

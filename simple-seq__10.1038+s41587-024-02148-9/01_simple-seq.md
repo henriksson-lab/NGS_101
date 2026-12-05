@@ -230,3 +230,17 @@ segments and the ten randomized positions in the R02 order. The
 genomic insert and full opposite strand remain open. The selected
 example represents a local join geometry within the actual plate arrays.
 [Published Methods and original Supplementary Table 1](https://doi.org/10.1038/s41587-024-02148-9)
+
+## The bridge adaptor junction
+
+The published Methods specify denaturation followed by ligation to genomic
+3′ ends. Supplementary Table 1 specifies a 5′ phosphate on the bridge top
+and a random N6 overhang with a 3′ amine on the bottom strand. In the
+inferred compatibility view, six unknown terminal genomic bases pair with
+the selected N6 splint to bring the genomic 3′ hydroxyl alongside the
+bridge-top 5′ phosphate. The product view marks the covalent junction
+between the genomic strand and bridge top. The amine-blocked splint
+remains a separate molecule. The views preserve the selected upstream
+barcode combination. Actual target and random-member sequences, pairing
+occupancy and full PCR geometry remain open.
+[Published Methods and Supplementary Table 1](https://doi.org/10.1038/s41587-024-02148-9)

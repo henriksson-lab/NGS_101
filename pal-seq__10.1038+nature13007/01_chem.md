@@ -2,7 +2,7 @@
 
 Subtelny and colleagues, *Poly(A)-tail profiling reveals an embryonic switch in translational control*, Nature (2014), DOI [10.1038/nature13007](https://doi.org/10.1038/nature13007).
 
-This capped pass uses the associated accepted manuscript PMC4086860, Methods lines425–482 and rendered original p8, as explicitly qualified preparation evidence. The final first-party Bartel-lab PDF was requested through the declared standard route but failed certificate verification (`curl error 60`); no insecure transport or challenge workaround was used. Final main-version applicability remains unreviewed. This is a private incomplete graph, not a public schematic, complete source audit, or accepted absence review.
+This capped pass uses the associated accepted manuscript PMC4086860, Methods lines425–482 and rendered original p8, as explicitly qualified preparation evidence. The final first-party Bartel-lab PDF was requested through the declared standard route but failed certificate verification (`curl error 60`); no insecure transport or challenge workaround was used. The source follow-up below records the check of the final published version. This is a private incomplete graph, not a public schematic, complete source audit, or accepted absence review.
 
 🟢 The method has a positive preparation boundary separate from post-sequencing fluorescence. An all-DNA 5′-phosphorylated, 3′-biotin capture adapter is splint-ligated to RNA poly(A) ends. Partial RNase T1 digestion, extraction/precipitation and gel recovery precede streptavidin capture. On beads, a 3′-phosphatase-deficient T4 PNK phosphorylates RNA 5′ ends; T4 Rnl1 adds a distinct mixed DNA/RNA 5′ adapter. SuperScript II then copies the retained native poly(A) tract and upstream RNA into cDNA. Base hydrolysis liberates cDNA, which is gel-purified, denatured, neutralized and applied directly to a flow cell. A preparative PCR step is not invented.
 
@@ -23,7 +23,7 @@ Mandatory scraper output was verified in the original. In the trace-control RNA,
 
 🟢 The source states cBot cluster generation, linearization, 3′ end blocking and primer hybridization before on-flow-cell Klenow extension with dTTP/biotin-16-dUTP. Genome Analyzer II then performs 36 cycles of ordinary sequencing by synthesis. Subsequent fluorescent streptavidin imaging provides tail-length quantitation calibrated against standards; this fluorescence is not a base-called tail sequence. The source describes a 35-base Arabidopsis analysis branch after excluding the first low-quality cycle. The incomplete graph retains this readout limit and does not fabricate full cluster geometry or fluorescence-to-length calibration.
 
-Deferred work includes the failed final PDF, the directly cited 3P-seq partial-RNase-T1 conditions, historical SSII/flow-cell/primer originals, exact substrate/adapter geometry and post-acquisition imaging material fates. Physical fragments and free oligos stay in the reaction until an actual separation; no perfect specificity, complete recovery or accepted missing-information conclusion is asserted.
+Deferred work includes the directly cited 3P-seq partial-RNase-T1 conditions, historical SSII/flow-cell/primer originals, exact substrate/adapter geometry and post-acquisition imaging material fates. Physical fragments and free oligos stay in the reaction until an actual separation; no perfect specificity, complete recovery or accepted missing-information conclusion is asserted.
 
 ## Capture-adapter junction
 
@@ -46,3 +46,15 @@ as a structural input to Klenow extension. The source's dTTP and biotin-16-dUTP
 supply ordinary and labeled residues. Label incorporation per molecule and
 the primer's exact binding geometry remain open. Sequencing and subsequent
 fluorescent streptavidin imaging remain distinct readouts.
+
+## Published RT primer register and cDNA recovery
+
+The published Methods confirm the capture adaptor and SuperScript II primer
+orders. The longest complementary segment at the primer's 3′ end spans 21
+bases within the capture adaptor. In the conditional copy, synthesis crosses
+the 15 upstream adaptor bases before reaching the terminal poly(A) window.
+The graph carries the cDNA through base hydrolysis, denaturing PAGE, and
+separate denaturation and HT1 neutralization. The published run reports 36
+sequencing cycles after tail extension. Its exact flow-cell primer placement
+and the linked RNase T1 source review remain open.
+[Published article and Methods](https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf#page=8)

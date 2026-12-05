@@ -35,9 +35,10 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
-def clean(g, key, x, label):
+def clean(g, key, x, label, *, recovered_state=None):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified',
+                     K.MOLECULAR, state=recovered_state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -51,11 +52,14 @@ def qc(g, key, x, label):
 def finish(g, x, label, limitation):
     lib = g.product('library', label, K.LIBRARY)
     g.react('library_identity', 'Physical library interface; complete molecular state unassembled', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
-    g.sequence(lib, SequencingPlan(limitation=limitation))
+    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
+                                  limitation=limitation))
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry', 'Private partial graph; no full source audit or accepted absence.'))
     return g
 
-SOURCE = 'AssociatedAMPMC4086860 Methods425–482 and originalPDFp8/9 rendered. Publishedfinal first-partyPDF retrievalcurl60; final applicability unreviewed. No preprint.'
+SOURCE = ('Published Nature 508, 66–71 (2014), Methods “PAL-seq” and Figure 1a; '
+          'operative passages and oligos checked against PMC4086860 author manuscript.')
+
 from illumina import INDEX2_PRIMER_RC,P5,TRUSEQ_READ1
 CAPTURE = INDEX2_PRIMER_RC + 'AGACACATAC'
 SPLINT = 'TTCCGATCTTTTTTTTT'
@@ -108,6 +112,51 @@ def capture_product(*, bound=False, phosphorylated=False, left_ligated=False):
     return sc
 
 
+def rt_register():
+    """Find the unique maximal 3′-terminal primer match in the printed adapter."""
+    width = max(n for n in range(1, len(RT) + 1) if revcomp(RT[-n:]) in CAPTURE)
+    target = revcomp(RT[-width:])
+    if CAPTURE.count(target) != 1:
+        raise ValueError('PAL-seq RT register must be unique at maximal contact width')
+    start = CAPTURE.index(target)
+    return start, width
+
+
+def rt_view(*, extended=False, released=False):
+    start, width = rt_register()
+    primer_tail = Segment('RT primer 5′ tail', RT[:-width])
+    primer_match = Segment('RT primer 3′ contact', RT[-width:])
+    primer_parts = [primer_tail, primer_match]
+    unpaired = [primer_tail.name]
+    tail_width = len(SPLINT) - CAPTURE_ARM_NT
+    if extended:
+        primer_parts.extend([
+            Segment('copy of proximal capture adapter', revcomp(CAPTURE[:start]), inferred=True),
+            Segment('copy of terminal poly(A) window', 'T' * tail_width, inferred=True),
+            Segment('remaining upstream cDNA extent', '[cDNA extent]', placeholder=True),
+        ])
+        unpaired.append(primer_parts[-1].name)
+    view = Scene()
+    if released:
+        view.strand('cDNA', primer_parts, label='INFERRED — representative liberated first-strand cDNA')
+        return view
+    parts = capture_product(bound=True, left_ligated=True).strands['joined RNA and DNA'].segs
+    view.strand('adapted RNA', [
+        *parts[:-1],
+        Segment('capture-adapter prefix', CAPTURE[:start]),
+        Segment('capture-adapter RT binding site', CAPTURE[start:start + width]),
+        Segment('distal capture adapter', CAPTURE[start + width:]),
+    ], label='Bead-associated RNA with covalently attached capture adapter', mod5='C3 spacer',
+        mod3='biotin on bead')
+    view.junction('adapted RNA', 'terminal poly(A) window', 'capture-adapter prefix')
+    view.junction('adapted RNA', 'left RNA arm', 'variable RNA and upstream poly(A)')
+    view.anneal('cDNA' if extended else 'RT primer', primer_parts,
+                to='adapted RNA', pair=(primer_match.name, 'capture-adapter RT binding site'),
+                unpaired=tuple(unpaired), label='INFERRED — selected cDNA copy' if extended else
+                'INFERRED — computed contact of RT primer with capture adapter')
+    return view
+
+
 @dataclass(frozen=True)
 class RetainedTailCopy:
     body: str
@@ -127,7 +176,7 @@ class MixedLeftAdapter:
         sc=Scene();sc.strand('left',[Segment('DNAarm',self.dna),Segment('RNAarm',self.rna,note='Physicalsource lowercaseRNA')],mod5='C3.spacer');return sc
 
 def protocol_graph():
-    g=ProtocolGraph('PAL-seq — selected associated2014manuscriptpreparation',authority=SOURCE,representation='published_instance')
+    g=ProtocolGraph('PAL-seq — selected published 2014 preparation',authority=SOURCE,representation='published_instance')
     x=g.input('rna','Source totalRNAorcytoplasmicallyenrichedRNA plus tail-lengthstandards/traceisotopeRNA',K.MOLECULAR,primary=True)
     adapter=g.input('capture_adapter','Source5Pall-DNAadapter3biotin',K.ADAPTER,state=scene('capture','[exactcaptureadapterbelow]'))
     adapter.state.strands.clear();adapter.state.strand('capture',[Segment('CaptureDNA',CAPTURE)],mod5='phosphate',mod3='biotin')
@@ -164,14 +213,40 @@ def protocol_graph():
             ((phosphorylated, R.TEMPLATE), (left, R.STRUCTURAL), (rnl1, R.CATALYST)), (both,),
             geometry=AdapterLigationGeometry.known('single-strand', rna_end, left_end,
                 statement='The mixed adapter terminates with RNA 3′ OH; the captured RNA supplies the PNK-installed 5′ phosphate.'))
-    x = both
-    primer=oligo(g,'rt_primer','SourceSSII RTprimer',RT)
-    x=op(g,'rt',x,'SourceSuperScriptIIreverse transcription',S.REVERSE_TRANSCRIPTION,reagent='SuperScriptII; exactconditions/wholelandingunassembled',structural=(primer,),product='Tail-copyingfirststrandDNAclassesplusoriginalRNA/DNAcaptureadapter,unextendedprimers,freeleftadapter,beadsandremnants; fullnativepolyAkeptthroughcopying')
-    x=op(g,'hydrolysis',x,'SourcebasehydrolysisliberatescDNAfrombeads',reagent='Sourcebasehydrolysis; exactconditionsunreviewed',product='LiberatedcDNAplusRNAhydrolysisproducts,originalDNAcaptureadapter/freeprimers/beads/remnantsbeforePAGE')
-    x=clean(g,'cdna_gel',x,'Source denaturingPAGE166–790nt DNArecovery')
-    x=op(g,'denature',x,'Source roomtemperature5–100mMNaOH thenHT1neutralization',reagent='NaOH/IlluminaHT1')
+    primer = oligo(g, 'rt_primer', 'Source SuperScript II RT primer', RT)
+    primed = g.product('rt_primed', 'Selected on-bead template with RT primer annealed',
+                       K.MOLECULAR, state=rt_view(), inferred=True)
+    g.react('anneal_rt_primer', 'INFERRED — place the RT primer on the capture adapter',
+            S.HYBRIDIZATION, ((both, R.TEMPLATE), (primer, R.STRUCTURAL)), (primed,),
+            source=SOURCE)
+    rt = g.input('rt_reagent', 'SuperScript II', K.CATALYST)
+    copied = g.product('rt_product', 'Tail-copying first-strand cDNA and companion material',
+                       K.MOLECULAR, state=rt_view(extended=True), inferred=True)
+    g.react('rt', 'INFERRED — copy the proximal adapter and native poly(A) tract into cDNA',
+            S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (primed, R.SELF_PRIMER),
+                                     (rt, R.CATALYST)), (copied,), source=SOURCE)
+    base = g.input('hydrolysis_reagent', 'Source base hydrolysis condition', K.CONDITION)
+    released = g.product('hydrolysis_product', 'Liberated cDNA, RNA hydrolysis products '
+                         'and residual adapter and bead companions',
+                         K.MOLECULAR, state=rt_view(extended=True, released=True), inferred=True)
+    g.react('hydrolysis', 'Liberate cDNA by base hydrolysis of the RNA template',
+            S.CHEMICAL_CONVERSION, ((copied, R.TEMPLATE), (base, R.CONDITION)), (released,),
+            source=SOURCE)
+    x = clean(g, 'cdna_gel', released, 'Recover 166–790 nt DNA by denaturing PAGE',
+              recovered_state=released.state)
+    alkali = g.input('denature_alkali', 'Source NaOH denaturation condition', K.CONDITION)
+    denatured = g.product('denatured_cdna', 'Denatured cDNA library preparation',
+                           K.MOLECULAR, state=x.state)
+    g.react('denature', 'Denature the purified cDNA at room temperature', S.GENERIC,
+            ((x, R.TEMPLATE), (alkali, R.CONDITION)), (denatured,),
+            changes_molecule=False, source=SOURCE)
+    ht1 = g.input('denature_ht1', 'Illumina HT1 hybridization buffer', K.CONDITION)
+    x = g.product('denature_product', 'Neutralized cDNA for flow-cell loading',
+                  K.MOLECULAR, state=denatured.state)
+    g.react('neutralize', 'Neutralize with HT1 before loading the flow cell', S.QUENCHING,
+            ((denatured, R.TEMPLATE), (ht1, R.CONDITION)), (x,), source=SOURCE)
     x=op(g,'cluster',x,'SourcecBotclustergeneration/linearization/3endblocking/primerhybridization',reagent='HistoricalcBotflowcell/reagents/primer; fullmolecularclustergeometryunassembled',product='PhysicalflowcellDNAclusterspluswash/reagentcompanionswithfatesunassembled')
-    run_source = 'PMC4086860 accepted-manuscript Methods, PAL-seq'
+    run_source = SOURCE
     transferred = g.product('cluster_station_flowcell', 'Clustered flow cell on the Genome Analyzer Cluster Station',
                             K.MOLECULAR, state=x.state)
     g.react('transfer_flowcell', 'Move the clustered flow cell from cBot to the Cluster Station',
@@ -186,6 +261,25 @@ def protocol_graph():
             S.EXTENSION, ((transferred, R.TEMPLATE), (polymerase, R.CATALYST),
                           (nucleotide_mix, R.STRUCTURAL)), (x,), source=run_source)
     return finish(g,x,'PhysicalPALflowcellDNAtemplate/extendedprimerinterface; exactgeometryunassembled','SourceGenomeAnalyzerII36cycles SBS follows tail-extension. Fluorescentstreptavidin tail-length imaging occurs after SBS; fluorescence is separatequantitation,notbasecalledtailsequence. Source35ntArabidopsisbranch excludeslowqualityfirstcycle. Exactcluster/primerlandingandfullfatesunassembled.')
+
+PAGE_FILE = 'pal-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    return ''.join((
+        head('PAL-seq — library preparation and tail profiling'),
+        '<main class="wrap"><h1>PAL-seq — library preparation and tail profiling</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private schematic based on the published PAL-seq Methods. The RT views show '
+             'an inferred contact and a representative poly(A) window. Exact occupied '
+             'flow-cell primer layouts remain unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

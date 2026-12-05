@@ -96,10 +96,94 @@ def unreviewed_adapter_end(which):
     sc=Scene();sc.strand('adapter',[Segment('unassembled source end','[unreviewed '+which+' end]',placeholder=True)])
     return AdapterLigationGeometry('unavailable','unavailable',(sc,),'Historical source adapter sequence/modifications/end geometry unassembled; no assertion that source did not report them.')
 
+
+POLYA_SPIN = 'https://www.neb.com/en-us/protocols/isolation-of-mrna-s1560'
+
+
+def prepare_rna(g, fraction, bs):
+    source = 'Published SI, Preparation of RNA samples, pp. 4–5'
+    total = g.input('dnase_treated_rna', 'HeLa total RNA after source DNase treatment and QC',
+                    K.MOLECULAR, primary=True)
+    branches = {
+        label: g.product('allocated_'+label.lower(), label+' preparation aliquot', K.MOLECULAR)
+        for label in ('polyA', 'ribo_depleted', 'small')
+    }
+    g.react('allocate_total_rna', 'Allocate DNase-treated RNA to three independent preparations',
+            S.SPLIT, ((total,R.TEMPLATE),), tuple(branches.values()), source=source)
+    for label, material in branches.items():
+        if label != fraction:
+            g.mark_terminal(Terminal(material.id, Disposition.UNRESOLVED,
+                                     'Distinct source preparation outside the selected trace.'))
+    prior = branches[fraction]
+
+    if fraction == 'polyA':
+        dt = Segment('Cellulose-bound oligo(dT)25', 'T'*25)
+        capture_view = Scene()
+        capture_view.strand('mRNA', [
+            Segment('RNA body','[mRNA body]',placeholder=True),
+            Segment('Selected poly(A) binding window','A'*25,
+                    note='Regional view; actual tail length remains open'),
+        ])
+        capture_view.anneal('oligo(dT)25',[dt],to='mRNA',
+                            pair=(dt.name,'Selected poly(A) binding window'),
+                            label='Cellulose-bound oligo(dT)25')
+        resin = g.input('polya_resin', 'PolyA Spin oligo(dT)25-cellulose', K.SELECTION,
+                        source=POLYA_SPIN)
+        retained = g.product('polya_retained', 'Resin-associated RNA and possible carryover',
+                             K.MOLECULAR, state=capture_view)
+        unbound = g.product('polya_unbound', 'Material in the excluded PolyA Spin fraction',K.WASTE)
+        g.react('polya_capture', 'Capture polyadenylated RNA on the oligo(dT) resin',
+                S.AFFINITY_CAPTURE, ((prior,R.TEMPLATE),(resin,R.SELECTION)), (retained,unbound),
+                source=POLYA_SPIN)
+        g.discard(unbound,'Physically excluded fraction; composition unspecified.')
+        elution = g.input('polya_elution_supply', 'PolyA Spin kit elution buffer',K.CONDITION)
+        recovered = g.product('polya_eluted','Eluted poly(A)-enriched RNA',K.MOLECULAR)
+        resin_used = g.product('polya_resin_used','Removed resin and companion material',K.WASTE)
+        g.react('polya_elute','Recover poly(A)-enriched RNA from the resin', S.CLEANUP,
+                ((retained,R.TEMPLATE),(elution,R.CONDITION)), (recovered,resin_used),
+                source=POLYA_SPIN)
+        g.discard(resin_used,'Excluded from the recovered RNA preparation.')
+    else:
+        kit_label = ('RiboMinus Transcriptome Isolation Kit' if fraction=='ribo_depleted'
+                     else 'mirVana small-RNA isolation kit')
+        kit = g.input('fractionation_kit',kit_label,K.SELECTION)
+        recovered = g.product('selected_rna_fraction','Recovered '+fraction+' RNA',K.MOLECULAR)
+        removed = g.product('fractionation_removed','Excluded source kit fraction',K.WASTE)
+        g.react('select_rna_fraction','Recover the selected RNA fraction',S.SELECTION,
+                ((prior,R.TEMPLATE),(kit,R.SELECTION)), (recovered,removed),source=source)
+        g.discard(removed,'Removed by the named source preparation; exact composition open.')
+    if fraction != 'small':
+        fragmentation = g.input('fragmentation_reagent','Source Ambion RNA Fragmentation Reagent',
+                                K.CONDITION)
+        fragmented = g.product('fragmented_rna','Selected 60–200 bp RNA-fragment preparation',
+                               K.MOLECULAR)
+        g.react('fragment_rna','Fragment selected RNA before treatment allocation',
+                S.FRAGMENTATION,((recovered,R.TEMPLATE),(fragmentation,R.CONDITION)),(fragmented,),
+                source=source)
+        recovered = fragmented
+    selected = g.product('prepared_rna','Selected RNA aliquot for the traced treatment branch',
+                         K.MOLECULAR)
+    other = g.product('other_treatment_aliquot','Companion RNA for the other treatment branch',
+                      K.MOLECULAR)
+    label = 'bisulfite-treated' if bs else 'non-bisulfite-treated'
+    g.react('allocate_treatment','Select '+label+' RNA aliquot',S.SPLIT,
+            ((recovered,R.TEMPLATE),), (selected,other),source=source)
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
+                             'Independent treatment branch outside this trace.'))
+    g.declare_reviewed_scope(('dnase_treated_rna','allocate_total_rna','allocate_treatment'),source)
+    if fraction == 'polyA':
+        g.declare_reviewed_scope(('polya_resin','polya_capture','polya_elution_supply','polya_elute'),
+                                 POLYA_SPIN)
+    else:
+        g.declare_reviewed_scope(('fractionation_kit','select_rna_fraction'),source)
+    if fraction != 'small':
+        g.declare_reviewed_scope(('fragmentation_reagent','fragment_rna'),source)
+    return selected
+
 def graph_for_sample(fraction='polyA',bs=True):
     if fraction not in {'polyA','ribo_depleted','small'}:raise ValueError('three source RNA fractions only')
     g=ProtocolGraph('RBS-seq — '+fraction+(' BS' if bs else ' NBS'),authority=SOURCE,representation='published_instance')
-    prior=g.input('prepared_rna','Source separately prepared '+fraction+' RNA fraction; source fragmenting/selection front-end not fully assembled',K.MOLECULAR,primary=True)
+    prior=prepare_rna(g,fraction,bs)
     scope=['prepared_rna']
     def clean(key,x,label,procedure,kind=K.MOLECULAR):
         reagent=g.input(key+'_reagent',procedure,K.SELECTION);out=g.product(key+'_kept',label,kind);waste=g.product(key+'_waste','Physical '+key+' rejects; exact composition/recovery unassigned',K.WASTE)
@@ -149,16 +233,18 @@ def graph_for_sample(fraction='polyA',bs=True):
     prior=clean('rna_cleanup',phosphorylated,'Source RNeasyMinElute recovered RNA','Historical RNeasyMinElute protocol')
     a3 = g.input('adapter3', 'Illumina v1.5 small RNA 3′ adapter', K.ADAPTER)
     a3_heat = g.input('adapter3_heat', '70 °C for two minutes, then ice', K.CONDITION)
-    a3_mix = g.product('adapter3_prepared', 'RNA and 3′ adapter heated together before Mg addition', K.MOLECULAR)
+    a3_mix = g.product('adapter3_prepared', 'RNA carried forward from joint heating', K.MOLECULAR)
+    a3_carried = g.product('adapter3_carried', 'Same 3′ adapter carried forward from joint heating',
+                           K.ADAPTER)
     g.react('heat_adapter3', 'Heat the RNA and 3′ adapter together', S.THERMAL_TREATMENT,
-            ((prior, R.TEMPLATE), (a3, R.STRUCTURAL), (a3_heat, R.CONDITION)), (a3_mix,))
+            ((prior, R.TEMPLATE), (a3, R.STRUCTURAL), (a3_heat, R.CONDITION)), (a3_mix,a3_carried))
     lig2 = g.input('ligase2', 'Truncated T4 RNA ligase 2', K.CATALYST)
     mg = g.input('ligase2_mg', 'Added MgCl₂ from the source stock', K.MOLECULAR)
     buf3 = g.input('ligase2_buffer', 'Truncated T4 RNA ligase 2 reaction buffer at 22 °C', K.CONDITION)
     linked3 = g.product('linked3', '3′ adapter-ligated RNA and residual substrates', K.MOLECULAR)
     # The structural port identifies the same 3′ adapter already in the heated mix.
     g.react('ligate3', 'Add MgCl₂ and ligate the 3′ adapter after preheating', S.LIGATION,
-            ((a3_mix, R.TEMPLATE), (a3, R.STRUCTURAL), (lig2, R.CATALYST),
+            ((a3_mix, R.TEMPLATE), (a3_carried, R.STRUCTURAL), (lig2, R.CATALYST),
              (mg, R.STRUCTURAL), (buf3, R.CONDITION)), (linked3,),
             geometry=unreviewed_adapter_end('v1.5 small RNA 3′'))
     legacy_3 = Scene()
@@ -190,9 +276,18 @@ def graph_for_sample(fraction='polyA',bs=True):
                  'single-strand', adapter5_state,
                  statement='The selected RNA 5′ end ligates to the 3′ hydroxyl of the '
                            'candidate Illumina 5′ RNA adapter.'))
-    scope += ['adapter3', 'adapter3_heat', 'heat_adapter3', 'ligase2', 'ligase2_mg',
+    scope += ['adapter3', 'adapter3_heat', 'heat_adapter3', 'adapter3_carried', 'ligase2', 'ligase2_mg',
               'ligase2_buffer', 'ligate3', 'adapter5', 'adapter5_heat', 'heat_adapter5',
               'ligase1', 'ligase1_atp', 'ligate5']
+    rt_input = g.product('selected_rt_input','Source 4 µL of 3′- and 5′-adapter-ligated RNA',
+                         K.MOLECULAR,state=linked5.state)
+    rt_input_rest = g.product('untransferred_ligation_stock','Remaining ligation stock',
+                              K.MOLECULAR,state=linked5.state)
+    g.react('allocate_rt_input','Allocate an aliquot of the ligation mixture to reverse transcription',
+            S.SPLIT,((linked5,R.TEMPLATE),),(rt_input,rt_input_rest),source=SOURCE)
+    g.mark_terminal(Terminal(rt_input_rest.id,Disposition.UNRESOLVED,
+                             'Outside the selected reverse-transcription reaction.'))
+    scope += ['allocate_rt_input','selected_rt_input']
     primer=g.input('rt_primer','Source barcodedRTprimer; exact member, barcode/end/priming geometry unassembled',K.OLIGO);rt=g.input('ssii','SuperScriptII per source supplier procedure',K.CATALYST)
     rt_view = Scene()
     rt_view.strand("cDNA class", [Segment("cDNA", "[sequence and native ends unresolved]", placeholder=True)])
@@ -202,7 +297,7 @@ def graph_for_sample(fraction='polyA',bs=True):
     ])
     rt_view.note("RNA template class", "Copresent material. Pairing and occupancy remain unresolved.")
     hybrid=g.product('hybrid','Source cDNA with original RNA retained; conditional Psi bypass changes cDNA only, native m1A copy distribution unassigned',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'copy_scope':'selected classes; no RNA residue deletion','Psi_mechanism':'heat/Mg-qualified bypass explanation; exact library exposure/conformation unassembled'})
-    g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((linked5,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,));scope+=['rt_primer','ssii','rt']
+    g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((rt_input,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,));scope+=['rt_primer','ssii','rt']
     pcr_template = g.product('pcr_input', '10 µL of source first-strand preparation',
                              K.MOLECULAR, state=hybrid.state)
     remainder = g.product('rt_stock_remainder', 'Unassigned remainder of first-strand preparation',

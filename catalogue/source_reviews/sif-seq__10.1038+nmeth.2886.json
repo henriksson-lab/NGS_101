@@ -47,6 +47,22 @@
         "finding": "Named End-It kit documentation establishes the selected blunt-end and 5′-phosphorylated product class. The exact study kit lot and enzyme mixture formulation remain unassigned."
       },
       "pass_2": null
+    },
+    {
+      "id": "qiaamp_dna_mini_2012",
+      "role": "vendor",
+      "locator": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1550143/download-documents?artifactId=uGAy1mb5oXS2g9nk5ICMCcrbXbWv-3F4kYgICrtMfuePqrlni20w3_E",
+      "original": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1550143/download-documents?artifactId=uGAy1mb5oXS2g9nk5ICMCcrbXbWv-3F4kYgICrtMfuePqrlni20w3_E",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "QIAGEN QIAamp DNA Mini and Blood Mini Handbook, June 2012",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Associated manuscript PMC4008384, PCR Amplifying Inserts and Sequencing, JATS line 145 and PDF lines 468–476. QIAGEN QIAamp DNA Mini and Blood Mini Handbook June 2012, Appendix B pp. 51–52 and its delegated spin protocol steps 3–11, pp. 27–28.",
+        "finding": "The manuscript names the QIAamp DNA Mini Kit for sorted and unsorted cultured cells. The period handbook supplies protease-assisted lysis, spin-membrane retention, two washes and elution. Study revision, settings and optional steps remain open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -109,6 +125,20 @@
       ],
       "oligo_scraper": "Defining source bundle scraped. Selected oligo orders checked in the published supplement; vendor document supplies local end class only.",
       "verification": "40 checks, public build, duplex lint, visible sequence gate, source-audit validation and diff check."
+    },
+    {
+      "round": "2026-12-05-qiaamp-recovery",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Named genomic DNA recovery for sorted and separate unsorted populations.",
+      "locations": "Associated manuscript PMC4008384, PCR Amplifying Inserts and Sequencing, JATS line 145 and PDF lines 468–476. QIAGEN QIAamp DNA Mini and Blood Mini Handbook June 2012, Appendix B pp. 51–52 and its delegated spin protocol steps 3–11, pp. 27–28.",
+      "findings": "The manuscript names the QIAamp DNA Mini Kit for sorted and unsorted cultured cells. The period handbook supplies protease-assisted lysis, spin-membrane retention, two washes and elution. Study revision, settings and optional steps remain open.",
+      "oligo_scraper": "Reran cached bundle scan. No new oligo used in this extraction.",
+      "deferred": [
+        "Exact study QIAamp revision and settings; full version of record; exact Gateway and genomic junctions, PCR first-cycle geometry, and PacBio RS finishing. No public sequence reads sampled."
+      ],
+      "verification": "40 checks, public build, zero duplex lint issues, notes build, and source review validation."
     }
   ],
   "linked_information": {

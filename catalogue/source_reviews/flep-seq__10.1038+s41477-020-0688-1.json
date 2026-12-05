@@ -76,6 +76,36 @@
       "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_m0242",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/products/m0242-t4-rna-ligase-2-truncated",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB product specification and kit components page",
+      "pass_1": {
+        "reviewer": "checkpoint_2720_source_reader",
+        "date": "2026-12-05",
+        "locations": "Product Information, Reagents Supplied and Companion Products.",
+        "finding": "M0242 is the truncated 1\u2013249 product. K227Q is listed separately. The actual study variant remains open; both support the named activated-end ligation."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "neb_s1315",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/products/s1315-universal-mirna-cloning-linker",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB product specification",
+      "pass_1": {
+        "reviewer": "checkpoint_2720_source_reader",
+        "date": "2026-12-05",
+        "locations": "Product Information and Sequence.",
+        "finding": "The printed sequence and both terminal modifications agree with the typeset article. The study specifies its own incubation and reagent additions."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -160,6 +190,21 @@
       ],
       "oligo_scraper": "Current cached bundle scan yielded seven hits, including both exact library oligos. Methods lines 1258 and 1271 verify their ordering bodies and the linker modifications.",
       "verification": "4 focused tests plus private build, pairing lint, scoped docs and source review verification. Source oligo guard matched both exact inputs with zero failures."
+    },
+    {
+      "round": "post-2720",
+      "reviewer": "checkpoint_2720_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Published-study linker order and actual reagent provenance, including conflicting ligase identifiers.",
+      "locations": "DOI-matched author-lab typeset PDF p. 7 text 1257\u20131271; NEB M0242 Product Information and Companion Products; NEB S1315 Product Information and Sequence.",
+      "findings": "Carry the same activated linker from joint preheating into ligation and distinguish buffer, PEG and RNaseOUT added with the ligase. Record the M0242/K227Q discrepancy. Classify the existing inferred SMARTer step as template switching.",
+      "deferred": [
+        "Exact study ligase variant, final version equivalence and named long-read preparations beyond existing scoped evidence",
+        "Exact switching, PCR and final platform geometry"
+      ],
+      "oligo_scraper": "Cached defining bundle scraped. Named vendor information was inspected directly.",
+      "verification": "5 checks, private build and duplex lint, source audit and diff check."
     }
   ],
   "integration_verification": {

@@ -1905,3 +1905,23 @@ obligation. For each candidate, check whether a supported pathway can pass the
 normal publication criteria. Keep the specific remaining blocker when a private
 repair improves only part of the schematic. In parallel, continue using the
 presentation inventory to find unresolved public steps.
+
+### Checkpoint 2720 source priorities
+
+Prioritize disabled protocols where a distinct original can resolve the native
+substrate at an open step. Use a published or historical source to check exact
+oligo orders and named kit variants before extending a conditional view. For
+commercial kits, represent supported shared chemistry in the local graph and
+record separately which study-specific choices still need evidence. Use the
+presentation inventory to continue addressing opaque public operations when a
+published or delegated method specifies their physical order.
+
+### Checkpoint 2740 source priorities
+
+In public workflows with unresolved PCR geometry, inspect whether the source
+already fixes an earlier product, such as a copied adapter interval, a splinted
+ligation junction, or a retained workup fraction. Carry each supported interval
+into the subsequent precursor before reviewing its primer contacts. Keep
+delegated guide settings and study assignments distinct in the graph and ledger.
+Continue reviewing disabled routes where a separate original can resolve the
+native reaction or give a specific publication blocker.

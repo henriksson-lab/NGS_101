@@ -79,3 +79,13 @@ step. The study-selected kit, strand chemistry, adapter bodies and exact
 junctions, index assignment, and PCR remain open. The drawing leaves the
 duplex insert sequence and 5′ end groups unspecified. No sequencing reads
 were sampled.
+
+## TRIzol RNA recovery
+
+The 2016 Thermo Fisher guide (MAN0001271 Rev. A.0, pp. 2–3) supplies the
+reference workup after transfer of the aqueous phase. The schematic now shows
+isopropanol precipitation, collection of the RNA pellet, a 75% ethanol wash,
+and resuspension before DNase treatment. It separates the precipitation
+supernatant and ethanol wash as physical fractions. Carrier use, resuspension
+solvent and the study's exact settings remain open. The guide cautions against
+SDS resuspension for downstream enzyme reactions. [2016 TRIzol guide](https://tools.thermofisher.com/content/sfs/manuals/trizol_reagent.pdf#page=2)

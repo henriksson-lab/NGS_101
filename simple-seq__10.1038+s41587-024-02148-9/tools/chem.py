@@ -96,11 +96,33 @@ def barcode_ligation(round1, acceptor_state):
             'acceptor 5′ phosphate. The complementary linker is a separate strand.'), joined
 
 
-def bridge():
+def bridge(genomic_parts=()):
  sc=Scene();sc.strand('bridge top',[Segment('paired core',BRIDGE_TOP[:25]),Segment('PCR tail',BRIDGE_TOP[25:])],mod5='P')
- sc.anneal('bridge bottom',[Segment('paired core reverse',BRIDGE_FIXED),Segment('random capture overhang','NNNNNN')],to='bridge top',pair=('paired core reverse','paired core'),mod3='NH2')
+ sc.anneal('bridge bottom',[Segment('paired core reverse',BRIDGE_FIXED),Segment('random capture overhang','NNNNNN',placeholder=True)],to='bridge top',pair=('paired core reverse','paired core'),mod3='NH2')
  sc.ligation_end('bridge top','paired core',kind='splinted',polarity='5-prime',owner='adapter')
+ if genomic_parts:
+  suffix = genomic_parts[-1].name
+  sc.anneal('genomic strand',genomic_parts,to='bridge bottom',
+            pair=(suffix,'random capture overhang'),above=True,mod3='OH',
+            label='INFERRED selected genomic 3′ end')
+  sc.ligation_end('genomic strand',suffix,kind='splinted',polarity='3-prime',owner='substrate')
  return sc
+
+def bridge_ligation(barcoded):
+ genomic_parts = barcoded.strands['tagged DNA'].segs
+ terminal = Segment('six terminal genomic bases','XXXXXX',placeholder=True,inferred=True)
+ genomic_parts = (*genomic_parts, terminal)
+ ready = bridge(genomic_parts)
+ geometry = AdapterLigationGeometry.known(
+  'splinted',ready,
+  statement='The selected compatible genomic 3′ OH meets the bridge-top 5′ phosphate. '
+            'The unknown six genomic bases occupy the random splint window.')
+ joined = Scene()
+ bridge_top = ready.strands['bridge top'].segs
+ joined.strand('joined DNA', [replace(part,inferred=True) for part in (*genomic_parts,*bridge_top)],
+               label='INFERRED selected strand with covalent bridge top')
+ joined.junction('joined DNA',terminal.name,bridge_top[0].name)
+ return geometry, joined
 
 def indicator():
  sc=Scene();sc.strand('indicator',[Segment('common handle',INDICATOR[:-6]),Segment('indicator1','C'),Segment('intervening','TGA'),Segment('indicator2','C'),Segment('terminal','G')]);return sc
@@ -215,11 +237,13 @@ def protocol_graph():
  b.select('sublibrary','Actual~2,000nuclei sublibrary in35ulPBS; other sublibraries outside this trace')
  b.op('lyse','Source55C2h sublibrary proteinaseK lysis',S.DEPROTEINIZATION,(b.stock('lysis_supplies','Actual source5ul4MNaCl+5ul10percentSDS supplies'),b.stock('lysis_protease','Actual separate5ul10mgmlProteinaseK',K.CATALYST,R.CATALYST),b.cond('lysis_conditions','Published55C2h850rpm')),state=round2)
  b.clean('dna_clean','Source1xAMPure,30ulwater elution')
- b.op('denature1','Source72C5minthenice3min',S.THERMAL_TREATMENT,(b.cond('denature1_conditions','Source72C/ice sequence'),))
- b.op('exoi1','Source ExonucleaseI removes excessLinkerR02,37C60min',S.DIGESTION,(b.stock('exoi','Actual1ulExonucleaseI',K.CATALYST,R.CATALYST),b.cond('exoi_conditions','Actual1xExonucleaseIbuffer37C60min')))
+ b.op('denature1','Source72C5minthenice3min',S.THERMAL_TREATMENT,(b.cond('denature1_conditions','Source72C/ice sequence'),),state=round2)
+ b.op('exoi1','Source ExonucleaseI removes excessLinkerR02,37C60min',S.DIGESTION,(b.stock('exoi','Actual1ulExonucleaseI',K.CATALYST,R.CATALYST),b.cond('exoi_conditions','Actual1xExonucleaseIbuffer37C60min')),state=round2)
  b.clean('exo_clean','Source1.8xAMPure')
- b.op('denature2','Source95C1minthenice',S.THERMAL_TREATMENT,(b.cond('denature2_conditions','Source95C1minthenice'),))
- b.op('bridge_ligate','Source3prime-end bridge ligation20C16h',S.LIGATION,(b.stock('bridge_adapter','Actual source BridgeAdapter10uM;5Ptop/N6bottom3NH2',K.ADAPTER,state=bridge()),b.stock('bridge_ligase','Actual30UT4DNA ligase',K.CATALYST,R.CATALYST),b.stock('bridge_peg','Actual7.5percentPEG8000'),b.cond('bridge_conditions','Source30ultotal in1xT4ligasebuffer20C16h')),geometry=AdapterLigationGeometry.known('splinted',bridge(),statement='Source-known local paired bridge/N6capture end, top5P/bottom3amine. Occupied genomic target, randomN6 pairing and sealed junction unassembled.'))
+ b.op('denature2','Source95C1minthenice',S.THERMAL_TREATMENT,(b.cond('denature2_conditions','Source95C1minthenice'),),state=round2)
+ bridge_geometry, bridge_product = bridge_ligation(b.x.state)
+ b.op('bridge_ligate','INFERRED — join the selected genomic 3′ end to the bridge top',S.LIGATION,(b.stock('bridge_adapter','Actual source BridgeAdapter10uM;5Ptop/N6bottom3NH2',K.ADAPTER,state=bridge()),b.stock('bridge_ligase','Actual30UT4DNA ligase',K.CATALYST,R.CATALYST),b.stock('bridge_peg','Actual7.5percentPEG8000'),b.cond('bridge_conditions','Source30ultotal in1xT4ligasebuffer20C16h')),geometry=bridge_geometry,state=bridge_product,
+      product='Bridge ligation mixture; the selected covalent product strand is shown.')
  b.clean('bridge_clean','Source1xAMPure,26ulwater')
  b.op('add_spike','Source10pgadaptor-ligatedT1M/T2H/T3MH control mixture',S.GENERIC,(b.stock('spike','Actual methylated/hydroxymethylated adaptor-ligatedDNA control mixture; source whole controls unexpanded',K.MOLECULAR,R.SPIKE_IN),))
  b.clean('preoxidation_beads','Source1xAMPure preoxidation purification')
@@ -306,14 +330,14 @@ def render_page():
  g=protocol_graph();g.require_publishable()
  start='<div class="wrap" data-protocol-complete="true"><h1>SIMPLE-seq</h1><p>Measure 5mC and 5hmC from the same nucleus using combinatorial barcoding and sequential chemical recording.</p>'
  start+=info('Source: <a href="https://doi.org/10.1038/s41587-024-02148-9">Bai et al., Nature Biotechnology</a>, published online9February2024. Published Methods and original SupplementaryTable1 govern this page. The authors’ bench-protocol and GEO alternatives are not substituted.')
- start+=caveat('This is a source-qualified physical preparation with selected known molecular interfaces. Individual barcode-pool members, occupied genomic molecules, conversion fractions, complete ligation/PCR products and sequencing-primer landings remain unassembled. The 48-well tagmentation and subsequent barcode plates remain separate reaction arrays. The inferred local views trace a representative DNA01, R01_#01 and R02_#01 combination through the barcode joins.')
+ start+=caveat('The inferred local views trace a representative DNA01, R01_#01 and R02_#01 combination through the barcode joins and the bridge ligation. The selected bridge junction uses a compatible but unknown genomic end. Individual occupied genomic molecules, conversion fractions, complete PCR products and sequencing-primer landings remain open. The 48-well tagmentation and subsequent barcode plates remain separate reaction arrays.')
  start+='<h2>Preparation</h2>'+table(('Stage','Published route'),(
  ('Barcode nuclei','Fix/isolate nuclei; load12barcoded Tn5stocks; tagment48wells (fourwells/barcode), pool, then perform two ligation-barcode rounds with blocking. Select~2,000nuclei per sublibrary.'),
  ('Tag genomic DNA','ProteinaseK lysis and cleanup; ExonucleaseI workup; denature and ligate the source5′-phosphorylated bridge with a randomN6 capture overhang and3′-amine-blocked partner.'),
  ('Record5hmC','Add controlDNA; NaOH denature; K2RuO4 oxidation and malononitrile labelling. KAPA2GRobustHS extends the two-5caC indicator primer, producing complementary copied DNA.'),
  ('Record5mC','Treat with mTET1CD, protease and pic-borane. Original-strand and copied-strand signals remain distinct; chemistry is not implemented as universal literal C-to-T replacement.'),
  ('Finish','KAPAU+HiFi indexPCR4–6cycles,1.8×AMPure cleanup and source20µl elution. A selected library contribution goes to sequencing; untransferred stock remains explicit.'),))
- start+='<h2>Known local oligo interfaces</h2>'+panel(transposon().rows(),caption='Source representative DNA01/pMENTs pair:19bpME stem; the additional terminalddC is retained and explicitly outside asserted pairing.')+panel(bridge().rows(),caption='Source bridge duplex: paired fixedcore, top5′P and bottomN6/3′NH2. Genomic capture occupancy and sealed genomic junction are unassembled.')
+ start+='<h2>Known local oligo interfaces</h2>'+panel(transposon().rows(),caption='Source representative DNA01/pMENTs pair:19bpME stem; the additional terminalddC is retained and explicitly outside asserted pairing.')+panel(bridge().rows(),caption='Source bridge duplex with a paired core, top 5′ phosphate and 3′-amine-blocked bottom N6 overhang. The reaction workflow shows the selected genomic junction.')
  start+=table(('Component','Source ordering'),tuple(RAW_ORDERINGS.items()))
  start+='<h2>Read setup and source differences</h2>'+table(('Source','Declaration'),(
  ('Published MGI','MGISEQ2000: Read1 200,Index1 6,Read2 100.'),('Published Illumina','NovaSeq: Read1 150,Index1 8,Index2 8,Read2 150.'),('Source processing','First10basesRead2 are UMIs; three barcode components jointly identify cells. Whole member installation/occupied layout remains unassembled.'),('Unresolved assignment','Exact run/sample choice, index values, primer landings and NovaSeqIndex2 contents are unassigned. No computed complete read mask is claimed.'),))

@@ -205,7 +205,25 @@ def graph_for_scope(targeted=False):
     x=clean(g,'tail_cleanup',x,'SourceZymo80ntcleanup afterTaq; printed50ulcleanup despite3uladdedafter50ulPolImix, volumeconventionunassembled')
     x=op(g,'y_adapter',x,'SourcemethylatedYadapterligation20C1h',S.LIGATION,reagent='SourceSI methylatedadapterE7165/E7140 andM0367; mainE7536 identityunreconciled',product='Y-adapter/one-hairpin linked selected DNA plus remaining source reaction classes; exact adapterjunction unassembled')
     x=clean(g,'y_cleanup',x,'Source0.8xSPRI cleanup')
-    x=op(g,'bisulfite',x,'INFERRED selected strand — source Fast Bisulfite conversion',reagent='Source 95 °C for 25 min; actual bisulfite and kit supplies; 20 µL DNA evaporated to 5 µL before mixing, notDNA discard; mainab117127/SIab11727 identityunreviewed',product='Selected original unprotectedC→U, biological5mC retained; every syntheticcopyC protectedby5mC. Other chemistry/kit recovery unassembled',state=linked_library_state(amplified=False))
+    bisulfite_source = 'Published Supplemental protocol, Sodium bisulfite treatment, step 6'
+    evaporation = g.input('bisulfite_evaporation', 'Evaporate solvent to the specified input volume',
+                          K.CONDITION)
+    concentrated = g.product('concentrated_dna', 'Concentrated DNA before conversion',
+                             K.MOLECULAR, state=x.state)
+    g.react('concentrate_for_bisulfite', 'Evaporate solvent from the ligated DNA eluate',
+            S.GENERIC, ((x, R.TEMPLATE), (evaporation, R.CONDITION)),
+            (concentrated,), changes_molecule=False, source=bisulfite_source)
+    bisulfite = g.input('bisulfite_reagent', 'Fast Bisulfite Conversion reagent (main ab117127; supplement ab11727)',
+                        K.MOLECULAR)
+    conversion = g.input('bisulfite_conditions', 'Source heating program and kit conversion conditions',
+                         K.CONDITION)
+    converted = g.product('bisulfite_product',
+                          'Selected covalent template with U at converted unprotected sites',
+                          K.MOLECULAR, state=linked_library_state(amplified=False), inferred=True)
+    g.react('bisulfite', 'INFERRED — show the selected strand after bisulfite conversion',
+            S.CHEMICAL_CONVERSION, ((concentrated, R.TEMPLATE), (bisulfite, R.STRUCTURAL),
+                                    (conversion, R.CONDITION)), (converted,), source=bisulfite_source)
+    x = converted
     x=op(g,'pcr',x,'SourceQ5UM0597 PCR; SI8cycles',S.PCR,reagent='SourceQ5U andunassembled indexprimer/template geometry',product='PCR descendants plus original convertedtemplates/primers/remnants; C→U physicaltemplate andTreportedDNA are distinct',state=linked_library_state(amplified=True))
     if targeted:
         x=selected(g,'target_allocation',x,'Actual200–300ngindexedlibrary contribution tosourcecapturepool')

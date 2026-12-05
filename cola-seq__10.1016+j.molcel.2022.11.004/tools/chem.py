@@ -79,6 +79,32 @@ def rt_scene(*, bound=False):
     return sc
 
 
+def first_strand_cdna():
+    adapter_prefix = ADAPTER_BODY[:-len(RT_3P)]
+    return Construct([
+        Segment('RT primer 5′ arm', RT_5P),
+        Segment('RT primer internal spacer', '[iSp18]', placeholder=True),
+        Segment('RT primer 3′ arm', RT_3P),
+        Segment('Copied adapter prefix', revcomp(adapter_prefix), inferred=True),
+        Segment('Copied UMI', 'N' * UMI_LENGTH, placeholder=True, inferred=True,
+                feature=feature('cola.umi', 'umi', 'random')),
+        Segment('RNA-derived DNA', '[cDNA sequence unresolved]', placeholder=True),
+    ])
+
+
+def cdna_scene(cdna, *, prepared_for_circle=False):
+    scene = Scene()
+    termini = {'mod5': 'p', 'mod3': 'OH'} if prepared_for_circle else {}
+    scene.strand('cDNA', list(cdna),
+                 label='INFERRED — representative first-strand cDNA', **termini)
+    scene.junction('cDNA', 'RT primer 3′ arm', 'Copied adapter prefix', 'RT extension starts here')
+    scene.note('cDNA', 'Copying through the adapter places its UMI before the RNA-derived DNA. '
+               'The insert sequence and full product distribution remain unassigned.'
+               + (' Terminal groups follow the CircLigase substrate requirements.'
+                  if prepared_for_circle else ''))
+    return scene
+
+
 def indexed_pcr_stock():
     sc = Scene()
     sc.strand('indexed stock',[
@@ -252,11 +278,13 @@ def protocol_graph():
     rt_nt=g.product('rt_nt','Nucleotide component of actualRT inventory; identities/quantities unassembled',K.MOLECULAR)
     rt_buffer=g.product('rt_buffer','Buffer component of actualRT inventory; historical formulation unassembled',K.CONDITION)
     g.react('rt_inventory','Copresent RT supply classes, not physical separation or fresh duplicate additions',S.GENERIC,((rt_inventory,R.TEMPLATE),),(rt_enzyme,rt_nt,rt_buffer),changes_molecule=False)
+    cdna = first_strand_cdna()
+    copied_view = cdna_scene(cdna)
     p.op('rt','SourceSSIII reverse transcription50C1h; branchpoint stop is a local source readout claim',
          (p.supply('rt_primer','Table S5 V3 RT primer, 0.25 µM',K.OLIGO,R.STRUCTURAL,state=rt_scene(),
                    chemical_state={'five_prime':'phosphate','internal_spacer':{'type':'iSp18','after_base':len(RT_5P)}}),
           (rt_enzyme,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),
-         kind=S.REVERSE_TRANSCRIPTION)
+         kind=S.REVERSE_TRANSCRIPTION, state=copied_view)
     p.op('exosap', 'Enzymatic cleanup of the RT mixture with ExoSAP-IT',
          (p.supply('exosap_stock', 'ExoSAP-IT 78250.40.UL: one stock with Exonuclease I and shrimp alkaline phosphatase',
                    chemical_state={'study_target': 'excess RT primer',
@@ -269,17 +297,7 @@ def protocol_graph():
          kind=S.QUENCHING)
     p.op('hydrolyze_rna','Hydrolyze RNA with NaOH before cDNA cleanup',
          (p.condition('naoh','Actual 10 µL of 1 N NaOH added after EDTA'),),
-         kind=S.CHEMICAL_CONVERSION)
-    cdna = Construct([
-        Segment('RT primer 5′ arm', RT_5P),
-        Segment('RT primer internal spacer', '[iSp18]', placeholder=True),
-        Segment('RT primer 3′ arm', RT_3P),
-        Segment('copied DNA', '[cDNA sequence unresolved]', placeholder=True),
-    ])
-    linear_view = Scene()
-    linear_view.strand('cDNA', list(cdna), mod5='p', mod3='OH',
-                       label='Representative ligatable cDNA')
-    linear_view.note('cDNA', 'Terminal chemistry follows the CircLigase substrate requirements.')
+         kind=S.CHEMICAL_CONVERSION, state=copied_view)
     p.workup('cdna_clean', 'INFERRED ends — recover first-strand cDNA for CircLigase',
              (p.supply('cdna_clean_stock', 'Source Zymo Oligo Clean & Concentrator kit',
                        K.SELECTION, R.SELECTION,
@@ -288,7 +306,7 @@ def protocol_graph():
                                        'limit': 'Guide column binding, washing and elution are a '
                                                 'same-named kit reference; historical kit and '
                                                 'study cleanup volumes remain open.'}),),
-             state=linear_view)
+             state=cdna_scene(cdna, prepared_for_circle=True))
     p.op('circle', 'Close the selected single-stranded cDNA',
          (p.supply('circligase', 'Source CL4115K CircLigase'),),
          kind=S.CIRCULARIZATION, state=circularize_ssdna(cdna, five_prime_phosphate=True),
@@ -297,7 +315,7 @@ def protocol_graph():
              statement='The accepted STAR Methods names CircLigase CL4115K. EPILIT222 Rev. A '
                        'describes direct closure of a 5′-phosphorylated, 3′-hydroxyl ssDNA. '
                        'The representative circle retains the ordered V3 RT primer arms and their internal '
-                       'iSp18 spacer. The complete copied interval remains unassigned.'))
+                       'iSp18 spacer, inferred adapter-prefix copy and copied UMI. The RNA-derived interval remains unassigned.'))
     primers=g.input('pcr_supplies','Actual PCR primer inventory; two functional classes, stock count/packaging unassigned',K.MOLECULAR)
     fw=g.product('pcr_forward','Table S5 V2 adapter-adding forward PCR primer',K.OLIGO,state=Construct([Segment('V2 forward',PCR_F)]))
     rv=g.product('pcr_reverse','Table S5 V2 indexed reverse PCR primer family',K.OLIGO,

@@ -16,6 +16,7 @@ HPRT1_QPCR_PRIMERS = ('ACCAGTCAACAGGGGACATAA', 'CTTCGTGGGGTCCTTTTCACC')
 
 SOURCE='Yang et al.2018 DOI10.1038/s41467-018-07224-8; published non-manuscript PMC6226477 Methods138–148, limitations116 and SI Fig6/7. Exact historical kits unreviewed.'
 RIBO_ZERO = 'Illumina Ribo-Zero rRNA Removal Kit 15066012 v02 (August 2016), pp. 11–14.'
+TRIZOL = 'Thermo Fisher TRIzol Reagent User Guide MAN0001271 Rev. A.0, pp. 2–3.'
 @dataclass(frozen=True)
 class SelectedPartition:
     inputs:tuple[str,...]
@@ -91,15 +92,36 @@ def protocol_graph():
             S.EXTRACTION, ((released, R.TEMPLATE), (trizol, R.STRUCTURAL),
                            (chloroform, R.STRUCTURAL), (phase_spin, R.CONDITION)),
             (aqueous, residual),
-            source='Main Methods, G4RP experimental procedures; TRIzol MAN0001271 Phase separation.')
+            source='Main Methods, G4RP experimental procedures; ' + TRIZOL)
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
                              'These fractions do not feed the RNA route. Study disposition is open.'))
-    current = g.product('trizol_kept', 'Recovered RNA following TRIzol aqueous-phase workup', K.MOLECULAR)
-    recovery_waste = g.product('trizol_recovery_waste', 'Workup supernatant and wash fractions', K.WASTE)
-    g.react('trizol_recovery', 'Recover RNA from the aqueous phase', S.CLEANUP,
-            ((aqueous, R.TEMPLATE),), (current, recovery_waste),
-            reason='The exact study precipitation, wash and resuspension settings remain open.')
-    g.discard(recovery_waste, 'RNA recovery removes supernatant and wash fractions.')
+    isopropanol = g.input('trizol_isopropanol', 'Isopropanol for RNA precipitation', K.CONDITION,
+                          source=TRIZOL)
+    pellet = g.product('trizol_rna_pellet', 'Precipitated RNA pellet', K.MOLECULAR,
+                       inferred=True, source=TRIZOL)
+    precipitation_waste = g.product('trizol_precipitation_supernatant', 'Precipitation supernatant',
+                                    K.WASTE, inferred=True, source=TRIZOL)
+    g.react('trizol_precipitate', 'TRIzol reference — precipitate RNA and retain the pellet',
+            S.CLEANUP, ((aqueous, R.TEMPLATE), (isopropanol, R.CONDITION)),
+            (pellet, precipitation_waste), source=TRIZOL)
+    g.discard(precipitation_waste, 'The reference workup removes the precipitation supernatant.')
+    ethanol = g.input('trizol_ethanol', '75% ethanol pellet wash', K.CONDITION, source=TRIZOL)
+    washed_pellet = g.product('trizol_washed_pellet', 'Washed RNA pellet', K.MOLECULAR,
+                              inferred=True, source=TRIZOL)
+    wash = g.product('trizol_ethanol_wash', 'Separated ethanol wash', K.WASTE,
+                     inferred=True, source=TRIZOL)
+    g.react('trizol_wash', 'TRIzol reference — wash the pellet and remove the wash liquid',
+            S.CLEANUP, ((pellet, R.TEMPLATE), (ethanol, R.CONDITION)),
+            (washed_pellet, wash), source=TRIZOL)
+    g.discard(wash, 'The reference workup removes the ethanol wash.')
+    solvent = g.input('trizol_solvent', 'Enzyme-compatible RNA resuspension solution; study choice open',
+                      K.CONDITION, source=TRIZOL)
+    current = g.product('trizol_kept', 'Recovered RNA following TRIzol aqueous-phase workup',
+                        K.MOLECULAR, inferred=True, source=TRIZOL)
+    g.react('trizol_recovery', 'TRIzol reference — dry the pellet briefly and resuspend the RNA',
+            S.GENERIC, ((washed_pellet, R.TEMPLATE), (solvent, R.CONDITION)), (current,),
+            changes_molecule=False, source=TRIZOL,
+            reason='Study carrier, solvent and specific recovery settings remain open.')
     dnase=g.input('dnase','Source DNase treatment, exact preparation/workup unreviewed',K.CATALYST)
     treated=g.product('dnase_product','Source RNA-containing DNase-treated mixture with DNA digestion debris retained',K.MOLECULAR)
     g.react('dnase_digest','Source DNAase treatment before thermal fragmentation',S.DIGESTION,((current,R.TEMPLATE),(dnase,R.CATALYST)),(treated,))
@@ -156,11 +178,15 @@ def protocol_graph():
         'cells', 'formaldehyde', 'fixation_environment', 'crosslink', 'glycine',
         'quench_environment', 'quench', 'lysis_buffer', 'buffer_components', 'resuspend', 'sonication_settings', 'sonicate',
         'biotasq', 'probe_binding', 'aliquot', 'beads', 'capture_conditions', 'capture', 'capture_wash_buffer', 'capture_wash', 'release_heat',
-        'reverse_crosslink', 'trizol', 'trizol_reagent', 'trizol_chloroform', 'trizol_phase_spin', 'trizol_recovery', 'dnase', 'dnase_digest',
+        'reverse_crosslink', 'trizol', 'trizol_reagent', 'trizol_chloroform', 'trizol_phase_spin', 'dnase', 'dnase_digest',
         'fragment_condition', 'fragment', 'ribozero', 'ribozero_hybridize', 'ribozero_beads',
         'ribodeplete', 'ribozero_cleanup', 'truseq',
         'library_prep', 'library', 'input_library_prep', 'input_library',
     ), SOURCE)
+    g.declare_reviewed_scope((
+        'trizol_isopropanol', 'trizol_precipitate', 'trizol_ethanol', 'trizol_wash',
+        'trizol_solvent', 'trizol_recovery',
+    ), TRIZOL)
     g.add_source_item(SourceItem('unreviewed_kit','Historical RiboZero/TruSeq, remaining TRIzol workup and full read geometry','Published mainMethods138/148'))
     return g
 
@@ -194,7 +220,8 @@ def render_page():
              info('Private preview of the untreated MCF7 pull-down and input control. '
                   'The pull-down path represents one of two sequenced replicates. '
                   'The Ribo-Zero steps show the 2016 kit-family mechanism. The study lot, '
-                  'cleanup, complete library construction and extraction details remain open. '
+                  'cleanup and complete library construction remain open. The TRIzol workup follows '
+                  'the contemporaneous vendor reference. Study-specific recovery settings remain open. '
                   'The TruSeq end-preparation drawing is a conditional vendor reference.')]
     for endpoint, label in (('library', 'Baseline pull-down library'),
                             ('input_library', 'Baseline input-control library')):

@@ -310,8 +310,8 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Step 5d–e, pp. 13–14; accepted defining manuscript library preparation, cached JATS text line 223.",
-        "finding": "Both describe distinct 1 µl analytical and 15 µl production aliquots. The later reference names Q5, a universal primer, an index primer and separate SYBR Green I, and uses the analytical trace to select production cycles. Its printed qPCR reagent amounts sum to 36.25 µl versus the table total of 25 µl, so exact quantities are unassigned. Native primer sequences, occupancy and study cycle counts remain open."
+        "locations": "Step 5d\u2013e, pp. 13\u201314; accepted defining manuscript library preparation, cached JATS text line 223.",
+        "finding": "Both describe distinct 1 \u00b5l analytical and 15 \u00b5l production aliquots. The later reference names Q5, a universal primer, an index primer and separate SYBR Green I, and uses the analytical trace to select production cycles. Its printed qPCR reagent amounts sum to 36.25 \u00b5l versus the table total of 25 \u00b5l, so exact quantities are unassigned. Native primer sequences, occupancy and study cycle counts remain open."
       }
     }
   ],
@@ -369,6 +369,20 @@
       ],
       "scope": "Positive sequence and source applicability pass for library preparation. No source-absence finding or public-read analysis.",
       "verification": "The standard build, all 21 protocol checks, direct visible-sequence gate, pairing lint and source-review schema passed."
+    },
+    {
+      "round": "2026-12-05-rt-primer-contact",
+      "reviewer": "rna_library_curation",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Positive local review of adapter ligation and RT priming. No new method inheritance or public-read analysis.",
+      "locations": "Accepted Hu PMC9378555 Methods JATS 215 and 219; publisher MOESM1 Supplementary Table 1 PDF p. 29 (printed p. 28), RNA adapter and RT primer rows; extracted lines 525\u2013538. Defining source bundle scraper run.",
+      "findings": "The 21-base Table 1 RT primer spans the ligated RNA adapter DNA body and biotinylated terminal dT. The model shows the selected sealed RNA junction, retained C3 block and exact primer register through initial bead recovery.",
+      "deferred": [
+        "Actual transcript, study index and occupancy assignments",
+        "Primer occupancy through later heat, whole copied products, historical PCR contacts and final read geometry"
+      ],
+      "verification": "23 protocol checks; public build; zero duplex issues; each of the three routes renders the contact and passes the visible sequence check; source registry and diff validation."
     }
   ],
   "local_validation": {

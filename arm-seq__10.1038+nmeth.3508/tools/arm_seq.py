@@ -81,7 +81,9 @@ def protocol_graph():
         def op(key,label,kind,extras=(),chemical_state=None):
             nonlocal template
             product=g.product(prefix+key+'_product','Actual '+label+' material; whole occupied molecules, recovery and residual modification fractions unassigned',MaterialKind.MOLECULAR,chemical_state=chemical_state)
-            g.react(prefix+key,label,kind,((template,InputRole.TEMPLATE),)+tuple(extras),(product,));template=product
+            options = {'changes_molecule': False} if kind == StepKind.GENERIC else {}
+            g.react(prefix+key,label,kind,((template,InputRole.TEMPLATE),)+tuple(extras),(product,), **options)
+            template = product
         def cleanup(key,label,extras=()):
             nonlocal template
             retained=g.product(prefix+key+'_kept','Actual retained '+label+' material; purity/recovery unassigned',MaterialKind.MOLECULAR)
@@ -94,7 +96,13 @@ def protocol_graph():
         else:
             op('incubate','Matched control incubation37°C100min with storage buffer instead of AlkB',StepKind.THERMAL_TREATMENT,common+(reagent('storage_buffer','Actual source AlkB storage-buffer contribution, no AlkB enzyme'),),{'scope':'Untreated source control; no demethylation activity assigned'})
         op('stop','Add actual 200 µl EDTA/ammonium-acetate stop mixture',StepKind.QUENCHING,(reagent('stop_reagent','Actual source 11 mM EDTA/200 mM ammonium acetate stop-buffer components'),reagent('stop_condition','Source stopping operation with the same actual buffer addition, not another dose',MaterialKind.CONDITION,InputRole.CONDITION)))
-        cleanup('recover','Phenol extraction/ethanol precipitation and water resuspension',(reagent('phenol','Actual phenol extraction contribution'),reagent('ethanol','Actual ethanol precipitation contribution'),reagent('water','Actual pellet resuspension water')))
+        cleanup('phenol_extract', 'Extract RNA with phenol and recover the aqueous fraction',
+                (reagent('phenol', 'Phenol extraction reagent'),))
+        cleanup('ethanol_precipitate', 'Precipitate RNA with ethanol and retain the pellet',
+                (reagent('ethanol', 'Ethanol precipitation reagent'),))
+        cleanup('pellet_wash', 'Wash the RNA pellet and remove the wash liquid')
+        op('resuspend', 'Resuspend the washed RNA pellet in water', StepKind.GENERIC,
+           (reagent('water', 'RNA pellet resuspension water'),))
         cleanup('mirvana','MirVana selection of RNA below200nt',(reagent('mirvana_reagent','Actual historical MirVana miRNA Isolation Kit contribution; internal recipe unassembled',MaterialKind.SELECTION,InputRole.SELECTION),))
         cleanup('concentrate','RNA Clean and Concentrate-25 recovery; source describes RNA concentrated to25µg',(reagent('concentration_column','Actual source concentration/column materials',MaterialKind.SELECTION,InputRole.SELECTION),))
         selected=g.product(prefix+'dnase_input','Actual 10 µg allocation from source-described25µg RNA stock',MaterialKind.MOLECULAR)
@@ -169,7 +177,7 @@ def protocol_graph():
     return g.require_publishable()
 
 # Curator-written target inventory for the inspected source route. No graph/node enumeration.
-SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol ethanol water recover recover_kept recover_waste mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_adapter3 kit_ligase3 kit_ligate3 kit_ligated3 kit_rt_primer kit_prime kit_primed kit_adapter5 kit_ligase5 kit_ligate5 kit_ligated5 kit_rt_enzyme kit_rt kit_cdna kit_forward kit_index kit_polymerase kit_prepare kit_library gel_material egel egel_kept egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate bioanalyzer_input qa_stock qa_reagents qa qa_readout load_allocate loading library_stock""".split())
+SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol phenol_extract phenol_extract_kept phenol_extract_waste ethanol ethanol_precipitate ethanol_precipitate_kept ethanol_precipitate_waste pellet_wash pellet_wash_kept pellet_wash_waste water resuspend resuspend_product mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_adapter3 kit_ligase3 kit_ligate3 kit_ligated3 kit_rt_primer kit_prime kit_primed kit_adapter5 kit_ligase5 kit_ligate5 kit_ligated5 kit_rt_enzyme kit_rt kit_cdna kit_forward kit_index kit_polymerase kit_prepare kit_library gel_material egel egel_kept egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate bioanalyzer_input qa_stock qa_reagents qa qa_readout load_allocate loading library_stock""".split())
 
 def render_page():
     graph = protocol_graph()

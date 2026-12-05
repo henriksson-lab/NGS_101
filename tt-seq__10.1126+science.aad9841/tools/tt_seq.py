@@ -68,7 +68,7 @@ def sections():
         ("Biotinylate and capture labelled pieces", [
             Row(chunks=[("RNA—4sU  + EZ-Link Biotin-HPDP  ->  RNA—4sU—biotin", "umi", False)]),
             Row(chunks=[("RNA—4sU—biotin  -> streptavidin capture -> DTT elution", None, False)]),
-        ], "The cited Dölken method names the reagent and release chemistry; unlabeled RNA is washed away."),
+        ], "The cited Dölken method describes magnetic column capture, a distinct unbound-RNA fraction and DTT release."),
         ("INFERRED — convert captured RNA to the sequencing library", [
             Row(chunks=[("DNase treatment -> strand-specific NuGEN Ovation library preparation -> paired-end library", None, True)]),
         ], "The defining supplement delegates this construct-changing step to the commercial kit."),
@@ -170,21 +170,58 @@ def protocol_graph():
         "NaCl and isopropanol precipitation, followed by ethanol wash",
         "Resuspended RNA for streptavidin capture", "Precipitation supernatant and wash"
     )
-    streptavidin=graph.input("streptavidin","streptavidin selection reagent",
-                            MaterialKind.SELECTION)
-    captured=graph.product("captured","streptavidin-bound newly synthesized RNA fragments",
+    heat = graph.input("capture_heat", "65 °C denaturation followed by cooling on ice",
+                       MaterialKind.CONDITION, source=CAPTURE_SOURCE)
+    denatured = graph.product("capture_denatured", "Heat-treated RNA before bead incubation",
+                               MaterialKind.MOLECULAR)
+    graph.react("prepare_capture", "Denature RNA and cool it before adding beads",
+                StepKind.THERMAL_TREATMENT,
+                ((recovered, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (denatured,), source=CAPTURE_SOURCE)
+    streptavidin = graph.input("streptavidin", "µMACS streptavidin beads",
+                              MaterialKind.MOLECULAR, source=CAPTURE_SOURCE)
+    binding_mix = graph.product("capture_binding_mix", "Beads incubated with biotinylated and unbound RNA",
+                                MaterialKind.MOLECULAR)
+    graph.react("bind_streptavidin", "Incubate biotinylated RNA with streptavidin beads", StepKind.BINDING,
+                ((denatured, InputRole.TEMPLATE), (streptavidin, InputRole.STRUCTURAL)),
+                (binding_mix,), source=CAPTURE_SOURCE)
+    column = graph.input("capture_column", "µMACS magnetic column",
+                         MaterialKind.SELECTION, source=CAPTURE_SOURCE)
+    wash_buffer = graph.input("capture_wash_buffer", "Dölken wash buffer, first warm then room temperature",
+                              MaterialKind.CONDITION, source=CAPTURE_SOURCE)
+    captured = graph.product("captured", "Washed column-retained bead fraction",
+                             MaterialKind.MOLECULAR)
+    early_washes = graph.product("unlabelled", "Early wash fraction enriched in unbound RNA",
+                                  MaterialKind.MOLECULAR)
+    later_washes = graph.product("later_capture_washes", "Remaining separated column washes",
+                                  MaterialKind.WASTE)
+    graph.react("capture", "Retain the beads magnetically and wash the column",
+                StepKind.AFFINITY_CAPTURE,
+                ((binding_mix, InputRole.TEMPLATE), (column, InputRole.SELECTION),
+                 (wash_buffer, InputRole.CONDITION)), (captured, early_washes, later_washes),
+                source=CAPTURE_SOURCE)
+    graph.mark_terminal(Terminal(
+        early_washes.id, Disposition.UNRESOLVED,
+        "Dölken collects the first two washes for an unbound RNA preparation. TT-seq reports "
+        "libraries from the labelled and total RNA portions. Its use of this wash fraction remains open.",
+    ))
+    graph.discard(later_washes, "Separated washes outside the inherited labelled RNA route.")
+    dtt = graph.input("dtt", "DTT elution reagent", MaterialKind.CONDITION, source=CAPTURE_SOURCE)
+    eluted = graph.product("eluted", "Released 4sU-labelled RNA from the two DTT elutions",
                            MaterialKind.MOLECULAR)
-    unlabelled=graph.product("unlabelled","unlabelled RNA fragments",MaterialKind.WASTE)
-    graph.react("capture","Capture biotinylated RNA fragments",StepKind.AFFINITY_CAPTURE,
-                ((recovered,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),
-                (captured,unlabelled))
-    graph.discard(unlabelled,"unlabelled RNA is removed by streptavidin washing")
-    dtt=graph.input("dtt","DTT elution reagent",MaterialKind.CONDITION,
-                    source=CAPTURE_SOURCE)
-    eluted=graph.product("eluted","released 4sU-labelled RNA fragments",
-                         MaterialKind.MOLECULAR)
-    graph.react("release","Release captured RNA with DTT",StepKind.CHEMICAL_CONVERSION,
-                ((captured,InputRole.TEMPLATE),(dtt,InputRole.CONDITION)),(eluted,))
+    residual_beads = graph.product("post_elution_beads", "Column beads and possible unreleased material",
+                                   MaterialKind.MOLECULAR)
+    graph.react("release", "Release captured RNA by reducing the disulfide linkage with DTT",
+                StepKind.CHEMICAL_CONVERSION,
+                ((captured, InputRole.TEMPLATE), (dtt, InputRole.CONDITION)),
+                (eluted, residual_beads), source=CAPTURE_SOURCE)
+    graph.mark_terminal(Terminal(residual_beads.id, Disposition.UNRESOLVED,
+                                "The recovered eluates proceed to RNA purification. "
+                                "The study fate of the retained column fraction remains open."))
+    graph.declare_reviewed_scope((
+        "capture_heat", "prepare_capture", "streptavidin", "bind_streptavidin", "capture_column",
+        "capture_wash_buffer", "capture", "dtt", "release",
+    ), CAPTURE_SOURCE)
     purified = _capture_cleanup(
         graph, eluted, "purify_captured_rna", "Recover released RNA on RNeasy MinElute columns",
         "RNeasy MinElute spin column", "Purified labelled RNA for DNase treatment",
@@ -285,8 +322,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "cells","s4u","rna_polymerase","pulse_label","trizol","rna_spike_ins","extract_rna",
         "split_rna","fragmentation_condition",
-        "fragment","biotin_reagent","biotinylate","streptavidin","capture",
-        "dtt","release","turbo_dnase","dnase",
+        "fragment","biotin_reagent","biotinylate","turbo_dnase","dnase",
         "rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase",
         "library_pcr","library"),SOURCE)
     graph.declare_reviewed_scope((

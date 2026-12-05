@@ -28,8 +28,8 @@
       "pass_1": {
         "reviewer": "rna_round09_reader",
         "date": "2026-10-29",
-        "locations": "Provenance36; Results60–76; limitations116; Methods138–148capture/release/extraction/library/readout",
-        "finding": "Source-known capture→TRIZOL→DNase→thermalfragment→RiboZero→TruSeq→NextSeqPE75; noncovalent probe binding and no perfect G4 specificity."
+        "locations": "Provenance36; Results60\u201376; limitations116; Methods138\u2013148capture/release/extraction/library/readout",
+        "finding": "Source-known capture\u2192TRIZOL\u2192DNase\u2192thermalfragment\u2192RiboZero\u2192TruSeq\u2192NextSeqPE75; noncovalent probe binding and no perfect G4 specificity."
       },
       "pass_2": null,
       "source_version": "Published non-manuscript original"
@@ -44,8 +44,8 @@
       "pass_1": {
         "reviewer": "rna_round09_reader",
         "date": "2026-10-29",
-        "locations": "Identityp1; selected BioTASQcharacterizationpp5–6; Fig6p11/Fig7p12; Table3in-vitro oligos/source594ff",
-        "finding": "Source-known capture→TRIZOL→DNase→thermalfragment→RiboZero→TruSeq→NextSeqPE75; noncovalent probe binding and no perfect G4 specificity."
+        "locations": "Identityp1; selected BioTASQcharacterizationpp5\u20136; Fig6p11/Fig7p12; Table3in-vitro oligos/source594ff",
+        "finding": "Source-known capture\u2192TRIZOL\u2192DNase\u2192thermalfragment\u2192RiboZero\u2192TruSeq\u2192NextSeqPE75; noncovalent probe binding and no perfect G4 specificity."
       },
       "pass_2": null,
       "source_version": "Published SI"
@@ -111,6 +111,22 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Printed 15026495 F, March 2014; revision history and sample-prep workflow, end repair and adapter ligation sections. G4RP-seq only names the kit family; exact edition and compatibility with the reported Ribo-Zero entry remain unestablished."
+    },
+    {
+      "id": "trizol_man0001271_2016",
+      "role": "vendor",
+      "locator": "https://tools.thermofisher.com/content/sfs/manuals/trizol_reagent.pdf",
+      "original": "https://tools.thermofisher.com/content/sfs/manuals/trizol_reagent.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "MAN0001271 Rev. A.0 (2016)",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Thermo Fisher MAN0001271 Rev. A.0, pp. 2\u20133, phase separation and Isolate RNA steps 1\u20133. Published main PDF, G4RP experimental procedures and G4RP sequencing and analysis.",
+        "finding": "The source names TRIzol and sends recovered RNA to DNase. The contemporaneous vendor guide separates precipitation, pellet wash and resuspension and gives enzyme-compatible resuspension options. The lab-specific carrier, settings and solvent remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -119,7 +135,7 @@
       "reviewer": "rna_round09_reader",
       "date": "2026-10-29",
       "locations": "Selected exact source sections above and protocol notes",
-      "finding": "Source-known capture→TRIZOL→DNase→thermalfragment→RiboZero→TruSeq→NextSeqPE75; noncovalent probe binding and no perfect G4 specificity. Directly named originals deferred at source cap; no independent second pass."
+      "finding": "Source-known capture\u2192TRIZOL\u2192DNase\u2192thermalfragment\u2192RiboZero\u2192TruSeq\u2192NextSeqPE75; noncovalent probe binding and no perfect G4 specificity. Directly named originals deferred at source cap; no independent second pass."
     },
     "pass_2": null
   },
@@ -136,9 +152,9 @@
   ],
   "open_questions": [
     "Exact kit editions, full molecular geometry and input-control aliquot exposure timing remain unassembled. Distinct from rG4 RT-stall frontend.",
-    "Historical RiboZero mechanism, any separation and physical RNA/DNA/remnant fates remain unresolved; opaque kit processing does not assert affinity capture or disposal."
+    "Study-specific Ribo-Zero kit variant, supernatant cleanup and the fates of residual material remain open. The 2016 guide supplies a conditional probe and magnetic bead mechanism."
   ],
-  "conclusion": "Private preview repair only. Historical Ribo-Zero, TruSeq and TRIZOL procedures and library geometry remain open, with no public schematic or accepted missing-information claim.",
+  "conclusion": "Private preview includes a contemporaneous TRIzol reference workup with study settings open. Historical Ribo-Zero cleanup, the exact TruSeq workflow and read geometry remain open. No missing-information claim accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-09",
@@ -146,8 +162,8 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Defining/chemistry originals first, no recursive source chase",
-      "locations": "Provenance36; Results60–76; limitations116; Methods138–148capture/release/extraction/library/readout; Identityp1; selected BioTASQcharacterizationpp5–6; Fig6p11/Fig7p12; Table3in-vitro oligos/source594ff",
-      "findings": "Source-known capture→TRIZOL→DNase→thermalfragment→RiboZero→TruSeq→NextSeqPE75; noncovalent probe binding and no perfect G4 specificity.",
+      "locations": "Provenance36; Results60\u201376; limitations116; Methods138\u2013148capture/release/extraction/library/readout; Identityp1; selected BioTASQcharacterizationpp5\u20136; Fig6p11/Fig7p12; Table3in-vitro oligos/source594ff",
+      "findings": "Source-known capture\u2192TRIZOL\u2192DNase\u2192thermalfragment\u2192RiboZero\u2192TruSeq\u2192NextSeqPE75; noncovalent probe binding and no perfect G4 specificity.",
       "deferred": [
         "Historical TRIZOL,RiboZero and TruSeqRNA manufacturer documents named in Methods138/148",
         "Main explicitly cited RIP-predecessor reference30; exact linked original not followed in cap"
@@ -168,6 +184,20 @@
       ],
       "oligo_scraper": "Ran bundle scraper; checked qPCR primers in published Supplementary Table 4, kept separate from sequencing library.",
       "verification": "11 protocol checks, private page build, pairing lint, visible reaction sequence in validation, and source-review checker. Historical kit source remains required."
+    },
+    {
+      "round": "2026-12-05-trizol-rna-recovery",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Named TRIzol reagent workup on the baseline pull-down route.",
+      "locations": "Thermo Fisher MAN0001271 Rev. A.0, pp. 2\u20133, phase separation and Isolate RNA steps 1\u20133. Published main PDF, G4RP experimental procedures and G4RP sequencing and analysis.",
+      "findings": "The source names TRIzol and sends recovered RNA to DNase. The contemporaneous vendor guide separates precipitation, pellet wash and resuspension and gives enzyme-compatible resuspension options. The lab-specific carrier, settings and solvent remain open.",
+      "oligo_scraper": "Scanned the cached bundle; this RNA workup adds no oligo.",
+      "deferred": [
+        "Exact historical TruSeq and Ribo-Zero kit editions, Ribo-Zero cleanup, full read and index geometry, and input-control extraction and aliquot timing. No public reads sampled."
+      ],
+      "verification": "11 protocol checks, private page and zero duplex lint issues."
     }
   ],
   "unlinked_page_adjudication": {
@@ -178,13 +208,13 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/g4rp-seq__10.1038+s41467-018-07224-8/s41467-018-07224-8_PMC6226477.xml.txt",
         "version": "Published non-manuscript defining article",
-        "sections": "Identity1–4; limits116; Methods134–148, particularly140/148",
+        "sections": "Identity1\u20134; limits116; Methods134\u2013148, particularly140/148",
         "scope": "Actual reagent quantities/workup/capture order, baseline/drug/biotincontrol distinctions, historical library delegation and PE75; dose-response/qPCR separate from NGSproducer."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/g4rp-seq__10.1038+s41467-018-07224-8/s41467-018-07224-8_supp_41467_2018_7224_MOESM1_ESM.pdf.txt",
         "version": "Published SI",
-        "sections": "Identity1–17; Fig6caption261–265/Fig7caption270–275; Table3header612–617 only",
+        "sections": "Identity1\u201317; Fig6caption261\u2013265/Fig7caption270\u2013275; Table3header612\u2013617 only",
         "scope": "Crosslink-control validation and computationalworkflow; FRET/validation oligos notNGSlibraryadapters. No full BioTASQ synthesis or graphical/wholetable chemistry audit."
       }
     ],

@@ -130,6 +130,12 @@ def bridge(blocker=False):
     paired=[Segment('paired core complement',BLOCK_BOTTOM)]
     if not blocker:paired.append(Segment('source3-prime T overhang',bottom[len(BLOCK_BOTTOM):]))
     sc.anneal('bottom',paired,to='top',pair=('paired core complement','paired core'),label='source bottom oligo')
+    if blocker:
+        sc.ligation_end('top', 'paired core', kind='blunt', polarity='5-prime',
+                        text='Blunt blocker end')
+    else:
+        sc.overhang('bottom', 'source3-prime T overhang', polarity='3-prime',
+                    owner='adapter', text='3′ dT')
     sc.note('top','Computed input overlap only; genomic/proximity junction remains unassembled.' + ('' if blocker else ' Biotin is on the internal dT, not the5-prime terminus.'))
     return sc
 
@@ -141,32 +147,41 @@ def oligos():
 class ChromatinState:
     stage:str
     def __post_init__(self):
-        if self.stage not in {'input','fixed','digested','a_tail','bridged','joined','deproteinized','recovered','dangling','sheared','library'}:
+        if self.stage not in {'input','fixed','digested','repaired','a_tail','bridged','joined','deproteinized','recovered','dangling','sheared','library'}:
             raise ValueError('unsupported DNase Hi-C stage')
     def rows(self):
         return self.scene().rows()
 
     def scene(self):
         sc=Scene()
-        if self.stage in {'input','fixed','digested','a_tail'}:
-            if self.stage=='a_tail':
-                sc.strand('dna',[role('genomic body; full opposite strand unassembled'),Segment('source terminal A','A')],label='source dA-tailed end class')
-                sc.strand('residual_blunt',[role('residual blunt genomic fragments; source explicitly supplies blocking adapter')],label='separate non-A-tailed class; no population fraction assigned')
-            else:
-                sc.strand('dna',[role({'input':'chromatin genomic DNA','fixed':'formaldehyde-crosslinked genomic DNA','digested':'DNase genomic fragment; cut coordinates unassigned'}[self.stage])],label='source genomic population',mod5='phosphate' if self.stage=='digested' else '',mod3='hydroxyl' if self.stage=='digested' else '')
+        if self.stage in {'repaired', 'a_tail'}:
+            if self.stage == 'a_tail':
+                insert = Construct([Segment('Unknown chromatin insert', 'X' * 24, placeholder=True)])
+                sc = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                                     label='dA-tailed chromatin fragment (insert schematic)')
+            blunt = Segment('Unknown blunt insert', 'X' * 24, placeholder=True)
+            sc.strand('blunt_top', [blunt], label='blunt chromatin fragment (insert schematic)')
+            sc.anneal('blunt_bottom', [Segment('Complementary blunt strand', 'X' * 24, placeholder=True)],
+                      to='blunt_top', pair=('Complementary blunt strand', blunt.name))
+            sc.note('blunt_top', 'Residual blunt fragments remain after dA-tailing.'
+                    if self.stage == 'a_tail' else 'End-repaired duplex with blunt ends.')
+        elif self.stage in {'input', 'fixed', 'digested'}:
+            sc.strand('dna',[role({'input':'chromatin genomic DNA','fixed':'formaldehyde-crosslinked genomic DNA','digested':'DNase genomic fragment; cut coordinates unassigned'}[self.stage])],label='source genomic population',mod5='phosphate' if self.stage=='digested' else '',mod3='hydroxyl' if self.stage=='digested' else '')
         elif self.stage=='bridged':
             sc.strand('end_tagged',[role('one genomic fragment with source T-bridge at its end; no proximity join yet')],label='biotin bridge-bearing genomic end class')
             sc.strand('blocked',[role('blunt blocker-associated DNA and unligated DNA; exact end classes unassigned')],label='other physical DNA end classes')
         else:
             sc.strand('contact',[role('genomic arm A'),role('source bridge-associated junction; exact strand assembly unreviewed'),role('genomic arm B')],label='source contact-product class; no assigned pair/yield')
             sc.strand('other_dna',[role('dangling/unligated/nonbiotin-blocker-associated DNA remains; exact enrichment and terminal labels unassigned')],label='other physical DNA classes, not automatically discarded')
-        if self.stage in {'fixed','digested','a_tail','bridged','joined'}:
+        if self.stage in {'fixed','digested','repaired','a_tail','bridged','joined'}:
             sc.strand('associated',[role('source protein/chromatin association and preparation components; not joined as DNA')],label='independent associated components')
         if self.stage=='deproteinized':
             sc.strand('debris',[role('protein/agarose digestion products remain until actual workup')],label='separate reaction debris')
         if self.stage=='library':
             sc.strand('index',[role('source8-base sample index; PCR member and strand position unassembled',length_bp=8,molecular_feature=INDEX)],label='identifier role, not an assigned covalent library position')
-        sc.note('dna' if self.stage in {'input','fixed','digested','a_tail'} else 'end_tagged' if self.stage=='bridged' else 'contact','Source population roles only. No complete fragmentation, ligation, background depletion or quantitative recovery asserted.')
+        if self.stage in {'repaired', 'a_tail'}:
+            return sc
+        sc.note('dna' if self.stage in {'input','fixed','digested'} else 'end_tagged' if self.stage=='bridged' else 'contact','Source population roles only. No complete fragmentation, ligation, background depletion or quantitative recovery asserted.')
         return sc
 
 def treatment(g,ident,label,kind,template,reagent_label,reagent_kind,reagent_role,state):
@@ -187,7 +202,7 @@ def protocol_graph():
     digested=treatment(g,'dnase','DNaseI5min25C; genomic cut coordinates unassigned',S.DIGESTION,rnase,'source0.015U/µL DNaseI',K.CATALYST,R.CATALYST,ChromatinState('digested'))
     stopped=treatment(g,'stop_dnase','Stop with source SDS/EDTA solution',S.QUENCHING,digested,'10xstop:10%SDS/250mMEDTA,one-tenth volume',K.CONDITION,R.CONDITION,digested.state)
     ready=cleanup(g,'digest_clean','2xAMPure recovery; two80%ethanol washes; distribute3tubes',stopped,stopped.state)
-    repaired=treatment(g,'repair','End-repair1h room temperature',S.END_REPAIR,ready,'T4DNA polymerase/Klenow/dNTPs in source ligation buffer',K.CATALYST,R.CATALYST,ready.state)
+    repaired=treatment(g,'repair','End-repair1h room temperature',S.END_REPAIR,ready,'T4DNA polymerase/Klenow/dNTPs in source ligation buffer',K.CATALYST,R.CATALYST,ChromatinState('repaired'))
     ready=cleanup(g,'repair_clean','SDS stop; equal volume20%PEG/2.5MNaCl; bead recovery and80%ethanol washes',repaired,repaired.state)
     tailed=treatment(g,'a_tail','Klenow(exo−)/dATP37C1h',S.TAILING,ready,'source Klenow(exo−)/dATP in NEBbuffer2',K.CATALYST,R.CATALYST,ChromatinState('a_tail'))
     ready=cleanup(g,'tail_clean','SDS stop and source bead workup',tailed,tailed.state)
@@ -195,7 +210,9 @@ def protocol_graph():
     block=g.input('blunt_blocker','20µM source nonbiotin blunt blocker; not an index',K.ADAPTER,state=bridge(True))
     lig=g.input('bridge_ligase','25U T4DNA ligase in Rapid ligation buffer;1h room temperature',K.CATALYST)
     bridged=g.product('bridged','bridge-bearing and blocker/other genomic populations',K.MOLECULAR,state=ChromatinState('bridged'))
-    g.react('bridge_ligation','Ligate T-bridge; source blunt blocker handles residual non-A-tailed fragments',S.LIGATION,((ready,R.TEMPLATE),(bio,R.STRUCTURAL),(block,R.STRUCTURAL),(lig,R.CATALYST)),(bridged,),geometry=AdapterLigationGeometry('unavailable','unavailable',(ready.state.scene(),bio.state,block.state),'Source dA-tailed and residual blunt classes enter the reaction with the two paired adapter types. Exact genomic strand registers and sealing remain unresolved.'))
+    g.react('bridge_ligation','Ligate T-bridge; source blunt blocker handles residual non-A-tailed fragments',S.LIGATION,((ready,R.TEMPLATE),(bio,R.STRUCTURAL),(block,R.STRUCTURAL),(lig,R.CATALYST)),(bridged,),geometry=AdapterLigationGeometry.known(
+        'cohesive', ready.state.scene(), bio.state, block.state,
+        statement='The bridge has a complementary 3′ dT at the ligating end. The nonbiotin blocker has a blunt ligating end for residual blunt fragments. Exact sealing states remain unresolved.'))
     ready=cleanup(g,'bridge_clean','SDS stop and source PEG/NaCl bead recovery',bridged,bridged.state)
     phosphorylated=treatment(g,'phosphorylate','T4PNK37C1h',S.PHOSPHORYLATION,ready,'source T4PNK in ligation buffer',K.CATALYST,R.CATALYST,ready.state)
     gel=g.input('gel','0.4%low-melting agarose in source T4ligation buffer; solidify on ice',K.CONDITION)

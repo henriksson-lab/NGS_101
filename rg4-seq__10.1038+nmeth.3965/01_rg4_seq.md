@@ -60,3 +60,15 @@ remain separate. No public sequencing reads were examined.
 ## First PCR extension
 
 The Online Methods give the two PCR stocks after denaturing gel recovery of ligated single-stranded cDNA. Supplementary Table 1 lists both oligo orders. Within the one source PCR, the graph now tracks the forward primer's pairing to the incoming strand and the extension that creates the reverse-primer site. The first-copy duplex retains the original strand’s distal N6 and C3 block and the first copy’s forward-primer 5′ tail. The next step checks both primer contacts on the resulting paired region. Only the representative complete copy is modeled. Actual completion across the pool, study-specific index assignments and acquired index layout remain open. No reads were sampled. [Published Online Methods](https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome) · [Published Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM356_ESM.xlsx)
+
+## Read 1 footprint on the representative library
+
+The forward PCR primer in Supplementary Table 1 contains the full standard
+TruSeq Read 1 site. On the reconstructed library that primer anneals to the
+bottom strand and begins copying immediately into the RNA-sense insert.
+This calculated footprint is conditional on use of the standard primer.
+The published acquisition remains single-end 150 bases. The loaded primer,
+index cycles and sample-to-index assignments remain open. Supplementary Figure 3
+reports four independent biological replicates for each of the three conditions.
+The private schematic shows the representative K⁺ library.
+[Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM356_ESM.xlsx) · [Supplementary Figure 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM355_ESM.pdf)

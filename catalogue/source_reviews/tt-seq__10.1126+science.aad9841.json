@@ -195,6 +195,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. Its hits did not establish the kit oligos.",
       "verification": "Protocol self-test, build, visible reaction sequence gate, zero duplex lint and source-review schema validation."
+    },
+    {
+      "round": "2026-12-05-capture-fractions",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Delegated 4sU purification from post-precipitation RNA to MinElute cleanup.",
+      "locations": "Schwalb 2016 published supplement, RNA-seq lines 19–32 and sequencing controls lines 45–48. Dölken 2008 published PDF, Biotinylation and purification of 4sU-labeled RNA, lines 940–973.",
+      "findings": "The inherited workflow denatures the RNA, incubates it with streptavidin beads, retains the beads on a magnetic column, washes, and elutes twice with DTT. The predecessor explicitly recovers the first two washes as unbound RNA. TT-seq identifies separate total-RNA comparator portions, so use of the early wash fraction in TT-seq remains open. The graph preserves the post-elution bead fraction.",
+      "oligo_scraper": "Reran the cached source-bundle scan. This extraction/capture change adds no oligo.",
+      "deferred": [
+        "Historical NuGEN kit guide, exact PCR and ligation geometry, exact read and index primer assignments. No public reads sampled."
+      ],
+      "verification": "Normal wrapper self-test and page build, zero duplex lint issues, and source review validation."
     }
   ],
   "pending_sources": []

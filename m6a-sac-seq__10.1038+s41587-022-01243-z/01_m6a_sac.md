@@ -73,8 +73,8 @@ or exact PCR cycles were invented.
 The three graphs pass their normal sequencing publication gates. The input-control workflow opens by default and shows the Table 1 adapter sequences in the ligations that use them. The FTO− and FTO+ workflows can be expanded separately. Whole transcript/adduct occupancy,
 mutation fractions, exact copied molecules, historical PCR primer bodies,
 acquired index cycles and read landing remain unassembled. The intended RNA/
-cDNA acceptor classes are explicitly qualified inferred views; adapter chemistry
-is limited to free source stocks, not a fabricated mature library.
+cDNA acceptor classes are explicitly qualified inferred views, with representative
+sealed junctions and variable adjacent insert bases.
 
 A narrow source-transcription exception retains the actual nucleotide represented
 by `/iBiodT/`: the generic source parser drops that modified dT, while the model
@@ -129,3 +129,17 @@ qPCR component volumes add to 36.25 µl, while the table gives 25 µl total.
 The graph leaves reagent volumes, actual study cycle counts, primer orders
 and occupied sites unassigned.
 [Later author protocol, step 5d–e](https://pmc.ncbi.nlm.nih.gov/articles/PMC9485529/pdf/#page=14)
+
+### RNA adapter junction and RT primer contact
+
+Accepted-manuscript Methods line 215 specifies RNA adapter ligation, sequential
+5′ deadenylase and RecJf treatments, then RT primer annealing. The RNA adapter
+and RT primer rows were rechecked in the rendered publisher Supplementary
+Table 1 (PDF p. 29, printed p. 28; extracted lines 525–538). The annealed end
+is the full reverse complement of the 21-base primer. Its 5′ A pairs with
+the adapter's biotinylated dT. Its 3′ end points toward the adapter index,
+random window and RNA insert. In all three control workflows, the selected
+ligated class carries the sealed RNA junction and C3 block into adapter
+cleanup and then into primer annealing. The annealed class is shown in the C1
+bead recovery. The insert sequence, sample-index assignments, occupancy and
+primer pairing during later heat treatment remain unassigned.

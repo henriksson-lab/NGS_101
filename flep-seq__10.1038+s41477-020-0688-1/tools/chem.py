@@ -24,6 +24,8 @@ RT_PRIMER = Construct([
 AMPLIFICATION_SOURCE = "Jia et al., Nature Plants (2020), Methods, Library construction and sequencing using Nanopore and PacBio"
 SMARTER_REFERENCE = "Clontech SMARTer PCR cDNA Synthesis Kit 634926, PT4097-1 v040114, pp. 3, 5–6 and 10–12"
 ONT_REFERENCE = "Oxford Nanopore SQK-LSK109 Lambda checklist, CDE_9062_v109_revA_23May2018, pp. 2–5"
+NEB_LIGASE = "https://www.neb.com/en/products/m0242-t4-rna-ligase-2-truncated"
+NEB_LINKER = "https://www.neb.com/en-us/products/s1315-universal-mirna-cloning-linker"
 SWITCH_HANDLE = Segment("SMARTer II A disclosed handle", SMART_HANDLE + "AC", inferred=True)
 
 OBLIGATIONS = (
@@ -52,19 +54,22 @@ def protocol_graph():
     linker = Construct([LINKER], name="Activated 3′ linker")
     adapter = graph.input("linker", linker.name, MaterialKind.ADAPTER,
                           state=strand(linker, mod5="rApp", mod3="NH2"), source=SOURCE)
-    ligase = graph.input("ligase", "Truncated T4 RNA ligase 2 K227Q", MaterialKind.CATALYST)
+    ligase = graph.input("ligase", "Truncated T4 RNA ligase 2; Methods name K227Q and list M0242",
+                         MaterialKind.CATALYST, source=SOURCE)
     ready = Scene()
     ready.strand("rna", list(template), label=template.name, mod3="OH")
     ready.strand("linker", [LINKER], label=linker.name, mod5="rApp", mod3="NH2")
     ready.ligation_end("rna", rna_region.name, kind="single-strand", polarity="3-prime", owner="substrate")
     ready.ligation_end("linker", LINKER.name, kind="single-strand", polarity="5-prime", owner="adapter")
     heat = graph.input("ligation_preheat", "65 °C for 5 minutes, then cool on ice", MaterialKind.CONDITION)
-    prepared = graph.product("heated_rna_linker", "RNA and unligated linker after joint preheating",
-                             MaterialKind.MOLECULAR, state=ready)
+    prepared = graph.product("heated_rna", "RNA carried forward from joint preheating",
+                             MaterialKind.MOLECULAR, state=rna.state)
+    heated_linker = graph.product("heated_linker", "Same activated linker carried through preheating",
+                                  MaterialKind.ADAPTER, state=adapter.state)
     graph.react("preheat_ligation", "Heat RNA with linker before adding ligase",
                 StepKind.THERMAL_TREATMENT,
                 ((rna, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (heat, InputRole.CONDITION)),
-                (prepared,))
+                (prepared, heated_linker), source=SOURCE)
     ligation = AdapterLigationGeometry.known(
         "single-strand", ready, statement="Join the compatible RNA 3′-OH to the activated linker 5′ end.")
     ligated = Construct([*template, LINKER], name="RNA with covalently attached 3′ linker")
@@ -72,10 +77,19 @@ def protocol_graph():
     joined.junction("strand", rna_region.name, LINKER.name, text="sealed RNA–linker junction")
     linked = graph.product("linked_rna", ligated.name, MaterialKind.MOLECULAR,
                            state=joined, chemical_state=ligated)
-    excess = graph.product("ligation_remainders", "Free linker and other reaction components", MaterialKind.MOLECULAR)
-    graph.react("ligate", "Ligate the preadenylated linker to the RNA 3′ end", StepKind.LIGATION,
-                ((prepared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
-                (linked, excess), geometry=ligation)
+    excess = graph.product("ligation_remainders", "Free linker and other components of the same mixture",
+                           MaterialKind.MOLECULAR)
+    ligation_buffer = graph.input("ligation_buffer", "T4 RNA ligase reaction buffer",
+                                  MaterialKind.CONDITION)
+    peg = graph.input("ligation_peg", "PEG 8000 crowding reagent", MaterialKind.CONDITION)
+    protectant = graph.input("ligation_rnaseout", "RNaseOUT", MaterialKind.MOLECULAR)
+    incubation = graph.input("ligation_incubation", "16 °C for 10 hours", MaterialKind.CONDITION)
+    graph.react("ligate", "Ligate the preheated, preadenylated linker to the RNA 3′ end", StepKind.LIGATION,
+                ((prepared, InputRole.TEMPLATE), (heated_linker, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION),
+                 (peg, InputRole.CONDITION), (protectant, InputRole.STRUCTURAL),
+                 (incubation, InputRole.CONDITION)), (linked, excess), geometry=ligation,
+                source=SOURCE)
     cleanup = graph.input("zymo", "Zymo RNA Clean & Concentrator-5", MaterialKind.CONDITION)
     purified = graph.product("purified_rna", "Recovered linker-bearing RNA", MaterialKind.MOLECULAR,
                              state=joined, chemical_state=ligated)
@@ -107,8 +121,8 @@ def protocol_graph():
     switched_cdna = graph.product("switched_cdna", switched.name, MaterialKind.MOLECULAR,
                                   state=strand(switched), chemical_state=switched, inferred=True)
     # This stage references the catalyst already present during RT.
-    graph.react("switch_copy", "INFERRED — copy the SMARTer handle within the same RT reaction",
-                StepKind.EXTENSION,
+    graph.react("switch_copy", "INFERRED — template-switch and copy the SMARTer handle within the same RT reaction",
+                StepKind.TEMPLATE_SWITCHING,
                 ((cdna, InputRole.TEMPLATE), (switch, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
                 (switched_cdna,), reason="Kit reference supports the switched class; the switch "
                                          "junction and study kit revision remain unresolved.")
@@ -237,7 +251,9 @@ def protocol_graph():
     )
     graph.declare_reviewed_scope(("switch_oligo", "switch_copy"), SMARTER_REFERENCE)
     graph.declare_reviewed_scope(
-        ("rna", "linker", "ligation_preheat", "preheat_ligation", "ligase", "ligate", "zymo", "cleanup", "rt_primer", "rt", "rt_copy"), SOURCE,
+        ("rna", "linker", "ligation_preheat", "preheat_ligation", "heated_rna", "heated_linker",
+         "ligase", "ligation_buffer", "ligation_peg", "ligation_rnaseout", "ligation_incubation",
+         "ligate", "zymo", "cleanup", "rt_primer", "rt", "rt_copy"), SOURCE,
     )
     for item in OBLIGATIONS:
         graph.add_source_item(item)
@@ -253,6 +269,10 @@ def render_page():
         info("Private preview of the MinION route. INFERRED — the representative adapter end derives from the named checklist. The displayed switch handle "
              "is from the historical SMARTer kit manual. The RNA body, any native poly(A), "
              "and the switch junction are symbolic."),
+        info("The Methods name the K227Q ligase and print M0242. NEB lists M0242 as "
+             'truncated T4 RNA ligase 2 and identifies K227Q separately. The exact study '
+             f'variant remains open. <a href="{NEB_LIGASE}">NEB M0242 specifications</a> · '
+             f'<a href="{NEB_LINKER}">NEB S1315 linker</a>'),
         workflow_panel(workflow_from_protocol_graph(graph, "minion_library")),
         info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation and cleanup. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),
         "</main>",
@@ -264,6 +284,8 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
+    check("Ligation uses the linker carried through joint preheating",
+          graph.steps["ligate"].inputs[1].material, "heated_linker")
     check("Ligation cleanup supplies the RT template", graph.steps["rt_copy"].inputs[0].material, "purified_rna")
     check("MinION sequencing follows the ligated cDNA cleanup",
           graph.terminals["minion_library"].disposition, Disposition.SEQUENCING)

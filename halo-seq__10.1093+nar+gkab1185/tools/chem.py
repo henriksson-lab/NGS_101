@@ -101,8 +101,22 @@ def add_library(g, current, *, prefix, stock_description):
     g.react(prefix + 'library_input_allocation','Actual100ng RNA library-input allocation',S.SPLIT,((current,R.TEMPLATE),),(library_input,untransferred))
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'No total eluate RNA mass, volume allocation or subsequent stock fate inferred.'))
     current=library_input
-    kit = g.input(prefix + 'kapa', 'KAPA RNA HyperPrep library reagents; exact edition and depletion stocks unassigned',
-                  K.CONDITION)
+    fragmentation = g.input(prefix + 'kapa_fragmentation', 'KAPA fragmentation conditions',
+                            K.CONDITION, inferred=True, source=HYPERPREP_REFERENCE)
+    fragmented = g.product(prefix + 'fragmented_rna', 'RNA fragments in the kit reference route',
+                           K.MOLECULAR, inferred=True)
+    g.react(prefix + 'kit_handoff', 'INFERRED — fragment RNA in the named kit family',
+            S.FRAGMENTATION, ((current, R.TEMPLATE), (fragmentation, R.CONDITION)),
+            (fragmented,), source=HYPERPREP_REFERENCE)
+    primer = g.input(prefix + 'random_rt_primer', 'KAPA random priming contribution',
+                     K.OLIGO, inferred=True, source=HYPERPREP_REFERENCE)
+    rt = g.input(prefix + 'kapa_rt', 'KAPA reverse transcriptase role',
+                 K.CATALYST, inferred=True, source=HYPERPREP_REFERENCE)
+    copied = g.product(prefix + 'first_cdna', 'RNA–first-strand cDNA hybrids and reaction companions',
+                       K.MOLECULAR, inferred=True)
+    g.react(prefix + 'first_strand', 'INFERRED — synthesize first-strand cDNA by random priming',
+            S.REVERSE_TRANSCRIPTION, ((fragmented, R.TEMPLATE), (primer, R.STRUCTURAL),
+                                      (rt, R.CATALYST)), (copied,), source=HYPERPREP_REFERENCE)
     insert = Construct([Segment('RNA-derived paired cDNA; sequence unassigned', 'XXXX',
                                 placeholder=True, inferred=True)])
     end_prep = EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True)
@@ -110,10 +124,14 @@ def add_library(g, current, *, prefix, stock_description):
     tailed.note('bottom', 'In both kit guides, this second strand contains dU at variable positions.')
     prepared = g.product(prefix + 'tailed_cdna', 'Representative dA-tailed cDNA',
                          K.MOLECULAR, state=tailed, inferred=True, source=HYPERPREP_REFERENCE)
-    g.react(prefix + 'kit_handoff', 'INFERRED — prepare dA-tailed cDNA using the named kit family',
-            S.MAGIC, ((current, R.TEMPLATE), (kit, R.CONDITION)), (prepared,),
-            reason='Both guide candidates use first-strand copying, second-strand dU marking '
-                   'and dA-tailing. The actual depletion route, kit edition and workup remain open.')
+    enzyme_mix = g.input(prefix + 'second_strand_tail_mix',
+                         'Kit-family second-strand synthesis and A-tailing enzyme mix',
+                         K.CATALYST, inferred=True, source=HYPERPREP_REFERENCE)
+    marking = g.input(prefix + 'strand_marking_buffer', 'Second Strand Marking Buffer',
+                      K.MOLECULAR, inferred=True, source=HYPERPREP_REFERENCE)
+    g.react(prefix + 'second_strand_tail', 'INFERRED — synthesize the dU-marked strand and add dA ends',
+            S.EXTENSION, ((copied, R.TEMPLATE), (enzyme_mix, R.CATALYST), (marking, R.STRUCTURAL)),
+            (prepared,), source=HYPERPREP_REFERENCE)
     geometry = reported_adapter_end(
         'Conditional DNA adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
         substrate_scenes=(tailed,), inferred=True,

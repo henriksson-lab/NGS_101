@@ -90,11 +90,24 @@ def rt_primer(barcode='TATT'):
       Segment('UMI part2','NNN',placeholder=True,feature=feature('hiclip_umi_3','umi','random',group='hiclip_composite_umi',part='second')),
       Segment('RT body',RT_BODY)])
 
+def primer_contact():
+    binding = revcomp(RT_BODY[-9:])
+    body = A_RNA.replace('U', 'T')
+    start = body.index(binding)
+    return body[:start], binding
+
+
 def primer_scene():
-    binding=revcomp(RT_BODY[-9:]);a=Adapter('A');body=a.bases.replace('U','T');start=body.index(binding)
-    sc=Scene();sc.strand('A',[Segment('prefix',body[:start]),Segment('binding',binding),Segment('terminal ddC','C')],mod3='ddC: no3′OH')
-    sc.anneal('RT',[*list(rt_primer())[:-1],Segment('RT body upstream',RT_BODY[:-9]),Segment('RT3′binding',RT_BODY[-9:])],to='A',pair=('RT3′binding','binding'),unpaired=('RT body upstream',))
+    prefix, binding = primer_contact()
+    sc = Scene()
+    sc.strand('A', [Segment('adapter A 5′ RNA interval', prefix.replace('T', 'U')),
+                    Segment('adapter A RNA contact', binding.replace('T', 'U')), Segment('terminal ddC', 'C')],
+              mod3='ddC: no 3′ OH')
+    sc.anneal('RT', [*list(rt_primer())[:-1], Segment('RT body upstream', RT_BODY[:-9]),
+                     Segment('RT 3′ binding', RT_BODY[-9:])],
+              to='A', pair=('RT 3′ binding', 'adapter A RNA contact'), unpaired=('RT body upstream',))
     return sc
+
 
 def bridge_scene(adapter_a, adapter_b, *, sealed=False):
     """Show chain order and end groups for the selected A/B class."""
@@ -148,7 +161,7 @@ def bamhi_reopened_cdna(cdna):
     view = Scene()
     view.strand('reopened cDNA', reopened, mod5='P', mod3='OH',
                 label='INFERRED — selected cDNA reopened at the designed BamHI site')
-    view.junction('reopened cDNA', through_circle[0].name, parts[0].name,
+    view.junction('reopened cDNA', parts[-1].name, parts[0].name,
                   'Former CircLigase junction')
     return view
 
@@ -209,22 +222,36 @@ def protocol_graph():
                 reason=reason, geometry=geometry)
         return output
 
-    def recover(key, label, template, condition, retained, rejected, *, affinity=False):
+    def recover(key, label, template, condition, retained, rejected, *, affinity=False, state=None):
         material_kind = K.SELECTION if affinity else K.CONDITION
         input_role = R.SELECTION if affinity else R.CONDITION
         reagent = g.input(key + '_reagent', condition, material_kind)
-        kept = g.product(key + '_kept', retained, K.MOLECULAR)
+        kept = g.product(key + '_kept', retained, K.MOLECULAR, state=state)
         waste = g.product(key + '_reject', rejected, K.WASTE)
         kind = S.AFFINITY_CAPTURE if affinity else S.EXTRACTION
         g.react(key, label, kind, ((template, R.TEMPLATE), (reagent, input_role)), (kept, waste))
         g.discard(waste, 'Excluded by this physical recovery.')
         return kept
 
-    released = recover('urea_release', 'Release cross-linked RNPs from the original beads',
-                       washed3, 'Urea cracking buffer followed by magnetic clearing',
+    urea = g.input('urea_denaturant', 'Urea cracking buffer with SDS', K.CONDITION,
+                   source=SOURCE)
+    denatured = stage('denature_rnp', 'Denature the protein complexes in hot urea cracking buffer',
+                       S.THERMAL_TREATMENT, washed3, ((urea, R.CONDITION),))
+    released = recover('urea_release', 'Collect the supernatant from the first bead suspension',
+                       denatured, 'Source supernatant transfer',
                        'Denatured RNP-containing supernatant', 'Original beads and residual bound material')
+    dilution = g.input('urea_diluent', 'Ice-cold Tween 20 IP buffer with inhibitors',
+                       K.CONDITION, source=SOURCE)
+    diluted = g.product('diluted_urea_supernatant', 'RNP supernatant after dilution',
+                        K.MOLECULAR)
+    g.react('dilute_urea', 'Dilute the cracking buffer with cold IP buffer',
+            S.GENERIC, ((released, R.TEMPLATE), (dilution, R.CONDITION)), (diluted,),
+            changes_molecule=False)
+    cleared = recover('clear_original_beads', 'Magnetically clear residual original beads',
+                      diluted, 'Magnetic clearing after dilution',
+                      'Cleared denatured RNP supernatant', 'Any residual original beads')
     rebound = recover('stringent_ip', 'Recapture FLAG–STAU1 RNPs and wash under stringent conditions',
-                      released, 'Fresh anti-FLAG Protein G beads',
+                      cleared, 'Fresh anti-FLAG Protein G beads',
                       'Washed bead-bound RNPs', 'Unbound material and washes', affinity=True)
     label_portion = g.product('label_portion', '20% of the bead suspension for labelling', K.MOLECULAR)
     other_portion = g.product('unlabelled_portion', 'Remaining 80% of the bead suspension', K.MOLECULAR)
@@ -258,25 +285,37 @@ def protocol_graph():
                  K.OLIGO, state=rt_primer(), chemical_state={'five_prime': 'P'})
     ssiii = g.input('superscript_iii', 'SuperScript III', K.CATALYST)
     dntps = g.input('rt_nucleotides', 'Source RT dNTP mix', K.MOLECULAR)
-    cDNA_body = Construct([*rt_primer(), Segment('Unassigned RNA-derived cDNA', 'N',
-                                                 placeholder=True, inferred=True)])
+    primed = stage('anneal_rt_primer', 'INFERRED — place Rt15clip on adapter A',
+                   S.HYBRIDIZATION, isolated, ((rt, R.STRUCTURAL),), state=primer_scene())
+    prefix, _ = primer_contact()
+    cDNA_body = Construct([*rt_primer(), Segment("Copied adapter A 5′ segment", revcomp(prefix),
+                                                 inferred=True),
+                           Segment('Unassigned RNA-derived cDNA', 'N',
+                                   placeholder=True, inferred=True)])
     copied = Scene()
     copied.strand('cDNA', list(cDNA_body), mod5='P', mod3='OH',
-                  label='Representative cDNA and the original primer-derived ends')
-    cdna = stage('reverse_transcribe', 'Reverse transcribe with Rt15clip', S.REVERSE_TRANSCRIPTION,
-                 isolated, ((rt, R.STRUCTURAL), (ssiii, R.CATALYST), (dntps, R.STRUCTURAL)),
-                 state=copied, reason='The source describes crosslink-associated stops; '
-                                      'the copied RNA sequence and stop site remain unassigned.')
+                  label='INFERRED — selected cDNA if RT copies through the adapter A prefix')
+    cdna = stage('reverse_transcribe', 'Reverse transcribe with annealed Rt15clip', S.REVERSE_TRANSCRIPTION,
+                 primed, ((primed, R.SELF_PRIMER), (ssiii, R.CATALYST), (dntps, R.STRUCTURAL)),
+                 state=copied, reason='The copied RNA sequence and cross-link-associated stop '
+                                      'site remain unassigned.')
     alkali = g.input('alkali', 'NaOH and subsequent neutralization conditions', K.CONDITION)
     hydrolyzed = stage('hydrolyze_rna', 'Hydrolyze RNA after RT and neutralize', S.CHEMICAL_CONVERSION,
                        cdna, ((alkali, R.CONDITION),), state=copied)
+    pellet = recover('precipitate_cdna', 'Precipitate cDNA after RNA hydrolysis', hydrolyzed,
+                     'Source ethanol precipitation', 'Recovered cDNA pellet',
+                     'Nonretained precipitation fractions', state=copied)
     gel = g.input('gel_size_selection', 'Denaturing gel selection of 100–300 nt cDNA', K.SELECTION)
-    selected = g.product('selected_cdna', 'Recovered size-selected single-stranded cDNA',
-                         K.MOLECULAR, state=copied)
-    rejected = g.product('gel_reject', 'Unselected gel material and physical workup fractions', K.WASTE)
-    g.react('select_cdna', 'Recover cDNA in the 100–300 nt window', S.SELECTION,
-            ((hydrolyzed, R.TEMPLATE), (gel, R.SELECTION)), (selected, rejected))
-    g.discard(rejected, 'Excluded by gel excision and subsequent purification.')
+    gel_slice = g.product('selected_cdna_band', 'Excised 100–300 nt cDNA gel band',
+                          K.MOLECULAR, state=copied)
+    rejected = g.product('gel_reject', 'Material outside the selected gel band', K.WASTE)
+    g.react('select_cdna', 'Excise the 100–300 nt cDNA band from the denaturing gel', S.SELECTION,
+            ((pellet, R.TEMPLATE), (gel, R.SELECTION)), (gel_slice, rejected))
+    g.discard(rejected, 'Excluded by gel excision.')
+    selected = recover('recover_cdna_from_gel', 'Extract cDNA from the crushed gel and precipitate it',
+                       gel_slice, 'TE extraction from the gel and ethanol precipitation',
+                       'Recovered size-selected single-stranded cDNA',
+                       'Gel and nonretained precipitation fractions', state=copied)
     circ = g.input('circligase', 'CircLigase II', K.CATALYST)
     circular = stage('circularize_cdna', 'Circularize the selected cDNA', S.CIRCULARIZATION,
                      selected, ((circ, R.CATALYST),),
@@ -334,14 +373,17 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'bound_duplex', 'adapter_a', 'adapter_b', 'truncated_ligase', 'first_ligation',
         'washed_first_wash', 'pnk', 'pnk_deblock', 'washed_pnk_wash', 'ligase1',
-        'second_ligation', 'washed_hybrid_wash', 'urea_release_reagent', 'urea_release',
+        'second_ligation', 'washed_hybrid_wash', 'urea_denaturant', 'denature_rnp',
+        'urea_release_reagent', 'urea_release', 'urea_diluent', 'dilute_urea',
+        'clear_original_beads_reagent', 'clear_original_beads',
         'stringent_ip_reagent', 'stringent_ip', 'allocate_label', 'hot_pnk', 'label_atp',
         'label_rnp', 'label_buffer_exchange_reagent', 'label_buffer_exchange', 'recombine_rnp',
         'gel_input_recovery_reagent', 'gel_input_recovery', 'select_membrane_reagent', 'select_membrane',
         'rna_release_pk', 'release_membrane_rna', 'isolate_hybrid_rna_reagent', 'isolate_hybrid_rna',
         'high_rnase_rt_primer',
-        'superscript_iii', 'rt_nucleotides', 'reverse_transcribe', 'alkali', 'hydrolyze_rna',
-        'gel_size_selection', 'select_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
+        'superscript_iii', 'rt_nucleotides', 'anneal_rt_primer', 'reverse_transcribe', 'alkali', 'hydrolyze_rna',
+        'precipitate_cdna_reagent', 'precipitate_cdna', 'gel_size_selection', 'select_cdna',
+        'recover_cdna_from_gel_reagent', 'recover_cdna_from_gel', 'circligase', 'circularize_cdna', 'cut_oligo',
         'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'bamhi_heat_condition', 'stop_bamhi', 'linear_precipitation', 'recover_linear', 'allocate_pcr', 'p5_solexa',
         'solexa_mix', 'solexa_components', 'p3_solexa', 'pcr_polymerase', 'library_pcr', 'library',
     ), SOURCE)
@@ -392,8 +434,9 @@ def selftest():
     graph = protocol_graph()
     reopened = graph.materials['pcr_allocation'].state.strands['reopened cDNA'].segs
     c('BamHI-reopened PCR allocation retains the former circular junction',
-      tuple(part.name for part in reopened[1:5]),
-      ('Unassigned RNA-derived cDNA', 'UMI part1', 'sample barcode', 'UMI part2'))
+      tuple(part.name for part in reopened[1:6]),
+      ("Copied adapter A 5′ segment", 'Unassigned RNA-derived cDNA', 'UMI part1',
+       'sample barcode', 'UMI part2'))
     c('Only the remaining published source and preparation scope blocks promotion',
       graph.publication_problems(), ["authoritative source item 'unreviewed_final_vor' is not accounted for"])
     c.report()

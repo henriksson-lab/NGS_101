@@ -46,3 +46,15 @@ The associated manuscript also separates trypsin release of the ES
 cells from the following pelleting and PBS wash. The production graph
 shows those boundaries before resuspension for sorting.
 [Associated manuscript, Sorting](https://pmc.ncbi.nlm.nih.gov/articles/PMC4008384/)
+
+## Genomic DNA recovery from sorted and unsorted cells
+
+The associated manuscript names the QIAamp DNA Mini Kit for both populations.
+The June 2012 handbook's cultured-cell procedure directs readers to the spin
+protocol after preparing the cells and adding protease. The reference workup
+now shows protease-assisted lysis, ethanol-assisted membrane loading,
+separate AW1 and AW2 washes, and DNA elution. The load filtrate and wash
+fractions leave each sample's DNA route separately. Each eluate feeds
+the five PCR allocations for its own population. The study's handbook
+revision, input amount, eluent and exact settings remain open.
+[QIAGEN handbook, June 2012](https://ptacts.uspto.gov/ptacts/public-informations/petitions/1550143/download-documents?artifactId=uGAy1mb5oXS2g9nk5ICMCcrbXbWv-3F4kYgICrtMfuePqrlni20w3_E#page=51)

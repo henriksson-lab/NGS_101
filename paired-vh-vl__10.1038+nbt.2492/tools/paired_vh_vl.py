@@ -121,12 +121,41 @@ def protocol_graph():
             ((pair,R.TEMPLATE),(dna_pol,R.CATALYST)), (linked, byproduct),
             geometry=geometry, relations=(MolecularRelation.OVERLAP_EXTENSION,))
     g.declare_overlap_product(linked)
-    cleanup=g.input('cleanup','Ether emulsion extraction and silica spin-column recovery',K.SELECTION)
-    recovered=g.product('recovered','Recovered cDNA mixture including linked and unresolved coproduct classes; not selectively purified by identity',K.MOLECULAR,chemical_state={'copresent_classes':'Desired linked material and source Fig1c coproduct; exact identity/amount/fates unassembled'})
-    waste=g.product('emulsion_waste','Discarded oil/ether phases and unretained column material',K.WASTE)
-    g.react('recover','Break emulsion, remove oil and recover cDNA',S.CLEANUP,
-        ((linked,R.TEMPLATE),(byproduct,R.TEMPLATE),(cleanup,R.SELECTION)),(recovered,waste))
-    g.discard(waste,'Oil/ether upper phases and column wash material discarded during recovery')
+    recovery_scope = {'copresent_classes': 'Linked cDNA and the Fig. 1c coproduct; individual recoveries unassigned'}
+    recovery_targets = []
+    inputs = ((linked, R.TEMPLATE), (byproduct, R.TEMPLATE))
+    workup = (
+        ('remove_bulk_oil', 'Centrifuge and remove the upper mineral oil phase',
+         None, 'Emulsion after bulk oil removal', 'Upper mineral oil phase'),
+        ('extract_ether_1', 'Break the emulsion with diethyl ether and remove the upper phase',
+         'Diethyl ether for the first extraction', 'Aqueous cDNA fraction', 'First ether/oil upper phase'),
+        ('extract_ether_2', 'Repeat the ether extraction',
+         'Diethyl ether for the second extraction', 'Aqueous cDNA fraction', 'Second ether upper phase'),
+        ('extract_ether_3', 'Perform the third ether extraction',
+         'Diethyl ether for the third extraction', 'Aqueous cDNA fraction', 'Third ether upper phase'),
+        ('evaporate_ether', 'Remove residual ether in the SpeedVac',
+         None, 'Aqueous cDNA after ether removal', 'Evaporated residual ether'),
+        ('bind_silica', 'Add DNA binding buffer and load the silica spin column',
+         'DNA binding buffer and silica spin column', 'Column-bound cDNA', 'Column loading flow-through'),
+        ('wash_silica', 'Wash the silica column twice with wash buffer',
+         'Spin-column wash buffer', 'Washed column-bound cDNA', 'Combined column wash flow-through'),
+        ('elute_cdna', 'Elute the recovered cDNA in 40 µL nuclease-free water',
+         'Nuclease-free elution water', 'Recovered cDNA mixture', 'Spent spin column'),
+    )
+    for key, label, supply_label, retained_label, excluded_label in workup:
+        if supply_label:
+            supply_key = key + '_supply'
+            supply = g.input(supply_key, supply_label, K.CONDITION)
+            inputs += ((supply, R.CONDITION),)
+            recovery_targets.append(supply_key)
+        recovered = g.product(key + '_retained', retained_label, K.MOLECULAR,
+                              chemical_state=recovery_scope)
+        waste = g.product(key + '_excluded', excluded_label, K.WASTE)
+        g.react(key, label, S.CLEANUP, inputs, (recovered, waste))
+        g.discard(waste, 'Excluded by this physical workup')
+        recovery_targets.extend((key, recovered.id, waste.id))
+        inputs = ((recovered, R.TEMPLATE),)
+    g.declare_reviewed_scope(tuple(recovery_targets), SOURCE + '; Methods line 107')
     heavy_nested=g.input('heavy_nested','Table 6 nested heavy constant-region primer pool',K.OLIGO)
     light_nested=g.input('light_nested','Table 6 nested light constant-region primer pool',K.OLIGO)
     chosen=g.product('nested_template','Actual 4 µl selected from 40 µl recovered cDNA for nested PCR',K.MOLECULAR,chemical_state=recovered.chemical_state)
@@ -154,7 +183,7 @@ def protocol_graph():
         limitation='2×250 paired-end MiSeq interrogates CDR-H3/CDR-L3 at opposite outer portions. Sequencing adapters/priming sites and exact cycle coordinates remain unassigned in this pass.'))
     g.declare_reviewed_scope(('cells','lysis_buffer','lysate','lysis','poly_dt','captured','unbound','capture',
         'ch_amplifier','cl_amplifier','linkage_primers','one_step_mix','first_strands','rt','linked','byproduct','linkage_pcr','anneal_chains','extend_chains',
-        'cleanup','recovered','emulsion_waste','recover','heavy_nested','light_nested','taq','amplified',
+        'heavy_nested','light_nested','taq','amplified',
         'nested_pcr','gel','selected','gel_rejected','gel_select','library','sequencing_handoff'),SOURCE)
     g.declare_reviewed_scope(('emulsion_oil','emulsion_array','blocked_membrane', 'one_step_inventory', 'nested_input', 'nested_supplies', 'nested_inventory'),'Same source Methods103–107 and publishedFig1/Table 5–6: prepared blocked membrane/2.85ml RT-PCR reaction mixture withBSA andcopresent primer components,4-of40ul cDNA nested template, actual source supply classes. No extra primer doses or pure-product separation implied.')
     return g.require_publishable()
@@ -174,7 +203,7 @@ def selftest():
     c=Check();g=protocol_graph()
     c('Source overlap tails are complementary',revcomp(H_TAIL),L_TAIL)
     c('Linked reference retains one overlap',LINK.product().top().count(L_TAIL),1)
-    c('Source coproduct remains copresent into recovery',any(i.material=='byproduct'for i in g.steps['recover'].inputs),True)
+    c('Source coproduct remains copresent into recovery',any(i.material=='byproduct'for i in g.steps['remove_bulk_oil'].inputs),True)
     c('No imagined coproduct separation', 'byproduct'in g.terminals,False)
     c('No arbitrary library ligation inferred',g.steps['sequencing_handoff'].kind,S.MAGIC)
     from storage import sources_root

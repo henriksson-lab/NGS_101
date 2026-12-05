@@ -134,3 +134,19 @@ were sampled.
 ### BamHI stop before cDNA recovery
 
 The [accepted manuscript, Methods, Circulization and linearization of cDNAs](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/pdf/#page=13), places heat inactivation between BamHI digestion and ethanol precipitation. The private graph preserves the reopened cDNA mixture through this separate stop. Final published revision applicability and the complete first PCR geometry remain unresolved.
+
+## Denaturing recapture and cDNA recovery
+
+Kiel et al. describe hot urea/SDS denaturation before Tween-buffer dilution
+and immunoprecipitation. The hiCLIP manuscript specifies its own starting
+bead suspension, transfer, dilution, residual-bead clearing and FLAG–STAU1
+recapture. The graph shows these as separate operations. The older Kudla
+CLASH paper supplies historical context for the direct-arm ligation strategy.
+[Kiel et al.](https://doi.org/10.1074/jbc.M403632200) · [Kudla et al.](https://doi.org/10.1073/pnas.1017386108)
+
+The selected cDNA view shows the computed Rt15clip contact before RT and
+retains a conditional copy of the adapter A prefix before the
+unresolved RNA-derived interval. After RNA hydrolysis and neutralization,
+the workflow shows pre-gel ethanol precipitation, band excision and
+recovery before circularization. The published version-of-record Methods,
+opposing PCR contact and full read mask remain open.

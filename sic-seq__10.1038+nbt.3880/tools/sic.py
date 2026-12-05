@@ -12,7 +12,7 @@ from page import head, info, table
 from protocol_model import role
 from protocol_views import WorkflowSection, PlanLimitationSection, OligoSection, OligoEntry, assemble_page
 PAGE_FILE='sic.html'
-SOURCE='Associated accepted manuscript PMC5531050, Results workflow/synthetic-community validation and Online Methods; publisher corrected SI identity/Fig1caption only. No whole-VOR equivalence or complete linked-source review is asserted.'
+SOURCE='Associated accepted manuscript PMC5531050, Results workflow/synthetic-community validation and Online Methods; publisher corrected SI identity and Figure 1 device layout. No whole-VOR equivalence or complete linked-source review is asserted.'
 BARCODE_PREFIX='GCAGCTGGCGTAATAGCGAGTACAATCTGCTCTGATGCCGCATAG'
 BARCODE_TAIL='TAAGCCAGCCCCGACACT'
 FL127=il.P5+nx.S5
@@ -66,15 +66,54 @@ def _parts(g,key,stock):
     return enzyme,nt,buffer
 
 
+
+def prepare_microgels(g, cells):
+    source = 'Associated manuscript, Cell Encapsulation in Agarose Microgels and Resuspending Microgels in Aqueous Buffer'
+    agarose = g.input('agarose', 'Source molten low-gelling-temperature agarose', K.MOLECULAR)
+    oil = g.input('initial_oil', 'Source HFE-7500 with Krytox surfactant', K.MOLECULAR)
+    encapsulation = g.input('encapsulation_conditions', 'Source equal-volume cell and agarose streams',
+                            K.CONDITION)
+    dispersed = g.product('cell_droplets', 'Cell and agarose droplets in the emulsion', K.MOLECULAR)
+    bulk_oil = g.product('initial_carrier', 'Surrounding oil from the initial emulsion', K.MOLECULAR)
+    g.react('prepare_microgels', 'Co-encapsulate cells and molten agarose in droplets',
+            S.PARTITION, ((cells,R.TEMPLATE), (agarose,R.STRUCTURAL), (oil,R.STRUCTURAL),
+                          (encapsulation,R.CONDITION)), (dispersed,bulk_oil),
+            changes_molecule=False,source=source)
+    cooling = g.input('microgel_cooling', 'Source collection on ice and cold incubation',
+                      K.CONDITION)
+    solidified = g.product('solidified_microgels','Solidified agarose microgels in emulsion',
+                           K.MOLECULAR)
+    g.react('solidify_microgels', 'Cool the droplets to solidify the agarose', S.THERMAL_TREATMENT,
+            ((dispersed,R.TEMPLATE),(cooling,R.CONDITION)), (solidified,), source=source)
+    oil_removal = g.input('initial_oil_separation', 'Source centrifugation and oil aspiration',
+                          K.CONDITION)
+    depleted = g.product('initial_oil_depleted','Remaining microgel emulsion', K.MOLECULAR)
+    aspirated = g.product('initial_oil_aspirated','Removed bulk oil',K.WASTE)
+    g.react('separate_initial_oil', 'Remove bulk oil after solidification', S.CLEANUP,
+            ((solidified,R.TEMPLATE),(bulk_oil,R.TEMPLATE),(oil_removal,R.CONDITION)),
+            (depleted,aspirated),source=source)
+    g.discard(aspirated,'Source bulk oil discarded before emulsion breaking.')
+    remaining = depleted
+    for pass_number in (1,2):
+        prefix = f'microgel_break_{pass_number}'
+        pfo = g.input(prefix+'_pfo', 'Source perfluorooctanol in HFE-7500',K.MOLECULAR)
+        broken = g.product(prefix+'_product','Microgel and solvent mixture before separation',K.MOLECULAR)
+        g.react(prefix, f'Break the microgel emulsion, pass {pass_number}', S.GENERIC,
+                ((remaining,R.TEMPLATE),(pfo,R.STRUCTURAL)),(broken,),
+                changes_molecule=False,source=source)
+        remaining = cleanup(g,prefix+'_recover',broken,
+                            'Source centrifugation and removal of the released oil',
+                            'Microgels retained after oil removal')
+    remaining = cleanup(g,'extract_residual_oil',remaining,
+                        'Two source hexane and Span 80 workups',
+                        'Microgels after residual-oil extraction')
+    return cleanup(g,'transfer_aqueous',remaining,'Three source TE and Triton X-100 washes',
+                   'Washed microgel collection in aqueous TE',kind=K.BIOLOGICAL)
+
 def protocol_graph():
     g=ProtocolGraph('SiC-seq — synthetic microbial community branch',authority=SOURCE,representation='published_instance')
     cells=g.input('cells','Source artificial microbial community; individual genomes and occupancy unassigned',K.BIOLOGICAL,primary=True)
-    agarose=g.input('agarose','Source molten agarose stream; exact preparation unassembled',K.MOLECULAR)
-    encapsulation=g.input('encapsulation_conditions','Source equal-volume cell/agarose coflow into oil droplets, cooling then aqueous transfer; settings unexpanded',K.CONDITION)
-    microgels=g.product('cell_microgels','Source cell-containing microgel collection transferred into aqueous carrier; no perfect occupancy claim',K.BIOLOGICAL)
-    carrier=g.product('initial_carrier','Removed initial oil/carrier material; exact composition and losses unassigned',K.MOLECULAR)
-    g.react('prepare_microgels','Source aggregate cell encapsulation, cooling and transfer to aqueous phase',S.GENERIC,((cells,R.TEMPLATE),(agarose,R.STRUCTURAL),(encapsulation,R.CONDITION)),(microgels,carrier),changes_molecule=False)
-    g.mark_terminal(Terminal(carrier.id,Disposition.UNRESOLVED,'Source oil-to-aqueous transfer; carrier disposal and any cell/DNA losses unassigned.'))
+    microgels = prepare_microgels(g,cells)
     lytic=g.input('lytic_enzymes','Zymolyase,lysostaphin,mutanolysin and lysozyme in source buffer',K.CATALYST)
     lysed=g.product('lysed','Cell-wall-digested microgels and soluble lysate',K.MOLECULAR)
     g.react('cell_wall_lysis','Digest microbial cell walls overnight at37°C',S.DIGESTION,
@@ -90,16 +129,38 @@ def protocol_graph():
     genome=g.product('genome','Gel-retained native genomic material',K.MOLECULAR,state=NATIVE.scene(),chemical_state=NATIVE)
     g.react('retained_state','Record native genome retention after source microgel washes',S.GENERIC,
         ((washed,R.TEMPLATE),),(genome,),changes_molecule=False,
-        reason='Qualitative reference-state annotation only; actual source re-encapsulation with reagents is included in the following tagmentation boundary. Occupancy and losses remain unassigned.')
-    tag_stock=g.input('tagmentation_stock','One actual source8µl Nextera enzyme preparation; molecular internals unassembled',K.MOLECULAR)
-    tn5=g.product('tn5','Transposase component of that same source enzyme preparation',K.CATALYST)
-    adapters=g.product('loaded_adapters','Tag-donating component of that same preparation; loaded end geometry and packaging unassembled',K.ADAPTER)
-    g.react('tagmentation_components','Inventory of the one actual source tagmentation supply; no fresh adapter addition or physical fractionation',S.GENERIC,((tag_stock,R.TEMPLATE),),(tn5,adapters),changes_molecule=False)
-    tag_buffer=g.input('tagmentation_buffer','Source tagmentation buffer/water conditions; actual carrier and droplet membership unassigned',K.CONDITION)
-    fragments=g.product('fragments','Tagmented genomic fragments retained as associated macromolecular material',K.MOLECULAR,
-        state=TAGMENTED.scene(),chemical_state=TAGMENTED)
-    g.react('tagment','Source re-encapsulation with Nextera reagents then50°C1h tagmentation',S.TAGMENTATION,
-        ((genome,R.TEMPLATE),(adapters,R.STRUCTURAL),(tn5,R.CATALYST),(tag_buffer,R.CONDITION)),(fragments,))
+        reason='Qualitative reference-state annotation only; source re-encapsulation precedes the tagmentation reaction. Occupancy and losses remain unassigned.')
+    tagging_source = 'Associated manuscript, Tagmentation of Genomic DNA in Microgels'
+    tag_stock = g.input('tagmentation_stock','Source Nextera enzyme preparation',K.MOLECULAR)
+    tag_buffer = g.input('tagmentation_buffer','Tagmentation buffer and water in the source feed',
+                         K.CONDITION)
+    prepared_drops = g.product('tagmentation_droplets','Microgels and Nextera reagent in droplets',
+                              K.MOLECULAR)
+    oil_feed = g.input('tag_oil_feed','Oil inlet in the tagmentation droplet device; '
+                       'exact oil formulation unassigned',K.MOLECULAR)
+    tag_carrier = g.product('tagmentation_carrier','Continuous phase around tagmentation droplets',
+                            K.MOLECULAR)
+    g.react('tag_reencapsulation','Re-encapsulate washed microgels with the Nextera feed',
+            S.PARTITION, ((genome,R.TEMPLATE),(tag_stock,R.STRUCTURAL),(tag_buffer,R.CONDITION),
+                          (oil_feed,R.STRUCTURAL)), (prepared_drops,tag_carrier),
+            changes_molecule=False,source=tagging_source+'; published Supplementary Figure 1b')
+    retained_genome = g.product('tag_retained_genome','Genome component in the same droplets',
+                                K.MOLECULAR,state=genome.state,chemical_state=NATIVE)
+    tn5 = g.product('tn5','Transposase component already in those droplets',K.CATALYST)
+    adapters = g.product('loaded_adapters','Tag-donating component already in those droplets',
+                         K.ADAPTER)
+    current_buffer = g.product('tag_current_buffer','Nonincorporated conditions already in those droplets',
+                               K.CONDITION)
+    g.react('tagmentation_components','Identify components of the same tagmentation droplets',
+            S.GENERIC,((prepared_drops,R.TEMPLATE),),(retained_genome,tn5,adapters,current_buffer),
+            changes_molecule=False,source=tagging_source)
+    heat = g.input('tag_incubation','Source heating block at 50 °C for one hour',
+                   K.CONDITION)
+    fragments = g.product('fragments','Genomic fragments retained as transposase-associated material',
+                          K.MOLECULAR,state=TAGMENTED.scene(),chemical_state=TAGMENTED)
+    g.react('tagment','Tagment gel-retained genomes inside the droplets',S.TAGMENTATION,
+            ((retained_genome,R.TEMPLATE),(adapters,R.STRUCTURAL),(tn5,R.CATALYST),
+             (current_buffer,R.CONDITION),(heat,R.CONDITION)),(fragments,),source=tagging_source)
     template=g.input('barcode_template','Single random15-base cell barcode template',K.OLIGO,state=barcode_template())
     f128=g.input('fl128','FL128 barcode PCR primer',K.OLIGO,state=Construct([Segment('FL128',FL128)]))
     f129=g.input('fl129','FL129 P7-containing primer',K.OLIGO,state=Construct([Segment('FL129',FL129)]))
@@ -130,7 +191,7 @@ def protocol_graph():
     merged=g.product('merged_droplets','Actual sequentially merged gel/barcode/PCR droplet collection; internal membership unassigned',K.MOLECULAR)
     merger=g.input('merger_conditions','Source microfluidic merger then HFE-to-FC40 carrier replacement before thermal cycling',K.CONDITION)
     removed_phase=g.product('merger_removed_carrier','Source carrier removed before barcoding PCR; carryover unassigned',K.MOLECULAR)
-    g.react('droplet_merger','Physically merge gel/barcode/PCR droplets before molecular barcoding',S.GENERIC,((fragments,R.TEMPLATE),(clonal,R.TEMPLATE),(f127,R.STRUCTURAL),(f129_join,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION),(bst,R.CATALYST),(nt_buffer,R.CONDITION),(merger,R.CONDITION)),(merged,removed_phase),changes_molecule=False)
+    g.react('droplet_merger','Physically merge gel/barcode/PCR droplets before molecular barcoding',S.GENERIC,((fragments,R.TEMPLATE),(tag_carrier,R.TEMPLATE),(clonal,R.TEMPLATE),(f127,R.STRUCTURAL),(f129_join,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION),(bst,R.CATALYST),(nt_buffer,R.CONDITION),(merger,R.CONDITION)),(merged,removed_phase),changes_molecule=False)
     g.mark_terminal(Terminal(removed_phase.id,Disposition.UNRESOLVED,'Source carrier replacement; no quantitative recovery or perfectly isolated compartments implied.'))
     mt=g.product('merged_genome','Copresent tagmented genomic class in merged droplets',K.MOLECULAR,state=TAGMENTED.scene())
     mb=g.product('merged_barcode','Copresent barcode-factory product class and possible residuals',K.MOLECULAR)
@@ -170,7 +231,7 @@ def protocol_graph():
     g.sequence(loading,SequencingPlan(acquired_roles=('Read 1','Custom barcode index'),
         read_lengths={'Read 1':150},
         limitation='Synthetic-community MiSeq single-end150 and custom index primer specified. Source barcode width15 is a molecular feature, not an assumed index-cycle schedule; final strand/primer coordinates remain unassigned.'))
-    g.declare_reviewed_scope(('cell_microgels','lytic_enzymes','lysed','cell_wall_lysis','first_lysate_separation_selection','first_lysate_separation_kept','first_lysate_separation_waste','first_lysate_separation',
+    g.declare_reviewed_scope(('transfer_aqueous_kept','lytic_enzymes','lysed','cell_wall_lysis','first_lysate_separation_selection','first_lysate_separation_kept','first_lysate_separation_waste','first_lysate_separation',
         'protease','proteolysed','proteolysis','microgel_washes_selection','microgel_washes_kept','microgel_washes_waste','microgel_washes','genome','retained_state',
         'tn5','loaded_adapters','fragments','tagment','barcode_template','fl128','fl129','phusion','clonal_barcodes','barcode_pcr','fl127','barcoding_mix','joined','genome_barcoding',
         'pipette','retained_drops','coalesced','drop_selection','emulsion_breaker','break_emulsion','emulsion_recovery_selection','emulsion_recovery_kept','emulsion_recovery_waste','emulsion_recovery',
@@ -179,7 +240,12 @@ def protocol_graph():
 
 # Curator-written obligations from the two inspected source scopes, independent
 # of graph enumeration. Component views expose the same physical stocks/droplets.
-ADDITIONAL_INVENTORY=('tagmentation_stock','tagmentation_components','tagmentation_buffer','cells','agarose','encapsulation_conditions','prepare_microgels','initial_carrier',
+ADDITIONAL_INVENTORY=('tagmentation_stock','tagmentation_components','tagmentation_buffer','tag_reencapsulation','tag_oil_feed','tagmentation_carrier','tag_retained_genome','tag_current_buffer','tag_incubation',
+ 'cells','agarose','initial_oil','encapsulation_conditions','prepare_microgels','initial_carrier',
+ 'microgel_cooling','solidify_microgels','initial_oil_separation','separate_initial_oil',
+ 'microgel_break_1_pfo','microgel_break_1','microgel_break_1_recover_selection','microgel_break_1_recover',
+ 'microgel_break_2_pfo','microgel_break_2','microgel_break_2_recover_selection','microgel_break_2_recover',
+ 'extract_residual_oil_selection','extract_residual_oil','transfer_aqueous_selection','transfer_aqueous',
  'phusion_components','phusion_enzyme','phusion_nt','phusion_buffer','barcode_droplet_conditions','barcode_droplets','barcode_removed_carrier','barcode_encapsulation',
  'factory_template','factory_fl129','factory_fl128','factory_enzyme','factory_nt','factory_buffer','factory_components',
  'barcode_qc','barcode_qc_analytical','barcode_qc_continuing','fl129_join','barcoding_mix_components','barcoding_mix_enzyme','barcoding_mix_nt','barcoding_mix_buffer',
@@ -193,7 +259,7 @@ def render_page():
       '<p class="research-notes"><a href="01_sic_seq.html">Research notes</a></p>',
       info('<a href="https://doi.org/10.1038/nbt.3880">Lan et al. (2017)</a>. '+SOURCE),
       '<h2>Keep genomes together while adding a cell barcode</h2>',
-      '<p>The source encapsulates microbial cells in agarose, transfers the gels into aqueous carrier, then lyses and washes them. High-molecular-weight DNA is retained in the gel. Re-encapsulation with Nextera reagents fragments and tags the genome; retention of the associated material is a qualitative source declaration, not a simulated diffusion or recovery result.</p>',
+      '<p>The source cools the cell–agarose droplets to form gels. Oil removal, repeated emulsion breaking and a solvent workup precede the aqueous washes and lysis. High-molecular-weight DNA is retained in the gel. After lysis the washed gels are re-encapsulated in Nextera reagent droplets. A separate incubation fragments and tags the genome; retention of the associated material is a qualitative source declaration, not a simulated diffusion or recovery result.</p>',
       '<p>A separate droplet factory amplifies random cell-barcode templates. The source merges gel droplets, barcode droplets and PCR solution before splicing the barcode onto genomic fragments. Coalesced droplets are removed; the remaining emulsion is broken, its aqueous DNA recovered, size-selected and sequenced.</p>',
       info('Source-qualified synthetic-community preparation, not a quantitative single-cell capture model. Droplet occupancy, clonality, cross-contamination, yields and complete occupied library geometry remain unassigned. Aggregate component views expose the same stocks and droplets; they do not introduce fresh doses or separated physical fractions. Native and tagmented gel retention are distinct qualitative states. Barcode microscopy sampling and stain exposure of continuing droplets are unassigned. No arbitrary genomic length is assigned.'),
       OligoSection('Known source oligos',tuple(OligoEntry(name,tuple(parts))for name,parts in [('Barcode template',barcode_template()),('FL127',[Segment('FL127',FL127)]),('FL128',[Segment('FL128',FL128)]),('FL129',[Segment('FL129',FL129)]),('Custom barcode-index primer',[Segment('custom index primer',CUSTOM_INDEX)])]),'The 15-base random window identifies a cell-barcode group. It is not a UMI or sequencer sample index; its molecular width does not set the index-cycle schedule.'),

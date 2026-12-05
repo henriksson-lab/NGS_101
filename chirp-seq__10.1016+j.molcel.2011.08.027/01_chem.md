@@ -55,3 +55,13 @@ pairing, and final insert junctions remain open.
 {{oligo: chem.PCR_1_1_STOCK}}
 
 {{oligo: chem.PCR_2_1_STOCK}}
+
+## Capture bead preparation
+
+The published Hybridization and Washing section places chromatin dilution
+before probe addition. It gives a separate C1 bead preparation with three
+washes, yeast RNA and BSA blocking, three further washes and resuspension.
+The schematic follows that bead stock into the aliquot added to the
+hybridized chromatin. Its starting stock volume and any untransferred
+amount remain unassigned.
+[Published ChIRP article, p. 675](https://qulab.ustc.edu.cn/wp-content/uploads/2017/06/Genomic-Maps-of-Long-Noncoding-RNA-Occupancy-Reveal-Principles-of-RNA-Chromatin-Interactions.pdf)

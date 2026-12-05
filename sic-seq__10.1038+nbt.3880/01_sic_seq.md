@@ -69,3 +69,20 @@ The graph exposes source stock and droplet provenance: named Phusion/Platinum/Ne
 The source reports single-end 150-base MiSeq reads for the synthetic community. The 15-base molecular cell barcode is neither a UMI nor a sample index and does not assign index cycles. Whole occupied libraries, genomic coordinates, kit end chemistry, droplet occupancy/clonality, yield and quantitative retention remain unknown. Eleven source/provenance checks, normal graph gate, build, source guard and pairing pass; this is not a full independent or absence review.
 
 The barcode microscopy branch is an analytical observation reference, not an asserted physical aliquot: the inspected text does not establish its sampling geometry or whether continuing production droplets contacted stain. Those exposures remain unassigned. Bioanalyzer contribution volume is also unassigned. Clonality is a source design intention, not a predicted property of every droplet.
+
+## Initial gel recovery and re-encapsulation
+
+The synthetic-community workflow distinguishes cell–agarose droplet
+formation, cooling, bulk-oil removal and the ensuing workup. It shows
+both perfluorooctanol passes, the residual-oil solvent extraction and the
+aqueous wash series before lysis. Washed genomes then enter newly formed
+tagmentation droplets with the source Nextera feed. Tagmentation takes
+place in a separate incubation on that preparation. The oil stream is
+carried into subsequent droplet handling.
+[SiC-seq Methods and Supplementary Figure 1](https://doi.org/10.1038/nbt.3880)
+
+The cited CPT-seq experiments support transposase association with
+DNA after tagmentation. That observation supplies the basis for the
+qualitative association view. Gel retention, occupied adapter ends and
+barcode-splicing product geometry remain distinct open evidence limits.
+[CPT-seq Results and Figure 1](https://doi.org/10.1038/ng.3119)

@@ -6,7 +6,7 @@ Jia et al. (2020), *Post-transcriptional splicing of nascent RNA contributes to 
 
 The author lab hosts a typeset copy of the defining study. Its DOI, title and authors match the publisher record. The copy has placeholder publication dates on its final pages, so the recorded source is the accessible typeset copy. Chemistry was checked in Methods under “Adapter ligation and cDNA synthesis” and “Library construction and sequencing using Nanopore and PacBio.” [Author-lab copy, Methods](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf#page=7)
 
-🟢 The source ligates the preadenylated adapter `5′-rAppCTGTAGGCACCATCAAT–NH2-3′` to rRNA-depleted chromatin-bound RNA using truncated T4 RNA ligase 2 K227Q. Cleanup with the named Zymo RNA Clean & Concentrator-5 kit supplies purified, linker-bearing RNA for the next reaction. The ligated linker follows the original RNA end, including any endogenous poly(A) tail.
+🟢 The source ligates the preadenylated adapter `5′-rAppCTGTAGGCACCATCAAT–NH2-3′` to rRNA-depleted chromatin-bound RNA using truncated T4 RNA ligase 2. The printed variant and catalogue number differ (see below). Cleanup with the named Zymo RNA Clean & Concentrator-5 kit supplies purified, linker-bearing RNA for the next reaction. The ligated linker follows the original RNA end, including any endogenous poly(A) tail.
 
 🟢 First-strand synthesis uses the source replacement for SMART CDS Primer II A, `5′-AAGCAGTGGTATCAACGCAGAGTACATTGATGGTGCCTACAG-3′`.
 
@@ -87,3 +87,21 @@ The source-specific PacBio library construction remains separate.
 The particular Iso-Seq PN 101-070-200 Version 05 checklist and the
 SMRTbell Template Prep Kit 1.0-SPv3 protocol remain unread. No public
 reads were sampled.
+
+
+## Linker inventory and catalogue discrepancy
+
+The Methods add the activated linker before heating and cooling. The
+subsequent reaction consumes that same linker with the RNA, ligase,
+buffer, PEG 8000 and RNaseOUT. The graph follows the linker through the
+joint treatment and retains the linked RNA through recovery.
+
+The Methods label the ligase K227Q and list NEB M0242. NEB's M0242
+specification describes truncated T4 RNA ligase 2 and lists K227Q
+separately. The graph uses the shared activated-end ligation and leaves
+the exact variant open. The NEB S1315 specification confirms the
+linker order, 5′ activation and the 3′ amine block. The study's
+handling governs the reaction shown.
+[Author-lab Methods](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf#page=7) ·
+[NEB M0242](https://www.neb.com/en/products/m0242-t4-rna-ligase-2-truncated) ·
+[NEB S1315](https://www.neb.com/en-us/products/s1315-universal-mirna-cloning-linker)

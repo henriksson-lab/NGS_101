@@ -1,18 +1,23 @@
 {
   "dir": "pal-seq__10.1038+nature13007",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "source_1",
-      "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/pal-seq__10.1038+nature13007/(manual) source_pdf_5df0ca15ab9fc2632e89.pdf",
+      "role": "defining",
+      "locator": "https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf#page=8",
       "original": "https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "pal_source_reader",
+        "date": "2026-12-05",
+        "locations": "Publisher PDF Methods “PAL-seq” and “Calculation of poly(A)-tail lengths” (text lines 1405–1479); compared PMC4086860 PDF pp. 8–9, lines 441–482.",
+        "finding": "The published Methods confirm the printed capture adaptor and RT primer, base hydrolysis before denaturing PAGE and flow-cell read acquisition. The 21-base terminal primer match is inferred by comparing the printed oligos."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. PAL-seq published final article in author first-party repository; why: Verify printed final title/DOI and operative Methods; associated manuscript remains version-qualified.; curl error 60"
+      "source_version": "Nature 508, 66–71 (2014), publisher typeset PDF mirrored by the authors",
+      "reason": "The indexed author-hosted PDF exposed the original published Methods through the browser; historical command-line retrieval failed."
     },
     {
       "id": "source_3",
@@ -141,15 +146,11 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf",
-      "scope": "Actual first-party final original failed standardretrievalcurl60; final-version applicability unreviewed, no TLS workaround."
-    },
-    {
       "locator": "https://doi.org/10.1038/nature09616",
       "scope": "Direct originalreference39 forpartialRNaseT1conditions; not imported as full3P-seqrecipe."
     }
   ],
-  "conclusion": "Source-positive AM-qualified PAL retained-tail preparation distinct from3Ptailremoval; exactligation/RT/cluster/readgeometry unassembled, no public promotion.",
+  "conclusion": "Published version confirmed for the selected PAL-seq preparation. The graph shows the local inferred RT contact, release and recovery. Exact flow-cell primer placement and remaining linked chemistry sources are open; no public promotion.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-20",

@@ -178,6 +178,38 @@
       "relevance": "relevant",
       "inspection_scope": "Publisher-record landing/redirect and full-methods search. Detailed final Methods were not recovered; the cached original remains the NIH author manuscript.",
       "reason": "Publisher PDF link redirected to an HTML landing with no accessible detailed Methods in this pass."
+    },
+    {
+      "id": "kudla_2011",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1073/pnas.1017386108",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published PNAS 108, 10010–10015 (2011)",
+      "reason": "The citation compares the earlier yeast CLASH strategy with the adaptor-bridged hiCLIP method. CLASH supplies no delegated operation for the selected STAU1 library.",
+      "pass_1": {
+        "reviewer": "hiclip_source_reader",
+        "date": "2026-12-05",
+        "locations": "Figure 1A and p. 10014 Cross-Linking and Library Construction; compared hiCLIP Introduction in PMC4376666 XML text line 46.",
+        "finding": "The citation compares the earlier yeast CLASH strategy with the adaptor-bridged hiCLIP method. CLASH supplies no delegated operation for the selected STAU1 library."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "kiel_2005",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1074/jbc.M403632200",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published JBC 280, 1921–1930 (2005)",
+      "reason": "The predecessor supplies the strategy of hot urea/SDS denaturation and subsequent Tween-buffer dilution before IP. The hiCLIP manuscript gives its own substrate, buffer, transfer, magnetic clearing and FLAG-specific recapture.",
+      "pass_1": {
+        "reviewer": "hiclip_source_reader",
+        "date": "2026-12-05",
+        "locations": "Experimental Procedures, Immunoprecipitation of Denatured Pex5p, p. 1922; compared hiCLIP Denaturation of cross-linked protein–RNA complexes in PMC4376666 XML text line 136.",
+        "finding": "The predecessor supplies the strategy of hot urea/SDS denaturation and subsequent Tween-buffer dilution before IP. The hiCLIP manuscript gives its own substrate, buffer, transfer, magnetic clearing and FLAG-specific recapture."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -195,16 +227,12 @@
     {
       "locator": "https://doi.org/10.1038/nature14280",
       "scope": "Direct defining/predecessor/procedure source deferred; actual identity/edition must be checked"
-    },
-    {
-      "locator": "https://doi.org/10.1073/pnas.1017386108",
-      "scope": "Direct defining/predecessor/procedure source deferred; actual identity/edition must be checked"
     }
   ],
   "open_questions": [
-    "Final VOR procedure applicability, upstream purification and downstream RT/circle/cut/PCR/read geometry unresolved. Selected A/B bridge class modeled locally; no inherited recipe."
+    "Final version-of-record procedure applicability, remaining upstream purification, the productive opposing PCR contact and read mask are unresolved."
   ],
-  "conclusion": "Private prefix extended to a limited library endpoint. Required final-version applicability and unassembled physical preparation stages still block publication.",
+  "conclusion": "The private hiCLIP graph records the scope of the thermochemical denaturation predecessor, the conditional Rt15clip footprint and proximal adapter copy, and distinct cDNA recovery before circularization. The final-version applicability and selected preparation and readout obligations remain open.",
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {

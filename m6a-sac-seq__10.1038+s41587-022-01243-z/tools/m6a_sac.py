@@ -56,18 +56,43 @@ class RNAPopulation:
     soluble_material: str='present until physical washes; exact composition unassigned'
 
 
+def rna_adapter_parts():
+    return (
+        Segment('random identifier window', 'N' * 5, placeholder=True,
+                feature=feature('sac_random_identifier', 'inline_barcode', 'random',
+                                note='Source random window; molecule-UMI interpretation remains unassigned')),
+        Segment('printed index', 'ATCACG',
+                feature=feature('sac_printed_index', 'sample_index', 'fixed',
+                                note='Printed stock example; no actual study sample assignment')),
+        Segment('adapter DNA', 'AGATCGGAAGAGCACACGTC'),
+        Segment('internal biotin dT', 'T', note='Physical nucleotide /iBiodT/'),
+    )
+
+
 def published_adapter_inventory_scene():
-    sc=Scene()
-    sc.strand('stock adapter',[
-        Segment('random identifier window','N'*5,placeholder=True,
-          feature=feature('sac_random_identifier','inline_barcode','random',note='Source random window; molecule-UMI interpretation remains unassigned')),
-        Segment('printed index','ATCACG',feature=feature('sac_printed_index','sample_index','fixed',note='Printed stock example; no actual study sample assignment')),
-        Segment('adapter DNA','AGATCGGAAGAGCACACGTC'),
-        Segment('internal biotin dT','T',note='Physical nucleotide /iBiodT/')],
-        label='RNA 3′ adapter, free stock',mod5='rApp',mod3='SpC3')
+    sc = Scene()
+    sc.strand('stock adapter', rna_adapter_parts(),
+              label='RNA 3′ adapter, free stock', mod5='rApp', mod3='SpC3')
     sc.ligation_end('stock adapter','random identifier window',kind='single-strand',polarity='5-prime',owner='adapter',text='5rApp donor; activation AMP is released')
     sc.note('stock adapter','/iBiodT/ modifies the final T; 3SpC3 is a non-nucleotide block.')
     return sc
+
+def ligated_rna_reference(*, primed=False):
+    """Selected successful RNA ligation, optionally with its Table 1 primer."""
+    rna = Segment('RNA fragment', '[variable RNA]', placeholder=True, inferred=True)
+    adapter = rna_adapter_parts()
+    sc = Scene()
+    sc.strand('adapter-ligated RNA', (rna, *adapter), mod3='SpC3',
+              label='INFERRED — representative RNA with its 3′ DNA adapter')
+    sc.junction('adapter-ligated RNA', rna.name, adapter[0].name, 'Sealed RNA 3′-adapter junction')
+    if primed:
+        primer = Segment('RT primer', RT_PRIMER)
+        sc.anneal('RT primer', (primer,), 'adapter-ligated RNA',
+                  pair=(primer.name, adapter[2].name),
+                  label='Table 1 RT primer; 3′ end points toward the adapter index and insert')
+        sc.note('RT primer', 'The primer 5′ base pairs with the biotinylated dT.')
+    return sc
+
 
 def cdna_adapter_parts():
     return (
@@ -139,12 +164,17 @@ def graph_for_control(control):
     b.op('pnk','PNK treatment 37°C 30 min; source intended 3OH end class',StepKind.CHEMICAL_CONVERSION,(b.catalyst('pnk_enzyme','Actual PNK; ATP and 5P creation not inferred'),))
     b.op('spike','Add actual 0.6% calibration RNA mix',StepKind.POOL,((g.input('calibration','Actual calibration RNA population; independent of endogenous target methylation/sequence',MaterialKind.MOLECULAR),InputRole.TEMPLATE),))
     adapter=g.input('rna_adapter','Actual source preadenylated RNA 3′ DNA adapter; Table 1 component-qualified, study index member unassigned',MaterialKind.OLIGO,state=published_adapter_inventory_scene(),chemical_state={'raw_source_order':RNA_ADAPTER_WRITTEN,'modifications':'5rApp; internal physical biotin-dT; non-nucleotide 3SpC3','scope':'Known free stock pattern; reference index not assigned to study sample; full occupied RNA/end occupancy unassembled'})
-    b.op('rna_ligate','RNA 3′ adapter ligation; activation AMP/coproducts remain in reaction until workup',StepKind.LIGATION,((adapter,InputRole.STRUCTURAL),b.catalyst('rnl2','Actual T4 RNA ligase 2 truncated KQ')),geometry=AdapterLigationGeometry.known('single-strand',published_adapter_inventory_scene(),statement='Source activated 5rApp donor; intended RNA 3OH class. Whole RNA, occupancy and sealed junction unassembled.'))
-    b.op('deadenylate','Add 1 µl 5′ deadenylase; 30°C 1 h',StepKind.DIGESTION,(b.catalyst('deadenylase','Actual source 1 µl 5′ deadenylase'),))
-    b.op('recjf_digest','Then add 1 µl RecJf; 37°C 1 h',StepKind.DIGESTION,(b.catalyst('recjf','Actual source 1 µl RecJf'),))
+    b.op('rna_ligate','INFERRED — RNA 3′ adapter ligation; activation AMP remains until workup',StepKind.LIGATION,((adapter,InputRole.STRUCTURAL),b.catalyst('rnl2','Actual T4 RNA ligase 2 truncated KQ')),geometry=AdapterLigationGeometry.known('single-strand',published_adapter_inventory_scene(),statement='Source activated 5rApp donor; intended RNA 3OH class. The selected ligated class has a variable RNA/adapter junction.'),
+         inferred=True,state=ligated_rna_reference())
+    b.op('deadenylate','Add 1 µl 5′ deadenylase; 30°C 1 h',StepKind.DIGESTION,(b.catalyst('deadenylase','Actual source 1 µl 5′ deadenylase'),),
+         inferred=True,state=b.x.state)
+    b.op('recjf_digest','Then add 1 µl RecJf; 37°C 1 h',StepKind.DIGESTION,(b.catalyst('recjf','Actual source 1 µl RecJf'),),
+         inferred=True,state=b.x.state)
     primer=g.input('rt_primer','Actual 1 µl 50 µM RT primer; remains copresent after annealing/capture',MaterialKind.OLIGO,state=Construct([Segment('source RT primer',RT_PRIMER)]))
-    b.op('primer_anneal','RT primer annealing:75°C5min/37°C15min/25°C15min',StepKind.BINDING,((primer,InputRole.STRUCTURAL),))
-    b.clean('capture','15 µl C1 beads capture/wash of adapter-ligated RNA',(b.material('c1','Actual streptavidin C1 bead/protein contribution',MaterialKind.SELECTION),))
+    b.op('primer_anneal','INFERRED — Anneal the RT primer to the RNA adapter: 75°C 5 min, 37°C 15 min, 25°C 15 min',
+         StepKind.HYBRIDIZATION,((primer,InputRole.STRUCTURAL),),
+         inferred=True,state=ligated_rna_reference(primed=True))
+    b.clean('capture','15 µl C1 beads capture/wash of adapter-ligated RNA',(b.material('c1','Actual streptavidin C1 bead/protein contribution',MaterialKind.SELECTION),),inferred=True)
     population=RNAPopulation(control,(AdenosinePath('A'),AdenosinePath('m6A')))
     if control=='FTO+':
         population=replace(population,selected_reacted_paths=(*population.selected_reacted_paths,AdenosinePath('m6A').erase_selected()))
@@ -251,6 +281,11 @@ def render_page():
     graphs=tuple(graph_for_control(c)for c in ('input','FTO-','FTO+'))
     intro=(head('m6A-SAC-seq — RNA chemistry to library preparation'),'<main class="wrap" data-protocol-complete="true"><h1>m6A-SAC-seq</h1><p>Selective allylation and iodine cyclization of RNA adenosine modifications create substrates with different HIV-RT mutational readouts. Input, FTO− and FTO+ libraries are independently prepared controls, not physically pooled here.</p><p><a href="https://doi.org/10.1038/s41587-022-01243-z">Hu et al. (2022)</a> · <a href="01_m6a_sac.html">Research note</a></p>',info('Accepted-manuscript procedure with explicitly cited publisher Table 1 adapter components. This component-level link does not assert whole final-version/manuscript equivalence. INFERRED — intended RNA/cDNA acceptor classes and selected reacted site pathways do not establish actual transcript sequences, occupancy, complete conversion or whole library geometry. No direct RNA sequencing or canonical-base rewriting is implied.'),'<h2>Known free adapter stocks</h2>','<p>RNA adapter, 5′→3′: <seq>'+RNA_ADAPTER_WRITTEN+'</seq></p><p>cDNA adapter, 5′→3′: <seq>'+CDNA_ADAPTER_WRITTEN+'</seq></p>',panel(published_adapter_inventory_scene().rows(),caption='Source Table 1 RNA adapter pattern, not a complete RNA or sequencing product; printed sample-index member is a reference stock choice, not an assigned study sample.'),panel(cdna_adapter_scene().rows(),caption='Source Table 1 free cDNA-adapter donor with 5′ phosphate and non-nucleotide 3′ C3 block; whole occupied acceptor and sealed junction remain unassembled.'),'<h2>Source values and read setup</h2><p><strong>Repeat-count interpretation.</strong> Accepted-manuscript Methods219 first describes a one-hour mixture, then a fresh twenty-minute recipe followed by “this labeling step was repeated six times”. This model interprets that as six total fresh twenty-minute rounds after the initial one-hour round (seven mixture allocations). The wording can also be read as six repeats after the separately described first twenty-minute round; that total remains unresolved here. No publication error is asserted.</p><p>The manuscript prints quench reagent Na2S2SO3; this page retains that formula without identifying a corrected reagent. The 21 µl eluate contributes 1 µl to qPCR and 15 µl to production PCR, leaving 5 µl nominal untransferred stock. HiSeq X Ten PE150 is reported; whole primer landing, acquired index cycles and final library molecules remain unassembled.</p>')
     pieces=list(intro)
+    pieces.append('<p><strong>RT primer contact.</strong> The Table 1 primer pairs with the '
+                  'RNA adapter’s last 21 DNA bases, including the biotinylated dT. '
+                  'Its 3′ end points toward the adapter index, random window and RNA insert. '
+                  'The drawing shows a representative ligated and annealed molecule. '
+                  'The source does not assign individual transcripts or sample indexes to this drawing.</p>')
     pieces.append('<p><strong>Analytical cycle selection.</strong> The later author protocol '
                   'describes Q5, a universal primer, an index primer and separate SYBR Green I. '
                   'The graph carries the cycle decision into the production PCR while the analytical '

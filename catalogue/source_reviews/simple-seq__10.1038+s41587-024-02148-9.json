@@ -206,6 +206,20 @@
       ],
       "oligo_scraper": "Bundle searched; the default skip of the large 29 MB workbook text was handled by an explicit selected-sheet read of the linker and A1 rows. Full workbook rescan outside selected scope.",
       "verification": "20 checks including exact selected source orders, public page build, duplex lint, source audit and diff check."
+    },
+    {
+      "round": "2026-12-05-bridge-ligation",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Published local bridge ligation on the selected barcoded genomic strand.",
+      "locations": "Published Methods Second adaptor tagging, PDF text lines 2758–2767, and original Supplementary Table 1_1, Bridge Adaptor-bottom and Bridge Adaptor-top rows (text lines 9–10).",
+      "findings": "The source names the genomic 3′-end ligation after Exonuclease I and denaturation. The pair of oligo orders establishes the 5′-phosphorylated bridge top, complementary fixed core and blocked random N6 splint. The selected pairing view uses unknown terminal genomic bases and marks the derived top-strand covalent junction; actual occupied genomic targets and barcode/bridge members remain open.",
+      "oligo_scraper": "Reran bundle scan and searched for the bridge-top order including the large workbook twin. Verified both bridge orders in the selected original worksheet.",
+      "deferred": [
+        "Actual genomic/bridge pairing occupancy, complete end-to-end occupied PCR products and sequencing primer/index geometry. No public reads sampled."
+      ],
+      "verification": "20 checks, public build, zero duplex lint issues, notes build, and source review validation."
     }
   ],
   "independent_implementation_recheck": [

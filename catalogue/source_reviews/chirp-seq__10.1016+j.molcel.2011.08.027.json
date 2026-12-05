@@ -148,6 +148,20 @@
       ],
       "oligo_scraper": "Mandatory scraper run on source bundle; relevant adopted sequences and modifications verified in originals, no absence conclusion.",
       "verification": "Final ChIRP7/PARE7/cyPhy19 local checks pass(33total); sourceguard5checked/0failed/1independentlyapprovedfamilyexemption/7unassembled; defaultchemistry43steps/46unresolved/0contradictory. Independent critical implementation review found no consequential issue in this selected source scope; not a second source/absence pass."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2780",
+      "reviewer": "chirp_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "ChIRP hybridization dilution and C1 capture bead stock preparation.",
+      "locations": "Final Molecular Cell author-lab PDF, printed page 675, Hybridization and Washing, text lines 1191\u20131201.",
+      "findings": "The original describes chromatin dilution before probe addition. The C1 stock is washed, blocked with yeast RNA and BSA, washed again and resuspended to its original volume before adding the capture aliquot.",
+      "deferred": [
+        "Exact TERC probe roster and native adapter/PCR geometry. No public sequencing reads sampled."
+      ],
+      "oligo_scraper": "Ran the cached defining source bundle scraper.",
+      "verification": "7 checks, normal wrapper-free page build, zero duplex lint, rendered bead workflow, visible sequence gate, completion marker and source-review schema validation."
     }
   ]
 }

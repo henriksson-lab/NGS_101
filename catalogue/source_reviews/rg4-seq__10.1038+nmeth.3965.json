@@ -283,6 +283,20 @@
         "No public reads sampled and no new absence claim accepted."
       ],
       "verification": "Private preview builds; 13 visible sequence-bearing steps; 10 checks pass; zero duplex lint issues."
+    },
+    {
+      "round": "2026-12-05-read1-footprint",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Published final Supplementary Figure 3 and Table 1; representative Read 1 primer compatibility.",
+      "locations": "Supplementary narrative Fig. 3 caption, text lines 26\u201331; Supplementary Table 1 oligo rows and color key, text lines 18\u201327 and 37.",
+      "findings": "The standard TruSeq Read 1 primer matches the whole site on the Table 1 forward PCR oligo and its computed footprint begins RNA-sense insert copying. Supplementary Fig. 3 states four independent biological replicates per condition across the three conditions. The calculated primer footprint is conditional; actual loaded primer, physical index acquisition and sample assignments remain open.",
+      "oligo_scraper": "Scanned the cached bundle; inspected the Table 1 forward and indexed reverse primer rows directly.",
+      "deferred": [
+        "Actual loaded sequencing primer identity and index mask, condition-to-index allocation, and RNeasy Plus, Poly(A)Purist, RNA Clean & Concentrator and GeneJET procedural originals. Existing final Methods review retained; the current web rendering of the typeset mirror did not expose a searchable run-method section. No public reads sampled."
+      ],
+      "verification": "Private page build validates the standard Read 1 footprint; protocol suite passes all 10 checks and duplex lint reports zero problems."
     }
   ],
   "unlinked_page_adjudication": {

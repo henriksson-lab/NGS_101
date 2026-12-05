@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, protocol_graph_panels, revcomp
+from chemdraw import (Construct, Scene, Segment, protocol_graph_panels, revcomp,
+                      workflow_from_protocol_graph, workflow_panel)
 from illumina import P5, TRUSEQ_READ1
 from page import head, caveat
 from protocol_model import molecule, role
@@ -135,6 +136,48 @@ def add_library(graph, dna):
     ), SAMPLE)
 
 
+def prepare_capture_beads(graph):
+    """Prepare the separate C1 bead stock used for the hybridized material."""
+    stock = graph.input('capture_bead_stock', 'Streptavidin magnetic C1 beads',
+                       K.MOLECULAR, source=SOURCE)
+    washed = clean(graph, 'preblocking_wash', stock,
+                   'Wash C1 beads three times in nuclear lysis buffer')
+    yeast_rna = graph.input('blocking_yeast_rna', 'Yeast total RNA in the blocking mixture',
+                            K.MOLECULAR, source=SOURCE)
+    albumin = graph.input('blocking_bsa', 'Bovine serum albumin',
+                          K.MOLECULAR, source=SOURCE)
+    blocked = graph.product('beads_blocking_mix', 'Blocked C1 beads and residual blocking mixture',
+                            K.MOLECULAR)
+    graph.react('block_capture_beads', 'Incubate C1 beads with yeast RNA and BSA for 1 h',
+                S.BINDING, ((washed, R.TEMPLATE), (yeast_rna, R.STRUCTURAL),
+                            (albumin, R.STRUCTURAL)), (blocked,), source=SOURCE)
+    washed_blocked = clean(graph, 'postblocking_wash', blocked,
+                           'Wash blocked C1 beads three times in nuclear lysis buffer')
+    buffer = graph.input('bead_resuspension_buffer', 'Nuclear lysis buffer',
+                         K.CONDITION, source=SOURCE)
+    resuspended = graph.product('blocked_beads', 'Washed and blocked C1 suspension at original volume',
+                                K.MOLECULAR)
+    graph.react('resuspend_capture_beads', 'Resuspend washed beads to the original stock volume',
+                S.GENERIC, ((washed_blocked, R.TEMPLATE), (buffer, R.CONDITION)),
+                (resuspended,), changes_molecule=False, source=SOURCE)
+    aliquot = graph.product('capture_bead_aliquot', 'Selected C1 bead suspension for capture',
+                           K.SELECTION)
+    remainder = graph.product('capture_bead_remainder', 'Untransferred prepared bead stock, if any',
+                              K.SELECTION)
+    graph.react('allocate_capture_beads', 'Allocate 100 µL bead suspension per 100 pmol probe',
+                S.SPLIT, ((resuspended, R.TEMPLATE),), (aliquot, remainder),
+                changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'The original stock size and amount remaining are unassigned.'))
+    graph.declare_reviewed_scope((
+        'capture_bead_stock', 'preblocking_wash_condition', 'preblocking_wash',
+        'blocking_yeast_rna', 'blocking_bsa', 'block_capture_beads',
+        'postblocking_wash_condition', 'postblocking_wash', 'bead_resuspension_buffer',
+        'resuspend_capture_beads', 'allocate_capture_beads',
+    ), SOURCE)
+    return aliquot
+
+
 @dataclass(frozen=True)
 class ProbeBackbone:
     nodes:tuple=('target-complementary DNA region (sequence unreviewed)','18-carbon spacer arm (internal composition unreviewed)','biotin')
@@ -158,10 +201,27 @@ def graph_for_scope(pool='odd',crosslinker='glutaraldehyde'):
     x=op(g,'nuclear_lysis',x,'SourceSDSnuclearlysis10minice',S.EXTRACTION,reagent='SourceTris/EDTA/SDS/inhibitors')
     x=op(g,'sonicate',x,'SourceBioruptorsolubilizationandDNA100–500bpfragmentation',S.FRAGMENTATION,reagent='SourceBioruptorphysicalsonication',product='FragmentedcrosslinkedDNA/RNA/proteinpreparation withallreactioncompanions; fullends/occupancyunassembled')
     probe=g.input('probe_pool','Source'+pool+'tilingDNApool with3primebiotin/18carbonspacer, exactTableS4membersunreviewed',K.OLIGO,chemical_state=ProbeBackbone(),state=scene('probe_inventory','[DNA target-complementary pool]—[source18-carbon spacer, chemistry unassembled]—[3primebiotin]'))
-    conditions=g.input('hyb_conditions','Sourcetwo-volumeshybridizationbuffer/100pmolprobesper3ml,37C4h',K.CONDITION);y=g.product('hybridized','SourceDNAprobe/RNA/chromatincomplexes plusunboundprobes/othermaterial',K.MOLECULAR)
-    g.react('hybridize','Sourcesplit-poolRNAantisensehybridization',S.HYBRIDIZATION,((x,R.TEMPLATE),(probe,R.STRUCTURAL),(conditions,R.CONDITION)),(y,))
-    bead=g.input('blocked_beads','SourceC1beads washed/blockedwithyeastRNA+BSAandwashed; exactcarryoverunknown',K.SELECTION);bound=g.product('bound','Sourcebead/probe/RNA/chromatinDNApreparation',K.MOLECULAR);flow=g.product('unbound','Physicalunboundcapturefraction, laterfateunassigned',K.MOLECULAR)
-    g.react('capture','Source100ulC1beadsper100pmolprobe,37C30minmagnetcapture',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(bead,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Actualremovedcapturefraction; nosourcestatedlaterfateorperfectpurity.'))
+    hyb_buffer = g.input('hyb_buffer', 'Two volumes of hybridization buffer', K.CONDITION)
+    diluted = g.product('diluted_chromatin', 'Diluted chromatin preparation', K.MOLECULAR)
+    g.react('dilute_chromatin', 'Dilute chromatin before adding tiling probes', S.GENERIC,
+            ((x, R.TEMPLATE), (hyb_buffer, R.CONDITION)), (diluted,),
+            changes_molecule=False, source=SOURCE)
+    conditions = g.input('hyb_conditions', '37 °C rotation with 100 pmol probe per 3 mL',
+                         K.CONDITION)
+    hybridized = g.product('hybridized', 'Probe-hybridized RNA and associated chromatin mixture',
+                           K.MOLECULAR)
+    g.react('hybridize', 'Hybridize the selected antisense probe pool for four hours',
+            S.HYBRIDIZATION, ((diluted, R.TEMPLATE), (probe, R.STRUCTURAL),
+                             (conditions, R.CONDITION)), (hybridized,), source=SOURCE)
+    beads = prepare_capture_beads(g)
+    bound = g.product('bound', 'Magnetically selected bead–probe–RNA–chromatin preparation',
+                      K.MOLECULAR)
+    flow = g.product('unbound', 'Separated unbound capture fraction', K.MOLECULAR)
+    g.react('capture', 'Incubate with C1 beads at 37 °C for 30 min, then recover the bead fraction magnetically',
+            S.AFFINITY_CAPTURE, ((hybridized, R.TEMPLATE), (beads, R.SELECTION)),
+            (bound, flow), source=SOURCE)
+    g.mark_terminal(Terminal(flow.id, Disposition.UNRESOLVED,
+                             'The later fate of the removed fraction is unassigned.'))
     x=clean(g,'wash',bound,'Sourcefive40xbeadvolume2xSSC/0.5%SDSwashes')
     eluents=[]
     for n in (1,2):
@@ -206,7 +266,7 @@ def graph_for_scope(pool='odd',crosslinker='glutaraldehyde'):
             "cells", "crosslink_reagent", "crosslink", "quench_reagent", "quench",
             "pellet_condition", "pellet", "swell_reagent", "swell", "nuclei_condition",
             "nuclei", "nuclear_lysis_reagent", "nuclear_lysis", "sonicate_reagent",
-            "sonicate", "probe_pool", "hyb_conditions", "hybridize", "blocked_beads",
+            "sonicate", "probe_pool", "hyb_buffer", "dilute_chromatin", "hyb_conditions", "hybridize",
             "capture", "wash_condition", "wash", "rna_elution_1_buffer",
             "rna_elution_1_rnase_a", "rna_elution_1_rnase_h", "rna_elution_1",
             "rna_elution_1_collect", "rna_elution_2_buffer", "rna_elution_2_rnase_a",
@@ -238,6 +298,8 @@ def render_page():
                "The historical 0801-0303 kit documents the primer family and supports the inferred primer bodies. "
                "Probe pool members, exact native adapter junctions and first-copy pairing remain open. "
                "The even pool was captured independently and compared after sequencing."),
+        '<h3>Prepare the capture beads</h3>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'capture_bead_aliquot')),
         protocol_graph_panels(graph),
         f"<p>{READOUT}</p>", "</main>",
     ))

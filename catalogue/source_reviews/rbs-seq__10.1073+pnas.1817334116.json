@@ -200,6 +200,21 @@
       "reason": "Verified alternate retrieval route for the same original DOI and PMID as correction_14. The read original reports a funding acknowledgment only.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_polya_spin",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/protocols/isolation-of-mrna-s1560",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB S1560 PolyA Spin mRNA Isolation Kit procedure",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Preparation and Isolation Procedure",
+        "finding": "Named kit uses cellulose-bound oligo(dT)25 capture followed by washing and elution. The particular source edition and operative settings remain unassigned."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -215,22 +230,14 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://doi.org/10.1073/pnas.1905628116",
-      "scope": "Directly cited/unreviewed original or exact historical edition; follow-up bounded review required"
-    },
-    {
-      "locator": "Published DatasetS10 oligo original (available but not read in cap)",
-      "scope": "Directly cited/unreviewed original or exact historical edition; follow-up bounded review required"
-    },
-    {
       "locator": "Historical Illumina v1.5/SSII supplier/library documents and exact primer/read geometry",
       "scope": "Directly cited/unreviewed original or exact historical edition; follow-up bounded review required"
     }
   ],
   "open_questions": [
-    "Main/SI-qualified RNA chemical classes and conditional copying, source-known downstream library through PE101; actual correction contents unread so applicability remains provisional."
+    "Historical transcriptome-wide adapter, primer and run geometry, and exact preparation of the separately named kit fractions, remain open."
   ],
-  "conclusion": "Keep notes status. The correction has been read and changes funding only. Historical library geometry and the remaining linked procedural sources are open.",
+  "conclusion": "Keep the private model disabled. The correction changes funding only. Historical transcriptome-wide library geometry and the remaining linked preparation sources are open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-08",
@@ -261,6 +268,21 @@
       ],
       "oligo_scraper": "/tmp/rbs-seq-checkpoint-oligos.txt; 211 candidates in seven files, assay roles checked against Dataset S10 and SI.",
       "verification": "13 self-tests passed. All six fraction/treatment graphs retain only unreviewed_library_geometry as a graph publication issue. There is no PAGE_FILE build path."
+    },
+    {
+      "round": "post-2680",
+      "reviewer": "checkpoint_2680_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Published preparation of transcriptome-wide samples and source distinctions for targeted primer tables.",
+      "locations": "Published SI pp. 4–6 text 193–213 and 244–264; Dataset S10 p. 1 sections A/B and p. 2 section C; NEB S1560 Preparation and Isolation Procedure.",
+      "findings": "Model physical RNA allocations, poly(A) resin capture and elution, fragmentation in applicable branches, BS and NBS allocations, carried 3′ adapter and the aliquot to RT. Dataset S10 scoped targeted examples do not assign preparative library primers.",
+      "deferred": [
+        "Exact historical 3′ adapter and RT/PCR orders",
+        "Remaining fractionation-kit originals and source-native geometry"
+      ],
+      "oligo_scraper": "Cached bundle scraped, selected Dataset S10 and vendor procedure checked directly.",
+      "verification": "13 tests, private build and six-route pairing lint, source audit and diff check."
     }
   ],
   "unlinked_page_adjudication": {

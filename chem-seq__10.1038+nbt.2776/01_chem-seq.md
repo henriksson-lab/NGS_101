@@ -43,9 +43,11 @@ and 26-base acquisition in Marson are predecessor settings.
 [Illumina Adapter Sequences v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf)
 
 The cited Lee et al. protocol is the DNA purification predecessor.
-Its *Purification of DNA* section was located in the original article,
-but full text access triggered a browser challenge. The Marson
-supplement also remains inaccessible through its PMC download route.
+Its *Purification of DNA* steps 36–40 describe aqueous-phase recovery,
+ethanol precipitation, a separate pellet wash and resuspension in Tris.
+The schematic follows that order downstream of the Chem-seq RNase and
+proteinase treatments. The exact study quantities remain unassigned.
+The Marson supplement remains inaccessible through its PMC download route.
 No public sequencing reads were examined.
 [Lee et al. original](https://pmc.ncbi.nlm.nih.gov/articles/PMC3004291/)
 [Marson supplement](https://pmc.ncbi.nlm.nih.gov/articles/instance/2586071/bin/NIHMS65551-supplement-01.pdf)

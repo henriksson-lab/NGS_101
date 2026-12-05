@@ -124,3 +124,15 @@ Cleavage disables the affected adaptor without assigning a physical
 cleanup or a recovery fraction. The exact study kit guide and PCR
 primer geometry remain open.
 [NuGEN patent application, Example 4](https://patents.google.com/patent/US20150299767A1/en)
+
+## Separation of the capture fractions
+
+The cited Dölken method denatures and cools the RNA before incubating it with
+µMACS streptavidin beads. The magnetic column retains the beads through warm
+and room-temperature washes. Dölken collects the first two washes for a
+separate unbound-RNA preparation. The TT-seq source identifies its total-RNA
+comparator as a separate portion. Its use of the column wash fraction remains
+open. Two DTT elutions release the labelled RNA by reducing the
+biotin–RNA disulfide linkage. The eluates proceed to MinElute cleanup, and the
+fate of the beads and any material still bound to them remains open.
+[Dölken et al., Biotinylation and purification of 4sU-labeled RNA](https://doi.org/10.1261/rna.1136108)

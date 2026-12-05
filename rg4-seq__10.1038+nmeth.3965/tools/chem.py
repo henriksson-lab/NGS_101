@@ -7,6 +7,7 @@ from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_
 from page import head, info
 from protocol_model import role
 import illumina as il
+import seqprimers as sp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
@@ -263,15 +264,28 @@ def graph_for_condition(condition='K+'):
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing["sequencing_pool"]
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p><a href="01_rg4_seq.html">Research notes</a></p>',
         info(f'<a href="{MAIN_PDF}">Final article Online Methods</a> and '
              f'<a href="{DETAILED_PROTOCOL}">cited Protocol Exchange</a>.'),
-        info("Private representative K⁺ workflow. The Li⁺ and K⁺/PDS reactions are independent comparisons. "
+        info("Private representative K⁺ workflow. Supplementary Figure 3 reports four independent biological "
+             "replicates per condition across the Li⁺, K⁺ and K⁺/PDS comparisons. "
              "Index I2 is an example of a published primer. In vitro stalling does not determine cellular folding."),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool")),
-        '<p>NextSeq 500, single-end 150 bases. The exact acquired index layout remains open.</p></main>',
+        f'<p>{plan.limitation}</p>',
+        sp.section(
+            plan.library,
+            (sp.TRUSEQ["R1"],),
+            heading="INFERRED — Standard Read 1 footprint on the representative library",
+            intro="The published forward PCR oligo supplies a compatible standard TruSeq site. "
+                  "The inferred binding view marks where a standard primer would begin copying "
+                  "the RNA-sense insert. The primer loaded in the study remains unverified.",
+            required_roles=plan.acquired_roles,
+            show_read_content=False,
+        ),
+        '</main>',
     ))
 
 

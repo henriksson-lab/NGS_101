@@ -22,7 +22,7 @@ The latest bundle scraper identifies published substrate fragments in the result
 
 1. 🟢 The paper prepares bulk yeast or human RNA. Independent cultures or technical replicates remain distinct biological designs; neither creates a different protocol chemistry.
 2. 🟢 Treat 50 µg bulk RNA with 50 µg AlkB in 200 µl containing 50 mM HEPES-KOH pH 8, 75 µM ferrous ammonium sulfate pH 5, 1 mM α-ketoglutarate, 2 mM sodium ascorbate and 50 µg/ml BSA, for 100 min at 37 °C. Prepare the reaction buffer fresh. Matched untreated controls receive AlkB storage buffer.
-3. 🟢 Stop with EDTA/ammonium acetate, extract with phenol, ethanol-precipitate and resuspend in water.
+3. 🟢 Stop with EDTA/ammonium acetate, extract with phenol, precipitate with ethanol, wash the retained pellet and resuspend it in water. The Methods do not specify the pellet wash formulation.
 4. 🟢 MirVana selects RNA below 200 nt; concentration and DNase I precede column cleanup. The paper gives 1 µg RNA input to NEBNext Small RNA Library Prep Kit for Illumina.
 5. 🟢 E-Gel size selection retains libraries corresponding to 18–120 nt RNA inserts, followed by BioAnalyzer QC and Illumina MiSeq paired-end sequencing (Methods 376–402). Reads are adapter/index trimmed and merged before mapping; analyzed merged inserts are at least 15 nt (407–410).
 

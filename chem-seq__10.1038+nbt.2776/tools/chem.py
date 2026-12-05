@@ -91,11 +91,21 @@ def preparation_graph(route='in_vivo'):
               ports=(solvent,))
     additives = b.inp('dna_precipitation_supplies', 'Salt, glycogen carrier and ethanol',
                       K.MOLECULAR, R.STRUCTURAL, inferred=True, source=purification_source)
-    b.cleanup('dna_purification', 'INFERRED — precipitate, wash and resuspend the DNA',
+    b.cleanup('dna_precipitation', 'INFERRED — precipitate DNA and retain the pellet',
               ports=(additives,))
+    ethanol_wash = b.inp('dna_wash_ethanol', 'Ethanol wash solution',
+                         inferred=True, source=purification_source)
+    b.cleanup('dna_pellet_wash', 'INFERRED — wash the DNA pellet and remove the wash liquid',
+              ports=(ethanol_wash,))
+    resuspension = b.inp('dna_resuspension_buffer', 'Tris-HCl resuspension buffer',
+                         inferred=True, source=purification_source)
+    b.op('dna_resuspension', 'INFERRED — briefly dry and resuspend the washed pellet',
+         ports=(resuspension,), kind=S.GENERIC, product='Resuspended purified DNA')
     g.declare_reviewed_scope(('dna_workup_supplies', 'dna_aqueous', 'dna_aqueous_conditions',
-                              'dna_precipitation_supplies', 'dna_purification',
-                              'dna_purification_conditions'), purification_source)
+                              'dna_precipitation_supplies', 'dna_precipitation',
+                              'dna_precipitation_conditions', 'dna_wash_ethanol',
+                              'dna_pellet_wash', 'dna_pellet_wash_conditions',
+                              'dna_resuspension_buffer', 'dna_resuspension'), purification_source)
     b.allocation('sequencing_allocation','ActualpurifiedDNAallocationforNGSlibrarypreparation; amountunassigned')
     end_reference = "Marson et al. 2008 Experimental Procedures and WO2010017518A2 §166"
     insert = Construct([Segment("Selected captured genomic fragment", "XXXX", placeholder=True)])

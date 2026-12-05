@@ -100,3 +100,20 @@ and the separate nucleotide, buffer and water inputs. It leaves the
 remainder's fate and primer contacts open. The published correction changes
 the funding acknowledgment and supplies no library amendment.
 [PNAS correction](https://pmc.ncbi.nlm.nih.gov/articles/PMC6500115/)
+
+## Physical preparation before bisulfite treatment
+
+The SI partitions DNase-treated RNA into separate ribosomal-depletion,
+poly(A) selection and small-RNA preparations. The selected poly(A) route
+uses the named PolyA Spin kit's oligo(dT)25-cellulose and shows a compatible
+poly(A) binding window. Elution supplies the selected RNA for fragmentation.
+The ribosomal-depletion route also fragments RNA. The small-RNA route
+proceeds directly to the split into treated and untreated material.
+[Published SI](https://doi.org/10.1073/pnas.1817334116) ·
+[NEB PolyA Spin procedure](https://www.neb.com/en-us/protocols/isolation-of-mrna-s1560)
+
+The same 3′ adapter passes through joint heating into ligation. After
+5′ ligation, an aliquot supplies the RT reaction. Dataset S10 presents
+optimization, mechanistic and targeted validation oligos. The
+transcriptome-wide RT and PCR primer orders remain open.
+[Published SI and Dataset S10](https://doi.org/10.1073/pnas.1817334116)

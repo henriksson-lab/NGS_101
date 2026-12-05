@@ -68,8 +68,9 @@ remains open.
    purification, 10 µL EB.
 6. Well-index PCR for both modalities: 15 µL NEBNext Ultra II Q5, 0.5 µM each Partial TSO/IS,
    Truseq-i5 index (well-unique), P5 primer and Nextera-i7 index (well-unique); 72 °C 5 min,
-   98 °C 3 min, 7 × (98 °C 20 s, 63 °C 30 s, 72 °C 1 min), 72 °C 1 min. Half of the plate's
-   products pooled, 1.6× XP, 160 µL EB.
+   98 °C 3 min, 7 × (98 °C 20 s, 63 °C 30 s, 72 °C 1 min), 72 °C 1 min. Allocate half of each indexed well
+   to the plate pool. Combine the selected aliquots, then purify the pool with 1.6× XP
+   beads and elute in 160 µL EB. The remaining halves stay outside this library route.
 7. ATAC: 40 µL + KAPA HiFi, Partial P5 + P7 primer; 98 °C 45 s, 7–9 × (98 °C 20 s,
    67 °C 30 s, 72 °C 20 s), 72 °C 1 min; 0.5–1.4× XP; MGISeq-T7 PE100.
 8. cDNA: 40 µL + KAPA, Partial P5 + Bio-Tso/ISPCR, 4–5 cycles; MyOne Streptavidin C1 capture

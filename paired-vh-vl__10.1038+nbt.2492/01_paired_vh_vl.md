@@ -23,8 +23,11 @@ skipped by the scraper, not judged irrelevant by an absence audit.
 lysis under a dialysis membrane. Beads are recovered and washed before they are
 emulsified with Quanta OneStep Fast RT-PCR mix and the Table 5 primer pools.
 RT is followed by overlap-extension PCR, linking heavy and light chains from the
-captured material. The emulsion is broken, cDNA recovered on a silica column,
-then amplified with Table 6 nested primers and gel-purified.
+captured material. After bulk mineral oil removal, three diethyl ether extractions
+break the emulsion and recover the aqueous fraction. A SpeedVac removes residual
+ether before silica-column binding and two washes. A 4 µL aliquot of the 40 µL
+nuclease-free water eluate enters nested PCR with the Table 6 primers, followed by
+gel purification.
 
 🟢 The approximately 850-bp product runs from N-terminal CH1 through VH, the
 linker, VL and the N-terminal Cκ/Cλ region. Paired-end MiSeq 2×250 sequencing

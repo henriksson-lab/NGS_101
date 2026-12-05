@@ -24,7 +24,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/sic-seq__10.1038+nbt.3880/nbt.3880_41587_2017_BFnbt3880_MOESM21_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Correction notice/identity inspected:21June2017 correction toFig11a hidden taxonomic levels. Molecular model does not use that panel;full rendered figure review deferred."
+      "inspection_scope": "Correction notice/identity inspected:21June2017 correction toFig11a hidden taxonomic levels. Molecular model does not use that panel;full rendered figure review deferred. Rendered corrected Supplementary Figure 1a\u2013b, PDF p. 2, checked for distinct oil, agarose, cell and tagmentation inlets."
     },
     {
       "id": "barcode_predecessor",
@@ -39,10 +39,10 @@
       "id": "retention_predecessor",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/ng.3119",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "CPT-seq cited for transposase-retained DNA macromolecular complex;not treated as nuclei indexing recipe.",
-      "reason": "Original reading/precise mechanism applicability deferred by cap."
+      "inspection_scope": "Associated CPT-seq manuscript PMC4409979 Results text line 56 and Figure 1 legend line 382. Tn5 remains associated with transposed DNA until dissociation in the cited experimental context.",
+      "reason": "Supports qualitative post-tagmentation transposase association. The cited DNA tests lack the SiC-seq gel, so exact occupancy, losses and end ensembles remain open."
     }
   ],
   "bounded_checks": [
@@ -64,6 +64,21 @@
       ],
       "verification": "Eight local checks and preview build pass. Modeled-trio sourceguard9checked0failed,no exemptions,nine inputs lack exact states;pairing0. Narrow primer landing/qualitative states do not establish yield,retention efficiency or whole products.",
       "oligo_scraper": "Ran standard bundle scrape: /tmp/sic-seq-primer-hits.log. Relevant published hits verified. A zero-hit blocked bundle does not establish absence."
+    },
+    {
+      "round": "post-2720",
+      "reviewer": "checkpoint_2720_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Artificial-community agarose encapsulation, oil workup and distinct tagmentation droplet step.",
+      "locations": "Associated PMC5531050 PDF Methods lines 564\u2013604 and 626\u2013636; Results 140\u2013146; published rendered Supplementary Figure 1a\u2013b, PDF p. 2; cited CPT-seq PMC4409979 Results line 56, Fig. 1 legend line 382.",
+      "findings": "Separate cell\u2013agarose partitioning, solidification, bulk-oil removal, repeated emulsion-breaking steps and aqueous transfer. Show re-encapsulation as physical preparation before tagmentation and carry the oil stream into later droplet handling. CPT-seq supports the limited post-tagmentation association claim.",
+      "deferred": [
+        "Barcode-droplet predecessor and complete vendor-loaded adapter and splicing geometry",
+        "Exact primer/read coordinates and whole-version equivalence"
+      ],
+      "oligo_scraper": "Defining bundle and CPT-seq original text scraped.",
+      "verification": "11 checks, public build and visible sequence gate, duplex lint and source audit."
     }
   ],
   "linked_information": {
@@ -74,7 +89,6 @@
   "pending_sources": [
     "Full rendered publisher supplement figures",
     "Lan2016 barcode source original",
-    "CPT-seq retention original and precise scope",
     "Historical Nextera loaded-end design/outcome classes",
     "Exact genomic splicing/final read geometry",
     "Other samples and independent source review"
