@@ -137,17 +137,28 @@ def protocol_graph():
              ((complex_,R.TEMPLATE),(ligase,R.CATALYST)),(sealed,),
              geometry=AdapterLigationGeometry.known('splinted',complex_.state,
               statement='Figure 1 and Results place the Y5 3′-OH/tRNA 5′-P and tRNA 3′-OH/Y3 5′-P nicks on opposite sides of the paired Y adapter and acceptor stem. The regional sequence uses the published synthetic tRNA-Asp/GUC and Y5-C pair.'))
+    rt_aliquot=g.product('rt_aliquot','6 µL aliquot of the ligated RNA preparation',
+                         M.MOLECULAR,state=sealed.state)
+    ligation_remainder=g.product('ligation_remainder','Untransferred ligation mixture',
+                                  M.MOLECULAR,state=sealed.state)
+    g.react('allocate_rt','Withdraw the ligated RNA aliquot for reverse transcription',K.SPLIT,
+             ((sealed,R.TEMPLATE),),(rt_aliquot,ligation_remainder),changes_molecule=False)
+    g.mark_terminal(Terminal(ligation_remainder.id,Disposition.UNRESOLVED,
+                             'Subsequent use of the untransferred mixture is unassigned.'))
     rtp=g.input('rtp','TruSeq Small RNA kit RTP; native boundary unassigned',M.OLIGO,state=molecule('RTP',(role('native RTP primer'),)))
     anneal_rtp=g.input('rtp_annealing_condition','70 °C for 2 minutes, then cool on ice',M.CONDITION)
     primed=g.product('rtp_primed_rna','Ligated tRNA and annealed RTP in the RT preparation',
                      M.MOLECULAR,state=sealed.state)
+    carried_rtp=g.product('carried_rtp','RTP already added to the ligated RNA aliquot',
+                          M.OLIGO,state=rtp.state)
     g.react('anneal_rtp','Anneal RTP to ligated tRNA before adding the RT mix',K.HYBRIDIZATION,
-             ((sealed,R.TEMPLATE),(rtp,R.STRUCTURAL),(anneal_rtp,R.CONDITION)),(primed,))
+             ((rt_aliquot,R.TEMPLATE),(rtp,R.STRUCTURAL),(anneal_rtp,R.CONDITION)),
+             (primed,carried_rtp))
     rt=g.input('ssiii','SuperScript III in the added reverse-transcription mix',M.CATALYST)
     dntps=g.input('rt_dntps','dNTP component of the same reverse-transcription mix',M.MOLECULAR)
     first=g.product('first_strand','INFERRED — cDNA with retained RNA template',M.MOLECULAR,state=cdna_scene(),inferred=True)
     g.react('rt','Extend the annealed RTP at 55 °C for 60 minutes',K.REVERSE_TRANSCRIPTION,
-             ((primed,R.TEMPLATE),(rt,R.CATALYST),(dntps,R.STRUCTURAL)),(first,))
+             ((primed,R.TEMPLATE),(carried_rtp,R.STRUCTURAL),(rt,R.CATALYST),(dntps,R.STRUCTURAL)),(first,))
     f=g.input('forward','TruSeq Small RNA forward library primer; kit member unassigned',M.OLIGO)
     r=g.input('reverse','TruSeq Small RNA indexed reverse library primer; kit member unassigned',M.OLIGO)
     pol=g.input('pml','TruSeq Small RNA PML PCR enzyme mix;11cycles',M.CATALYST)
@@ -179,5 +190,5 @@ def protocol_graph():
     g.mark_terminal(Terminal(clone_check.id,Disposition.QC,'Independent clone confirmation.'))
     g.sequence(library,SequencingPlan(acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope(('trna','alkaline','deacylate','ethanol','precipitate','adapter','annealing','anneal',
-                              'rnl2','seal','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','allocate_clone_check','strataclone','confirm_clone','library'),SOURCE)
+                              'rnl2','seal','allocate_rt','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','allocate_clone_check','strataclone','confirm_clone','library'),SOURCE)
     return g.require_publishable()

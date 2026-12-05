@@ -372,12 +372,22 @@ def protocol_graph():
                  (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
                     FINAL_LIBRARY,reason="The compact model does not reconstruct both PCR-primer binding states."))
-    spri=graph.input("spri_beads","0.7X SPRI (AMPure XP), performed twice",MaterialKind.SELECTION)
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    spri_waste=graph.product("spri_supernatant","excess primers and adaptors in SPRI supernatants",MaterialKind.WASTE)
-    graph.react("spri_cleanup","Clean up the library twice with 0.7X SPRI",StepKind.CLEANUP,
-                ((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(library,spri_waste))
-    graph.discard(spri_waste,"Methods: two 0.7X SPRI cleanups remove excess primers and adaptors")
+    library = amplified
+    cleanup_scope = []
+    for repeat, recovered_id in ((1, "first_spri_eluate"), (2, "library")):
+        step = f"spri_cleanup_{repeat}"
+        spri = graph.input(f"spri_beads_{repeat}", f"0.7× AMPure XP for pass {repeat}",
+                           MaterialKind.SELECTION)
+        recovered = graph.product(recovered_id, f"SPRITE library recovered after SPRI pass {repeat}",
+                                  MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+        spri_waste = graph.product(f"spri_supernatant_{repeat}", "Bead-cleanup supernatant and washes",
+                                   MaterialKind.WASTE)
+        graph.react(step, f"Recover the SPRITE library by SPRI pass {repeat}", StepKind.CLEANUP,
+                    ((library, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
+                    (recovered, spri_waste), changes_molecule=False)
+        graph.discard(spri_waste, "Physical 0.7× SPRI cleanup fractions.")
+        cleanup_scope.extend((spri.id, step, spri_waste.id))
+        library = recovered
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
                                           read_lengths=READ_LENGTHS))
@@ -430,6 +440,6 @@ def protocol_graph():
         scope.extend((identifier+"_adapter","ligate_"+identifier,"wash_"+identifier,identifier+"_free_tags"))
     scope.extend(("crosslink_reversal","reverse_crosslinks","zymo_column","column_cleanup",
                   "zymo_flowthrough","dpm_pcr_primer","terminal_pcr_primer","pcr_polymerase",
-                  "library_pcr","amplified_library","spri_beads","spri_cleanup","spri_supernatant","library"))
+                  "library_pcr","amplified_library",*cleanup_scope,"library"))
     graph.declare_reviewed_scope(scope,SOURCE)
     return graph.require_publishable()

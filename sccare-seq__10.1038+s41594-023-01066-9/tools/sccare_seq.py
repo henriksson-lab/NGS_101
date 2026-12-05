@@ -227,7 +227,6 @@ def protocol_graph():
     tagged = g.product("tagged", "Tn5-tagged ligation products and cDNA in one well", MaterialKind.MOLECULAR, state=population(copied=True, ds=True, contact=True, carrier=True, tagged=True))
     twaste = g.product("tn5_waste", "candidate non-library tagmentation products", MaterialKind.MOLECULAR)
     g.react("tagment", "Tagment each well with Tn5", StepKind.TAGMENTATION, ((lysed, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (tagged, twaste))
-    g.mark_terminal(Terminal(twaste.id, Disposition.UNRESOLVED, 'Candidate non-library tagmentation products lack the intended selected end combination. No class-specific physical removal is represented; their amplification and recovery fates are unresolved.'))
     src_t1 = SOURCE + " Supplementary Table 1"
     common = g.input("preamp_common", "Common primer N7-PreA (Supplementary Table 1)", MaterialKind.OLIGO, state=Construct([Segment("N7-PreA", COMMON_PRIMER)], name="N7-PreA"), source=src_t1)
     dna_pre = g.input("preamp_dna", "DNA primer N5-PreA (Supplementary Table 1)", MaterialKind.OLIGO, state=Construct([Segment("N5-PreA", DNA_PRIMER)], name="N5-PreA"), source=src_t1)
@@ -235,16 +234,17 @@ def protocol_graph():
     pre_pol = g.input("preamp_polymerase", "Q5 High-Fidelity 2× Master Mix; 72 °C 5 min, 12–14 cycles (65 °C anneal)", MaterialKind.CATALYST)
     pre_state = population(copied=True, ds=True, contact=True, carrier=True, tagged=True, preamp=True)
     pre = g.product("preamplified", "pre-amplified single-cell library", MaterialKind.MOLECULAR, state=pre_state)
-    g.react("preamplify", "Pre-amplify each well with the three-primer mix", StepKind.PCR, ((tagged, InputRole.TEMPLATE), (common, InputRole.STRUCTURAL), (dna_pre, InputRole.STRUCTURAL), (rna_pre, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST)), (pre,),
+    excess=g.product("excess_preamp_primers","Unincorporated N7-PreA, N5-PreA and A5-PreA",
+                     MaterialKind.MOLECULAR)
+    g.react("preamplify", "Pre-amplify each well with the three-primer mix", StepKind.PCR, ((tagged, InputRole.TEMPLATE), (twaste, InputRole.TEMPLATE), (common, InputRole.STRUCTURAL), (dna_pre, InputRole.STRUCTURAL), (rna_pre, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST)), (pre, excess),
             geometry=PCRGeometry.unavailable(tagged.state, reason="Extended Data Fig. 1a shows intended N5-PreA/N7-PreA and A5-PreA/N7-PreA pairs in one well. The native tagged landing duplexes before the first PCR extension remain unassigned."))
     exo = g.input("exo_i", "Exonuclease I 2 µl of 5 U/µl, 37 °C 60 min, 80 °C 20 min", MaterialKind.CATALYST)
     cleaned = g.product("exo_treated", "pre-amplified library with excess primers degraded", MaterialKind.MOLECULAR, state=pre_state)
     spent = g.product("degraded_primers", "ExoI-degraded pre-amplification primers", MaterialKind.MOLECULAR)
-    g.react("exo_digest", "Remove pre-amplification primers with Exonuclease I", StepKind.DIGESTION, ((pre, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (cleaned, spent))
-    g.mark_terminal(Terminal(spent.id, Disposition.UNRESOLVED, "nucleotides remain in the well; no separation until the pooled column/bead cleanups after indexing PCR"))
+    g.react("exo_digest", "Remove pre-amplification primers with Exonuclease I", StepKind.DIGESTION, ((pre, InputRole.TEMPLATE), (excess, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (cleaned, spent))
     dna = g.product("dna_branch", "12 µl half for Hi-C (DNA-contact) library amplification", MaterialKind.MOLECULAR, state=pre_state)
     rna = g.product("rna_branch", "12 µl half for mRNA library amplification", MaterialKind.MOLECULAR, state=pre_state)
-    g.react("split", "Split each well into two new 96-well plates", StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (dna, rna))
+    g.react("split", "Split each well into two new 96-well plates", StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE), (spent, InputRole.TEMPLATE)), (dna, rna))
     # Both aliquots retain the mixed DNA/cDNA/carrier preparation. Primer choice
     # changes amplification eligibility; it is not a physical modality separation.
     for prefix, aliquot, template, library, primers, forward_name, forward, forward_anneal, cycles, anneal in (
@@ -275,11 +275,17 @@ def protocol_graph():
             "INFERRED — primer binding on the intended preamplified duplex within the mixed aliquot.",
             state=geometry,
         ))
-        g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"PCR specificity does not physically purify the aliquot; class-specific persistence and recovery in pooled column/bead cleanups remain unassigned."))
+        peers=g.input(prefix+"_peer_wells", "Other indexed wells for this library branch",
+                      MaterialKind.MOLECULAR)
+        pool=g.product(prefix+"_pool", "Pooled indexed well products before column cleanup",
+                       MaterialKind.MOLECULAR,state=library)
+        g.react(prefix+"_pool_wells", "Pool indexed wells for this library branch", StepKind.POOL,
+                ((amplified,InputRole.TEMPLATE),(residual,InputRole.TEMPLATE),
+                 (peers,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
         column=g.input(prefix+"_column","Pooled DNA Clean and Concentrator-5; fivefold DNA binding buffer",MaterialKind.SELECTION)
         column_out=g.product(prefix+"_column_out","column-recovered pooled indexed material",MaterialKind.MOLECULAR,state=library)
         column_waste=g.product(prefix+"_column_waste","column flowthrough/washes",MaterialKind.WASTE)
-        g.react(prefix+"_column_cleanup","Pool and purify on DCC-5 column",StepKind.CLEANUP,((amplified,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(column_out,column_waste),changes_molecule=False)
+        g.react(prefix+"_column_cleanup","Purify the indexed pool on a DCC-5 column",StepKind.CLEANUP,((pool,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(column_out,column_waste),changes_molecule=False)
         g.discard(column_waste,"physical column flowthrough/washes; molecular-class recovery not assigned")
         beads=g.input(prefix+"_beads","0.8× AMPure XP beads",MaterialKind.SELECTION)
         final=g.product(prefix+"_library","recovered indexed "+prefix+" target library",MaterialKind.LIBRARY,state=library)
@@ -291,4 +297,4 @@ def protocol_graph():
     return g.require_publishable()
 
 
-REVIEWED_TARGETS=("nuclei","rt_primer","rt","reverse_transcribe","mboi","digest","contact_ligase","proximity_ligate","second_strand_enzyme","second_strand","facs","sort","reverse_crosslink","carrier_ssdna","lyse","transposome","tn5","tagment","preamp_common","preamp_dna","preamp_rna","preamp_polymerase","preamplify","exo_i","exo_digest","split", "dna_forward","dna_reverse","dna_polymerase","dna_pcr","dna_column","dna_column_cleanup","dna_beads","dna_bead_cleanup","dna_library", "rna_forward","rna_reverse","rna_polymerase","rna_pcr","rna_column","rna_column_cleanup","rna_beads","rna_bead_cleanup","rna_library")
+REVIEWED_TARGETS=("nuclei","rt_primer","rt","reverse_transcribe","mboi","digest","contact_ligase","proximity_ligate","second_strand_enzyme","second_strand","facs","sort","reverse_crosslink","carrier_ssdna","lyse","transposome","tn5","tagment","preamp_common","preamp_dna","preamp_rna","preamp_polymerase","preamplify","exo_i","exo_digest","split", "dna_forward","dna_reverse","dna_polymerase","dna_pcr","dna_peer_wells","dna_pool_wells","dna_column","dna_column_cleanup","dna_beads","dna_bead_cleanup","dna_library", "rna_forward","rna_reverse","rna_polymerase","rna_pcr","rna_peer_wells","rna_pool_wells","rna_column","rna_column_cleanup","rna_beads","rna_bead_cleanup","rna_library")

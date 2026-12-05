@@ -396,25 +396,37 @@ def protocol_graph():
                 PCRPrimer("N7xxx", P7_PRIMER, anneal_nt=len(nx.S7)),
                 statement="Nextra_S5_short and N7xxx face inward on the ATAC product; the RNA pair from the previous step keeps amplifying in the same well."))
 
-    pooled = g.product("pooled", "one plate's pooled i7-barcoded pre-amplicons",
-                       MaterialKind.MOLECULAR, state=pre.state)
-    column_waste = g.product("column_waste", "Zymo column flow-through",
-                             MaterialKind.WASTE)
-    g.react("pool", "Pool all wells of one plate and purify (Zymo DNA Clean & Concentrator)",
-            StepKind.CLEANUP, ((pre, InputRole.TEMPLATE),), (pooled, column_waste),
+    peers = g.input("other_preamp_wells", "Prelibraries from other wells on the same plate",
+                    MaterialKind.MOLECULAR)
+    plate_pool = g.product("plate_pool", "Combined prelibraries from one 384-well plate",
+                           MaterialKind.MOLECULAR, state=pre.state)
+    g.react("pool", "Pool prelibraries from one plate", StepKind.POOL,
+            ((pre, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (plate_pool,),
             changes_molecule=False)
-    g.discard(column_waste, "column flow-through and washes")
-    exoi_post = g.input("exoi_post", "Exonuclease I (NEB 3.1 buffer)", MaterialKind.CATALYST)
-    cleaned = g.product("cleaned", "pre-amplicons after residual-primer digestion",
-                        MaterialKind.MOLECULAR, state=pre.state)
-    primer_waste = g.product("primer_waste", "digested residual pre-PCR primers",
+    column = g.input("prelibrary_column", "Zymo DNA Clean & Concentrator", MaterialKind.SELECTION)
+    pooled = g.product("pooled", "Column-recovered prelibraries and co-carried material",
+                       MaterialKind.MOLECULAR, state=pre.state)
+    column_waste = g.product("column_waste", "Zymo column flow-through and washes",
                              MaterialKind.WASTE)
-    g.react("remove_primers",
-            "Digest residual pre-PCR primers with Exonuclease I, heat-inactivate, 1.2x beads",
-            StepKind.CLEANUP,
-            ((pooled, InputRole.TEMPLATE), (exoi_post, InputRole.CATALYST)),
-            (cleaned, primer_waste))
-    g.discard(primer_waste, "digested and removed by the 1.2x bead cleanup")
+    g.react("recover_plate_pool", "Recover the pooled prelibraries on the Zymo column",
+            StepKind.CLEANUP, ((plate_pool, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+            (pooled, column_waste), changes_molecule=False)
+    g.discard(column_waste, "Column flow-through and washes.")
+    exoi_post = g.input("exoi_post", "Thermolabile Exonuclease I", MaterialKind.CATALYST)
+    digested = g.product("primers_digested", "Prelibraries and products of residual primer digestion",
+                         MaterialKind.MOLECULAR, state=pre.state)
+    g.react("remove_primers", "Digest residual pre-PCR primers with Exonuclease I",
+            StepKind.DIGESTION,
+            ((pooled, InputRole.TEMPLATE), (exoi_post, InputRole.CATALYST)), (digested,))
+    beads = g.input("prelibrary_beads", "1.2× VAHTS DNA clean beads", MaterialKind.SELECTION)
+    cleaned = g.product("cleaned", "Prelibraries recovered after primer digestion and bead cleanup",
+                        MaterialKind.MOLECULAR, state=pre.state)
+    primer_waste = g.product("primer_waste", "Bead-cleanup supernatant and washes",
+                             MaterialKind.WASTE)
+    g.react("recover_digested", "Recover the treated prelibraries by bead cleanup",
+            StepKind.CLEANUP, ((digested, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+            (cleaned, primer_waste), changes_molecule=False)
+    g.discard(primer_waste, "Physical bead-cleanup fractions; molecular composition unassigned.")
     g.input("p7_primer", "illumina P7 primer", MaterialKind.OLIGO,
             state=Construct([seg("illumina P7", ILLUMINA_P7_PRIMER, "p7")],
                             name="illumina P7"))
@@ -425,7 +437,8 @@ def protocol_graph():
         "rna_tn5", "tagment_rna", "fill_rt", "exoi", "filled", "oligo_waste",
         "gap_fill", "sort_condition", "well", "unsorted", "sort", "truseq_short",
         "n7_primer", "q5", "rna_pre", "pre_pcr_rna", "nextra_short", "pre",
-        "pre_pcr_both", "pooled", "column_waste", "pool", "exoi_post", "cleaned", "primer_waste",
+        "pre_pcr_both", "pooled", "column_waste", "pool", "other_preamp_wells", "prelibrary_column", "recover_plate_pool",
+        "exoi_post", "prelibrary_beads", "recover_digested", "cleaned", "primer_waste",
         "remove_primers", "p7_primer",
     ]
     # Supplementary Protocol 2 steps 60–63. Both molecular classes share one PCR

@@ -307,16 +307,24 @@ def _local_graph(d, final, primers):
                  (reverse, InputRole.STRUCTURAL),
                  (pcr_polymerase, InputRole.CATALYST)), (library,),
                 geometry=geometry, source=proc + "49A")
-    ampure = graph.input("ampure", "AMPure XP beads 1:1 (with 10\u00d7 lysis buffer), twice; "
-                         "27 \u00b5l EB", MaterialKind.SELECTION, source=proc + "50\u201361")
-    cleaned = graph.product("library_cleaned", "AMPure-purified ChIL library",
-                            MaterialKind.LIBRARY, state=final)
-    bead_waste = graph.product("ampure_supernatant", "AMPure supernatants and ethanol washes",
-                               MaterialKind.WASTE)
-    graph.react("ampure_cleanup", "Purify the library twice with 1:1 AMPure XP",
-                StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
-                (cleaned, bead_waste), source=proc + "50\u201361")
-    graph.discard(bead_waste, "bead supernatants and washes discarded (Steps 52\u201355)")
+    cleaned = library
+    ampure_scope = []
+    for repeat, label, locator in (
+        (1, "1:1 AMPure XP with added 10× SMART-Seq lysis buffer", "50–60"),
+        (2, "1:1 AMPure XP without added lysis buffer", "61"),
+    ):
+        step_id = f"ampure_cleanup_{repeat}"
+        ampure = graph.input(f"ampure_{repeat}", label, MaterialKind.SELECTION, source=proc + locator)
+        eluate = graph.product(f"library_cleaned_{repeat}", f"ChIL library recovered after AMPure pass {repeat}",
+                               MaterialKind.LIBRARY, state=final)
+        bead_waste = graph.product(f"ampure_supernatant_{repeat}", "AMPure supernatant and ethanol washes",
+                                   MaterialKind.WASTE)
+        graph.react(step_id, f"Recover the ChIL library by AMPure pass {repeat}",
+                    StepKind.CLEANUP, ((cleaned, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
+                    (eluate, bead_waste), source=proc + locator)
+        graph.discard(bead_waste, "Physical supernatant and ethanol washes.")
+        ampure_scope.extend((ampure.id, step_id))
+        cleaned = eluate
     egel = graph.input("egel", "2% E-Gel Size Select II, recover 250\u2013350 bp; MinElute, 12 \u00b5l EB",
                        MaterialKind.SELECTION, source=proc + "72\u201381")
     selected = graph.product("library_selected", "size-selected ChIL library",
@@ -336,7 +344,7 @@ def _local_graph(d, final, primers):
                 "dnase", "dnase_digest", "rna_dnase", "rneasy", "rna_cleanup", "library_rt_primer",
                 "library_tso", "library_rt_enzyme", "library_rt",
                 "library_forward", "library_reverse", "library_polymerase",
-                "copy_ad1", "copy_ad2", "library_pcr", "library_library", "ampure", "ampure_cleanup",
+                "copy_ad1", "copy_ad2", "library_pcr", "library_library", *ampure_scope,
                 "egel", "size_selection", "library_selected"]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

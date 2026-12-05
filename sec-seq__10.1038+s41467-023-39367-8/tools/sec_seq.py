@@ -261,16 +261,24 @@ def protocol_graph():
  fragmentation = g.input("fragmentation", "CG000317 cDNA fragmentation enzymes", MaterialKind.CATALYST)
  fragment_state = Construct(gex_precursor().segments[:-2], name="selected GEX 3′ cDNA fragment")
  fragmented = g.product("fragmented_gex", "fragmented GEX cDNA", MaterialKind.MOLECULAR, state=fragment_state)
- other_fragments = g.product("gex_other_fragments", "cDNA fragments without the 3′ cell-barcode handle", MaterialKind.WASTE)
+ other_fragments = g.product("gex_other_fragments", "cDNA fragments without the 3′ cell-barcode handle", MaterialKind.MOLECULAR)
  g.react("fragment_gex", "Fragment amplified GEX cDNA", StepKind.FRAGMENTATION,
          ((amplified_rna,InputRole.TEMPLATE),(fragmentation,InputRole.CATALYST)),(fragmented,other_fragments))
- g.discard(other_fragments,"lacks the barcode-side primer site required for the final GEX amplicon")
  endprep = g.input("gex_endprep", "CG000317 end-repair and A-tailing enzymes", MaterialKind.CATALYST)
  prepared_state = repair_and_dA_tail(fragment_state)
  prepared = g.product("prepared_gex", "end-repaired and dA-tailed GEX fragments", MaterialKind.MOLECULAR,
                       state=dA_tailed_scene(prepared_state))
  g.react("prepare_gex_ends", "End-repair and dA-tail GEX fragments", StepKind.END_REPAIR,
-         ((fragmented,InputRole.TEMPLATE),(endprep,InputRole.CATALYST)),(prepared,))
+         ((fragmented,InputRole.TEMPLATE),(other_fragments,InputRole.TEMPLATE),
+          (endprep,InputRole.CATALYST)),(prepared,))
+ size_beads = g.input("gex_size_beads", "CG000317 Rev E §3.2 double-sided SPRIselect",
+                      MaterialKind.SELECTION, source=GUIDE)
+ selected = g.product("gex_size_selected", "Size-selected end-prepared cDNA mixture",
+                      MaterialKind.MOLECULAR, state=prepared.state)
+ off_size = g.product("gex_size_excluded", "Off-size bead and supernatant fractions", MaterialKind.WASTE)
+ g.react("select_gex_size", "Size-select the end-prepared GEX fragments", StepKind.SELECTION,
+         ((prepared,InputRole.TEMPLATE),(size_beads,InputRole.SELECTION)), (selected,off_size))
+ g.discard(off_size, "Excluded fractions from the double-sided size selection.")
  adaptor = g.input("gex_adaptor", "CG000317 PN-2000094 adaptor oligos", MaterialKind.ADAPTER,
                    state=(GEX_ADAPTER_LONG, GEX_ADAPTER_SHORT), source=GUIDE)
  ligase = g.input("gex_ligase", "adaptor ligation enzyme", MaterialKind.CATALYST)
@@ -278,10 +286,19 @@ def protocol_graph():
  ligated = g.product("gex_ligated", "GEX adaptor-ligated PCR precursor", MaterialKind.MOLECULAR, state=sealed,
                      chemical_state=ligated_reference)
  g.react("ligate_gex_adaptor", "Ligate the GEX Read 2 adaptor", StepKind.LIGATION,
-         ((prepared,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
+         ((selected,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
          geometry=geometry)
- reviewed.extend(("fragmentation","fragment_gex","gex_endprep","prepare_gex_ends","gex_adaptor","gex_ligase","ligate_gex_adaptor"))
- _indexed_branch(g,"rna",ligated,ligated_reference,RNA,RNA_SEQ_PRIMERS,reviewed,"Gene-expression library")
+ ligation_beads = g.input("gex_ligation_beads", "CG000317 Rev E §3.4 post-ligation SPRIselect",
+                          MaterialKind.SELECTION, source=GUIDE)
+ recovered = g.product("gex_ligation_recovered", "Recovered adapter-ligated GEX preparation",
+                       MaterialKind.MOLECULAR, state=sealed, chemical_state=ligated_reference)
+ ligation_waste = g.product("gex_ligation_excluded", "Post-ligation bead-cleanup fractions", MaterialKind.WASTE)
+ g.react("recover_gex_ligation", "Recover adapter-ligated GEX fragments", StepKind.CLEANUP,
+         ((ligated,InputRole.TEMPLATE),(ligation_beads,InputRole.SELECTION)), (recovered,ligation_waste))
+ g.discard(ligation_waste, "Physical SPRIselect supernatant and washes.")
+ reviewed.extend(("fragmentation","fragment_gex","gex_endprep","prepare_gex_ends","gex_size_beads","select_gex_size","gex_adaptor","gex_ligase","ligate_gex_adaptor",
+                  "gex_ligation_beads","recover_gex_ligation"))
+ _indexed_branch(g,"rna",recovered,ligated_reference,RNA,RNA_SEQ_PRIMERS,reviewed,"Gene-expression library")
  _indexed_branch(g,"sec",amplified_sec,secretion_precursor(),SEC,SEC_SEQ_PRIMERS,reviewed,"Secretion-tag library")
  g.declare_reviewed_scope(reviewed,SOURCE)
  return g.require_publishable()

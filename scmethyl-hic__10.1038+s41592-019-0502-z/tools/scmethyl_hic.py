@@ -226,16 +226,24 @@ def protocol_graph() -> ProtocolGraph:
     primed = g.product("primed", "P5-tailed random-primed contact molecules",
                        MaterialKind.MOLECULAR,
                        state=single_strand("random-primed AD002 copy", primed_parts(), mod5="/5SpC3/"))
+    dntps = g.input("random_priming_dntps", "dNTPs in the random-priming master mix",
+                    MaterialKind.MOLECULAR)
+    unused_primers = g.product("unused_random_primers", "Unincorporated P5L random primers",
+                                MaterialKind.OLIGO, state=primer_state)
+    unused_dntps = g.product("unused_priming_dntps", "Unincorporated random-priming dNTPs",
+                              MaterialKind.MOLECULAR)
     g.react("random_prime", "Copy bisulfite DNA from P5L random primers",
             StepKind.EXTENSION,
             ((converted, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL),
-             (klenow, InputRole.CATALYST)), (primed,))
+             (dntps, InputRole.STRUCTURAL), (klenow, InputRole.CATALYST)),
+            (primed, unused_primers, unused_dntps))
     exo = g.input("exonuclease", "Exonuclease I", MaterialKind.CATALYST)
     sap = g.input("phosphatase", "shrimp alkaline phosphatase", MaterialKind.CATALYST)
     treated = g.product("enzyme_treated", "products after Exonuclease I/SAP treatment", MaterialKind.MOLECULAR, state=primed.state)
     g.react("enzyme_cleanup", "Digest residual primers with Exonuclease I and inactivate dNTPs with SAP",
             StepKind.CHEMICAL_CONVERSION,
-            ((primed, InputRole.TEMPLATE), (exo, InputRole.CATALYST), (sap, InputRole.CATALYST)), (treated,))
+            ((primed, InputRole.TEMPLATE), (unused_primers, InputRole.TEMPLATE),
+             (unused_dntps, InputRole.TEMPLATE), (exo, InputRole.CATALYST), (sap, InputRole.CATALYST)), (treated,))
     spri = g.input("spri", "0.8x SPRI beads before four-plex pooling", MaterialKind.SELECTION)
     clean = g.product("clean", "AD002 reaction mixed with SPRI beads before washing", MaterialKind.MOLECULAR, state=primed.state)
     g.react("spri_binding", "Bind treated reaction to 0.8x SPRI beads before pooling",

@@ -219,12 +219,11 @@ def protocol_graph():
                      MaterialKind.ADAPTER,inferred=True,source=KIT)
     atac_tn5_enzyme=g.input("atac_tn5","Tn5 transposase in ATAC enzyme B",MaterialKind.CATALYST)
     tagged=g.product("tagged","fixed nuclei with tagmented chromatin",MaterialKind.MOLECULAR)
-    tag_waste=g.product("tagment_waste","fragments lacking a bead-ligatable end pair",MaterialKind.WASTE)
+    tag_waste=g.product("tagment_waste","fragments outside the bead-ligatable end-pair class",MaterialKind.MOLECULAR)
     g.react("tagment","Tagment chromatin in nuclei before loading (7 µL ATAC buffer B + 3 µL "
             "ATAC enzyme B, 37 °C 60 min)",StepKind.TAGMENTATION,
             ((fixed,InputRole.TEMPLATE),(atac_tn5,InputRole.STRUCTURAL),
              (atac_tn5_enzyme,InputRole.CATALYST)),(tagged,tag_waste))
-    g.discard(tag_waste,"not physically separated; carried along without forming the two-ended ATAC library")
 
     bead=g.input("gel_bead","10x Multiome gel-bead oligos (GEX and ATAC barcodes)",O,
                  inferred=True,source=KIT)
@@ -233,7 +232,7 @@ def protocol_graph():
     droplets=g.product("droplets","overloaded GEMs with several nuclei per bead",MaterialKind.MOLECULAR)
     empty=g.product("droplet_waste","partitioning oil and unloaded droplets",MaterialKind.WASTE)
     g.react("partition","Overload nuclei into 10x Multiome GEMs",StepKind.PARTITION,
-            ((tagged,InputRole.TEMPLATE),(loading,InputRole.CONDITION)),(droplets,empty))
+            ((tagged,InputRole.TEMPLATE),(tag_waste,InputRole.TEMPLATE),(loading,InputRole.CONDITION)),(droplets,empty))
     g.discard(empty,"partitioning oil is removed at droplet release")
     enzymes=g.input("gem_enzymes","10x in-GEM reverse transcriptase and ligase",MaterialKind.CATALYST)
     precursor = barcoded_precursors()
@@ -339,17 +338,25 @@ def protocol_graph():
     g.react("assemble_tn5","Couple 14 µL cassette with 8 µL Tn5 in 78 µL coupling buffer (30 °C 1 h)",
             StepKind.GENERIC,((cassette,InputRole.TEMPLATE),(truprep,InputRole.CATALYST)),(i7_tn5,),
             changes_molecule=False,reason="Non-covalent loading of the annealed cassette onto Tn5.")
-    frag=g.product("tagmented_cdna","i7-only-tagmented cDNA (0.8× XP purified)",MaterialKind.MOLECULAR,inferred=True,source=KIT)
-    frag_waste=g.product("cdna_tag_waste","internal fragments with s7 ends only",MaterialKind.WASTE)
-    g.react("tagment_cdna","Tagment 50 ng cDNA with i7-only Tn5 (55 °C 10 min; 0.8× XP)",
+    frag=g.product("tagmented_cdna","i7-only-tagmented cDNA before bead recovery",MaterialKind.MOLECULAR,inferred=True,source=KIT)
+    frag_waste=g.product("cdna_tag_waste","internal fragments with s7 ends only",MaterialKind.MOLECULAR)
+    g.react("tagment_cdna","Tagment 50 ng cDNA with i7-only Tn5 (55 °C 10 min)",
             StepKind.TAGMENTATION,((cdna,InputRole.TEMPLATE),(i7_tn5,InputRole.STRUCTURAL),
                                    (truprep,InputRole.CATALYST)),(frag,frag_waste))
-    g.discard(frag_waste,"not physically separated; lacks the P5-side end needed by the library PCR")
+    recovered_fragments=g.product("recovered_cdna_fragments",
+                                  "Bead-recovered tagmented cDNA preparation",
+                                  MaterialKind.MOLECULAR,state=frag.state)
+    excluded_fragments=g.product("cdna_cleanup_excluded","Non-retained 0.8× XP fractions",
+                                 MaterialKind.WASTE)
+    g.react("recover_tagmented_cdna","Recover tagmented cDNA with 0.8× XP beads",
+            StepKind.CLEANUP,((frag,InputRole.TEMPLATE),(frag_waste,InputRole.TEMPLATE),
+                              (xp,InputRole.SELECTION)),(recovered_fragments,excluded_fragments))
+    g.discard(excluded_fragments,"Physical bead-cleanup fractions; recovery by end class is unassigned.")
     i7s=g.input("nextera_i7_sample","Nextare-i7 index primer (library sample index)",O,
                 state=tuple(nextera_i7_index_primer("sample")))
     rna_amp=g.product("rna_amplified","amplified RNA library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"rna_pcr","Library PCR with Partial P5 and Nextare-i7 index primer (72 °C 5 min, 98 °C 45 s, "
-         "8–9 × 98 °C 20 s / 60 °C 30 s / 72 °C 1 min, 72 °C 5 min)",frag,(p5,i7s),q5,rna_amp,
+         "8–9 × 98 °C 20 s / 60 °C 30 s / 72 °C 1 min, 72 °C 5 min)",recovered_fragments,(p5,i7s),q5,rna_amp,
          "Methods name a 'Partial P5' primer absent from Supplementary Table 7.")
     rna_lib=g.product("rna_library",RNA.name,MaterialKind.LIBRARY,state=RNA,inferred=True,source=KIT)
     rna_size_waste=g.product("rna_size_waste","fragments outside 0.6–0.8× XP",MaterialKind.WASTE)

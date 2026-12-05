@@ -164,12 +164,32 @@ def protocol_graph():
  q5=g.input('q5','Q5 DNA polymerase; eight cycles',K.CATALYST)
  amplified=g.product('amplified','INFERRED — amplified single-index GLOE library',K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
  g.react('pcr','INFERRED — P5/P7 PCR; source eight cycles',S.PCR,((pcr_input,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(q5,R.CATALYST)),(amplified,),geometry=PCRGeometry.exact(TEMPLATE,PCRPrimer('P5',P5,anneal_nt=len(SECOND)),PCRPrimer('P7 family',P7,anneal_nt=len(DISTAL1)),statement='MethodsS1 p4, steps47-49; endpoint derived from printed primer extensions.'),relations=(MolecularRelation.PCR_PRODUCT,))
- ampure=g.input('ampure','two AMPure cleanups; Qubit QC; 4 nM sequencing pool',K.CONDITION)
- library=g.product('library','INFERRED — purified GLOE library',K.LIBRARY,state=FINAL_LIBRARY,inferred=True)
- waste=g.product('pcr_waste','post-PCR bead supernatants and washes',K.WASTE)
- g.react('cleanup','Purify library twice with AMPure; quantify and pool',S.CLEANUP,((amplified,R.TEMPLATE),(ampure,R.CONDITION)),(library,waste));g.discard(waste,'MethodsS1 steps48-50 remove supernatants and washes; no exact composition assigned.')
+ recovered=amplified
+ final_workup=[]
+ for repeat in (1, 2):
+  step=f'cleanup_pcr_{repeat}'
+  ampure=g.input(f'ampure_pcr_{repeat}',f'AMPure beads for cleanup {repeat}',K.SELECTION)
+  eluate=g.product(f'pcr_eluate_{repeat}',f'Amplified library recovered after cleanup {repeat}',
+                   K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
+  waste=g.product(f'pcr_waste_{repeat}',f'AMPure supernatant and washes from pass {repeat}',K.WASTE)
+  g.react(step,f'Recover amplified GLOE library by AMPure pass {repeat}',S.CLEANUP,
+          ((recovered,R.TEMPLATE),(ampure,R.SELECTION)),(eluate,waste),changes_molecule=False)
+  g.discard(waste,'Methods S1 steps 48–49 separate the supernatant and washes.')
+  final_workup.extend((step,ampure.id))
+  recovered=eluate
+ qubit=g.product('qubit_qc','Qubit dsDNA concentration assay aliquot',K.QC)
+ retained=g.product('retained_library','Amplified library retained for pooling',K.MOLECULAR,
+                    state=FINAL_LIBRARY,inferred=True)
+ g.react('allocate_qubit','Reserve a Qubit concentration assay aliquot',S.SPLIT,
+         ((recovered,R.TEMPLATE),),(retained,qubit),changes_molecule=False)
+ g.mark_terminal(Terminal(qubit.id,Disposition.QC,'Independent concentration measurement.'))
+ siblings=g.input('other_libraries','Other quantified GLOE library contributions',K.MOLECULAR)
+ library=g.product('library','INFERRED — normalized 4 nM GLOE sequencing pool',K.LIBRARY,
+                   state=FINAL_LIBRARY,inferred=True)
+ g.react('pool_libraries','Combine quantified libraries into the 4 nM sequencing pool',S.POOL,
+         ((retained,R.TEMPLATE),(siblings,R.TEMPLATE)),(library,),changes_molecule=False)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('dna','heat','denatured','denature','proximal_adapter','t4_ligase','ligated','capture_ligation','sonication','fragmented','untagged','fragment','streptavidin','retained','capture_wash','enrich','second_primer','phusion','duplex','second_strand','second_cleanup_condition','clean_duplex','second_waste','second_cleanup','take_polishing_input','endprep','polished','end_repair','distal_adapter','ligation_mix','preamp','distal_ligation','pre_pcr_cleanup_condition','rebind_original_beads','first_pre_pcr_eluate','fresh_pre_pcr_beads','clean_preamp','pre_pcr_waste','pre_pcr_cleanup','split_pre_pcr_eluate','p5','p7','q5','amplified','pcr','ampure','library','pcr_waste','cleanup'),g.authority)
+ g.declare_reviewed_scope(('dna','heat','denatured','denature','proximal_adapter','t4_ligase','ligated','capture_ligation','sonication','fragmented','untagged','fragment','streptavidin','retained','capture_wash','enrich','second_primer','phusion','duplex','second_strand','second_cleanup_condition','clean_duplex','second_waste','second_cleanup','take_polishing_input','endprep','polished','end_repair','distal_adapter','ligation_mix','preamp','distal_ligation','pre_pcr_cleanup_condition','rebind_original_beads','first_pre_pcr_eluate','fresh_pre_pcr_beads','clean_preamp','pre_pcr_waste','pre_pcr_cleanup','split_pre_pcr_eluate','p5','p7','q5','amplified','pcr',*final_workup,'allocate_qubit','other_libraries','pool_libraries','library'),g.authority)
  return g.require_publishable()
 
 def render_page():

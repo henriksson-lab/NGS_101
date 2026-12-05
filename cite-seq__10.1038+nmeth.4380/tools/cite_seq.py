@@ -175,12 +175,23 @@ def protocol_graph():
     adt=g.product("adt_branch","supernatant ADTs ~180 bp",MaterialKind.MOLECULAR,state=population("short ADT fraction", tuple(adt_precursor().segments),
                                                    (role("potential partner strands and carryover species"),)))
     g.react("split","Separate cDNA (beads) from ADTs (supernatant) with 0.6X SPRI",StepKind.SPLIT,((amplified,InputRole.TEMPLATE),(spri,InputRole.CONDITION)),(rna,adt),changes_molecule=False)
-    clean=g.input("spri_2x","two sequential 2X SPRI purifications",MaterialKind.CONDITION)
-    adt_clean=g.product("adt_clean","purified ADTs",MaterialKind.MOLECULAR,state=adt.state)
-    carry=g.product("primer_carryover","cDNA-amplification primer carryover",MaterialKind.WASTE)
-    g.react("purify_adt","Purify the ADT supernatant twice with 2X SPRI",StepKind.CLEANUP,((adt,InputRole.TEMPLATE),(clean,InputRole.CONDITION)),(adt_clean,carry))
-    g.discard(carry,"reduced by sequential 2X SPRI so that a ~140 bp TSO-RT-oligo product is not amplified in the ADT PCR (author protocol Figure 3a)")
-    reviewed=["cells","fc_block","antibodies","stain","unbound","droplets","partition","occupied","failed","bead_primer","rt","reverse_transcribe","cdna","copied_adt","cdna_primers","cdna_primers_reverse","cdna_polymerase","amplify_cdna","amplified_pool","spri_06x","split","rna_branch","adt_branch","spri_2x","purify_adt","adt_clean","primer_carryover"]
+    adt_clean = adt
+    adt_cleanup_scope = []
+    for repeat in (1, 2):
+        cleanup_id = f"purify_adt_{repeat}"
+        clean = g.input(f"spri_2x_{repeat}", f"2× SPRI for ADT cleanup {repeat}",
+                        MaterialKind.SELECTION)
+        recovered = g.product(f"adt_clean_{repeat}", f"Recovered ADTs after 2× SPRI pass {repeat}",
+                              MaterialKind.MOLECULAR, state=adt_clean.state)
+        carry = g.product(f"adt_cleanup_excluded_{repeat}", "Excluded supernatant and washes",
+                          MaterialKind.WASTE)
+        g.react(cleanup_id, f"Recover ADTs by 2× SPRI cleanup {repeat}", StepKind.CLEANUP,
+                ((adt_clean, InputRole.TEMPLATE), (clean, InputRole.SELECTION)), (recovered, carry),
+                changes_molecule=False)
+        g.discard(carry, "Physical SPRI fractions. Primer carryover is reduced across both passes.")
+        adt_cleanup_scope.extend((clean.id, cleanup_id, recovered.id, carry.id))
+        adt_clean = recovered
+    reviewed=["cells","fc_block","antibodies","stain","unbound","droplets","partition","occupied","failed","bead_primer","rt","reverse_transcribe","cdna","copied_adt","cdna_primers","cdna_primers_reverse","cdna_polymerase","amplify_cdna","amplified_pool","spri_06x","split","rna_branch","adt_branch",*adt_cleanup_scope]
     # The defining Methods delegate the complete transcript library preparation;
     # an invented generic terminal PCR cannot stand in for that multi-operation route.
     vendor_prep=g.input("gex_vendor_prep","10x v2 transcript library construction per manufacturer",MaterialKind.CONDITION)

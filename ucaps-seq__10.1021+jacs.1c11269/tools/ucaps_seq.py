@@ -156,12 +156,16 @@ def protocol_graph():
     o3p = graph.input("o3p", "Ordered O3p primer", K.OLIGO,
                       state=Construct([Segment("O3p", O3P)]))
     kapal = graph.input("kapa", "KAPA HiFi extension catalyst in ReadyMix", K.CATALYST)
-    extended = convert("extend", "INFERRED — selected O3p copy stops before the original dU site",
-                       bound, S.EXTENSION, ((o3p, R.STRUCTURAL), (kapal, R.CATALYST)),
-                       state=extension_view())
+    extended = graph.product("extend_product", "Selected O3p copy ending before the original dU site",
+                             K.MOLECULAR, state=extension_view(), inferred=True)
+    unused_o3p = graph.product("unused_o3p", "Unincorporated O3p in the extension mixture",
+                               K.OLIGO, state=o3p.state)
+    graph.react("extend", "INFERRED — selected O3p copy stops before the original dU site",
+                S.EXTENSION, ((bound, R.TEMPLATE), (o3p, R.STRUCTURAL), (kapal, R.CATALYST)),
+                (extended, unused_o3p))
     exo = graph.input("exoi", "Exonuclease I for residual primer digestion", K.CATALYST)
     digested = convert("digest_primer", "Digest excess O3p", extended, S.DIGESTION,
-                       ((exo, R.CATALYST),), state=extended.state)
+                       ((unused_o3p, R.TEMPLATE), (exo, R.CATALYST)), state=extended.state)
     washed = cleanup("extension_wash", "Wash bead-associated extension products", digested,
                      state=digested.state)
     alkali = graph.input("alkali", "Alkaline elution followed by neutralization", K.CONDITION)
@@ -216,7 +220,7 @@ def protocol_graph():
         "genomic_dna", "sonication", "end_prep_mix", "ad1_ligase",
         "denaturation", "stop_conditions", "shear", "fragment_cleanup", "end_repair", "tail", "ad1", "ad1_ligation",
         "ad1_cleanup", "denature", "udgx", "capture_adduct", "stop", "remove_free_udgx",
-        "streptavidin", "retain_complex", "o3p", "kapa", "extend", "exoi", "digest_primer",
+        "streptavidin", "retain_complex", "o3p", "kapa", "extend", "unused_o3p", "exoi", "digest_primer",
         "extension_wash", "alkali", "release", "sh", "sh_beads", "sh_depletion",
         "extension_precip", "ad2", "ad2_ligase", "ad2_ligation", "pcr_allocation",
         "pcr_forward", "pcr_reverse", "q5", "pcr", "library_cleanup", "library_cleanup_kept",

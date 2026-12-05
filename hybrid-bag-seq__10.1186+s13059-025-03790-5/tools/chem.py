@@ -313,24 +313,42 @@ def _bag_graph(spec):
                  (round3_r, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     spec.FINAL_LIBRARY, reason="This model has not assembled the source-printed barcode and primer families into an exact amplicon."))
-    beads = graph.input("ampure_round3", "two pooled 0.8× AMPure XP cleanups", MaterialKind.SELECTION)
-    purified = graph.product("purified", "pooled, purified three-round amplicons", MaterialKind.MOLECULAR,
-                             state=amplified.state)
-    unbound = graph.product("ampure_unbound", "primers and short products not bound at 0.8×", MaterialKind.WASTE)
-    graph.react("cleanup_round3", "Pool by column and purify twice with 0.8× AMPure XP", StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (purified, unbound))
-    graph.discard(unbound, "removed with the bead supernatant")
+    current = amplified
+    round3_workup = []
+    for key, title, peer_label in (
+        ("column", "Pool eight PCR wells by column", "Other PCR wells in the same column"),
+        ("tube", "Combine six cleaned column eluates per tube", "Other cleaned column eluates"),
+    ):
+        peers = graph.input(key + "_peers", peer_label, MaterialKind.MOLECULAR)
+        pool = graph.product(key + "_pool", title, MaterialKind.MOLECULAR, state=current.state)
+        graph.react(key + "_pooling", title, StepKind.POOL,
+                    ((current, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pool,))
+        beads = graph.input(key + "_ampure", "0.8× AMPure XP", MaterialKind.SELECTION)
+        eluate = graph.product(key + "_eluate", "Recovered amplicon pool", MaterialKind.MOLECULAR,
+                               state=pool.state)
+        unbound = graph.product(key + "_unbound", "Bead-cleanup supernatant and washes",
+                                MaterialKind.WASTE)
+        graph.react(key + "_cleanup", "Recover the pooled amplicons with AMPure XP", StepKind.CLEANUP,
+                    ((pool, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (eluate, unbound))
+        graph.discard(unbound, "Physical bead-cleanup fractions.")
+        current = eluate
+        round3_workup.extend((peers.id, beads.id, key + "_pooling", key + "_cleanup"))
+    sister = graph.input("other_tube_eluate", "Eluate from the other second-cleanup tube",
+                         MaterialKind.MOLECULAR)
+    purified = graph.product("purified", "Combined amplicons from both second-cleanup tubes",
+                             MaterialKind.MOLECULAR, state=current.state)
+    graph.react("pool_clean_eluates", "Combine the two cleaned eluates", StepKind.POOL,
+                ((current, InputRole.TEMPLATE), (sister, InputRole.TEMPLATE)), (purified,))
     transposome = graph.input("transposome", "Amplicon Tagment enzyme in Nextera TD buffer (55 °C, 5 min)", MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 transposase (Nextera XT kit)", MaterialKind.CATALYST)
     tagmented = graph.product("tagmented", "tagmented BAG-tagged amplicons", MaterialKind.MOLECULAR,
                               state=amplified.state)
-    waste = graph.product("tn5_waste", "fragments lacking the tag-bearing end (not amplified by P5-Adapter3; candidate)",
-                          MaterialKind.WASTE)
+    waste = graph.product("tn5_waste", "fragments lacking the tag-bearing end (candidate nonamplifying class)",
+                          MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment ~1.5 ng pooled amplicons",
                 StepKind.TAGMENTATION,
                 ((purified, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagmented, waste))
-    graph.discard(waste, "not physically removed; lacks the Adapter3 site, so not exponentially amplified by the final PCR")
     p5_primer = graph.input("p5_adapter3", "P5-Adapter3 final PCR primer", MaterialKind.OLIGO,
                             state=P5_ADAPTER3)
     n7_primer = graph.input("n7_primer", "Nextera N70x indexed final PCR primer (N701 representative)", MaterialKind.OLIGO,
@@ -339,7 +357,8 @@ def _bag_graph(spec):
     pcr_product = graph.product("index_pcr_product", "indexed PCR product", MaterialKind.MOLECULAR,
                                 state=spec.FINAL_LIBRARY)
     graph.react("index_pcr", "Add P5 and the N7 sample index by PCR", StepKind.PCR,
-                ((tagmented, InputRole.TEMPLATE), (p5_primer, InputRole.STRUCTURAL),
+                ((tagmented, InputRole.TEMPLATE), (waste, InputRole.TEMPLATE),
+                 (p5_primer, InputRole.STRUCTURAL),
                  (n7_primer, InputRole.STRUCTURAL), (final_polymerase, InputRole.CATALYST)),
                 (pcr_product,), geometry=PCRGeometry.unavailable(
                     spec.FINAL_LIBRARY, reason="P5-Adapter3 binds the source-printed Adapter3 arm; the N70x site lies in the Nextera Tn5 adapter, which the hybrid sources do not print."))
@@ -354,7 +373,7 @@ def _bag_graph(spec):
                                            acquired_roles=spec.ACQUIRED_ROLES,
                                            read_lengths=spec.READ_LENGTHS))
     reviewed.extend(("round3_forward", "round3_reverse", "round3_polymerase", "round3_pcr",
-                     "ampure_round3", "cleanup_round3",
+                     *round3_workup, "other_tube_eluate", "pool_clean_eluates",
                      "transposome", "tn5", "tagment", "p5_adapter3", "n7_primer",
                      "final_polymerase", "index_pcr", "ampure_final", "cleanup_final", "library"))
     graph.declare_reviewed_scope(reviewed, source)

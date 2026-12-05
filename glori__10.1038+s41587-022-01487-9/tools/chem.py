@@ -136,11 +136,13 @@ def rt_priming_scene():
     return sc
 
 
-def _digest_excess(graph, identifier, template, enzyme_label, product_label):
+def _digest_excess(graph, identifier, template, enzyme_label, product_label, *, excess=None):
     enzyme = graph.input(identifier+"_enzyme", enzyme_label, MaterialKind.CATALYST, source=M23)
     retained = graph.product(identifier+"_product", product_label, MaterialKind.MOLECULAR, state=template.state)
+    substrates = (template,) if excess is None else (template, excess)
     graph.react(identifier, "Digest excess reagent: " + enzyme_label, StepKind.DIGESTION,
-                ((template, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (retained,),
+                (*((item, InputRole.TEMPLATE) for item in substrates),
+                 (enzyme, InputRole.CATALYST)), (retained,),
                 reason="Digestion products remain with the preparation until the subsequent purification.")
     return retained
 
@@ -227,9 +229,12 @@ def protocol_graph() -> ProtocolGraph:
     cdna_state = molecule("GLORI single-strand cDNA", cdna_parts)
     cdna_state.strands["molecule"].mod3 = "OH"
     cdna = graph.product("rt_product", "cDNA copying converted RNA", MaterialKind.MOLECULAR, state=cdna_state)
+    excess_primer = graph.product("excess_rt_primer", "Unincorporated RT primer remaining in the reaction",
+                                   MaterialKind.OLIGO, state=primer.state)
     graph.react("rt", "Reverse-transcribe the converted RNA with the printed primer", StepKind.REVERSE_TRANSCRIPTION,
-                ((tagged, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,))
-    cdna = _digest_excess(graph, "primer_cleanup", cdna, "exonuclease I M0293S", "cDNA with excess-primer digestion products")
+                ((tagged, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna, excess_primer))
+    cdna = _digest_excess(graph, "primer_cleanup", cdna, "exonuclease I M0293S", "cDNA with excess-primer digestion products",
+                          excess=excess_primer)
     cdna = _purify(graph, "cdna_purification", cdna, "MyOne Silane bead purification before DNA-adapter ligation")
     dna_adapter = graph.input("ligate_cdna_adapter", "5′-phosphorylated N10 DNA adapter, 3′ SpC3", MaterialKind.ADAPTER,
                              state=_adapter("GLORI cDNA adapter", (UMI, DNA_ADAPTER_ARM), mod5="phosphate"), source=M23)

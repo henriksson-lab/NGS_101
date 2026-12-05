@@ -93,8 +93,11 @@ def protocol_graph():
  rt_primer=graph.input("barcoded_rt_primer","Barcoded RT Primer, 1 µl of 2 µM per well (one well barcode per well)",MaterialKind.OLIGO)
  heat=graph.input("lysis_denature","72 °C 10 min",MaterialKind.CONDITION)
  primed=graph.product("primed_lysate","lysed cell RNA with barcoded oligo(dT)",MaterialKind.MOLECULAR)
+ carried_rt_primer=graph.product("carried_rt_primer",
+                                "Barcoded oligo(dT) retained in the lysed well",
+                                MaterialKind.OLIGO,state=rt_primer.state)
  graph.react("lyse_denature","Lyse/denature with the barcoded RT primer in the well",StepKind.THERMAL_TREATMENT,
-             ((cell,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(heat,InputRole.CONDITION)),(primed,))
+             ((cell,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(heat,InputRole.CONDITION)),(primed,carried_rt_primer))
  rt=graph.input("reverse_transcriptase","Maxima H-minus RT (8 U/µl) in Tris/NaCl/MgCl2/GTP/DTT/RNase inhibitor mix",MaterialKind.CATALYST)
  tso=graph.input("tso","Template Switching Oligo with 3′ rGrGrG (8 µM in RT mix)",MaterialKind.OLIGO)
  program=graph.input("rt_program","42 °C 90 min; 10 × (50 °C 2 min, 42 °C 2 min); 85 °C 5 min",MaterialKind.CONDITION)
@@ -106,7 +109,8 @@ def protocol_graph():
  switched=graph.product("switched_cdna","well-barcode/UMI-tagged, template-switched first-strand cDNA",
                         MaterialKind.MOLECULAR,state=first_view,chemical_state=first_strand,inferred=True)
  graph.react("rt_template_switch","Reverse-transcribe and template-switch in one RT program",StepKind.REVERSE_TRANSCRIPTION,
-             ((primed,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(program,InputRole.CONDITION)),(switched,))
+             ((primed,InputRole.TEMPLATE),(carried_rt_primer,InputRole.STRUCTURAL),
+              (tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(program,InputRole.CONDITION)),(switched,))
  cdna_forward=graph.input("cdna_pcr_forward","Table 1 cDNA PCR Fwd Primer",MaterialKind.OLIGO,state=_oligo("cDNA PCR Fwd Primer",RT))
  cdna_reverse=graph.input("cdna_pcr_reverse","Table 1 cDNA PCR Rev. Primer",MaterialKind.OLIGO,state=_oligo("cDNA PCR Rev. Primer",CDNA_REV))
  polymerase=graph.input("pcr_polymerase","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)

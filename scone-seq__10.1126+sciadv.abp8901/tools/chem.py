@@ -263,15 +263,11 @@ def protocol_graph():
              (ssiii, InputRole.CATALYST)), (rt_mix,), source=METHODS + " line 215; Results line 111")
 
     nucleases = g.input("exo_rnase", "thermolabile Exo I, RNase If and RNase H", MaterialKind.CATALYST)
-    single_cdna = g.product("cleared_cdna", "single-stranded cDNA and tagged DNA after primer/RNA removal",
+    single_cdna = g.product("cleared_cdna", "Single-stranded cDNA and tagged DNA with primer and RNA digestion products",
                             MaterialKind.MOLECULAR, state=rt_mix.state)
-    digested1 = g.product("digested_primers_rna", "residual RT primers and RNA digested in the tube",
-                          MaterialKind.WASTE)
     g.react("clear_primers_rna", "Digest residual RT primers (Exo I) and RNA (RNase If, RNase H)",
             StepKind.DIGESTION, ((rt_mix, InputRole.TEMPLATE), (nucleases, InputRole.CATALYST)),
-            (single_cdna, digested1), source=METHODS + " line 215")
-    g.discard(digested1, "enzymatically degraded in the same tube; not physically separated")
-
+            (single_cdna,), source=METHODS + " line 215")
     tdt = g.input("tdt_dctp", "terminal transferase + dCTP, 37 °C 5 min; proteinase K stop",
                   MaterialKind.CATALYST)
     tailed_scene = Scene()
@@ -279,7 +275,7 @@ def protocol_graph():
         role("handle/RNA tag/UMI"), role("cDNA"), role("poly(C) tail"),
     ])
     tailed_scene.strand("Co-carried tagged genomic DNA", [role("Tagged DNA lineage")])
-    tailed = g.product("c_tailed", "poly(C)-tailed cDNA alongside tagged genomic DNA",
+    tailed = g.product("c_tailed", "Poly(C)-tailed cDNA, tagged genomic DNA and co-carried digestion products",
                        MaterialKind.MOLECULAR, state=tailed_scene)
     g.react("c_tail", "Poly(C)-tail cDNA 3′ ends", StepKind.TAILING,
             ((single_cdna, InputRole.TEMPLATE), (tdt, InputRole.CATALYST)), (tailed,),
@@ -291,7 +287,7 @@ def protocol_graph():
                     MaterialKind.CATALYST)
     dna_template, rna_template = coamplification_templates()
     templates = (dna_template, rna_template)
-    ds_cdna = g.product("ds_cdna", "double-stranded cDNA alongside tagged genomic DNA",
+    ds_cdna = g.product("ds_cdna", "Double-stranded cDNA, tagged genomic DNA and other co-present material",
                         MaterialKind.MOLECULAR,
                         state=mixed_duplex_state("Co-present tagged DNA and cDNA", templates))
     g.react("second_strand", "Prime the poly(C) tail with the 3′ adaptor (non-denaturing cycles)",
@@ -300,15 +296,11 @@ def protocol_graph():
              (kapa2, InputRole.CATALYST)), (ds_cdna,), source=METHODS + " line 215")
 
     exo2 = g.input("exo_i_2", "Exo I (37 °C 30 min; 55 °C 15 min; 65 °C 15 min)", MaterialKind.CATALYST)
-    cleared = g.product("co_templates", "tagged genomic DNA and ds cDNA sharing the handle",
+    cleared = g.product("co_templates", "Tagged genomic DNA, ds cDNA and co-carried adaptor digestion products",
                         MaterialKind.MOLECULAR, state=ds_cdna.state)
-    digested2 = g.product("digested_adaptor", "residual 3′ adaptor digested in the tube",
-                          MaterialKind.WASTE)
     g.react("clear_adaptor", "Digest residual 3′ adaptor with Exo I", StepKind.DIGESTION,
-            ((ds_cdna, InputRole.TEMPLATE), (exo2, InputRole.CATALYST)), (cleared, digested2),
+            ((ds_cdna, InputRole.TEMPLATE), (exo2, InputRole.CATALYST)), (cleared,),
             source=METHODS + " lines 215, 221")
-    g.discard(digested2, "enzymatically degraded in the same tube; not physically separated")
-
     amp = g.input("amp_primer", "Amp-primer (single primer for both branches)", MaterialKind.OLIGO,
                   state=amp_primer(), source=TABLE_S2)
     hotstart = g.input("kapa_hotstart", "KAPA HotStart ReadyMix, DMSO; 18–22 cycles", MaterialKind.CATALYST)
@@ -323,7 +315,7 @@ def protocol_graph():
         Segment("Forward Amp-primer tail", tail), *template,
         Segment("Reverse Amp-primer tail", revcomp(tail)),
     ], name=template.name + " with Amp-primer tails") for template in templates)
-    preamp = g.product("preamplified", "co-amplified DNA and cDNA with Amp-primer ends",
+    preamp = g.product("preamplified", "Co-amplified DNA and cDNA with Amp-primer ends in the same reaction mixture",
                        MaterialKind.MOLECULAR,
                        state=mixed_duplex_state("Preamplified DNA and cDNA", products))
     g.react("preamplify", "Amplify DNA and cDNA together with the Amp-primer", StepKind.PCR,

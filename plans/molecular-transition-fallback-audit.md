@@ -1866,3 +1866,10 @@ next batch, check remaining transitions where a reagent already present in
 one mixture is depicted as a new addition. Where the source identifies a
 qualifying kit-family route, show its supported physical operations and
 retain the unresolved historical reagent and study-specific assignments.
+
+Checkpoint 2540 reviews 20 preparations. Trace the effect of primer
+carryover and nonproductive material through actual reaction mixtures.
+For the next batch, inspect remaining two-pass recoveries and routes that
+implicitly equate cleavage, failure to prime, or failure to amplify with
+physical rejection. Preserve the recovered state when its known molecular
+geometry is unchanged. Record source limits on species-specific recovery.

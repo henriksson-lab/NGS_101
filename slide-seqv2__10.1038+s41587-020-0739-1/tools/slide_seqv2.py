@@ -252,15 +252,31 @@ def protocol_graph():
                 ((paired,InputRole.TEMPLATE),(later_tru,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),
                 (amplified,),geometry=geometry)
-    ampure=graph.input("ampure_cdna","AMPure XP 30 µl per 50 µl PCR (0.6×), performed twice; "
-                       "final 10 µl",MaterialKind.SELECTION)
-    clean=graph.product("clean_cdna","purified amplified cDNA (600 pg taken forward)",
-                        MaterialKind.MOLECULAR,state=amplified.state)
-    ampure_waste=graph.product("ampure_cdna_waste","0.6× AMPure supernatants and washes",
-                               MaterialKind.WASTE)
-    graph.react("cdna_cleanup","Purify amplified cDNA twice with 0.6× AMPure XP",StepKind.CLEANUP,
-                ((amplified,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(clean,ampure_waste))
-    graph.discard(ampure_waste,"removed with the bead supernatants")
+    current = amplified
+    cdna_cleanup_scope = []
+    for repeat, elution_volume in ((1, 50), (2, 10)):
+        step = f"cdna_cleanup_{repeat}"
+        beads = graph.input(f"ampure_cdna_{repeat}", f"0.6× AMPure XP for pass {repeat}",
+                            MaterialKind.SELECTION)
+        eluate = graph.product(f"clean_cdna_{repeat}", f"Amplified cDNA recovered in {elution_volume} µL",
+                               MaterialKind.MOLECULAR,state=amplified.state)
+        excluded = graph.product(f"ampure_cdna_waste_{repeat}", "AMPure supernatant and washes",
+                                  MaterialKind.WASTE)
+        graph.react(step, f"Purify amplified cDNA by AMPure pass {repeat}", StepKind.CLEANUP,
+                    ((current,InputRole.TEMPLATE),(beads,InputRole.SELECTION)), (eluate,excluded))
+        graph.discard(excluded, "Physical supernatant and washes.")
+        cdna_cleanup_scope.extend((step, beads.id))
+        current = eluate
+    qc_cdna = graph.product("cdna_assay", "One microlitre for Bioanalyzer quantification", MaterialKind.QC)
+    clean = graph.product("clean_cdna", "600 pg of purified amplified cDNA for tagmentation",
+                          MaterialKind.MOLECULAR,state=amplified.state)
+    rest = graph.product("clean_cdna_remainder", "Remaining purified cDNA", MaterialKind.MOLECULAR,
+                         state=amplified.state)
+    graph.react("allocate_clean_cdna", "Reserve the Bioanalyzer sample and allocate cDNA to tagmentation",
+                StepKind.SPLIT, ((current,InputRole.TEMPLATE),), (qc_cdna,clean,rest),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qc_cdna.id,Disposition.QC,"Source pre-tagmentation concentration check."))
+    graph.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"Subsequent use is unassigned."))
     transposome=graph.input("transposome","Nextera XT tagmentation reagent (FC-131-1096)",
                             MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase (in Nextera XT)",MaterialKind.CATALYST)
@@ -275,8 +291,6 @@ def protocol_graph():
                 StepKind.TAGMENTATION,
                 ((clean,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
-    graph.mark_terminal(Terminal(waste.id,Disposition.UNRESOLVED,
-                                 "Primer selectivity does not establish physical clearance."))
     p5=graph.input("p5_primer","Truseq P5 primer "+TRUSEQ_P5,MaterialKind.OLIGO,
                    source=SOURCE+" Supplementary Table 6")
     i7=graph.input("i7_primer","Nextera XT N700-series i7 index primer",MaterialKind.OLIGO)
@@ -285,7 +299,7 @@ def protocol_graph():
     pcr_lib=graph.product("pcr_library","amplified Slide-seqV2 library before cleanup",
                           MaterialKind.MOLECULAR,state=final)
     graph.react("index_pcr","Amplify with Truseq P5 and an N7xx index primer",StepKind.PCR,
-                ((tagged,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+                ((tagged,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),
                 (pcr_lib,),geometry=PCRGeometry.unavailable(
                     tagged.state,reason="Native tagmented ends and first-cycle footprints remain unresolved."))
@@ -325,7 +339,7 @@ def protocol_graph():
         "reverse_transcribe","tso","template_switch","tissue_digestion","digest_tissue",
         "bead_washes","wash_beads","exo_i","exo_digest","naoh","denature","second_primer",
         "second_polymerase","second_strand","preamp_forward","preamp_reverse",
-        "preamp_polymerase","allocate_truseq","preamp_first_copy","preamp","ampure_cdna","cdna_cleanup","transposome","tn5","tagment",
+        "preamp_polymerase","allocate_truseq","preamp_first_copy","preamp",*cdna_cleanup_scope,"allocate_clean_cdna","transposome","tn5","tagment",
         "p5_primer","i7_primer","index_polymerase","index_pcr","ampure_library",
         "library_cleanup","library","allocate_library_qc",diluent.id,"normalize_library",loaded.id),SOURCE)
     return graph.require_publishable()

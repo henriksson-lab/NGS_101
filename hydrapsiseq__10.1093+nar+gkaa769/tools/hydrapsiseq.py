@@ -176,9 +176,11 @@ def protocol_graph():
                 extract.state))
     primed = g.product('kit_rt_primer_annealed','RNA–adapter mixture after addition of the RT primer',
                        MaterialKind.MOLECULAR,state=joined.state,inferred=True)
+    carried_primer = g.product('kit_carried_rt_primer', 'RT primer retained from the annealing addition',
+                               MaterialKind.OLIGO, state=primer.state, inferred=True)
     g.react('kit_anneal_rt_primer','INFERRED — anneal RT primer before 5′ adapter ligation',
             StepKind.HYBRIDIZATION,((joined,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL)),
-            (primed,),source=guide)
+            (primed, carried_primer),source=guide)
     finishing_guide = ('NEB E7300/E7330 manual v3.0 (November 2015), pp. 6–7. '
                        'Conditional family reference; exact study revision remains unassigned.')
     adapter5 = g.product('kit_5prime_adapter', '5′ adapter contribution of the reference kit',
@@ -212,7 +214,7 @@ def protocol_graph():
                      MaterialKind.MOLECULAR, state=strand, inferred=True)
     g.react('kit_reverse_transcription', 'INFERRED — reverse-transcribe the adapter-bearing RNA',
             StepKind.REVERSE_TRANSCRIPTION,
-            ((adapted, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+            ((adapted, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
             (cdna,), source=finishing_guide)
     library = g.product('library', 'Amplified kit-derived DNA library preparation', MaterialKind.LIBRARY)
     g.react('kit_pcr', 'INFERRED — amplify the first-strand preparation',

@@ -45,16 +45,19 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.CATALYST)
     first = graph.product("first_strands", "biotinylated first-strand products",
                           MaterialKind.MOLECULAR)
+    excess_primer = graph.product("unused_random_primer1", "Unincorporated biotinylated random primer",
+                                   MaterialKind.OLIGO, state=primer1.state)
     graph.react("first_priming", "Random-prime the first strand", StepKind.EXTENSION,
                 ((converted, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (first,))
+                 (polymerase, InputRole.CATALYST)), (first, excess_primer))
 
     exoi = graph.input("exonuclease_i", "Exonuclease I", MaterialKind.CATALYST)
-    treated = graph.product("exoi_treated", "first-strand products after primer digestion",
+    treated = graph.product("exoi_treated", "First-strand products and primer digestion products before AMPure recovery",
                             MaterialKind.MOLECULAR)
     graph.react("primer_digestion", "Digest residual primers with Exonuclease I",
                 StepKind.DIGESTION,
-                ((first, InputRole.TEMPLATE), (exoi, InputRole.CATALYST)), (treated,))
+                ((first, InputRole.TEMPLATE), (excess_primer, InputRole.TEMPLATE),
+                 (exoi, InputRole.CATALYST)), (treated,))
     ampure = graph.input("ampure", "Agencourt AMPure XP beads", MaterialKind.SELECTION)
     cleaned = graph.product("cleaned_first", "purified biotinylated first strands",
                             MaterialKind.MOLECULAR)
