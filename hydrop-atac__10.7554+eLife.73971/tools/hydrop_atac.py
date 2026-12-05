@@ -339,8 +339,39 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(excluded, "Excluded during final bead recovery")
     graph.declare_reviewed_scope(("size_first_beads", "size_first", "size_second_beads",
                                   "size_second"), sizing_source)
+    qc_source = "Paper-linked HyDrop-ATAC v1.0, protocols.io bxsbpnan, step 7.6."
+    sizing = graph.product("bioanalyzer_aliquot", "Final library aliquot for Bioanalyzer sizing",
+                           MaterialKind.QC)
+    quant = graph.product("qubit_aliquot", "Final library aliquot for Qubit quantification",
+                          MaterialKind.QC)
+    retained = graph.product("library_stock_after_qc", "Retained library stock after analytical allocation",
+                             MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_final_qc", "Allocate separate Qubit and Bioanalyzer aliquots",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sizing, quant, retained),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(sizing.id, Disposition.QC, "Outside the library stock."))
+    graph.mark_terminal(Terminal(quant.id, Disposition.QC, "Outside the library stock."))
+    pooling_source = "Paper-linked HyDrop-ATAC v1.0, protocols.io bxsbpnan, bulk PCR and sample index guidance."
+    contribution = graph.product("selected_pool_aliquot", "Selected contribution from the retained library",
+                                 MaterialKind.LIBRARY, state=final)
+    reserve = graph.product("pooling_remainder", "Remaining retained library outside this pool, if any",
+                            MaterialKind.LIBRARY)
+    graph.react("allocate_pool_aliquot", "Allocate a library contribution for the pooled option",
+                StepKind.SPLIT, ((retained, InputRole.TEMPLATE),), (contribution, reserve),
+                changes_molecule=False, source=pooling_source)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Amount and fate of the remainder are unassigned."))
+    other_libraries = graph.input("other_hydrop_libraries", "Separate HyDrop-ATAC libraries with distinct i5 indexes",
+                                  MaterialKind.LIBRARY, source=pooling_source)
+    pool = graph.product("sequencing_pool", "Illustrated pooled HyDrop-ATAC sequencing preparation",
+                         MaterialKind.LIBRARY, state=final)
+    graph.react("pool_libraries", "Pool samples by distinct i5 indexes", StepKind.POOL,
+                ((contribution, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
+                (pool,), changes_molecule=False, source=pooling_source)
+    graph.declare_reviewed_scope(("allocate_final_qc",), qc_source)
+    graph.declare_reviewed_scope(("allocate_pool_aliquot", "other_hydrop_libraries", "pool_libraries", pool.id),
+                                 pooling_source)
     lengths={"Read 1":50,"Index 1 (i7)":52,"Index 2 (i5)":10,"Read 2":50}
-    graph.sequence(library,SequencingPlan(
+    graph.sequence(pool,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",
                    "Index 2 (i5)":"demultiplex","Read 2":"include"}))

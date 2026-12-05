@@ -223,6 +223,26 @@ def protocol_graph() -> ProtocolGraph:
         graph.discard(offsize, "Material outside the retained SPRI fraction.")
         return library
 
+    def prepare_sequencing(prefix, library, protocol, qc_step, loading_step, concentration):
+        qc_source = f"Published Supplementary Protocol {protocol}, step {qc_step}."
+        qc = graph.product(prefix + "_final_dna_qc", "Diluted library aliquot for High Sensitivity DNA chip",
+                           MaterialKind.QC)
+        stock = graph.product(prefix + "_sequencing_stock", "Indexed library retained for sequencing",
+                              MaterialKind.LIBRARY, state=library.state)
+        step(prefix + "_allocate_final_qc", "Take a separate aliquot for final DNA size analysis",
+             StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qc, stock),
+             changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(qc.id, Disposition.QC, "After dilution, analyzed on a High Sensitivity DNA chip."))
+        loading_source = f"Published Supplementary Protocol {protocol}, step {loading_step}."
+        dilution = inp(prefix + "_loading_dilution", concentration, MaterialKind.CONDITION,
+                       source=loading_source)
+        prepared = graph.product(prefix + "_loading_prep", "Diluted sequencing library",
+                                 MaterialKind.LIBRARY, state=stock.state)
+        step(prefix + "_dilute_for_sequencing", "Dilute the retained library for sequencing",
+             StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+             (prepared,), changes_molecule=False, source=loading_source)
+        return prepared
+
     cells = graph.input(
         "cells", "single-cell suspension", MaterialKind.BIOLOGICAL,
         state=molecule("single-cell suspension", (role("poly(A) RNA"),)), primary=True)
@@ -334,8 +354,16 @@ def protocol_graph() -> ProtocolGraph:
              purified_cdna.state, reason="Table S1 prints PE1 and PE2-Ind sequences; this role-level model "
              "does not place them on drawn bases."))
     ivt_lib = select_library("ivt", ivt_amp)
-    graph.sequence(ivt_lib, SequencingPlan(limitation=_IVT_SEQ))
-    reviewed.append("ivt_library")
+    ivt_prepared = prepare_sequencing("ivt", ivt_lib, 1, 10, 11, "10 pM for the HiSeq2500 reference setup")
+    phix = inp("ivt_phix", "PhiX Control v3 loading library (FC-110-3001)", MaterialKind.MOLECULAR,
+               source="Published Supplementary Protocol 1, step 11.")
+    ivt_loaded = graph.product("ivt_loaded", "IVT HiSeq2500 reference pool with 7.5% PhiX",
+                               MaterialKind.LIBRARY, state=ivt_prepared.state)
+    step("ivt_add_phix", "Add the PhiX control library for the IVT reference run",
+         StepKind.GENERIC, ((ivt_prepared, InputRole.TEMPLATE), (phix, InputRole.SPIKE_IN)),
+         (ivt_loaded,), changes_molecule=False, source="Published Supplementary Protocol 1, step 11.")
+    graph.sequence(ivt_loaded, SequencingPlan(limitation=_IVT_SEQ))
+    reviewed.extend(("ivt_library", "ivt_loaded"))
 
     # Template-switching branch ---------------------------------------------
     v2 = inp("v2_bead_primer", "photo-released v2 bead primer (Read 1 site, 8+CATG+8 cell barcode, "
@@ -428,7 +456,9 @@ def protocol_graph() -> ProtocolGraph:
              "necessary upstream and downstream primer sites can be amplified. Full fragment and "
              "index primer landing geometry remain unassigned."))
     ts_lib = select_library("ts", ts_amp)
-    graph.sequence(ts_lib, SequencingPlan(limitation=_TS_SEQ))
-    reviewed.append("ts_library")
+    ts_prepared = prepare_sequencing("ts", ts_lib, 2, 9, 10,
+                                     "Platform-dependent final concentration for the TS library")
+    graph.sequence(ts_prepared, SequencingPlan(limitation=_TS_SEQ))
+    reviewed.extend(("ts_library", "ts_loading_prep"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

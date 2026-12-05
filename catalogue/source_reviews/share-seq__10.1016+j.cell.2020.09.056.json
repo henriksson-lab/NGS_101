@@ -173,5 +173,10 @@
       "scope": "Independent critical code/record review within supplied source scope; no independent original-source absence pass and no status upgrade.",
       "verification": "Focused suites7/1/1 pass; all3pages build; chemistry3established86unresolved0contradictory; sourceguard26checked0failed17unassigned0exemptions; pairing0problems; review-schema checked."
     }
-  ]
+  ],
+  "checkpoint_3480": {
+    "source": "Published Cell STAR Methods, PMCID PMC7669735 text lines 245–253 (amplified cDNA recovery/Qubit, 50 ng tagmentation input, KAPA quantification and sequencing).",
+    "finding": "Graph now separates the intermediate Qubit cDNA assay from retained cDNA used for measured input, and downstream read plan records reported post-KAPA pooling without assigning members or fractions.",
+    "scope": "Selected cell-line RNA cDNA handoff and original final pooling statement. No public sequencing reads sampled."
+  }
 }

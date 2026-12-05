@@ -319,6 +319,18 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(rna_sup, "unbound material removed with the bead supernatant")
     note("rnaclean_xp", "arna_cleanup", "arna_cleanup_supernatant")
 
+    arna_qc = graph.product("arna_sizing_aliquot", "1 µL sample for RNA Pico Bioanalyzer QC",
+                            MaterialKind.QC, state=clean_fragments.state)
+    rt_stock = graph.product("arna_retained_for_library_rt", "Fragmented aRNA retained for library RT",
+                             MaterialKind.MOLECULAR, state=clean_fragments.state)
+    graph.react("allocate_arna_qc", "With optional QC, sample the fragmented aRNA eluate",
+                StepKind.SPLIT, ((clean_fragments, InputRole.TEMPLATE),), (arna_qc, rt_stock),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(arna_qc.id, Disposition.QC,
+        "Heat the aliquot at 70 °C for 2 min before loading the RNA Pico chip. For very small inputs, "
+        "the source allows skipping QC and resuspending in 5.5 µL instead of 7 µL."))
+    note("allocate_arna_qc")
+
     randomhex = graph.input("randomhex_rt", "randomhexRT primer",
                             MaterialKind.OLIGO, state=C.random_rt_scene(design))
     rt_dntps = graph.input("randomhex_dntps", "Deoxynucleotides added with randomhexRT",
@@ -326,12 +338,12 @@ def protocol_graph() -> ProtocolGraph:
     rt_heat = graph.input("randomhex_heat", "65 °C incubation followed by a quick chill",
                           MaterialKind.CONDITION)
     rt_input = graph.product("randomhex_rt_input", "Fragmented aRNA with randomhexRT and dNTPs",
-                             MaterialKind.MOLECULAR, state=clean_fragments.state)
+                             MaterialKind.MOLECULAR, state=rt_stock.state)
     carried_primer = graph.product("prepared_randomhex", "RandomhexRT already added to the RNA mixture",
                                    MaterialKind.OLIGO, state=randomhex.state)
     graph.react("prepare_randomhex_rt", "Heat and chill fragmented aRNA with randomhexRT and dNTPs",
                 StepKind.THERMAL_TREATMENT,
-                ((clean_fragments, InputRole.TEMPLATE), (randomhex, InputRole.STRUCTURAL),
+                ((rt_stock, InputRole.TEMPLATE), (randomhex, InputRole.STRUCTURAL),
                  (rt_dntps, InputRole.STRUCTURAL), (rt_heat, InputRole.CONDITION)), (rt_input, carried_primer))
     library_rt = graph.input("library_reverse_transcriptase",
                              "SuperScript II (25 °C 10 min, then 42 °C 1 h)",

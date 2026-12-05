@@ -486,10 +486,20 @@ def protocol_graph():
  amp=_controlled_pcr(g,"cdna",duplex,p7,rnap,kapa,duplex.state,"2.5µl","1×EvaGreen",
                      cdna_geometry,companions=companions)
  amp=_clean(g,"cdna_ampure",amp,"Selected cell-line0.8×AMPure;10µlTris elution (primary-tissue0.6×separate)")
+ qubit_source = "Ma et al., Cell 2020 STAR Methods, Template switching and cDNA amplification"
+ qubit_sample = g.product("cdna_qubit_aliquot", "Amplified cDNA portion for Qubit quantification",
+                          MaterialKind.QC, state=amp.state)
+ quantified = g.product("quantified_cdna", "Purified cDNA retained for measured fragmentation input",
+                        MaterialKind.MOLECULAR, state=amp.state)
+ g.react("sample_cdna_qubit", "Allocate amplified cDNA to Qubit quantification",
+         StepKind.SPLIT, ((amp, InputRole.TEMPLATE),), (quantified, qubit_sample),
+         changes_molecule=False, source=qubit_source)
+ g.mark_terminal(Terminal(qubit_sample.id, Disposition.QC,
+     "Qubit measures the cDNA concentration used to take the 50 ng fragmentation input. The assay allocation volume is unassigned."))
  amount=g.input("cdna_amount","50ng amplified cDNA for fragmentation",MaterialKind.CONDITION)
  input_cdna=g.product("cdna_input","50ng cDNA aliquot",MaterialKind.MOLECULAR,state=amp.state)
  rest=g.product("cdna_remainder","other recovered cDNA",MaterialKind.MOLECULAR,state=amp.state)
- g.react("sample_cdna","Take50ng cDNA",StepKind.SAMPLING,((amp,InputRole.TEMPLATE),(amount,InputRole.CONDITION)),(input_cdna,rest),changes_molecule=False)
+ g.react("sample_cdna","Take50ng cDNA",StepKind.SAMPLING,((quantified,InputRole.TEMPLATE),(amount,InputRole.CONDITION)),(input_cdna,rest),changes_molecule=False)
  g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"cDNA outside selected50ng input; fate not assigned."))
  read1=g.input("rna_transposome","sourceRead1-onlyTn5 with blockedME complement",MaterialKind.ADAPTER,state=_loaded(True))
  rna_tn5=g.input("rna_tn5","Read1-onlyTn5;55°C5min",MaterialKind.CATALYST)
@@ -526,8 +536,8 @@ def protocol_graph():
   g.react(name + "_qc", "Allocate a KAPA quantification sample",
           StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (qc, lib), changes_molecule=False)
   g.mark_terminal(Terminal(qc.id, Disposition.QC, "Assay aliquot volume unassigned."))
-  g.sequence(lib,SequencingPlan(library=endpoint,primers=tuple(primers),acquired_roles=tuple(READ_LENGTHS_NEXTSEQ),read_lengths=READ_LENGTHS_NEXTSEQ,limitation="Compatible Nextera sequencing primers inferred from source arms; acquired NextSeq30/99/8/30 source-positive, NovaSeq50/99/8/50 separate."))
+  g.sequence(lib,SequencingPlan(library=endpoint,primers=tuple(primers),acquired_roles=tuple(READ_LENGTHS_NEXTSEQ),read_lengths=READ_LENGTHS_NEXTSEQ,limitation="Compatible Nextera sequencing primers inferred from source arms; acquired NextSeq30/99/8/30 source-positive, NovaSeq50/99/8/50 separate. The article reports library pooling after KAPA QC; pool membership and proportions are unassigned."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 
-REVIEWED=("cells","transposome","tn5","tagment","wash_tagment_selection","wash_tagment","rt_primer","rt","reverse_transcribe","wash_rt_selection","wash_rt","barcode_1","linker_1","hybridize_1","blocker_1","block_1","barcode_2","linker_2","hybridize_2","blocker_2","block_2","barcode_3","linker_3","hybridize_3","blocker_3","block_3","wash_hybridizations_selection","wash_hybridizations","ligase","seal","wash_ligation_selection","wash_ligation","cell_aliquot","aliquot_cells","release_condition","release","streptavidin","affinity_split","atac_minelute_selection","atac_minelute","rna_bead_wash_selection","rna_bead_wash","tso","template_switch","wash_switch_selection","wash_switch","p7","rna_pcr_primer","kapa","cdna_classes","cdna_copy_tso","cdna_copy_p7","cdna_five_cycles","cdna_qc_split","cdna_qc_dye","cdna_qpcr","cdna_extra_cycles","cdna_extra_pcr","cdna_ampure_selection","cdna_ampure","cdna_amount","sample_cdna","rna_transposome","rna_tn5","rna_tagment","rna_zymo_selection","rna_zymo","ad1","library_polymerase","rna_initial_hold","rna_index_pcr","rna_final_cleanup_selection","rna_final_cleanup","rna_qc","rna_library","atac_initial_hold","atac_five_cycles","atac_qc_split","atac_qc_dye","atac_qpcr","atac_extra_cycles","atac_extra_pcr","atac_qc","atac_library")
+REVIEWED=("cells","transposome","tn5","tagment","wash_tagment_selection","wash_tagment","rt_primer","rt","reverse_transcribe","wash_rt_selection","wash_rt","barcode_1","linker_1","hybridize_1","blocker_1","block_1","barcode_2","linker_2","hybridize_2","blocker_2","block_2","barcode_3","linker_3","hybridize_3","blocker_3","block_3","wash_hybridizations_selection","wash_hybridizations","ligase","seal","wash_ligation_selection","wash_ligation","cell_aliquot","aliquot_cells","release_condition","release","streptavidin","affinity_split","atac_minelute_selection","atac_minelute","rna_bead_wash_selection","rna_bead_wash","tso","template_switch","wash_switch_selection","wash_switch","p7","rna_pcr_primer","kapa","cdna_classes","cdna_copy_tso","cdna_copy_p7","cdna_five_cycles","cdna_qc_split","cdna_qc_dye","cdna_qpcr","cdna_extra_cycles","cdna_extra_pcr","cdna_ampure_selection","cdna_ampure","sample_cdna_qubit","cdna_amount","sample_cdna","rna_transposome","rna_tn5","rna_tagment","rna_zymo_selection","rna_zymo","ad1","library_polymerase","rna_initial_hold","rna_index_pcr","rna_final_cleanup_selection","rna_final_cleanup","rna_qc","rna_library","atac_initial_hold","atac_five_cycles","atac_qc_split","atac_qc_dye","atac_qpcr","atac_extra_cycles","atac_extra_pcr","atac_qc","atac_library")

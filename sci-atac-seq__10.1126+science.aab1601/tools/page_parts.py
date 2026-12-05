@@ -223,14 +223,35 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
                         ((pool, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
                         (recovered, excluded))
             graph.discard(excluded, "Excluded by physical cleanup; exact composition and yield remain open.")
-            qc = graph.product("library_qc", "Qubit and diagnostic 6% PAGE analytical material",
-                               MaterialKind.QC)
-            library = graph.product("sequencing_library", "Recovered sci-ATAC-seq library for sequencing",
-                                    MaterialKind.LIBRARY, state=final, inferred=inferred)
+            qc_source = "2015 Supplementary Materials, combinatorial indexing and sequencing."
+            qubit = graph.product("qubit_aliquot", "Independent sample for Qubit", MaterialKind.QC)
+            page = graph.product("page_aliquot", "Independent sample for diagnostic 6% PAGE",
+                                 MaterialKind.QC)
+            retained = graph.product("retained_sequencing_stock", "Cleaned pool retained for sequencing",
+                                     MaterialKind.LIBRARY, state=final, inferred=inferred)
             graph.react("allocate_qc", "Allocate material for concentration and diagnostic size checks",
-                        StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (library, qc),
-                        changes_molecule=False)
-            graph.mark_terminal(Terminal(qc.id, Disposition.QC, "QC amounts remain open."))
+                        StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (retained, qubit, page),
+                        changes_molecule=False, source=qc_source)
+            assays = (
+                ("qubit", qubit, "Qubit fluorometer", "Library concentration"),
+                ("page", page, "6% diagnostic PAGE gel", "Library fragment-size profile"),
+            )
+            for key, aliquot, assay_label, result_label in assays:
+                assay = graph.input(key + "_assay", assay_label, MaterialKind.CONDITION, source=qc_source)
+                result = graph.product(key + "_readout", result_label, MaterialKind.QC)
+                graph.react("measure_" + key, "Measure " + result_label.lower(), StepKind.GENERIC,
+                            ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (result,),
+                            changes_molecule=False, source=qc_source)
+                graph.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
+                graph.declare_reviewed_scope((assay.id, "measure_" + key), qc_source)
+            loading = graph.input("miseq_loading", "15 pM MiSeq loading concentration",
+                                  MaterialKind.CONDITION, source=qc_source)
+            library = graph.product("sequencing_library", "Recovered sci-ATAC-seq library for MiSeq",
+                                    MaterialKind.LIBRARY, state=final, inferred=inferred)
+            graph.react("prepare_loading", "Prepare the retained library for the MiSeq",
+                        StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (loading, InputRole.CONDITION)),
+                        (library,), changes_molecule=False, source=qc_source)
+            graph.declare_reviewed_scope((loading.id, "prepare_loading"), qc_source)
             reviewed.extend(("other_pcr_wells", "pool_pcr", "cleanup_column",
                              "purify_pcr_pool", "allocate_qc", "sequencing_library"))
         run_primers = primers or (S.SCI15_PRIMERS if protocol == S.SCI15

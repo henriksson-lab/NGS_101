@@ -267,8 +267,18 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_qc", "Allocate separate samples for concentration and size checks",
                 StepKind.SPLIT, ((cleaned_pool,InputRole.TEMPLATE),), (library,qubit,page_sample),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit measurement; amount open."))
-    graph.mark_terminal(Terminal(page_sample.id, Disposition.QC, "Used for gel visualization; amount open."))
+    qc_source = "Selected 2017 preprint Methods, post-PCR library recovery."
+    for key, aliquot, assay_label, result_label in (
+        ("qubit", qubit, "Invitrogen Qubit", "Library concentration"),
+        ("page", page_sample, "6% TBE-PAGE", "Diagnostic library gel profile"),
+    ):
+        assay = graph.input(key + "_assay", assay_label, MaterialKind.CONDITION, source=qc_source)
+        result = graph.product(key + "_result", result_label, MaterialKind.QC)
+        graph.react("measure_" + key, "Measure " + result_label.lower(), StepKind.GENERIC,
+                    ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (result,),
+                    changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
+        graph.declare_reviewed_scope((assay.id, "measure_" + key), qc_source)
     lengths={"Read 1":18,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":52}
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),

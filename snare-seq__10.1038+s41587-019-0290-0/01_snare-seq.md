@@ -46,7 +46,7 @@ reverse transcriptase) is incubated at room temperature for 30 min and 42 °C fo
 gap-filled and the phosphorylated splint-side nick can be sealed; the other nick is not
 shown as covalently sealed, because the ordered S5 strand has no stated 5′ phosphate.
 
-🟢 10,000 beads are PCR-amplified with Nextera-R2 / Tso-PCR for 16 cycles in total and
+🟢 An aliquot of 10,000 Exonuclease I-treated beads is spun down. The bead pellet is PCR-amplified with Nextera-R2 / Tso-PCR for 16 cycles in total and
 column-purified; the product is split into two halves. cDNA half: 0.6X bead selection,
 Tso-PCR-alone enrichment, 0.6X selection, then Nextera XT "as described previously".
 Chromatin half: P5XX-Tso / Ad2.X index PCR, then PAGE excision of 225–1000 bp and

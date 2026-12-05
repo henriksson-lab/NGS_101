@@ -70,3 +70,5 @@ the remaining 33 µL for DNA and RNA library construction. The diagram
 keeps the analytical aliquot outside both production branches. Both
 preparative aliquots still contain both molecular classes until their
 respective restriction treatments.
+
+🟢 The Indexing PCR Methods give a 10 nM amplification target and 42.5 µL SPRI beads (0.85×) for final cleanup of each indexed branch before HiSeq 2500 sequencing. The earlier 1 µL quantification is drawn on the shared preamp stock. A separate final QC assay or loading allocation remains unresolved.

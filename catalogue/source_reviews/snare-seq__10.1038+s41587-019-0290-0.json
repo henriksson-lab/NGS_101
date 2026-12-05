@@ -160,5 +160,10 @@
       "oligo_scraper": "Cached bundle scanned, verified exact original workbook rows and predecessor table.",
       "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
     }
-  ]
+  ],
+  "checkpoint_3480": {
+    "source": "Published article PMC6893138, Sequencing library preparation, PDF text 371–382; the source states selection and spin of 10,000 beads before 16-cycle Nextera-R2/Tso-PCR.",
+    "finding": "Separated source bead-count sampling from pellet recovery. Only the pelleted aliquot reaches the common PCR. Handling of the spin liquid and unused treated beads remains unresolved.",
+    "scope": "Common bead handoff only. No sequencing reads sampled."
+  }
 }

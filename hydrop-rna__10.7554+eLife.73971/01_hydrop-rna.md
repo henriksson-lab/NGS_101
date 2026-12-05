@@ -382,3 +382,14 @@ USER step or an exact native junction for this pass.
 ### End preparation before ligation
 
 The [published HyDrop-RNA Methods](https://elifesciences.org/articles/73971#s4) use one Ultra II FS mixture for fragmentation and end preparation, followed by 0.8× AMPure cleanup into 35 µL. That recovered eluate enters ligation. The schematic now shows the combined enzyme reaction and separate bead recovery.
+
+### Post-ligation recovery into indexing PCR
+
+The published HyDrop-RNA Methods place an 0.8× AMPure cleanup between
+adapter ligation and indexing PCR. The 30 µL eluate supplies the HYi5/
+HYi7 reaction. The model now follows that published order. The
+article does not specify a separate USER treatment here, and the
+later protocols.io export has a different identity from the cited
+original. The selected route leaves any separate hairpin opening and
+the occupied primer sites in the recovered precursor unresolved.
+[Published HyDrop-RNA Methods](https://elifesciences.org/articles/73971#s4)

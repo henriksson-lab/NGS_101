@@ -402,3 +402,16 @@ The graph now shows the selected sublibrary entering downstream
 preparation while the other sublibraries remain outside that route.
 Exact handling and the full round-4 index set remain open.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC7643870/)
+
+### Matched cultured-cell sequencing run
+
+GEO GSM3017262 is the same-day cultured-cell/nuclei entry with
+HEK293, HeLa-S3 and NIH/3T3 material from the defining study.
+NCBI RunInfo for its experiment SRX3722699 lists one paired
+NextSeq 550 run, SRR6750056, with a mean of 160 bases per spot.
+This metadata gives a matched acquisition example. Individual mate
+lengths, index acquisition and native sequencing-primer geometry
+remain open. The publisher's Methods supplement was inaccessible
+in this pass, so post-PCR recovery and QC cannot be assigned from it.
+[GEO GSM3017262](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3017262) ·
+[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3722699)

@@ -418,7 +418,8 @@ def cleanup(g,key,template,recipe,library=False):
     rule=g.input(key+"_rule",recipe,MaterialKind.SELECTION)
     out=g.product(key+"_clean","purified "+template.label,MaterialKind.LIBRARY if library else MaterialKind.MOLECULAR,state=template.state)
     waste=g.product(key+"_waste","source column/bead/size excluded fractions",MaterialKind.WASTE)
-    g.react(key,"Purify source product",StepKind.CLEANUP,((template,InputRole.TEMPLATE),(rule,InputRole.SELECTION)),(out,waste),changes_molecule=False);g.discard(waste,"Source physical bead/column/wash transfer; molecular cleavage alone is not removal")
+    caption = "Recover the final indexed library after SPRI cleanup" if library else "Purify source product"
+    g.react(key,caption,StepKind.CLEANUP,((template,InputRole.TEMPLATE),(rule,InputRole.SELECTION)),(out,waste),changes_molecule=False);g.discard(waste,"Source physical bead/column/wash transfer; molecular cleavage alone is not removal")
     return out
 
 def retagmented_state(prefix,prior):
@@ -529,7 +530,8 @@ def protocol_graph():
         thermal = g.input(
             prefix + "_index_thermal",
             "Source indexing program: 72 °C for 5 min, then 98 °C for 30 s; "
-            "additional cycling as needed under the source concentration criterion",
+            "10–15 additional repeats of the main cycling step to reach the reported 10 nM criterion; "
+            "finish at 72 °C for 1 min and hold at 12 °C",
             MaterialKind.CONDITION,
         )
         amp = g.product(prefix + "_amp", "Conditional " + prefix + " endpoint component",
@@ -547,8 +549,10 @@ def protocol_graph():
                                      "remain unassigned. The endpoint is a conditional reference.",
             ),
         )
-        lib=cleanup(g,prefix+"_final",amp,"0.85×SPRI",library=True)
-        g.sequence(lib,SequencingPlan(library=final,primers=PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS[heading],read_uses=READ_USES[heading]))
+        lib=cleanup(g,prefix+"_final",amp,"42.5 µL SPRI beads (0.85×) for final indexed library cleanup",library=True)
+        g.sequence(lib,SequencingPlan(library=final,primers=PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS[heading],read_uses=READ_USES[heading],
+            limitation="The article reports HiSeq 2500 acquisition. The 10 nM value guides index amplification; "
+                       "a separate final QC assay or loading allocation is unresolved."))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate unassigned","RT adds cDNA; subsequent nativeRNA recovery/degradation is not equated with physical removal."))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     return g.require_publishable()

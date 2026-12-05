@@ -121,3 +121,5 @@ quenched sample meeting a separately washed and resuspended
 streptavidin stock. Capture yields bead-associated cDNA and the
 ATAC-containing supernatant.
 [Published STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7669735/)
+
+🟢 STAR Methods place Qubit quantification after cDNA recovery and before selecting the 50 ng fragmentation input. This intermediate assay differs from KAPA quantification of indexed ATAC and RNA libraries before sequencing pools. Qubit sample volume and sequencing pool membership remain unresolved.

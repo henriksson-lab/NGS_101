@@ -366,12 +366,28 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.CLEANUP, ((diluted, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (eluate, waste), changes_molecule=False, source=MAIN)
     graph.discard(waste, "Material outside the retained eluate; species recovery unassigned.")
-    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
-                            chemical_state=amplicon, source=MAIN)
+    retained = graph.product("retained_library", "Indexed library retained for sequencing preparation",
+                             MaterialKind.LIBRARY, state=final, chemical_state=amplicon, source=MAIN)
     qc = graph.product("final_qc", "1 µL eluate for BioAnalyzer DNA HS", MaterialKind.QC)
     graph.react("allocate_final_qc", "Reserve a separate library QC aliquot", StepKind.SPLIT,
-                ((eluate, InputRole.TEMPLATE),), (library, qc), changes_molecule=False, source=MAIN)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Procedure step 164 size-distribution assay."))
+                ((eluate, InputRole.TEMPLATE),), (retained, qc), changes_molecule=False, source=MAIN)
+    qc_source = MAIN + " Procedure steps 164–165."
+    analyzer = graph.input("final_qc_assay", "BioAnalyzer DNA HS assay", MaterialKind.CONDITION,
+                           source=qc_source)
+    profile = graph.product("final_qc_profile", "Measured library size distribution", MaterialKind.QC)
+    graph.react("measure_final_library", "Check the library size distribution",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+                (profile,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(profile.id, Disposition.QC, "Independent analytical material."))
+    preparation = graph.input("sequencing_preparation", "Source quantification and dilution guidance; "
+                              "pooling only if multiplexed", MaterialKind.CONDITION, source=qc_source)
+    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
+                            chemical_state=amplicon, source=qc_source)
+    graph.react("prepare_sequencing_library", "Prepare retained library for sequencing",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (preparation, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=qc_source)
+    graph.declare_reviewed_scope((analyzer.id, "measure_final_library", preparation.id,
+                                  "prepare_sequencing_library"), qc_source)
     graph.annotate(SourceDiscrepancy(
         "library_pcr", "Indexed PCR primer named PE1 and PE2 in the same passage",
         (SourceClaim("Main text Reagent Setup, 'PE1/PE2 primer mix'",

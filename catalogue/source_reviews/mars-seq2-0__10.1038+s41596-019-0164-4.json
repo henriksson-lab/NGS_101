@@ -182,5 +182,10 @@
       "scope": "Independent code-only implementation peer review; zero new originals and no missing-information/status upgrade.",
       "verification": "Focused suites1/5/5 pass; all3pages build; chemistry0contradictions; pairing0; sourceguard5checked0failed2historicalPCRstrand exceptions8unassigned. Schema checked after append."
     }
-  ]
+  ],
+  "checkpoint_3480": {
+    "source": "Published Nature Protocols s41596-019-0164-4, pp. 1857–1858, Steps 57–62, PDF text 1431–1461.",
+    "finding": "Connected post-QC sequencing stock to the source molarity normalization and combination of plate libraries for NextSeq 500. Same representative molecules persist through both operations. Exact pool membership remains unassigned.",
+    "scope": "MARS-seq2.0 post-library handoff only. No sequencing reads sampled."
+  }
 }

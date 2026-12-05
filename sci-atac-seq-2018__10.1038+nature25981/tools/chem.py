@@ -17,7 +17,7 @@ from end_combinations import (EndCombinationGeometry, EndProductGroup,
                               LoadedEnd, LoadedEndPool)
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, MaterialKind,
-                            MolecularRelation, ProtocolGraph, SequencingPlan, StepKind)
+                            Disposition, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_views import (OligoEntry, OligoSection, ReadLayoutSection, SourceRead,
                             WorkflowSection, assemble_page)
 
@@ -198,16 +198,58 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.POOL, tuple((eluate, InputRole.TEMPLATE) for eluate in eluates),
                 (grouped,), changes_molecule=False)
     beads = graph.input("cleanup", "Agencourt AMPure beads", MaterialKind.SELECTION)
-    library = graph.product("library", f"{protocol} sequencing library", MaterialKind.LIBRARY, state=final)
+    library = graph.product("cleaned_library", "AMPure-cleaned indexed library", MaterialKind.LIBRARY, state=final)
     cleanup_waste = graph.product("cleanup_waste", "AMPure supernatant and washes", MaterialKind.WASTE)
     graph.react("cleanup_library", "Clean the combined column eluates with AMPure beads", StepKind.CLEANUP,
                 ((grouped, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (library, cleanup_waste))
     graph.discard(cleanup_waste, "Excluded by bead purification; composition remains open.")
+    load_source = "Published Cusanovich et al. 2018 Methods, pooled library cleanup and sequencing."
+    retained = graph.product("retained_timepoint_library", "Cleaned time-point library stock",
+                             MaterialKind.LIBRARY, state=final)
+    aliquot = graph.product("bioanalyzer_aliquot", "Independent BioAnalyzer DNA 7500 aliquot",
+                            MaterialKind.QC)
+    graph.react("allocate_bioanalyzer", "Withdraw a sample from the cleaned pool",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (retained, aliquot),
+                changes_molecule=False, source=load_source)
+    assay = graph.input("bioanalyzer_assay", "Agilent BioAnalyzer DNA 7500 kit",
+                        MaterialKind.CONDITION, source=load_source)
+    readout = graph.product("bioanalyzer_readout", "Analytical library quality result", MaterialKind.QC)
+    molarity = graph.product("library_molarity", "Estimated library concentration", MaterialKind.CONDITION)
+    graph.react("measure_library", "Assess concentration and quality", StepKind.GENERIC,
+                ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (readout, molarity),
+                changes_molecule=False, source=load_source)
+    graph.mark_terminal(Terminal(readout.id, Disposition.QC, "Independent analytical material."))
+    contribution = graph.product("sequencing_contribution", "Selected time-point library contribution",
+                                 MaterialKind.LIBRARY, state=final)
+    stock = graph.product("untransferred_timepoint_library", "Untransferred time-point library stock",
+                          MaterialKind.LIBRARY)
+    graph.react("allocate_contribution", "Select an equimolar library contribution", StepKind.SPLIT,
+                ((retained, InputRole.TEMPLATE), (molarity, InputRole.CONDITION)), (contribution, stock),
+                changes_molecule=False, source=load_source)
+    graph.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, "Untransferred stock fate remains open."))
+    peers = graph.input("other_timepoint_libraries", "Qualified contributions from the other two time points",
+                        MaterialKind.LIBRARY, source=load_source)
+    pool = graph.product("sequencing_pool", "Equimolar pool of three time points",
+                         MaterialKind.LIBRARY, state=final)
+    graph.react("pool_timepoints", "Pool the three time points", StepKind.POOL,
+                ((contribution, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pool,),
+                changes_molecule=False, source=load_source)
+    condition = graph.input("nextseq_loading", "1.5 pM NextSeq loading", MaterialKind.CONDITION,
+                            source=load_source)
+    library = graph.product("library", "Loaded 2018 sci-ATAC-seq library pool",
+                            MaterialKind.LIBRARY, state=final)
+    graph.react("prepare_loading", "Prepare the pool for NextSeq acquisition",
+                StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (condition, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=load_source)
+    graph.declare_reviewed_scope(("allocate_bioanalyzer", assay.id, "measure_library",
+                                  "allocate_contribution", peers.id, "pool_timepoints",
+                                  condition.id, "prepare_loading"), load_source)
     run_primers = PRIMERS
     graph.sequence(library, SequencingPlan(
         library=final, primers=run_primers,
-        acquired_roles=tuple(p.role for p in run_primers)))
+        acquired_roles=tuple(p.role for p in run_primers),
+        read_lengths={"Read 1": 50, "Read 2": 50}))
     reviewed.extend([
         "indexed_transposomes", "tn5", "tagment_conditions", "tagment",
         "stop_buffer", "stop_tagmentation", *pool_reviewed,

@@ -82,3 +82,15 @@ cleanup, the protocol recovers 40 µL and takes 20 µL into indexing
 PCR. The other half stays separate. PCR requires the appropriate
 primer sites, while the cleanup can retain different fragment classes.
 [Published TS library Methods and Supplementary Protocol 2, steps 7–8](https://pmc.ncbi.nlm.nih.gov/articles/PMC11724362/)
+
+### Final DNA QC and the two loading routes
+
+Supplementary Protocol 1, steps 10–11, and Supplementary Protocol 2,
+steps 9–10, specify examining a diluted aliquot of the size-selected
+DNA on a High Sensitivity DNA chip. The workflow retains the rest of
+each library for separate sequencing dilution. The IVT protocol gives
+a HiSeq 2500 reference setup at 10 pM with 7.5% PhiX Control v3. The TS
+protocol gives platform-dependent loading concentrations. These are
+protocol settings. The main Methods describe other acquired run
+configurations, which remain separate from this loading example.
+[Published article and Supplementary Protocols](https://pmc.ncbi.nlm.nih.gov/articles/PMC11724362/)

@@ -207,10 +207,34 @@ def _endpoint(g, prefix, template, final, primers, reviewed, *, geometry, forwar
     reverse = g.input(prefix + "_reverse", prefix + " indexing reverse primer", MaterialKind.OLIGO,
                       state=reverse_state, inferred=reverse_state is None)
     polymerase = g.input(prefix + "_polymerase", prefix + " indexing polymerase", MaterialKind.CATALYST)
-    library = g.product(prefix + "_library", final.name, MaterialKind.LIBRARY, state=final)
+    indexed = g.product(prefix + "_indexed", "Indexed " + prefix + " library preparation",
+                        MaterialKind.LIBRARY, state=final)
     g.react(prefix + "_pcr", "Index and amplify the " + prefix + " library", StepKind.PCR,
             ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-             (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,), geometry=geometry)
+             (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,), geometry=geometry)
+    qc_source = ("Mimitou et al., published Methods, DOGMA-seq library preparation, "
+                 "VOR text lines 3454–3456")
+    assays = (
+        ("qubit", "Qubit dsDNA HS Assay Kit", "library concentration"),
+        ("bioanalyzer", "Bioanalyzer 2100 High Sensitivity DNA chip", "library fragment profile"),
+    )
+    aliquots = tuple(g.product(prefix + "_" + key + "_aliquot", instrument + " analytical sample",
+                               MaterialKind.QC, state=final)
+                     for key, instrument, _ in assays)
+    library = g.product(prefix + "_library", final.name, MaterialKind.LIBRARY, state=final)
+    split = prefix + "_allocate_qc"
+    g.react(split, "Separate QC aliquots from the " + prefix + " library",
+            StepKind.SPLIT, ((indexed, InputRole.TEMPLATE),), (library, *aliquots), source=qc_source)
+    g.declare_reviewed_scope((split,), qc_source)
+    for (key, instrument, measurement), aliquot in zip(assays, aliquots):
+        tag = prefix + "_" + key
+        device = g.input(tag + "_instrument", instrument, MaterialKind.CONDITION, source=qc_source)
+        result = g.product(tag + "_measurement", measurement + " measured", MaterialKind.QC)
+        g.react(tag + "_measure", "Measure " + measurement + " with " + instrument,
+                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (device, InputRole.CONDITION)),
+                (result,), changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, "Separate analytical sample."))
+        g.declare_reviewed_scope((device.id, tag + "_measure"), qc_source)
     g.sequence(library, SequencingPlan(library=final, primers=tuple(primers),
                                        acquired_roles=tuple(p.role for p in primers), limitation=limitation))
     reviewed.extend((forward.id, reverse.id, polymerase.id, prefix + "_pcr", library.id))

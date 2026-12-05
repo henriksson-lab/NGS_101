@@ -262,5 +262,10 @@
         "Full sequencing-primer assignment and alternative C1 route"
       ]
     }
-  ]
+  ],
+  "checkpoint_3480": {
+    "source": "Published s13059-016-0938-8 Additional file 4 (MOESM4), lines 256–269, bead recovery and Check aRNA amount and quality.",
+    "finding": "Selected the optional aRNA QC route and allocated 1 µL for heat preparation and RNA Pico assay separately from the retained aRNA going to randomhexRT. The volume and bypass are source instructions for their corresponding options.",
+    "scope": "Fragmented aRNA recovery/QC only. No sequencing reads sampled."
+  }
 }

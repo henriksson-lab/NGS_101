@@ -115,3 +115,5 @@ to the fragmented RNA and plate adaptor. The graph follows the enzyme,
 ATP, and solution components from that one mixture into ligation.
 The actual distribution of fragmented RNA end states remains open.
 [Published protocol, steps 46–48](https://doi.org/10.1038/s41596-019-0164-4)
+
+🟢 Steps 59–62 use Qubit concentration and TapeStation size to normalize each plate library with EB8 to 4 nM or another common molarity. Passing plate libraries are combined for NextSeq 500 acquisition. The schematic follows a representative indexed library into the pool without assigning per-plate barcode members or read yields.

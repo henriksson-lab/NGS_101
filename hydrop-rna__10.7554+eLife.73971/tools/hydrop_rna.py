@@ -270,13 +270,18 @@ def protocol_graph() -> ProtocolGraph:
                     "NEBNext hairpin",kind="cohesive",polarity="3-prime",
                     terminal_sequence="T",
                     statement="The NEBNext hairpin presents a terminal 3′ T to dA-tailed fragments."))
-    user=graph.input("user_enzyme","USER enzyme",MaterialKind.CATALYST)
-    opened=graph.product("opened_library","USER-opened adapter-ligated fragments",
-                         MaterialKind.MOLECULAR,state=final_library())
-    loop=graph.product("released_hairpin","released hairpin loop",MaterialKind.WASTE)
-    graph.react("user_digest","Open the dU-containing hairpin",StepKind.DIGESTION,
-                ((ligated,InputRole.TEMPLATE),(user,InputRole.CATALYST)),(opened,loop))
-    graph.discard(loop,"the cleaved hairpin loop is not part of the library")
+    recovery_source = "Published HyDrop-RNA Methods, PMC8993220, HyDrop-RNA single-cell library preparation."
+    recovery_mix = graph.input("post_ligation_beads", "EB and 0.8× AMPure after adapter ligation",
+                               MaterialKind.SELECTION, source=recovery_source)
+    recovered = graph.product("post_ligation_eluate", "30 µL recovered adapter-ligated DNA",
+                              MaterialKind.MOLECULAR)
+    excluded_ligation = graph.product("post_ligation_waste", "Excluded supernatant and wash fractions",
+                                      MaterialKind.WASTE)
+    graph.react("post_ligation_cleanup", "Recover the ligation product before indexing PCR",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (recovery_mix, InputRole.SELECTION)),
+                (recovered, excluded_ligation), changes_molecule=False, source=recovery_source)
+    graph.discard(excluded_ligation, "Excluded by the published post-ligation bead workup.")
+    graph.declare_reviewed_scope(("post_ligation_beads", "post_ligation_cleanup"), recovery_source)
     hyi5=graph.input("hyi5","HYi5 TruSeq library-PCR primer",MaterialKind.OLIGO,
                      state=tuple(hyi5_primer()))
     hyi7=graph.input("hyi7","HYi7 bead-end library-PCR primer",MaterialKind.OLIGO,
@@ -287,13 +292,12 @@ def protocol_graph() -> ProtocolGraph:
                             MaterialKind.MOLECULAR, state=final)
     graph.react("library_pcr","Select bead-end fragments and add indexed P5/P7 arms",
                 StepKind.PCR,
-                ((opened,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
+                ((recovered,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
                  (hyi7,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),(amplified,),
-                geometry=PCRGeometry.exact(
-                    final,PCRPrimer("HYi5","".join(s.top for s in hyi5_primer())),
-                    PCRPrimer("HYi7","".join(s.top for s in hyi7_primer()),
-                              anneal_nt=len(HYI7_SITE)),
-                    statement="Supplementary file 3 prints HYi5/HYi7 and their TruSeq and bead-backbone landing regions."))
+                geometry=PCRGeometry.unavailable(
+                    recovered.state,
+                    reason="The published route takes the bead-purified ligation eluate into PCR. "
+                           "Its occupied primer sites and any hairpin-opening treatment remain unassigned."))
     beads = graph.input("final_ampure_beads", "0.8× AMPure beads", MaterialKind.SELECTION)
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
     excluded = graph.product("final_ampure_excluded", "Final bead cleanup supernatant and washes",
@@ -313,6 +317,6 @@ def protocol_graph() -> ProtocolGraph:
         "reverse_transcribe","tso","template_switch","exonuclease","cleanup","tso_p",
         "preamp_polymerase","preamp_first_copy","preamp","endprep_mix","end_prepare",
         "end_prep_beads","end_prep_cleanup",
-        "nebnext_hairpin","ligase","adapter_ligation","user_enzyme","user_digest","hyi5",
+        "nebnext_hairpin","ligase","adapter_ligation","hyi5",
         "hyi7","library_polymerase","library_pcr","final_ampure_beads","final_ampure","library"),source)
     return graph.require_publishable()

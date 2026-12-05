@@ -105,16 +105,24 @@ def protocol_graph() -> ProtocolGraph:
                 "lysis_hold", "lyse_droplets", "heat_treatment", "heat_treat",
                 "uv_release", "release_primers"]
     # The released bead primer is already present before RT mix injection.
-    rt_mix = graph.input("rt_mix", "picoinjected 1.8X First Strand Buffer, MgCl2, DTT and RNaseOUT", MaterialKind.CONDITION)
+    rt_mix = graph.input("rt_mix", "Picoinjected First Strand Buffer, MgCl2, DTT, RNaseOUT and SuperScript III", MaterialKind.CONDITION)
     injected = graph.product("rt_injected", "selected droplets after RT-mix picoinjection", MaterialKind.MOLECULAR, state=treated.state)
     graph.react("picoinject", "Picoinject RT solution into lysate droplets at 1:1 flow ratio", StepKind.GENERIC,
                 ((treated, InputRole.TEMPLATE), (rt_mix, InputRole.CONDITION)), (injected,), changes_molecule=False)
-    rt_primer = graph.input("library_rt_primer", "UV-released inDrop-v3 bead primer already present in the droplets", MaterialKind.OLIGO)
-    rt = graph.input("library_rt_enzyme", "SuperScript III, 24 U/µL in injected solution", MaterialKind.CATALYST)
+    rt_template = graph.product("library_rt_template", "RNA template within injected droplets",
+                                MaterialKind.MOLECULAR, state=injected.state)
+    rt_primer = graph.product("library_rt_primer", "UV-released bead primer carried in those droplets",
+                              MaterialKind.OLIGO,
+                              state=Construct(list(BEAD_PRIMER), name="Released barcode and UMI primer"))
+    rt = graph.product("library_rt_enzyme", "SuperScript III carried in the injected solution",
+                       MaterialKind.CATALYST)
+    graph.react("identify_rt_components", "Identify the co-present template, released primer and injected enzyme",
+                StepKind.GENERIC, ((injected, InputRole.TEMPLATE),), (rt_template, rt_primer, rt),
+                changes_molecule=False, source=source)
     cdna = graph.product("library_cdna", "barcoded first-strand cDNA after picoinjection", MaterialKind.MOLECULAR,
         state=Construct([*BEAD_PRIMER, role("captured transcript cDNA")], name="spinDrop first-strand cDNA roles"))
     graph.react("library_rt", "INFERRED capture tract — reverse-transcribe 2 h at 50 °C, then 70 °C 15 min", StepKind.REVERSE_TRANSCRIPTION,
-                ((injected, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,))
+                ((rt_template, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,))
     library = graph.product("library_library", "spinDrop inDrop-v3 sequencing library", MaterialKind.LIBRARY, state=final)
     graph.react("library_unmodelled", "Inherited inDrop library preparation after reverse transcription", StepKind.MAGIC,
                 ((cdna, InputRole.TEMPLATE),), (library,),
@@ -124,7 +132,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(library, SequencingPlan(library=final,
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"), read_lengths=READ_LENGTHS,
         limitation="Published NextSeq profile: R1 61, I1 8, I2 8, R2 14 cycles. The v3 primer landing sites and identifier architecture remain open; acquired index cycles do not establish index-region lengths."))
-    reviewed.extend(("rt_mix", "picoinject", "library_rt_primer", "library_rt_enzyme", "library_rt",
+    reviewed.extend(("rt_mix", "picoinject", "identify_rt_components", "library_rt",
                      "library_unmodelled", "library_library"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

@@ -154,5 +154,10 @@
         "Actual TdT tail length and register, leftover copy classes, second tagmentation/index-PCR geometry, and exact load identity. No public reads sampled."
       ]
     }
-  ]
+  ],
+  "checkpoint_3480": {
+    "source": "Zhu et al. Nature Structural & Molecular Biology 2019, PMCID PMC7231560 text lines 141–149, TdT-Tailing and pre-amplification and Indexing PCR.",
+    "finding": "Final selection now identifies its source 42.5 µL (0.85×) SPRI cleanup and corresponding retained library for HiSeq 2500. The source 10 nM index amplification criterion is distinct from earlier 1 µL analytical aliquot and does not specify a final quantification method or loading allocation.",
+    "scope": "Shared final finishing method for selected analytical RNA/ATAC assay; no sequencing reads sampled."
+  }
 }

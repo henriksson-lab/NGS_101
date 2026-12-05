@@ -345,3 +345,16 @@ paired-template amplification are stages of the same bulk PCR mixture.
 Source scope covers the published eLife Methods, the printed primer table,
 and the paper-linked protocols.io v1.0 bulk PCR. The diagram follows the
 representative s5/s7 lineage; it assigns no efficiencies to fragment classes.
+
+### Final library QC and optional pooled sequencing
+
+The paper-linked HyDrop-ATAC v1.0 protocol, step 7.6, places Qubit
+and Bioanalyzer after the final bead recovery. Their analytical
+aliquots remain separate from the retained stock. The bulk PCR
+instructions require different i5 indexes among libraries intended
+for the same sequencing pool and reserve the i7 read for the cell
+barcode. The schematic now shows a selected contribution from the
+retained library and the other indexed libraries in the pooled
+option. Exact contribution volumes and their proportions remain
+unassigned.
+[HyDrop-ATAC v1.0](https://doi.org/10.17504/protocols.io.bxsbpnan)

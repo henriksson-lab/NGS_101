@@ -480,10 +480,12 @@ def graph_for(protocol: str):
     graph.sequence(library,SequencingPlan(
         library=final if exact_micro else None,
         primers=MICRO_SEQ_PRIMERS if exact_micro else (),
-        acquired_roles=("Read 1","Read 2","Index 1 (i7)"),read_lengths=lengths,
+        acquired_roles=(("Read 1","Read 2","Index 1 (i7)") if exact_micro else ("Read 1","Read 2")),
+        read_lengths=lengths,
         read_uses={"Read 1":"include","Read 2":"extract","Index 1 (i7)":"demultiplex"},
         limitation=("" if exact_micro else
-                    "Published PCR primers are known, but the full library's sequencing-primer sites have not yet been reconstructed.")))
+                    "The cultured-cell comparison sample GSM3017262 links to paired NextSeq 550 run SRR6750056, "
+                    "with 160 bases per spot on average. Individual mate lengths, index acquisition and native primer contacts remain unassigned.")))
     graph.declare_reviewed_scope(("fixed_cells","round1_primer","reverse_transcriptase",
       "reverse_transcribe","dna_ligase","round2_adapter","round2_splint","ligate_round2",
       "round3_adapter","round3_splint","ligate_round3",*allocation_scope,"streptavidin","capture","tso",

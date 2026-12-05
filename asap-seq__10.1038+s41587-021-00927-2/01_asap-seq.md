@@ -93,3 +93,10 @@ inferred, and the paired PCR geometry remains open because the Methods
 and supplemental recipe name the other primer as P5 without an ordering
 sequence for this branch. The printed SI-PCR primer belongs to the
 separate DOGMA route.
+
+### Final-library QC
+
+The published ASAP-seq Methods quantify the final libraries with Qubit
+dsDNA HS and a High Sensitivity DNA chip on an Agilent Bioanalyzer 2100.
+The graph shows separate assay aliquots and retains each production
+library for its own acquisition plan. The assay volumes are unspecified.

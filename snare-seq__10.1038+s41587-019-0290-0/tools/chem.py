@@ -372,13 +372,25 @@ def protocol_graph() -> ProtocolGraph:
                                  "digested by Exonuclease I; which bead-bound species it removes "
                                  "is not stated (Drop-seq: unextended primers)"))
 
-    preamp_beads = mol("preamp_beads", "Source 10,000-bead aliquot recovered by centrifugation")
+    bead_count = graph.input("preamp_bead_count", "Select an aliquot of 10,000 beads",
+                             MaterialKind.CONDITION, source=source)
+    aliquot_beads = mol("preamp_bead_aliquot", "10,000 Exonuclease I-treated beads")
     remaining_beads = mol("remaining_beads", "Exonuclease-treated stock outside the 10,000-bead aliquot")
-    add_step("allocate_preamp_beads", "Take and spin down 10,000 beads for preamplification",
-             StepKind.SPLIT, (Input(exo_beads.id, InputRole.TEMPLATE),),
-             (preamp_beads, remaining_beads))
+    graph.react("allocate_preamp_beads", "Take 10,000 beads from the treated stock", StepKind.SAMPLING,
+                ((exo_beads, InputRole.TEMPLATE), (bead_count, InputRole.CONDITION)),
+                (aliquot_beads, remaining_beads), changes_molecule=False, source=source)
     graph.mark_terminal(Terminal(remaining_beads.id, Disposition.UNRESOLVED,
                                  "Outside the selected preamplification aliquot; later fate open."))
+    spin = graph.input("preamp_bead_spin", "Centrifugation of the allocated bead aliquot",
+                       MaterialKind.SELECTION, source=source)
+    preamp_beads = mol("preamp_beads", "Pelleted 10,000 beads for preamplification")
+    spin_liquid = mol("preamp_bead_supernatant", "Liquid remaining after bead pelleting")
+    graph.react("pellet_preamp_beads", "Pellet the aliquot and transfer the beads to common PCR",
+                StepKind.SELECTION,
+                ((aliquot_beads, InputRole.TEMPLATE), (spin, InputRole.SELECTION)),
+                (preamp_beads, spin_liquid), changes_molecule=False, source=source)
+    graph.mark_terminal(Terminal(spin_liquid.id, Disposition.UNRESOLVED,
+        "The selected PCR uses the beads. Handling of the liquid after the spin is unassigned."))
 
     add_input("tso_pcr", "Tso-PCR", MaterialKind.OLIGO, state=TSO_PCR)
     add_input("nextera_r2", "Nextera-R2", MaterialKind.OLIGO, state=NEXTERA_R2)
@@ -548,7 +560,8 @@ def protocol_graph() -> ProtocolGraph:
         "nextera_r1_bk", "nextera_ad2_bk", "blocking_ssc", "block",
         "wash_ssc_again_stock", "wash_ssc_again", "wash_rt_buffer_stock", "wash_rt_buffer",
         "tso", "reverse_transcriptase", "gap_fill_polymerase", "t7_ligase", "rt_ligation",
-        "exonuclease_i", "exo_i", "allocate_preamp_beads", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
+        "exonuclease_i", "exo_i", "preamp_bead_count", "allocate_preamp_beads",
+        "preamp_bead_spin", "pellet_preamp_beads", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
         "preamp_column", "purify_preamp", "split_halves", "spri_06x", "rna_pre_selection", "rna_enrich",
         "spri_06x_second", "rna_post_selection", "nextera_xt", "rna_xt_inventory",
         "rna_xt_tagment", "rna_finish_p5", "rna_finish_p7", "rna_xt_pcr_mix", "finish_rna", "p5xx_tso", "ad2x", "finish_atac", "page_gel", "size_atac", "atac_column", "purify_atac",

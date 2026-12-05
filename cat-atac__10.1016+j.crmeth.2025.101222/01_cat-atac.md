@@ -53,3 +53,12 @@ to the study pool. The exact study guide revision, primer sequences and
 occupied PCR contacts remain open.
 [10x Multiome guide, ATAC library construction](https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevB.pdf#page=48)
 [Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC12859477/)
+
+### Pooled library acquisition
+
+The pool itself supplies the ATAC and guide-readout NovaSeq X run at
+151/8/24/151 cycles. It contains selected aliquots of the two library
+classes, with unused stock tracked separately. The basis of the reported
+5:1 mixing ratio, the exact sample-index choices and the full primer
+contacts remain unresolved.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12859477/)

@@ -390,8 +390,17 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_final_qc", "Withdraw separate aliquots for concentration and gel QC",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qubit, page_sample, retained),
                 changes_molecule=False, source=qc_source)
-    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit measurement."))
-    graph.mark_terminal(Terminal(page_sample.id, Disposition.QC, "Used for TBE-PAGE visualization."))
+    for key, aliquot, assay_label, result_label in (
+        ("qubit", qubit, "Invitrogen Qubit", "Library concentration"),
+        ("page", page_sample, "6% TBE-PAGE", "Diagnostic library gel profile"),
+    ):
+        assay = graph.input(key + "_assay", assay_label, MaterialKind.CONDITION, source=qc_source)
+        result = graph.product(key + "_result", result_label, MaterialKind.QC)
+        graph.react("measure_" + key, "Measure " + result_label.lower(), StepKind.GENERIC,
+                    ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (result,),
+                    changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
+        graph.declare_reviewed_scope((assay.id, "measure_" + key), qc_source)
     graph.declare_reviewed_scope(("allocate_final_qc", retained.id), qc_source)
     graph.sequence(retained,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(READ_LENGTHS),

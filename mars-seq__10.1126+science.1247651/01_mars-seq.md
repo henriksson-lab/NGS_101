@@ -421,3 +421,11 @@ single-strand ligation after fragmentation. The diagram marks the inferred
 competent aRNA 3′ hydroxyl opposite the Table S8 adapter 5′ phosphate. The
 3′ C3 block remains on the adapter. Fragment classes with other ends remain
 unassigned. [Original supplement](https://www.researchgate.net/publication/279842956_Jaitin-SM)
+
+### Final-library QC
+
+The original supplementary Methods §5.4 measures final library
+concentration by Qubit and mean molecule size on an Agilent 2200
+TapeStation after SPRI cleanup. Separate analytical samples feed the
+measurements, and the retained library proceeds to paired-end HiSeq 2500.
+The amount withdrawn for either assay is unassigned.

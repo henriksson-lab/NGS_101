@@ -114,6 +114,10 @@ def render_page(protocol, *, graph_factory=None):
        sp.unavailable_diagram(final,"the downstream primer-binding geometry has not yet been reconstructed")),
       '<h2>Read layout</h2>',panel([strand_row(r1,prefix="Read 1  ",suffix=""),strand_row(r2,prefix="Read 2  ",suffix="")],cls="small",caption=("Read lengths (Read 1 74 nt, Read 2 86 nt, index 6 nt) are from the 2019 bioRxiv v2 supplementary methods and the authors' 2024 <i>Nature Protocols</i> procedure (Read 1 74 nt or longer); the 2021 <i>Science</i> supplementary methods were not available." if micro else "Published SPLiT-seq architecture: transcript in Read 1; combinatorial identity in Read 2.")),
       table(("Read","Reports"),rows),
+      ("" if micro else info(
+          'NCBI RunInfo reports the cultured-cell comparison as paired-end NextSeq 550 acquisition '
+          'with a mean of 160 bases per spot in <a href="https://www.ncbi.nlm.nih.gov/sra/?term=SRR6750056">'
+          'SRR6750056</a>. Individual mate lengths and index acquisition remain unassigned.')),
       sp.read_spec_table([
           sp.read_spec("Read 1", 74 if micro else None, "transcript sequence", "include"),
           sp.read_spec("Read 2", 86 if micro else None,

@@ -224,15 +224,24 @@ def protocol_graph():
   cleanup_scope.append(key + "_elute")
  g.declare_reviewed_scope(cleanup_scope, cleanup_source)
  qc_source = SOURCE + " Supplementary Protocol, Check library amount and quality"
- concentration = out("library_qubit", "Qubit concentration aliquot", library.state, MaterialKind.QC)
- sizing = out("library_bioanalyzer", "Bioanalyzer fragment-size aliquot", library.state, MaterialKind.QC)
+ concentration = out("library_qubit", "1 µL reference aliquot for Qubit concentration", library.state, MaterialKind.QC)
+ sizing = out("library_bioanalyzer", "1 µL aliquot for Bioanalyzer fragment sizing", library.state, MaterialKind.QC)
  retained = out("retained_library", "Purified library retained for sequencing",
                 library.state, MaterialKind.LIBRARY)
  g.react("allocate_final_qc", "Withdraw separate aliquots for concentration and fragment-size QC",
          StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (concentration, sizing, retained),
          changes_molecule=False, source=qc_source)
- g.mark_terminal(Terminal(concentration.id, Disposition.QC, "Used for Qubit measurement."))
- g.mark_terminal(Terminal(sizing.id, Disposition.QC, "Used for Bioanalyzer measurement."))
+ for key, aliquot, assay_label, result_label in (
+  ("qubit", concentration, "Qubit dsDNA HS assay", "Library concentration"),
+  ("bioanalyzer", sizing, "Bioanalyzer High Sensitivity DNA chip", "Library fragment distribution"),
+ ):
+  assay = g.input(key + "_assay", assay_label, MaterialKind.CONDITION, source=qc_source)
+  result = out(key + "_measurement", result_label, None, MaterialKind.QC)
+  g.react("measure_" + key, "Measure " + result_label.lower(), StepKind.GENERIC,
+          ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (result,),
+          changes_molecule=False, source=qc_source)
+  g.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
+  g.declare_reviewed_scope((assay.id, "measure_" + key), qc_source)
  g.declare_reviewed_scope(("allocate_final_qc", retained.id), qc_source)
  g.sequence(retained,SequencingPlan(limitation=SEQUENCING_ENDING,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 2":50}))
  g.declare_reviewed_scope(("mrna","ercc","rt_primer","array_script","reverse_transcription","second_mix","second_strand","peer_wells","pool","cdna_column_selection","cdna_column","t7_mix","ivt","fragment_conditions","fragment_arna","arna_column_selection","arna_column","phosphatase","dephosphorylate","pnk","phosphorylate","rna_rneasy_selection","rna_rneasy","ra3","rna_ligase","hml","ligate_adapter","stp","stop_ligation","dilution_water","dilute_ligation","allocate_ligated_rna","rtp","rtp_anneal_conditions","anneal_rtp","ssii","rt2_dntp","rt2_buffer","library_reverse_transcription","rp1","rpix","pml","library_pcr","final_cleanup1_selection","final_cleanup1","final_cleanup2_selection","final_cleanup2","final_cleanup2_out"),SOURCE)

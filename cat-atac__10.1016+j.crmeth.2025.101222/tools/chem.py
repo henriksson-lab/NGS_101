@@ -176,9 +176,19 @@ def protocol_graph():
     qc('index_post_qc','Actual1ulpostcleanupTapeStationaliquot',1)
     crispr_chosen=b.split('crispr_pool_input','ActualCRISPRlibraryaliquotforATACCRISPRpool; amountunassigned','SelectedCRISPRpoolaliquot','OtherCRISPRlibrarystock, fateunassigned')
     b.x=atac_finished;atac_chosen=b.split('atac_pool_input','ActualATAClibraryaliquotforATACCRISPRpool; amountunassigned','SelectedATACpoolaliquot','OtherATAClibrarystock, fateunassigned')
-    pool=g.product('atac_crispr_pool','ActualsourceATAC:CRISPR5:1pool; ratio basisunassigned',K.MOLECULAR);g.react('pool_atac_crispr','Sourcephysical5:1ATAC/CRISPRlibrarypool',S.POOL,((atac_chosen,R.TEMPLATE),(crispr_chosen,R.TEMPLATE)),(pool,))
-    lib=g.product('atac_crispr_library','SourceATACCRISPRpool readout',K.LIBRARY);g.react('atac_crispr_load','SourceNovaSeqX151x8x24x151',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='SourceactualNovaSeqX151/8/24/151, ATAC25000/CRISPR5000readpairscell; sourceSI recommends100/8/24/100and>=75bpPE. Sourcei5diagramBC16 isnot24cyclephysicalreadorstandalonesampleindex. Actualindexchoice/wholemolecules/primerlandingunassembled.'))
+    pool_source = "Published CAT-ATAC method details, PMC12859477 line 486"
+    pool = g.product('atac_crispr_library', 'Reported 5:1 ATAC and guide-readout library pool',
+                     K.LIBRARY, source=pool_source)
+    g.react('pool_atac_crispr', 'Pool the selected ATAC and guide-readout libraries at 5:1',
+            S.POOL, ((atac_chosen,R.TEMPLATE),(crispr_chosen,R.TEMPLATE)),
+            (pool,), source=pool_source)
+    run_cycles = {'Read 1': 151, 'Index 1 (i7)': 8, 'Index 2 (i5)': 24, 'Read 2': 151}
+    g.sequence(pool, SequencingPlan(acquired_roles=tuple(run_cycles), read_lengths=run_cycles,
+        limitation='The published NovaSeq X run used 151/8/24/151 cycles. The source does not '
+                   'specify the basis of the reported mixing ratio. Supplemental Methods S1 '
+                   'recommends 100/8/24/100. The depicted 16-base cell barcode does not specify '
+                   'all 24 Index 2 cycles. Sample-index identities and primer contacts remain open.'))
+    g.declare_reviewed_scope(('pool_atac_crispr', 'atac_crispr_library'), pool_source)
     g.add_source_item(SourceItem('local_partial','Exactsource5P/N12UMI/LNA5/3P/partial15bpinterface preserved; wholecapturebead/gRNA/template-switch/PCRproducts andLNATm unassembled.','Published main and SI; 10x CG000338 Rev. B supplies qualified ATAC/GEX library references. Actual study 10x revision and IDT scope remain open.'));return g
 
 def selftest():

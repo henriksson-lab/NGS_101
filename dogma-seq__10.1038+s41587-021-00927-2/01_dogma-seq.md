@@ -99,3 +99,11 @@ i5. The Rev E Appendix p. 72 prints a 29-base P5 for TT Set A,
 PN-1000215, also named in Rev A. The endpoint follows the DOGMA-seq-cited
 Rev A layout. This discrepancy leaves the historical physical index
 primer unresolved.
+
+### Final-library QC
+
+The published DOGMA-seq library preparation uses Qubit dsDNA HS and a
+High Sensitivity DNA chip on an Agilent Bioanalyzer 2100. The graph shows
+separate QC aliquots for each final library and retains the production
+material on its corresponding acquisition path. Assay volumes and run
+allocation remain unassigned.

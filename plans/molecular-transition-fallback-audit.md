@@ -2321,3 +2321,11 @@ matched article or guide, and take any older or newer guide as a qualified
 reference until the study's revision or branch is established. Confirm
 public previews still show the sequence-bearing reaction and preserve
 known discrepancies on every affected page.
+
+### Checkpoint 3500 source priorities
+
+Prioritize remaining cases where a verified upstream reagent or recovered
+molecule is represented as a fresh supply at the next step. Preserve
+physical allocation, companion fractions and the distinction between the
+main published route and a delegated alternative. Check both the graph
+and the rendered handoff for each supported correction.
