@@ -6,9 +6,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SequencingPlan
 SOURCE='Marchand et al. 2020 doi:10.1093/nar/gkaa769, published Methods and Supplementary Figure S1'
-BOUNDARY=('The historical NEBNext Small RNA Library kit revision and study-specific adapter, RT, PCR and read geometry remain open. The dated 2020 NEB family protocol supports a conditional 3′ ligation and RT-primer annealing handoff.')
+BOUNDARY=('The historical NEBNext Small RNA Library kit revision and study-specific adapter, RT, PCR and read geometry remain open. Historical NEB family manuals support a conditional adapter, reverse transcription and amplification route.')
 PAGE_FILE='hydrapsiseq.html'
 
 # Published Fig. 1C/D x-axis labels 89–105, rendered as RNA.
@@ -101,8 +102,8 @@ def walkthrough():
         'The RT primer then anneals to free 3′ adapter before 5′ adapter ligation. '
         'The exact study kit oligos remain open.')
     add('8 · Convert recovered RNA to the source NEBNext DNA library',dna_library_class(),
-        'Source historical-kit interface; individual adapter/RT/PCR products unassembled',
-        'The publication uses NEBNext Small RNA Library kit and manufacturer instructions. Applicable edition/revision, whole oligos, index members, occupied binding and workups remain unassembled in this model; a current kit recipe is not substituted. Sequencing is attached to the produced DNA library, not directly to the preceding RNA intermediate.')
+        'Conditional historical-kit route; exact adapter and PCR products remain open',
+        'The publication uses NEBNext Small RNA Library kit and manufacturer instructions. The reference route continues through 5′ adapter ligation, reverse transcription and PCR. The study revision, whole oligos, index members, binding sites and workups remain open.')
     add('9 · QC, multiplex and load a selected DNA-library contribution',dna_library_class(),
         'Source physical aliquots/pool; full acquired primer geometry unassembled',
         'BioAnalyzer High Sensitivity DNA andQubit consume analytical material distinct from retained library stock. Select source library contributions into a multiplex pool with other source libraries; select loading material at10–12pM forHiSeq1000 single-read50bp. Pool members/index mask and exact loaded primers remain unassembled. Read starts atN+1 report adjacentU cleavage; calibrated protection scoring and background normalization are computational, not further physical RNA removal or a proof of Ψ identity.')
@@ -178,10 +179,49 @@ def protocol_graph():
     g.react('kit_anneal_rt_primer','INFERRED — anneal RT primer before 5′ adapter ligation',
             StepKind.HYBRIDIZATION,((joined,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL)),
             (primed,),source=guide)
-    library=g.product('library','DNA-library material from actualsourcekitconversion; wholepolymer/purityunassigned',MaterialKind.LIBRARY)
-    g.react('kit_conversion','Convert recovered RNA to source sequencing library',StepKind.MAGIC,
-        ((primed,InputRole.TEMPLATE),(other_kit,InputRole.STRUCTURAL)),(library,),
-        reason='PublishedMethods explicitly converts RNA to library with the namedkit. This is an actualsource-finishing interface, not sequencingRNA. Adapter/RT/PCR/workup reactions and individualstock packaging remain opaque; no modernvendorrecipe or finalDNAsequence invented.')
+    finishing_guide = ('NEB E7300/E7330 manual v3.0 (November 2015), pp. 6–7. '
+                       'Conditional family reference; exact study revision remains unassigned.')
+    adapter5 = g.product('kit_5prime_adapter', '5′ adapter contribution of the reference kit',
+                         MaterialKind.ADAPTER)
+    ligase5 = g.product('kit_5prime_ligase', '5′ ligation enzyme mix contribution', MaterialKind.CATALYST)
+    rt = g.product('kit_reverse_transcriptase', 'Reverse-transcriptase contribution', MaterialKind.CATALYST)
+    forward = g.product('kit_pcr_forward', 'Kit universal PCR primer class', MaterialKind.OLIGO)
+    reverse = g.product('kit_pcr_reverse', 'Kit indexed PCR primer class', MaterialKind.OLIGO)
+    pcr_mix = g.product('kit_pcr_mix', 'Kit amplification master mix contribution', MaterialKind.CATALYST)
+    g.react('kit_finishing_components', 'Identify the remaining separately packaged kit components',
+            StepKind.GENERIC, ((other_kit, InputRole.TEMPLATE),),
+            (adapter5, ligase5, rt, forward, reverse, pcr_mix),
+            changes_molecule=False, source=finishing_guide)
+    doubly_adapted = Scene()
+    doubly_adapted.strand('adapted RNA', [
+        role('5′ adapter', inferred=True), role('RNA fragment; full interval unassigned'),
+        UPSTREAM, role('3′ adapter', inferred=True),
+    ], label='INFERRED — representative doubly adapted RNA')
+    adapted = g.product('kit_doubly_adapted', 'Doubly adapter-bearing RNA preparation',
+                        MaterialKind.MOLECULAR, state=doubly_adapted, inferred=True)
+    g.react('kit_5prime_ligation', 'INFERRED — ligate the 5′ adapter to the primed preparation',
+            StepKind.LIGATION, ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
+                                (ligase5, InputRole.CATALYST)), (adapted,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'The guide specifies a 5′ ligation. Study-specific adapter and joined ends remain open.',
+                primed.state), source=finishing_guide)
+    strand = Scene()
+    strand.strand('cDNA', [role('RT primer region'), role('copied RNA insert'), role('copied 5′ adapter region')],
+                  label='INFERRED — representative pre-PCR first strand')
+    cdna = g.product('kit_first_strand', 'First-strand cDNA reaction preparation',
+                     MaterialKind.MOLECULAR, state=strand, inferred=True)
+    g.react('kit_reverse_transcription', 'INFERRED — reverse-transcribe the adapter-bearing RNA',
+            StepKind.REVERSE_TRANSCRIPTION,
+            ((adapted, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+            (cdna,), source=finishing_guide)
+    library = g.product('library', 'Amplified kit-derived DNA library preparation', MaterialKind.LIBRARY)
+    g.react('kit_pcr', 'INFERRED — amplify the first-strand preparation',
+            StepKind.PCR, ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                           (reverse, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)),
+            (library,), geometry=PCRGeometry.unavailable(
+                cdna.state, reason='The historical reference gives the first-strand input class. '
+                                   'The exact study primers, sites and product geometry remain open.'),
+            source=finishing_guide)
     qc=g.product('library_qc','ActualsourceBioAnalyzerHighSensitivityDNA/Qubit material; amountsunassigned',MaterialKind.QC)
     retained=g.product('retained_library','Source libraryretained after analyticalselection',MaterialKind.LIBRARY)
     g.react('select_qc','Reserve source final-library analyticalmaterial',StepKind.SPLIT,((library,InputRole.TEMPLATE),),(qc,retained),changes_molecule=False)
@@ -201,7 +241,7 @@ def protocol_graph():
     loading=g.product('sequencing_input','Actualselected DNA-library flowcell-preparation interface',MaterialKind.LIBRARY)
     g.react('flowcell_prep','Prepare selected source libraryloading concentration',StepKind.MAGIC,((aliquot,InputRole.TEMPLATE),(concentration,InputRole.CONDITION)),(loading,),changes_molecule=False,reason='Source10–12pMflowcellpreparation; detailedhybridization/runprimerreagents remain unassembled.')
     g.sequence(loading,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},limitation='PublishedHiSeq1000single-read50bp and10–12pM. Exact historicalkitoligos, indexmask/loadedprimers and wholelibrary geometry unassembled; read-end scoring doesnot validate a primerlanding.'))
-    g.declare_reviewed_scope(('rna','hydrazine','hydrazine_program','hydrazinolysis','glycoblue','precipitation_program','precipitate_hydrazine','aniline','aniline_program','aniline_scission','precipitate_aniline','pnk','pnk_buffer','beta_me','dephosphorylate','extraction_supply','recover_ends','kit_supply','kit_components','kit_3prime_ligation','kit_anneal_rt_primer','kit_conversion','select_qc','library_qc','select_contribution','library_remainder','other_libraries','multiplex','select_loading','pool_remainder','loading_conditions','flowcell_prep','sequencing_input'),SOURCE)
+    g.declare_reviewed_scope(('rna','hydrazine','hydrazine_program','hydrazinolysis','glycoblue','precipitation_program','precipitate_hydrazine','aniline','aniline_program','aniline_scission','precipitate_aniline','pnk','pnk_buffer','beta_me','dephosphorylate','extraction_supply','recover_ends','kit_supply','kit_components','kit_3prime_ligation','kit_anneal_rt_primer','kit_finishing_components','kit_5prime_ligation','kit_reverse_transcription','kit_pcr','select_qc','library_qc','select_contribution','library_remainder','other_libraries','multiplex','select_loading','pool_remainder','loading_conditions','flowcell_prep','sequencing_input'),SOURCE)
     return g.require_publishable()
 
 
@@ -219,7 +259,7 @@ def render_page():
       '<h2>Keep molecular debris until physical recovery</h2>',
       '<p>The source uses50–300ngRNA,50%hydrazine on ice30–60min, NaOAc/Glycoblue ethanol precipitation, then1Maniline at60°C15min. The second precipitation retains RNA fragments. T4PNK is10U,37°C6h, followed by65°C20min inactivation and phenol/chloroform/ethanol recovery. Released products stay molecular material until actual separations; exact debris/carrier partition and recovery are not predicted.</p>',
       '<h2>Actual library finishing with unknown kit geometry</h2>',
-      '<p>PublishedMethods explicitly converts recovered RNA to a DNA library with NEBNextSmallRNAkit, then assesses it by BioAnalyzerHighSensitivityDNA and Qubit. The graph represents that actual finishing interface; it does not attach sequencing directly to the RNA intermediate. The dated vendor reference supports the first ligation and RT-primer annealing as inferred steps. Exact historical kit edition, adaptor orders, subsequent products and whole read-primer geometry remain open.</p>',
+      '<p>PublishedMethods explicitly converts recovered RNA to a DNA library with NEBNextSmallRNAkit, then assesses it by BioAnalyzerHighSensitivityDNA and Qubit. The graph represents that actual finishing interface; it does not attach sequencing directly to the RNA intermediate. Historical vendor references support the conditional ligation, reverse-transcription and amplification order. Exact historical kit edition, adaptor orders, subsequent products and whole read-primer geometry remain open.</p>',
       '<h2>Multiplexing, read setup and limits</h2>',
       '<p>Source libraries are multiplexed and sequenced onHiSeq1000 with50bp single-read runs at10–12pM. Analytical material, librarycontributions and loadingaliquots leave explicit retained/untransferred stocks. Pool membership, indexmask and run-primer sites remain unknown. Read5′ends are used for protection profiling; calibrated Ψ levels, exact site identity and cleavage/background efficiency are not established by the local event model.</p>',
       '<details><summary>Full selected preparation graph and molecular limits</summary>',WorkflowSection('Full selected RNA-to-library preparation and molecular limits'),'</details>','</div>'))

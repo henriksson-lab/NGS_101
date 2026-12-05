@@ -144,7 +144,7 @@ def protocol_graph():
                           state=copied_tso_precursor(show_primer=True)))
     b.op('preamp','Source100ul12cyclepreamp98C15s63C20s72C1min;98C3mininitial/final72C1min',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(h,R.STRUCTURAL),(e,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state,reason='WholeoccupiedRNA/ADT/HTOcDNAprimersites/molecularproductsunassembled; exactthreepreampoligosretained.'))
     sm=g.product('small_aliquot','Actual25ulsmallcDNAbranch',K.MOLECULAR);lg=g.product('large_aliquot','Actual25ullargeRNA/ADT/HTObranch',K.MOLECULAR);st1=g.product('stored1','Actual25ulstoredaliquot1',K.MOLECULAR);st2=g.product('stored2','Actual25ulstoredaliquot2',K.MOLECULAR)
-    g.react('four_aliquots','Source100ulamplifiedpreparation dividedintofourequal25ulaliquots',S.SPLIT,((b.x,R.TEMPLATE),),(sm,lg,st1,st2));g.mark_terminal(Terminal(st1.id,Disposition.UNRESOLVED,'Source−20Clongtermstorage'));g.mark_terminal(Terminal(st2.id,Disposition.UNRESOLVED,'Source−20Clongtermstorage'))
+    g.react('four_aliquots','Source100ulamplifiedpreparation dividedintofourequal25ulaliquots',S.SPLIT,((b.x,R.TEMPLATE),),(sm,lg,st1,st2));g.mark_terminal(Terminal(st1.id,Disposition.STORED,'Source −20 °C long-term storage'));g.mark_terminal(Terminal(st2.id,Disposition.STORED,'Source −20 °C long-term storage'))
     b.x=lg
     large=g.product('large_fraction','Source.6xpelletlargecDNA',K.MOLECULAR);sn=g.product('protein_supernatant','Actual.6xsupernatantcontinuesto2xselection',K.MOLECULAR)
     g.react('large_select','Source.6xSPRIphysicalpelletandsupernatant',S.SPLIT,((b.x,R.TEMPLATE),b.cond('large_beads','Source.6xSPRI')),(large,sn));b.x=sn
@@ -161,12 +161,22 @@ def protocol_graph():
               state=small_library_product() if name=='small' else None)
         finished.append((name,b.x))
     b.x=large
+    fragmentation = g.input(
+        'large_fragmentation_reagent', 'Chromium v3.1 cDNA fragmentation reagent',
+        K.CATALYST)
+    fragmented = g.product(
+        'large_fragmented_cdna', 'Fragmented large cDNA, including capture-end fragments',
+        K.MOLECULAR)
+    g.react('large_fragmentation', 'Fragment the large cDNA fraction', S.FRAGMENTATION,
+            ((large, R.TEMPLATE), (fragmentation, R.CATALYST)), (fragmented,))
+    b.x = fragmented
     large_stock=g.input('large_construct_stock','Actualhistoricalv3.1largeconstructionpreparedstocks; molecularprecursors/formulationsunassembled, knownsourcePCRoligosretained',K.MOLECULAR)
     lf=g.product('large_construct_f','SourceTableS2libraryforward fromsameconstructioninventory',K.OLIGO,state=oligo(LIB_F),chemical_state={'source_ordering':SOURCE_ORDERINGS['libF'],'PS_last_two_bonds':True})
     lr=g.product('large_construct_r','SourceTableS2fragmented-libraryindexedreverse fromsameinventory',K.OLIGO,state=indexed_scene(LONG_R_TAIL),chemical_state={'source_ordering':SOURCE_ORDERINGS['longR']})
     other=g.product('large_construct_other','Otheractualhistoricalconstructioninventory, enzyme/NT/adapterintermediatesunassembled',K.MOLECULAR)
     g.react('large_stock_components','CopresentknownsourcePCRoligos andotherhistoricalconstructioninventory, notextraadditions',S.GENERIC,((large_stock,R.TEMPLATE),),(lf,lr,other),changes_molecule=False)
-    b.op('large_construct','Sourcehistoricalv3.1largecDNAfragmentation/endrepair/dAtail/adapterligation/indexing',inputs=((lf,R.STRUCTURAL),(lr,R.STRUCTURAL),(other,R.STRUCTURAL)),product='Sourcelargefractionindexedlibrarypreparation; wholeends/adapters/productsunassembled')
+    b.op('large_construct','Finish the fragmented cDNA with the historical Chromium v3.1 kit: end repair, dA tailing, adapter ligation and indexing',inputs=((lf,R.STRUCTURAL),(lr,R.STRUCTURAL),(other,R.STRUCTURAL)),product='Sourcelargefractionindexedlibrarypreparation; wholeends/adapters/productsunassembled',
+         reason='The defining Methods delegate large-library construction to the kit. The exact historical preparation and native library geometry remain open.')
     finished.append(('large',b.x));selected=[]
     for name,prepared in finished:
         b.x=prepared
@@ -214,7 +224,7 @@ def selftest():
     c('LiteralUretained',g.materials['lna_tso'].chemical_state['literal_U_retained'],True)
     c('OnlyoneTSOaddition',sum(any(p.material=='lna_tso'for p in step.inputs)for step in g.steps.values()),1)
     c('PreamplifiedDNAfourphysicalaliquots',len(g.steps['four_aliquots'].outputs),4)
-    c('Secondstoredstocknotsequenced',g.terminals['stored2'].disposition,Disposition.UNRESOLVED)
+    c('Secondstoredstocknotsequenced',g.terminals['stored2'].disposition,Disposition.STORED)
     c('Proteinselectionusesactual.6supernatant',g.steps['protein_select'].inputs[0].material,'protein_supernatant')
     c('HTOandADTeachactual5ul',len(g.steps['protein_allocations'].outputs),3)
     c('Reporter libraries skip ribosomal-cDNA capture',

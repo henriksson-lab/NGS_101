@@ -19,7 +19,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(x.state or Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='The precipitated single-stranded cDNA circle is the precursor. Exact Table S4 primer orders and occupied contacts remain open.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -117,7 +117,17 @@ def protocol_graph_for(exonuclease=False):
                           'The selected product joins its own termini; exact junction bases remain open.'))
     x=y
     x=clean(g,'circle_clean',x,'Source inherited isopropanol cDNA precipitation beforePCR; postcircle rRNAcapture omitted forRend')
-    x=op(g,'pcr',x,'Phusion/o231/indexingprimers;6–10PCRcycles',S.PCR,reagent='SourcePhusion;S4o231andindexingprimersunreviewed',product='SourceamplifiedDNAlibrarymixtureplusprimerdimer/carryover; circularRNA not the substrate')
+    forward = g.input('pcr_o231', 'Source o231 PCR primer', K.OLIGO)
+    reverse = g.input('pcr_index', 'Source indexing primer; member unassigned', K.OLIGO)
+    body = Segment('Amplified cDNA interior', 'N' * 24, placeholder=True,
+                   note='Schematic span. Native termini and index placement remain open.')
+    duplex = Scene()
+    duplex.strand('PCR product', [body], mod5='…', mod3='…', label='Representative paired PCR product region')
+    duplex.anneal('opposite PCR strand', [body], to='PCR product',
+                  pair=(body.name, body.name), mod5='…', mod3='…')
+    x = op(g, 'pcr', x, 'Amplify precipitated cDNA with o231 and the indexing primer', S.PCR,
+           reagent='Source Phusion DNA polymerase', structural=(forward, reverse), state=duplex,
+           product='Amplified library mixture including independent reaction companions')
     x=clean(g,'pcr_clean',x,'8percentTBPAGEsizeexcision')
     return finish(g,x,'Published Rend HiSeq2000 orNextSeq500; runlength/primergeometry unassembled')
 def protocol_graph():return protocol_graph_for()

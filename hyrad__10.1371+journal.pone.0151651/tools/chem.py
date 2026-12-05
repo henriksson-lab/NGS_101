@@ -116,17 +116,17 @@ def protocol_graph():
         nonlocal x
         y=g.product(k+'_product',product,K.MOLECULAR,state=state)
         if k in ('rad_pcr','rad_other_pcr','target_pcr','capture_pcr'):
-            kind=S.PCR;kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='The actual occupied precursor molecules and their complete amplicons remain unassigned.')
+            kind=S.PCR;kw['geometry']=PCRGeometry.unavailable(x.state if x.state is not None else unknown_scene(),reason='The actual occupied precursor molecules and their complete amplicons remain unassigned.')
         if kind==S.MAGIC:kw.setdefault('reason','Positive sourceoperation; fulloccupiedmolecularproducts/endchemistry/yieldsunassembled, noabsenceclaim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
-    def clean(k,label):
+    def clean(k,label,*,state=None):
         nonlocal x
-        y=g.product(k+'_kept','Actualretainedphysicalfraction; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(k+'_waste','Actualremovedworkupfraction',K.WASTE)
+        y=g.product(k+'_kept','Actualretainedphysicalfraction; recovery/carryoverunassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Actualremovedworkupfraction',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Actualworkupfractions; no perfectpurityclaim');x=y
     def alloc(k,label,rest='Untransferredstock; quantity/fateunassigned',qc=False):
         nonlocal x
-        y=g.product(k+'_used',label,K.MOLECULAR);r=g.product(k+'_rest',rest,K.MOLECULAR)
+        y=g.product(k+'_used',label,K.MOLECULAR,state=x.state);r=g.product(k+'_rest',rest,K.MOLECULAR,state=x.state)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(y.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else rest));x=r if qc else y
     def supplies(k,label,spec,prepared=False):
         st=g.input(k,label,K.MOLECULAR);out=[];ports=[]
@@ -187,10 +187,13 @@ def protocol_graph():
     clean('blunt_clean','Source2xAMPure/elute10ulTris')
     tp1=anneal('target_p1','P1.1','P1.2','shotgun_p1')
     op('target_ligate','Source20ul/10DNA/1ul25uMP1/400UT4ligase16Covernight',((tp1,R.STRUCTURAL),inp('target_ligase','Actualfresh400UT4DNAligase',K.CATALYST,R.CATALYST),inp('target_lig_buffer','Actual1xT4ligasebuffer')),kind=S.LIGATION,state=target_ligation_product(),geometry=AdapterLigationGeometry.known('blunt',adapter_scene('shotgun_p1'),statement='Source5P-treatedbluntDNArecipientandlocallypairedP1endclass; adapterchemicalendmods/fullsealedproductunassembled.'))
-    clean('target_lig_clean','Source1xAMPure/elute20ulTris')
-    op('bst_fill','Source40ul/20DNA/12UBst/.25mMdNTPeach/ThermoPol37C20min',(inp('bst','Actual12UBstpolymerase',K.CATALYST,R.CATALYST),inp('bst_nts','Actual.25mMdNTPeach',K.MOLECULAR,R.STRUCTURAL),inp('bst_conditions','Actual1xThermoPolbuffer')),kind=S.EXTENSION)
-    alloc('target_pcr_input','Actual10ulof40ulBstfillstock','Actualnominal30ulBstfillstocknottransferred; fateunassigned')
+    clean('target_lig_clean', 'Purify ligated target DNA with 1× AMPure', state=x.state)
     reference = target_pcr_reference()
+    filled = Scene.duplex(list(reference.template),
+                          label='INFERRED — conditional filled target duplex')
+    filled.note('top', 'Selected reference after P1 fill-in and P2 copying. The native insert and product population remain unresolved.')
+    op('bst_fill','Source40ul/20DNA/12UBst/.25mMdNTPeach/ThermoPol37C20min',(inp('bst','Actual12UBstpolymerase',K.CATALYST,R.CATALYST),inp('bst_nts','Actual.25mMdNTPeach',K.MOLECULAR,R.STRUCTURAL),inp('bst_conditions','Actual1xThermoPolbuffer')),kind=S.EXTENSION,state=filled)
+    alloc('target_pcr_input','Actual10ulof40ulBstfillstock','Actualnominal30ulBstfillstocknottransferred; fateunassigned')
     g.annotate(DetailView(x.id, 'INFERRED — conditional target PCR contacts',
                           reference.statement, state=reference))
     op('target_pcr','Source10ultemplate+15ulpreparedmix:5buffer/.2dNTP/2.5primerpair/.5UQ5;25cycles98C10s60C20s72C25s',pcr_supplies('target_pcr_mix','ONEactual15ulpreparedQ5PCRmix; exactlistedcomponentvolumes/balanceunassigned',True))

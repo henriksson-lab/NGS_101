@@ -28,7 +28,7 @@ REVIEWED_OPERATIONS = '''fix fix_wash block block_wash stain aoc_wash secondary 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','Source cell suspension in PBS, selected fixed-cell assay; no capping/rituximab/uropod perturbation silently imposed',K.BIOLOGICAL,primary=True)
-    def op(key,label,kind,stock,product,oligos=()):
+    def op(key,label,kind,stock,product,oligos=(),*,state=None):
         nonlocal x
         enzymatic=kind in {S.DIGESTION,S.CIRCULARIZATION,S.LIGATION,S.EXTENSION,S.PCR,S.MAGIC}
         reagent=g.input(key+'_stock',stock,K.MOLECULAR if key=='pcr' else K.CATALYST if enzymatic else (K.MOLECULAR if kind==S.BINDING else K.CONDITION))
@@ -42,12 +42,16 @@ def protocol_graph():
                     S.GENERIC,((reagent,R.TEMPLATE),),(enzyme,nts,buffer),changes_molecule=False)
         else:
             inputs.append((reagent,R.CATALYST if enzymatic else (R.STRUCTURAL if kind==S.BINDING else R.CONDITION)))
-        for i,name in enumerate(oligos):inputs.append((g.input(key+'_oligo_'+str(i),name,K.OLIGO),R.STRUCTURAL))
+        for i, name in enumerate(oligos):
+            ordering = PCR_ORDERS.get(name)
+            oligo = g.input(key+'_oligo_'+str(i), name, K.OLIGO,
+                            chemical_state={'source_ordering': ordering} if ordering else None)
+            inputs.append((oligo, R.STRUCTURAL))
         kw={}
         if kind==S.MAGIC:kw['reason']='Source chemistry positive; precise combined substrate/product relation unassembled.'
         if kind==S.GENERIC:kw['changes_molecule']=False
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_state(),reason='Actual main ILM_p5_PCR/ILM_p7_PCR and eight-base sample indexes; whole sequences/amplicon unassembled in this pass.')
-        out=g.product(key+'_product',product,K.MOLECULAR)
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state if x.state is not None else unknown_state(),reason='The supplementary workbook gives both primer orders. Study index members, occupied contacts and whole amplicons remain unresolved.')
+        out=g.product(key+'_product',product,K.MOLECULAR,state=state)
         g.react(key,label,kind,inputs,(out,),**kw);x=out
     def wash(key,label):
         nonlocal x
@@ -145,8 +149,9 @@ def protocol_graph():
             wash('user_wash','Mainonewash afterUSER; actualphysicalremoval followscleavage')
     qc('cell_count','Sourcehemocytometer analytical cell allocation')
     aliquot('ex_input','Mainfewerthan1000cells into15ulexonucleasereaction','Remaining pixelated cells outside selected PCR; not counted as sequenced')
-    op('lambda','MainlambdaExo10U/100uMdNTP/1mMNAD+/1xrCutSmart37C30min→75C10min',S.DIGESTION,'Sourcelambdaexonuclease','Source exonuclease-treated reporter mixture including cleavage products; selection not perfectphysicalpurification')
-    op('pcr','Mainwhole15ulExoproduct into40ulQ5HotStartHiFiPCR/.4uMprimers',S.PCR,'SourceQ5HotStartHiFi master mix; actualPCRcycles unassigned inmainselectedscope','Sourceindexedampliconmixture with AOCUMI/proteinID/twoUPI meanings, exact wholelibrary unassembled',('ILM_p5_PCR with source8ntsampleindex; wholemodifiedordering unassembled','ILM_p7_PCR with source8ntsampleindex; wholemodifiedordering unassembled'))
+    op('lambda','MainlambdaExo10U/100uMdNTP/1mMNAD+/1xrCutSmart37C30min→75C10min',S.DIGESTION,'Sourcelambdaexonuclease','Source exonuclease-treated reporter mixture including cleavage products; selection not perfectphysicalpurification',
+       state=reporter_scene('ab'))
+    op('pcr','Mainwhole15ulExoproduct into40ulQ5HotStartHiFiPCR/.4uMprimers',S.PCR,'SourceQ5HotStartHiFi master mix; actualPCRcycles unassigned inmainselectedscope','Sourceindexedampliconmixture with AOCUMI/proteinID/twoUPI meanings, exact wholelibrary unassembled',('ILM_p5_PCR','ILM_p7_PCR'))
     aliquot('cleanup_input','SI1Step4 uses30ul of40ulPCR;source-qualified cleanupallocation','SI1remaining10ulPCR may be stored−20C; stocknotimplicitlydiscarded')
     wash('ampure1','SI1Step4first1.5xAMPure/2x180ul70percentEtOH/elute30ulTE')
     wash('ampure2','SI1Step4second1.5xAMPure/2xEtOH/elute20ulTE; mainstatesdoubleAMPure')
@@ -292,7 +297,7 @@ def reporter_parts():
         Segment('CD274 BC1','TCCCTTGC','cbc',feature=feature('mpx.protein_bc1','feature_barcode','fixed',note='Published BC1 example, CD274')),
         Segment('AOC PCR end','AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC')]
 
-def reporter_rows(stage):
+def reporter_scene(stage):
  sc=Scene();parts=reporter_parts()
  if stage=='aoc':
   sc.strand('aoc',parts,label='Source BC1 reporter')
@@ -307,7 +312,11 @@ def reporter_rows(stage):
  if stage=='library':
   sc.strand('ends',[role('indexed Illumina PCR ends; whole amplicon unassembled',inferred=True)],
             label='INFERRED library ends')
- return sc.rows()
+ return sc
+
+
+def reporter_rows(stage):
+ return reporter_scene(stage).rows()
 
 def molecular_walkthroughs():
  factories=[]

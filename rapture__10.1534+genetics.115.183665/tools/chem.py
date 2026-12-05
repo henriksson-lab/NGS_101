@@ -110,7 +110,18 @@ def protocol_graph():
  x=op(g,'shear',x,'Source BioruptorNGS9cycles30s on/90s off; additional source-dependent cycles conditional',S.FRAGMENTATION)
  x=assay(g,'fragment_analyzer',x,'Separate source fragment-analyzer QC aliquot; additional shearing decision not automatically predicted')
  x=cleanup(g,'rad_streptavidin',x,'Source30ul M280streptavidin beads washed2x100ul2xBW thenmixed equal2xBW/samplevol;RT20min;2x150ul1xBW,2x56CBW,2xNEBuffer4 washes; retain bound RAD-tag fraction')
- enz=g.input('release_sbfi','Source2ulSbfI-HF in40ul1xNEBuffer4,37C1h',K.CATALYST);released=g.product('released_rad','Source liberated barcoded DNA in recovered supernatant; exact remaining ends/adapter fractions unassembled',K.MOLECULAR);beads=g.product('release_beads','Physically retained beads, biotinylated adapter pieces and unreleased/carryover fractions',K.WASTE);g.react('release','Source SbfI processing and physical supernatant recovery',S.MAGIC,((x,R.TEMPLATE),(enz,R.CATALYST)),(released,beads),reason='Main explicitly source restriction release from beads; exact FileS1 base/end inventory and physical recovery imperfect/unassembled.');g.discard(beads,'Physical separation after restriction release, not presumed DNA hydrolysis of all unwanted fragments.')
+ enz = g.input('release_sbfi', 'SbfI-HF in NEBuffer 4', K.CATALYST)
+ release_mix = g.product('release_mix', 'Liberated RAD fragments and bead-associated material',
+                         K.MOLECULAR)
+ g.react('release', 'Digest the bead-bound preparation with SbfI-HF', S.DIGESTION,
+         ((x, R.TEMPLATE), (enz, R.CATALYST)), (release_mix,))
+ released = g.product('released_rad', 'Liberated RAD DNA in the recovered supernatant',
+                      K.MOLECULAR)
+ beads = g.product('release_beads', 'Retained beads and associated material', K.WASTE)
+ recovery = g.input('supernatant_recovery', 'Separate the supernatant from the beads', K.CONDITION)
+ g.react('recover_release', 'Recover the supernatant after digestion', S.EXTRACTION,
+         ((release_mix, R.TEMPLATE), (recovery, R.CONDITION)), (released, beads), changes_molecule=False)
+ g.discard(beads, 'The bead fraction is left behind when the supernatant is collected.')
  x=cleanup(g,'ampure_release',released,'Source1xAMPureXP purification;elute55.5ul lowTE')
  kit_reference = "NEBNext Ultra DNA E7370L manual v9.1_1/23, Figure 1 and §§1–4"
  native_rad = Construct((role("RAD-derived insert and retained well barcode"),),

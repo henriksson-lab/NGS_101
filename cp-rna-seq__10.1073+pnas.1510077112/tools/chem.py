@@ -137,6 +137,13 @@ def protocol_graph():
     primer_view.strand('RTP reference', list(rtp))
     primer = g.input('rt_primer', rtp.name, K.OLIGO, state=primer_view,
                      chemical_state=rtp, source=ADAPTER_SOURCE, inferred=True)
+    rt_anneal_conditions = g.input('rt_anneal_conditions', 'Heating and chilling after adding RTP',
+                                   K.CONDITION)
+    primed = g.product('rt_primed', 'RTP-primed target RNA preparation', K.MOLECULAR,
+                        state=adapted_view, chemical_state=adapted)
+    g.react('anneal_rtp', 'Add RTP and anneal before the reverse-transcription mix',
+            S.HYBRIDIZATION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL),
+                              (rt_anneal_conditions, R.CONDITION)), (primed,))
     rt_enzyme = g.input('rt_reagent', 'SuperScript III reverse transcriptase', K.CATALYST)
     dntps = g.input('rt_dntps', 'Source RT dNTP mix', K.MOLECULAR)
     copying = PrimerExtension(adapted, rtp, len(ra3),
@@ -148,7 +155,7 @@ def protocol_graph():
     cdna = g.product('rt_product', 'First-strand reaction preparation', K.MOLECULAR,
                      state=rt_view, chemical_state=copied)
     g.react('rt', 'INFERRED — extend the RA3-bound TruSeq RTP',
-            S.EXTENSION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL),
+            S.EXTENSION, ((primed, R.TEMPLATE), (primer, R.STRUCTURAL),
                           (rt_enzyme, R.CATALYST), (dntps, R.STRUCTURAL)),
             (cdna,), geometry=copying)
     x = cdna
@@ -192,7 +199,8 @@ def selftest():
     c('PNKactsafterperiodatecleanup',g.steps['pnk'].inputs[0].material,'periodate_clean_kept')
     c('RA3usesphysicalhalfinput',g.steps['ra3'].inputs[0].material,'ligation_input_used')
     c('RA5retainsstoppedRA3reaction',g.steps['ra5'].inputs[0].material,'stop_product')
-    c('RTuses6ulphysicalaliquot',g.steps['rt'].inputs[0].material,'rt_input_used')
+    c('RTP anneals in the physical aliquot', g.steps['anneal_rtp'].inputs[0].material, 'rt_input_used')
+    c('RT uses the primed aliquot', g.steps['rt'].inputs[0].material, 'rt_primed')
     c('PCRdirectlyreceivesRTreaction',g.steps['pcr'].inputs[0].material,'rt_product')
     c('The printed TruSeq RP1 order includes the exact 21-base RA5 footprint',
       g.materials['pcr_f'].state.top(),

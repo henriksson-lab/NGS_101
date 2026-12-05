@@ -1833,3 +1833,16 @@ fallbacks that use an output or incomplete reference as the reaction
 input. Prefer source-described physical partitions and typed operations
 when the molecular evidence supports them. Track unread supplements and
 cited predecessors before considering public reads.
+
+For the batch after checkpoint 2440, inspect empty PCR template views
+and generic kit transitions. When a cited original supplies the route
+or a contemporary manual supports a clearly qualified reference, carry
+the known substrate topology into PCR. Keep study-specific revisions,
+orders and junctions open wherever the evidence leaves them unassigned.
+
+Checkpoint 2460 reviews 20 preparations. Reuse an incoming molecular view
+when its known features survive a workup. Keep a conditional reference
+local when the recovered class or substrate register is still unresolved.
+For the next batch, look for source-positive operations hidden within a
+shared reaction mix, and distinguish chemical conversion from later
+physical recovery in the graph.

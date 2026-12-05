@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, revcomp
 from pcr import PCRGeometry
+from adapter_ligation import AdapterLigationGeometry
 from base_conversion import BasePath
 from protocol_model import role, molecule
 from protocol_graph import (Disposition, Terminal, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -102,13 +103,40 @@ def protocol_graph():
                       state=_state('genomic DNA', show_q38=True))
     g.react('spike_controls', 'Add sequencing controls before library preparation (Q38 2:2 example)', StepKind.GENERIC,
             ((fragmented, InputRole.TEMPLATE), (controls, InputRole.SPIKE_IN)), (mixed,), changes_molecule=False)
-    kit = g.input('truseq_kit', 'Illumina TruSeq DNA LT Set A FC-121-2001 library preparation (Step 8)', MaterialKind.CONDITION)
-    adapted = g.product('adapted_dna', 'adapted DNA before replacement bead cleanup', MaterialKind.MOLECULAR,
-                        state=_state('native TruSeq-adapted genomic DNA: strand geometry unassigned', controls=True))
-    g.react('native_library_prep', 'Prepare TruSeq libraries; omit final kit bead cleanup (Step 8)', StepKind.MAGIC,
-            ((mixed, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (adapted,),
-            reason='Step 8 delegates to the TruSeq kit instructions. The matching FC-121-2001 guide is 15026486 Rev. C. Selected adapter strands, '
-                   'end geometry and index member are unassigned; no canonical Y adapter is substituted.')
+    guide = 'Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, LS workflow Fig. 29'
+    repair = g.input('truseq_repair_mix', 'TruSeq end-repair mix', MaterialKind.CATALYST, source=guide)
+    body = Segment('Genomic duplex interior', 'N' * 24, placeholder=True,
+                   note='Schematic span. Native fragment length and sequence remain open.')
+    blunt_scene = Scene.duplex([body], label='INFERRED — representative blunt end-repaired duplex')
+    blunt_scene.strand('controls', [role('independent sequencing-control species')])
+    repaired = g.product('truseq_repaired_dna', 'End-repaired genomic DNA and controls',
+                         MaterialKind.MOLECULAR, state=blunt_scene, inferred=True, source=guide)
+    g.react('truseq_end_repair', 'INFERRED — repair fragment ends before adapter preparation',
+            StepKind.END_REPAIR, ((mixed, InputRole.TEMPLATE), (repair, InputRole.CATALYST)),
+            (repaired,), source=guide)
+    adenylation = g.input('truseq_a_tail_mix', 'TruSeq 3′ adenylation mix', MaterialKind.CATALYST, source=guide)
+    tail = Segment('3′ dA', 'A', inferred=True)
+    tailed_scene = Scene()
+    tailed_scene.strand('top strand', [body, tail], label='INFERRED — representative dA-tailed duplex')
+    tailed_scene.anneal('opposite strand', [body, tail], to='top strand', pair=(body.name, body.name))
+    tailed_scene.strand('controls', [role('independent sequencing-control species')])
+    tailed = g.product('truseq_tailed_dna', 'A-tailed genomic fragments and controls',
+                       MaterialKind.MOLECULAR, state=tailed_scene, inferred=True, source=guide)
+    g.react('truseq_tail', 'INFERRED — add reciprocal 3′ dA overhangs',
+            StepKind.TAILING, ((repaired, InputRole.TEMPLATE), (adenylation, InputRole.CATALYST)),
+            (tailed,), source=guide)
+    kit = g.input('truseq_kit', 'FC-121-2001 TruSeq DNA LT indexed adapter class',
+                  MaterialKind.ADAPTER, source=DETAIL)
+    ligase = g.input('truseq_ligase', 'TruSeq adapter ligation mix', MaterialKind.CATALYST, source=guide)
+    adapted = g.product('adapted_dna', 'Adapted DNA before the Step 9 bead cleanup', MaterialKind.MOLECULAR,
+                        state=_state('TruSeq-adapted genomic DNA; exact sealed junctions open', controls=True))
+    g.react('native_library_prep', 'INFERRED — ligate adapters before the Step 9 cleanup',
+            StepKind.LIGATION,
+            ((tailed, InputRole.TEMPLATE), (kit, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+            (adapted,), geometry=AdapterLigationGeometry.unavailable(
+                'The guide identifies the adapter class and ligation order. The exact study '
+                'adapter member, occupied ends and sealed junctions remain open.', tailed.state),
+            source=guide)
     beads = g.input('step9_beads', 'AMPure XP: 1:1 for sonicated DNA; two 80% ethanol washes, dry 30 min, 22.5 µl water', MaterialKind.SELECTION)
     ox = g.product('ox_aliquot', 'Step 9 oxBS library aliquot', MaterialKind.MOLECULAR, state=adapted.state)
     bs = g.product('bs_aliquot', 'Step 9 nonoxidized BS aliquot set aside', MaterialKind.MOLECULAR, state=adapted.state)
@@ -177,7 +205,7 @@ def protocol_graph():
         g.sequence(library, SequencingPlan(final, (), limitation='2013 reference MiSeq/HiSeq endpoint; acquired roles, cycles and native primer sites unassigned.'))
     g.annotate(Highlight('native_library_prep', 'Implementation boundary',
         'The detailed graph is the separately labelled 2013 sonicated TruSeq reference, not the 2012 oxRRBS recipe. '
-        'Control DNA species remain independent molecules. Their exact modification patterns and Step 23–31 digestion QC '
+        'The guide supports the conditional end-repair, dA-tailing and ligation sequence. The first declared amplification follows conversion. Control DNA species remain independent molecules. Their exact modification patterns and Step 23–31 digestion QC '
         'are outside this bounded molecular reconstruction; QC primers are not genomic-library PCR primers.'))
     g.annotate(Highlight('bs_bisulfite', 'Physical product versus sequencing signal',
         'Ordinary BS converts 5hmC to a stable methylsulfonate adduct, read as C after PCR. '
@@ -190,7 +218,9 @@ def protocol_graph():
         'The inconsistent 5hmC clause appears erroneous; intended wording remains unresolved.'))
     g.declare_reviewed_scope((
         'genomic_dna', 'sonication', 'fragment',
-        'sequencing_controls', 'spike_controls', 'truseq_kit', 'native_library_prep', 'step9_beads',
+        'sequencing_controls', 'spike_controls', 'truseq_kit', 'truseq_repair_mix',
+        'truseq_end_repair', 'truseq_a_tail_mix', 'truseq_tail', 'truseq_ligase',
+        'native_library_prep', 'step9_beads',
         'clean_and_split', 'digestion_control', 'spike_digestion_control', 'p6_column', 'exchange_buffer',
         'naoh', 'denature', 'perruthenate', 'oxidize', 'recover_oxidized', 'bisulfite', 'truseq_pcr_forward', 'truseq_pcr_reverse',
         'pfuturbo_cx', 'pcr_cycles', 'post_pcr_beads', 'oxbs_bisulfite', 'bs_bisulfite',

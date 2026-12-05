@@ -68,21 +68,38 @@ def protocol_graph():
     y=g.product('extended','SourceAOCextensioncopiescomplexTag; someunextendedoligosmayundergo3primeexonucleolysis',K.MOLECULAR,state=proximity_copy_scene(extended=True))
     g.react('extend','Sourceproximityextension on washed RCA–reporter preparation',S.EXTENSION,((x,R.TEMPLATE),(ext,R.CATALYST),(nts,R.STRUCTURAL)),(y,))
     x=y
-    wash('wash3','SourcewashbeforePCR')
+    wash('wash3', 'Wash the extended reporters before amplification', state=x.state)
     # Explicit components of each single source bulk addition, not extra additions.
     def bulk(key,label,enzyme=False):
         stock=g.input(key+'_bulk',label,K.MOLECULAR)
         f=g.product(key+'_forward','Forwardprimercomponentofsamebulkstock;exactorderingunassembled',K.OLIGO)
         r=g.product(key+'_reverse','Reverseprimercomponentofsamebulkstock;exactorderingunassembled',K.OLIGO)
         b=g.product(key+'_buffer','Actual buffer and co-present dNTP/dye/DMSO molecular inventory from same bulk addition; no fresh duplicate dose or unspecified recipe inferred',K.MOLECULAR)
-        outs=[f,r,b];enz=None
+        outs=[f,r,b];enz=ung=None
         if enzyme:
-            enz=g.product(key+'_enzyme','SourcePhusion.02Uul+UNG.02Uulcomponentsofsamebulkaddition',K.CATALYST);outs.append(enz)
+            enz = g.product(key+'_enzyme', 'Phusion component of the same PCR mix', K.CATALYST)
+            ung = g.product(key+'_ung', 'Uracil-DNA glycosylase component of the same PCR mix', K.CATALYST)
+            outs.extend((enz, ung))
         g.react(key+'_components','Representsamebulkstockcomponents;notphysicalseparation',S.GENERIC,((stock,R.TEMPLATE),),outs,changes_molecule=False)
-        return f,r,b,enz
-    f,r,b,enz=bulk('first_mix','Source30ulPhusionHF/Phusion.02Uul/UNG.02Uul/dNTP/SYBR/DMSO/pba-fwd+rev500nMeach;exactoligomappingunassembled',True)
-    y=g.product('pcr_product','SourceUNG-treated/amplifiedextensionproductreactionincludingretainedenzymes;abasicRCAcompanionsnotphysicallyremoved',K.MOLECULAR)
-    g.react('pcr','SourcecombinedUNG37C15min→95C2min→30PCRcycles95C15s60C30s72C30s',S.MAGIC,((x,R.TEMPLATE),(enz,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(b,R.STRUCTURAL)),(y,),reason='SourceoneUNG/Phusionbulkadditionandorderedprogramme;exactprimer/productassignmentunassembled.');x=y
+        return f,r,b,enz,ung
+    f,r,b,enz,ung=bulk('first_mix','Source30ulPhusionHF/Phusion.02Uul/UNG.02Uul/dNTP/SYBR/DMSO/pba-fwd+rev500nMeach;exactoligomappingunassembled',True)
+    reporter = Scene()
+    reporter.strand('reporter', x.state.strands['reporter'].segs,
+                    label='INFERRED — extended Ab1 reporter region', mod5='thiol-MC6-D')
+    reporter.note('reporter', 'RCA partner occupancy and abasic sites are omitted. No separation is implied.')
+    treated = g.product('ung_treated', 'UNG-treated preparation with extended reporters and RCA companions',
+                        K.MOLECULAR, state=reporter)
+    g.react('ung_treatment', 'Incubate the assembled PCR mix at 37 °C for 15 minutes',
+            S.CHEMICAL_CONVERSION, ((x, R.TEMPLATE), (ung, R.CATALYST)), (treated,))
+    y = g.product('pcr_product', 'Amplified extension products and retained reaction components',
+                  K.MOLECULAR)
+    g.react('pcr', 'Heat at 95 °C for 2 minutes, then run 30 cycles of '
+            '95 °C, 60 °C and 72 °C for 15, 30 and 30 seconds, respectively', S.PCR,
+            ((treated, R.TEMPLATE), (enz, R.CATALYST), (f, R.STRUCTURAL),
+             (r, R.STRUCTURAL), (b, R.STRUCTURAL)), (y,),
+            geometry=PCRGeometry.unavailable(
+                treated.state, reason='The printed primer names and reporter region do not establish native primer contacts.'))
+    x = y
     take=g.product('index_1ul','Source1ulwholeamplificationreactionforindexPCR',K.MOLECULAR);left=g.product('pcr_remainder','Sourceuntransferredampliconreactionstock',K.MOLECULAR);g.react('index_aliquot','Actualsource1ulallocation',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'UntransferredPCRstock'));x=take
     def retained(key):
         nonlocal x
@@ -90,7 +107,7 @@ def protocol_graph():
         enz=g.product(key+'_retained_enzyme','Co-transferredpriorPhusion/UNGcomponent;amountandactivityunassigned,noexternaladdition',K.CATALYST)
         g.react(key+'_carryover_components','Representco-retainedreactioncomponents;notnewstockaddition',S.GENERIC,((x,R.TEMPLATE),),(template,enz),changes_molecule=False);x=template;return enz
     enz=retained('index')
-    f,r,b,_=bulk('index_mix','Source10ulindexPCRmixcontaining10uMeachfwd-index/rev-index;newpolymeraseidentity/amountnotassigned')
+    f,r,b,_,_=bulk('index_mix','Source10ulindexPCRmixcontaining10uMeachfwd-index/rev-index;newpolymeraseidentity/amountnotassigned')
     y=g.product('index_product','Source2cycleindexedPCRreactionincludingco-transferredenzymes;fullproductunassembled',K.MOLECULAR,chemical_state={'unpositioned_sample_index':feature('pba.sample','sample_index','unknown',note='Source sample indexing step; actual index values, width and whole primer coordinates unassembled')})
     g.react('index', 'Add the index primer pair and amplify for two cycles', S.PCR,
             ((x, R.TEMPLATE), (enz, R.CATALYST), (f, R.STRUCTURAL),
@@ -101,7 +118,7 @@ def protocol_graph():
     x = y
     take=g.product('library_selected','SelectedindexedPCRreactionfor20folddilution;transferamountunassigned',K.MOLECULAR);left=g.product('index_remainder','UntransferredindexedPCRreactionstock;amountunassigned',K.MOLECULAR);g.react('library_aliquot','Actualsourceindexedstockallocation',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Untransferredindexedstock'));x=take
     enz=retained('library')
-    f,r,b,_=bulk('library_mix','Sourcefreshmix1xPhusionHFbuffer/dNTP/SYBR/DMSO/library-fwd+rev500nM;buffernameisnotafreshenzymeaddition')
+    f,r,b,_,_=bulk('library_mix','Sourcefreshmix1xPhusionHFbuffer/dNTP/SYBR/DMSO/library-fwd+rev500nM;buffernameisnotafreshenzymeaddition')
     y=g.product('library_pcr_product','Source20folddilution/15cyclelibraryPCRreaction;fullproducts/catalystactivityunassembled',K.MOLECULAR)
     g.react('library_pcr', 'Dilute the indexed product 20-fold into the library mix and amplify for 15 cycles', S.PCR,
             ((x, R.TEMPLATE), (enz, R.CATALYST), (f, R.STRUCTURAL),
@@ -138,7 +155,9 @@ def selftest():
       extended.strands['reporter'].segs[:-1], bound.strands['reporter'].segs)
     c('ComplexTag keeps the template feature identity',
       extended.strands['reporter'].segs[-1].feature, bound.strands['rca'].segs[0].feature)
-    c('UNGPhusionaddedonesourcemix',[(i.material,i.role)for i in g.steps['pcr'].inputs if i.role==R.CATALYST],[('first_mix_enzyme',R.CATALYST)])
+    c('UNG and Phusion are components of the same PCR mix',
+      tuple(g.producer_of(name).id for name in ('first_mix_ung', 'first_mix_enzyme')),
+      ('first_mix_components', 'first_mix_components'))
     c('Indexconsumesretainednotnewcatalyst',[(i.material,i.role)for i in g.steps['index'].inputs if i.role==R.CATALYST],[('index_retained_enzyme',R.CATALYST)])
     c('Libraryconsumesretainednotbufferasnewenzyme',[(i.material,i.role)for i in g.steps['library_pcr'].inputs if i.role==R.CATALYST],[('library_retained_enzyme',R.CATALYST)])
     c('Firstbulkprimerscontributemolecules',{i.material for i in g.steps['pcr'].inputs if i.role==R.STRUCTURAL} >= {'first_mix_forward','first_mix_reverse','first_mix_buffer'},True)
@@ -160,7 +179,7 @@ def selftest():
 
 
 PAGE_FILE='pba.html'
-SOURCE_TARGETS=(('Publishedmain167/RCApreparation; sameSI1Note1/Table1originalp11padlock/template. Circleproductgeometry/primeramounts andRCArepeatoccupancyunassembled.', ('padlock', 'template', 'circle_ligase', 'circle_atp', 'circle_buffer', 'circle', 'exonucleases', 'exo', 'primer_adjustment', 'reanneal_condition', 'reanneal', 'phi29', 'rca_nts', 'rca', 'rca_heat', 'rca_stop', 'rca_aliquot')), ('Publishedmain173–179 selectedpreparedisolatedexosome/preconjugatedAOCpool/CTBcapture/RCAblock/proximityextension/washes. Upstreamisolation/AOCmanufacture preparedinputboundaries; noSTV-onlystarredrecipeinheritance.', ('exosomes', 'probe_pool', 'stain_stock', 'stain', 'stain_aliquot', 'dilute_stock', 'dilute', 'capture_aliquot', 'ctb_wells', 'capture_condition', 'capture', 'wash1_buffer', 'wash1', 'block', 'bind_rca_stock', 'bind_rca', 'wash2_buffer', 'wash2', 't4polymerase', 'extension_nts', 'extend', 'wash3_buffer', 'wash3')), ('Publishedmain183–187 actualone30ulUNG/PhusionPCRmix/1ulindexallocation/2cycles/retainedenzymeclass/20folddilution15cyclePCR/actualpool/QIAquick/acquisition. Freshenzyme additions or exactprimer-to-tableassignments notinvented.', ('first_mix_bulk', 'first_mix_components', 'pcr', 'index_aliquot', 'index_carryover_components', 'index_mix_bulk', 'index_mix_components', 'index', 'library_aliquot', 'library_carryover_components', 'library_mix_bulk', 'library_mix_components', 'library_pcr', 'other_pcr_contributions', 'pool_boundary', 'purify_buffer', 'purify', 'library_identity')))
+SOURCE_TARGETS=(('Publishedmain167/RCApreparation; sameSI1Note1/Table1originalp11padlock/template. Circleproductgeometry/primeramounts andRCArepeatoccupancyunassembled.', ('padlock', 'template', 'circle_ligase', 'circle_atp', 'circle_buffer', 'circle', 'exonucleases', 'exo', 'primer_adjustment', 'reanneal_condition', 'reanneal', 'phi29', 'rca_nts', 'rca', 'rca_heat', 'rca_stop', 'rca_aliquot')), ('Publishedmain173–179 selectedpreparedisolatedexosome/preconjugatedAOCpool/CTBcapture/RCAblock/proximityextension/washes. Upstreamisolation/AOCmanufacture preparedinputboundaries; noSTV-onlystarredrecipeinheritance.', ('exosomes', 'probe_pool', 'stain_stock', 'stain', 'stain_aliquot', 'dilute_stock', 'dilute', 'capture_aliquot', 'ctb_wells', 'capture_condition', 'capture', 'wash1_buffer', 'wash1', 'block', 'bind_rca_stock', 'bind_rca', 'wash2_buffer', 'wash2', 't4polymerase', 'extension_nts', 'extend', 'wash3_buffer', 'wash3')), ('Publishedmain183–187 actualone30ulUNG/PhusionPCRmix/1ulindexallocation/2cycles/retainedenzymeclass/20folddilution15cyclePCR/actualpool/QIAquick/acquisition. Freshenzyme additions or exactprimer-to-tableassignments notinvented.', ('first_mix_bulk', 'first_mix_components', 'ung_treatment', 'pcr', 'index_aliquot', 'index_carryover_components', 'index_mix_bulk', 'index_mix_components', 'index', 'library_aliquot', 'library_carryover_components', 'library_mix_bulk', 'library_mix_components', 'library_pcr', 'other_pcr_contributions', 'pool_boundary', 'purify_buffer', 'purify', 'library_identity')))
 
 def _publication_coverage(g):
     g.cover_source_item(SourceCoverage('selected','modelled','library'))

@@ -89,6 +89,17 @@ def reporter_on_rna(*, sealed: bool) -> Scene:
     return scene
 
 
+def released_reporter():
+    left = list(left_scene().strands["diribo"].segs)
+    right = list(right_scene().strands["phospho"].segs)
+    scene = Scene()
+    scene.strand("reporter", left + right,
+                 label="INFERRED — intended released hRPS19_2 reporter", mod3="OH")
+    scene.junction("reporter", left[-1].name, right[0].name, "Rnl2 joins RNA-A to DNA-G")
+    scene.note("reporter", "Selected released class; RNA fragments and other products are omitted.")
+    return scene
+
+
 def protocol_graph():
     g=ProtocolGraph('LISH published Plus-slide Illumina branch',authority=AUTHORITY,representation='published_instance')
     x=g.input('tissue','Source10umFFPE tissue section onPlus slide; >=48h formalin before embedding, actual RNA population unassigned',K.BIOLOGICAL,primary=True)
@@ -102,9 +113,9 @@ def protocol_graph():
         nonlocal x
         y=g.product(k+'_kept','Source retained physical fraction, not assumed pure desired molecules',K.MOLECULAR,state=state);w=g.product(k+'_waste','Actual removed wash/workup fraction',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_buffer',label))+tuple(inputs),(y,w));g.discard(w,'Physical separation only; exact free/retained classes and recovery unassigned');x=y
-    def split(k,label,selected,remainder):
+    def split(k,label,selected,remainder,*,state=None):
         nonlocal x
-        y=g.product(k+'_selected',selected,K.MOLECULAR);r=g.product(k+'_remainder',remainder,K.MOLECULAR)
+        y=g.product(k+'_selected',selected,K.MOLECULAR,state=state);r=g.product(k+'_remainder',remainder,K.MOLECULAR)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));x=y
     def pcr(k,label,forward,reverse,reason):
         bulk=g.input(k+'_stock','Actual prepared sourceHerculase-II PCR stock; internal quantities unassembled',K.MOLECULAR)
@@ -112,7 +123,7 @@ def protocol_graph():
         f=g.product(k+'_f','Source '+forward,K.OLIGO,state=source_primer(forward),chemical_state={'source_ordering':forward});r=g.product(k+'_r','Source '+reverse,K.OLIGO,state=source_primer(reverse),chemical_state={'source_ordering':reverse})
         buf=g.product(k+'_buffer','Condition component of same PCR stock',K.CONDITION)
         g.react(k+'_components','Same source prepared stock components; no duplicate independent additions',S.GENERIC,((bulk,R.TEMPLATE),),(enzyme,nts,f,r,buf),changes_molecule=False)
-        op(k,label,S.PCR,((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(unknown_scene(),reason=reason),product='Source amplified DNA reporters plus residual chimeric reporters, primers and nucleotides; whole population unassembled')
+        op(k,label,S.PCR,((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state if x.state is not None else unknown_scene(),reason=reason),product='Source amplified DNA reporters plus residual chimeric reporters, primers and nucleotides; whole population unassembled')
     op('bake','Source60C1h bake',S.THERMAL_TREATMENT,(inp('bake_conditions','60C1h'),))
     wash('deparaffinize','SourceTrilogy95C2x30min,4water rinses,3x10minPBS/.1percentTriton,2x5min2xSSC/20percentformamide/.1percentTween')
     left=g.input('diribo_probe','ActualhRPS19_2 3primeDiribo '+LEFT_ORDERING,K.OLIGO,state=left_scene(),chemical_state={'source_ordering':LEFT_ORDERING,'sugar_map':'DNA until terminal two RNA residues','known_end':'3OH'})
@@ -123,11 +134,12 @@ def protocol_graph():
     op('rnl2','INFERRED target interval — Rnl2 seals the RNA-templated nick',S.NICK_SEALING,(inp('rnl2_enzyme','SourceQiagenRnl2',K.CATALYST,R.CATALYST),inp('ligation_atp','Source1mMATP inactual freshligationreactionmix',K.MOLECULAR,R.STRUCTURAL),inp('ligation_conditions','Source 200 µL Rnl2 at 1.5 U/µL, 37 °C 2 h; 50 mM Tris, 10 mM Mg and 5 mM DTT')),
        state=reporter_on_rna(sealed=True),product='LISH chimeric reporter classes retain two internal RNA residues; free probes/misligation/RNA/tRNA remain. Expected selected sealed class specified separately.')
     wash('postligation','Sourceaspirate200ulreactionmix thenroomtemp2xSSCwash')
-    op('rnaseh','Source6URNaseH in150ul50mMTrispH8.3/75mMKCl/3mMMg/fresh10mMDTT37C30min',S.MAGIC,(inp('rnase_h','SourceInvitrogenRNaseH; exact isoform/activity distribution unassigned',K.CATALYST,R.CATALYST),inp('rnase_conditions','SourceRNaseH conditions')),
-       reason='Source release by RNA hydrolysis; complete target RNA cleavage, original reporter preservation and all released products unassembled. No assumption of perfect RNaseH specificity.',product='Source release mixture: recovered reporter classes and RNA fragments/residual probes; no forced conversion of internal reporter RNA2 to DNA')
-    split('aspirate','SourceaspiratesRNaseHreleasemix','Actualaspirated150ulreleasefraction; recoveryunassigned','Actualretainedslide/tissuefraction; laterfateunassigned')
-    split('clarify','Source20,000g15min4C; collectclearedsupernatant','Sourceclearedsupernatant','Actualpellet/insolublefraction; laterfateunassigned')
-    wash('concentrate','SourceOligoClean&Concentratorcolumn purification; manufacturerinternalprotocolunassembled')
+    released = released_reporter()
+    op('rnaseh','Source6URNaseH in150ul50mMTrispH8.3/75mMKCl/3mMMg/fresh10mMDTT37C30min',S.DIGESTION,(inp('rnase_h','SourceInvitrogenRNaseH; exact isoform/activity distribution unassigned',K.CATALYST,R.CATALYST),inp('rnase_conditions','SourceRNaseH conditions')),
+       state=released, product='Source release mixture: recovered reporter classes and RNA fragments/residual probes; no forced conversion of internal reporter RNA2 to DNA')
+    split('aspirate','SourceaspiratesRNaseHreleasemix','Actualaspirated150ulreleasefraction; recoveryunassigned','Actualretainedslide/tissuefraction; laterfateunassigned', state=released)
+    split('clarify','Source20,000g15min4C; collectclearedsupernatant','Sourceclearedsupernatant','Actualpellet/insolublefraction; laterfateunassigned', state=released)
+    wash('concentrate','SourceOligoClean&Concentratorcolumn purification; manufacturerinternalprotocolunassembled', state=released)
     pcr('preamp','Source20ulHerculaseII95C2min;20cycles95C20s/59C30s/72C30s;72C3min; routinePlusbranch',OF,OR,
         'TableS3OF is identical to right-probe3prime tail, whereas an opposed primer would require its reverse complement. Source printed OF retained; exact effective production primer/geometry unresolved. DNA copies of RNA2 must be distinguished from original chimeric templates.')
     split('index_input','Source2ulpreampselectedinto20ulindexPCR','Actual2ulpreampaliquot','Remainingnominal18ulpreampstock; exactfateunassigned')

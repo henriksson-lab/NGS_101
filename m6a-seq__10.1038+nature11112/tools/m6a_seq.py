@@ -74,21 +74,55 @@ def protocol_graph():
  graph.react("elute_polya","Elute selected RNA from the GenElute beads",StepKind.EXTRACTION,
              ((selected_bound,InputRole.TEMPLATE),(elution,InputRole.CONDITION)),(selected,spent_beads))
  graph.discard(spent_beads,"Retained on the spin filter after elution")
- fragmentation=graph.input("fragmentation_condition","10 mM ZnCl2, 10 mM Tris-HCl pH 7, 94 °C 5 min; EDTA stop and ethanol precipitation",MaterialKind.CONDITION)
- fragments=graph.product("fragments","approximately 100-nt poly(A)-RNA fragments",MaterialKind.MOLECULAR,state=molecule("RNA fragments",(role("~100-nt RNA fragment, with or without m6A"),)))
- graph.react("fragment","Chemically fragment poly(A)-selected RNA",StepKind.FRAGMENTATION,((selected,InputRole.TEMPLATE),(fragmentation,InputRole.CONDITION)),(fragments,))
- ip_input=graph.product("ip_input","RNA aliquot for immunoprecipitation",MaterialKind.MOLECULAR,state=fragments.state)
+ fragmentation = graph.input("fragmentation_condition", "Zinc fragmentation buffer", MaterialKind.CONDITION)
+ fragments = graph.product("fragments", "Approximately 100-nt poly(A) RNA fragments",
+                           MaterialKind.MOLECULAR,
+                           state=molecule("RNA fragments", (role("RNA fragment, with or without m6A"),)))
+ graph.react("fragment", "Chemically fragment poly(A)-selected RNA", StepKind.FRAGMENTATION,
+             ((selected, InputRole.TEMPLATE), (fragmentation, InputRole.CONDITION)), (fragments,))
+ stop = graph.input("fragment_stop", "EDTA for stopping fragmentation", MaterialKind.CONDITION)
+ stopped = graph.product("stopped_fragments", "Fragmented RNA after stopping the reaction",
+                         MaterialKind.MOLECULAR, state=fragments.state)
+ graph.react("stop_fragmentation", "Stop fragmentation before recovery", StepKind.QUENCHING,
+             ((fragments, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped,))
+ def precipitate_and_resuspend(key, material, label):
+  reagent = graph.input(key + "_conditions", "Ethanol precipitation and water resuspension",
+                        MaterialKind.SELECTION)
+  recovered = graph.product(key + "_recovered", label, MaterialKind.MOLECULAR, state=material.state)
+  excluded = graph.product(key + "_excluded", "Excluded precipitation fraction", MaterialKind.WASTE)
+  graph.react(key, "Precipitate and resuspend " + label.lower(), StepKind.CLEANUP,
+              ((material, InputRole.TEMPLATE), (reagent, InputRole.SELECTION)),
+              (recovered, excluded), changes_molecule=False)
+  graph.discard(excluded, "Outside the recovered RNA preparation.")
+  return recovered
+ recovered_fragments = precipitate_and_resuspend("recover_fragments", stopped, "Fragmented RNA")
+ ip_input=graph.product("ip_input","RNA aliquot for immunoprecipitation",MaterialKind.MOLECULAR,state=recovered_fragments.state)
  control=graph.product("input_control","matched input-control RNA fragments",MaterialKind.MOLECULAR,state=fragments.state)
- graph.react("split","Reserve matched input and IP aliquots",StepKind.SPLIT,((fragments,InputRole.TEMPLATE),),(ip_input,control),changes_molecule=False)
+ graph.react("split","Reserve matched input and IP aliquots",StepKind.SPLIT,((recovered_fragments,InputRole.TEMPLATE),),(ip_input,control),changes_molecule=False)
  antibody=graph.input("antibody","affinity-purified anti-m6A polyclonal antibody (Synaptic Systems) in IPP buffer, 2 h 4 °C; protein-A beads (Repligen) 2 h 4 °C",MaterialKind.SELECTION)
  bound=graph.product("bound","bead-bound m6A-containing RNA fragments",MaterialKind.MOLECULAR,state=molecule("antibody-bound RNA",(role("m6A-containing RNA fragment"),)))
  unbound=graph.product("unbound","unbound RNA and washes",MaterialKind.WASTE)
  graph.react("immunoprecipitate","Immunoprecipitate m6A-containing fragments and wash extensively",StepKind.AFFINITY_CAPTURE,((ip_input,InputRole.TEMPLATE),(antibody,InputRole.SELECTION)),(bound,unbound))
  graph.discard(unbound,"is not retained by the antibody–protein-A beads")
- free_m6a=graph.input("free_m6a","free N6-methyladenosine (Sigma-Aldrich) in IPP buffer; ethanol precipitation",MaterialKind.CONDITION)
- enriched=graph.product("enriched","competitively eluted m6A-enriched RNA",MaterialKind.MOLECULAR,state=bound.state)
- graph.react("elute","Competitively elute enriched RNA with free m6A",StepKind.EXTRACTION,((bound,InputRole.TEMPLATE),(free_m6a,InputRole.CONDITION)),(enriched,))
- reviewed=["rna","poly_dt","select_polya","poly_a_elution_buffer","elute_polya","fragmentation_condition","fragment","split","antibody","immunoprecipitate","free_m6a","elute"]
+ free_m6a = graph.input("free_m6a", "Free N6-methyladenosine competitor",
+                         MaterialKind.MOLECULAR)
+ elution_buffer = graph.input("ip_elution_buffer", "IPP buffer for competitive elution",
+                              MaterialKind.CONDITION)
+ eluted = graph.product("enriched", "Competitively eluted m6A-enriched RNA",
+                        MaterialKind.MOLECULAR, state=bound.state)
+ retained_beads = graph.product("ip_spent_beads", "IP beads outside the eluate", MaterialKind.WASTE)
+ graph.react("elute", "Competitively elute enriched RNA with free m6A", StepKind.EXTRACTION,
+             ((bound, InputRole.TEMPLATE), (free_m6a, InputRole.STRUCTURAL),
+              (elution_buffer, InputRole.CONDITION)), (eluted, retained_beads))
+ graph.discard(retained_beads, "Outside the recovered RNA eluate.")
+ enriched = precipitate_and_resuspend("recover_ip_eluate", eluted, "Eluted IP RNA")
+ reviewed = [
+     "rna", "poly_dt", "select_polya", "poly_a_elution_buffer", "elute_polya",
+     "fragmentation_condition", "fragment", "fragment_stop", "stop_fragmentation",
+     "recover_fragments_conditions", "recover_fragments", "split", "antibody",
+     "immunoprecipitate", "free_m6a", "ip_elution_buffer", "elute",
+     "recover_ip_eluate_conditions", "recover_ip_eluate",
+ ]
  for prefix,template in (("ip",enriched),("input",control)):
   kit=graph.input(prefix+"_library_kit",prefix+" mRNA sequencing kit reagents (Illumina; catalogue number not given)",MaterialKind.CONDITION)
   library=graph.product(prefix+"_library",prefix+" m6A-seq library",MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True,source=SOURCE+" (role-only endpoint; historical kit geometry unresolved)")

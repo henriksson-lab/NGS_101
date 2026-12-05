@@ -10,16 +10,16 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None, source=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
-    kwargs = {}
+    kwargs = {'source': source} if source else {}
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='The conditional first-strand preparation is the PCR input. Historical primer contacts and whole amplicon geometry remain open.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -29,7 +29,8 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
         kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
         if not structural:
             inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
-    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
+    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR,
+                  state=state, source=source, inferred=bool(source))
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
 def clean(g, key, x, label):
@@ -129,8 +130,30 @@ def protocol_graph_for(enriched=True):
         x=op(g,'control_workup',x,'Independent control omits streptavidin capture; intermediate physical allocation/workup not reconstructed',reagent='Published control sameconditions except streptavidincapture omitted; no invented enriched-route aliquots',product='Unenriched physical control RNA for source downstream RppH; workup volumes unassembled')
     x=remove_cap(g,x)
     x=clean(g,'rpph_clean',x,'AMPure recovery to20ul')
-    x=op(g,'kit',x,'Historical NEBNext SmallRNA library kit finishing',reagent='Historical source kit original and adapters unreviewed',product='Source DNA library precursor mixture; kitligation/RT/cleanupinternals unassembled')
-    x=op(g,'pcr',x,'Source15PCRcycles',S.PCR,reagent='Source kit PCR reagents; exact primers unassembled')
+    kit_reference = ('NEB E7300/E7330 manual, version 3.0 (November 2015), pp. 5–7. '
+                     'Conditional reference for the named kit family; exact study revision unassigned.')
+    ra3 = g.input('kit_adapter_3', 'NEBNext 3′ SR adapter class', K.ADAPTER)
+    x = op(g, 'kit_ligate_3', x, 'INFERRED — attach the 3′ adapter', S.LIGATION,
+           reagent='3′ adapter ligation mix in the historical kit reference',
+           structural=(ra3,), source=kit_reference,
+           state=scene('3′ adapted RNA', '[RNA with 3′ adapter; exact junction unassigned]'))
+    rt_primer = g.input('kit_rt_primer', 'NEBNext small-RNA RT primer class', K.OLIGO)
+    x = op(g, 'kit_prime', x, 'INFERRED — hybridize the RT primer', S.HYBRIDIZATION,
+           reagent='Kit reference annealing conditions', structural=(rt_primer,),
+           state=x.state, source=kit_reference)
+    ra5 = g.input('kit_adapter_5', 'NEBNext 5′ SR adapter class', K.ADAPTER)
+    x = op(g, 'kit_ligate_5', x, 'INFERRED — attach the 5′ adapter', S.LIGATION,
+           reagent='5′ adapter ligation mix in the historical kit reference',
+           structural=(ra5,), source=kit_reference,
+           state=scene('dual-adapted RNA', '[RNA with 5′ and 3′ adapter regions]'))
+    x = op(g, 'kit_rt', x, 'INFERRED — copy adapter-bearing RNA into first-strand cDNA',
+           S.REVERSE_TRANSCRIPTION, reagent='Reverse transcriptase in the historical kit reference',
+           structural=(rt_primer,), source=kit_reference,
+           state=scene('first-strand cDNA', '[single-stranded cDNA with adapter-derived regions]'))
+    forward = g.input('pcr_forward', 'Kit universal PCR primer class', K.OLIGO)
+    reverse = g.input('pcr_reverse', 'Kit index PCR primer class; study member unassigned', K.OLIGO)
+    x = op(g, 'pcr', x, 'Amplify the Cappable-seq library for 15 cycles', S.PCR,
+           reagent='Source kit PCR mix; exact formulation unassigned', structural=(forward, reverse))
     return finish(g, x)
 def protocol_graph():return protocol_graph_for()
 def selftest():

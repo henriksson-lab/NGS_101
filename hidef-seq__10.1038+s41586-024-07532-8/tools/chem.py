@@ -4,17 +4,13 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
-from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
+from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 
-def unknown(label):
- s=Scene();s.strand('preparation',[Segment('unassembled','['+label+']',placeholder=True)]);return s
-
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
+def op(g,key,x,label,kind,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
  st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR,state=x.state if kind==S.GENERIC else state)
- kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
+ kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind == S.GENERIC else {}
  if kind==S.GENERIC:kw['changes_molecule']=False
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
@@ -26,12 +22,6 @@ def split(g,key,x,labels):
 
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
-
-def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
-
-def oligo_scene(name,seq,mod5='',mod3=''):
- s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
  lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
@@ -104,14 +94,18 @@ def render_page():
              "The inferred closed example uses the printed bcAd1001 hairpin at both ends. "
              "The insert sequence, complete reaction populations and sequencing geometry remain unresolved."),
         workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
+        info("Some blunt libraries with residual dimers on ScreenTape received a final "
+             "1.3× diluted AMPure purification after pooling."),
         info(PACBIO_OVERHANG_REFERENCE),
         panel(a_tailed.rows(), caption="INFERRED — matching end classes in the separate A-tailed route"),
         "</main>",
     ))
 
 
-def graph_for_mode(mode):
+def graph_for_mode(mode, *, residual_dimers=False):
  if mode not in {'blunt','a_tailed'}:raise ValueError('Sourceblunt/nonAtailed orsourceA-tailed mode required')
+ if residual_dimers and mode != "blunt":
+  raise ValueError("The reported post-pooling dimer cleanup applies only to the non-A-tailed route")
  g=ProtocolGraph('HiDEF-seq — '+mode+'sourcecase',authority=SOURCE,representation='published_instance');x=g.input('genomic','SourcenativeextractedDNA500–3000ng;noPCRorcompleteDNAdamagerepairassumed',K.MOLECULAR,primary=True);x=assay(g,'input_qc',x,'SourceNanoDrop/Qubitinputdiagnosticallocations')
  blunt_fragment = Scene.duplex(list(RESTRICTION_INSERT), label="Representative blunt Hpy166II fragment")
  x=op(g,'hpy166ii',x,'Hpy166II fragmentation; blunt GTN | NAC cleavage',S.DIGESTION,
@@ -165,7 +159,9 @@ def graph_for_mode(mode):
  if mode=='blunt':x=cleanup(g,'blunt_dimer_cleanup',x,'Additionalsource1.1xdilutedAMPurePBremovesresidualadapterdimers')
  x=assay(g,'final_qc',x,'SourceQubit/HighSensitivityD5000ScreenTapeassays;source<5percentmassbelow1kbandabove4kbQCcriterion,notautomaticphysicalcutoff')
  other=g.input('other_run_libraries','Independentsourcebarcodedlibrariesfortherun',K.LIBRARY,primary=True);pool=g.product('pooled','SourceQubitnormalizedrunpool≥50ngin≤15ul;concentrationmethodunassigned',K.MOLECULAR);g.react('pooling','Sourcephysicalrunmultiplexing',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
- if mode=='blunt':pool=op(g,'conditional_pool_cleanup',pool,'Sourceconditional1.3xdilutedAMPurePBifresidualdimersafterpooling;whetherperformedunassigned')
+ if residual_dimers:
+  pool = cleanup(g, "conditional_pool_cleanup", pool,
+                 "If ScreenTape shows residual dimers: purify the pooled blunt libraries with 1.3× diluted AMPure beads")
  return finish(g,pool,'SequelII/IIe,8MSMRTCell,Binding2.0/Sequencing2.0,primerv4,1hbinding/diffusionload125–160pM/2hpreextension/30hmovie. NativeDNAnoPCR;A-tailedandbluntbranchesnotmerged. ActualUdamagepreservedchemicallyunlessexplicitlytreated;C>TcallnotliteralU→Tconversion. Ancillarystockanneal95Cseparatefrom≤37ClibraryDNAprocessing.')
 def protocol_graph():return graph_for_mode('blunt')
 def selftest():

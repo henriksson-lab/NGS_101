@@ -20,11 +20,15 @@ PAGE_FILE = "radd-seq.html"
 KIT_GUIDE="Illumina TruSeq Nano DNA Library Prep Reference Guide 15041110 Rev. D, June 2015"
 
 
+RADD_INSERT = Construct([
+    Segment('RADD-enriched genomic insert', 'N' * 24, placeholder=True,
+            note='Schematic span. Insert length and biotin-dU positions are unresolved.'),
+], name='Representative RADD-enriched fragment')
+
+
 def adapted_duplex(label):
     """Project the paired insert and the two adapter-bearing end regions."""
-    insert = Segment('RADD-enriched genomic insert', 'N' * 24, placeholder=True,
-                     note='Schematic span. Insert length and biotin-dU positions are unresolved.')
-    state = Scene.duplex([insert])
+    state = Scene.duplex(list(RADD_INSERT))
     state.note('top', label + ' The adapters flank the duplex insert. '
                'The exact adapter strand paths and junction bases remain unassigned.')
     return state
@@ -116,7 +120,7 @@ def protocol_graph():
         nonlocal x
         column = g.input(key + '_condition', 'QIAquick PCR Purification silica spin column and supplies',
                          K.SELECTION)
-        eluate = g.product(key + '_kept', 'Recovered DNA eluate', K.MOLECULAR)
+        eluate = g.product(key + '_kept', 'Recovered DNA eluate', K.MOLECULAR, state=x.state)
         excluded = g.product(key + '_waste', 'Excluded column flow-through and wash fractions', K.WASTE)
         g.react(key, label, S.CLEANUP,
                 ((x,R.TEMPLATE), (column,R.SELECTION)), (eluate,excluded))
@@ -154,20 +158,19 @@ def protocol_graph():
     g.react('capture','Source captureonpreparedanti-biotinProteinG, no fresh antibody/bead addition',S.AFFINITY_CAPTURE,((free,R.TEMPLATE),(loaded,R.SELECTION),(bc,R.CONDITION)),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Source workup transfersretainedbeads; exact noncaptured fractionfate unassigned.'));x=bound
     clean('ip_wash','Source seven700ulIPbufferwashes5min4Crotation/vibration; capturedbeadsretained')
     op('elute_digest','Source40ulelutionbuffer10mMTE/1mgmlProteinaseK/0.5percentSDS50C3h900rpm',S.DEPROTEINIZATION,'SourceProteinaseK','Source releasedDNA/proteinfragments/SDS andbeads in same tube beforemagneticseparation')
-    ec=g.input('elution_magnet','Source postelutionmagneticpulldown',K.CONDITION);eluate=g.product('eluate','Source recoveredDNA-containing eluate',K.MOLECULAR);eb=g.product('elution_beads','Source co-separatedspentbeads/residualDNA; laterfateunassigned',K.MOLECULAR)
+    recovered_insert = Scene.duplex(list(RADD_INSERT), label='Representative enriched duplex interior')
+    recovered_insert.note('top', 'Native termini and the positions of biotin-dU are omitted.')
+    ec=g.input('elution_magnet','Source postelutionmagneticpulldown',K.CONDITION);eluate=g.product('eluate','Source recoveredDNA-containing eluate',K.MOLECULAR,state=recovered_insert);eb=g.product('elution_beads','Source co-separatedspentbeads/residualDNA; laterfateunassigned',K.MOLECULAR)
     g.react('elution_separate','Source separateDNAeluatefrombeads',S.CLEANUP,((x,R.TEMPLATE),(ec,R.CONDITION)),(eluate,eb));g.mark_terminal(Terminal(eb.id,Disposition.UNRESOLVED,'No assumed completeDNArelease or beadrecycling.'));x=eluate
     qiaquick('ip_clean', 'Recover immunoenriched DNA by silica binding, wash and elution')
-    insert=Construct([role("immunoenriched genomic DNA insert; sequence and biotin-dU sites unassigned")],
-                     name="Representative RADD-enriched fragment")
-    blunt=Scene.duplex(list(insert),label="Representative blunt end-repaired DNA",
-                       unpaired=tuple(part.name+"'" for part in insert))
+    blunt = Scene.duplex(list(RADD_INSERT), label="Representative blunt end-repaired DNA")
     end_mix=g.input('nano_end_mix','TruSeq Nano end repair mix',K.CATALYST,source=KIT_GUIDE)
     repaired=g.product('nano_end_repaired','End-repaired DNA represented by a blunt duplex',
                        K.MOLECULAR,state=blunt,inferred=True,source=KIT_GUIDE)
     g.react('library_kit','INFERRED — TruSeq Nano blunt end repair',
             S.END_REPAIR,((x,R.TEMPLATE),(end_mix,R.CATALYST)),(repaired,))
     tail_mix=g.input('nano_tail_mix','TruSeq Nano A-tailing mix',K.CATALYST,source=KIT_GUIDE)
-    tail_state=dA_tailed_scene(EndPreparedDuplex(insert,None,"A"),
+    tail_state=dA_tailed_scene(EndPreparedDuplex(RADD_INSERT, None, "A", overhang_inferred=True),
                                label="Representative duplex with opposed 3′ dA overhangs")
     tailed=g.product('nano_tailed','End-repaired DNA with opposite 3′ dA overhangs',
                      K.MOLECULAR,state=tail_state,inferred=True,source=KIT_GUIDE)

@@ -20,7 +20,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(x.state or Scene(), reason='Exact template/primer endpoint geometry unassembled; selected oligos do not establish whole amplicon.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='The upstream circle-derived cDNA is the template. Native junction sequence and occupied primer sites remain open.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -40,13 +40,13 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
 
 def clean(g, key, x, label, *, source=None):
     condition = g.input(key + '_condition', label, K.CONDITION, source=source)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR, source=source)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR, state=x.state, source=source)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE, source=source)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste), source=source)
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
 
 def qc(g, key, x, label):
-    kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR, state=x.state)
     assay = g.product(key + '_aliquot', 'Separate analytical aliquot; no return to library assumed', K.QC)
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
@@ -89,17 +89,39 @@ def protocol_graph_for(gene='co1',replicate='a'):
     mix=g.product('production_mix','Source100ulPCRmastermixwithtemplateandpairedprimers',K.MOLECULAR,state=x.state)
     g.react('assemble_pcr','SourceproductionPCRassembly',S.GENERIC,((x,R.TEMPLATE),(fp,R.STRUCTURAL),(rp,R.STRUCTURAL),(c,R.CATALYST)),(mix,))
     g.react('split_reactions','SupplementMethod12divides100ulinto20ulaliquots',S.SPLIT,((mix,R.TEMPLATE),),aliquots)
-    products=[]
-    for i,a in enumerate(aliquots):
-        products.append(op(g,'pcr_'+str(i),a,'Source'+('33'if gene=='co1'else'32')+'cycles95/62/72C15seach;enzymeandprimersalreadycarriedinthisaliquot',S.PCR,reagent='KAPA2GRobust/knownsourceprimersalreadyinmastermix',structural=(fp,rp),catalyst_stock=c))
-    x=g.product('recombined','Recombinedfive20ulPCRaliquots',K.MOLECULAR);g.react('recombine','Sourcepost-PCRrecombination',S.POOL,tuple((a,R.TEMPLATE)for a in products),(x,))
+    duplex_body = Segment('Paired circTAIL amplicon region', 'N' * 24, placeholder=True,
+                          note='Schematic span. Native junction and full amplicon length remain open.')
+    duplex = Scene()
+    duplex.strand('amplicon', [duplex_body], mod5='…', mod3='…')
+    duplex.anneal('opposite strand', [duplex_body], to='amplicon',
+                  pair=(duplex_body.name, duplex_body.name), mod5='…', mod3='…')
+    products = []
+    cycle_count = 33 if gene == 'co1' else 32
+    for i, reaction in enumerate(aliquots):
+        key = 'pcr_' + str(i)
+        forward = g.product(key + '_forward', 'Forward primer contribution in this aliquot',
+                            K.OLIGO, state=fp.state)
+        reverse = g.product(key + '_reverse', 'Reverse primer contribution in this aliquot',
+                            K.OLIGO, state=rp.state)
+        enzyme = g.product(key + '_enzyme', 'KAPA contribution in this aliquot', K.CATALYST)
+        g.react(key + '_components', 'Identify the co-present aliquot components',
+                S.GENERIC, ((reaction, R.TEMPLATE),), (forward, reverse, enzyme),
+                changes_molecule=False)
+        products.append(op(g, key, reaction, f'Amplify one prepared aliquot for {cycle_count} cycles',
+                           S.PCR, structural=(forward, reverse), catalyst_stock=enzyme,
+                           state=duplex))
+    x = g.product('recombined', 'Recombined products from the five PCR aliquots',
+                  K.MOLECULAR, state=duplex)
+    g.react('recombine', 'Recombine the amplified aliquots', S.POOL,
+            tuple((product, R.TEMPLATE) for product in products), (x,),
+            changes_molecule=False)
     x = clean(g, 'page', x, 'Excise selected slabs after 6% native PAGE')
     recovery_source = ('Gazestani et al., Methods: library generation, adapting Riley et al. '
                        '2014, PMC4265583 author manuscript §3.4 steps 5–7')
     eluent = g.input('gel_eluent', 'DNA elution buffer; circTAIL-seq uses 400 µL',
                      K.CONDITION, source=recovery_source)
     eluate = g.product('gel_eluate', 'DNA eluate with gel debris present',
-                       K.MOLECULAR, source=recovery_source)
+                       K.MOLECULAR, state=x.state, source=recovery_source)
     g.react('elute_dna', 'Disperse the excised gel and elute DNA', S.EXTRACTION,
             ((x, R.TEMPLATE), (eluent, R.CONDITION)), (eluate,),
             changes_molecule=False, source=recovery_source)

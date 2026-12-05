@@ -90,6 +90,17 @@ def reference_duplex(construct):
                         label=construct.name)
 
 
+def released_reporter(example):
+    label = ('INFERRED — FLD0001 reporter duplex interior' if example
+             else 'Released reporter duplex; family members unassigned')
+    segments = ([replace(segment, inferred=True) for segment in producer_amplicon()]
+                if example else
+                [Segment('reporter DNA interior', 'X' * 16, placeholder=True)])
+    scene = Scene.duplex(segments, label=label)
+    scene.note('top', 'Duplex interior only. Modified ends and residual linker chemistry are omitted.')
+    return scene
+
+
 def azide_reporter():
     top = list(producer_amplicon())
     bottom = complement_segments(top, ' complement')
@@ -175,10 +186,15 @@ def protocol_graph():
     g.react('well_array','Actual distinct well contributions BEFORE release and PCR; not copies of a completed product',S.SPLIT,((washed,R.TEMPLATE),),(first,other))
     releases={}
     for key,well in (('a',first),('b',other)):
-        released=g.product(key+'_released','Actual released reporter-DNA stock:20–50µl per source well; entire end/linker chemistry unassembled',K.MOLECULAR)
+        released = g.product(
+            key+'_released', 'Released reporter DNA stock per well',
+            K.MOLECULAR, state=released_reporter(example=key == 'a'))
         residual=g.product(key+'_cell_residual','Actual residual cell/protein material after collected reporter release',K.MOLECULAR)
         g.react(key+'_release','Actual10mMDTT/BBS8.4,90minRT; mix every30min and collect DNA',S.CHEMICAL_CONVERSION,((well,R.TEMPLATE),mol(key+'_dtt','Actual source DTT molecular reductant'),cond(key+'_release_condition','Source20–50µlperwell release-buffer allocation')),(released,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual physical cell/protein fraction; source disposal unassigned'))
-        selected=g.product(key+'_pcr_input','Actual8–15µlperwell release-stock allocation into PCR1',K.MOLECULAR);stock=g.product(key+'_release_stock','Untransferred released-DNA stock class; perwell volume unassigned',K.MOLECULAR)
+        selected = g.product(key+'_pcr_input', 'Release-stock aliquot entering PCR1',
+                             K.MOLECULAR, state=released.state)
+        stock = g.product(key+'_release_stock', 'Untransferred released-DNA stock',
+                          K.MOLECULAR, state=released.state)
         g.react(key+'_release_allocate','Allocate actualPCR1 template before independent well reactions',S.SPLIT,((released,R.TEMPLATE),),(selected,stock));g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,'Source untransferred release stock'));releases[key]=selected
     fw=g.input('forward','Source19nt forward primer',K.OLIGO,state=Construct([Segment('forward',FORWARD)]))
     enzyme=g.input('pfu','Actual PCR1 well-array PFU polymerase allocations; stock packaging/count unassigned',K.CATALYST)
@@ -200,7 +216,7 @@ def protocol_graph():
             label = 'INFERRED — conditional workbook example of well PCR1'
         g.react(key+'_well_pcr',label,S.PCR,
             ((x,R.TEMPLATE),(spike,R.SPIKE_IN),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(bsa,R.STRUCTURAL)),(y,),
-            geometry=PCRGeometry.unavailable(unknown_scene(),reason='The released ends and actual primer members remain unassigned. A conditional workbook example is shown separately.'))
+            geometry=PCRGeometry.unavailable(x.state,reason='The released ends and actual primer members remain unassigned. A conditional workbook example is shown separately.'))
         branches.append(y)
     g.annotate(DetailView('a_pcr_input', 'INFERRED — conditional FLD0151 contact on the reporter',
                           well_contact.statement, state=well_contact.rows()))

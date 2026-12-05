@@ -90,18 +90,21 @@ def local_interface(incoming,prior,splint):
     s.ligation_end('prior','prior head',kind='splinted',polarity='5-prime',owner='substrate')
     return s
 
-def unknown_scene():
-    s=Scene();s.strand('unknown',[Segment('unassembled','[whole molecular product unassembled]',placeholder=True)]);return s
+def unknown_template(label):
+    scene = Scene()
+    scene.strand('template', [role('Molecular structure unresolved')], label=label)
+    return scene
 
 def protocol_graph():
     g=ProtocolGraph('MOLseq published spatial transcriptome preparation',authority=AUTHORITY,representation='published_instance')
     x=g.input('cells','Source plated adjacent U2OS/MEF regions; plating/precoating outside selected graph',K.BIOLOGICAL,primary=True)
     def inp(key,label,kind=K.CONDITION,role=R.CONDITION,**kw):
         return(g.input(key,label,kind,**kw),role)
-    def op(key,label,kind,inputs=(),product='Source reaction mixture retaining incomplete substrates and free reagents until workup',**kw):
+    def op(key,label,kind,inputs=(),product='Source reaction mixture retaining incomplete substrates and free reagents until workup',
+           *, state=None, **kw):
         nonlocal x
         if kind==S.GENERIC:kw['changes_molecule']=False
-        y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         y=g.product(key+'_kept','Physically retained source preparation; recovery/carryover unassigned',K.MOLECULAR, state=x.state, inferred=x.inferred)
@@ -115,7 +118,9 @@ def protocol_graph():
         b=g.product(key+'_buffer','Condition component of aggregate actual PCR supplies; packaging unassigned',K.CONDITION)
         g.react(key+'_components','Expose aggregate actual PCR supplies; packaging/stockcount unassigned, not an asserted prepared premix',S.GENERIC,((bulk,R.TEMPLATE),),(e,n,f,r,b),changes_molecule=False)
         op(key,label,S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(b,R.CONDITION)),
-           geometry=PCRGeometry.unavailable(unknown_scene(),reason='Full indexed source products/landing and cycle programmes unassembled; no absence claim.'))
+           geometry=PCRGeometry.unavailable(
+               x.state if x.state is not None else unknown_template(x.label),
+               reason='Complete incoming molecules, occupied primer sites and native PCR products remain unresolved.'))
     op('fix','Source4percentPFAin1xDPBS; duration unassigned',S.CROSS_LINKING,(inp('pfa','SourceDPBS/fixation environment; duration unassigned'),inp('pfa_reagent','Actual source4percentPFA molecular contribution',K.MOLECULAR,R.STRUCTURAL)))
     primer=g.input('rt_primer','Source1uM '+RT_PRIMER,K.OLIGO,state=primer_scene(),chemical_state={'source_ordering':RT_PRIMER,'N20_purpose':'unassigned'})
     op('hybridize','SourcepolyTprimer1uM/2xSSC37Covernight',S.HYBRIDIZATION,((primer,R.STRUCTURAL),inp('hybridization','SourceSSC/temperature')))
@@ -178,8 +183,18 @@ def protocol_graph():
     clean('next_letter_wash', 'Wash after representative L4 ligation')
     x = uncage_letter(('L2','L4'), 'spatial_barcoding', 'spatial_barcoding_product')
     tag=g.input('smart3_tag','Source finalSmartSeq3sequence '+SMART3,K.OLIGO,state=literal_scene(SMART3))
-    op('final_tag','Source final ligation ofSmartSeq3sequence tobarcodedcDNA',S.MAGIC,((tag,R.STRUCTURAL),inp('final_tag_preparation','Source final ligation preparation; exact historical stock/splint unassembled',K.MOLECULAR,R.STRUCTURAL)),reason='Main168/SIFig1 source finaltag positive; whole target end/splint and sealed construct unassembled, not filled from another SmartSeq recipe.')
-    solution=g.product('extracted_solution','Source50ul aspiratedDNA-containingextraction solution; recovery/carryover unassigned',K.MOLECULAR)
+    op('final_tag', 'Ligate the SmartSeq3 tag to barcoded cDNA', S.LIGATION,
+       ((tag, R.STRUCTURAL),
+        inp('final_tag_preparation', 'Final ligation supplies; historical stock and splint unresolved',
+            K.MOLECULAR, R.STRUCTURAL)),
+       geometry=AdapterLigationGeometry.unavailable(
+           'The paper identifies the tag and barcoded cDNA. Their ligation-ready ends and sealed junction remain unresolved.',
+           x.state, tag.state),
+       product='SmartSeq3-tagged barcoded cDNA preparation; exact attachment unresolved',
+       state=chain_scene(('L2', 'L4'), show_outer_end=False))
+    solution = g.product('extracted_solution',
+                         'Aspirated DNA-containing solution after extraction',
+                         K.MOLECULAR, state=x.state)
     residual=g.product('cell_residual','Unaspiratedfixedcell/surfacefraction; laterfateunassigned',K.MOLECULAR)
     g.react('extract','Source50ulwater/.1percentTriton93C4min,aspirate and coolRT',S.EXTRACTION,
             ((x,R.TEMPLATE),inp('extraction_condition','Sourceheatedextraction')),(solution,residual))
@@ -235,14 +250,17 @@ def separated_cap_scene(name):
     return scene
 
 
-def chain_scene(names=(),*,uncaged=True):
+def chain_scene(names=(),*,uncaged=True,show_outer_end=True):
     prior=HANDLE
     for name in names:
         local_interface(LETTERS[name],prior,checked_splint(LETTERS[name],prior))
         prior=LETTERS[name]
     sc=Scene();parts=[Segment(name,LETTERS[name],inferred=True,feature=letter(name).identifier_feature)for name in reversed(names)]
     parts += [Segment('prior RT capture handle',HANDLE,inferred=True),role('continuing cDNA; omitted',inferred=True)]
-    sc.strand('chain',parts,label='INFERRED — retained local DNA chain',mod5='P' if uncaged else 'T20/iSpPC/ cap (not drawn)')
+    outer_end = ('P' if uncaged else 'T20/iSpPC/ cap (not drawn)') if show_outer_end else ''
+    sc.strand('chain', parts, label='INFERRED — retained local DNA chain', mod5=outer_end)
+    if not show_outer_end:
+        sc.note('chain', 'Barcode window of tagged cDNA. The SmartSeq3 attachment and outside ends are omitted.')
     for left, right in zip(parts, parts[1:len(names)+1]):
         sc.junction('chain', left.name, right.name, 'letter ligation junction')
     if names and not uncaged:sc.note('chain','The retained DNA body remains attached to its source T20/iSpPC cap.')

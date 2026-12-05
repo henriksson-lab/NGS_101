@@ -127,9 +127,30 @@ def protocol_graph():
     op('displace','20ul60C1h',S.EXTENSION,'DNA16ul/Isothermalbuffer2ul/dNTP1ul2.5mM/Bst2WarmStart1ul','Source nick-controlled strand-displacement products; full end geometry/copy count distribution unassembled')
     clean('displace_clean','1xAMPure')
     op('endprep2','20C30min/65C30min',S.END_REPAIR,'RecoveredDNA18.5ul/buffer2.17ul/EnzymeMix1ul','Source repaired/dA-tailed displacement product mixture')
-    op('adapter2','20C30min',S.LIGATION,'BluntTAligase5ul/enhancer0.33ul','Source NEXTflex-ligated/unligated DNA',('BiooNEXTflex514102 barcodeadapter0.17ul; exact index unassigned',))
-    clean('adapter2_clean','0.8xAMPure')
-    op('pcr','98C45s;5–11cycles98C15s/65C30s/72C1min;72C4min/4Chold',S.PCR,'KAPAHiFiHotStartReadyMix25ul in50ul', 'Source amplified sequencing library mixture',('NEXTflex514102 PrimerMix1ul forward component; historical exactsequence unassembled','NEXTflex514102 PrimerMix1ul reverse component; same physical mixture, not a second1ul addition'))
+    adapted = Scene.duplex([
+        Segment('Displacement-derived insert interior', 'X' * 24, placeholder=True),
+    ], label='Representative NEXTflex-ligated DNA interior')
+    adapted.note('top', 'Adapter bodies, junctions and strand ends are outside this view.')
+    op('adapter2', 'Ligate NEXTflex barcode adapters', S.LIGATION,
+       'Blunt/TA Ligase Master Mix and ligation enhancer',
+       'NEXTflex-ligated and unligated DNA',
+       ('Bioo NEXTflex 514102 barcode adapter; exact index unassigned',), drawing=adapted)
+    clean('adapter2_clean', 'Recover ligated DNA with 0.8× AMPure', drawing=adapted)
+    primer_mix = g.input('nextflex_primer_mix', 'One NEXTflex 514102 Primer Mix aliquot',
+                         K.MOLECULAR)
+    forward = g.product('nextflex_forward', 'Forward component of the primer mix', K.OLIGO)
+    reverse = g.product('nextflex_reverse', 'Reverse component of the primer mix', K.OLIGO)
+    g.react('nextflex_mix_components', 'Identify the co-present primers in one stock',
+            S.GENERIC, ((primer_mix, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
+    ready_mix = g.input('pcr_stock', 'KAPA HiFi HotStart ReadyMix', K.CATALYST)
+    amplified = g.product('pcr_product', 'Amplified sequencing library mixture', K.MOLECULAR)
+    g.react('pcr', 'Amplify the recovered NEXTflex library: 98 °C 45 s; 5–11 cycles '
+            'of 98 °C 15 s, 65 °C 30 s, and 72 °C 1 min; 72 °C 4 min', S.PCR,
+            ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (ready_mix, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                x.state, reason='The historical primer identities and occupied sites remain unresolved.'))
+    x = amplified
     clean('final_clean','Source twice0.8xAMPure or2percentgel size selection; chosen branch unassigned')
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)

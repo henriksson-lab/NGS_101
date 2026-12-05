@@ -75,13 +75,13 @@ def protocol_graph():
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
-    def clean(key,label):
+    def clean(key,label,*,state=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source physical workup, not perfect molecular exclusion.');x=y
     def split(key,label,rest_label,disposition=Disposition.UNRESOLVED):
         nonlocal x
-        y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
+        y=g.product(key+'_used',label,K.MOLECULAR,state=x.state);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
     def qc(key,label):split(key,'Production preparation retained after separate analytical aliquot',label,Disposition.QC)
     def external_anneal(key,primer,label,enzyme,programme,product,rt=False):
         nonlocal x
@@ -147,7 +147,7 @@ def protocol_graph():
     )
     g.annotate(DetailView('pcr', 'INFERRED — one primer at both amplicon ends',
                           repeat_sites.statement, state=repeat_sites.rows()))
-    clean('pcr_clean','Source0.8xAMPure')
+    clean('pcr_clean', 'Recover amplified DNA with 0.8× AMPure XP beads', state=x.state)
     qc('quant','Separate source QubitdsDNAHS analytical aliquot')
     others=g.input('other_cell_amplicons','Other separately prepared source cells with distinct first/secondbarcodepairs',K.MOLECULAR,primary=True);pool=g.product('pool_product','Source equalamount pooled cellamplicons',K.MOLECULAR);g.react('pool','Source equalamount physical pooling',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));x=pool
     clean('long_clean1','Source0.7xAMPure first long-fragment selection')
