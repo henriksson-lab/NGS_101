@@ -233,13 +233,36 @@ def protocol_graph() -> ProtocolGraph:
                                "primer; Primer B primes from the bead-added P5 and the i7 "
                                "primer's s7 3' end anneals to the B-end s7, so only "
                                "GEM-indexed A/B fragments are amplified.")))
+    selection_source = "10x CG000209 Rev G, Step 4.2 (kit reference; exact study revision unresolved)"
+    first_beads = graph.input("index_selection_first_beads", "First SPRIselect addition",
+                              MaterialKind.SELECTION)
+    supernatant = graph.product("index_selection_supernatant", "Transferred first SPRI supernatant",
+                                MaterialKind.MOLECULAR, state=final, inferred=True)
+    first_pellet = graph.product("index_selection_first_pellet", "Excluded first SPRI bead fraction",
+                                 MaterialKind.WASTE)
+    graph.react("index_selection_first", "INFERRED — retain the first SPRI supernatant",
+                StepKind.CLEANUP, ((library, InputRole.TEMPLATE),(first_beads, InputRole.SELECTION)),
+                (supernatant, first_pellet), changes_molecule=False, source=selection_source)
+    graph.discard(first_pellet, "Excluded by transferring the first supernatant in the kit workup.")
+    second_beads = graph.input("index_selection_second_beads", "Second SPRIselect addition",
+                               MaterialKind.SELECTION)
+    eluate = graph.product("index_selection_eluate", "Size-selected indexed ATAC library in EB",
+                           MaterialKind.LIBRARY, state=final, inferred=True)
+    waste = graph.product("index_selection_waste", "Second SPRI supernatant and washes", MaterialKind.WASTE)
+    graph.react("index_selection_second", "INFERRED — retain the second bead fraction, wash and elute",
+                StepKind.CLEANUP,
+                ((supernatant, InputRole.TEMPLATE),(second_beads, InputRole.SELECTION)),
+                (eluate, waste), changes_molecule=False, source=selection_source)
+    graph.discard(waste, "Excluded during the kit workup; class-specific recovery remains unresolved.")
+    graph.declare_reviewed_scope((first_beads.id, "index_selection_first", second_beads.id,
+                                  "index_selection_second", eluate.id), selection_source)
     pool_source = "Published Additional file 1, Supplementary Methods VI.5"
     balance_library = graph.input("balance_library", "Prepared library from an unrelated experiment",
                                   MaterialKind.MOLECULAR, source=pool_source)
     sequencing_pool = graph.product("sequencing_pool", "Pool containing the indexed scifi-ATAC library",
                                     MaterialKind.LIBRARY, state=final)
     graph.react("pool_for_sequencing", "Combine the indexed library with a prepared balance library",
-                StepKind.POOL, ((library, InputRole.TEMPLATE), (balance_library, InputRole.TEMPLATE)),
+                StepKind.POOL, ((eluate, InputRole.TEMPLATE), (balance_library, InputRole.TEMPLATE)),
                 (sequencing_pool,), source=pool_source)
     graph.declare_reviewed_scope(("balance_library","pool_for_sequencing","sequencing_pool"),
                                  pool_source)

@@ -116,12 +116,42 @@ def protocol_graph():
     clicked = graph.product('clicked_rna', 'barcoded clicked nascent RNA', MaterialKind.MOLECULAR, state=native_state('clicked'))
     unclicked = graph.product('unclicked_azide', 'unreacted 30 nM 5′-AzScBc DNA', MaterialKind.MOLECULAR, state=native_state('unclicked'))
     graph.react('click_attachment', 'CuAAC: click the 5′-azide barcode oligo onto the 3′ alkyne', StepKind.ADAPTER_ATTACHMENT, ((sorted_cell, InputRole.TEMPLATE), (click_oligo, InputRole.STRUCTURAL), (cuaac_condition, InputRole.CONDITION), (copper, InputRole.CATALYST)), (clicked, unclicked))
-    cleanup_reagents = graph.input('cuaac_cleanup', '5 mM EDTA quench, TRIzol (PEG 8000) and 3 kDa Amicon filtration', MaterialKind.SELECTION)
-    pooled = graph.product('pooled_clicked_rna', 'pooled, reagent-free clicked RNA from 96 wells', MaterialKind.MOLECULAR, state=native_state('clicked'))
-    carried_azide = graph.product('carried_unclicked_azide', 'unclicked 5′-AzScBc DNA carried into RT', MaterialKind.MOLECULAR, state=native_state('unclicked'))
-    spent = graph.product('spent_cuaac_reagents', 'removed PEG 8000, sodium ascorbate, CuSO4 and BTTAA', MaterialKind.WASTE)
-    graph.react('quench_and_clean', 'Quench with EDTA, pool 96 wells and remove the CuAAC reagents', StepKind.CLEANUP, ((clicked, InputRole.TEMPLATE), (unclicked, InputRole.TEMPLATE), (cleanup_reagents, InputRole.SELECTION)), (pooled, carried_azide, spent), changes_molecule=False)
-    graph.discard(spent, 'small-molecule reagents pass the 3 kDa membrane or partition into TRIzol')
+    mixture = pcr_input(clicked.state, unclicked.state)
+    edta = graph.input('cuaac_edta', 'EDTA quench', MaterialKind.CONDITION)
+    quenched = graph.product('quenched_well', 'Quenched click-reaction well',
+                             MaterialKind.MOLECULAR, state=mixture)
+    graph.react('quench_click', 'Quench the click reaction with EDTA', StepKind.QUENCHING,
+                ((clicked, InputRole.TEMPLATE), (unclicked, InputRole.TEMPLATE),
+                 (edta, InputRole.CONDITION)), (quenched,), changes_molecule=False)
+    peers = graph.input('other_quenched_click_wells', 'Other quenched, independently barcoded wells',
+                        MaterialKind.MOLECULAR)
+    raw_pool = graph.product('raw_click_pool', 'Pooled click-reaction wells',
+                             MaterialKind.MOLECULAR, state=mixture)
+    graph.react('pool_click_wells', 'Pool the quenched wells', StepKind.POOL,
+                ((quenched, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (raw_pool,), changes_molecule=False)
+    trizol = graph.input('cuaac_trizol', 'TRIzol extraction', MaterialKind.SELECTION)
+    extracted = graph.product('extracted_click_pool', 'Recovered click pool after PEG removal',
+                              MaterialKind.MOLECULAR, state=mixture)
+    peg = graph.product('removed_peg_fraction', 'PEG-containing excluded extraction fraction',
+                        MaterialKind.WASTE)
+    graph.react('remove_click_peg', 'Extract the pool to remove PEG 8000', StepKind.EXTRACTION,
+                ((raw_pool, InputRole.TEMPLATE), (trizol, InputRole.SELECTION)),
+                (extracted, peg), changes_molecule=False)
+    graph.discard(peg, 'Excluded during the reported TRIzol workup.')
+    cleanup_reagents = graph.input('cuaac_cleanup', '3 kDa Amicon centrifugal filter', MaterialKind.SELECTION)
+    pooled = graph.product('pooled_clicked_rna', 'Retained clicked RNA in the filtered pool',
+                           MaterialKind.MOLECULAR, state=native_state('clicked'))
+    carried_azide = graph.product('carried_unclicked_azide', 'Co-carried unclicked barcode DNA',
+                                   MaterialKind.MOLECULAR, state=native_state('unclicked'))
+    spent = graph.product('spent_cuaac_reagents', 'Filtrate containing removed CuAAC reagents', MaterialKind.WASTE)
+    graph.react('quench_and_clean', 'Filter the pool to remove residual click reagents', StepKind.CLEANUP,
+                ((extracted, InputRole.TEMPLATE), (cleanup_reagents, InputRole.SELECTION)),
+                (pooled, carried_azide, spent), changes_molecule=False)
+    graph.discard(spent, 'Removed through the centrifugal filter; class-specific recovery is unspecified.')
+    graph.declare_reviewed_scope(('cuaac_edta', 'quench_click', 'other_quenched_click_wells',
+                                  'pool_click_wells', 'cuaac_trizol', 'remove_click_peg'),
+                                 source + ', click chemistry Methods')
     zinc = graph.input('zinc_chloride', '10 mM ZnCl2, 5 min at 65 °C', MaterialKind.CONDITION)
     fragments = graph.product('fragmented_clicked_rna', 'fragmented clicked RNA–DNA conjugates', MaterialKind.MOLECULAR, state=native_state('fragmented'))
     graph.react('fragment_clicked_rna', 'Fragment the clicked RNA with ZnCl2', StepKind.FRAGMENTATION, ((pooled, InputRole.TEMPLATE), (zinc, InputRole.CONDITION)), (fragments,))

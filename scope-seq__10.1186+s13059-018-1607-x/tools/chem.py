@@ -196,8 +196,16 @@ def protocol_graph():
         p=g.input('cy5probe'+str(n+1),'Sourceopticalcycle'+str(n+1)+'200nMCy5probe',K.OLIGO,state=oligo_scene(revcomp(c),mod5='Cy5'));b.op('optical'+str(n+1),'Sourcecyclebackgroundscan/probehybridRT10min/wash/probescan',S.HYBRIDIZATION,((p,R.STRUCTURAL),),product='Sourceprobehybridizedbead/cDNAmixture; exactoccupancyunassigned')
         b.clean('optical_strip'+str(n+1),'Source150mMNaOHRT10minstrip/wash; retainbeads/cDNA, fluorescentprobephysicalreleasedfraction')
     region,otherregions=b.split('regions','Sourcecutdeviceinto10separateregions',[('selected','SelectedregionPDMS/beads, indexidentityunassigned',None),('other9','Other9physicallyseparateregions forindependentlibraryprep',None)])
-    b.op('region_extract','Source100percentethanol/vortex/sonicate/centrifuge; pelletbeads andremovePDMS',S.MAGIC,(b.cond('extract_conditions','Sourceethanolextractionconditions'),),product='Sourcebeadpellet; residualPDMS/ethanolfractionsseparatedbelow',state=bead_cdna())
-    b.clean('region_wash','SourcephysicalPDMSremoval/150mMNaOH/TE-SDS/TE-TW/waterwashes')
+    extraction = b.cond('extract_conditions', 'Ethanol, vortexing, sonication and centrifugation')
+    pellet = g.product('region_extract_product', 'Regional bead pellet carrying cDNA',
+                       K.MOLECULAR, state=bead_cdna())
+    pdms = g.product('region_pdms', 'Separated PDMS slab removed with tweezers', K.WASTE)
+    g.react('region_extract', 'Recover beads from the selected PDMS region',
+            S.EXTRACTION, ((region, R.TEMPLATE), extraction), (pellet, pdms),
+            changes_molecule=False)
+    g.discard(pdms, 'The source removes the slab after separating it from the bead pellet.')
+    b.x = pellet
+    b.clean('region_wash', 'Wash the extracted beads with NaOH, TE/SDS, TE/TW and water')
     pcrs=b.split('region_two_pcr','Sourceeachregionbeadssplitintotwo50ulPCRs',[('one','First50ulPCRbeadtemplate',None),('two','Second50ulPCRbeadtemplate',None)])
     froms=[]
     for j,templ in enumerate(pcrs):

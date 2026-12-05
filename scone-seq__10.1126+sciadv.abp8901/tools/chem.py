@@ -370,14 +370,21 @@ def protocol_graph():
              (p7_idx, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (indexed,),
             source=METHODS + " line 229",
             geometry=PCRGeometry.unavailable(
-                FINAL_LIBRARY, reason="Index windows are symbolic and the template is role-level."))
+                end_frag.state, reason="The incoming retagmented fragment has role-level ends; exact index-primer contacts remain open."))
 
-    ampure2 = g.input("ampure_2", "pooling and AMPure XP beads", MaterialKind.SELECTION)
+    index_peers = g.input("peer_indexed_libraries", "Other independently indexed samples",
+                          MaterialKind.LIBRARY)
+    unpurified_pool = g.product("unpurified_library_pool", "Pool of indexed samples before bead purification",
+                                MaterialKind.LIBRARY, state=indexed.state, inferred=True)
+    g.react("pool_indexed_samples", "Pool the indexed samples", StepKind.POOL,
+            ((indexed, InputRole.TEMPLATE), (index_peers, InputRole.TEMPLATE)), (unpurified_pool,),
+            changes_molecule=False, source=METHODS + " line 229")
+    ampure2 = g.input("ampure_2", "AMPure XP beads", MaterialKind.SELECTION)
     pooled = g.product("pooled_library", "pooled purified library", MaterialKind.LIBRARY,
                        state=FINAL_LIBRARY, inferred=True)
     sup2 = g.product("ampure_2_supernatant", "bead supernatant and washes", MaterialKind.WASTE)
-    g.react("pool_purify", "Pool samples and purify on AMPure XP", StepKind.CLEANUP,
-            ((indexed, InputRole.TEMPLATE), (ampure2, InputRole.SELECTION)), (pooled, sup2),
+    g.react("pool_purify", "Purify the indexed pool on AMPure XP", StepKind.CLEANUP,
+            ((unpurified_pool, InputRole.TEMPLATE), (ampure2, InputRole.SELECTION)), (pooled, sup2),
             source=METHODS + " line 229")
     g.discard(sup2, "removed with the bead supernatant")
 
@@ -419,7 +426,7 @@ def protocol_graph():
         "kapa_second_strand", "second_strand", "exo_i_2", "clear_adaptor", "amp_primer",
         "kapa_hotstart", "preamplify", "ampure_1", "purify_preamp", "p5_tn5", "tn5_library", "retagment",
         "p5_index_primers", "p7_index_primers", "kapa_hifi", "index_pcr", "ampure_2",
-        "pool_purify", "scdash", "scdash_deplete", "depleted_library"), AUTHORITY)
+        "peer_indexed_libraries", "pool_indexed_samples", "pool_purify", "scdash", "scdash_deplete", "depleted_library"), AUTHORITY)
     return g.require_publishable()
 
 

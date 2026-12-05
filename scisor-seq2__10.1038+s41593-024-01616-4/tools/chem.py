@@ -41,7 +41,7 @@ PARTIAL_READ1='CTACACGACGCTCTTCCGATCT'
 PARTIAL_TSO='AAGCAGTGGTATCAACGCAGAGTACAT'
 CELL=feature('scisor_cell_barcode','cell_barcode','whitelist',whitelist='source10x3primev3; native members/width unassigned')
 UMI=feature('scisor_umi','umi','random',note='native width unassigned in inspected originals')
-LIMIT='Native PacBio SMRTbell body/ligatinghairpin ends and precise polymerase circuit geometry remain source-bounded; originalKit2.0 is named but its detailed original is unread. ONTuses nativeSQK-LSK110/ACDE_9110_v110_revC_10Nov2020, not laterLSK114. Longread molecule length is not a fixed acquisitionwidth.'
+LIMIT='The Kit 2.0 reference identifies the adapter dT contact. Native hairpin bodies and the polymerase circuit remain unresolved. ONTuses nativeSQK-LSK110/ACDE_9110_v110_revC_10Nov2020, not laterLSK114. Longread molecule length is not a fixed acquisitionwidth.'
 SEQUENCING_ENDING=LIMIT
 READ_SPECS=(sp.read_spec('Sequencing output',None,'PacBioHiFi repeated-template observations or independent ONTPromethION72h experiment; native cell/UMI featurewidths unassigned','include'),)
 def cdna(stage='native input',captured=False,probe_present=True):
@@ -124,8 +124,16 @@ def protocol_graph():
      'SMRTbell Express 2.0 Overhang Adapter v3', kind='cohesive', polarity='3-prime',
      terminal_sequence='T', substrate_scenes=(pac.state,),
      statement='The named kit original PN 101-742-500 v01 identifies the v3 adapter T overhang '
-               'for single-dA-ended substrates. Full hairpin arms and sequencing primer sites remain unresolved.'));unresolved(g,off,'Nonclosedeligibility is notphysicaldiscard; actual0.6Xbeadpartition unassigned.')
- library=recover(g,'pb_final_spri',library,'Source0.6XSPRIselect afteradapterligation')
+               'for single-dA-ended substrates. Full hairpin arms and sequencing primer sites remain unresolved.'))
+ spri=g.input('pb_final_spri_selection','0.6× SPRIselect beads',M.SELECTION)
+ retained=g.product('pb_final_spri_retained','Post-ligation bead eluate containing closed SMRTbell templates',
+                    M.MOLECULAR,state=closed)
+ waste=g.product('pb_final_spri_waste','Unretained bead cleanup material',M.WASTE)
+ g.react('pb_final_spri','Purify the post-ligation mixture with SPRIselect',K.CLEANUP,
+         ((library,I.TEMPLATE),(off,I.TEMPLATE),(spri,I.SELECTION)),(retained,waste),
+         changes_molecule=False)
+ g.discard(waste,'Removed fraction; partition of native ligation off-products remains unresolved.')
+ library=retained
  pblib=g.product('pacbio_library','nativeKit2.0closedSMRTbelllibrary',M.LIBRARY,state=library.state)
  g.react('retain_pacbio','RetainnativePacBiolibrary',K.GENERIC,((library,I.TEMPLATE),),(pblib,),changes_molecule=False)
  g.sequence(pblib,SequencingPlan(limitation=LIMIT+' NativeSMRTbell closure known; exactcircuit/primergeometry unassigned.'))

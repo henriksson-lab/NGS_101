@@ -125,7 +125,18 @@ def scgestalt_graph(definition) -> ProtocolGraph:
     lineage_library = graph.product('lineage_library', 'scGESTALT lineage library', MaterialKind.LIBRARY, inferred=True, state=native_state('indexed'))
     graph.react('lineage_final_pcr', 'Final PCR on 1:10 diluted eluate: R1-PCRix + R2-PCR, KAPA HiFi (2 cycles 55 °C, 6–8 cycles 65 °C)', StepKind.PCR, ((short, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL), (r2, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (lineage_library,), geometry=PCRGeometry.unavailable(short.state, reason='R1-PCRix overlaps the GP12 arm and R2-PCR the PE1 overlap, but the bead PE1/cell-ID native component geometry is deferred to inDrops ref. 73.'))
     lineage_library = _ampure(graph, 'final_cleanup', 'Purify final library (0.6× AMPure XP)', lineage_library, '0.6×', kind=MaterialKind.LIBRARY, kept_label='sequencing-ready scGESTALT lineage library')
-    graph.sequence(lineage_library, SequencingPlan(limitation=definition.endpoint, read_lengths={'Read 1': 250, 'Index 1': 8, 'Index 2': 8, 'Read 2': 14}))
+    qubit = graph.product('lineage_qubit_sample', '1 µl Qubit concentration sample', MaterialKind.QC)
+    bioanalyzer = graph.product('lineage_size_sample', '1 µl BioAnalyzer DNA HS sample', MaterialKind.QC)
+    retained = graph.product('lineage_sequencing_stock', 'Lineage library retained for sequencing',
+                             MaterialKind.LIBRARY, state=lineage_library.state, inferred=True)
+    qc_source = source + '; final library quantification and quality check, steps 100–102'
+    graph.react('allocate_lineage_qc', 'Withdraw lineage library aliquots for concentration and size checks',
+                StepKind.SPLIT, ((lineage_library, InputRole.TEMPLATE),),
+                (qubit, bioanalyzer, retained), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Used for Qubit concentration measurement.'))
+    graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC, 'Used for BioAnalyzer sizing.'))
+    graph.declare_reviewed_scope(('allocate_lineage_qc', retained.id), qc_source)
+    graph.sequence(retained, SequencingPlan(limitation=definition.endpoint, read_lengths={'Read 1': 250, 'Index 1': 8, 'Index 2': 8, 'Read 2': 14}))
     graph.annotate(SourceDiscrepancy('r1_pcrix', 'Which supplementary table lists the R1-PCRix primers', (SourceClaim('Reagents primer table, R1-PCRix row (PMC6279253)', 'Index sequences: see Supplementary Table 2.'), SourceClaim("Reagent setup, 'R1-PCRix/R2-PCR primer mix'", 'See Supplementary Table 1 for a list of 24 R1-PCRix primer sequences.'), SourceClaim('Supplementary Information (MOESM1)', 'Table 1 lists sgRNA target sites; Table 2 lists R1-PCR-ix1 to ix24.')), 'The model takes R1-PCRix members from Supplementary Table 2 and shows ix1 as one example.', 'The supplement itself puts the 24 R1-PCR-ix sequences in Table 2.', 'Only the table label is in question; no primer sequence differs between the passages.'))
     graph.annotate(SourceDiscrepancy('lineage_nested_pcr2', 'PCR round-2 cycle numbering', (SourceClaim('Procedure, PCR round 2 thermocycler table', "Cycle rows read '1', '2–9', then '16' (final extension) and '17' (hold)."), SourceClaim('Procedure, PCR round 1 thermocycler table', "The analogous table reads '1', '2–16', '17', '18' (15 amplification cycles).")), 'The model gives no round-2 cycle count; it states only the 60 °C anneal.', "Rows 2–9 imply 8 cycles, but '16' for the next row implies 2–15 (14 cycles).", 'Which count the authors intended is not stated; Step 96 says to lower input or cycles if yield is high.'))
     graph.declare_reviewed_scope(REVIEWED, source)

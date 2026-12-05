@@ -150,14 +150,21 @@ def _scito_graph(d, final):
                 ((cells, InputRole.TEMPLATE), (tags, InputRole.SELECTION)),
                 (stained, unbound))
     graph.discard(unbound, "removed by the cell-washing steps before 10x loading")
+    peers = graph.input("other_stained_pools", "Other independently stained and washed cell pools",
+                        MaterialKind.MOLECULAR)
+    pooled = graph.product("pooled_stained_cells", "Combined cells carrying staining-pool tags",
+                           MaterialKind.MOLECULAR, state=stained.state)
+    graph.react("pool_stained_cells", "Combine independently stained cell pools", StepKind.POOL,
+                ((stained, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False)
     droplets = graph.input("droplets", "10x feature-barcoding droplet condition",
                            MaterialKind.CONDITION)
     occupied = graph.product("occupied_droplets", "overloaded droplets containing pool-resolved cells",
                              MaterialKind.MOLECULAR, state=stained.state)
     empty = graph.product("empty_droplets", "empty or unresolved droplets", MaterialKind.MOLECULAR)
-    graph.react("partition", "Combine stained pools and partition cells into droplets",
+    graph.react("partition", "Partition the combined cells into droplets",
                 StepKind.PARTITION,
-                ((stained, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)),
+                ((pooled, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)),
                 (occupied, empty), changes_molecule=False)
     graph.mark_terminal(Terminal(empty.id, Disposition.UNRESOLVED,
         "Empty or ambiguous droplets may yield sequence; absence of a resolvable combination "
@@ -204,7 +211,7 @@ def _scito_graph(d, final):
                    acquired_roles=tuple(READ_LENGTHS), limitation=d.endpoint))
     reviewed = ["cell_pools", "antibodies", "handle_oligos", "thunderlink",
                 "conjugate_handles", "splints", "hybridize_splints", "amicon_column",
-                "purify_tags", "stain", "droplets", "partition", "bead_primer",
+                "purify_tags", "stain", "other_stained_pools", "pool_stained_cells", "droplets", "partition", "bead_primer",
                 "extension_polymerase", "capture_tags", "feature_forward",
                 "feature_reverse", "feature_polymerase", "feature_pcr", "feature_library",
                 "feature_pre_forward", "feature_pre_reverse", "feature_pre_mix", "feature_preamp"]

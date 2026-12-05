@@ -245,8 +245,24 @@ def protocol_graph():
     tes_short=g.product("tes_short","short-fragment TES library",MaterialKind.LIBRARY,state=TES_SHORT)
     g.react("select_tss_sizes","Retain long and short TSS size fractions",StepKind.SELECTION,((tss_indexed,InputRole.TEMPLATE),(size_beads,InputRole.SELECTION)),(tss_long,tss_short),changes_molecule=False)
     g.react("select_tes_sizes","Retain long and short TES size fractions",StepKind.SELECTION,((tes_indexed,InputRole.TEMPLATE),(size_beads,InputRole.SELECTION)),(tes_long,tes_short),changes_molecule=False)
-    for material,construct,primers in ((tss_long,TSS_LONG,TSS_PRIMERS),(tss_short,TSS_SHORT,TSS_PRIMERS),(tes_long,TES_LONG,TES_PRIMERS),(tes_short,TES_SHORT,TES_PRIMERS)):
-        g.sequence(material,SequencingPlan(library=construct,primers=tuple(primers),acquired_roles=(),acquisition="unspecified",read_lengths=PE150))  # Methods: NovaSeq 6000 PE150; index cycles not stated
+    qc_source=SOURCE + " (low-throughput library preparation, final library assessment)"
+    analyzer=g.input("isoform_library_analyzer","Bioanalyzer 2100 or Qsep100",MaterialKind.CONDITION)
+    qc_reviewed=[analyzer.id]
+    for material,construct,primers in (
+            (tss_long,TSS_LONG,TSS_PRIMERS),(tss_short,TSS_SHORT,TSS_PRIMERS),
+            (tes_long,TES_LONG,TES_PRIMERS),(tes_short,TES_SHORT,TES_PRIMERS)):
+        qc=g.product(material.id+"_qc","Material allocated for library assessment",MaterialKind.QC)
+        retained=g.product(material.id+"_retained",material.label+" retained for sequencing",
+                           MaterialKind.LIBRARY,state=construct)
+        step=material.id+"_allocate_qc"
+        g.react(step,"Reserve material for library assessment",StepKind.SPLIT,
+                ((material,InputRole.TEMPLATE),(analyzer,InputRole.CONDITION)),
+                (qc,retained),changes_molecule=False,source=qc_source)
+        g.mark_terminal(Terminal(qc.id,Disposition.QC,"Analytical sample; volume and instrument choice unassigned."))
+        qc_reviewed.extend((step,retained.id))
+        g.sequence(retained,SequencingPlan(library=construct,primers=tuple(primers),
+                   acquired_roles=(),acquisition="unspecified",read_lengths=PE150))
+    g.declare_reviewed_scope(qc_reviewed,qc_source)
 
     atac_method=g.input("atac_method","Low-throughput accessibility preparation delegated to ref11; native reagents/assembly not assigned in this source cap",MaterialKind.CONDITION)
     atac_library=g.product("atac_library","paired low-throughput accessibility endpoint; assembly unassigned",MaterialKind.LIBRARY,state=ATAC)

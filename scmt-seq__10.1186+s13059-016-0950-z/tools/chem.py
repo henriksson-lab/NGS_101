@@ -335,11 +335,22 @@ def protocol_graph():
     g.annotate(DetailView(round1.id, "INFERRED — QP1 and QP2 contacts on the cited RRBS reference",
                           reference.statement, state=reference.rows()))
     page = g.input('page', 'PAGE selection of180–500bp', MaterialKind.SELECTION)
-    dna_library = g.product('dna_library', DNA.name, MaterialKind.LIBRARY, state=DNA)
+    selected = g.product('selected_page_interval', 'Selected DNA-bearing PAGE interval',
+                         MaterialKind.MOLECULAR, state=DNA)
     rejected = g.product('page_rejected', 'DNA outside selected PAGE fraction', MaterialKind.WASTE)
-    g.react('page_select', 'Select180–500bp after both PCR rounds', StepKind.SELECTION,
-            ((round2, InputRole.TEMPLATE), (page, InputRole.SELECTION)), (dna_library, rejected))
-    g.mark_terminal(Terminal(rejected.id, Disposition.DISCARD, reason='PAGE fraction outside180–500bp.'))
+    g.react('page_select', 'Select the 180–500 bp PAGE interval', StepKind.SELECTION,
+            ((round2, InputRole.TEMPLATE), (page, InputRole.SELECTION)), (selected, rejected),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(rejected.id, Disposition.DISCARD, reason='Outside the recovered PAGE interval.'))
+    recovery = g.input('page_recovery', 'Post-PAGE DNA purification; formulation unspecified',
+                       MaterialKind.SELECTION)
+    dna_library = g.product('dna_library', DNA.name, MaterialKind.LIBRARY, state=DNA)
+    residue = g.product('page_recovery_residue', 'Material excluded during post-PAGE purification',
+                        MaterialKind.WASTE)
+    g.react('purify_page_fraction', 'Purify DNA from the selected PAGE interval', StepKind.CLEANUP,
+            ((selected, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)), (dna_library, residue),
+            changes_molecule=False)
+    g.discard(residue, 'Excluded from the recovered library; composition unspecified.')
     g.sequence(rna_library, SequencingPlan(library=RNA, primers=(), limitation='Native RNA sequencing/index primers and acquired cycle allocation unassigned.'))
     g.sequence(dna_library, SequencingPlan(library=DNA, primers=(), limitation='HiSeq2500 known; native DNA sequencing/index primers and cycle allocation unassigned.'))
     g.declare_reviewed_scope((
@@ -351,5 +362,5 @@ def protocol_graph():
         'rrbs_lysis','release_dna','genome','lambda','mspi','digest','fragments','endprep',
         'prepare_ends','prepared','adapters','ligase','ligate','ligated','ligation_inactivation_heat','inactivate_ligase','bisulfite','convert',
         'converted','bs_recovery','purify_bs','recovered_bs','dna_f','dna_r','dna_pol',
-        'dna_pcr1','round1','second_f','second_r','dna_pcr2','round2','page','page_select','dna_library'), SOURCE)
+        'dna_pcr1','round1','second_f','second_r','dna_pcr2','round2','page','page_select','page_recovery','purify_page_fraction','dna_library'), SOURCE)
     return g.require_publishable()

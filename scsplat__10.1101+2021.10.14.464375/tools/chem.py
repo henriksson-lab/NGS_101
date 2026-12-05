@@ -296,7 +296,32 @@ def protocol_graph():
     graph.react("pcr_cleanup", "Second post-PCR0.8×SPRI recovery; final10µl elution", StepKind.CLEANUP,
                 ((first_recovered, InputRole.TEMPLATE), (spri3, InputRole.SELECTION)), (library, pcr_waste))
     graph.discard(pcr_waste, "removed with the bead supernatants")
-    graph.sequence(library, SequencingPlan(
+    pool_qc = graph.product("indexed_pool_qc", "Qubit or TapeStation quantification material",
+                            MaterialKind.QC)
+    retained = graph.product("quantified_indexed_pool", "Indexed pool retained after quantification",
+                             MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+    graph.react("quantify_indexed_pool", "Reserve material to quantify the indexed pool",
+                StepKind.SPLIT,((library,InputRole.TEMPLATE),),(pool_qc,retained),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(pool_qc.id,Disposition.QC,"Measured by Qubit or TapeStation."))
+    peers = graph.input("other_indexed_pools", "Other quantified dual-indexed scSPLAT pools",
+                        MaterialKind.LIBRARY)
+    combined = graph.product("combined_indexed_pools", "Combined dual-indexed scSPLAT pools",
+                             MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+    graph.react("combine_indexed_pools", "Combine the quantified indexed pools",StepKind.POOL,
+                ((retained,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(combined,),
+                changes_molecule=False)
+    qpcr = graph.product("final_qpcr_sample", "qPCR concentration sample",MaterialKind.QC)
+    sequencing_pool = graph.product("sequencing_pool", "Combined scSPLAT pool retained for sequencing",
+                                    MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+    graph.react("quantify_sequencing_pool", "Reserve material for final qPCR quantification",
+                StepKind.SPLIT,((combined,InputRole.TEMPLATE),),(qpcr,sequencing_pool),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qpcr.id,Disposition.QC,"Used for final library concentration determination."))
+    graph.declare_reviewed_scope(("quantify_indexed_pool",peers.id,"combine_indexed_pools",
+                                  "quantify_sequencing_pool",sequencing_pool.id),
+                                 src + "; final pool quantification and sequencing")
+    graph.sequence(sequencing_pool, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS, limitation=SEQUENCING_UNAVAILABLE, acquired_roles=("Read 1", "Read 2"),
         # PE150 is stated; index-read cycles are not. Pools carrying unique dual
         # indices were combined before sequencing, so the index reads demultiplex pools.

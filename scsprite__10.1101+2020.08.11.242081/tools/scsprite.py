@@ -292,14 +292,21 @@ def protocol_graph():
  historical_contact = predecessor_forward_contact()
  graph.annotate(DetailView(purified.id, "INFERRED — Historical SPRITE forward contact on DPM",
                            historical_contact.statement, state=historical_contact.rows()))
- gel=graph.input("gel_selection","1% E-gel, excise 300–1,000 bp; Zymo gel purification, elute 20 µl",
-                 MaterialKind.SELECTION)
+ gel=graph.input("gel_selection","1% E-gel, excise the 300–1,000 bp interval",MaterialKind.SELECTION)
+ selected=graph.product("gel_slice","Excised 300–1,000 bp agarose fraction",
+                        MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+ gel_waste=graph.product("gel_waste","Gel material outside the selected interval",MaterialKind.WASTE)
+ graph.react("gel_select","Run the E-gel and excise the desired interval",StepKind.SELECTION,
+             ((amplified,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,gel_waste),
+             changes_molecule=False)
+ graph.discard(gel_waste,"Left outside the excised interval.")
+ kit=graph.input("gel_purification_kit","Zymo Gel Purification Kit D4002",MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- gel_waste=graph.product("gel_waste","primer dimers, small non-specific and long amplicons outside 300–1,000 bp",
-                         MaterialKind.WASTE)
- graph.react("gel_select","Gel size-select 300–1,000 bp and purify",StepKind.SELECTION,
-             ((amplified,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(library,gel_waste))
- graph.discard(gel_waste,"left in the agarose outside the excised 300–1,000 bp window")
+ residue=graph.product("gel_extraction_waste","Material excluded from the column eluate",MaterialKind.WASTE)
+ graph.react("extract_gel_library","Purify the gel fraction on a column and elute in water",
+             StepKind.CLEANUP,((selected,InputRole.TEMPLATE),(kit,InputRole.SELECTION)),
+             (library,residue),changes_molecule=False)
+ graph.discard(residue,"Excluded from the recovered library eluate.")
  graph.sequence(library,SequencingPlan(
      library=FINAL_LIBRARY,primers=(),
      acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_UNAVAILABLE,

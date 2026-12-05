@@ -172,10 +172,24 @@ def protocol_graph():
     g.react("stop_digest","Stop DNase and digest protein; add circular carrier",StepKind.DEPROTEINIZATION,
         ((digested,InputRole.TEMPLATE),(carrier,InputRole.STRUCTURAL),(pk,InputRole.CATALYST),
          (stop,InputRole.CONDITION)),(stopped,))
-    extraction=g.input("dna_extraction","phenol–chloroform;ethanol precipitation with20µg glycogen",MaterialKind.CONDITION)
-    recovered=g.product("recovered_dna","purified genomic/carrier DNA mixture",MaterialKind.MOLECULAR,state=stopped.state)
-    g.react("recover_dna","Recover DNA by phenol–chloroform and ethanol precipitation",StepKind.EXTRACTION,
-        ((stopped,InputRole.TEMPLATE),(extraction,InputRole.CONDITION)),(recovered,),changes_molecule=False)
+    extraction = g.input("dna_extraction", "Phenol–chloroform extraction", MaterialKind.CONDITION)
+    aqueous = g.product("aqueous_dna", "Extracted aqueous genomic/carrier DNA mixture",
+                        MaterialKind.MOLECULAR, state=stopped.state)
+    separated = g.product("extraction_reject", "Fractions excluded from aqueous DNA recovery",
+                          MaterialKind.WASTE)
+    g.react("extract_dna", "Extract the stopped digest with phenol–chloroform", StepKind.EXTRACTION,
+            ((stopped, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
+            (aqueous, separated), changes_molecule=False)
+    g.discard(separated, "Excluded from the aqueous fraction sent to precipitation.")
+    precipitant = g.input("dna_precipitant", "Ethanol and 20 µg glycogen", MaterialKind.SELECTION)
+    recovered = g.product("recovered_dna", "Precipitated genomic/carrier DNA mixture",
+                          MaterialKind.MOLECULAR, state=aqueous.state)
+    unretained = g.product("precipitation_unretained", "Unretained precipitation fraction",
+                           MaterialKind.WASTE)
+    g.react("recover_dna", "Precipitate extracted DNA with ethanol and glycogen", StepKind.CLEANUP,
+            ((aqueous, InputRole.TEMPLATE), (precipitant, InputRole.SELECTION)),
+            (recovered, unretained), changes_molecule=False)
+    g.discard(unretained, "Excluded from precipitated DNA; constituent-specific recovery is unspecified.")
     repair=g.input("end_repair_mix","cited Illumina library end-preparation enzymes",MaterialKind.CATALYST)
     tailed=g.product("a_tailed_fragments","end-repaired dA-tailed genomic fragments (representative target subset)",
         MaterialKind.MOLECULAR,state=a_tailed_fragment_scene(),inferred=True,
@@ -231,7 +245,7 @@ def protocol_graph():
     g.sequence(library,SequencingPlan(library=final_library(),primers=tuple(SEQ_PRIMERS),
         acquisition="unspecified",limitation="Methods name HiSeq2500; actual acquired read/index roles and cycle mask remain unassigned. Kit primer sites do not establish acquisition."))
     g.declare_reviewed_scope(("cell","nuclease","digest","carrier","proteinase_k","stop_buffer","stop_digest",
-        "dna_extraction","recover_dna","end_repair_mix","end_prepare","adapters","ligase","adapter_ligation",
+        "dna_extraction","extract_dna","dna_precipitant","recover_dna","end_repair_mix","end_prepare","adapters","ligase","adapter_ligation",
         "p5_primer","indexed_p7_primer","pcr_polymerase","indexed_pcr",
         "size_selection","size_select","final_p5_primer","final_p7_primer","final_pcr","final_size_selection","final_size_select","library"),source)
     return g.require_publishable()

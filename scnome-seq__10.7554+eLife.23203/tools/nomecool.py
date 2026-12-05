@@ -319,8 +319,27 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     StepKind.SAMPLING, ((cleaned, InputRole.TEMPLATE), (qc_reagent, InputRole.CONDITION)),
                     (retained, qc), changes_molecule=False)
         graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical material stays outside sequencing."))
-        out = retained
-        extra_reviewed = ("ampure", "ampure_cleanup", "cleaned_library", "bioanalyzer", "qc_allocate", "library_stock")
+        cutoff = graph.input("pool_size_gate", "Mean library fragment size above 150 bp",
+                             MaterialKind.SELECTION)
+        eligible = graph.product("eligible_library_stock", "Indexed library passing the mean-size gate",
+                                 MaterialKind.LIBRARY, state=graph_state)
+        excluded = graph.product("excluded_library_stock", "Library stock outside the pooling criterion",
+                                 MaterialKind.LIBRARY)
+        graph.react("select_libraries_for_pool", "Select whole libraries by their measured mean fragment size",
+                    StepKind.SELECTION, ((retained, InputRole.TEMPLATE), (cutoff, InputRole.SELECTION)),
+                    (eligible, excluded), changes_molecule=False)
+        graph.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
+                                     "Excluded from the sequencing pool; physical fate unspecified."))
+        peers = graph.input("peer_eligible_libraries", "Other indexed libraries passing the mean-size gate",
+                            MaterialKind.LIBRARY)
+        out = graph.product("sequencing_pool", "Multiplexed pool of eligible scNOMe-seq libraries",
+                            MaterialKind.LIBRARY, state=graph_state)
+        graph.react("pool_selected_libraries", "Pool the eligible indexed libraries",
+                    StepKind.POOL, ((eligible, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                    (out,), changes_molecule=False)
+        extra_reviewed = ("ampure", "ampure_cleanup", "cleaned_library", "bioanalyzer", "qc_allocate",
+                          "library_stock", "pool_size_gate", "select_libraries_for_pool",
+                          "peer_eligible_libraries", "pool_selected_libraries", "sequencing_pool")
     graph.sequence(out, SequencingPlan(
         library=final, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),

@@ -9,7 +9,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
-from protocol_graph import (AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (AnnotationSlot, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
 UMI_FEATURE = feature("umi", "umi", "random")
@@ -307,11 +307,12 @@ def protocol_graph() -> ProtocolGraph:
     selected=selected_tagmented_strand()
     tagged=graph.product("selected_tagmented",selected.name,MaterialKind.MOLECULAR,state=selected)
     tag_waste=graph.product("tagment_waste","Tn5/Tn5 and TSO/Tn5 products lacking both PCR sites",
-                            MaterialKind.WASTE)
+                            MaterialKind.MOLECULAR)
     graph.react("tagment","Tagment enriched cDNA with i7-only Tn5",StepKind.TAGMENTATION,
                 ((amplified,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,tag_waste))
-    graph.discard(tag_waste,"fragments lacking the bead end and one s7 end are not PCR-selected")
+    graph.mark_terminal(Terminal(tag_waste.id, Disposition.UNRESOLVED,
+                                 "PCR selectivity does not establish physical clearance."))
     partial_p5=graph.input("partial_p5","partial-P5 selective primer",MaterialKind.OLIGO,
                            source=oligos,state=Construct([seg("Partial-P5",PARTIAL_P5,"p5")],
                                                          name="Partial-P5"))
@@ -328,8 +329,30 @@ def protocol_graph() -> ProtocolGraph:
                     PCRPrimer("indexed P7",il.P7+revcomp(P7_INDEX_READ)+nx.S7,
                               anneal_nt=len(nx.S7)),
                     statement="Published Supplementary Table 1 and the Supplementary Protocol library-enrichment step define Partial-P5 and the indexed P7/s7 primers."))
+    finishing_source = source + " (Library enrichment PCR and cleanup)"
+    def bead_cleanup(key, label, material, ratio):
+        beads = graph.input(key+"_beads", ratio+" AMPure XP", MaterialKind.SELECTION)
+        eluate = graph.product(key+"_eluate", label, MaterialKind.LIBRARY, state=final)
+        waste = graph.product(key+"_waste", "Unretained bead cleanup material", MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (eluate, waste), changes_molecule=False, source=finishing_source)
+        graph.discard(waste, "Excluded during physical cleanup; composition unassigned.")
+        return eluate
+
+    clean_well = bead_cleanup("well_spri", "Purify each indexed PCR well", library, "0.7×")
+    peers = graph.input("same_p7_peers", "Other purified PCR wells carrying the same P7 index",
+                        MaterialKind.LIBRARY)
+    pool = graph.product("same_p7_pool", "Pool of wells sharing the P7 index",
+                         MaterialKind.LIBRARY, state=final)
+    graph.react("pool_same_p7", "Pool purified wells with the same P7 barcode", StepKind.POOL,
+                ((clean_well, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pool,), changes_molecule=False, source=finishing_source)
+    final_pool = bead_cleanup("pool_spri", "Purify the common-P7 pool and elute in EB", pool, "0.8×")
+    graph.declare_reviewed_scope(("well_spri_beads", "well_spri", peers.id, "pool_same_p7",
+                                  "pool_spri_beads", "pool_spri", final_pool.id), finishing_source)
     lengths={"Read 1":21,"Index 1 (i7)":8,"Index 2 (i5)":16,"Read 2":78}
-    graph.sequence(library,SequencingPlan(
+    graph.sequence(final_pool,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"extract","Read 2":"include"}))

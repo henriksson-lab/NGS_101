@@ -205,7 +205,43 @@ def protocol_graph() -> ProtocolGraph:
                     template, forward, reverse,
                     statement="Table S12 prints scT7_S502 and N701. Their 3′ ends pair at the "
                               "15-base IVT connector and 15-base s7 site after the opening hold."))
-    graph.sequence(library, SequencingPlan(
+    finishing_source = source + " (scTHS-seq library validation, pooling and sequencing)"
+    gel_sample = graph.product("validation_gel_sample", "qPCR product aliquot for validation gel",
+                               MaterialKind.QC)
+    well_stock = graph.product("validated_well_stock", "Indexed PCR stock available for pooling",
+                               MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_validation", "Reserve a qPCR aliquot for gel validation", StepKind.SPLIT,
+                ((library, InputRole.TEMPLATE),), (gel_sample, well_stock), changes_molecule=False)
+    graph.mark_terminal(Terminal(gel_sample.id, Disposition.QC, "Used for the SYBR Gold-stained TBE gel."))
+    peers = graph.input("other_indexed_wells", "Aliquots of other uniquely indexed qPCR reactions",
+                        MaterialKind.LIBRARY)
+    pooled = graph.product("pooled_qpcr_library", "Pool of indexed qPCR reactions",
+                           MaterialKind.LIBRARY, state=final)
+    graph.react("pool_indexed_reactions", "Pool uniquely indexed qPCR aliquots", StepKind.POOL,
+                ((well_stock, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False)
+    size_source = ("Sos et al. 2016, THS-seq Methods, PMID 26846207, gel size selection; "
+                   "cited by the scTHS-seq pooling Methods.")
+    selector = graph.input("pool_size_selection", "Gel size selection, approximately 220–1,000 bp",
+                           MaterialKind.SELECTION, source=size_source)
+    selected = graph.product("size_selected_pool", "Size-selected indexed pool",
+                             MaterialKind.LIBRARY, state=final)
+    excluded = graph.product("size_excluded_pool", "Material outside the retained size fraction",
+                             MaterialKind.MOLECULAR)
+    graph.react("select_pool_sizes", "Size-select the indexed pool", StepKind.SELECTION,
+                ((pooled, InputRole.TEMPLATE), (selector, InputRole.SELECTION)),
+                (selected, excluded), changes_molecule=False, source=size_source)
+    graph.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED, "Fate of excluded material is unspecified here."))
+    qubit = graph.product("qubit_sample", "Pooled library aliquot for Qubit", MaterialKind.QC)
+    retained = graph.product("sequencing_pool", "Size-selected pool retained after quantification",
+                             MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_pool_qc", "Reserve pool material for Qubit quantification", StepKind.SPLIT,
+                ((selected, InputRole.TEMPLATE),), (qubit, retained), changes_molecule=False)
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit quantification."))
+    graph.declare_reviewed_scope(("allocate_validation", peers.id, "pool_indexed_reactions",
+                                  selector.id, "select_pool_sizes", "allocate_pool_qc", retained.id),
+                                 finishing_source)
+    graph.sequence(retained, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_lengths={"Read 1": 50, "Index 1 (i7)": 8, "Index 2 (i5)": 32},
         read_uses={"Read 1": "include", "Index 1 (i7)": "extract",

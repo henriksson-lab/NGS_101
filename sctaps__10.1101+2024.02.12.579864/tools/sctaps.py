@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "taps__10.1038+s415
 from taps import taps_path
 from chemdraw import Construct, Scene, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from tagmentation import loaded_tn5_adapter
 
@@ -186,21 +186,28 @@ def front_end(g: ProtocolGraph, controls_label: str):
                   MaterialKind.CATALYST)
     tagged = g.product("tagged", "Tn5-bound cell-barcoded fragments with nine-base gaps (gaps not drawn)",
                        MaterialKind.MOLECULAR, state=tagged_scene("i5/i7 transposon arms joined to genomic 5′ ends"))
-    same_arm = g.product("same_arm_fragments", "i5/i5 or i7/i7 fragments and unproductive insertions", MaterialKind.WASTE)
+    same_arm = g.product("same_arm_fragments", "i5/i5 or i7/i7 fragments and unproductive insertions", MaterialKind.MOLECULAR)
     g.react("tagment", "Tagment with one well-specific i5/i7 transposome", StepKind.TAGMENTATION,
             ((lysate, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
              (tn5, InputRole.CATALYST)), (tagged, same_arm))
-    g.discard(same_arm, "carried into PCR; lacks one i5 and one i7 arm, so it is not exponentially amplified by the paired XT primers; no physical separation is modelled")
-    sds = g.input("sds_strip", "1.11 µl 1.0% SDS 5 min RT, then 1.24 µl 5.0% NP-40 or Triton X-100 5 min RT", MaterialKind.CONDITION)
-    stripped = g.product("stripped", "protein-free gapped cell-barcoded fragments", MaterialKind.MOLECULAR,
+    g.mark_terminal(Terminal(same_arm.id, Disposition.UNRESOLVED,
+                             "PCR selectivity does not establish physical clearance of same-arm products."))
+    sds = g.input("sds_strip", "SDS for transposase stripping", MaterialKind.CONDITION)
+    stripped = g.product("stripped", "Gapped cell-barcoded fragments after Tn5 release", MaterialKind.MOLECULAR,
                          state=tagged_scene("Tn5 released; nine-base gaps remain (not drawn)"))
-    g.react("strip", "Strip Tn5 with SDS and neutralize", StepKind.DEPROTEINIZATION,
+    g.react("strip", "Strip Tn5 with SDS", StepKind.DEPROTEINIZATION,
             ((tagged, InputRole.TEMPLATE), (sds, InputRole.CONDITION)), (stripped,), changes_molecule=False)
+    detergent = g.input("neutralizer", "NP-40 or Triton X-100", MaterialKind.CONDITION)
+    neutralized = g.product("neutralized_fragments", "Neutralized gapped cell-barcoded fragments",
+                            MaterialKind.MOLECULAR, state=stripped.state)
+    g.react("neutralize_sds", "Neutralize SDS before gap filling", StepKind.QUENCHING,
+            ((stripped, InputRole.TEMPLATE),(detergent, InputRole.CONDITION)),
+            (neutralized,),changes_molecule=False)
     phusion = g.input("gap_fill_polymerase", "12.35 µl 2× Phusion High-Fidelity PCR Master Mix (F531L), 72 °C 5 min", MaterialKind.CATALYST)
     filled = g.product("gap_filled", "gap-filled cell-barcoded duplex", MaterialKind.MOLECULAR,
                        state=tagged_scene("barcoded, gap-filled single-cell fragment"))
     g.react("gap_fill", "Fill the nine-base transposition gaps", StepKind.EXTENSION,
-            ((stripped, InputRole.TEMPLATE), (phusion, InputRole.CATALYST)), (filled,))
+            ((neutralized, InputRole.TEMPLATE), (phusion, InputRole.CATALYST)), (filled,))
     peers = g.input("peer_wells", "gap-filled fragments from the other 95 indexed wells", MaterialKind.MOLECULAR,
                     state=tagged_scene("other well-indexed gap-filled fragments"))
     controls = g.input("conversion_controls", controls_label, MaterialKind.MOLECULAR)
@@ -263,7 +270,7 @@ def library_back_end(g: ProtocolGraph, template, library: Construct, reviewed: l
                                      read_lengths=READ_LENGTHS, read_uses=READ_USES))
     g.declare_reviewed_scope([
         "single_cell_dna", "protease_lysis", "lyse", "i5_transposon", "i7_transposon", "tn5", "tagment",
-        "sds_strip", "strip", "gap_fill_polymerase", "gap_fill", "peer_wells", "conversion_controls",
+        "sds_strip", "strip", "neutralizer", "neutralize_sds", "gap_fill_polymerase", "gap_fill", "peer_wells", "conversion_controls",
         "pool_wells", "pool_purification", "purify_pool", *reviewed,
         "xt_i5_primer", "xt_i7_primer", "pcr_polymerase", "library_pcr", "amplified",
         "size_selection", "size_select", "library"], SOURCE)

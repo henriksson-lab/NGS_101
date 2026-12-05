@@ -1,4 +1,5 @@
 """scSNV-seq transcript, barcode and genotype branches."""
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import role
 import seqprimers as sp
@@ -170,11 +171,35 @@ def protocol_graph():
                                                           overhang_inferred=True)),inferred=True)
  g.react("rna_fragment","INFERRED — fragment, end-repair and dA-tail transcriptome cDNA",
          StepKind.FRAGMENTATION,((large,InputRole.TEMPLATE),(prep,InputRole.CONDITION)),(prepared,))
- kit=g.input("rna_kit","remaining named 10x 5′ HT transcriptome construction reagents",MaterialKind.CONDITION)
- rna=g.product("rna_library","native transcriptome endpoint",MaterialKind.LIBRARY,state=RNA)
- g.react("rna_construct","Complete native 5′ HT transcriptome library",StepKind.MAGIC,
-         ((prepared,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(rna,),
-         reason="The 5′ HT v2 gene expression guide describes size selection, adapter ligation and sample-index PCR. Study-specific adapter and primer structures and run settings remain unassigned.")
+ beads=g.input("gex_spri","SPRIselect for the 5′ HT v2 guide workups",MaterialKind.SELECTION)
+ def gex_cleanup(key, label, material, kind=MaterialKind.MOLECULAR):
+  retained=g.product(key+"_retained",label,kind,state=material.state,inferred=True)
+  waste=g.product(key+"_excluded","Excluded SPRIselect fraction",MaterialKind.WASTE)
+  g.react(key,label,StepKind.CLEANUP,
+          ((material,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(retained,waste),
+          changes_molecule=False,source=GEX_SOURCE)
+  g.discard(waste,"Excluded during the guide's physical cleanup.")
+  return retained
+
+ selected=gex_cleanup("rna_size_select","Size-select end-prepared cDNA",prepared)
+ adapter=g.input("rna_adapter","5′ HT v2 GEX ligation adapter; study strand order unassigned",MaterialKind.ADAPTER)
+ ligase=g.input("rna_ligase","5′ HT v2 GEX ligation mix",MaterialKind.CATALYST)
+ ligated=g.product("rna_ligated","Adapter-ligated cDNA; native junctions unassigned",
+                   MaterialKind.MOLECULAR,state=Construct((role("Adapter-ligated endogenous cDNA"),)),inferred=True)
+ g.react("rna_ligate","INFERRED — attach the GEX library adapter",StepKind.LIGATION,
+         ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
+         geometry=AdapterLigationGeometry.unavailable("CG000513 describes adapter ligation; the native adapter strands and junction are unresolved.",selected.state),
+         source=GEX_SOURCE)
+ ligated_clean=gex_cleanup("rna_post_ligation","Recover adapter-ligated cDNA",ligated)
+ i5=g.input("rna_i5","GEX sample-index primer at the i5 end; member unassigned",MaterialKind.OLIGO)
+ i7=g.input("rna_i7","GEX sample-index primer at the i7 end; member unassigned",MaterialKind.OLIGO)
+ index_mix=g.input("rna_index_mix","GEX sample-index PCR mix",MaterialKind.CATALYST)
+ indexed=g.product("rna_indexed","Indexed transcriptome library",MaterialKind.MOLECULAR,state=RNA,inferred=True)
+ g.react("rna_index_pcr","INFERRED — amplify and index the transcriptome library",StepKind.PCR,
+         ((ligated_clean,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),
+          (index_mix,InputRole.CATALYST)),(indexed,),source=GEX_SOURCE,
+         geometry=PCRGeometry.unavailable(ligated_clean.state,reason="Native adapter junctions and indexed primer contacts remain unassigned."))
+ rna=gex_cleanup("rna_final_cleanup","Purify the indexed transcriptome library",indexed,MaterialKind.LIBRARY)
  guides=g.product("guide_aliquot","mixed small-fraction aliquot for guide/iBAR",MaterialKind.MOLECULAR,state=small.state)
  puros=g.product("puro_aliquot","mixed small-fraction aliquot for PuroR",MaterialKind.MOLECULAR,state=small.state)
  g.react("split_small","Aliquot small fraction for analogous nested enrichments",StepKind.SPLIT,((small,InputRole.TEMPLATE),),(guides,puros),changes_molecule=False)
@@ -201,7 +226,7 @@ def protocol_graph():
  g.sequence(dna,SequencingPlan(library=GENO,limitation="Distinct MissionBio DNA-cell identities, computationally linked to Chromium clonal descendants via vector identifiers; read/index geometry unassigned."))
  g.sequence(rna,SequencingPlan(library=RNA,limitation="Named10x5′HT endpoint; native run geometry/cycles unassigned."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
- g.declare_reviewed_scope(("rna_prep","rna_fragment","rna_prepared"),GEX_SOURCE)
+ g.declare_reviewed_scope(("rna_prep","rna_fragment","rna_prepared","gex_spri","rna_size_select","rna_adapter","rna_ligase","rna_ligate","rna_post_ligation","rna_i5","rna_i7","rna_index_mix","rna_index_pcr","rna_final_cleanup",rna.id),GEX_SOURCE)
  return g.require_publishable()
 
-REVIEWED=("expanded","sample_populations","partition_condition","partition","guide_rt_primer","puro_rt_primer","rt","bead","rt_capture","cdna_forward","cdna_reverse","cdna_polymerase","cdna_pcr","spri","fractionate","rna_kit","rna_construct","split_small","guide_first_forward","guide_first_reverse","guide_polymerase","guide_first_pcr","guide_nested_forward","guide_nested_reverse","guide_nested_pcr","guide_library","puro_first_forward","puro_first_reverse","puro_polymerase","puro_first_pcr","puro_nested_forward","puro_nested_reverse","puro_nested_pcr","puro_library","tapestri_kit","tapestri_construct","genotype_library","rna_library")
+REVIEWED=("expanded","sample_populations","partition_condition","partition","guide_rt_primer","puro_rt_primer","rt","bead","rt_capture","cdna_forward","cdna_reverse","cdna_polymerase","cdna_pcr","spri","fractionate","split_small","guide_first_forward","guide_first_reverse","guide_polymerase","guide_first_pcr","guide_nested_forward","guide_nested_reverse","guide_nested_pcr","guide_library","puro_first_forward","puro_first_reverse","puro_polymerase","puro_first_pcr","puro_nested_forward","puro_nested_reverse","puro_nested_pcr","puro_library","tapestri_kit","tapestri_construct","genotype_library")

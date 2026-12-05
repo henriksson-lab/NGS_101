@@ -102,18 +102,28 @@ def graph_for(protocol: str) -> ProtocolGraph:
     graph.react("pool", "Pool wells after cell-barcode installation", StepKind.POOL,
                 ((switched, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
                 (pooled,), changes_molecule=False)
+    concentrator = graph.input("cdna_column", "DNA Clean & Concentrator-5 column",
+                               MaterialKind.SELECTION)
+    concentrated = graph.product("concentrated_cdna", "Concentrated pooled cDNA",
+                                 MaterialKind.MOLECULAR, state=pooled.state)
+    excluded = graph.product("cdna_column_waste", "Unretained column fractions", MaterialKind.WASTE)
+    graph.react("concentrate_cdna", "Purify and concentrate pooled cDNA", StepKind.CLEANUP,
+                ((pooled, InputRole.TEMPLATE),(concentrator, InputRole.SELECTION)),
+                (concentrated, excluded), changes_molecule=False)
+    graph.discard(excluded, "Excluded during column recovery.")
     exonuclease = graph.input("exonuclease_i", "exonuclease I",
                               MaterialKind.CATALYST)
     cleaned = graph.product("cleaned_cdna", "pooled cDNA after primer removal",
                             MaterialKind.MOLECULAR, state=switched_state)
     primer_waste = graph.product("unused_primer_waste",
                                  "digested unused primer products",
-                                 MaterialKind.WASTE)
-    graph.react("remove_unused_primers", "Remove unused primers with exonuclease I",
-                StepKind.CLEANUP,
-                ((pooled, InputRole.TEMPLATE),
+                                 MaterialKind.MOLECULAR)
+    graph.react("remove_unused_primers", "Digest unused primers with exonuclease I",
+                StepKind.DIGESTION,
+                ((concentrated, InputRole.TEMPLATE),
                  (exonuclease, InputRole.CATALYST)), (cleaned, primer_waste))
-    graph.discard(primer_waste, "unused primers are digested before preamplification")
+    graph.mark_terminal(Terminal(primer_waste.id, Disposition.UNRESOLVED,
+                                 "The digest does not establish physical clearance."))
 
     preamp_primer = PCRPrimer("SINGV6", S.PCR_HANDLE)
     preamp_oligo = graph.input("preamp_primer", "SINGV6 preamplification primer",
@@ -133,6 +143,22 @@ def graph_for(protocol: str) -> ProtocolGraph:
                     preamp_state, preamp_primer,
                     statement="SINGV6 binds the shared handle at both cDNA ends."))
 
+    cdna_beads = graph.input("preamp_ampure", "0.6× AMPure XP for full-length cDNA", MaterialKind.SELECTION)
+    purified = graph.product("purified_preamp", "Purified full-length cDNA",
+                             MaterialKind.MOLECULAR, state=preamp_state)
+    wash = graph.product("preamp_cleanup_waste", "Excluded bead cleanup fractions", MaterialKind.WASTE)
+    graph.react("purify_preamp", "Purify full-length cDNA on AMPure XP", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE),(cdna_beads, InputRole.SELECTION)),
+                (purified, wash), changes_molecule=False)
+    graph.discard(wash, "Excluded during bead cleanup.")
+    preamp_qc = graph.product("preamp_qubit_sample", "Qubit sample of purified full-length cDNA",
+                              MaterialKind.QC)
+    xt_input = graph.product("quantified_cdna", "Full-length cDNA retained for Nextera XT",
+                             MaterialKind.MOLECULAR, state=preamp_state)
+    graph.react("quantify_preamp", "Reserve material to quantify purified cDNA", StepKind.SPLIT,
+                ((purified, InputRole.TEMPLATE),), (preamp_qc, xt_input), changes_molecule=False)
+    graph.mark_terminal(Terminal(preamp_qc.id, Disposition.QC, "Used for Qubit dsDNA HS quantification."))
+
     transposome = graph.input("transposome", "s7-loaded Nextera transposome",
                               MaterialKind.ADAPTER,
                               state=Construct([seg("s7", nx.S7, "s7"),
@@ -147,7 +173,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
         MaterialKind.WASTE)
     graph.react("tagment", "Tagment amplified full-length cDNA",
                 StepKind.TAGMENTATION,
-                ((amplified, InputRole.TEMPLATE),
+                ((xt_input, InputRole.TEMPLATE),
                  (transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)),
                 (tagmented, tagment_waste))
@@ -228,8 +254,8 @@ def graph_for(protocol: str) -> ProtocolGraph:
     reviewed = [
         "mrna", "barcoded_oligo_dt", "reverse_transcriptase",
         "reverse_transcription", "tso", "template_switch", "peer_wells", "pool",
-        "exonuclease_i", "remove_unused_primers", "preamp_primer",
-        "preamp_polymerase", "preamp", "transposome", "tn5", "tagment",
+        "cdna_column", "concentrate_cdna", "exonuclease_i", "remove_unused_primers", "preamp_primer",
+        "preamp_polymerase", "preamp", "preamp_ampure", "purify_preamp", "quantify_preamp", "transposome", "tn5", "tagment",
         "p5_enrichment_primer", "n7_index_primer", "library_polymerase", "index_gap_fill",
         "enrichment_pcr", "library_ampure", "library_bead_cleanup", "library_gel",
         "library_gel_select", "library_gel_column", "extract_gel_library", "allocate_qubit", "library",

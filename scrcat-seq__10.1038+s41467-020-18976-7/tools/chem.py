@@ -223,7 +223,22 @@ def protocol_graph():
     g.react("size_select", "Select 200–300 bp fragments on E-Gel SizeSelect", StepKind.SELECTION,
             ((cleaned, InputRole.TEMPLATE), (egel, InputRole.SELECTION)), (selected, rejected), source=METHODS)
     g.discard(rejected, "left outside the collected size window")
-    g.sequence(selected, SequencingPlan(
+    qc = g.product("bioanalyzer_sample", "Library assessment aliquot", MaterialKind.QC)
+    retained = g.product("retained_cell_library", "Size-selected library retained after QC",
+                         MaterialKind.LIBRARY, state=TES_LIBRARY, inferred=True)
+    g.react("allocate_bioanalyzer", "Reserve material for Bioanalyzer assessment", StepKind.SPLIT,
+            ((selected, InputRole.TEMPLATE),), (qc, retained), changes_molecule=False, source=METHODS)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, "Used for assessment on the Agilent Bioanalyzer 2100."))
+    peers = g.input("other_indexed_libraries", "Other indexed libraries for multiplexed sequencing",
+                    MaterialKind.LIBRARY)
+    pool = g.product("sequencing_pool", "Multiplexed scRCAT-seq library pool",
+                     MaterialKind.LIBRARY, state=TES_LIBRARY, inferred=True)
+    g.react("pool_indexed_libraries", "Pool indexed libraries for sequencing", StepKind.POOL,
+            ((retained, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+            (pool,), changes_molecule=False, source=AUTHORITY + " (Fig. 1a legend)")
+    g.declare_reviewed_scope(("allocate_bioanalyzer", retained.id, peers.id, "pool_indexed_libraries", pool.id),
+                             METHODS + "; Fig. 1a legend")
+    g.sequence(pool, SequencingPlan(
         library=TES_LIBRARY, primers=TES_PRIMERS,
         acquired_roles=tuple(p.role for p in TES_PRIMERS), read_lengths=READ_LENGTHS,
         limitation="Illumina X Ten PE150 (Methods); the primer set and index-read cycles are not stated, "
