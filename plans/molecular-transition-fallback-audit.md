@@ -2329,3 +2329,12 @@ molecule is represented as a fresh supply at the next step. Preserve
 physical allocation, companion fractions and the distinction between the
 main published route and a delegated alternative. Check both the graph
 and the rendered handoff for each supported correction.
+
+### Checkpoint 3520 source priorities
+
+Prioritize disabled entries with a verified single publication finding or
+an original now reachable through an independent archive. Check the original
+section against the recorded blocker before changing the graph. Use direct
+publication validation and visible-reaction checks to decide whether the
+supported repair is sufficient for restoration. Record exact remaining
+requirements when another original or molecular relation is still open.

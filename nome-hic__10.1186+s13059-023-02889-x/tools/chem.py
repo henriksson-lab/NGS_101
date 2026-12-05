@@ -317,8 +317,43 @@ def protocol_graph():
     dna=op(g,'bisulfite',mix,'Source EZ DNA Methylation-Gold D5006 conversion',
            S.CHEMICAL_CONVERSION,reagent='Historical Zymo D5006',
            product='Converted DNA and reaction companions before separation from beads',state=converted)
-    dna=clean(g,'converted_recover',dna,'Source DNA separated from streptavidin beads after CT conversion',
-              state=converted)
+    dna = clean(g, 'converted_recover', dna,
+                'Separate treated DNA from streptavidin beads after CT conversion')
+    zymo_reference = ('Zymo EZ DNA Methylation-Gold D5005/D5006 manual, '
+                      'Sample Processing steps 3–9, conditional kit-family reference.')
+    column = g.input('bisulfite_spin_column', 'Reference Zymo-Spin IC column and M-Binding Buffer',
+                     K.SELECTION, inferred=True, source=zymo_reference)
+    bound = g.product('bisulfite_column_bound', 'Treated DNA retained by the reference spin column',
+                      K.MOLECULAR, inferred=True)
+    flow = g.product('bisulfite_column_flowthrough', 'Separated column flow-through',
+                     K.WASTE, inferred=True)
+    g.react('bisulfite_column_bind', 'INFERRED — bind treated DNA to the Zymo spin column',
+            S.CLEANUP, ((dna, R.TEMPLATE), (column, R.SELECTION)), (bound, flow),
+            source=zymo_reference)
+    g.discard(flow, 'Excluded by the guide-reference spin-column operation.')
+    desulphonation = g.input('desulphonation_buffer', 'Reference M-Wash and M-Desulphonation Buffer',
+                             K.CONDITION, inferred=True, source=zymo_reference)
+    desulphonated = g.product('desulphonated_column_template', 'Column-retained desulphonated DNA',
+                              K.MOLECULAR, state=converted, inferred=True)
+    g.react('desulphonate_template', 'INFERRED — wash and desulphonate column-bound DNA',
+            S.CHEMICAL_CONVERSION, ((bound, R.TEMPLATE), (desulphonation, R.CONDITION)),
+            (desulphonated,), source=zymo_reference)
+    eluate = clean(g, 'bisulfite_column_elute', desulphonated,
+                   'INFERRED — wash and elute the converted DNA', state=converted)
+    selected = g.product('index_pcr_input', 'Reported 100 ng converted DNA allocated to PCR',
+                         K.MOLECULAR, state=converted)
+    reserve = g.product('index_pcr_input_remainder', 'Any recovered DNA outside the selected PCR aliquot',
+                        K.MOLECULAR)
+    pcr_source = 'Published Additional file 1, Library amplification and sequencing.'
+    g.react('allocate_index_pcr', 'Allocate the reported 100 ng DNA input for indexing PCR',
+            S.SPLIT, ((eluate, R.TEMPLATE),), (selected, reserve),
+            changes_molecule=False, source=pcr_source)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, 'Amount and fate of the remainder are unassigned.'))
+    g.declare_reviewed_scope(('bisulfite_spin_column', 'bisulfite_column_bind', 'desulphonation_buffer',
+                              'desulphonate_template', 'bisulfite_column_elute_condition',
+                              'bisulfite_column_elute'), zymo_reference)
+    g.declare_reviewed_scope(('allocate_index_pcr',), pcr_source)
+    dna = selected
     forward=g.input('index_pcr_primer_f','Truncated TruSeq-compatible primer family, first end',
                     K.OLIGO,state=scene('first family','[exact primer/index geometry unassigned]'))
     reverse=g.input('index_pcr_primer_r','Truncated TruSeq-compatible primer family, opposite end',

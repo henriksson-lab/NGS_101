@@ -296,5 +296,10 @@
     "verification": "13directfocusedPASS; noPAGE_FILE/build introduced; chemistry26steps27unresolved0contradictory; sourceguard0exactclaims0failed5unassembledexternaloligos. Actualcorrection/geometry/libraryinventorygateissuesremain.",
     "source_items_still_uncovered": true,
     "missing_information_claims": []
+  },
+  "checkpoint_3500": {
+    "source": "Published PNAS SI p. 6, High-throughput sequencing, text twin lines 265–272.",
+    "finding": "NaOH denaturation is now an explicit duplex-to-strand transition. Both strand outcomes enter the same adjustment stock and PE101 plan. Preserved literal 15 pmol with volume unresolved; no concentration-unit correction inferred. Prior correction review only adds funding.",
+    "scope": "Private human analytical library acquisition handoff. No public sequencing reads sampled."
   }
 }

@@ -321,22 +321,34 @@ def graph_for_sample(fraction='polyA',bs=True):
               'phusion', 'pcr_nucleotides', 'pcr_buffer', 'pcr_water', 'pcr']
     purified=clean('ampure',amplified,'Source AMPure-recovered library','Source AMPureXP cleanup',K.LIBRARY)
     qa = g.product('library_qc', 'Bioanalyzer DNA-chip analytical sample', K.QC)
-    stock = g.product('library_stock', 'Library stock for lane loading following quality control', K.LIBRARY)
+    library_interval = Segment('Library duplex interval; bases unassigned', 'XXXXXXXX', placeholder=True)
+    duplex = Scene.duplex([library_interval], label='Indexed library duplex')
+    stock = g.product('library_stock', 'Library stock for lane loading following quality control',
+                      K.LIBRARY, state=duplex)
     g.react('library_qc_allocate', 'Allocate Bioanalyzer quality-control and sequencing material',
-            S.SPLIT, ((purified, R.TEMPLATE),), (qa, stock))
+            S.SPLIT, ((purified, R.TEMPLATE),), (qa, stock), changes_molecule=False)
     g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Source DNA-chip concentration and quality assessment.'))
     alkali = g.input('naoh', 'NaOH denaturation condition', K.CONDITION)
-    denatured = g.product('denatured_library', 'Denatured library before loading adjustment',
-                           K.LIBRARY)
+    first = Scene()
+    first.strand('first', [library_interval], label='Single strand of indexed library')
+    second = Scene()
+    second.strand('second', [library_interval], label='Complementary single strand of indexed library')
+    strand_a = g.product('denatured_library_a', 'One strand class in the same loading preparation',
+                         K.MOLECULAR, state=first)
+    strand_b = g.product('denatured_library_b', 'Complementary strands in the same loading preparation',
+                         K.MOLECULAR, state=second)
     g.react('flowcell_denature', 'Denature the library strands with NaOH',
-            S.GENERIC, ((stock, R.TEMPLATE), (alkali, R.CONDITION)),
-            (denatured,), changes_molecule=False,
-            reason='Both strands remain in the same loading preparation.')
-    condition = g.input('lane_condition', 'Source loading adjustment; buffer and volume unassigned',
+            S.STRAND_SEPARATION, ((stock, R.TEMPLATE), (alkali, R.CONDITION)),
+            (strand_a, strand_b))
+    condition = g.input('lane_condition', 'Adjust to reported 15 pmol; buffer and volume unassigned',
                         K.CONDITION)
-    final = g.product('library', 'Adjusted denatured library for a separate flow-cell lane', K.LIBRARY)
-    g.react('adjust_lane_input', 'Adjust the denatured library for separate-lane loading',
-            S.GENERIC, ((denatured, R.TEMPLATE), (condition, R.CONDITION)),
+    singles = Scene()
+    singles.strand('first', [library_interval], label='Single strand of indexed library')
+    singles.strand('second', [library_interval], label='Complementary single strand of indexed library')
+    final = g.product('library', 'Adjusted denatured library for a separate flow-cell lane',
+                      K.LIBRARY, state=singles)
+    g.react('adjust_lane_input', 'Adjust both strand classes in the same preparation for lane loading',
+            S.GENERIC, ((strand_a, R.TEMPLATE), (strand_b, R.TEMPLATE), (condition, R.CONDITION)),
             (final,), changes_molecule=False)
     scope += ['library_qc_allocate', 'naoh', 'lane_condition', 'flowcell_denature',
               'adjust_lane_input', 'library']

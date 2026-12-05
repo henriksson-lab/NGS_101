@@ -176,5 +176,10 @@
       "oligo_scraper": "10 sequence hits in4 representations, reviewed pointers; carrier figure is image-based and inspected directly",
       "verification": "12 focused checks PASS; source guard combined1exact/0fail/12unknownwholeinputs, no exemptions. Combined122unresolved chemical claims/0contradictions. Normal page builds deliberately rejected by unchanged required-source gate; no public HTML/pairing acceptance claimed."
     }
-  ]
+  ],
+  "checkpoint_3500": {
+    "source": "Published PMC6193298 Methods XML lines 179–181 and Additional file 4 (MOESM4) mRNA “PCR Enrichment,” text lines 75–91.",
+    "finding": "The actual indexed library recovered from 0.9× AMPure now supplies the sequencing terminal directly. The selected source does not support a further partition of this stock into a loading aliquot and untransferred remainder. Study historical kit identity and native PCR/acquisition geometry remain open.",
+    "scope": "Private selected analytical mRNA branch, downstream workup only. No sequencing reads sampled."
+  }
 }

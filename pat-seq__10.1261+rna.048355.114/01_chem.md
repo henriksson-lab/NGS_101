@@ -140,3 +140,5 @@ alignment. Exact instrument cycles, selected ScriptSeq index, and loaded
 primer contact remain open. No reads were sampled.
 [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE53461)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX395575%2CSRX395576)
+
+🟢 Supplemental Methods Step 7 specifies that the facility cleans the pooled libraries with a bead reagent to remove primers, then quantifies the cleaned pool. The schematic follows that pool directly to sequencing after the analytical allocation. Bead product identity, quantification method and allocation volume remain open.

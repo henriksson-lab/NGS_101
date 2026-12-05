@@ -345,13 +345,18 @@ def full_mrna_graph():
         'NEB E7335 v3.1 p. 7 gives the Universal PCR Primer. The local insert–adaptor junction matches '
         'its 3′ end but is also compatible with the index primer terminal tract.',
         state=universal_primer_reference()))
-    ds=clean('final_cleanup',ds,'0.9x');ds=aliquot('loading',ds,'Selected finished mRNA library loading contribution; volume unassigned')
-    lib = g.product('library_handoff_product', 'Selected purified indexed ds-cDNA library',
+    finishing_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
+    final_beads = g.input('final_cleanup_beads', '0.9× AMPure XP for indexed PCR cleanup',
+                          K.SELECTION, source=finishing_source)
+    lib = g.product('library_handoff_product', 'Indexed ds-cDNA recovered from final AMPure cleanup',
                     K.LIBRARY, state=ds.state)
-    g.react('library_handoff', 'Transfer selected finished DNA to sequencing', S.GENERIC,
-            ((ds, R.TEMPLATE),), (lib,), changes_molecule=False)
-    g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Illumina-compatible indexed mRNA DNA library; selected read cycles and occupied primer geometry are unassigned in this source-scoped model. Separate degenerate-primer captured-library experiment is not imported.'))
-    g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','loading','library_handoff','library_handoff_product'),SOURCE)
+    excluded = g.product('final_cleanup_removed', 'Excluded AMPure cleanup fractions', K.WASTE)
+    g.react('final_cleanup', 'Recover the indexed mRNA library using 0.9× AMPure XP',
+            S.CLEANUP, ((ds, R.TEMPLATE), (final_beads, R.SELECTION)), (lib, excluded),
+            changes_molecule=False, source=finishing_source)
+    g.discard(excluded, 'Physical cleanup rejects; the recovered size distribution is unassigned.')
+    g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Illumina-compatible indexed mRNA DNA library; selected read cycles and occupied primer geometry are unassigned in this source-scoped model. Library QC and loading allocations are unresolved. The separate captured-library experiment uses degenerate primers.'))
+    g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','library_handoff_product'),SOURCE)
     g.add_source_item(SourceItem(
         'unreviewed_full_library',
         'Study-era E7490/E7530 procedure, study oligo pack, native PCR and sequencing geometry',

@@ -87,3 +87,16 @@ procedure and leaves the adapter contact and exact junction open.
 The human workflow cools the dA-tailed half-dumbbell before column purification and Tris elution. The methylated Y-adapter ligation then receives a volume adjustment before SPRI cleanup, with the LowTE eluate feeding bisulfite preparation. The historical adapter geometry and the printed recipe-volume discrepancy remain unresolved. [Published Supplemental Protocol, Steps 4–5](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/).
 
 The published hairpin order places the sole dU opposite A in the representative fold. Supplemental Protocol Step 4 and the NEB M0304 catalogue support a local incision product with a loop-side 3′ hydroxyl and a genomic-side 5′ deoxyribose phosphate. The schematic computes the paired stem intervals on both sides of that site. The study-wide occupancy and the methylated Y-adapter and indexing-primer junctions remain open. [Published Supplemental Protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/) · [NEB Endonuclease IV technical catalogue, p. 120](https://www.neb.com/-/media/nebus/files/catalogs/us_neb_catalog_technicalreference_2023_24.pdf?rev=6dcf66d74d5143bf95a30392599457b3#page=120).
+
+### Hairpin interval in the published mate-trimming design
+
+Supplemental Protocol Step 3 gives the 46-base synthetic hairpin
+order. The journal's Supplemental Code, `Read_Processing/TrimRead.py`,
+provides two reverse-complementary 47-base trimming motifs for the
+paired reads. A conditional copy of the complete hairpin after
+bisulfite conversion and PCR matches 46 bases of both motifs, with
+one additional terminal base in each motif. The private page shows
+the matched 46-base interval. This evidence describes the analysis
+design. It leaves the extra base's molecular origin, observed
+occupancy and the native Y-adapter and primer junctions open.
+[Published supplemental materials and code](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/)

@@ -154,6 +154,22 @@ def add_clicktag_recovery(graph, supernatant, authority):
     recovered = cleanup(graph, 'recover_short_tags', supernatant,
                         'Recover short ClickTag products from the supernatant',
                         'SPRI recovery, ethanol washes and water elution', state=template)
+    assay_source = 'US20190276818A1, Example 5, Multiplexed scRNA-Seq Proof of Concept.'
+    retained = graph.product('retained_short_tags', 'Recovered short tags retained for amplification',
+                             K.MOLECULAR, state=recovered.state, inferred=True)
+    aliquot = graph.product('short_tag_qc', 'Reference aliquot for Qubit quantification', K.QC,
+                            inferred=True)
+    graph.react('allocate_short_tag_qc', 'INFERRED from Example 5 — reserve short-tag QC material',
+                S.SPLIT, ((recovered, R.TEMPLATE),), (retained, aliquot),
+                changes_molecule=False, source=assay_source)
+    assay = graph.input('short_tag_qc_assay', 'Qubit High-Sensitivity DNA assay', K.CONDITION,
+                        inferred=True, source=assay_source)
+    result = graph.product('short_tag_qc_result', 'Analytical short-tag concentration result', K.QC)
+    graph.react('measure_short_tags', 'INFERRED from Example 5 — quantify the short tags',
+                S.GENERIC, ((aliquot, R.TEMPLATE), (assay, R.CONDITION)), (result,),
+                changes_molecule=False, source=assay_source)
+    graph.mark_terminal(Terminal(result.id, Disposition.QC, 'Assay material does not enter PCR.'))
+    graph.declare_reviewed_scope(('allocate_short_tag_qc', assay.id, 'measure_short_tags'), assay_source)
     forward = graph.input('tag_pcr_forward', 'R1-P5 forward PCR primer', K.OLIGO,
                           state=Construct([Segment('R1-P5', TAG_FORWARD_PRIMER)]))
     reverse = graph.input('tag_pcr_reverse', 'Candidate staggered P7+A1.2 primer',
@@ -171,7 +187,7 @@ def add_clicktag_recovery(graph, supernatant, authority):
     products = graph.product('amplified_clicktag', 'ClickTag amplification reaction',
                              K.MOLECULAR)
     graph.react('tag_pcr', 'Separate amplification of recovered ClickTag products',
-                S.PCR, ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL),
+                S.PCR, ((retained, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (enzyme, R.CATALYST)),
                 (products,), geometry=geometry)
     selected = cleanup(graph, 'size_selected_clicktag', products,

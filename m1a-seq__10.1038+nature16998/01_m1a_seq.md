@@ -123,3 +123,5 @@ because the study's adapter stock and exact finishing procedure
 remain unassigned.
 [NEBNext Ultra E7530 manual, §3.5](https://www.neb.com/-/media/nebus/files/manuals/manuale7530.pdf),
 [Associated m1A-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4842015/)
+
+🟢 The associated accepted manuscript specifies 10 pM template per sample for cluster generation with the TruSeq SR Cluster Kit v3, followed by HiSeq 2500 sequencing using TruSeq SBS v3-HS and the TruSeq Multiplex Sequencing Primer Kit. The private schematic places this loading preparation after the unresolved library finishing step. Applicability to the final published Methods and complete geometry remain open.

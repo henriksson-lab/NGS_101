@@ -106,3 +106,12 @@ original adapter order, activation and occupied junction remain open.
 [Thermo Scientific FastAP product information](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012876_FastAP_Thermo_Alkaline_Phosphatase_ef0651_UG.pdf#page=1)
 
 Supplementary Table 1a prints the synthetic transcript and its Sanger RT primer. The primer’s full 28-base footprint pairs with the transcript’s 3′ interval, shown in a separate validation panel. The strand-specific library workflow instead shows the recovered single-stranded cDNA with a 3′ hydroxyl at the second ligation boundary. The original sequencing adapter and library primer contacts remain unresolved. [Associated manuscript, Sanger validation and library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8130014/).
+
+### Post-ligation cDNA recovery
+
+The cited Shishkin et al. Online Methods use SPRI workups after adapter
+ligation to remove free adapter and dimers. The ac4C-seq graph shows
+an inferred recovery of the 3′-ligated first-strand cDNA before PCR.
+The ac4C-seq Methods specify the reaction order. Its native bead ratio,
+carryover, exact adapters and occupied primer contacts remain unassigned.
+[Shishkin et al., RNA sequencing library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4712044/)

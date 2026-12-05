@@ -103,3 +103,5 @@ surface-template preparation unresolved. The period cBot guide (Illumina
 15006165 rev. C, “Cluster Generation Workflow”) describes amplification,
 linearization and blocking upstream of primer hybridization for its standard
 runs. Its standard recipe does not identify this study’s run chemistry.
+
+🟢 The published T-fill reaction describes sequencing the cBot-prepared clusters on HiSeq 2000 after primer annealing and unlabeled dT fill. The schematic uses those surface-bound clusters directly as the acquisition material. The historical V2 primer identity and complete native read geometry remain open.

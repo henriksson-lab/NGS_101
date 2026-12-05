@@ -348,19 +348,21 @@ def protocol_graph():
     g.react('pool_pcr', 'Pool products from the parallel PCR tubes', S.POOL,
             tuple((product, R.TEMPLATE) for product in products), (pooled,))
     library = cleanup(g, 'library', 'AMPure XP size fractionation', pooled, pooled.state)
-    measured = g.product('nanodrop_sample', 'NanoDrop concentration measurement material', K.QC)
-    retained = g.product('quantified_library', 'Size-fractionated DNA preparation after quantification',
-                         K.MOLECULAR, state=library.state)
-    g.react('allocate_library_qc', 'Measure purified library concentration by NanoDrop',
-            S.SPLIT, ((library, R.TEMPLATE),), (retained, measured),
-            source=amplification_source)
-    g.mark_terminal(Terminal(measured.id, Disposition.QC,
-                             'Analytical material outside the sequenced preparation.'))
-    g.declare_reviewed_scope(('allocate_library_qc',), amplification_source)
+    aliquot = g.product('nanodrop_sample', 'Separate NanoDrop concentration aliquot', K.QC)
     sequenced = g.product('sequencing_library', 'Whole-genome chromatin-contact library', K.LIBRARY,
                           state=library.state)
-    g.react('sequencing_input', 'Submit size-fractionated library for paired-end HiSeq 2000 sequencing',
-            S.GENERIC, ((retained, R.TEMPLATE),), (sequenced,), changes_molecule=False)
+    g.react('allocate_library_qc', 'Separate a concentration measurement aliquot from the purified library',
+            S.SPLIT, ((library, R.TEMPLATE),), (sequenced, aliquot),
+            source=amplification_source)
+    instrument = g.input('nanodrop_instrument', 'NanoDrop-1000 spectrophotometer',
+                         K.CONDITION, source=amplification_source)
+    measured = g.product('nanodrop_measurement', 'Measured purified library concentration', K.QC)
+    g.react('measure_library_concentration', 'Quantify the purified library by NanoDrop',
+            S.GENERIC, ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (measured,),
+            changes_molecule=False, source=amplification_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical sample.'))
+    g.declare_reviewed_scope(('allocate_library_qc', 'nanodrop_instrument',
+                              'measure_library_concentration'), amplification_source)
     g.sequence(sequenced, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 101, 'Read 2': 101},
@@ -369,7 +371,7 @@ def protocol_graph():
                    'spot on average. Physical primer and index geometry remain unresolved.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','glycoblue','precipitation_supplies','precipitate_dna','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail_datp','library_a_tail_buffer','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_transfer_buffer','transfer_capture','capture_bw_condition','capture_bw_step','capture_neb_condition','capture_neb_step','capture_eb_condition','capture_eb_step','capture_resuspend_buffer','capture_resuspend','forward','reverse','kapa','allocate_pcr','pcr','parallel_pcr','pool_pcr','library_condition','library_step'),g.authority)
     g.declare_reviewed_scope(('dangling_dntps', 'shear_buffer', 'prepare_shear'), dangling_source)
-    g.declare_reviewed_scope(('sequencing_input', 'sequencing_library'), g.authority)
+    g.declare_reviewed_scope(('sequencing_library',), g.authority)
     g.add_source_item(SourceItem('unreviewed_vor_and_assembly','Post-ligation strand assembly and run assignment',
                                  'The version of record is verified for the selected route. Physical '
                                  'bridge/insert assembly, actual index member and index acquisition remain open.'))
@@ -379,7 +381,7 @@ def protocol_graph():
         'The first-stage concentration is left unassigned.',
         'The two source descriptions are numerically inconsistent.',
         'The actual chromatin dA-tailing concentration remains unresolved.'))
-    g.annotate(SourceDiscrepancy('sequencing_input','Published read lengths differ',
+    g.annotate(SourceDiscrepancy('sequencing_library','Published read lengths differ',
         (SourceClaim('Version of record, whole-genome library amplification', '101 bases per paired-end read'),
          SourceClaim('Version of record, mapping and processing', '150 bases per paired-end read')),
         'The model uses 101 bases per mate for the selected K562 replicate.',

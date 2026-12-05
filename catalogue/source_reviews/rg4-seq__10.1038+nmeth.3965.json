@@ -354,5 +354,10 @@
       "graph input/step 'rt_primer' has no source-inventory item"
     ],
     "verification": "rG4-seq10PASS/G4RP-seq10PASS; combinedsourceguard4checked0failed1unassigned-index input without exactstate,0exceptions; chemistry6+13unresolved0contradictory. No PAGE_FILE/builders; no failing builder introduced."
+  },
+  "checkpoint_3500": {
+    "source": "Final published Nature Methods Online Methods “rG4-seq library preparation,” mirrored typeset article lines 2077–2098.",
+    "finding": "Both selected single-strand cDNA gel steps now distinguish excision from published crushed-slice TEN 250 extraction and cleanup. Exact sequence and index obligations remain open.",
+    "scope": "Private human analytical route, native and adaptor-ligated cDNA physical workup. No sequencing reads sampled."
   }
 }

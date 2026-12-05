@@ -1,8 +1,8 @@
 """Bounded REAP-seq library model from the published supplement.
 
 This starts at the source's 0.6x SPRI split. It is deliberately not a complete
-cell-to-two-library graph. The inaccessible main Methods and the RNA branch remain
-source-review obligations, rather than being filled from a modern 10x recipe.
+cell-to-two-library graph. The 10x v1 RNA branch and native PCR details
+remain source-review obligations.
 """
 from pathlib import Path
 import sys
@@ -158,17 +158,37 @@ def protocol_graph():
     p5 = g.input('p5_index','P5 / P5-Sample_Index-Part_Rd1 primers (Table 6)',K.OLIGO)
     p7 = g.input('p7','P7 primer as printed in Table 6; strand use unresolved',K.OLIGO)
     polymerase = g.input('polymerase','PCR polymerase; exact formulation/conditions outside inspected supplement scope',K.CATALYST)
-    lib = g.product('protein_library','Indexed REAP protein library; strand reconstruction inferred',K.LIBRARY,
+    amplified = g.product('protein_amplified','Indexed REAP protein library; strand reconstruction inferred',K.LIBRARY,
                     state=Scene.duplex(list(protein_library())),inferred=True,
                     source=SOURCE+'; Table 7 arrangement reconstructed; Table 6 P7 orientation still to resolve')
     g.react('protein_pcr','Amplify protein reporters with sample index and flow-cell adapters',S.PCR,
-            ((cleaned,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST)),(lib,),
-            geometry=PCRGeometry.unavailable(protein_reporter(show_index_primer=True), reason='The terminal 20-base indexed P5 footprint matches the inferred reporter arm. Table 6 prints P7 in reverse-complement orientation. Its native use and the division between PCR stages remain open pending the main Methods.'))
+            ((cleaned,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),
+            geometry=PCRGeometry.unavailable(protein_reporter(show_index_primer=True), reason='The terminal 20-base indexed P5 footprint matches the inferred reporter arm. Table 6 prints P7 in reverse-complement orientation. The reviewed Online Methods leave its native use and the division between PCR stages unresolved.'))
+    qc_source = "Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6"
+    lib = g.product('protein_library', 'Protein library retained for paired-end sequencing',
+                    K.LIBRARY, state=amplified.state)
+    assays = (
+        ('bioanalyzer', 'Agilent Bioanalyzer High Sensitivity DNA chip', 'protein-library size profile'),
+        ('qubit', 'Qubit dsDNA HS assay', 'protein-library concentration'),
+    )
+    aliquots = tuple(g.product(key + '_aliquot', instrument + ' analytical sample', K.QC)
+                     for key, instrument, _ in assays)
+    g.react('allocate_protein_qc', 'Separate protein-library sizing and quantitation aliquots',
+            S.SPLIT, ((amplified, R.TEMPLATE),), (lib, *aliquots), source=qc_source)
+    g.declare_reviewed_scope(('allocate_protein_qc',), qc_source)
+    for (key, instrument, measurement), aliquot in zip(assays, aliquots):
+        device = g.input(key + '_instrument', instrument, K.CONDITION, source=qc_source)
+        result = g.product(key + '_measurement', measurement + ' measured', K.QC)
+        g.react(key + '_measure', 'Measure ' + measurement + ' with ' + instrument,
+                S.GENERIC, ((aliquot, R.TEMPLATE), (device, R.CONDITION)),
+                (result,), changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Separate analytical sample.'))
+        g.declare_reviewed_scope((device.id, key + '_measure'), qc_source)
     g.sequence(lib,SequencingPlan(library=protein_library(),primers=PRIMERS,
         acquired_roles=tuple(LENGTHS),read_lengths=LENGTHS,
         read_uses={'Read 1':'include','Index 1 (i7)':'include','Read 2':'include'},
         unplaced_reads=(I5,),
-        limitation='This is only the protein branch. Coordinates are inferred from published Table 7; i5 standard priming orientation and upstream PCR primer polarity remain unresolved.'))
+        limitation='This is only the protein branch. Coordinates are inferred from published Table 7; i5 standard priming orientation and upstream PCR primer polarity remain unresolved. Online Methods report an optional BluePippin cleanup if impurities are detected. This view follows the branch that needs no BluePippin selection.'))
     g.declare_reviewed_scope((
         'silane_eluate','spri_beads','spri_split','protein_fraction','rna_fraction',
         'exonuclease','exo_treated','exo_digest','p5_index','p7',
@@ -185,6 +205,7 @@ def render_page():
         info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The graph starts at the 0.6× SPRI selection of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library construction after size selection remains open. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
         panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_size_selected')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')),
         sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,)),
         '</div>'])
 

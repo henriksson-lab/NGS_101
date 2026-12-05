@@ -19,6 +19,19 @@ def clean(g,key,current,procedure,*,state=None,kind=K.MOLECULAR,chemical_state=N
     kept=g.product(key+'_kept','Recovered '+procedure+'; exact molecular recovery/carryover unquantified',kind,state=state,chemical_state=chemical_state)
     waste=g.product(key+'_waste','Physical separation fractions; no complete target specificity assumed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((current,R.TEMPLATE),(reagent,R.SELECTION)),(kept,waste));g.discard(waste,'Actual source physical separation only.');return kept
+def recover_cdna_slice(graph, key, material, interval, *, chemical_state=None):
+    gel = graph.input(key + "_reagent", "10% denaturing TBE gel", K.SELECTION)
+    selected = graph.product(key + "_slice", f"Excised {interval} cDNA-containing gel slice",
+                             K.MOLECULAR, state=material.state)
+    rest = graph.product(key + "_outside", "Gel material outside the cut interval", K.WASTE)
+    graph.react(key, f"Excise the {interval} cDNA interval", S.SELECTION,
+                ((material, R.TEMPLATE), (gel, R.SELECTION)), (selected, rest),
+                changes_molecule=False)
+    graph.discard(rest, "The material outside the excised interval stays in the gel.")
+    return clean(graph, key + "_extract", selected,
+                 "Crush gel, extract in 1× TEN 250 at 80 °C for 30 min, then clean and concentrate",
+                 state=material.state, chemical_state=chemical_state)
+
 from adapter_ligation import AdapterLigationGeometry
 PAGE_FILE = "rg4-seq.html"
 TITLE = "rG4-seq — original human RNA library"
@@ -196,7 +209,7 @@ def graph_for_condition(condition='K+'):
     cDNA=g.product("ss_cdna","Single-strand cDNA and RNA hydrolysis products",K.MOLECULAR,state=ss_state)
     g.react("hydrolyze_rna","Degrade the RNA after RT",S.CHEMICAL_CONVERSION,
             ((hybrid,R.TEMPLATE),(alkali,R.STRUCTURAL),(heat,R.CONDITION)),(cDNA,))
-    cDNA=clean(g,"first_cdna_gel",cDNA,"Recover the 35–500 nt cDNA gel interval and concentrate",state=ss_state)
+    cDNA=recover_cdna_slice(g, "first_cdna_gel", cDNA, "35–500 nt")
     a5=g.input("adapter5","5′ phosphorylated, 3′ C3-blocked DNA5′ adapter",K.ADAPTER,state=adapter_scene("5"))
     lig5=g.input("ligase5","Quick T4 DNA Ligase",K.CATALYST)
     linked5_state=linked_strand("Adapter-ligated cDNA", (RT_PART,CDNA_INSERT,A5_PART,
@@ -207,8 +220,7 @@ def graph_for_condition(condition='K+'):
     g.react("ligate5","Join the 5′-phosphorylated DNA5′ adapter to the cDNA 3′ end",S.LIGATION,
             ((cDNA,R.TEMPLATE),(a5,R.STRUCTURAL),(lig5,R.CATALYST)),(linked5,),geometry=ligation_ready("5"))
     original = Construct(linked5_state.strands["strand"].segs, name="Gel-recovered adapter-ligated cDNA")
-    ready=clean(g,"second_cdna_gel",linked5,"Recover the 75–500 nt ligated cDNA gel interval",
-                state=linked5_state, chemical_state=original)
+    ready=recover_cdna_slice(g, "second_cdna_gel", linked5, "75–500 nt", chemical_state=original)
     forward=g.input("forward","Table 1 forward PCR primer",K.OLIGO,state=pcr_primer_scene("forward"))
     reverse=g.input("reverse","Table 1 reverse PCR primer, I2 example",K.OLIGO,state=pcr_primer_scene("reverse","I2"))
     polymerase=g.input("polymerase","KAPA HiFi ReadyMix; nine cycles after initial 95 °C hold",K.CATALYST)
@@ -266,8 +278,10 @@ def graph_for_condition(condition='K+'):
        "fragment", "fragment_cleanup_reagent", "fragment_cleanup", "pnk", "dephosphorylate",
        "adapter3", "ligase3", "ligate3", "ligate3_cleanup_reagent", "ligate3_cleanup",
        "allocate_folding_conditions", "fold_condition", "fold", "rt_primer", "rt_enzyme", "rt", "naoh", "hydrolysis_conditions",
-       "hydrolyze_rna", "first_cdna_gel_reagent", "first_cdna_gel", "adapter5", "ligase5", "ligate5",
-       "second_cdna_gel_reagent", "second_cdna_gel", "forward", "reverse", "polymerase", "forward_allocation",
+       "hydrolyze_rna", "first_cdna_gel_reagent", "first_cdna_gel", "first_cdna_gel_extract_reagent",
+       "first_cdna_gel_extract", "adapter5", "ligase5", "ligate5",
+       "second_cdna_gel_reagent", "second_cdna_gel", "second_cdna_gel_extract_reagent",
+       "second_cdna_gel_extract", "forward", "reverse", "polymerase", "forward_allocation",
        "first_pcr_copy", "pcr",
        "library_gel_reagent", "library_gel", "sample_qpcr", "qpcr_kit", "quantify_library",
        "other_libraries", "pool", "sequencing_pool",

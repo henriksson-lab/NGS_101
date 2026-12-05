@@ -130,3 +130,16 @@ It leaves the native primer stock, the actual paired library and the
 reverse PCR contact open. No reads were sampled.
 [Bartel Lab protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)
 [Illumina genomic DNA oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+
+### First PCR daughter and sequencing-primer contact
+
+The printed Solexa forward primer has a 21-base terminal match on
+a first cDNA strand that reaches the complete 5′ RNA adapter. The
+model now computes that primer's daughter through both adapter
+boundaries. On this conditional daughter, the Illumina gDNA primer
+pairs immediately beside the RNA-derived nucleotide corresponding
+to the retained terminal adenylate. The loaded primer and the
+native final library remain unassigned. The printed Solexa reverse
+primer still does not establish a second PCR contact.
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3057491/) ·
+[Bartel Lab protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)

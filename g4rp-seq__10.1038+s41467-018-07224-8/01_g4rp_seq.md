@@ -160,3 +160,15 @@ tracked separately, with their study disposition unassigned. The input
 record does not establish a TRIzol revision, detailed recovery settings
 or a TruSeq kit edition.
 [GEO input sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3090949)
+
+### Conditional RNA recovery after Ribo-Zero depletion
+
+The G4RP-seq Methods name Ribo-Zero rRNA removal before TruSeq
+library preparation. The 2016 Ribo-Zero guide describes cleanup of the
+depleted supernatant and offers multiple workups. The pull-down preview
+now follows its ethanol precipitation example through pellet recovery,
+wash and resuspension, with the two removed liquids tracked separately.
+This is one reference route. The cleanup used in the study and its RNA
+recovery remain unassigned.
+[Published G4RP-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6226477/) ·
+[Illumina Ribo-Zero guide, pp. 14–15](https://jp.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf#page=14)

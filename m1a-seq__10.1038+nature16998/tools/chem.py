@@ -208,7 +208,19 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     kit=g.input('kit','Downstream library-preparation supplies; exact composition and historical oligos unassigned',K.MOLECULAR)
     library=g.product('library','Source library population; full DNA polymers/read sites/indices unassembled',K.LIBRARY)
     g.react('library_prep','Finish the sequencing library from the cDNA preparation',S.MAGIC,((opened,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The associated Methods name E7530-family first-strand synthesis. The downstream comparator is conditional. The study-specific end preparation, adapter assembly and amplification remain unassigned.')
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1',),limitation='Associated AM HiSeq2500/TruSeqSRv3; cycles, full primer/index geometry and final-VOR applicability unverified.'))
+    loading_source = 'Associated accepted manuscript PMC4842015 m1A-seq Methods line 160'
+    cluster_stock = g.input('cluster_loading', '10 pM per sample; Illumina TruSeq SR Cluster Kit v3',
+                            K.CONDITION, source=loading_source)
+    loaded = g.product('loaded_library', 'DNA library prepared for single-read cluster generation',
+                       K.LIBRARY)
+    g.react('allocate_for_clustering', 'Prepare 10 pM template per sample for cluster generation',
+            S.GENERIC, ((library, R.TEMPLATE), (cluster_stock, R.CONDITION)),
+            (loaded,), changes_molecule=False, source=loading_source)
+    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',),
+        limitation='Associated accepted manuscript reports HiSeq 2500, TruSeq SBS v3-HS and the '
+                   'TruSeq Multiplex Sequencing Primer Kit. Cycles, complete primer/index geometry '
+                   'and final published Methods applicability remain unverified.'))
+    g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id), loading_source)
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
     g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))
     g.add_source_item(SourceItem('pending_vor','Final published Methods applicability','https://doi.org/10.1038/nature16998'))
@@ -227,7 +239,7 @@ def render_page():
              'supplement. INFERRED — the later NEBNext E7530 comparator shows a representative '
              'cDNA cleanup, end preparation and adapter workup. Final Methods applicability, study-specific '
              'adapter and amplification geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
         '</main>',
     ))
 

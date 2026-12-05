@@ -8,7 +8,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-019-0372-z/MediaObjects/41587_2019_372_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSupplementaryFig1a–c originalPDFp2+caption; sample-tagFig2/3captions; no full Methods",
+      "inspection_scope": "PublishedSupplementaryFig1a\u2013c originalPDFp2+caption; sample-tagFig2/3captions; no full Methods",
       "local_file": "/husky/henriksson/NGS101_papers/sources/clicktags-fixed-cell-original__10.1038+s41587-019-0372-z/s41587-019-0372-z_41587_2019_372_MOESM1_ESM.pdf",
       "md5": "28ba9d580d950398bec436b449252154",
       "source_identity": "Springer supplementary file"
@@ -46,9 +46,16 @@
       "id": "source_author_patent",
       "role": "other",
       "locator": "https://patents.google.com/patent/US20190276818A1/en",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Source-author original methods disclosure. Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing, corroborated by published Supplementary Figure 19 for the separated library endpoints. Used only for post-amplification size separation, with no transfer of upstream conditions."
+      "reason": "Source-author original methods disclosure. Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing, corroborated by published Supplementary Figure 19 for the separated library endpoints. Used only for post-amplification size separation, with no transfer of upstream conditions.",
+      "source_version": "US20190276818A1, published patent application",
+      "pass_1": {
+        "reviewer": "checkpoint_3500_source_reader",
+        "date": "2026-12-06",
+        "locations": "Example 5, Multiplexed scRNA-Seq Proof of Concept and Species Mixing and ClickTag Multiplexing, HTML lines 1458\u20131483",
+        "finding": "Example 5 describes Qubit HS quantification of recovered short tags before independent amplification and size selection. The disclosure qualifies a reference handoff only; native article-version preparation is unresolved."
+      }
     }
   ],
   "bounded_checks": [
@@ -58,7 +65,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Bounded source-positive component/prefix model; not full preparation/source review",
-      "locations": "PublishedSupplementaryFig1a–c originalPDFp2+caption; sample-tagFig2/3captions; no full Methods; Publishedmodifiedoligoinventory:BC21and3primeaminevariants; exactmodifications/sequencefamily; workbookheaderTable2,publisherTable4",
+      "locations": "PublishedSupplementaryFig1a\u2013c originalPDFp2+caption; sample-tagFig2/3captions; no full Methods; Publishedmodifiedoligoinventory:BC21and3primeaminevariants; exactmodifications/sequencefamily; workbookheaderTable2,publisherTable4",
       "findings": "See note for exact source-positive molecular distinction and explicit physical fates/unknowns.",
       "deferred": [
         "Published mainMethods/PDF (normal NaturePDF request yielded subscription HTML).",
@@ -75,7 +82,7 @@
       "documents": 3,
       "scope": "Bounded read-only preflight then documentation-only source/producer-hold adjudication; no model/coverage change or absence audit",
       "locations": "PublishedMOESM1SuppFig1originalPDFp2/caption +Fig2kITEworkflowcaption; MOESM4modifiedoligoinventory originalXLSXZIP/XML BC21and3primeaminevariants; MOESM2originalPDFp1identityverified ReportingSummary, notbenchMethods. Mainpublishedbody unavailable locally, no submittedCaltech/preprintbody adopted.",
-      "findings": "Required unassembled_source remains unaccounted. The onlymodelledproducer is MTZ-DNA/TCO-Cy5fluorescent activityassay, not celltagging/capture/RNA-to-NGSlibrary. PublishedmainMethods absent fromlocalbundle. Oligoinventory/ReportingSummary and analytical10xCBC/UMIlanguage do not establish the fullfixedcell preparation or justify anNGSendpoint. SourceFig1a/b uses yeastNHS-TCO→MTZ-Cy5; Fig1cusesMTZ-DNA→TCO-Cy5. Do not mergeasoneinventedfullcellDNArecipe. Fig1c lanes1-12are3primeamine-derived,13-14are5primeamine-derived, but actualassayedDNAsequence/lane mapping remainsunassigned. BC21source5AmMC6body and source3AmMOvariants areinventory; BC21isnotassertedassayedlane. The constrainedCAGBwindow isnotUMI, sampletag8interpretation derivedfromfamily not lane proof; ClickTag sampleidentity separate fromdownstream10xcellbarcode/UMI. IEDDA consumesreactivehandle/appendage, retainsDNAbackbone, no nucleotideconversion or assumedcoppercatalyst.",
+      "findings": "Required unassembled_source remains unaccounted. The onlymodelledproducer is MTZ-DNA/TCO-Cy5fluorescent activityassay, not celltagging/capture/RNA-to-NGSlibrary. PublishedmainMethods absent fromlocalbundle. Oligoinventory/ReportingSummary and analytical10xCBC/UMIlanguage do not establish the fullfixedcell preparation or justify anNGSendpoint. SourceFig1a/b uses yeastNHS-TCO\u2192MTZ-Cy5; Fig1cusesMTZ-DNA\u2192TCO-Cy5. Do not mergeasoneinventedfullcellDNArecipe. Fig1c lanes1-12are3primeamine-derived,13-14are5primeamine-derived, but actualassayedDNAsequence/lane mapping remainsunassigned. BC21source5AmMC6body and source3AmMOvariants areinventory; BC21isnotassertedassayedlane. The constrainedCAGBwindow isnotUMI, sampletag8interpretation derivedfromfamily not lane proof; ClickTag sampleidentity separate fromdownstream10xcellbarcode/UMI. IEDDA consumesreactivehandle/appendage, retainsDNAbackbone, no nucleotideconversion or assumedcoppercatalyst.",
       "oligo_scraper": "/tmp/unlinked-click11-scraper.log; pointers/originals verified only within declaredscope, not absent-disclosure evidence.",
       "deferred": [
         "ReadactualpublishedmainMethods beforeconstructingfixedcellactivation/washes/capture/library. CurrentminimalcomponentcannotbereclassifiedNGSbyattachingsequencing to fluorescentDNA.",

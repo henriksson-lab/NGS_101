@@ -101,3 +101,11 @@ The schematic now shows the incorporated nucleotide supply separately
 from the catalyst and buffer. This is the second dA-tail operation,
 immediately before sequencing-adapter ligation.
 [Associated manuscript, library end repair and dA-tailing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4281301/)
+
+### Whole-genome library quantitation
+
+The whole-genome library amplification Methods quantify the pooled,
+AMPure-fractionated DNA on a NanoDrop-1000. A separate analytical sample
+feeds the measurement, and the retained K562 library feeds paired-end
+HiSeq sequencing. The source leaves the volume withdrawn for the assay
+unspecified.

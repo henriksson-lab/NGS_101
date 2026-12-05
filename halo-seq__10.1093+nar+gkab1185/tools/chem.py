@@ -228,7 +228,7 @@ def add_library(g, current, *, prefix, stock_description):
     copied.note('top', 'The selected PCR descendant copies the adapter junctions. '
                        'The guide excludes the dU-marked strand from amplification. '
                        'Its physical fate and the actual primer sites remain open.')
-    library = g.product(prefix + 'library', 'Amplified library with possible residual template and carryover',
+    library = g.product(prefix + 'amplified_library', 'Amplified library with possible residual template and carryover',
                         K.LIBRARY, state=copied, inferred=True)
     g.react(prefix + 'pcr', 'INFERRED — amplify the retained library for the reported 14 cycles',
             S.PCR, ((pre, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
@@ -241,7 +241,19 @@ def add_library(g, current, *, prefix, stock_description):
                                         'pre_pcr', 'pcr_primer_mix', 'indexing_primer_inventory')),
         HYPERPREP_REFERENCE,
     )
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='SourceNovaSeqPE150; exactfullRNA-derivedlibrary/runprimer/indexgeometryunassembled.'))
+    cleanup_source = 'KAPA RNA HyperPrep KR1350 step 9 and KR1351 step 13; study revision unassigned.'
+    beads = g.input(prefix + 'post_pcr_beads', 'KAPA Pure Beads, 1× reference cleanup',
+                    K.SELECTION, inferred=True, source=cleanup_source)
+    eluate = g.product(prefix + 'library', 'Recovered amplified library eluate',
+                       K.LIBRARY, state=library.state, inferred=True, source=cleanup_source)
+    excluded = g.product(prefix + 'post_pcr_excluded', 'Excluded physical cleanup fractions',
+                         K.WASTE, inferred=True)
+    g.react(prefix + 'post_pcr_cleanup', 'INFERRED — recover the amplified DNA from the cleanup',
+            S.CLEANUP, ((library, R.TEMPLATE), (beads, R.SELECTION)), (eluate, excluded),
+            source=cleanup_source)
+    g.discard(excluded, 'Reference cleanup removes these fractions before acquisition.')
+    g.declare_reviewed_scope((beads.id, prefix + 'post_pcr_cleanup'), cleanup_source)
+    g.sequence(eluate,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='SourceNovaSeqPE150; exactfullRNA-derivedlibrary/runprimer/indexgeometryunassembled.'))
 
 def render_page():
     from page import head, info

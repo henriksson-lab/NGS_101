@@ -23,7 +23,7 @@ The partial graph constructors represent three source-owned post-adapter/PCR bra
 
 ## Bounded publication adjudication — 2026-10-30
 
-🟢 The source-local selected mRNA route now includes actual cell/carrier lysis, oligo(dT) selection, fragmentation/random priming, first- and second-strand synthesis, end preparation, adaptor ligation/USER, late DNA carrier, NotI, source16-cycle indexed PCR and final cleanup/loading allocation. Source aliquots7.5ul,27.75ul,43ul and10ul retain explicit untransferred stocks. NotI cuts DNA rather than carrier RNA; susceptible endogenous DNA and physical digest fragments are not silently removed. The separate small-RNA15-cycle main versus22-cycle Additional4 discrepancy is not imported into mRNA.
+🟢 The source-local selected mRNA route now includes actual cell/carrier lysis, oligo(dT) selection, fragmentation/random priming, first- and second-strand synthesis, end preparation, adaptor ligation/USER, late DNA carrier, NotI, source16-cycle indexed PCR and final cleanup. Source aliquots7.5ul,27.75ul,43ul and10ul retain explicit untransferred stocks. NotI cuts DNA rather than carrier RNA; susceptible endogenous DNA and physical digest fragments are not silently removed. The separate small-RNA15-cycle main versus22-cycle Additional4 discrepancy is not imported into mRNA.
 
 🟡 Original required unreviewed_full_library remains uncovered: Historical E7490/E7530/E7420/E7300 polymers, upstream reactions, USER substrate topology and final read plan. The actual selected mRNA producer is extended, but whole historical polymers/USER substrate/read architecture are not assembled; no semantic narrowing or exclusion waives this obligation.
 
@@ -119,3 +119,5 @@ has no susceptible NotI site. The separate NotI view shows what happens
 at a susceptible site. The recovered mixture and actual study adaptor
 remain open.
 [Published article and Additional file 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC6193298/)
+
+🟢 Additional file 4 ends the selected mRNA recipe with 0.9× AMPure XP cleanup of the indexed PCR product. The recovered library is the acquisition input shown in the schematic. The source does not establish a separate loading aliquot, loading volume or study-specific primer placement for this branch.

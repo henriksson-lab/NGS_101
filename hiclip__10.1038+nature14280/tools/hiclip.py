@@ -361,16 +361,23 @@ def protocol_graph():
     stopped = stage('stop_bamhi', 'Heat-inactivate BamHI before ethanol precipitation',
                     S.QUENCHING, linear, ((heat,R.CONDITION),), state=linear.state)
     ethanol = g.input('linear_precipitation', 'Ethanol precipitation workup', K.SELECTION)
-    prec = g.product('linear_recovered', 'Recovered linearized cDNA stock', K.MOLECULAR, state=linear.state)
+    prec = g.product('linear_recovered', 'Precipitated linearized cDNA pellet', K.MOLECULAR, state=linear.state)
     supernatant = g.product('linear_waste', 'Physically removed precipitation fractions', K.WASTE)
     g.react('recover_linear', 'Recover cDNA by ethanol precipitation', S.CLEANUP,
             ((stopped, R.TEMPLATE), (ethanol, R.SELECTION)), (prec, supernatant))
     g.discard(supernatant, 'Removed during source precipitation and wash.')
 
+    pcr_source = 'Accepted manuscript PMC4376666 Methods, PCR amplification of cDNA library.'
+    water = g.input('pellet_resuspension_water', '11 µL water', K.CONDITION, source=pcr_source)
+    stock_cdna = g.product('resuspended_cdna', 'Linearized cDNA resuspended for PCR',
+                           K.MOLECULAR, state=prec.state)
+    g.react('resuspend_cdna', 'Resuspend the precipitated cDNA pellet',
+            S.GENERIC, ((prec, R.TEMPLATE), (water, R.CONDITION)), (stock_cdna,),
+            changes_molecule=False, source=pcr_source)
     allocation = g.product('pcr_allocation', '5 µL recovered cDNA for PCR', K.MOLECULAR, state=prec.state)
     remainder = g.product('pcr_remainder', 'Remaining 6 µL cDNA stock', K.MOLECULAR, state=prec.state)
     g.react('allocate_pcr', 'Allocate 5 µL from the 11 µL cDNA stock', S.SPLIT,
-            ((prec, R.TEMPLATE),), (allocation, remainder))
+            ((stock_cdna, R.TEMPLATE),), (allocation, remainder))
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The untransferred stock fate remains open.'))
     stock = g.input('solexa_mix', 'One 2.5 µL primer mix with P5Solexa and P3Solexa at 10 µM each',
                     K.MOLECULAR)
@@ -416,7 +423,7 @@ def protocol_graph():
         'cdna_gel_buffer', 'denature_cdna_for_gel', 'gel_size_selection', 'select_cdna',
         'recover_cdna_from_gel_reagent', 'recover_cdna_from_gel',
         'precipitate_gel_cdna_reagent', 'precipitate_gel_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
-        'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'bamhi_heat_condition', 'stop_bamhi', 'linear_precipitation', 'recover_linear', 'allocate_pcr', 'p5_solexa',
+        'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'bamhi_heat_condition', 'stop_bamhi', 'linear_precipitation', 'recover_linear', 'pellet_resuspension_water', 'resuspend_cdna', 'allocate_pcr', 'p5_solexa',
         'solexa_mix', 'solexa_components', 'p3_solexa', 'pcr_polymerase', 'library_pcr', 'library',
     ), SOURCE)
     g.add_source_item(SourceItem('unreviewed_final_vor','Final published procedure applicability and remaining preparation/read scope','https://doi.org/10.1038/nature14280'))

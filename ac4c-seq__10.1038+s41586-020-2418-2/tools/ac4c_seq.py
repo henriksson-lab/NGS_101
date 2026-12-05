@@ -140,6 +140,18 @@ def graph_for_control(control='reduced', *, spike_reference=False):
             (ligated,), geometry=AdapterLigationGeometry.unavailable(
                 'The manuscript identifies the cDNA 3′ acceptor. The exact adapter order, '
                 'activation and extent of RNA removal remain unresolved.', separated))
+    cleanup_source = RNATAG + "; post-ligation SPRI workup"
+    beads = g.input('cdna_cleanup_beads', 'SPRI beads from the cited library comparator',
+                    K.SELECTION, inferred=True, source=cleanup_source)
+    recovered = g.product('cleaned_cdna', 'Recovered ligated single-stranded cDNA for PCR',
+                          K.MOLECULAR, state=ligated.state, chemical_state=copied, inferred=True)
+    removed = g.product('cdna_cleanup_fractions', 'Physically separated post-ligation fractions',
+                        K.WASTE, inferred=True)
+    g.react('cleanup_cdna_ligation', 'INFERRED — recover the ligated cDNA after SPRI cleanup',
+            S.CLEANUP, ((ligated, R.TEMPLATE), (beads, R.SELECTION)), (recovered, removed),
+            source=cleanup_source)
+    g.discard(removed, 'Separated in the cited workup. Native recovery and carryover are unassigned.')
+    g.declare_reviewed_scope(('cdna_cleanup_beads', 'cleanup_cdna_ligation'), cleanup_source)
     forward = g.input('pcr_forward', 'Source PCR forward primer, identity open', K.OLIGO)
     reverse = g.input('pcr_reverse', 'Source PCR reverse primer, identity open', K.OLIGO)
     polymerase = g.input('pcr_enzyme', 'Source PCR polymerase, identity open', K.CATALYST)
@@ -150,7 +162,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     library = g.product('library', 'Amplified strand-specific sequencing library', K.LIBRARY,
                         state=product_view)
     g.react('library_pcr', 'Amplify the ligated cDNA for 9–12 cycles', S.PCR,
-            ((ligated, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+            ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (library,),
             geometry=PCRGeometry.unavailable(
                 precursor, reason='The manuscript gives the actual ss-cDNA precursor and PCR range; '

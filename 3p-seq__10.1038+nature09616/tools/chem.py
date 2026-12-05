@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_READ1
 
@@ -310,21 +310,24 @@ def protocol_graph():
     copied_adapter = Segment("Complement of source 5′ adapter prefix",
                              revcomp(five_prime.top[:len(forward_arm.top)].replace("U", "T")),
                              inferred=True)
-    pcr_contact = Scene()
-    pcr_contact.strand("complete-copy reference", [
-        rt_primer, Segment("Other copied sequence", "[cDNA]", placeholder=True), copied_adapter,
-    ], label="INFERRED — first strand copied through the 5′ adapter")
-    prefix = Segment("Solexa forward 5′ tail", forward_sequence[:-len(forward_arm.top)])
-    pcr_contact.anneal("Solexa forward", [prefix, forward_arm], to="complete-copy reference",
-                       pair=(forward_arm.name, copied_adapter.name), unpaired=(prefix.name,))
+    remaining_adapter = five_prime.top[len(forward_arm.top):].replace("U", "T")
+    complete_copy = Construct([
+        *short_copy,
+        Segment("Copy of the remaining 5′ adapter bases", revcomp(remaining_adapter), inferred=True),
+        copied_adapter,
+    ], name="Conditional full first strand across both adapter junctions")
+    forward_construct = Construct([
+        Segment("Solexa forward 5′ tail", forward_sequence[:-len(forward_arm.top)]), forward_arm,
+    ], name="Source Solexa PCR forward primer")
+    forward_extension = PrimerExtension(
+        complete_copy, forward_construct, len(forward_arm.top),
+        "The first strand must reach the entire 5′ RNA adapter before the forward primer can extend.")
+    forward_daughter = forward_extension.product("Conditional Solexa forward daughter")
     g.annotate(DetailView(x.id, "INFERRED — Solexa forward primer on a complete 5′ adapter copy",
-                          "The primer has a 21-base terminal contact. The printed reverse primer "
-                          "differs at its last two bases from the corresponding RT-primer prefix, "
-                          "so the second exact contact remains open.",
-                          state=pcr_contact.rows()))
+                          "Verified 21-base terminal contact. The listed reverse-primer contact remains unresolved.",
+                          state=forward_extension.rows()))
     forward = g.input("pcr_primer_f", "Solexa PCR forward primer", K.OLIGO,
-                      state=Construct([Segment("Solexa forward", forward_sequence)]),
-                      source=finishing_source)
+                      state=forward_construct, source=finishing_source)
     reverse = g.input("pcr_primer_r", "Solexa PCR reverse primer", K.OLIGO,
                       state=Construct([Segment("Solexa reverse", "AATGATACGGCGACCACCGGA")]),
                       source=finishing_source)
@@ -344,14 +347,12 @@ def protocol_graph():
     g.add_source_item(SourceItem("finishing_sources", finishing_source,
                                  "The original lab protocol resolves the finishing reagents; complete PCR and sequencing contact assembly remains open."))
     lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    gdna_contact = Construct(short_copy[:3], name='Solexa RT primer and adjacent copied bases')
-    primer_start = gdna_contact.top().index(TRUSEQ_READ1)
-    primer_end = primer_start + len(TRUSEQ_READ1)
-    rna_boundary = gdna_contact.top()[primer_end:]
-    footprint = Segment('Complementary gDNA primer footprint', revcomp(TRUSEQ_READ1),
-                        inferred=True)
-    boundary = Segment('Complementary copy at the RNA boundary', revcomp(rna_boundary),
-                       inferred=True)
+    paired_seq = revcomp(TRUSEQ_READ1)
+    daughter_sequence = forward_daughter.top()
+    primer_start = daughter_sequence.index(paired_seq)
+    rna_boundary = daughter_sequence[primer_start - 1:primer_start]
+    footprint = Segment('Complementary gDNA primer footprint', paired_seq, inferred=True)
+    boundary = Segment('RNA-derived nucleotide immediately upstream', rna_boundary, inferred=True)
     gdna_view = Scene()
     gdna_view.strand('conditional library strand', [boundary, footprint],
                      label='INFERRED — complementary strand containing the adapter–insert boundary')
@@ -361,8 +362,8 @@ def protocol_graph():
     g.annotate(DetailView(
         'identity', 'INFERRED — Illumina gDNA primer at the RNA-derived boundary',
         'The November 2010 protocol names the Illumina gDNA primer. Its entire reference '
-        'sequence pairs if the library contains the complementary copy of the modeled '
-        'RT-primer and copied-adapter interval. The study stock and native occupied ends remain open.',
+        'sequence pairs on the computed forward-primer daughter, directly beside the '
+        'first RNA-derived nucleotide. Occupancy of the native final pool remains open.',
         state=gdna_view.rows()))
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),

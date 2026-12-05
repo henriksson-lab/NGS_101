@@ -8,7 +8,7 @@ from chemdraw import (Construct, Scene, Segment, revcomp, feature, complement_se
 from page import head, info
 from dumbbell import Dumbbell
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
@@ -334,6 +334,24 @@ def graph_for_scope(targeted=False):
         x=op(g,'target_capture',x,'Source200–300ngindexedlibrary pool thenTwistHumanCoreExome102025 enrichment',reagent='HistoricalTwistcapturekit; actual molecularselection/primergeometry unreviewed',
              state=linked_library_state(amplified=True, duplex=False))
         x=op(g,'target_pcr',x,'SourceNEBNextQ5M0544+E7603 quantprimer mix enrichmentPCR',S.PCR,reagent='SourceQ5M0544; distinct from initialQ5U',output_kind=K.LIBRARY)
+    if not targeted:
+        # Supplemental code, Read_Processing/TrimRead.py, passes these two motifs to Trim Galore.
+        read1_trim = "ATTATGATGATGATGATGAGTGTTAGGTTTGTTGTTGTTGTTGTGGT"
+        read2_trim = "ACCACAACAACAACAACAAACCTAACACTCATCATCATCATCATAAT"
+        hairpin_copy = HAIRPIN.replace("C", "T").replace("U", "T")
+        if read1_trim[1:] != hairpin_copy or revcomp(read1_trim) != read2_trim:
+            raise ValueError("The published trimming motifs must agree with the conditional hairpin copy")
+        reference = Scene.duplex(
+            [Segment("Hairpin-derived PCR sequence", hairpin_copy, inferred=True)],
+            label="INFERRED — conditional full hairpin interval",
+        )
+        g.annotate(DetailView(
+            'pcr', 'INFERRED — hairpin interval in the published trimming design',
+            'With complete hairpin retention, conversion of its cytosines and PCR copying yield '
+            'the 46-base interval common to the published mate-trimming motifs. The extra base '
+            'in each motif and the occupied library junction remain unassigned.',
+            state=reference,
+        ))
     x=selected(g,'loading',x,'ActualselectedsourceDNA-librarycontribution, volumes/poolingunassigned')
     g.declare_reviewed_scope(('loading', x.id),
                              'Published main Methods, human library sequencing; Supplemental protocol Step 7')
@@ -351,6 +369,8 @@ def protocol_graph():return graph_for_scope()
 PAGE_FILE = 'methyl-snp-seq.html'
 
 def render_page():
+    from protocol_views import render_annotations
+
     graph = protocol_graph()
     title = 'Methyl-SNP-seq'
     return "\n".join((
@@ -368,6 +388,7 @@ def render_page():
              'the inferred column workup. The study booklet revision remains open.'),
         info(NAME_BOUNDARY),
         workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main></body></html>',
     ))
 

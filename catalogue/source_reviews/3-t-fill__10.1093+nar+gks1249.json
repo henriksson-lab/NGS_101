@@ -28,14 +28,19 @@
     },
     {
       "id": "source_4",
-      "role": "supplement",
+      "role": "other",
       "locator": "/husky/henriksson/NGS101_papers/sources/3-t-fill__10.1093+nar+gks1249/PMC3695521_PMC3695521.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3695521.1/PMC3695521.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. article PDF (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published NAR corrigendum 10.1093/nar/gkt364, p. 6370 (online 2 May 2013)",
+      "reason": "PDF representation of checked published correction. Corrects culture sugars, upstream of the selected purified-RNA starting material.",
+      "pass_1": {
+        "reviewer": "protocol_owner",
+        "date": "2026-12-06",
+        "locations": "Whole published corrigendum, printed p. 6370.",
+        "finding": "YPD glucose and YPGal galactose are corrected from 1% to 2%. No library preparation or sequencing change is made by this correction."
+      },
       "pass_2": null
     },
     {
@@ -224,5 +229,10 @@
     "date": "2026-10-30",
     "scope": "PAT publishedmain/SuppMethods steps1–7/reagents; Tfill main42–60; cP2016associatedAM Procedure28–59. Selected critical review, not two-reader full original/linked absence audit.",
     "finding": "26localchecks pass; no consequential chemical/order defect in selected scope. Actual biotinDNA/RTprimer, physicalremainder/QC/pool/release, Tfilldualpolymerases and cP sequentialendselection/directreactiontransfers retained. Non-document manifest licence rows removed from checklist; actual originals kept."
+  },
+  "checkpoint_3500": {
+    "source": "NAR published correction PMC3695521 PDF p. 6370 and main PMC3597643 Methods “The 3′T-fill reaction,” XML text line 56.",
+    "finding": "Verified the duplicate PDF’s correction scope. Connected the actual locally T-filled cluster material directly to source HiSeq 2000 acquisition. Historical V2 primer identity and complete study acquisition geometry remain open.",
+    "scope": "Private protocol only. No sequencing reads sampled."
   }
 }

@@ -37,11 +37,6 @@ def clean(g, key, x, label, *, recovered_state=None):
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
 
-def qc(g, key, x, label):
-    kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR)
-    assay = g.product(key + '_aliquot', 'Separate analytical aliquot; no return to library assumed', K.QC)
-    g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
-    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
 
 SOURCE = 'Published PMC4509939 Results70/Methods130–134; published SuppMethods steps1–7/reagent list. Selected detailed SI route; main differences explicit in note.'
 END_EXTEND = 'CAGACGTGTGCTCTTCCGATCTTTTTTTTTTTTTTTTTT'
@@ -338,10 +333,23 @@ def protocol_graph():
     g.react('pool', 'Pool indexed libraries using the separate gel measurements',
             S.POOL, ((retained, R.TEMPLATE), (other, R.TEMPLATE), (intensity, R.CONDITION)),
             (pool,), changes_molecule=False)
-    x=clean(g,'facility_cleanup',pool,'Sequencingfacilitybeadcleanupofprimers')
-    x=qc(g,'quantify',x,'Facilityquantitationaliquot;volumeunassigned')
-    lib=g.product('library','PAT-seqphysicalDNApool;fullmixed-sugar/junction/readprimersunassembled',K.LIBRARY)
-    g.react('library_identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    facility = 'Published Supplemental Methods Step 7, final paragraph'
+    cleanup_beads = g.input('facility_cleanup_condition',
+                            'Sequencing facility bead reagent for primer removal',
+                            K.SELECTION, source=facility)
+    cleaned_pool = g.product('facility_cleanup_kept', 'Cleaned PAT-seq DNA pool', K.MOLECULAR)
+    cleanup_waste = g.product('facility_cleanup_waste', 'Excluded bead cleanup fraction', K.WASTE)
+    g.react('facility_cleanup', 'Remove leftover primers from the pooled PAT-seq libraries',
+            S.CLEANUP, ((pool, R.TEMPLATE), (cleanup_beads, R.SELECTION)),
+            (cleaned_pool, cleanup_waste), changes_molecule=False, source=facility)
+    g.discard(cleanup_waste, 'The bead cleanup removes free primers from the retained DNA pool.')
+    lib = g.product('library', 'Quantified PAT-seq DNA pool retained for sequencing', K.LIBRARY)
+    assay = g.product('quantify_aliquot', 'Analytical material for facility quantification', K.QC)
+    g.react('quantify', 'Allocate cleaned pool material for facility quantification',
+            S.SPLIT, ((cleaned_pool, R.TEMPLATE),), (lib, assay),
+            changes_molecule=False, source=facility)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC,
+        'The source reports quantification after cleanup. The assay method and allocation volume remain open.'))
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 100},
         read_uses={'Read 1': 'Clip poly(A) and adapter sequence, then align to the yeast transcriptome'},
@@ -363,7 +371,7 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'aliquot', 'universal', 'pcr_reagent', 'pcr', 'agarose', 'agarose_assay_gel',
         'measure_agarose', 'other_libraries', 'pool', 'facility_cleanup_condition',
-        'facility_cleanup', 'quantify', 'library_identity', 'library',
+        'facility_cleanup', 'quantify', 'library',
     ), 'Published Supplemental Methods Step 7 and main Methods p. 1507')
     g.declare_reviewed_scope(('index_primer',), 'Published Supplemental Methods Step 7; '
                              'Epicentre ScriptSeq Index PCR Primers Lit. 312, August 2012, §3.B')

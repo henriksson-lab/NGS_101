@@ -143,3 +143,12 @@ The period Broad Institute Solexa protocol independently lists these
 same components for ER0720. The private end-repair step now accounts for
 each contribution to the known blunt, phosphorylated end state.
 The exact cultured-cell bench attachment remains unresolved.
+
+### Sonication QC before extraction
+
+Cell lysis and Sonication in the associated manuscript checks a
+cleared-lysate aliquot equivalent to 500 ng total genomic DNA on a 1%
+agarose gel. The 100–1,000 bp criterion is for this bulk QC sample.
+The remaining cleared lysate proceeds to phenol extraction. The later
+125–275 bp library gel slice is a distinct preparative selection.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/)

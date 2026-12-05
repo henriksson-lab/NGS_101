@@ -279,6 +279,15 @@ def protocol_graph():
                                          "study alternative and product distribution remain open.",
                 source=ONT_REFERENCE)
     graph.discard(waste, "Physical separation in the reference cleanup.")
+    contribution = graph.product("minion_loading_contribution", "Reference 12 µL DNA library contribution",
+                                 MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
+    untransferred = graph.product("minion_untransferred_library", "Library outside the loading allocation",
+                                  MaterialKind.LIBRARY, state=paired, inferred=True)
+    graph.react("minion_allocate_loading", "INFERRED — select 12 µL from the 15 µL reference eluate",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (contribution, untransferred),
+                changes_molecule=False, source=ONT_REFERENCE)
+    graph.mark_terminal(Terminal(untransferred.id, Disposition.UNRESOLVED,
+                                 "The untransferred library's study-specific fate remains open."))
     sequencing_buffer = graph.input("minion_sequencing_buffer", "SQK-LSK109 Sequencing Buffer (SQB)",
                                     MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
     loading_beads = graph.input("minion_loading_beads", "SQK-LSK109 Loading Beads (LB)",
@@ -286,7 +295,7 @@ def protocol_graph():
     loading_mix = graph.product("minion_loading_mix", "Selected cDNA library in the MinION loading mixture",
                                 MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
     graph.react("minion_prepare_loading", "INFERRED — mix the recovered cDNA library with loading reagents",
-                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (sequencing_buffer, InputRole.CONDITION),
+                StepKind.GENERIC, ((contribution, InputRole.TEMPLATE), (sequencing_buffer, InputRole.CONDITION),
                                    (loading_beads, InputRole.CONDITION)), (loading_mix,),
                 changes_molecule=False, source=ONT_REFERENCE)
     flow_cell = graph.input("minion_flow_cell", "MinION flow cell before buffer priming",
@@ -309,7 +318,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(("minion_end_prep_mix", "minion_end_prep", "minion_end_cleanup_beads",
                                  "minion_end_cleanup", "minion_amx", "minion_quick_ligase",
                                  "minion_ligation_buffer", "minion_adapter_ligation", "minion_library_beads",
-                                 "minion_library_cleanup", "minion_sequencing_buffer", "minion_loading_beads",
+                                 "minion_library_cleanup", "minion_allocate_loading", "minion_sequencing_buffer", "minion_loading_beads",
                                  "minion_prepare_loading", "minion_flow_cell", "minion_flush", "minion_prime",
                                  "minion_load", "minion_loaded"),
                                 ONT_REFERENCE)

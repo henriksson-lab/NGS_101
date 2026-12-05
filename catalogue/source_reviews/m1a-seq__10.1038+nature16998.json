@@ -304,5 +304,10 @@
       "oligo_scraper": "Ran the acquired bundle scraper. Its zero result establishes no absence.",
       "verification": "6 tests, private HTML build, zero duplex lint and four branch handoff assertions."
     }
-  ]
+  ],
+  "checkpoint_3500": {
+    "source": "Associated accepted manuscript PMC4842015 Methods “m1A-seq,” XML text line 160.",
+    "finding": "Represented the 10 pM per sample template preparation with TruSeq SR Cluster Kit v3 as a separate molecule-preserving physical loading step, and source HiSeq 2500 SBS acquisition. This does not assign any exact oligo, cycle counts, pooling, or final published Methods applicability.",
+    "scope": "Private human analytical route, downstream loading preparation only. No sequencing reads sampled."
+  }
 }

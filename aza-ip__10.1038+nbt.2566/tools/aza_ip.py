@@ -219,12 +219,24 @@ def protocol_graph():
              (pcr_mix, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(cdna.state,
                 reason='Native cDNA ends and actual forward and reverse primer contacts remain unresolved.'))
-    ampure = g.input('ampure', 'Reported AMPure library cleanup', K.SELECTION)
-    library = g.product('loaded_library', 'Recovered directional library', K.LIBRARY)
-    excluded = g.product('ampure_excluded', 'Excluded physical cleanup fraction', K.WASTE)
-    g.react('ampure_cleanup', 'Perform AMPure cleanup before sequencing', S.CLEANUP,
-            ((amplified, R.TEMPLATE), (ampure, R.SELECTION)), (library, excluded))
-    g.discard(excluded, 'Physical cleanup fraction excluded from retained library.')
+    cleanup_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 24–26; study revision unassigned.'
+    library = amplified
+    for number, bead_id, step_id, output_id in (
+        (1, 'ampure', 'ampure_cleanup', 'first_ampure_eluate'),
+        (2, 'ampure_second', 'ampure_second_cleanup', 'loaded_library'),
+    ):
+        beads = g.input(bead_id, f'AMPure XP for reference cleanup {number}', K.SELECTION,
+                        inferred=True, source=cleanup_source)
+        recovered = g.product(output_id, f'Directional library eluate after cleanup {number}',
+                              K.LIBRARY, inferred=True, source=cleanup_source)
+        excluded = g.product(step_id + '_excluded', 'Excluded physical cleanup fractions',
+                             K.WASTE, inferred=True)
+        g.react(step_id, f'INFERRED — recover the retained DNA from cleanup {number}',
+                S.CLEANUP, ((library, R.TEMPLATE), (beads, R.SELECTION)), (recovered, excluded),
+                source=cleanup_source)
+        g.discard(excluded, 'Reference cleanup removes these fractions.')
+        g.declare_reviewed_scope((bead_id, step_id), cleanup_source)
+        library = recovered
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         limitation='HiSeq 2000 single-end 50 cycles. NCBI RunInfo for the matching NSUN2 IP replicate '
@@ -239,7 +251,7 @@ def protocol_graph():
          'anneal_rt_primer', 'rt_annealed', 'annealed_rt_primer', 'rt_enzyme', 'first_strand',
          'pcr_forward', 'pcr_reverse', 'pcr_mix'), rt_source)
     g.declare_reviewed_scope(
-        ('library_pcr', 'ampure', 'ampure_cleanup', 'loaded_library'),
+        ('library_pcr', 'loaded_library'),
         SOURCE + ' Library preparation and high-throughput sequencing.')
     g.add_source_item(SourceItem('unreviewed_full_library','Complete directional mRNA library polymers/read plan and proposed ring-open mechanism applicability','The published Online Methods name the historical Illumina directional mRNA-Seq protocol without identifying its exact revision. The matching NSUN2 deposit also names the kit without a revision. The cited ring-opening original and the full text of the later 2014 protocol remain follow-up sources.'))
     return g

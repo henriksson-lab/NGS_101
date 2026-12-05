@@ -111,3 +111,16 @@ bisulfite conversion between ligation and library PCR. The schematic
 uses this guide to show the inferred 3′ dT end facing the dA-tailed
 substrate. The study stock's full strands and the sealed junction remain open.
 [IDT NGS-10178-QR, p. 1](https://idtsfblobstage.blob.core.windows.net/sitefinity/docs/default-source/protocol/idt_xgen-stubby-adapter-and-udi-primer-pairs-quick-reference-guide.pdf#page=1)
+
+### Converted DNA recovery into indexing PCR
+
+Additional file 1 states that D5006-treated DNA is separated from
+streptavidin beads after CT conversion. The private page now follows
+that physical separation into the Zymo D5005/D5006 guide's conditional
+column recovery, including capture, desulphonation and elution. It also
+shows the 100 ng input specified in the published indexing PCR Methods
+and retains any other converted DNA separately. The study's exact kit
+revision and handling at the bead-to-column boundary remain open, as do
+the methylated stubby adapter and indexing-primer contacts.
+[Published supplementary methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/) ·
+[Zymo D5005/D5006 guide, Sample Processing](https://files.zymoresearch.com/protocols/_d5005_d5006_ez_dna_methylation-goldga_o_kit.pdf#page=9)

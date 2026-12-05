@@ -147,3 +147,15 @@ add a second SPRI aliquot and retain the second bead fraction. Wash and elute
 that fraction to obtain the size-selected cDNA for end repair. The guide's
 200 bp setting refers to a standard DNA sample. The study's fragment ends
 and achieved size distribution remain open.
+
+### Protein-library QC and publication boundary
+
+The full published Online Methods give the short reporter recovery and
+protein-library sequencing recipe. For final QC they use a Bioanalyzer
+High Sensitivity DNA chip to check the protein-library product and a
+Qubit dsDNA HS assay to determine its concentration. The graph shows
+separate QC aliquots in the route that needs no BluePippin cleanup. The
+Methods recommend optional BluePippin selection if impurities are
+detected. The exact protein PCR primer polarity, 10x v1 RNA-library
+steps and complete library history remain open.
+[Published PDF, Online Methods p. 6](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf#page=6)

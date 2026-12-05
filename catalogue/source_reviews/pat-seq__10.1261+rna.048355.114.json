@@ -217,5 +217,10 @@
     "locations": "Published Supplemental Methods Step 7 and Reagent list, text twin lines 153–178 (bundle scraped); primary Epicentre ScriptSeq Index PCR Primers Lit. 312 (August 2012), §3.B.",
     "finding": "The private schematic now computes the two successive primer extensions into one representative duplex with both ends and symbolic index. It does not treat the two annealing positions as simultaneous on the first cDNA.",
     "gate": "The single pending gate remains. The study does not identify a selected index or establish native template occupancy and printed rT identity in the inspected sections."
+  },
+  "checkpoint_3500": {
+    "source": "Published PAT-seq Supplemental Methods SuppMethods.docx Step 7 final paragraph, text lines 163–170; main Methods p. 1507.",
+    "finding": "Represented the named bead primer-removal operation as a selection stock with recovered pool and excluded fraction, followed by analytical allocation and direct sequencing of retained pool. The assay details and historical primer/mixed-sugar gate remain open.",
+    "scope": "Private selected yeast PAT-seq endpoint; no sequencing reads sampled."
   }
 }

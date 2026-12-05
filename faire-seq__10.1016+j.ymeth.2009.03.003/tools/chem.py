@@ -169,15 +169,23 @@ def protocol_graph():
     sheared = g.product('sheared', 'sonicated chromatin; bulk aliquot 100–1000 bp', K.MOLECULAR, state=chromatin(True, True))
     g.react('shear', 'Sonicate fixed chromatin', S.FRAGMENTATION, ((recovered, R.TEMPLATE), (sonic, R.CONDITION)), (sheared,))
     cleared = cleanup(g, 'clear', '15000g, 5 min, 4C; transfer supernatant from cellular debris', sheared, sheared.state)
-    qc = g.product('sonication_qc', 'Analytical chromatin aliquot for agarose sizing', K.QC,
+    qc = g.product('sonication_qc', 'Agarose sizing aliquot equivalent to 500 ng total genomic DNA', K.QC,
                    state=cleared.state)
     production = g.product('cleared_production', 'Remaining cleared chromatin for extraction',
                            K.MOLECULAR, state=cleared.state)
     g.react('allocate_sonication_qc', 'Reserve a cleared-lysate aliquot for fragment-size QC',
             S.SPLIT, ((cleared, R.TEMPLATE),), (qc, production), source=lysis_scope)
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Source 1% agarose check for a 100–1000 bp range.'))
+    gel_conditions = g.input('sonication_qc_gel', '1% agarose gel', K.CONDITION,
+                             source=lysis_scope)
+    sized = g.product('sonication_qc_measurement', 'Cleared lysate fragment-size profile',
+                      K.QC)
+    g.react('measure_sonication_qc', 'Check the bulk 100–1,000 bp sonication fragment range',
+            S.GENERIC, ((qc, R.TEMPLATE), (gel_conditions, R.CONDITION)), (sized,),
+            changes_molecule=False, source=lysis_scope)
+    g.mark_terminal(Terminal(sized.id, Disposition.QC, 'Separate analytical sample.'))
     g.declare_reviewed_scope(('lysis_buffer', 'lysis_beads', 'lysis_flush', 'recover_lysate',
-                              'allocate_sonication_qc'), lysis_scope)
+                              'allocate_sonication_qc', 'sonication_qc_gel', 'measure_sonication_qc'),
+                             lysis_scope)
     fraction_state = mixture(
         ('aqueous DNA', (role('genomic DNA preferentially depleted of nucleosome crosslinks'),)),
         ('RNA carryover', (role('independent RNA species'),)),

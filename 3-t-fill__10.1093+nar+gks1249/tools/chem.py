@@ -326,20 +326,19 @@ def protocol_graph():
     g.react('fill_anneal', 'INFERRED — show the compatible primer register during cBot priming',
             S.HYBRIDIZATION, ((primer_environment, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL),
                               (fill_buffer, R.CONDITION)), (primed,), source=fill_source)
-    x = g.product('t_fill_product', 'Cluster preparation with local poly(A)-directed dT fill-in',
-                  K.MOLECULAR, state=conditional_fill_contact(filled=True), inferred=True)
+    lib = g.product('library', 'Surface-bound clusters after local poly(A)-directed dT fill-in',
+                    K.LIBRARY, state=conditional_fill_contact(filled=True), inferred=True)
     g.react('t_fill', 'INFERRED — show unlabeled extension through the poly(A) tract',
             S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL),
                           (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
-                          (fill_buffer, R.CONDITION)), (x,), source=fill_source)
+                          (fill_buffer, R.CONDITION)), (lib,), source=fill_source)
     g.declare_reviewed_scope(("rt_dntps", "rt_preanneal_conditions", "rt_preanneal", "rt_conditions"), rt_source)
     g.declare_reviewed_scope(
         ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_anneal', 't_fill'),
         fill_source + '; compatible legacy primer reference from Illumina document 1000000002694 v01 p. 33')
-    lib=g.product('library','PhysicalT-filledsurface-boundclustermaterial',K.LIBRARY,state=x.state);g.react('library_identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=tuple(read.read for read in READS),
-                                  limitation='Published HiSeq 2000. Exact primer landing, cycle counts '
-                                             'and barcode cycle coordinates remain open.'))
+                                  limitation='The cBot-prepared, T-filled clusters proceed to HiSeq 2000. Exact '
+                                             'native primer landing and cycle counts remain open.'))
     g.declare_reviewed_scope((
         'rna', 'fragment', 'fragment_reagent', 'rna_clean', 'rna_clean_condition', 'rna_aliquot',
         'rt', 'rt_reagent', 'rt_clean', 'rt_clean_condition', 'second_strand', 'second_strand_reagent',
@@ -350,7 +349,7 @@ def protocol_graph():
         'pcr_aliquot', 'pcr', 'pcr_reagent', 'pcr_clean', 'pcr_clean_condition',
         'library_size_selection', 'library_size_selection_condition', 'library_recovery', 'library_recovery_condition',
         'cluster_loading', 'load_cbot', 'cluster', 'cluster_reagent',
-        'library', 'library_identity',
+        'library',
     ), 'Published Main Methods, 3′T-fill library construction and The 3′T-fill reaction')
     g.declare_reviewed_scope(('rt_primer', 'p7_adapter'), 'Published Supplementary Table 3, 3′T-fill rows')
     g.declare_reviewed_scope(

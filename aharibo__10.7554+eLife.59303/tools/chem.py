@@ -44,8 +44,20 @@ def allocate_library_qc(g, library):
     g.react('library_qc', 'Allocate material to the separate sizing and quantification assays',
             S.SPLIT, ((library,R.TEMPLATE),), (retained,sizing,quantification),
             changes_molecule=False)
-    for assay in (sizing,quantification):
-        g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot; amount unassigned.'))
+    source = 'Published eLife v2 PMC7932693 JATS line 408, RNA-seq library preparation.'
+    for key, aliquot, assay_label, result_label in (
+        ('size', sizing, 'Agilent 2100 Bioanalyzer DNA 1000 Kit #5067-1504',
+         'Library fragment-size distribution'),
+        ('quantity', quantification, 'Qubit dsDNA HS Assay Kit #Q32851',
+         'Library concentration'),
+    ):
+        assay = g.input('library_' + key + '_assay', assay_label, K.CONDITION, source=source)
+        result = g.product('library_' + key + '_result', result_label, K.QC)
+        g.react('measure_library_' + key, 'Measure ' + result_label.lower(),
+                S.GENERIC, ((aliquot, R.TEMPLATE), (assay, R.CONDITION)), (result,),
+                changes_molecule=False, source=source)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Independent analytical material.'))
+        g.declare_reviewed_scope((assay.id, 'measure_library_' + key), source)
     return retained
 
 from dataclasses import replace

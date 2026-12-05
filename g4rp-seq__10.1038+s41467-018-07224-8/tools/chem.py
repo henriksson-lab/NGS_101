@@ -164,11 +164,38 @@ def protocol_graph():
             (bead_fraction, supernatant), source=RIBO_ZERO)
     g.mark_terminal(Terminal(bead_fraction.id, Disposition.UNRESOLVED,
                              'Physical bead fraction excluded from this library. Study disposal is unassigned.'))
-    depleted = g.product('ribodepleted', 'Recovered rRNA-depleted RNA for library preparation',
-                         K.MOLECULAR, inferred=True, source=RIBO_ZERO)
-    g.react('ribozero_cleanup', 'Carry recovered RNA into library preparation',
-            S.MAGIC, ((supernatant, R.TEMPLATE),), (depleted,), source=RIBO_ZERO,
-            reason='The guide offers several cleanup routes. The study-selected cleanup and carryover are unassigned.')
+    cleanup_reference = RIBO_ZERO + ' Ethanol Precipitation, pp. 14–15.'
+    precipitant = g.input('ribozero_precipitation_stock',
+                          'Guide-reference sodium acetate, glycogen carrier and ethanol',
+                          K.SELECTION, inferred=True, source=cleanup_reference)
+    pellet = g.product('ribozero_rna_pellet', 'Precipitated RNA pellet in the reference workup',
+                       K.MOLECULAR, inferred=True, source=cleanup_reference)
+    precipitation_waste = g.product('ribozero_precipitation_waste', 'Separated precipitation supernatant',
+                                    K.WASTE, inferred=True)
+    g.react('ribozero_precipitate', 'INFERRED — precipitate depleted RNA and retain the pellet',
+            S.CLEANUP, ((supernatant, R.TEMPLATE), (precipitant, R.SELECTION)),
+            (pellet, precipitation_waste), source=cleanup_reference)
+    g.discard(precipitation_waste, 'The guide-reference precipitation removes the supernatant.')
+    wash = g.input('ribozero_ethanol_wash', 'Guide-reference 70% ethanol pellet wash',
+                   K.SELECTION, inferred=True, source=cleanup_reference)
+    washed = g.product('ribozero_washed_pellet', 'Washed and dried reference RNA pellet',
+                       K.MOLECULAR, inferred=True, source=cleanup_reference)
+    wash_waste = g.product('ribozero_wash_waste', 'Separated pellet wash liquid', K.WASTE)
+    g.react('ribozero_wash', 'INFERRED — wash and dry the depleted RNA pellet',
+            S.CLEANUP, ((pellet, R.TEMPLATE), (wash, R.SELECTION)), (washed, wash_waste),
+            source=cleanup_reference)
+    g.discard(wash_waste, 'The reference pellet wash is removed.')
+    solvent = g.input('ribozero_resuspension_stock', 'Kit-compatible RNA resuspension liquid',
+                      K.CONDITION, inferred=True, source=cleanup_reference)
+    depleted = g.product('ribodepleted', 'Resuspended rRNA-depleted RNA for library preparation',
+                         K.MOLECULAR, inferred=True, source=cleanup_reference)
+    g.react('ribozero_cleanup', 'INFERRED — resuspend the RNA for library preparation',
+            S.GENERIC, ((washed, R.TEMPLATE), (solvent, R.CONDITION)), (depleted,),
+            changes_molecule=False, source=cleanup_reference,
+            reason='Ethanol precipitation is one of several guide options. The study-selected cleanup remains unassigned.')
+    g.declare_reviewed_scope(('ribozero_precipitation_stock', 'ribozero_precipitate',
+                              'ribozero_ethanol_wash', 'ribozero_wash',
+                              'ribozero_resuspension_stock', 'ribozero_cleanup'), cleanup_reference)
     end_reference = ("Illumina TruSeq RNA v2 15026495 Rev. F pp. 27–38 and "
                      "TruSeq Stranded Total RNA 15031048 Rev. E pp. 70–74")
     kit = g.input('truseq', 'Source TruSeq RNA Library Prep kit; study edition unassigned',
@@ -367,7 +394,7 @@ def protocol_graph():
         'biotasq', 'probe_binding', 'aliquot', 'beads', 'capture_conditions', 'capture', 'capture_wash_buffer', 'capture_wash', 'release_heat',
         'reverse_crosslink', 'trizol', 'trizol_reagent', 'trizol_chloroform', 'trizol_phase_spin', 'dnase', 'dnase_digest',
         'fragment_condition', 'fragment', 'ribozero', 'ribozero_hybridize', 'ribozero_beads',
-        'ribodeplete', 'ribozero_cleanup', 'truseq',
+        'ribodeplete', 'truseq',
         'library_prep', 'library', 'input_library_prep', 'input_library',
     ), SOURCE)
     g.declare_reviewed_scope((
