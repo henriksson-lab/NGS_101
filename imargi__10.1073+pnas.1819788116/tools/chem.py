@@ -146,7 +146,7 @@ CAVEAT = 'The author protocol prints the modified bivalent linker, cut oligo and
 def oligos():
     return ['<b>bivalent linker top</b> — 5′-/Phos/NNAGATCGGAAGAGCGTCGTGTAGGGAGGATCCGTTCAGACGTGTGCTCTTCC*GA/iBiodT/CT-3′ (C* is phosphorothioated)', '<b>bivalent linker bottom</b> — 5′-/Phos/GATCGGAAGAGCACACGTCTGAACGGATCCTCCCTACACGACGCTCT-3′', '<b>BamHI cut oligo</b> — 5′-TCGTGTAGGGAGGATCCGTTCAGACGTGTGCTCT/3InvdT/-3′', '<b>NEBNext universal PCR</b> — 5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T-3′', '<b>NEBNext index PCR</b> — 5′-CAAGCAGAAGACGGCATACGAGAT[6 bp barcode]GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC-S-T-3′']
 REVIEWED=('chromatin', 'restriction_enzyme', 'alui_cut_chromatin', 'fragmentation', 'rnase_i', 'fragmented_contacts', 'rna_fragmentation', 't4_pnk_phosphatase', 'rna_3oh', 'rna_3_dephosphorylation', 'klenow_exo_minus', 'da_tailed_contacts', 'dna_a_tailing', 'bivalent_linker', 'rna_ligase', 'rna_joined', 'rna_ligation', 'washed_rna_joined', 'free_linker', 'free_linker_wash', 'dna_ligase', 'contact_chimera', 'dna_ligation', 'proteinase_k', 'decrosslinked', 'reverse_crosslinks', 'phenol_chloroform', 'purified_nucleic_acids', 'extract_nucleic_acids', 'exo_i_t4_dna_polymerase', 'biotin_removed', 'remove_unligated_biotin', 'streptavidin_c1', 'captured_chimera', 'unbound_nucleic_acids', 'streptavidin_pulldown', 'reverse_transcriptase', 'cdna_chimera', 'reverse_transcription', 't4_pnk_kinase', 'phosphorylated_cdna', 'phosphorylate_5_ends', 'denaturing_buffer', 'released_ssdna', 'bead_bound_strand', 'release_ssdna', 'purified_ssdna', 'hydrolysed_rna', 'hydrolyse_and_purify', 'circligase', 'circular_ssdna', 'circularize', 'cut_oligo', 'cut_oligo_annealed', 'anneal_cut_oligo', 'bamhi', 'relinearized_ssdna', 'bamhi_relinearize', 'p5_primer', 'p7_primer', 'polymerase', 'pilot_aliquot', 'production_aliquot', 'pilot_split', 'pilot_pcr_product', 'pilot_pcr', 'amplified_library', 'library_pcr', 'library', 'size_rejected', 'size_selection')
-REVIEWED += ('recovered_linear','post_bamhi_waste','post_bamhi_silane','linker_5p_top','linker_bottom','adenylation_enzyme','activated_top','activate_top','anneal_linker','washed_rt','rt_wash_waste','rt_washes','washed_phos','phos_wash_waste','phos_washes')
+REVIEWED += ('recovered_linear','post_bamhi_waste','post_bamhi_silane','linker_5p_top','linker_bottom','adenylation_enzyme','activated_top','activate_top','anneal_linker','washed_rt','rt_wash_waste','rt_washes','washed_phos','phos_binding_buffer','phos_wash_1','phos_wash_2')
 
 def protocol_graph():
     source = 'Defining source: https://doi.org/10.1073/pnas.1819788116; detailed protocol: https://doi.org/10.1038/s41596-019-0229-4'
@@ -204,9 +204,20 @@ def protocol_graph():
     kinase = graph.input('t4_pnk_kinase', 'T4 PNK with 1 mM ATP (pH 7.6)', MaterialKind.CATALYST)
     phos = graph.product('phosphorylated_cdna', 'bead-bound duplex with 5′-phosphorylated DNA ends', MaterialKind.MOLECULAR, state=native_state('phosphorylated'))
     graph.react('phosphorylate_5_ends', 'Phosphorylate DNA 5′ ends on beads', StepKind.PHOSPHORYLATION, ((rt_wash, InputRole.TEMPLATE), (kinase, InputRole.CATALYST)), (phos,))
-    phos_wash=graph.product('washed_phos','onbead phosphorylatedproducts after2BWwashes',MaterialKind.MOLECULAR,state=phos.state)
-    phos_waste=graph.product('phos_wash_waste','twoBWwash fractions',MaterialKind.WASTE)
-    graph.react('phos_washes','Wash phosphorylatedbeads twice inBW',StepKind.CLEANUP,((phos,InputRole.TEMPLATE),),(phos_wash,phos_waste));graph.discard(phos_waste,'PhysicalBWwashfractions; no presumedpurity.')
+    binding_buffer = graph.input('phos_binding_buffer', '1× binding and wash buffer',
+                                 MaterialKind.SELECTION)
+    phos_wash = phos
+    for repeat, retained_id in ((1, 'once_washed_phos'), (2, 'washed_phos')):
+        retained = graph.product(retained_id, f'Phosphorylated bead-associated products after wash {repeat}',
+                                 MaterialKind.MOLECULAR, state=phos.state)
+        phos_waste = graph.product(f'phos_wash_waste_{repeat}', f'Excluded binding-buffer wash {repeat}',
+                                   MaterialKind.WASTE)
+        graph.react(f'phos_wash_{repeat}', f'Wash the phosphorylated beads (pass {repeat})',
+                    StepKind.CLEANUP,
+                    ((phos_wash, InputRole.TEMPLATE),(binding_buffer, InputRole.SELECTION)),
+                    (retained,phos_waste),changes_molecule=False)
+        graph.discard(phos_waste,'Physical binding-buffer wash fraction.')
+        phos_wash = retained
     naoh = graph.input('denaturing_buffer', '0.1 M NaOH, 0.1 mM EDTA', MaterialKind.CONDITION)
     released = graph.product('released_ssdna', 'released ssDNA: genomic DNA–linker bottom strand–cDNA', MaterialKind.MOLECULAR, state=native_state('released'))
     bead_strand = graph.product('bead_bound_strand', 'biotinylated top-strand/RNA side retained on beads', MaterialKind.WASTE)

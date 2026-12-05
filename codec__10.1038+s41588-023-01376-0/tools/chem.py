@@ -267,20 +267,31 @@ def _local_graph(d, final, primers):
                  (amplification_partner, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(linked_clean.state,
                     reason="The model has not assigned the ordered xGen 1077677 primer strands or a contiguous post-extension amplicon; the original CODEC Methods names the commercial mix. This is undeclared model data, not accepted source absence."))
-    post_beads = graph.input("post_pcr_ampure", "two 0.65x AMPure XP cleanups (cfDNA: second as 0.5x/0.65x double-sided)",
-                             MaterialKind.SELECTION, source=methods + " exception (6)")
-    library = graph.product("library", "CODEC linked-duplex sequencing library", MaterialKind.LIBRARY, state=final)
-    pcr_waste = graph.product("pcr_waste", "PCR reaction components and short products", MaterialKind.WASTE)
-    graph.react("post_pcr_cleanup", "Two 0.65x AMPure cleanups after PCR", StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE), (post_beads, InputRole.SELECTION)),
-                (library, pcr_waste), source=methods)
-    graph.discard(pcr_waste, "removed in the 0.65x bead supernatants")
+    library = amplified
+    post_cleanup_scope = []
+    for repeat, recovered_id in ((1, "first_pcr_eluate"), (2, "library")):
+        step = f"post_pcr_cleanup_{repeat}"
+        post_beads = graph.input(f"post_pcr_ampure_{repeat}", f"0.65× AMPure XP for pass {repeat}",
+                                 MaterialKind.SELECTION, source=methods + " exception (6)")
+        recovered = graph.product(recovered_id, f"CODEC library recovered after AMPure pass {repeat}",
+                                  MaterialKind.LIBRARY, state=final)
+        pcr_waste = graph.product(f"pcr_waste_{repeat}", "Bead-cleanup supernatant and washes",
+                                  MaterialKind.WASTE)
+        graph.react(step, f"Recover genomic DNA library by AMPure pass {repeat}",
+                    StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (post_beads, InputRole.SELECTION)),
+                    (recovered, pcr_waste), changes_molecule=False, source=methods)
+        graph.discard(pcr_waste, "Physical bead-cleanup fractions.")
+        post_cleanup_scope.extend((post_beads.id, step))
+        library = recovered
+    graph.annotate(Highlight("post_pcr_cleanup_2", "Cell-free DNA uses a different second cleanup",
+        "Methods exception (6) specifies a 0.5×/0.65× double-sided size selection in the second "
+        "pass for cfDNA. The depicted input is sheared genomic DNA."))
     graph.sequence(library, SequencingPlan(library=final, primers=tuple(primers),
                     acquired_roles=("Read 1", "Read 2"),
                     read_lengths={"Read 1":166,"Read 2":166},
                     read_uses={"Read 1":"extract_then_include", "Read 2":"extract_then_include"}))
     reviewed.extend(("deadenylase", "amplification_primers", "amplification_partner", "pcr_enzyme", "library_pcr", "amplified",
-                     "post_pcr_ampure", "post_pcr_cleanup", "library"))
+                     *post_cleanup_scope, "library"))
     graph.annotate(Highlight(target="library", title="Representative adapter set and sequencing run",
         explanation="Supplementary Table 5 prints eight matched four-oligo sets; this page displays set 1. Extended Data Fig. 1f and Supplementary Text also describe NNNA/NNNT read-start variants; the fixed three-position UMI model applies to set 1. The original Methods reports NovaSeq 6000 paired 166- or 260-cycle CODEC runs; the read spans shown select the 166-cycle option. Sample indices are inline within Read 1/Read 2, rather than separately acquired index reads. The concatenated endpoint remains a region-level model, not a source-printed contiguous strand.",
         slot=AnnotationSlot.AFTER_WORKFLOW))

@@ -120,16 +120,26 @@ def protocol_graph() -> ProtocolGraph:
          Input(polymerase.id, InputRole.CATALYST)),
         (first_product.id,), source=source), (first_product,))
 
-    spri = add_input("ampure_beads", "AMPure XP SPRI beads", MaterialKind.SELECTION)
-    cleaned_first = graph.product("cleaned_first", "first-strand DNA after two AMPure cleanups",
-                                  MaterialKind.MOLECULAR, state=first_product.state)
-    first_waste = graph.product("first_cleanup_waste", "residual primers and primer-dimers",
+    spri = add_input("ampure_beads", "AMPure XP for the first recovery", MaterialKind.SELECTION)
+    eluate = graph.product("first_cleanup_eluate", "First-strand DNA eluted in Tris–acetate",
+                           MaterialKind.MOLECULAR, state=first_product.state)
+    first_waste = graph.product("first_cleanup_waste", "First AMPure supernatant and wash",
                                 MaterialKind.WASTE)
-    graph.react("first_cleanup", "Two AMPure purifications before streptavidin capture",
+    graph.react("first_cleanup", "Recover first-strand DNA with AMPure XP",
+                StepKind.CLEANUP, ((first_product, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
+                (eluate, first_waste))
+    graph.discard(first_waste, "Physical supernatant and wash.")
+    second_spri = add_input("second_ampure_beads", "Fresh AMPure XP beads", MaterialKind.SELECTION)
+    buffer = add_input("cleanup_extaq_buffer", "ExTaq buffer in the receiving tube", MaterialKind.CONDITION)
+    cleaned_first = graph.product("cleaned_first", "First-strand DNA after the second AMPure recovery",
+                                  MaterialKind.MOLECULAR, state=first_product.state)
+    second_waste = graph.product("second_cleanup_waste", "Second AMPure supernatant and wash",
+                                 MaterialKind.WASTE)
+    graph.react("second_cleanup", "Repeat AMPure recovery after transfer into ExTaq buffer",
                 StepKind.CLEANUP,
-                ((first_product, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
-                (cleaned_first, first_waste))
-    graph.discard(first_waste, "removed in the two AMPure purifications (Methods, first-strand purification)")
+                ((eluate, InputRole.TEMPLATE), (second_spri, InputRole.SELECTION),
+                 (buffer, InputRole.CONDITION)), (cleaned_first, second_waste))
+    graph.discard(second_waste, "Physical supernatant and wash.")
 
     streptavidin = add_input("streptavidin_beads", "streptavidin magnetic beads",
                              MaterialKind.SELECTION)
@@ -232,7 +242,8 @@ def protocol_graph() -> ProtocolGraph:
         "strand_synthesis_polymerase", "first_extension", "streptavidin_beads",
         "streptavidin_capture", "alkaline_denaturation", "strand_separation",
         "pe_reverse_n4", "second_extension", "primer_3", "primer3_extension",
-        "pbat_library", "ampure_beads", "first_cleanup", "bst_polymerase",
+        "pbat_library", "ampure_beads", "first_cleanup", "second_ampure_beads", "cleanup_extaq_buffer",
+        "second_cleanup", "bst_polymerase",
         "bst_completion", "phusion_polymerase", "elution_transfer", "transfer_eluate",
         "exonuclease_i", "exoi_treatment",
         "final_size_selection", "selected_library",

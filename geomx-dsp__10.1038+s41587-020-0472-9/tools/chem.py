@@ -106,16 +106,29 @@ def protocol_graph():
                 (amplified,),geometry=PCRGeometry.unavailable(
                     seqcode_template(rehydrated.state),
                     reason="Manual Figure 2 identifies both terminal SPR regions on the incoming tag. Exact Seq Code sites and oligo sequences remain open."))
-    beads=graph.input("ampure","AMPure XP cleanup beads",MaterialKind.SELECTION)
-    library=graph.product("library","purified pooled GeoMx DSP library",
-                          MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True,
-                          source=SOURCE+" (canonical TruSeq arms inferred)")
-    cleanup_waste=graph.product("cleanup_waste","discarded cleanup fraction",
-                                MaterialKind.WASTE)
-    graph.react("cleanup","Pool 4 µL per well and perform two successive 1.2× AMPure XP cleanups",StepKind.CLEANUP,
-                ((amplified,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
-                (library,cleanup_waste),changes_molecule=False)
-    graph.discard(cleanup_waste,"the rejected bead-cleanup fraction is discarded")
+    peers=graph.input("other_rp_wells","PCR product aliquots from the other wells",
+                      MaterialKind.MOLECULAR)
+    pooled=graph.product("pooled_amplicons","GeoMx DSP PCR product pool before bead recovery",
+                         MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
+    graph.react("pool_wells","Combine the per-well PCR product aliquots",StepKind.POOL,
+                ((amplified,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pooled,),
+                changes_molecule=False)
+    library=pooled
+    cleanup_scope=[]
+    for repeat, recovered_id in ((1,"first_ampure_eluate"),(2,"library")):
+        step=f"cleanup_{repeat}"
+        beads=graph.input(f"ampure_{repeat}",f"1.2× AMPure XP for pass {repeat}",
+                          MaterialKind.SELECTION)
+        recovered=graph.product(recovered_id,f"GeoMx DSP pool recovered after AMPure pass {repeat}",
+                                MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+        cleanup_waste=graph.product(f"cleanup_waste_{repeat}","Excluded bead supernatant and washes",
+                                    MaterialKind.WASTE)
+        graph.react(step,f"Recover the pooled library by AMPure pass {repeat}",StepKind.CLEANUP,
+                    ((library,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+                    (recovered,cleanup_waste),changes_molecule=False)
+        graph.discard(cleanup_waste,"Physical bead-cleanup fractions.")
+        cleanup_scope.extend((step,beads.id))
+        library=recovered
     # Merritt 2020 published Online Methods, "Next-generation sequencing readout for
     # photocleaved oligonucleotide counting" (publisher PDF, read 2026-10-17): same PCR
     # (4 uL aspirate, 1 uM i5/i7, 1x NSTG master mix, 37 C 30 min, 50 C 10 min, 18
@@ -139,5 +152,5 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "tissue","probe","bind_probe","patterned_uv","photocleave",
         "drydown_rehydration","rehydrate","i5_primer",
-        "i7_primer","pcr_polymerase","seqcode_pcr","ampure","cleanup","library"),SOURCE)
+        "i7_primer","pcr_polymerase","seqcode_pcr","other_rp_wells","pool_wells",*cleanup_scope,"library"),SOURCE)
     return graph.require_publishable()

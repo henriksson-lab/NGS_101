@@ -325,13 +325,40 @@ def _tri_c_graph(definition, final: Construct,
                     changes_molecule=False)
         bound = graph.product(f"captured_round{n}", f"round-{n} bead-bound captured library",
                               MaterialKind.MOLECULAR, state=capture_state(n), source=PROTEX)
-        reject = graph.product(f"capture_round{n}_reject", f"round-{n} unbound/washed-off library",
-                               MaterialKind.WASTE, source=PROTEX)
-        graph.react(f"capture_round{n}_step", f"Round-{n} streptavidin capture and stringent washes",
+        reject = graph.product(f"capture_round{n}_reject", f"Round-{n} unbound capture mixture",
+                               MaterialKind.MOLECULAR, source=PROTEX)
+        graph.react(f"capture_round{n}_step", f"Round-{n} streptavidin capture",
                     StepKind.AFFINITY_CAPTURE,
-                    ((hybrid, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    ((hybrid, InputRole.TEMPLATE),(beads, InputRole.SELECTION)),
                     (bound, reject), source=PROTEX, changes_molecule=False)
-        graph.discard(reject, "removed in bead supernatants and 47 °C stringent washes")
+        inputs = ((bound, InputRole.TEMPLATE), (reject, InputRole.TEMPLATE))
+        for number, buffer in enumerate(
+            ("warmed Wash Buffer I", "warm Stringent Wash Buffer", "warm Stringent Wash Buffer",
+             "Wash Buffer I", "Wash Buffer II", "Wash Buffer III"), start=1,
+        ):
+            step = f"capture_round{n}_wash_{number}"
+            stock = graph.input(step + "_buffer", buffer, MaterialKind.SELECTION, source=PROTEX)
+            retained = graph.product(step + "_retained", "Captured library still on beads",
+                                     MaterialKind.MOLECULAR, state=bound.state)
+            waste = graph.product(step + "_waste", "Physically separated wash supernatant",
+                                  MaterialKind.WASTE)
+            graph.react(step, f"Wash the round-{n} capture with {buffer} (wash {number})",
+                        StepKind.CLEANUP, (*inputs, (stock, InputRole.SELECTION)), (retained, waste),
+                        changes_molecule=False, source=PROTEX)
+            graph.discard(waste, "Physical wash supernatant.")
+            replicate_scope.extend((step, stock.id))
+            bound = retained
+            inputs = ((bound, InputRole.TEMPLATE),)
+        water = graph.input(f"capture_round{n}_water", "PCR-grade water for bead resuspension",
+                            MaterialKind.CONDITION, source=PROTEX)
+        suspension = graph.product(f"capture_round{n}_resuspended", "Washed capture beads in water",
+                                   MaterialKind.MOLECULAR, state=bound.state)
+        resuspend = f"resuspend_capture_round{n}"
+        graph.react(resuspend, f"Resuspend the round-{n} capture beads before PCR allocation",
+                    StepKind.GENERIC, ((bound, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                    (suspension,), source=PROTEX, changes_molecule=False)
+        replicate_scope.extend((water.id, resuspend))
+        bound = suspension
         aliquots = [
             graph.product(f"capture_round{n}_pcr_aliquot_{replicate}",
                           f"Round {n} captured DNA on beads, aliquot {replicate}",

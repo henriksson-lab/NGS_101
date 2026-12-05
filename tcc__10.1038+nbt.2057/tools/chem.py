@@ -199,8 +199,18 @@ def protocol_graph():
                 x.state, adapter_view))
     quenched = op(g, "stop_adapter", ligated, "Quench ligation with EDTA", S.QUENCHING,
                   reagent="EDTA", state=reaction_mix)
-    x = cleanup(g, "wash_adapter", quenched, "Wash C1 beads twice in B&W and twice in TE; resuspend",
-                state=bead_contacts)
+    x = quenched
+    for key, buffer in (("bw", "1× B&W"), ("te", "TE")):
+        for repeat in (1, 2):
+            x = cleanup(g, f"wash_adapter_{key}_{repeat}", x,
+                        f"Wash the ligated C1 beads with {buffer} (pass {repeat})",
+                        state=bead_contacts)
+    water = g.input("pcr_resuspension_water", "30 µL water for bead resuspension", K.CONDITION)
+    resuspended = g.product("resuspended_pcr_beads", "Washed C1 beads resuspended in water",
+                            K.MOLECULAR,state=bead_contacts)
+    g.react("resuspend_pcr_beads", "Resuspend the washed C1 beads in water", S.GENERIC,
+            ((x,R.TEMPLATE),(water,R.CONDITION)),(resuspended,),changes_molecule=False)
+    x = resuspended
     chosen = g.product("pcr_input", "20 µL bead suspension for preparative PCR",
                        K.MOLECULAR, state=bead_contacts)
     rest = g.product("bead_remainder", "Remaining 10 µL bead suspension",

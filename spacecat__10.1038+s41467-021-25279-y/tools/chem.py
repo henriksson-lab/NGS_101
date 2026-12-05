@@ -118,7 +118,22 @@ def protocol_graph():
  g.react('second_strand','INFERRED register — Klenow copies toward the bead (37 °C, 1 h)',
          S.EXTENSION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),
          source=TABLE_1 + "; " + SEQWELL_BEAD)
- x=cleanup(g,'second_wash',y,'Two TE-Tween washes, TE and water washes; resuspend in 240 µL')
+ x=y
+ for suffix, buffer in (('tw_1','TE-Tween'),('tw_2','TE-Tween'),('te','TE'),('water','water')):
+  step=f'second_wash_{suffix}'
+  wash=g.input(step+'_buffer',buffer,K.CONDITION)
+  retained=g.product(step+'_retained','Beads retained after the wash',K.MOLECULAR,state=x.state)
+  waste=g.product(step+'_waste','Separated bead-wash fraction',K.WASTE)
+  g.react(step,f'Wash the second-strand beads with {buffer}',S.CLEANUP,
+          ((x,R.TEMPLATE),(wash,R.CONDITION)),(retained,waste),changes_molecule=False)
+  g.discard(waste,'Physical wash fraction.')
+  x=retained
+ resuspension=g.input('wta_resuspension','240 µL resuspension; medium unassigned',K.CONDITION)
+ resuspended=g.product('wta_bead_stock','Washed second-strand beads resuspended for WTA',
+                       K.MOLECULAR,state=x.state)
+ g.react('resuspend_wta','Resuspend the washed beads before well allocation',S.GENERIC,
+         ((x,R.TEMPLATE),(resuspension,R.CONDITION)),(resuspended,),changes_molecule=False)
+ x=resuspended
  geometry = first_wta_copy()
  aliquots=g.product('wta_aliquots','24 parallel 10 µL bead aliquots from 240 µL',
                     K.MOLECULAR, state=tuple(second_strand_scene().rows()),

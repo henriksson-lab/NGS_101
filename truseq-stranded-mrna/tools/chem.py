@@ -123,12 +123,32 @@ def protocol_graph():
     rna = g.input("rna", "total RNA", MaterialKind.BIOLOGICAL,
                   state=state("total RNA", "variable RNA pool"), primary=True)
     reviewed.append("rna")
-    beads = reagent("polyt_beads", "oligo-dT magnetic beads: two capture rounds", MaterialKind.SELECTION)
-    selected = product("selected", "bead-enriched poly(A) RNA", drawing=state("selected RNA", "variable poly(A)-containing RNA"))
-    rejected = product("selection_waste", "discarded capture supernatants and washes", kind=MaterialKind.WASTE)
-    react("select_polya", "Capture poly(A) RNA twice", StepKind.AFFINITY_CAPTURE,
-          ((rna, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (selected, rejected))
-    g.discard(rejected, "Two captures discard supernatants/washes. Their composition is not equated to all and only non-polyadenylated RNA.")
+    beads = reagent("polyt_beads", "RNA Purification Beads (oligo-dT)", MaterialKind.SELECTION)
+    selected_state = state("selected RNA", "variable poly(A)-containing RNA")
+    first = product("first_polya_capture", "Bead-associated RNA after the first capture",
+                    drawing=selected_state)
+    rejected = product("selection_waste", "Initial capture supernatant and bead wash",
+                       kind=MaterialKind.WASTE)
+    react("select_polya", "Capture poly(A) RNA on oligo-dT beads and wash",
+          StepKind.AFFINITY_CAPTURE,
+          ((rna, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (first, rejected))
+    g.discard(rejected, "Physical first-capture supernatant and wash.")
+    elution = reagent("first_polya_elution", "ELB and the mRNA Elution 1 program",
+                      MaterialKind.CONDITION)
+    eluted = product("first_polya_eluate", "Eluted RNA in the original bead-containing well",
+                     drawing=selected_state)
+    react("elute_polya", "Elute the RNA in the original bead-containing well",
+          StepKind.THERMAL_TREATMENT,
+          ((first, InputRole.TEMPLATE), (elution, InputRole.CONDITION)), (eluted,))
+    binding = reagent("polya_rebinding_buffer", "BBB added to the same bead suspension",
+                      MaterialKind.SELECTION)
+    selected = product("selected", "Bead-enriched RNA after the second capture", drawing=selected_state)
+    second_waste = product("second_selection_waste", "Second capture supernatant and bead wash",
+                           kind=MaterialKind.WASTE)
+    react("recapture_polya", "Rebind the eluted RNA and wash the retained beads",
+          StepKind.AFFINITY_CAPTURE,
+          ((eluted, InputRole.TEMPLATE), (binding, InputRole.SELECTION)), (selected, second_waste))
+    g.discard(second_waste, "Physical second-capture supernatant and wash.")
     condition = reagent("fragmentation", "FPF: divalent-cation fragmentation and priming, Elution 2-Frag-Prime 94 °C 8 min", MaterialKind.CONDITION)
     fragmented = product("fragmented", "fragmented selected RNA", drawing=state("fragmented RNA", "variable selected RNA fragments"))
     react("fragment", "Fragment and prime during the second elution", StepKind.FRAGMENTATION,

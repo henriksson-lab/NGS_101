@@ -61,7 +61,9 @@ REVIEWED_SCOPE = (
     ("Methods 393: click reaction, size selection and affinity capture", (
         "click_input", "click", "biotin_teg_azide", "click_copper", "click_conditions",
         "postclick_size", "postclick_size_condition", "t1_capture", "t1_beads",
-        "bw_conditions", "t1_wash", "t1_wash_condition",
+        "bw_conditions", "t1_bw_wash", "t1_bw_wash_condition",
+        "t1_te_wash", "t1_te_wash_condition", "t1_tris_wash",
+        "t1_tris_wash_condition", "t1_resuspend", "t1_water",
     )),
     ("Methods 393: bead-bound PCR and cleanup", (
         "pcr_stock", "pcr_components", "onbead_pcr", "postpcr_magnet",
@@ -176,7 +178,12 @@ def protocol_graph():
     on_bead = b.x.state
     captured=g.product('t1_bound','Indexed EdU DNA captured on T1 beads',K.MOLECULAR,state=on_bead);unbound=g.product('t1_unbound','Unbound streptavidin capture fraction',K.MOLECULAR)
     g.react('t1_capture','Capture biotin-labeled DNA on streptavidin T1 beads',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('t1_beads','MyOne streptavidin T1 beads',K.SELECTION,R.SELECTION),b.cond('bw_conditions','Binding and wash buffer, equal-volume 2× stock, 30 min rotation')),(captured,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'NonretainedDNAisnotcopiedintoselectedlibrarybyassumption.'));b.x=captured
-    b.clean('t1_wash','Wash the captured beads with B&W buffer, TE and Tris, then resuspend in water',state=on_bead)
+    b.clean('t1_bw_wash', 'Wash the captured beads four times with 1× B&W buffer', state=on_bead)
+    b.clean('t1_te_wash', 'Wash twice with 1× TE containing Tween 20', state=on_bead)
+    b.clean('t1_tris_wash', 'Wash once with Tris-HCl', state=on_bead)
+    b.op('t1_resuspend', 'Resuspend washed beads in double-distilled water', S.GENERIC,
+         (b.cond('t1_water', 'Double-distilled water'),),
+         product='Washed bead suspension bearing indexed DNA', state=on_bead)
     bulk=g.input('pcr_stock','KAPA HyperPrep PCR preparation, 10–15 cycles',K.MOLECULAR)
     e=g.product('pcr_enzyme','PCR enzyme in the prepared mixture',K.CATALYST);nt=g.product('pcr_nt','Nucleotide component of the prepared mixture',K.MOLECULAR);f=g.product('pcr_forward','Forward primer in the prepared mixture',K.OLIGO);r=g.product('pcr_reverse','Reverse primer in the prepared mixture',K.OLIGO);buf=g.product('pcr_buffer','PCR buffer in the prepared mixture',K.CONDITION)
     g.react('pcr_components','Account for the PCR preparation components',S.GENERIC,((bulk,R.TEMPLATE),),(e,nt,f,r,buf),changes_molecule=False)
@@ -224,7 +231,7 @@ def selftest():
     c('ChIPDNApurifiedbeforeindexedlibrary',g.steps['library_input'].inputs[0].material,'minelute_kept')
     c('Timecoursepoolphysicallybeforeclick',list(g.steps).index('pool_timepoints')<list(g.steps).index('click'),True)
     c('Clickusesactual200ngpooledaliquot',g.steps['click'].inputs[0].material,'click_input_selected')
-    c('PCRusesbeadboundwashedDNA',g.steps['onbead_pcr'].inputs[0].material,'t1_wash_kept')
+    c('PCRusesbeadboundwashedDNA',g.steps['onbead_pcr'].inputs[0].material,'t1_resuspend_product')
     c('FinalcleanupusesactualPCRsupernatant',g.steps['final_ampure'].inputs[0].material,'pcr_supernatant')
     c('No directbiotindUTPbranchimport',all('biotin_dutp'not in x for x in g.materials),True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2018.08.010_PMC6202308.xml.txt'

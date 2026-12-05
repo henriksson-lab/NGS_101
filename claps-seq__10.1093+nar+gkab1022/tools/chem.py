@@ -148,7 +148,17 @@ def protocol_graph():
     op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),AdapterLigationGeometry.known('cohesive',ad1_end(),statement='SourceAd1terminalT/dA-fragment local pair andtop5P available; whole sealed duplexproduct unassembled.'), state=ad1_product())
     clean('ad1_clean','Source0.7xFragSelectbeads/elute15ul.1xTE')
     op('capture','Source5ulC1beads+10ugsalmonDNAinbindingbuffer4C1h',S.AFFINITY_CAPTURE,(inp('c1','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),inp('salmon','Source10ugsalmonspermDNAphysicalblockingstock',K.MOLECULAR,R.STRUCTURAL),cond('capture_buffer','Source.5MNaCl/5mMMgCl2/Tris8/EDTA/Tween/CA630')))
-    clean('capture_wash','Source2xB&W/2xbufferII/2xbufferIII/TE/.1xTE,resuspend6ul.1xTE;retainbeads')
+    capture_washes=('1× B&W buffer','1× B&W buffer','Wash Buffer II','Wash Buffer II',
+                    'Wash Buffer III','Wash Buffer III','1× TE','0.1× TE')
+    for number, buffer in enumerate(capture_washes, start=1):
+        clean(f'capture_wash_{number}',f'Wash the captured DNA beads with {buffer} (wash {number})',
+              state=x.state)
+    resuspended=g.product('capture_resuspended','Washed captured DNA beads resuspended in 0.1× TE',
+                          K.MOLECULAR,state=x.state)
+    g.react('resuspend_capture','Resuspend the washed beads before adding extension primer',S.GENERIC,
+            ((x,R.TEMPLATE),cond('capture_resuspension','6 µL 0.1× TE')),(resuspended,),
+            changes_molecule=False)
+    x=resuspended
     primer_scene=Scene();primer_scene.strand('primer',[Segment('source_whole',EXTENSION)])
     p=g.input('extension_primer','Source30pmol '+EXTENSION,K.OLIGO,state=primer_scene,chemical_state={'source_ordering':EXTENSION})
     op('primer_anneal','Anneal Extension Primer to bead-bound biotinylated DNA',
@@ -158,7 +168,9 @@ def protocol_graph():
     op('extend','SourceKAPAHiFi98C21s68C2min; complete nucleotide/buffer formulation unassembled',S.EXTENSION,((p,R.STRUCTURAL),(extension_cat,R.CATALYST),(extension_nt,R.STRUCTURAL)),product='Sourcebeadboundtemplate/extensioncomplements,stalled/readthrough/unextendedclasses; no idealstop/yieldassumption')
     op('exoi','Source1.5ulExoI37C10min; modelassay15min not imported',S.DIGESTION,(inp('exoi_enzyme','SourceExoI'),))
     op('sds_stop','Sourceequalvolume1percentSDS',S.QUENCHING,(cond('sds','SourceSDSstop'),))
-    clean('extension_wash','Source2xB&W/2xbufferII/2xbufferIII;retainbeads')
+    for number, buffer in enumerate(capture_washes[:6], start=1):
+        clean(f'extension_wash_{number}',f'Wash the extension reaction beads with {buffer} (wash {number})',
+              state=x.state)
     comp=g.product('complement_release','Sourcecollectedreleasedcomplementaryextensionstrands; carryoverunassigned',K.MOLECULAR);bound=g.product('bound_biotin_dna','Biotinylatedtemplate/beadresidualfraction; laterfateunassigned',K.MOLECULAR);g.react('release_split','Sourcefresh.1MNaOH/.1percentCA630RT2min,collect complementary strands ratherthanbiotinylatedOGtemplate',S.STRAND_SEPARATION,((x,R.TEMPLATE),cond('naoh_buffer','SourceNaOHelutionbuffer')),(comp,bound));g.mark_terminal(Terminal(bound.id,Disposition.UNRESOLVED,'Unreleased template/resin not sequenced by assertion.'));x=comp
     op('neutralize','Source.5Maceticacidneutralization',S.QUENCHING,(cond('acetate','Sourceaceticacid'),))
     clean('release_ethanol','Sourceethanolprecipitationandrecovery')

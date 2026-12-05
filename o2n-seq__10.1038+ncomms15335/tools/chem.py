@@ -151,7 +151,13 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 x.state, reason='The historical primer identities and occupied sites remain unresolved.'))
     x = amplified
-    clean('final_clean','Source twice0.8xAMPure or2percentgel size selection; chosen branch unassigned')
+    clean('final_clean_first','Recover the library by the first 0.8× AMPure pass in the bead route')
+    clean('final_clean_second','Repeat 0.8× AMPure recovery on the first eluate')
+    g.add_source_item(SourceItem(
+        'alternative_final_selection', 'Alternative 2% agarose size selection',
+        'The defining Methods also permit 2% agarose size selection instead of the two AMPure '
+        'passes. This graph follows the published bead option. The choice for individual libraries '
+        'remains unassigned.'))
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(limitation=READOUT))

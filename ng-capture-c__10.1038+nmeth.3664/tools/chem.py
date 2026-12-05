@@ -245,12 +245,38 @@ def protocol_graph() -> ProtocolGraph:
         reject = graph.product(f"capture_round{n}_reject", f"uncaptured round-{n} library",
                                MaterialKind.WASTE)
         graph.react(f"capture_round{n}_step",
-                    f"Round-{n} streptavidin pull-down and SeqCap EZ washes",
+                    f"Round-{n} streptavidin pull-down",
                     StepKind.AFFINITY_CAPTURE,
                     ((hybrid, InputRole.TEMPLATE),
                      (beads, InputRole.SELECTION)), (bound, reject))
-        graph.discard(reject, "not bound to a biotinylated probe; removed with the "
-                              "bead-binding and wash supernatants")
+        graph.discard(reject, "Unbound supernatant from bead capture.")
+        wash_scope = []
+        for number, buffer in enumerate(
+            ("warmed Wash Buffer I", "warm Stringent Wash Buffer", "warm Stringent Wash Buffer",
+             "Wash Buffer I", "Wash Buffer II", "Wash Buffer III"), start=1,
+        ):
+            step = f"capture_round{n}_wash_{number}"
+            stock = graph.input(step + "_buffer", f"SeqCap EZ {buffer}", MaterialKind.SELECTION)
+            retained = graph.product(step + "_retained", f"Captured library retained after wash {number}",
+                                     MaterialKind.MOLECULAR, state=bound.state)
+            waste = graph.product(step + "_waste", "Separated bead-wash supernatant", MaterialKind.WASTE)
+            graph.react(step, f"Wash the round-{n} captured beads with {buffer} (wash {number})",
+                        StepKind.CLEANUP,
+                        ((bound, InputRole.TEMPLATE), (stock, InputRole.SELECTION)), (retained, waste),
+                        changes_molecule=False)
+            graph.discard(waste, "Physical wash supernatant.")
+            wash_scope.extend((step, stock.id))
+            bound = retained
+        water = graph.input(f"capture_round{n}_resuspension_water", "PCR-grade water",
+                            MaterialKind.CONDITION)
+        suspended = graph.product(f"capture_round{n}_resuspended", "Washed capture beads for PCR",
+                                  MaterialKind.MOLECULAR, state=bound.state)
+        resuspend = f"resuspend_capture_round{n}"
+        graph.react(resuspend, f"Resuspend the round-{n} beads for amplification", StepKind.GENERIC,
+                    ((bound, InputRole.TEMPLATE), (water, InputRole.CONDITION)), (suspended,),
+                    changes_molecule=False)
+        graph.declare_reviewed_scope((*wash_scope, water.id, resuspend), source)
+        bound = suspended
         last = n == 2
         amplified = graph.product(
             f"capture_round{n}_amplified", f"Round-{n} PCR mixture with amplified and residual material",

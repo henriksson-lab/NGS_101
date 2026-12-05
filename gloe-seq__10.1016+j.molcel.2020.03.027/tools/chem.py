@@ -73,13 +73,21 @@ def protocol_graph():
  fragmented=g.product('fragmented','adapter-bearing sonicated fragments',K.MOLECULAR,state=CAPTURED)
  untagged=g.product('untagged','sonicated fragments lacking captured proximal end',K.MOLECULAR,state=molecule('other sonication fragments',(role('DNA without proximal biotin tag'),)))
  g.react('fragment','Sonicate only after original-end ligation',S.FRAGMENTATION,((ligated,R.TEMPLATE),(sonic,R.CONDITION)),(fragmented,untagged))
- bead_cleanup = g.input('fragment_cleanup_reagent', 'AMPure beads with NaCl and PEG', K.SELECTION)
- recovered_fragments = g.product('clean_fragments', 'Sonicated DNA recovered in water', K.MOLECULAR, state=CAPTURED)
- cleanup_waste = g.product('fragment_cleanup_waste', 'Separated AMPure cleanup fractions', K.WASTE)
- g.react('fragment_cleanup', 'Clean sonicated DNA twice with AMPure', S.CLEANUP,
-         ((fragmented, R.TEMPLATE), (untagged, R.TEMPLATE), (bead_cleanup, R.SELECTION)),
-         (recovered_fragments, cleanup_waste))
- g.discard(cleanup_waste, 'Methods S1 step 30 excludes these physical cleanup fractions.')
+ sources = ((fragmented, R.TEMPLATE), (untagged, R.TEMPLATE))
+ fragment_workup=[]
+ for repeat in (1, 2):
+  step=f'fragment_cleanup_{repeat}'
+  bead_cleanup=g.input(f'fragment_cleanup_reagent_{repeat}',f'AMPure, NaCl and PEG for pass {repeat}',
+                       K.SELECTION)
+  recovered_fragments=g.product(f'clean_fragments_{repeat}',f'Sonicated DNA recovered after AMPure pass {repeat}',
+                                K.MOLECULAR,state=CAPTURED)
+  cleanup_waste=g.product(f'fragment_cleanup_waste_{repeat}',f'AMPure fractions excluded in pass {repeat}',
+                          K.WASTE)
+  g.react(step,f'Recover sonicated DNA by AMPure pass {repeat}',S.CLEANUP,
+          (*sources,(bead_cleanup,R.SELECTION)),(recovered_fragments,cleanup_waste))
+  g.discard(cleanup_waste,'Methods S1 step 30 excludes these physical cleanup fractions.')
+  sources=((recovered_fragments,R.TEMPLATE),)
+  fragment_workup.extend((step,bead_cleanup.id,recovered_fragments.id,cleanup_waste.id))
  beads = g.input('streptavidin', 'MyOne C1 streptavidin beads and SSC washes', K.SELECTION)
  bound = g.product('bound_fragments', 'Bead-bound proximal-adapter-linked fragments', K.MOLECULAR, state=CAPTURED)
  flowthrough = g.product('capture_flowthrough', 'Capture supernatant and SSC washes', K.WASTE)
@@ -101,7 +109,7 @@ def protocol_graph():
          ((washed, R.TEMPLATE), (elution, R.CONDITION)), (retained, spent))
  g.discard(spent, 'Methods S1 step 37 collects supernatant. The exact released biotin species remains unassigned.')
  g.declare_reviewed_scope((
-  'fragment_cleanup_reagent', 'fragment_cleanup', 'clean_fragments', 'fragment_cleanup_waste',
+  *fragment_workup,
   'bound_fragments', 'capture_flowthrough', 'splint_wash_condition', 'wash_splint',
   'washed_beads', 'capture_elution_condition', 'elute_capture', 'capture_beads',
  ), g.authority)

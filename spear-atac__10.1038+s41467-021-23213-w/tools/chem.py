@@ -199,13 +199,22 @@ def protocol_graph():
                  GUIDE,PCRPrimer("oSP1594",OSP1594),
                  PCRPrimer("indexed P7 primer",P7_TRUSEQ_R2),
                  statement="The article Methods and Supplementary Data 8 print oSP1594 and the indexed P7 primer, whose 3′ end is the first 22 bases of TruSeq Read 2."))
- magnet=graph.input("bead_disenrichment","magnet 3 min, keep the supernatant, MinElute into 20.5 µL EB",MaterialKind.CONDITION)
- guide_final=graph.product("guide_library","purified sgRNA sequencing library (supernatant)",
+ magnet=graph.input("bead_disenrichment","Magnetic separation after library PCR",MaterialKind.CONDITION)
+ supernatant=graph.product("guide_supernatant","Recovered amplified supernatant before MinElute",
+                           MaterialKind.MOLECULAR,state=GUIDE,source=source)
+ retained_beads=graph.product("retained_beads","Beads with retained template material",MaterialKind.WASTE)
+ graph.react("bead_release","Magnetically separate the beads and retain the amplified supernatant",
+             StepKind.CLEANUP,((guide_lib,InputRole.TEMPLATE),(magnet,InputRole.CONDITION)),
+             (supernatant,retained_beads),changes_molecule=False)
+ graph.discard(retained_beads,"The original bead fraction is physically removed.")
+ column=graph.input("guide_minelute","MinElute PCR purification",MaterialKind.SELECTION)
+ guide_final=graph.product("guide_library","MinElute-purified sequencing library",
                            MaterialKind.LIBRARY,state=GUIDE,source=source)
- retained_beads=graph.product("retained_beads","beads retaining the biotinylated PCR1 strands",MaterialKind.WASTE)
- graph.react("bead_release","Magnet the beads away and MinElute the amplified supernatant",StepKind.CLEANUP,
-             ((guide_lib,InputRole.TEMPLATE),(magnet,InputRole.CONDITION)),(guide_final,retained_beads))
- graph.discard(retained_beads,"the biotinylated template strands stay on the beads and are discarded with them")
+ flowthrough=graph.product("guide_column_waste","MinElute flow-through and washes",MaterialKind.WASTE)
+ graph.react("recover_guide_library","Purify the recovered guide library supernatant",
+             StepKind.CLEANUP,((supernatant,InputRole.TEMPLATE),(column,InputRole.SELECTION)),
+             (guide_final,flowthrough),changes_molecule=False)
+ graph.discard(flowthrough,"Physical column flow-through and washes.")
  uses={"Read 1":"include","Read 2":"include","Index 1 (i7)":"demultiplex",
        "Index 2 (i5)":"extract"}
  for material,library,primers in ((atac_lib,ATAC,AP),(guide_final,GUIDE,GP)):
@@ -245,5 +254,5 @@ def protocol_graph():
      "atac_pcr","atac_full_library","split_library","atac_library","guide_input",
      "guide_linear_primer","linear_polymerase","guide_extension","minelute_pcr1",
      "pcr1_cleanup","streptavidin_beads","streptavidin_capture","guide_forward",
-     "guide_reverse","guide_pcr","bead_disenrichment","bead_release","guide_library"),source)
+     "guide_reverse","guide_pcr","bead_disenrichment","bead_release","guide_minelute","recover_guide_library","guide_library"),source)
  return graph.require_publishable()

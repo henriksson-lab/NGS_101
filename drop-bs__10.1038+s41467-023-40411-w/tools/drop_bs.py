@@ -173,16 +173,32 @@ def protocol_graph():
              StepKind.EXTENSION,
              ((clean_converted,InputRole.TEMPLATE),(rp,InputRole.STRUCTURAL),
               (klenow,InputRole.CATALYST)),(extended,original_template))
- graph.mark_terminal(Terminal(original_template.id,Disposition.UNRESOLVED,"Random extension does not consume its converted DNA template; its recovery through denaturation/cleanup and amplification remains unassigned."))
- rp_clean=graph.input("rp_cleanup","1.1× SPRIselect, 95 °C denaturation, second 1.1× SPRIselect",MaterialKind.SELECTION)
+ rp_clean=graph.input("rp_cleanup","First 1.1× SPRIselect cleanup",MaterialKind.SELECTION)
+ first_recovered=graph.product("random_extension_eluate","Recovered random-extension reaction DNA",
+                               MaterialKind.MOLECULAR)
+ first_waste=graph.product("random_priming_first_waste","First SPRIselect supernatant and washes",
+                            MaterialKind.WASTE)
+ graph.react("recover_random_extension","Recover DNA after random extension",StepKind.CLEANUP,
+             ((extended,InputRole.TEMPLATE),(original_template,InputRole.TEMPLATE),
+              (rp_clean,InputRole.SELECTION)),(first_recovered,first_waste))
+ graph.discard(first_waste,"Physical cleanup fractions; recovery by species is unassigned.")
+ heat=graph.input("random_copy_heat","95 °C for 1.5 min followed by cooling on ice",
+                  MaterialKind.CONDITION)
  random_state = random_copy_scene()
  random_reference = Construct(random_state.strands["copy"].segs,
                               name="Random-primed converted-DNA copy")
- ss_copy=graph.product("single_stranded_copy","denatured random-primed copy strands",MaterialKind.MOLECULAR,state=random_state,chemical_state=random_reference)
- rp_waste=graph.product("random_priming_waste","free primer and SPRI-excluded material",MaterialKind.WASTE)
- graph.react("denature_cleanup","Denature and purify the random-primed products",StepKind.CLEANUP,
-             ((extended,InputRole.TEMPLATE),(rp_clean,InputRole.SELECTION)),(ss_copy,rp_waste))
- graph.discard(rp_waste,"removed by the two 1.1× SPRIselect cleanups")
+ denatured_copy=graph.product("denatured_random_copy","Denatured DNA mixture with random-primed copies",
+                              MaterialKind.MOLECULAR,state=random_state,chemical_state=random_reference)
+ graph.react("denature_random_copy","Heat-denature the recovered DNA and chill",
+             StepKind.THERMAL_TREATMENT,((first_recovered,InputRole.TEMPLATE),(heat,InputRole.CONDITION)),
+             (denatured_copy,))
+ second_beads=graph.input("second_rp_cleanup","Second 1.1× SPRIselect cleanup",MaterialKind.SELECTION)
+ ss_copy=graph.product("single_stranded_copy","Recovered random-primed single strands for preamplification",
+                        MaterialKind.MOLECULAR,state=random_state,chemical_state=random_reference)
+ rp_waste=graph.product("random_priming_waste","Second SPRIselect supernatant and washes",MaterialKind.WASTE)
+ graph.react("denature_cleanup","Recover denatured DNA in low-EDTA TE",StepKind.CLEANUP,
+             ((denatured_copy,InputRole.TEMPLATE),(second_beads,InputRole.SELECTION)),(ss_copy,rp_waste))
+ graph.discard(rp_waste,"Physical cleanup fractions; recovery by species is unassigned.")
  p5t=graph.input("p5_transposon_primer","P5 transposon primer",MaterialKind.OLIGO,state=p5_transposon_primer())
  p7t=graph.input("p7_transposon_bs_primer","P7 transposon BS primer (primes the converted bead site)",MaterialKind.OLIGO,state=p7_transposon_bs_primer())
  kapa=graph.input("kapa_uracil","KAPA HiFi HotStart Uracil+ ReadyMix with DMSO",MaterialKind.CATALYST)
@@ -244,7 +260,7 @@ def protocol_graph():
      "repair_enzymes","end_repair","repaired_fragments","uv_release","ligase","barcode_ligation","barcoded_dna",
      "recovery","recover_barcoded","recovered_dna","ligation_cleanup_loss","bisulfite",
      "bisulfite_conversion","converted_dna","desulphonation","desulphonate","clean_converted_dna","bisulfite_waste",
-     "random_primer","klenow","random_extension","original_converted_template","extended_dna","rp_cleanup","denature_cleanup","single_stranded_copy",
+     "random_primer","klenow","random_extension","original_converted_template","extended_dna","rp_cleanup","recover_random_extension","random_copy_heat","denature_random_copy","second_rp_cleanup","denature_cleanup","single_stranded_copy",
      "random_priming_waste","p5_transposon_primer","p7_transposon_bs_primer","kapa_uracil","allocate_p7","pre_pcr_first_copy","pre_pcr","pre_pcr_product",
      "i5_primer","i7_primer","kapa_uracil_index","library_pcr","indexed_library","final_spri","final_cleanup",
      "library","final_spri_loss"),source)

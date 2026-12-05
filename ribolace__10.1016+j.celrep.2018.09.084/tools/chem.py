@@ -40,12 +40,21 @@ def protocol_graph():
                 ((quenched, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (captured, unbound))
     graph.discard(unbound, "The original Methods discards the unbound supernatant.")
     wash_buffer = graph.input("wash_buffer", "W-buffer", MaterialKind.CONDITION)
-    washed = graph.product("washed_beads", "Washed bead-associated ribosomes", MaterialKind.MOLECULAR,
-                           state=captured.state)
-    washes = graph.product("wash_fractions", "Separated bead washes", MaterialKind.WASTE)
-    graph.react("wash", "Wash the magnet-retained beads twice", StepKind.CLEANUP,
-                ((captured, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)), (washed, washes))
-    graph.discard(washes, "Separated washes leave the retained preparation.")
+    washed = captured
+    wash_scope = []
+    for repeat, retained_id in ((1, "once_washed_beads"), (2, "washed_beads")):
+        step = f"wash_{repeat}"
+        retained = graph.product(retained_id, f"Bead-associated ribosomes after W-buffer wash {repeat}",
+                                 MaterialKind.MOLECULAR, state=captured.state)
+        washes = graph.product(f"wash_fraction_{repeat}", f"Separated W-buffer wash {repeat}",
+                               MaterialKind.WASTE)
+        graph.react(step, f"Wash the magnet-retained beads with W-buffer (pass {repeat})",
+                    StepKind.CLEANUP,
+                    ((washed, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)),
+                    (retained, washes), changes_molecule=False)
+        graph.discard(washes, "Physical wash fraction separated from the retained beads.")
+        wash_scope.append(step)
+        washed = retained
     release_buffer = graph.input("release_buffer", "W-buffer with SUPERase In", MaterialKind.CONDITION)
     suspended = graph.product("resuspended_beads", "Washed bead complexes resuspended for RNA extraction",
                               MaterialKind.MOLECULAR, state=washed.state)
@@ -95,7 +104,7 @@ def protocol_graph():
                                  "Reported Ribo-seq continuation; exact library and read geometry remain open."))
     graph.declare_reviewed_scope(
         ("nuclease_digest", "digestion_stop", "stop_digest", "quenched_digest", "capture_beads", "capture",
-         "wash_buffer", "wash", "release_buffer", "resuspend", "sds",
+         "wash_buffer", *wash_scope, "release_buffer", "resuspend", "sds",
          "proteinase_k", "deproteinize", "extraction", "extract"),
         SOURCE,
     )

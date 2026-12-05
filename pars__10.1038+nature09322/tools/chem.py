@@ -58,10 +58,34 @@ def mix_a_end(*, rna_five_prime):
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
- initial=g.input('input','twice poly(A)-selected yeast RNA plus separate folded-RNA controls',MaterialKind.BIOLOGICAL,state=rna_scene('poly(A)+ transcript pool; independent RNA molecules'),primary=True)
+ initial=g.input('input','Total yeast RNA recovered by hot acid phenol extraction',
+                 MaterialKind.BIOLOGICAL,state=rna_scene('Total yeast RNA'),primary=True)
+ selected=initial
+ selection_scope=[]
+ for repeat in (1, 2):
+  step=f'polya_selection_{repeat}'
+  kit=g.input(f'polya_stock_{repeat}',f'Ambion Poly(A) Purist selection supplies for round {repeat}',
+              MaterialKind.SELECTION)
+  recovered=g.product(f'polya_retained_{repeat}',f'Poly(A)-enriched RNA after selection {repeat}',
+                       MaterialKind.MOLECULAR,state=rna_scene('Poly(A)-enriched yeast RNA'))
+  other=g.product(f'polya_excluded_{repeat}','Nonretained selection and wash fractions',
+                  MaterialKind.WASTE)
+  g.react(step,f'Recover poly(A)-enriched RNA by selection {repeat}',StepKind.AFFINITY_CAPTURE,
+          ((selected,InputRole.TEMPLATE),(kit,InputRole.SELECTION)),(recovered,other))
+  g.discard(other,'Physical selection fractions; individual RNA recovery is unassigned.')
+  selection_scope.extend((kit.id,step))
+  selected=recovered
+ controls=g.input('folded_rna_controls','Five source in vitro-transcribed spike-in controls',
+                  MaterialKind.MOLECULAR)
+ supplemented=g.product('supplemented_rna','Double-selected yeast RNA with control transcripts',
+                        MaterialKind.MOLECULAR,state=selected.state)
+ g.react('add_control_rna','Add independent RNA controls to the double-selected pool',
+         StepKind.POOL,((selected,InputRole.TEMPLATE),(controls,InputRole.TEMPLATE)),
+         (supplemented,),changes_molecule=False)
  folding=g.input('folding','90°C,ice,slowRT in10mMTris/100mMKCl/10mMMgCl2',MaterialKind.CONDITION)
- folded=g.product('folded','in-vitro refolded RNA pool',MaterialKind.MOLECULAR,state=initial.state)
- g.react('refold','Refold RNA before structure-selective probing',StepKind.FOLDING,((initial,InputRole.TEMPLATE),(folding,InputRole.CONDITION)),(folded,))
+ folded=g.product('folded','in-vitro refolded RNA pool',MaterialKind.MOLECULAR,state=supplemented.state)
+ g.react('refold','Refold RNA before structure-selective probing',StepKind.FOLDING,
+         ((supplemented,InputRole.TEMPLATE),(folding,InputRole.CONDITION)),(folded,))
  v1=g.product('v1_aliquot','independent RNaseV1 aliquot',MaterialKind.MOLECULAR,state=folded.state)
  s1=g.product('s1_aliquot','independent S1 aliquot',MaterialKind.MOLECULAR,state=folded.state)
  g.react('split','Split into matched independent V1/S1 aliquots',StepKind.SPLIT,((folded,InputRole.TEMPLATE),),(v1,s1),changes_molecule=False)
@@ -111,5 +135,5 @@ def protocol_graph():
   g.react(prefix+'_pcr','Amplify actual '+label+' first-strand target18–20cycles',StepKind.PCR,((target,InputRole.TEMPLATE),(debris,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,residual),geometry=PCRGeometry.unavailable(target.state,reason='Actual postRNaseH ss cDNA enters PCR. Native adapter/RT/reverse-primer species and first-copy geometry are not reconstructed; the expected final endpoint is not the template.'))
   g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Product identity and recovery outside the tracked library class are unassigned.'))
   g.sequence(lib,SequencingPlan(library=final,acquired_roles=('Read 1',),limitation=label+' branch. '+SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('input','folding','refold','split','v1_nuclease','v1_digest','v1_alkaline','v1_fragment','v1_rna_page','v1_size_select','v1_mixa','v1_ligase','v1_ligate5','v1_phosphatase','v1_dephosphorylate','v1_second_mixa','v1_ligate3','v1_rt_primer','v1_array_script','v1_rt','v1_rnaseh','v1_remove_rna','v1_pcr_forward','v1_pcr_reverse','v1_polymerase','v1_pcr','v1_library','s1_nuclease','s1_digest','s1_alkaline','s1_fragment','s1_rna_page','s1_size_select','s1_mixa','s1_ligase','s1_ligate5','s1_phosphatase','s1_dephosphorylate','s1_second_mixa','s1_ligate3','s1_rt_primer','s1_array_script','s1_rt','s1_rnaseh','s1_remove_rna','s1_pcr_forward','s1_pcr_reverse','s1_polymerase','s1_pcr','s1_library'),SOURCE)
+ g.declare_reviewed_scope(('input',*selection_scope,'folded_rna_controls','add_control_rna','folding','refold','split','v1_nuclease','v1_digest','v1_alkaline','v1_fragment','v1_rna_page','v1_size_select','v1_mixa','v1_ligase','v1_ligate5','v1_phosphatase','v1_dephosphorylate','v1_second_mixa','v1_ligate3','v1_rt_primer','v1_array_script','v1_rt','v1_rnaseh','v1_remove_rna','v1_pcr_forward','v1_pcr_reverse','v1_polymerase','v1_pcr','v1_library','s1_nuclease','s1_digest','s1_alkaline','s1_fragment','s1_rna_page','s1_size_select','s1_mixa','s1_ligase','s1_ligate5','s1_phosphatase','s1_dephosphorylate','s1_second_mixa','s1_ligate3','s1_rt_primer','s1_array_script','s1_rt','s1_rnaseh','s1_remove_rna','s1_pcr_forward','s1_pcr_reverse','s1_polymerase','s1_pcr','s1_library'),SOURCE)
  return g.require_publishable()

@@ -34,7 +34,17 @@ def stop_cdna(*, ligated=False):
 
 def protocol_graph():
  g=ProtocolGraph('D-seq selectedWTmRNA borohydrideroute',authority=SOURCE,representation='published_instance')
- x=g.input('poly_a_rna','SourceWTpoly(A)+mRNAaftertwo oligo-dTcellulosecaptures; upstreamhotacidphenol/extraction/8mgtotalRNAinputnotassembled. No>200ntLCMS-specificcolumnimported.',K.MOLECULAR,primary=True)
+ x=g.input('total_rna','WT yeast total RNA recovered before poly(A) selection',
+           K.MOLECULAR,primary=True)
+ for repeat in (1, 2):
+  beads=g.input(f'polya_beads_{repeat}',f'Source oligo-dT cellulose for round {repeat}',K.SELECTION)
+  selected=g.product(f'polya_selected_{repeat}',f'Poly(A)-enriched RNA after selection {repeat}',
+                     K.MOLECULAR)
+  rejected=g.product(f'polya_rejected_{repeat}','Nonretained selection and wash fractions',K.WASTE)
+  g.react(f'polya_capture_{repeat}',f'Recover poly(A)-enriched RNA by oligo-dT selection {repeat}',
+          S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(selected,rejected))
+  g.discard(rejected,'Physical selection fractions; recovery by species is unassigned.')
+  x=selected
  def op(key,label,kind,items,product,geometry=None,reason=None,extra=()):
   nonlocal x
   ins=[(x,R.TEMPLATE)]

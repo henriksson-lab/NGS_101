@@ -208,12 +208,36 @@ def protocol_graph():
     graph.react("anneal", "Anneal LBO and SRO (95°C 5 min, slow cool to 25°C)", StepKind.HYBRIDIZATION,
                 ((lbo, InputRole.TEMPLATE), (sro, InputRole.STRUCTURAL)), (duplex,))
     beads = graph.input("streptavidin_beads", "Dynabeads MyOne Streptavidin C1 (5 µL per sample)", MaterialKind.SELECTION)
-    bound = graph.product("bead_ssa", "bead-immobilized barcode SSA (sensor pool: MQ, ATP, PQ × 3 barcodes)",
+    immobilized = graph.product("immobilized_ssa", "Bead-immobilized barcode SSA",
+                                 MaterialKind.MOLECULAR, state=rows)
+    excess = graph.product("excess_sro", "Unbound material at immobilization",
+                            MaterialKind.MOLECULAR)
+    graph.react("immobilize", "Bind the annealed sensor to streptavidin beads",
+                StepKind.AFFINITY_CAPTURE,
+                ((duplex, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (immobilized, excess))
+    buffer = graph.input("sensor_wash_buffer", "Ligand-binding assay buffer", MaterialKind.SELECTION)
+    washed = graph.product("initially_washed_ssa", "Immobilized sensor after the first two washes",
+                            MaterialKind.MOLECULAR, state=rows)
+    wash1 = graph.product("initial_sensor_washes", "Unbound material and first two wash fractions",
+                           MaterialKind.WASTE)
+    graph.react("wash_sensor", "Wash the immobilized sensors twice", StepKind.CLEANUP,
+                ((immobilized, InputRole.TEMPLATE), (excess, InputRole.TEMPLATE),
+                 (buffer, InputRole.SELECTION)), (washed, wash1), changes_molecule=False)
+    graph.discard(wash1, "Physical wash and unbound fractions.")
+    incubation = graph.input("sensor_incubation", "Resuspend in binding buffer for the 45-minute preincubation",
+                              MaterialKind.CONDITION)
+    incubated = graph.product("preincubated_ssa", "Immobilized sensor mixture after preincubation",
+                               MaterialKind.MOLECULAR, state=rows)
+    graph.react("preincubate_sensor", "Preincubate the resuspended sensors in binding buffer",
+                StepKind.GENERIC, ((washed, InputRole.TEMPLATE), (incubation, InputRole.CONDITION)),
+                (incubated,), changes_molecule=False)
+    bound = graph.product("bead_ssa", "Washed bead-immobilized barcode SSA",
                           MaterialKind.MOLECULAR, state=rows)
-    excess = graph.product("excess_sro", "unbound excess SRO", MaterialKind.WASTE)
-    graph.react("immobilize", "Bind to streptavidin beads 30 min, wash twice, 45 min, wash once", StepKind.AFFINITY_CAPTURE,
-                ((duplex, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (bound, excess))
-    graph.discard(excess, "removed with the bead washes")
+    wash2 = graph.product("final_sensor_wash", "Final wash before ligand addition", MaterialKind.WASTE)
+    graph.react("wash_preincubated_sensor", "Wash the sensors once before adding ligand",
+                StepKind.CLEANUP, ((incubated, InputRole.TEMPLATE), (buffer, InputRole.SELECTION)),
+                (bound, wash2), changes_molecule=False)
+    graph.discard(wash2, "Physical wash fraction.")
     ligand = graph.input("ligand", "sample: 125 µM ATP, 30 µM MQ, 25 µM PQ or PBS buffer", MaterialKind.BIOLOGICAL,
                          state=molecule("small-molecule sample", (role("cognate ligand"),)))
     released = graph.product("released", "'released' sample: SROs displaced into the supernatant", MaterialKind.MOLECULAR,
@@ -238,7 +262,8 @@ def protocol_graph():
                      source="Supplementary Data 1")
     pol = graph.input("pcr_polymerase", "PCR polymerase (not named in Methods)", MaterialKind.CATALYST)
     primers = (rev1, fwd1, i5, i7, pol)
-    scope = ["lbo", "sro", "anneal", "ssa", "streptavidin_beads", "immobilize", "bead_ssa", "excess_sro",
+    scope = ["lbo", "sro", "anneal", "ssa", "streptavidin_beads", "immobilize", "sensor_wash_buffer", "wash_sensor",
+             "sensor_incubation", "preincubate_sensor", "wash_preincubated_sensor", "bead_ssa", "excess_sro",
              "ligand", "release", "released", "retained", "strand_separation", "boil", "boiled", "spent_beads",
              "round1_reverse_p5", "round1_forward_mq", "round2_i5", "round2_i7", "pcr_polymerase"]
     scope += _library_prep(graph, released, "rel", "released", 14, primers)
