@@ -48,7 +48,10 @@ TITLE='DNase Hi-C — biotin bridges and whole-genome in-gel ligation'
 NOTES='01_dnase-hi-c.html'
 SOURCE='<a href="https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf">Ma et al., version of record</a>, Online Methods and Table 23.'
 CAVEAT='Selected K562 whole-genome route. Genomic loci, ligation yields and full bridge/genomic duplex chemistry are unassigned. The adapter-ligated contact and PCR copying path are representative and inferred. The study index member remains unresolved.'
-READOUT='The study reports HiSeq 2000 paired-end acquisition, 9–11-cycle KAPA library PCR and eight-base indexes. The published Methods report both 101 and 150 bases per read. Exact run and index-cycle mapping remain unassigned.'
+READOUT=('The study uses HiSeq 2000 paired-end acquisition, 9–11-cycle KAPA library PCR and '
+         'eight-base indexes. The selected K562 replicate uses the 101-base layout from the '
+         'library preparation Methods, supported by run metadata. The mapping Methods report '
+         '150 bases. Index-cycle mapping remains unassigned.')
 PREVIEWS=(('Whole-genome K562 route','sequencing_library'),('Prepare the streptavidin capture reagent','washed_beads'))
 BIO_TOP='GCTGAGGGATC'
 BIO_BOTTOM='CCTCAGCT'
@@ -350,15 +353,18 @@ def protocol_graph():
                           state=library.state)
     g.react('sequencing_input', 'Submit size-fractionated library for paired-end HiSeq 2000 sequencing',
             S.GENERIC, ((retained, R.TEMPLATE),), (sequenced,), changes_molecule=False)
-    g.sequence(sequenced, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-               limitation='Published preparation and computational methods give conflicting read lengths. '
-                          'Exact sample run and physical primer/index geometry remain unresolved.'))
+    g.sequence(sequenced, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 101, 'Read 2': 101},
+        limitation='The published library preparation states 101 bases per mate. For the selected '
+                   'K562 replicate SRX520273, all three deposited runs report 202 bases per paired '
+                   'spot on average. Physical primer and index geometry remain unresolved.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','glycoblue','precipitation_supplies','precipitate_dna','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_transfer_buffer','transfer_capture','capture_bw_condition','capture_bw_step','capture_neb_condition','capture_neb_step','capture_eb_condition','capture_eb_step','capture_resuspend_buffer','capture_resuspend','forward','reverse','kapa','allocate_pcr','pcr','parallel_pcr','pool_pcr','library_condition','library_step'),g.authority)
     g.declare_reviewed_scope(('dangling_dntps', 'shear_buffer', 'prepare_shear'), dangling_source)
     g.declare_reviewed_scope(('sequencing_input', 'sequencing_library'), g.authority)
     g.add_source_item(SourceItem('unreviewed_vor_and_assembly','Post-ligation strand assembly and run assignment',
                                  'The version of record is verified for the selected route. Physical '
-                                 'bridge/insert assembly, actual index member and read layout remain open.'))
+                                 'bridge/insert assembly, actual index member and index acquisition remain open.'))
     g.annotate(SourceDiscrepancy('a_tail','Published first dA-tail dATP values differ',
         (SourceClaim('Version of record, end repair and dA-tailing', '0.15 mM dATP'),
          SourceClaim('Same paragraph, stock volume and reaction volume', '3 µL of 20 mM in 300 µL gives 0.20 mM')),
@@ -368,9 +374,10 @@ def protocol_graph():
     g.annotate(SourceDiscrepancy('sequencing_input','Published read lengths differ',
         (SourceClaim('Version of record, whole-genome library amplification', '101 bases per paired-end read'),
          SourceClaim('Version of record, mapping and processing', '150 bases per paired-end read')),
-        'The model records paired-end acquisition with lengths unassigned.',
-        'The source does not reconcile the reported lengths for the selected run.',
-        'Sample-level read lengths and physical index-cycle layout remain unresolved.'))
+        'The model uses 101 bases per mate for the selected K562 replicate.',
+        'SRR1248177, SRR1248178 and SRR1248179 each average 202 bases per paired spot, '
+        'corroborating the preparation Methods for this replicate.',
+        'Physical index cycles and the scope of the reported 150-base layout remain unresolved.'))
     return g
 
 def selftest():

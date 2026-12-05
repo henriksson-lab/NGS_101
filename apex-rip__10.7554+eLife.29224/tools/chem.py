@@ -222,7 +222,16 @@ def protocol_graph():
             (sup, pellet), source='Illumina 15066012 v02 p. 13; study Methods Part III')
     g.mark_terminal(Terminal(pellet.id, Disposition.UNRESOLVED,
                              'The companion bead fraction does not enter the library.'))
-    current=clean(g,'ribo_cleanup',sup,'Source50ulRNACleanXP cleanup of50ulRNA; beforeelution',retained='SourceRNA-associatedRNACleanbeadmaterial beforeEPFelution, notwater-elutedRNA')
+    cleanup_source = 'Published APEX-RIP Methods Part III, eLife.29224 v1 PDF, library preparation'
+    water = g.input('ribo_dilution_water', 'Water for dilution of the recovered supernatant',
+                    K.CONDITION, source=cleanup_source)
+    diluted = g.product('ribo_diluted', 'rRNA-depleted RNA supernatant diluted to 50 µL',
+                        K.MOLECULAR, source=cleanup_source)
+    g.react('ribo_dilution', 'Dilute the recovered supernatant to 50 µL',
+            S.GENERIC, ((sup, R.TEMPLATE), (water, R.CONDITION)), (diluted,),
+            changes_molecule=False, source=cleanup_source)
+    g.declare_reviewed_scope(('ribo_dilution_water', 'ribo_dilution'), cleanup_source)
+    current=clean(g,'ribo_cleanup',diluted,'Clean the diluted supernatant with 50 µL RNAClean XP beads',retained='RNA associated with RNAClean XP beads before EPF elution')
     epf=g.input('epf_mix','Actual19.5ulTruSeqv2 ElutePrimeFragmentmix; innerformulationunassembled',K.CONDITION)
     eluted=g.product('epf_rna','SourceEPF-elutedRNA preparation',K.MOLECULAR);residual=g.product('epf_bead_residual','Residualbeadassociatedmaterial; exactcomposition/fateunassigned',K.MOLECULAR)
     g.react('epf_elution','Elute captured RNA into the source EPF mix',S.EXTRACTION,((current,R.TEMPLATE),(epf,R.CONDITION)),(eluted,residual),changes_molecule=False,reason='Actualsourceelutionmix/volume, notanaddedfreshknownRTprimerrecipe.');g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residualcleanupmaterial'));current=eluted

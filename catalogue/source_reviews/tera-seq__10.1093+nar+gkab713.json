@@ -206,5 +206,10 @@
     "date": "2026-10-30",
     "scope": "TERApublishedmain59\u201373/wholeTableS1; circpublishedmain150\u2013160/SupplementaryMethod1\u201312/TableS1originalp2rendered;Yupublishedmain77\u201399/126\u2013130/299. Criticalsource/order/fate review, not independent full original/linked audit.",
     "finding": "31focusedchecks pass; nativeRNA/RNA-DNAadapters/actualTERAbranchcapture, circdiversityoffset/sampleindex/parallelPCR, and YuScriptSeqversusSMARTer branches preserved. CircRNAcircle has no inventedadapter. ParallelPCRreferences enzyme alreadyinmastermix ratherthannewstocks. Yu\u221280Cstorageexplicit and no globalPNKabsenceclaim. No consequential defect remains in selected reviewed scope."
+  },
+  "five_tera_three_buffer_handoff_review": {
+    "locator": "Published PMC8599856 JATS Methods line 71, 5TERA3 paragraph",
+    "finding": "Separates the three binding/wash-buffer washes from the subsequent reaction-buffer wash. The retained on-bead 5′-adapted RNA feeds on-bead 3′ adapter ligation after that exchange.",
+    "remaining": "The linked Dynabeads and detailed Akron originals, historical kit allocation and exact motor junction remain in pending."
   }
 }

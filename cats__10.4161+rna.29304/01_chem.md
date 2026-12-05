@@ -28,3 +28,12 @@ and the QIAamp and EpiTect preparations for bisulfite-treated DNA.
 ### RNA-control sequencing recovery
 
 The published Materials and Methods separate column recovery of amplified cDNA from preparative 4% agarose extraction and Bioanalyzer analysis. The private preview follows the selected gel fraction through PureLink extraction, analytical QC, alkaline denaturation, and MiSeq loading. Supplementary Figure 4 supplies the custom sequencing primer shown on a representative product. The exact gel interval and allocation of the 77 cycles between read and index acquisition remain open.
+
+### First-strand preincubation
+
+The optimized Materials and Methods first heat the tailed substrate
+with anchored poly(dT) in DMSO-containing buffer. The resulting
+primer–template preparation receives the SmartScribe master mix at
+the next step. The schematic now shows the two operations and carries
+the same primer forward without assigning its occupied binding fraction.
+[Published article, Materials and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)

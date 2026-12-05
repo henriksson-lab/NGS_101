@@ -177,3 +177,9 @@ still requires the custom HiSeq recipe, and the linked NIHMS681868
 Word supplement remains unread after the checked retrieval route
 returned no inspectable document. No reads were sampled.
 [Final online methods](https://web.stanford.edu/class/gene211/pdfs/Amini-haplotype-resolved-whole-genome-nature-genetics-2014.pdf#page=8)
+
+Published Online Methods, Library preparation (PMC4409979 JATS line 126),
+place column binding, two washes, and elution in that order. The graph
+now follows the retained library through each operation and accounts for
+the removed liquid before the eluted library is split for Bioanalyzer
+assessment and sequencing.

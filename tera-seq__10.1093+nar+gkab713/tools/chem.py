@@ -278,7 +278,9 @@ def protocol_graph_for(mode='both'):
              geometry=geometry,state=state)
         if mode=='both':
             x=affinity(g,'five_capture',x,'MyOneC1streptavidincaptureof5prime-adaptedRNA',retained='PCBio-associatedRNA/beadswithcarryover; actualunboundmaterialseparated')
-            x=clean(g,'five_wash',x,'ThreeBW/oneRNAreactionbufferwash')
+            x = clean(g, 'five_wash', x, 'Wash captured RNA on its beads three times with BW Buffer')
+            x = clean(g, 'five_reaction_wash', x,
+                      'Exchange the retained beads into RNA ligation Reaction Buffer before 3′ ligation')
         else:
             x=clean(g,'five_wash',x,'ThreeWashingBufferBwashes; retainedpolyAbeadfraction')
             x = clean(g, 'five_release', x, 'Elute RNA from oligo-dT beads in water at 75 °C')
@@ -383,7 +385,8 @@ def protocol_graph_for(mode='both'):
         g.declare_reviewed_scope(
             ('decap_reagent','decap','edta_reagent','edta','decap_clean_condition','decap_clean',
              'five_adapter','five_ligation_reagent','five_ligation','five_capture_beads',
-             'five_capture','five_wash_condition','five_wash','three_adapter',
+             'five_capture','five_wash_condition','five_wash','five_reaction_wash_condition',
+             'five_reaction_wash','three_adapter',
              'three_ligation_reagent','three_ligation','three_wash_condition','three_wash',
              'release_condition','release','release_rna_clean_condition','release_rna_clean'),
             'Published 5TERA3 procedure (PMC8599856 JATS line 71) and Supplementary Table S1.')

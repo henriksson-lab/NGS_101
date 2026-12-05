@@ -95,3 +95,11 @@ also remains open. The 2013 correction concerns the yeast culture sugars,
 so it does not resolve this primer obligation. No reads were sampled.
 [Original 3′T-fill study](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/) ·
 [3′T-fill study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM985061)
+
+Main Methods, “The 3′T-fill reaction,” distinguishes loading the recovered
+library onto the cBot from exchanging the buffer at the primer-annealing
+stage. The private graph records the physical loading step and keeps
+surface-template preparation unresolved. The period cBot guide (Illumina
+15006165 rev. C, “Cluster Generation Workflow”) describes amplification,
+linearization and blocking upstream of primer hybridization for its standard
+runs. Its standard recipe does not identify this study’s run chemistry.

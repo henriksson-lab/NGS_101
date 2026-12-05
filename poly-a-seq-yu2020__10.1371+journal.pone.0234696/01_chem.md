@@ -111,3 +111,10 @@ acts as the extension template. The private model shows a regional
 contact while retaining the study's GnomeGen-adapter-derived primer
 end on the same cDNA. Native tag bases and PCR contacts remain open.
 [Epicentre ScriptSeq v2, Figure 1](https://targetepigenomics.org/docs/library_construction_protocol_perlab/Bartolomei_RNAseq_ScriptSeq.pdf#page=3)
+
+Published Materials and Methods specifies two checks on the purified input RNA,
+SmartSpec Plus absorbance at 260 and 280 nm and a 1.5% agarose gel. It also
+reports that the size-selected NextSeq library was quantified before freezing.
+The private graph treats each measurement as an analytical branch and keeps
+the retained preparation on the production route. The library quantitation
+method and aliquot volume remain unresolved.

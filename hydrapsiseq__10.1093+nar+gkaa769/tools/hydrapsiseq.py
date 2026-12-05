@@ -245,12 +245,20 @@ def protocol_graph():
     other=g.input('other_libraries','Other source libraries for actualmultiplexedrun; identities,indexmembers,countsunassigned',MaterialKind.LIBRARY)
     pool=g.product('multiplex_pool','Actualsource multiplexed librarypool; compositionunassigned',MaterialKind.LIBRARY)
     g.react('multiplex','Combine distinct source library contributions',StepKind.POOL,((contribution,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
-    aliquot = g.product('sequencing_input', 'Multiplexed library aliquot loaded on the flow cell',
+    aliquot = g.product('sequencing_input', 'Selected multiplexed library aliquot before flow-cell loading',
                         MaterialKind.LIBRARY)
     pool_rest=g.product('pool_remainder','Untransferred multiplexpool stock; amountunassigned',MaterialKind.LIBRARY)
     g.react('select_loading','Select actualsource pool loadingaliquot',StepKind.SPLIT,((pool,InputRole.TEMPLATE),),(aliquot,pool_rest),changes_molecule=False)
     g.mark_terminal(Terminal(pool_rest.id,Disposition.UNRESOLVED,'Sourceflowcell loading doesnot imply consumption of the entire multiplexpool.'))
-    g.sequence(aliquot, SequencingPlan(
+    loading_condition = g.input('loading_concentration', 'Published final flow-cell load of 10–12 pM',
+                                MaterialKind.CONDITION, source=SOURCE)
+    loaded = g.product('loaded_at_run_concentration', 'Sequencing contribution at the reported concentration',
+                       MaterialKind.LIBRARY)
+    g.react('load_at_run_concentration', 'Load the selected multiplexed aliquot at 10–12 pM',
+            StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (loading_condition, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False, source=SOURCE)
+    g.declare_reviewed_scope(('loading_concentration', 'load_at_run_concentration', 'loaded_at_run_concentration'), SOURCE)
+    g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 50},
         limitation='The published HiSeq 1000 run loaded the multiplexed library at 10–12 pM. '
@@ -292,7 +300,7 @@ def selftest():
     g=protocol_graph()
     c('source actualkitconversion supports qualified publication',g.publication_problems(),[])
     c('the source kit produces DNA-library material',g.materials['library'].kind,MaterialKind.LIBRARY)
-    c('sequencing uses selected library, not repairedRNA',tuple(g.sequencing),('sequencing_input',))
+    c('sequencing uses selected library, not repairedRNA',tuple(g.sequencing),('loaded_at_run_concentration',))
     c('source carrier is molecular material at precipitation',any(p.material=='glycoblue' and p.role is InputRole.STRUCTURAL for p in g.steps['precipitate_hydrazine'].inputs),True)
     c('analytical material terminates separately',g.terminals['library_qc'].disposition,Disposition.QC)
     c('multiplexpool remainder survives loading',g.terminals['pool_remainder'].disposition,Disposition.UNRESOLVED)

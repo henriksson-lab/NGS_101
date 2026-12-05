@@ -119,5 +119,10 @@
     "normal_gate": [],
     "verification": "13focusedPASS; normalgate/build/fullworkflow/completewrapper PASS; guard0exact0failed0exceptions0externaloligocandidates because historical kit internals remain opaque, not an exact-sequence validation; chemistry31steps31unresolved0contradictory; pairing0.",
     "missing_information_claims": []
+  },
+  "paired_read_handoff_review": {
+    "locator": "Associated defining manuscript PMC4553111 JATS Methods, E-Gel and Illumina MiSeq paragraph line 107; Mapping of sequencing reads line 111",
+    "finding": "Both acquired mates enter barcode/adapter trimming and pairing. A minimum 15-nt merged RNA insert is an analytical filter independent of the 18–120 nt equivalent gel-selection window.",
+    "remaining": "Actual run lengths, barcode/index occupancy and kit revision remain open."
   }
 }

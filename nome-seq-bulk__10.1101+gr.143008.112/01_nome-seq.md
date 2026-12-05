@@ -130,3 +130,11 @@ The exact study kit format, edition, recovery and primer sites remain open.
 ## Conditional MethylC-seq end preparation
 
 The defining NOMe-seq Methods cite Lister et al. 2009 for library preparation and report Epicentre end repair followed by methylated Illumina adapter ligation. The Ecker lab’s MethylC-seq v1 procedure, which explicitly cites Lister, places Klenow exonuclease-minus and dATP between those steps. The private model follows the representative blunt duplex through that conditional 3′ dA intermediate. The exact NOMe-seq reagent version, adapter order and actual ligation junction remain open. The reference's HGS conversion and library size-selection conditions do not establish the settings for the NOMe-seq Zymo workflow. [Lister et al. 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2857523/) · [Ecker lab MethylC-seq v1 procedure](https://commonfund.nih.gov/sites/g/files/mnhszr341/files/MethylC-seq_library_preps_v1.pdf)
+
+Published Library construction and sequencing (PMC3514679 JATS line 123)
+places Illumina cluster generation between PCR and the 76-cycle single-end
+IMR90 acquisition. The private graph now distinguishes the amplified
+input library from the material presented to the sequencer. The exact
+historical clustering instructions and flow-cell contacts remain open.
+The cited Miranda et al. 2010 publisher page did not expose the relevant
+isolation procedure during this pass.

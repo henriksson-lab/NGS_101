@@ -159,13 +159,21 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     pilot.state, symmetric_species=True, reason="Exact pilot primer contacts and "
                     "cycle calibration are unresolved."), source=AMPLIFICATION_SOURCE)
+    pilot_recovery_input = graph.product("pilot_recovery_input", "Pilot PCR products for gel recovery",
+                                         MaterialKind.MOLECULAR)
+    optimized_cycles = graph.product("optimized_cycles", "Cycle count selected from the pilot PCR",
+                                     MaterialKind.CONDITION)
+    graph.react("choose_pcr_cycles", "Use the pilot PCR to choose the production cycle count",
+                StepKind.GENERIC, ((pilot_product, InputRole.TEMPLATE),),
+                (pilot_recovery_input, optimized_cycles), changes_molecule=False,
+                source=AMPLIFICATION_SOURCE)
     pilot_gel = graph.input("pilot_gel", "Pilot amplicon gel purification", MaterialKind.SELECTION)
     pilot_qc = graph.product("pilot_qc", "Gel-purified pilot product for TA cloning and Sanger QC",
                              MaterialKind.QC)
     pilot_waste = graph.product("pilot_gel_waste", "Material outside the recovered pilot gel fraction",
                                 MaterialKind.WASTE)
     graph.react("pilot_gel_recovery", "Recover the pilot PCR products from the gel",
-                StepKind.CLEANUP, ((pilot_product, InputRole.TEMPLATE), (pilot_gel, InputRole.SELECTION)),
+                StepKind.CLEANUP, ((pilot_recovery_input, InputRole.TEMPLATE), (pilot_gel, InputRole.SELECTION)),
                 (pilot_qc, pilot_waste), source=AMPLIFICATION_SOURCE)
     graph.discard(pilot_waste, "Outside the selected pilot PCR fraction.")
     graph.mark_terminal(Terminal(pilot_qc.id, Disposition.QC, "Source TA cloning and Sanger QC route."))
@@ -176,7 +184,8 @@ def protocol_graph():
     graph.react("cdna_pcr", "Amplify the remaining cDNA using the optimized cycle count",
                 StepKind.PCR,
                 ((production, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (amplified,),
+                 (polymerase, InputRole.CATALYST), (optimized_cycles, InputRole.CONDITION)),
+                (amplified,),
                 geometry=PCRGeometry.unavailable(
                     strand(switched), symmetric_species=True,
                     reason="The historical kit names one PCR primer species. Its study-specific "
@@ -305,7 +314,7 @@ def protocol_graph():
                                  "minion_load", "minion_loaded"),
                                 ONT_REFERENCE)
     graph.declare_reviewed_scope(
-        ("allocate_cdna", "pilot_polymerase", "pilot_pcr", "pilot_gel", "pilot_gel_recovery",
+        ("allocate_cdna", "pilot_polymerase", "pilot_pcr", "choose_pcr_cycles", "pilot_gel", "pilot_gel_recovery",
          "production_polymerase", "cdna_pcr", "cdna_beads_1", "cdna_cleanup_1",
          "cdna_beads_2", "cdna_cleanup_2", "minion_allocation"), AMPLIFICATION_SOURCE,
     )

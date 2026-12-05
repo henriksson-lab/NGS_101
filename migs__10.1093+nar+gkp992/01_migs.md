@@ -67,3 +67,9 @@ The private kit PCR includes a conditional primer 2.1 contact on the selected li
 ### Conditional legacy PCR and read contact
 
 The ChIP sample-preparation guide 11257047 Rev. A lists the same adapter and PCR primer part numbers as the legacy genomic DNA kit. The Illumina genomic DNA orders support a conditional sequence of two primer extensions, starting with Primer 2.1 across the dA/donor junction on a fully ligated fragment, followed by Primer 1.1 on the complete first copy. The Genomic DNA Sequencing Primer then pairs next to the insert on the representative product. The exact study kit revision, native occupied sites and actual GAII run primer remain open. [Legacy oligo table](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=29)
+
+The published MBD isolation Methods describe five 1× BW washes after
+genomic DNA has bound the conjugates and before SDS and proteinase K
+treatment. This is separate from the cold BW wash during conjugate
+preparation. The graph follows the retained capture complex into elution
+and accounts for the removed wash fractions.

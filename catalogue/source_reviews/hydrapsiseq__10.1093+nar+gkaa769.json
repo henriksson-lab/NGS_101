@@ -115,5 +115,9 @@
     }
   ],
   "pass_1": null,
-  "pass_2": null
+  "pass_2": null,
+  "run_loading_review": {
+    "locator": "Published PMC7641733 JATS Methods line 101, sequencing paragraph",
+    "finding": "The final 10–12 pM is a measured loading concentration for the multiplexed sequencing contribution. It does not specify a dilution recipe, stock concentration, primer layout or consumed volumes."
+  }
 }

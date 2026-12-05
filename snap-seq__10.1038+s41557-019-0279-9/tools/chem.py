@@ -309,7 +309,17 @@ def protocol_graph():
                           'after primer extension. Publisher Supplementary Table 1 establishes the '
                           'complementary 3′ dT on P5. A selected seal is shown. Exact installation of the A, opposite-backbone completion '
                           'and other product classes remain unresolved.'))
-    clean=cleanup(g,'p5_clean','1.5xAMPure cleanup',ligated,ligated.state)
+    bead_recovered = cleanup(g, 'p5_clean', 'Retain P5 ligation products with 1.5× AMPure XP',
+                             ligated, ligated.state)
+    elution = g.input('p5_elution_buffer', '10 mM Tris–HCl, pH 7.4', K.CONDITION)
+    clean = g.product('p5_eluate', 'Recovered P5-bearing DNA in PCR input buffer',
+                      K.MOLECULAR, state=bead_recovered.state)
+    spent_beads = g.product('p5_spent_beads', 'Bead fraction after elution', K.WASTE)
+    g.react('p5_elute', 'Elute recovered DNA from the cleanup beads before Q5 PCR',
+            S.CLEANUP, ((bead_recovered, R.TEMPLATE), (elution, R.CONDITION)),
+            (clean, spent_beads), changes_molecule=False,
+            source='PMCID PMC6589398, Methods: P5 adapter ligation')
+    g.discard(spent_beads, 'The eluate supplies amplification; bead carryover remains unquantified.')
     forward=g.input('pcr_forward','source library forwardPCR primer',K.OLIGO,state=reagent('ForwardPCR',PCR_FORWARD))
     reverse=g.input('pcr_reverse','source library reversePCR primer',K.OLIGO,state=reagent('ReversePCR',PCR_REVERSE))
     q5stock=g.input('q5','Actual Q5HotStart high-fidelity master mix allocation; sourceamountunassigned',K.MOLECULAR)
@@ -363,7 +373,7 @@ def protocol_graph():
         limitation='Published Supplementary Table 4 confirms R1 and R2 for HeLa genomic libraries. '
                    'The source reports MiSeq or NextSeq. Study-specific cycle counts, '
                    'complete read primer sites and sample index assignments remain unresolved.'))
-    g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','first_capture_condition','first_capture_washes_condition','first_capture_washes_step','cold_naoh','cold_release','cold_alkali_wash_condition','cold_alkali_wash_step','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','prime_p7','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
+    g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','first_capture_condition','first_capture_washes_condition','first_capture_washes_step','cold_naoh','cold_release','cold_alkali_wash_condition','cold_alkali_wash_step','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','prime_p7','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','p5_elution_buffer','p5_elute','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
     g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','qa_kit_inventory','library_quantify','qa_result','loading_allocate','library_loading','untransferred_library'),g.authority)
     g.add_source_item(SourceItem('vor_and_kit_assembly','Defining VOR and full historical kit/strand/run assembly','Associated manuscript and publishedSI used; DOI10.1038/s41557-019-0279-9 complete VOR comparison, exact study kit revision, and final strand/run assembly remain open. The manufacturer’s Ultra II instructions support pre-ligation end chemistry at kit-family scope.'))
     return g

@@ -245,7 +245,16 @@ def protocol_graph():
         load=g.product(prefix+'loading','Actual selected MiSeq library loading contribution; amount unassigned',MaterialKind.LIBRARY)
         stored=g.product(prefix+'library_stock','Untransferred prepared library stock; amount/fate unassigned',MaterialKind.LIBRARY)
         g.react(prefix+'load_allocate','Actual source sequencing allocation',StepKind.SPLIT,((library,InputRole.TEMPLATE),),(load,stored));g.mark_terminal(Terminal(stored.id,Disposition.UNRESOLVED,'Prepared library remainder, not discarded'))
-        g.sequence(load,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Source MiSeq paired-end. Acquired read lengths, index/read masks, barcode meaning/width and full primer landing remain unassembled. The kit family’s local 3′ adaptor and RT primer geometry is inferred.'))
+        g.sequence(load, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_uses={
+                'Read 1': 'Trim barcode and adapter sequence, then merge with Read 2',
+                'Read 2': 'Trim barcode and adapter sequence, then merge with Read 1',
+            },
+            limitation='The published analysis retains merged reads corresponding to RNA inserts of '
+                       'at least 15 nt. This analysis threshold is separate from the 18–120 nt gel '
+                       'selection window. Actual acquired lengths, index masks and full primer '
+                       'landing remain unassembled. The local 3′ adapter and RT contact is inferred.'))
     g.declare_reviewed_scope(('source_rna','source_allocate','treated_input','control_input','source_stock'),SOURCE)
     for prefix in ('treated_','control_'):g.declare_reviewed_scope(tuple(prefix+k for k in SHARED_TARGETS),SOURCE)
     g.declare_reviewed_scope(('treated_alkb','treated_demethylate','treated_demethylate_product','control_storage_buffer','control_incubate','control_incubate_product'),SOURCE)

@@ -106,7 +106,8 @@ def finish(g,x,reference,limitation):
      'Published CATS Materials and Methods, tissue/library preparation and Deep Sequencing; '
      'QIAquick Spin Handbook 03/2008 pp. 18–19 and PureLink Quick Gel Extraction March 2011.')
  g.declare_reviewed_scope(
-     ('template', 'tail_stock', 'tail', 'rt_primer', 'smartscribe', 'first_synthesis',
+     ('template', 'tail_stock', 'tail', 'rt_primer', 'primer_preheat', 'preincubate_primer',
+      'smartscribe', 'rt_nucleotides', 'rt_mix_conditions', 'first_synthesis',
       'tso', 'switch', 'rt_transfer', 'pcr_enzyme', 'pcr_p0', 'pcr_p1',
       'pcr_first_copy', 'pcr_index_copy', 'pcr_duplex_copy', 'pcr'),
      'Published CATS Materials and Methods, optimized library preparation, Figure 2 and '
@@ -145,9 +146,27 @@ def graph_for_template(template,rt_aliquot=1):
  g=ProtocolGraph('CATS — source '+template+' selected optimized route',authority=SOURCE,representation='published_instance')
  x=g.input('template','Source short '+template+' input; selected1ng synthetic control branch, exact molecule preparation unassembled; native plasma/longfragment branches separate',K.MOLECULAR,primary=True)
  x=op(g,'tail',x,('Source E.coliPAP/1xPAPbuffer/RNaseinhibitor10U/0.1mMATP37C10min;65C20min inactivation' if template=='RNA' else 'SourceTdT/1xTdTbuffer/0.1mMdATP37C30min;70C10min inactivation'),S.TAILING,('SourceE.colipolyApolymerase' if template=='RNA' else 'Source terminaldeoxynucleotidetransferase'))
- primer=g.input('rt_primer','Source0.1uM anchoredpoly-dT primer for1nginput;5pguses0.001uM separately',K.OLIGO,state=dt_primer());enzyme=g.input('smartscribe','Source single SmartScribeRT addition1ul withFirstStrandbuffer,dNTP/DTT/RNaseinhibitor; subsequentlyretained duringTSOincubation',K.CATALYST);y=g.product('first_copy','Source first-copy DNA/inputtemplate/unextendedprimers/reagents; co-retainedSmartScribe tracked as separate same-tube component; variable terminal bases predominantlyC, not inventedexactCCC',K.MOLECULAR)
- retained=g.product('retained_smartscribe','Same-tube SmartScribe component retained afterfirst15min;notphysicalfractionornewenzymeaddition',K.CATALYST)
- g.react('first_synthesis','Source1ul tailedtemplate+2.5ul1xRTbuffercontaining20%DMSO+1ulprimer;72C2min/42C1min BEFOREenzyme master mix;42C15min',S.REVERSE_TRANSCRIPTION if template=='RNA' else S.EXTENSION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,retained,))
+ primer = g.input('rt_primer', 'Anchored poly(dT) primer for the selected 1 ng input',
+                  K.OLIGO, state=dt_primer())
+ preheat = g.input('primer_preheat', 'First-Strand RT buffer containing DMSO; 72 °C then 42 °C',
+                   K.CONDITION)
+ prepared = g.product('prepared_template', 'Tailed substrate and anchored primer after preincubation',
+                      K.MOLECULAR)
+ g.react('preincubate_primer', 'Preincubate the tailed substrate with anchored poly(dT)',
+         S.THERMAL_TREATMENT, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (preheat, R.CONDITION)),
+         (prepared,), changes_molecule=False)
+ enzyme = g.input('smartscribe', 'SmartScribe RT component of the added master mix', K.CATALYST)
+ nucleotides = g.input('rt_nucleotides', 'dNTPs in that RT master mix', K.MOLECULAR)
+ conditions = g.input('rt_mix_conditions', 'First-Strand RT buffer, DTT and RNase inhibitor in the mix',
+                      K.CONDITION)
+ y = g.product('first_copy', 'First-copy DNA, original templates, primers and other reaction components',
+               K.MOLECULAR)
+ retained = g.product('retained_smartscribe', 'SmartScribe retained in the same tube after first synthesis',
+                      K.CATALYST)
+ g.react('first_synthesis', 'Add the SmartScribe master mix and copy at 42 °C for 15 minutes',
+         S.REVERSE_TRANSCRIPTION if template == 'RNA' else S.EXTENSION,
+         ((prepared, R.TEMPLATE), (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL),
+          (conditions, R.CONDITION)), (y, retained))
  reference = switched_reference()
  tso=g.input('tso','Source later1ul10uM5primeBiotinTSO8; three3primeRNAguanosines; no5primeblockedbiotintemplate added',K.OLIGO,state=blocked_tso())
  x=g.product('ts_product','Template-switched and unswitched first-copy DNA plus original templates, oligos, enzyme and other products',

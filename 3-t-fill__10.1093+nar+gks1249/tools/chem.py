@@ -286,7 +286,14 @@ def protocol_graph():
                 'The complete native bead-bound duplex and PCR product remain unresolved.'))
     x=clean(g,'pcr_clean',x,'Recover the amplified library with 1.8× AMPure')
     x=clean(g,'library_size_selection',x,'Recover the 300 bp fraction from the 2% eGel')
-    x=op(g,'cluster',x,'LoadfinallibrariesontocBot;clusterpreparationinternalsunassembled',reagent='SourcecBotflowcell/clusterreagents',product='Surface-boundclustertemplatesplusphysicalcompanions;no liquidlibraryidentitysubstitution')
+    loading = g.input('cluster_loading', 'Library loading on the source cBot', K.CONDITION)
+    loaded = g.product('cluster_loaded', 'Recovered library in the cBot template supply',
+                       K.MOLECULAR, state=x.state)
+    g.react('load_cbot', 'Load the recovered library onto the cBot', S.GENERIC,
+            ((x, R.TEMPLATE), (loading, R.CONDITION)), (loaded,), changes_molecule=False)
+    x = op(g, 'cluster', loaded, 'Prepare surface-bound cluster templates for cBot priming',
+           reagent='Source cBot flow cell and cluster reagents; exact recipe unresolved',
+           product='Surface-bound templates before priming; exact preparation remains open')
     fill_source = 'Main Methods, The 3′T-fill reaction, and Figure 1b'
     fill_stock = g.input('fill_solution', 'Published cBot T-fill solution', K.MOLECULAR)
     sequencing_primer = g.product('seq_primer', 'Illumina Genomic DNA Sequencing primer V2',
@@ -335,7 +342,7 @@ def protocol_graph():
         'end_wash_condition', 'a_tail', 'a_tail_reagent', 'tail_wash', 'tail_wash_condition',
         'ligase', 'ligate', 'ligation_buffer', 'ligation_wash', 'ligation_wash_condition',
         'pcr_aliquot', 'pcr', 'pcr_reagent', 'pcr_clean', 'pcr_clean_condition',
-        'library_size_selection', 'library_size_selection_condition', 'cluster', 'cluster_reagent',
+        'library_size_selection', 'library_size_selection_condition', 'cluster_loading', 'load_cbot', 'cluster', 'cluster_reagent',
         'library', 'library_identity',
     ), 'Published Main Methods, 3′T-fill library construction and The 3′T-fill reaction')
     g.declare_reviewed_scope(('rt_primer', 'p7_adapter'), 'Published Supplementary Table 3, 3′T-fill rows')

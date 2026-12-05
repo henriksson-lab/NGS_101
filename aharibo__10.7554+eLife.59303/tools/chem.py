@@ -281,6 +281,15 @@ def stranded_library(g, rna):
          'stranded_second_bead_cleanup', 'stranded_second_bead_cleanup_condition',
          'stranded_zapr_elution', 'stranded_ribo_depletion'),
         'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §§V.C–D')
+    zap_heat = g.input('stranded_zapr_heat', 'Takara guide post-digestion heat treatment',
+                       K.CONDITION, source=guide)
+    heated = g.product('stranded_zapr_heated', 'Heat-treated Zap reaction with cleaved and intact DNA',
+                       K.MOLECULAR, state=depleted.state)
+    g.react('stranded_zapr_inactivation', 'Heat the transferred Zap reaction before PCR2',
+            S.THERMAL_TREATMENT, ((depleted, R.TEMPLATE), (zap_heat, R.CONDITION)),
+            (heated,), changes_molecule=False, source=guide)
+    g.declare_reviewed_scope(('stranded_zapr_heat', 'stranded_zapr_inactivation'),
+                             'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §V.D step 17')
     pcr2_stock = g.input('stranded_pcr2_stock', 'Takara PCR2 Primers supplied pair',
                          K.MOLECULAR, source=guide)
     pcr2_f = g.product('stranded_pcr2_forward', 'First universal primer from the PCR2 stock', K.OLIGO)
@@ -290,7 +299,7 @@ def stranded_library(g, rna):
             source=guide)
     g.declare_reviewed_scope(('stranded_pcr2_stock', 'stranded_pcr2_components'),
                              'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §V.E')
-    amplified = amplify('stranded_pcr2', depleted, 'PCR2 amplifies surviving library molecules',
+    amplified = amplify('stranded_pcr2', heated, 'PCR2 amplifies surviving library molecules',
                         (pcr2_f, pcr2_r), indexed.state, 'library_product')
     return clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads',
                  state=amplified.state)

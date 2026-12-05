@@ -132,3 +132,13 @@ primer order and opposite PCR footprint remain open.
 ### MinION priming and library loading
 
 The cited SQK-LSK109 Lambda checklist CDE_9062_v109_revA_23May2018, pp. 4–5, distinguishes buffer priming with Flush Buffer and Flush Tether through the priming port from library transfer through the SpotON sample port. The private preview models both handoffs. The exact study flow cell and checklist revision remain open. The accessible Iso-Seq checklist marked PN 101-070-200-02 differs from the Methods-cited Version 05, so its pilot PCR settings do not supply the study-specific schedule.
+
+### PCR cycle decision and quality control
+
+The defining Methods report that optimization establishes the production
+PCR cycle count, and that the pilot amplicons undergo gel recovery for
+TA cloning and Sanger quality control. The graph now routes the cycle
+decision into production PCR on the remaining cDNA, while the pilot
+material follows its own recovery. The cited Iso-Seq checklist Version 05
+and the study-specific schedule remain open.
+[Published Methods, Library construction and sequencing](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf#page=7)

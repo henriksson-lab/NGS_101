@@ -47,3 +47,18 @@ hydroxyl required on the selected single-stranded cDNA before closure.
 The Table S4 workbook still needs review for the exact oligo orders
 and footprints. [Published methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5978003/)
 [Li Lab illustrated workflow, steps 5–7](https://rendseq.org/learning)
+
+### CircLigase delivery and the defining oligo source
+
+The inherited library-preparation Methods describe two CircLigase
+additions one hour apart in the same cDNA reaction. The schematic now
+follows the same mixture through both incubations and into isopropanol
+recovery. The intermediate circle represents one product class. The
+extent of closure after either incubation remains unassigned.
+
+The linked Table S4 workbook did not load in this pass. The original
+authors' core analysis repository starts with aligned output and does
+not supply the oligo ordering table. No reads were sampled.
+[Published STAR Methods, ribosome profiling and Rend-seq](https://gwli.scripts.mit.edu/group/wp-content/uploads/2019/01/Lalanne_Cell2018.pdf) ·
+[Table S4 locator](https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Table_S4.xlsx) ·
+[Original analysis repository](https://github.com/jblalanne/Rend_seq_core_scripts)

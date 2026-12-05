@@ -270,11 +270,9 @@ def full_v2_graph():
         b=inp(k+'_beads',ratio+' source AMPure allocations per corresponding compartment',K.SELECTION)
         out=g.product(k+'_kept','Recovered DNA collection after '+ratio+' cleanup',K.MOLECULAR,state=x.state);w=g.product(k+'_removed','Corresponding physically removed bead/wash fractions',K.WASTE)
         g.react(k,'Source '+ratio+' cleanup of corresponding compartment collection',S.CLEANUP,((x,R.TEMPLATE),(b,R.SELECTION)),(out,w));g.discard(w,'Physical removed fractions, not catalytic disappearance.');return out
-    def select(k,x,label,qc=False):
-        take=g.product(k+'_selected',label,K.QC if qc else x.kind,state=x.state);rest=g.product(k+'_remainder','Remaining source stock in matching compartments; volume unassigned',x.kind,state=x.state)
+    def select(k,x,label):
+        take=g.product(k+'_selected',label,x.kind,state=x.state);rest=g.product(k+'_remainder','Remaining source stock in matching compartments; volume unassigned',x.kind,state=x.state)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest),changes_molecule=False)
-        if qc:
-            g.mark_terminal(Terminal(take.id,Disposition.QC,'Actual source assay fraction; quantity unassigned.'));return rest
         g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred source stock, no full-stock loading inference.'));return take
     def pcr(k,x,programme,fw,rv,index=False):
         stock=inp(k+'_supplies',('Aggregate actual per-well index-PCR reagent allocations; final4ul including1.5ul cDNA, packaging/stock count unassigned' if index else 'Actual per-well3.2ul source PCR mix allocations, final1x KAPA HiFi plus0.5uM forward/reverse primers; occupied well count/total supply unassigned'))
@@ -348,12 +346,27 @@ def full_v2_graph():
         return out
     x=pcr('preamplify',g.materials['abasic_tso'],'Per-well95°C3min;21cycles98°C20s/65°C15s/72°C5min;72°C5min; AP-TSO/RNA remains until actual cleanup','GCTCGGAGATGTGTATAAGAGACAG','TCGTCGGCAGCGTCAGTTG')
     x=clean('cdna_cleanup',x,'1.8x')
-    x=select('picogreen',x,'Per-well actual PicoGreen assay aliquots; volume unassigned',True)
+    assay = g.product('picogreen_selected', 'Per-well cDNA aliquots for fluorescence measurement',
+                      K.MOLECULAR, state=x.state)
+    remainder = g.product('picogreen_remainder', 'Retained cDNA in the corresponding wells',
+                          K.MOLECULAR, state=x.state)
+    g.react('picogreen', 'Reserve analytical aliquots of the cleaned cDNA', S.SPLIT,
+            ((x, R.TEMPLATE),), (assay, remainder), changes_molecule=False, source=SOURCE)
+    dye = inp('picogreen_dye', 'Quant-iT PicoGreen dsDNA fluorescence reagent Q33120')
+    concentrations = g.product('measured_cdna_concentrations', 'Fluorescence-derived cDNA concentration per well',
+                               K.CONDITION)
+    measured = g.product('measured_picogreen_aliquots', 'PicoGreen assay mixtures', K.QC)
+    g.react('measure_cdna', 'Measure per-well dsDNA with the SpectraMax i3x',
+            S.BINDING, ((assay, R.TEMPLATE), (dye, R.STRUCTURAL)),
+            (measured, concentrations), changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Assayed material remains separate from indexing.'))
+    x = remainder
     dilution=inp('dilution_water','Source dilution supplies to0.2ng/ul in corresponding wells',K.CONDITION)
     diluted = g.product('dilute_product', 'Diluted per-well cDNA collection; representative duplex shown',
                         K.MOLECULAR, state=x.state)
     g.react('dilute', 'Dilute measured cDNA stocks to 0.2 ng/µL in their wells',
-            S.GENERIC, ((x,R.TEMPLATE),(dilution,R.CONDITION)), (diluted,),
+            S.GENERIC, ((x, R.TEMPLATE), (concentrations, R.CONDITION), (dilution, R.CONDITION)),
+            (diluted,),
             changes_molecule=False, source=SOURCE)
     x = diluted
     x=select('index_template',x,'Actual1.5ul diluted cDNA selected per occupied well,0.3ng calculated template')
@@ -428,7 +441,7 @@ def full_v2_graph():
     pool = with_control
     pool=select('loading',pool,'Final pooled-library loading aliquot; untransferred mixed pool retained')
     g.sequence(pool,SequencingPlan(acquired_roles=('Read1','Read2','Index1','Index2'),read_lengths={'Read1':30,'Read2':112,'Index1':12,'Index2':12},read_uses={'Read1':'include','Read2':'include','Index1':'include','Index2':'include'},limitation='Source v2 NextSeq500 R1=30/R2=112 and two12cycle index reads. Exact occupied library geometry and Read1 reagent identity unresolved: main and TableS2 custom Read1 differ. UMI16 constrained bases from RT primer; whole read landing not fabricated.'))
-    g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_mix','loading','loading_selected'),SOURCE)
+    g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','picogreen_dye','measure_cdna','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_mix','loading','loading_selected'),SOURCE)
     # Fixed source-declared eight plate groups, independently reviewed preparation inventory.
     for i in range(1,9):
         k='plate'+str(i)

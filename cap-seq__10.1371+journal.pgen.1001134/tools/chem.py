@@ -226,12 +226,25 @@ def protocol_graph():
  g.react("purify_pcr", "Column-purify the amplified library before gel extraction", K.CLEANUP,
          ((amplified, I.TEMPLATE), (column, I.SELECTION)), (purified, rejected))
  g.discard(rejected, "Only the column-recovered material is carried into gel extraction.")
- gel = g.input("gel", "Gel extraction in the cited Solexa preparation", M.SELECTION)
- lib = g.product("library", "Size-selected CAP Solexa library", M.LIBRARY, state=purified.state)
- excluded = g.product("gel_excluded", "Library material outside the recovered gel slice", M.WASTE)
- g.react("gel_select", "Select the amplified library by gel extraction", K.CLEANUP,
-         ((purified, I.TEMPLATE), (gel, I.SELECTION)), (lib, excluded))
- g.discard(excluded, "Only the selected gel fraction is carried into sequencing.")
+ gel_source = "Skene et al. (2010), Supplemental Experimental Procedures, Library Preparation and Illumina Solexa Sequencing"
+ gel = g.input("gel", "Gel for size selection in the cited Solexa preparation", M.SELECTION,
+               source=gel_source)
+ selected = g.product("gel_slice", "Excised gel containing the selected library fraction",
+                      M.MOLECULAR, state=purified.state, source=gel_source)
+ excluded = g.product("gel_excluded", "Gel outside the excised slice", M.WASTE,
+                      source=gel_source)
+ g.react("gel_select", "Excise the library fraction after size separation", K.SELECTION,
+         ((purified, I.TEMPLATE), (gel, I.SELECTION)), (selected, excluded),
+         changes_molecule=False, source=gel_source)
+ g.discard(excluded, "Only the selected slice enters extraction.")
+ extraction = g.input("gel_extraction", "Gel extraction conditions from the cited workflow",
+                      M.CONDITION, source=gel_source)
+ lib = g.product("library", "Size-selected CAP Solexa library", M.LIBRARY,
+                 state=selected.state, source=gel_source)
+ g.react("recover_library", "Recover library DNA from the selected slice", K.EXTRACTION,
+         ((selected, I.TEMPLATE), (extraction, I.CONDITION)), (lib,),
+         changes_molecule=False, source=gel_source)
+ g.declare_reviewed_scope(("gel_extraction", "recover_library"), gel_source)
  g.sequence(lib, SequencingPlan(acquired_roles=("Read 1",), limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope((
      "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "klenow", "a_tail", "tail_workup", "recover_tailed",

@@ -59,10 +59,18 @@ FINAL_LIBRARY=Construct([
 ],name='representative ChIPmentation daughter library')
 SEQ_PRIMERS=()
 FINAL_CAPTION='INFERRED — representative daughter with the common regions of the cited ATAC-seq primers and unresolved study index assignments.'
-SEQUENCING_INTRO='Supplementary Table 2 lists HiSeq 2000 single-read 50-cycle and paired-end 100-cycle entries for K562 H3K4me1 replicate 1. Its index acquisition remains unassigned.'
+SEQUENCING_INTRO=(
+    'The selected K562 H3K4me1 replicate 1 deposit, GSM1782725 / SRR2085879, reports '
+    'a single 50-base HiSeq 2000 read. Supplementary Table 2 also lists a separate '
+    'paired-end entry for this replicate. Physical index acquisition remains unassigned.'
+)
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1','50 SR example;100 PE example','target-selected genomic insert; source run variants retained','include'),sp.read_spec('Read 2','100 PE example;not acquired for SR example','opposite genomic insert only in paired-end runs','include'),sp.read_spec('Index 1 (i7)','unassigned','Native acquisition allocation unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Native acquisition allocation unassigned','undetermined'))
+READ_SPECS=(
+    sp.read_spec('Read 1',50,'Target-selected genomic insert in SRR2085879','include'),
+    sp.read_spec('Index 1 (i7)','unassigned','Native acquisition allocation unassigned','undetermined'),
+    sp.read_spec('Index 2 (i5)','unassigned','Native acquisition allocation unassigned','undetermined'),
+)
 TAG_MINUTES=10
 TAG_TEMP=37
 QPCR_CYCLES=24
@@ -192,6 +200,7 @@ def protocol_graph():
  g.react('size_lower','Recover library DNA from the first supernatant',K.CLEANUP,
          ((supernatant,I.TEMPLATE),(lower,I.SELECTION)),(lib,unretained))
  g.discard(unretained,'Outside the retained library after the second bead treatment.')
- g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING))
+ g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),
+                            read_lengths={'Read 1':50},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','ripa_licl_wash','ripa_licl_wash_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','qpcr_assembly','q_nick','qpcr_program','qpcr','qamp','read_qpcr','qpcr_assessment','production_assembly','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','library'),SOURCE)
  return g.require_publishable()

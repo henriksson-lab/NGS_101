@@ -132,3 +132,12 @@ remain open, along with exact PCR and sequencing geometry.
 ## KAPA library quantification
 
 The Methods report KAPA quantification after preparative Q5 PCR. The 2017 KAPA Illumina kit data sheet gives the P5- and P7-end qPCR primers. Both match the corresponding outer portions of the two published snAP-seq PCR orders, so a library carrying those complete primer-derived arms is compatible with the quantification assay. The private workflow now exposes the two kit primers and the qPCR catalyst as inputs to a separate analytical aliquot. The exact study kit configuration and the complete native amplicon remain open. The publisher still did not expose the version-of-record Methods through the tested route. [KAPA September 2017 data sheet, p. 2](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Lib-Quant-ILMN_9.17-IfU_1.pdf#page=2) · [Archived accepted manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC6589398/)
+
+### Post-ligation DNA entering Q5 PCR
+
+The associated manuscript's P5 adapter ligation Methods specify
+AMPure XP retention followed by elution in Tris–HCl at pH 7.4.
+The schematic now carries the eluted P5-bearing DNA into Q5
+amplification and records the separated bead fraction. The exact
+native junctions and study-specific library geometry remain open.
+[Associated manuscript, P5 adapter ligation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6589398/)

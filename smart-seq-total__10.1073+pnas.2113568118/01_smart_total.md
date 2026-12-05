@@ -107,3 +107,13 @@ a complete TSO copy and retain that cDNA when UDG removes deoxyuracil
 bases from the separate TSO. The drawing marks the abasic positions.
 The complete copy is a selected reference. Actual template-switch and
 PCR occupancy remain unresolved.
+
+### Per-well cDNA measurement before direct indexing
+
+The published v2 Methods measure cleaned cDNA using Quant-iT PicoGreen
+on a SpectraMax i3x, then dilute the samples to 0.2 ng/µL. The graph now
+routes the fluorescence-derived concentration to the dilution step.
+The analytical mixtures stay separate from the retained cDNA used for
+indexing. The individual measurements and assay aliquot volumes remain
+unassigned.
+[Published article, Smart-seq-total v2 library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8713755/)

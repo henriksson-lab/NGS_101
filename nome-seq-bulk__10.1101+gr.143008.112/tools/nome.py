@@ -262,11 +262,20 @@ def protocol_graph():
                 ready.state,
                 reason='The incoming view shows representative bisulfite base classes with source adapter regions. '
                        'Historical adapter and primer sequences, strand assembly and exact kit edition remain unresolved.'))
-    g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
+    clustering = g.input('cluster_conditions', 'Source Illumina cluster-generation conditions',
+                         K.CONDITION, source=SOURCE)
+    clustered = g.product('clustered_library', 'IMR90 library prepared as clusters for HiSeq 2000',
+                          K.LIBRARY)
+    g.react('generate_clusters', 'Generate clusters from the amplified IMR90 library',
+            S.MAGIC, ((library, R.TEMPLATE), (clustering, R.CONDITION)), (clustered,),
+            source=SOURCE, reason='The defining Methods state cluster generation. The exact '
+                                  'Illumina revision, substrate contacts and run primer are unresolved.')
+    g.sequence(clustered, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
                                      limitation='IMR90 source HiSeq2000 single-end76; complete library/run-primer/index geometry unassembled. Separate GBM paired-end50/100 runs are not merged into this plan.'))
     g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
                              'extraction','extract','library_input_mass','allocate_library_input','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
-                             'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library'), SOURCE)
+                             'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library','cluster_conditions','generate_clusters',
+                             'clustered_library'), SOURCE)
     g.add_source_item(SourceItem('linked_source_boundaries', 'Nuclear isolation, complete historical adapter/end/library/run geometry and supplemental originals',
                                 'Miranda 2010 Basic Protocol 1 materials and Fig. 21.17.3 are available, '
                                 'while the isolation procedure remains unchecked. Berman 2012 supports '
@@ -283,7 +292,7 @@ def render_page():
                  'GCG origin is ambiguous and source-reported CCG off-target marking is not excluded. '
                  'INFERRED — the Zymo reference shows in-column desulphonation before the recovered '
                  'DNA enters PCR. Study kit edition and historical library geometry remain open.') +
-            workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')) +
+            workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'clustered_library')) +
             '<p>GCH accessibility, HCG/CCG caveats, SNP checks, duplicate removal and GCG exclusion are computational interpretation; they do not remove physical bases. '
             'Source IMR90 uses single-end76. Glioblastoma libraries have separate paired-end50/100 schedules.</p></main></html>')
 

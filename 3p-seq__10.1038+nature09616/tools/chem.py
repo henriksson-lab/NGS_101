@@ -195,7 +195,20 @@ def protocol_graph():
                 "single-strand", ready, adapter_view,
                 statement="The source ligates the 5′ preadenylated adapter to the released RNA. "
                           "The active RNA 3′ hydroxyl is drawn without assigning the residual A count."))
-    x=clean(g,'rna_gel',y,'Gel-purify the 75–300 nt interval',state=y.state)
+    gel_source = 'Jan et al., 3P-Seq Libraries, associated PMC3057491 PDF p. 7'
+    gel = g.input('rna_gel_condition', 'RNA size-selection gel', K.SELECTION,
+                  source=gel_source)
+    excised = g.product('rna_gel_selected', 'Excised gel containing the 75–300 nt RNA fraction',
+                        K.MOLECULAR, state=y.state, source=gel_source)
+    excluded = g.product('rna_gel_excluded', 'Gel outside the excised interval', K.WASTE,
+                         source=gel_source)
+    g.react('rna_gel', 'Excise the 75–300 nt RNA interval', S.SELECTION,
+            ((y, R.TEMPLATE), (gel, R.SELECTION)), (excised, excluded),
+            changes_molecule=False, source=gel_source)
+    g.discard(excluded, 'Gel outside the excised RNA interval does not enter recovery.')
+    x = clean(g, 'rna_gel_recovery', excised, 'Recover RNA from the excised gel',
+              state=y.state)
+    g.declare_reviewed_scope(('rna_gel_recovery', 'rna_gel_recovery_condition'), gel_source)
     finishing_source = (
         "Bartel Lab November 2010 3P-Seq protocol, oligonucleotide list and steps 5b–5d; "
         "linked by the defining Methods."

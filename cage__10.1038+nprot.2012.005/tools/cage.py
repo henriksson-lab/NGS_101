@@ -501,11 +501,19 @@ def protocol_graph():
         "qiaquick_elution", "purify_tags",
     ), qiaquick)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    final_qc = graph.product("final_qc", "1 µl purified eluate for Bioanalyzer DNA 1000",
-                             MaterialKind.QC)
+    aliquot = graph.product("final_qc_aliquot", "1 µl purified eluate for Bioanalyzer DNA 1000",
+                           MaterialKind.QC)
     graph.react("allocate_final_qc", "Take the final Bioanalyzer aliquot from purified CAGE tags",
-                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (library, final_qc))
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (library, aliquot))
+    assay = graph.input("final_qc_assay", "Agilent Bioanalyzer DNA 1000 assay",
+                        MaterialKind.CONDITION, source=SOURCE)
+    final_qc = graph.product("final_qc", "Analytical concentration and tag-size trace",
+                             MaterialKind.QC)
+    graph.react("assess_final_qc", "Measure tag concentration and inspect the size trace",
+                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                (final_qc,), changes_molecule=False, source=SOURCE)
     graph.mark_terminal(Terminal(final_qc.id, Disposition.QC, "Procedure step 58 concentration check."))
+    graph.declare_reviewed_scope(("final_qc_assay", "assess_final_qc"), SOURCE)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS)))
     graph.declare_reviewed_scope((

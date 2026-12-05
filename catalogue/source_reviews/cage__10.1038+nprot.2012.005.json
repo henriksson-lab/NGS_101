@@ -118,5 +118,9 @@
       "scope": "Ordinary RNA sequencing aliquot and handoff repair only; no public reads or accepted absence claim.",
       "verification": "Protocol suite, page build, pairing lint, source oligo guard and review schema, notes build, diff check."
     }
-  ]
+  ],
+  "final_analytical_handoff_review": {
+    "locator": "PMC4094379 original Methods Procedure steps 57–58 and Fig. 5e",
+    "finding": "The source designates a 1 µl purified eluate withdrawal for the Bioanalyzer DNA 1000 concentration and size trace. This terminal analytical measurement is separate from the retained CAGE library."
+  }
 }

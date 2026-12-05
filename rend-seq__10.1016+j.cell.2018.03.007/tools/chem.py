@@ -49,7 +49,11 @@ def finish(g,x,readout):
     lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY)
     g.react('interface','Sequencing interface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation=readout+'; exact primer landing/cycle geometry unassembled.'))
-    g.add_source_item(SourceItem('pending','Complete oligos, endpoints and linked chemistry originals remain unreviewed','Positive selected preparation only; not an absence audit.'));return g
+    g.add_source_item(SourceItem(
+        'pending', 'Complete oligos, endpoint geometry and linked chemistry originals',
+        'Published STAR Methods, Key Resources Table and defining oligo workbook Table S4. '
+        'https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Table_S4.xlsx'))
+    return g
 
 from circular import CircularizationGeometry, circularize_ssdna
 SOURCE='Published final author-hosted Cell173(2018) source_pdf_cb028449b9993071a147.pdf Methods1549–1568,1966–1989; AMPMC5978003 selected sections consistent; S4 unreviewed.'
@@ -152,17 +156,29 @@ def protocol_graph_for(exonuclease=False):
     x=op(g,'rt',x,'SuperScriptIII50C45min withocj485',S.REVERSE_TRANSCRIPTION,
          reagent='SourceSuperScriptIII',structural=(primer,),state=first_copy)
     x=clean(g,'rt_clean',x,'10percentTBE-ureaPAGEcDNAsizeexcision; RNA/remnants removed onlytoextentofphysicalseparation')
-    cat=g.input('circligase','100UCircLigaseinitial+100Uafter1h',K.CATALYST)
+    circle_geometry = CircularizationGeometry.known(
+        'single-strand intramolecular ligation',
+        statement='The selected single-stranded cDNA joins its own termini. '
+                  'Exact junction bases and conversion extent remain open.')
     closed = circularize_ssdna(body, five_prime_phosphate=True)
-    y=g.product('circle_product','Circularized ss-cDNA plus unclosed templates and reagents',
-                K.MOLECULAR,state=closed)
-    g.react('circle','CircLigase60C2h;additional100Uat1h',S.CIRCULARIZATION,
-            ((x,R.TEMPLATE),(cat,R.CATALYST)),(y,),geometry=CircularizationGeometry.known(
-                'single-strand intramolecular ligation',
-                statement='The source specifies CircLigase closure of single-stranded cDNA. '
-                          'The selected product joins its own termini; exact junction bases remain open.'))
-    x=y
+    interim = g.product('circle_interim', 'First-hour mixture with closed and potentially open cDNA',
+                        K.MOLECULAR, state=closed)
+    first_enzyme = g.input('circligase', 'First 100 U CircLigase addition', K.CATALYST)
+    g.react('circle_first_hour', 'Incubate at 60 °C with the first CircLigase addition',
+            S.CIRCULARIZATION, ((x, R.TEMPLATE), (first_enzyme, R.CATALYST)),
+            (interim,), geometry=circle_geometry, source=SOURCE)
+    supplemental_enzyme = g.input('circligase_supplement', 'Additional 100 U CircLigase after the first hour',
+                                  K.CATALYST)
+    x = g.product('circle_product', 'Circularized ss-cDNA plus unclosed templates and reagents',
+                  K.MOLECULAR, state=closed)
+    g.react('circle', 'Add CircLigase to the same tube and continue at 60 °C',
+            S.CIRCULARIZATION, ((interim, R.TEMPLATE), (supplemental_enzyme, R.CATALYST)),
+            (x,), geometry=circle_geometry, source=SOURCE)
     x=clean(g,'circle_clean',x,'Source inherited isopropanol cDNA precipitation beforePCR; postcircle rRNAcapture omitted forRend')
+    g.declare_reviewed_scope(
+        ('circligase', 'circle_first_hour', 'circligase_supplement', 'circle',
+         'circle_clean_condition', 'circle_clean'), SOURCE)
+
     forward = g.input('pcr_o231', 'Source o231 PCR primer', K.OLIGO)
     reverse = g.input('pcr_index', 'Source indexing primer; member unassigned', K.OLIGO)
     body = Segment('Amplified cDNA interior', 'N' * 24, placeholder=True,
@@ -185,7 +201,7 @@ def selftest():
     c('Exo route actually cleaned',b.steps['preheat'].inputs[0].material,'exo_clean_kept')
     c('15–45ntphysical selection precedesPNK',a.steps['pnk'].inputs[0].material,'short_kept')
     c('Ligated RNA physicallypurifiedbeforeRT',a.steps['rt'].inputs[0].material,'lig_clean_kept')
-    c('cDNAcircle followsRT-PAGE',a.steps['circle'].inputs[0].material,'rt_clean_kept')
+    c('cDNAcircle followsRT-PAGE',a.steps['circle_first_hour'].inputs[0].material,'rt_clean_kept')
     c('PCR follows inherited precipitation',a.steps['pcr'].inputs[0].material,'circle_clean_kept')
     c('No postcircle rRNA inheritance','post_circle_rrna'in a.steps,False)
     c('No inherited V.natriegens SMARTerfinish','smarter'in a.steps,False)

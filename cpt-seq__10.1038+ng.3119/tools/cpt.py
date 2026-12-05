@@ -212,11 +212,27 @@ def protocol_graph():
     g.mark_terminal(Terminal(pcr_remainder.id,Disposition.UNRESOLVED,
                              'Untransferred PCR stock; its fate remains open.'))
     g.react('pool_pcr','Pool the 50 µL contributions from the indexed wells',S.POOL,((pcr_transfer,R.TEMPLATE),(other_libs,R.TEMPLATE)),(all_libs,))
-    column=g.input('column','Zymo Clean&Concentrator500;two washes;2mL elution',K.SELECTION)
-    library=g.product('library','Purified pooled CPT library; conditional assembly only',K.LIBRARY,state=final_reference(),inferred=True)
-    waste=g.product('column_waste','Actual column flowthrough and washes',K.WASTE)
-    g.react('cleanup','Column-purify pooled libraries',S.CLEANUP,((all_libs,R.TEMPLATE),(column,R.SELECTION)),(library,waste))
-    g.discard(waste,'Physically removed purification fractions; no quantitative enrichment or genotype purity claim')
+    column = g.input('column', 'Zymo-Spin Clean & Concentrator-500 column', K.SELECTION)
+    binding_buffer = g.input('column_binding_buffer', 'Zymo DNA binding buffer', K.CONDITION)
+    bound = g.product('column_bound', 'Pooled CPT library retained on the Zymo-Spin column',
+                      K.MOLECULAR, state=final_reference(), inferred=True)
+    flowthrough = g.product('column_flowthrough', 'Removed column flowthrough', K.WASTE)
+    g.react('bind_column', 'Bind the pooled libraries to the Zymo-Spin column', S.CLEANUP,
+            ((all_libs, R.TEMPLATE), (binding_buffer, R.CONDITION), (column, R.SELECTION)),
+            (bound, flowthrough))
+    g.discard(flowthrough, 'Removed column flowthrough.')
+    wash = g.input('column_wash_buffer', 'Two washes with Zymo wash buffer', K.CONDITION)
+    washed = g.product('column_washed', 'CPT library retained on the washed column',
+                       K.MOLECULAR, state=bound.state, inferred=True)
+    wash_waste = g.product('column_waste', 'Removed wash fractions', K.WASTE)
+    g.react('wash_column', 'Wash the retained CPT library twice', S.CLEANUP,
+            ((bound, R.TEMPLATE), (wash, R.CONDITION)), (washed, wash_waste))
+    g.discard(wash_waste, 'Removed column wash fractions.')
+    eluent = g.input('column_elution_buffer', 'Zymo elution buffer', K.CONDITION)
+    library = g.product('library', 'Eluted pooled CPT library; conditional assembly only',
+                        K.LIBRARY, state=washed.state, inferred=True)
+    g.react('cleanup', 'Recover the purified pooled library in the column eluate', S.GENERIC,
+            ((washed, R.TEMPLATE), (eluent, R.CONDITION)), (library,), changes_molecule=False)
     assay_sample=g.product('library_qc_sample','Analytical aliquot of purified CPT library',K.MOLECULAR)
     for_sequence=g.product('retained_library_stock','Retained purified CPT library for sequencing',
                            K.LIBRARY,state=library.state)
@@ -224,10 +240,8 @@ def protocol_graph():
             ((library,R.TEMPLATE),),(assay_sample,for_sequence))
     assay=g.input('bioanalyzer','Agilent High Sensitivity Bioanalyzer assay',K.CONDITION)
     qc=g.product('library_qc','Library quality and insert-size readout',K.QC)
-    g.react('library_size_assay','Measure library quality and insert sizes',S.MAGIC,
-            ((assay_sample,R.TEMPLATE),(assay,R.CONDITION)),(qc,),
-            reason='The defining Methods identify the assay. The analytical aliquot '
-                   'volume and quantitative recovery remain open.')
+    g.react('library_size_assay','Measure library quality and insert sizes',S.GENERIC,
+            ((assay_sample,R.TEMPLATE),(assay,R.CONDITION)),(qc,), changes_molecule=False)
     g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analytical contribution outside the sequencing stock.'))
     clustering_source = 'Published Online Methods, Sequencing; associated PMC4409979 JATS line 130'
     rsb = g.input('clustering_rsb', 'RSB used to dilute the purified library before denaturation',
@@ -265,7 +279,8 @@ def protocol_graph():
     g.sequence(clustered,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
         acquired_roles=tuple(GENOMIC_READ_LENGTHS),read_lengths=GENOMIC_READ_LENGTHS,limitation=RUN_LIMIT,
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
-    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)
+    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',
+                              'wash_column','column_elution_buffer','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)
     g.add_source_item(SourceItem('historical_pcr_and_cycle_map','Historical custom physical-cycle recipe',SOURCE+'; explicit unresolved model/source-version boundary'))
     return g
 

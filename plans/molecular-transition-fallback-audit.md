@@ -2227,3 +2227,15 @@ the sources. When a companion protocol and a defining study print different
 values, show both in the schematic and retain the value for the experiment
 shown. If necessary original methods remain open, keep the entry disabled
 and carry their exact locators into the next source review.
+
+### Checkpoint 3320 source priorities
+
+Prioritize source checks that could change a publication decision. The
+previous checkpoint found sample-specific read layouts in public run
+metadata for DNase Hi-C and ChIPmentation. Match the exact experimental
+branch, sample and accession before using a run layout. Record the
+source's read lengths and distinguish them from run metadata averages,
+physical index cycles and downstream trimming. For disabled entries that
+still lack visible sequence, start with the actual oligo order or verified
+regional contact the reaction needs. Keep confirmed source discrepancies
+and open geometry visible in the schematic.

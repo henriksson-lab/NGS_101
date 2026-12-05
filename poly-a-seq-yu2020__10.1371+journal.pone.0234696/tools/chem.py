@@ -45,11 +45,20 @@ def clean(g, key, x, label, *, recovered_state=None):
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
 
-def qc(g, key, x, label):
-    kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR)
-    assay = g.product(key + '_aliquot', 'Separate analytical aliquot; no return to library assumed', K.QC)
-    g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
-    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
+def qc(g, key, x, measurement, condition):
+    kept = g.product(key + '_kept', 'Retained preparation', K.MOLECULAR, state=x.state)
+    aliquot = g.product(key + '_aliquot', 'Separate analytical aliquot', K.QC, state=x.state)
+    g.react(key, 'Allocate an aliquot for ' + measurement, S.SPLIT,
+            ((x, R.TEMPLATE),), (kept, aliquot))
+    assay = g.input(key + '_assay', condition, K.CONDITION)
+    measured = g.product(key + '_measured', 'Analyzed material from ' + measurement, K.QC)
+    g.react(key + '_measure', 'Measure ' + measurement, S.GENERIC,
+            ((aliquot, R.TEMPLATE), (assay, R.CONDITION)), (measured,),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Material allocated to the source measurement.'))
+    g.declare_reviewed_scope((key, key + '_assay', key + '_measure'),
+                             'Published PMC7297374 Materials and Methods, lines 77–79')
+    return kept
 
 SOURCE='PublishedPMC7297374 Methods77–99/Results126–130,299;S1/S2workbookheadersonly. NextSeqScriptSeq andHiSeq/NovaSMARTer actualpreparationskeptseparate.'
 SCRIPTSEQ_SOURCE = "Epicentre ScriptSeq v2, EPILIT329 Rev. C (8/2014), Fig. 1 and §§3.C–E"
@@ -144,8 +153,8 @@ def protocol_graph_for(mode='nextseq'):
     if mode not in {'nextseq','hiseq','novaseq'}:raise ValueError('Explicit sourcepreparation/readout route required')
     g=ProtocolGraph('Poly(A)-seq Yu2020 '+mode+' — privatepartialpath',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','Source total RNA after TRIzol isolation and RQ1 DNase treatment',K.MOLECULAR,primary=True)
-    x=qc(g,'purity',x,'SeparateA260/A280andquantityspectrophotometryassay')
-    x=qc(g,'integrity',x,'Separate1.5percentagaroseRNAintegrityassay')
+    x=qc(g,'purity',x,'RNA purity and quantity', 'Bio-Rad SmartSpec Plus absorbance at 260 and 280 nm')
+    x=qc(g,'integrity',x,'RNA integrity', '1.5% agarose gel electrophoresis')
     if mode != 'nextseq':
         x = allocate_library_rna(g, x, '5 µg total HeLa RNA selected before fragmentation')
     x=op(g,'rnase',x,'SourceRNaseT1fragmentation37C3minNextSeq;laterrouteconditionsnotassigned',S.DIGESTION,reagent='SourceRNaseT1',product='NativepolyA3prime-end-containingfragments andotherRNAfragmentswithnewendclasses; no biologicalRNAdepletionyet',state=rnase_end_scene())
@@ -247,7 +256,8 @@ def protocol_graph_for(mode='nextseq'):
                             "The study PCR primer identities and occupied contacts remain unresolved.")))
         x = amplified
         x=clean(g,'size',x,'Source250–350bpor300–500bpPCRproductpurification;per-samplewindowassignmentunresolved')
-        x=qc(g,'quantify',x,'Separatepurifiedlibraryquantitationaliquot;assayvolumeunassigned')
+        x=qc(g,'quantify',x,'purified library quantity',
+             'Library quantitation; assay and aliquot volume unassigned')
     else:
         x = op(g, "second", x, "Synthesize second-strand DNA using SMARTer kit 634837",
                reagent="Source-assigned SMARTer Stranded RNA-Seq kit 634837",

@@ -411,5 +411,10 @@
     "findings": "The bounded contributor pass now exposes the actual RNAseq hypotonic-buffer molecular/catalyst inventory, source 40 U Superase-In capture contribution, 20 \u00b5l 10% SDS and 5 \u00b5l Proteinase K. Phenol/chloroform/isoamyl alcohol, isopropanol/GlycoBlue and ethanol are physical inputs. Precipitation centrifugation removes supernatant before ethanol washing; phase transfer remains distinct from reagent addition. Medium/sBlock changes are noncovalent bookkeeping. The recovered 10 \u00b5l RNA stock is allocated to the actual 5 ng library input plus any untransferred stock with unresolved amount/fate, without inventing a concentration. Optional RNA QA is not asserted universal or fed into production. Final analytical QA remains separate from retained DNA library typing. RPF timing remains source-qualified and is not unified with the RNAseq preparation. Historical kit internals/full library remain unresolved: the original required `pending` SourceItem stays unchanged and uncovered. No public promotion follows from these corrections.",
     "original_required_item": "pending; unchanged and uncovered",
     "verification": "Focused checks, source guard, chemistry and schema in /tmp/unlinked-multi42.json."
+  },
+  "zap_thermal_handoff_review": {
+    "locator": "Takara SMART-Seq Stranded Kit 634443 User Manual (022819), §V.D step 17 and §V.E step 3, pp. 23–24",
+    "finding": "The separated scZapR supernatant is incubated for cleavage and then heated before direct addition of PCR2 master mix. The intervening heat operation retains both intact and cleaved DNA views.",
+    "remaining": "The study kit revision, actual oligos, primer occupancy, complete RNA-seq acquisition and open cited originals remain under pending."
   }
 }
