@@ -8,6 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head,info
 from pcr import PCRGeometry, PCRPrimer
+from rt import SMART_HANDLE
 PAGE_FILE='chem.html'
 
 def operations(g):
@@ -225,7 +226,48 @@ def protocol_graph():
     x = clean('permeabilization_wash', x, 'Remove permeabilization mixture and wash each '
               'well three times with 150 µL of 0.1× SSC',
               kept_label='Slide-associated material after permeabilization and washing')
-    x=op('capture_rt',x,'Historical Visium capture and reverse transcription;exact guide not reviewed','Historical RT reagents')
+    capture_scope = ('Published SPOTS MOESM1 Library Preparation Workflow, Reverse Transcription '
+                     'handoff; CG000239 Rev A §2.2 and Appendix p. 75 as comparator')
+    capture_primer = [
+        Segment('Partial TruSeq Read 1 handle', il.TRUSEQ_READ1[-22:], inferred=True),
+        Segment('Spot barcode', 'N' * 16, placeholder=True, inferred=True,
+                feature=feature('spots.visium.spot', 'spatial_barcode', 'whitelist',
+                                whitelist='10x-visium-spot-barcode-set')),
+        Segment('Capture UMI', 'N' * 12, placeholder=True, inferred=True,
+                feature=feature('spots.visium.umi', 'umi', 'random')),
+        Segment('Capture poly(dT)', 'T' * 30, inferred=True),
+        Segment('Anchoring VN', 'VN', placeholder=True, inferred=True),
+    ]
+    slide_view = Scene()
+    slide_view.strand('capture', capture_primer,
+                      label='INFERRED — Rev A slide primer, tethered at its 5′ end')
+    slide = g.input('visium_capture_primer', 'Comparator slide-bound capture primer',
+                    K.OLIGO, state=slide_view, inferred=True, source=capture_scope)
+    tso = g.input('visium_tso', 'Comparator template-switch oligo',
+                  K.OLIGO, state=Construct([Segment('TSO DNA', SMART_HANDLE + 'ACAT', inferred=True),
+                                           Segment('TSO RNA', 'GGG', inferred=True,
+                                                   note='Three terminal riboguanosines')]),
+                  inferred=True, source=capture_scope)
+    enzyme = g.input('visium_rt_enzyme', 'Comparator reverse transcriptase',
+                     K.CATALYST, inferred=True, source=capture_scope)
+    rt_buffer = g.input('visium_rt_buffer', 'Comparator RT reagent and conditions',
+                        K.CONDITION, inferred=True, source=capture_scope)
+    cdna_view = Scene()
+    cdna_view.strand('cdna', [*capture_primer,
+                             Segment('Transcript cDNA', 'X' * 24, placeholder=True, inferred=True),
+                             Segment('Copied template-switch region',
+                                     revcomp(SMART_HANDLE + 'ACAT' + 'GGG'), inferred=True)],
+                     label='INFERRED — Rev A GEX first strand on the slide')
+    cdna_view.note('cdna', 'Representative GEX product. ADT product and study-specific assignments remain open.')
+    cdna = g.product('capture_rt_product', 'On-slide first-strand preparation from RNA and antibody tags',
+                     K.MOLECULAR, state=cdna_view, inferred=True, source=capture_scope)
+    g.react('capture_rt', 'INFERRED — reverse transcribe slide-captured templates',
+            S.REVERSE_TRANSCRIPTION, ((x, R.TEMPLATE), (slide, R.STRUCTURAL),
+                                      (tso, R.STRUCTURAL), (enzyme, R.CATALYST),
+                                      (rt_buffer, R.CONDITION)), (cdna,), source=capture_scope)
+    g.declare_reviewed_scope(('visium_capture_primer', 'visium_tso', 'visium_rt_enzyme',
+                              'visium_rt_buffer', 'capture_rt'), capture_scope)
+    x = cdna
     add=g.input('additive','Published SI: 2 µL of 100 µM FB additive primer in 77 µL total',K.OLIGO,state=ADDITIVE.scene())
     guide_scope = 'SPOTS published Supplementary Methods and CG000239 Rev B, §3.1–3.2 comparator'
     enzyme = g.input('visium_second_strand_enzyme', 'Visium second-strand enzyme stock',

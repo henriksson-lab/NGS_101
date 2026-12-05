@@ -80,7 +80,7 @@ def protocol_graph() -> ProtocolGraph:
     single = g.product("single", "one isolated nucleus", MaterialKind.MOLECULAR,
                        state=nuclei.state)
     excluded = g.product("excluded", "other nuclei", MaterialKind.WASTE)
-    g.react("isolate", "Isolate one nucleus before fixation and digestion",
+    g.react("isolate", "Isolate one nucleus for the individual digestion route",
             StepKind.SAMPLING,
             ((nuclei, InputRole.TEMPLATE), (isolation, InputRole.CONDITION)),
             (single, excluded), changes_molecule=False)
@@ -92,13 +92,25 @@ def protocol_graph() -> ProtocolGraph:
     g.react("digest", "Digest single-nucleus chromatin with DpnII",
             StepKind.DIGESTION,
             ((single, InputRole.TEMPLATE), (dpnii, InputRole.CATALYST)), (digested,))
+    washed = digested
+    for key, label in (("pbs", "PBS"), ("ligation_buffer", "ligation buffer")):
+        buffer = g.input(f"{key}_wash_condition", label, MaterialKind.CONDITION)
+        retained = g.product(f"{key}_washed_nucleus", f"Individual nucleus after {label} wash",
+                             MaterialKind.MOLECULAR, state=washed.state)
+        wash = g.product(f"{key}_wash_discard", f"Removed {label} wash liquid",
+                         MaterialKind.WASTE)
+        g.react(f"wash_in_{key}", f"Transfer the digested nucleus through {label}",
+                StepKind.CLEANUP, ((washed, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+                (retained, wash), changes_molecule=False)
+        g.discard(wash, "Left behind when the individual nucleus moves to the next well.")
+        washed = retained
     ligase = g.input("contact_ligase", "T4 DNA ligase (Thermo Scientific)",
                      MaterialKind.CATALYST)
     contacts = g.product("contacts", "unselected DpnII contact products",
                          MaterialKind.MOLECULAR, state=sealed_contact())
     g.react("contact_ligation", "Proximity-ligate compatible DpnII ends",
             StepKind.PROXIMITY_LIGATION,
-            ((digested, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)),
+            ((washed, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)),
             (contacts,))
     phi29 = g.input("phi29", "GenomiPhi V2 phi29 strand-displacing polymerase",
                     MaterialKind.CATALYST)
@@ -136,11 +148,18 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.SPLIT, ((measured, InputRole.TEMPLATE),), (selected, remainder))
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "Existence and later use of the remainder depend on yield"))
+    sonication_buffer = g.input("sonication_buffer", "Tris–HCl, EDTA and SDS sonication buffer",
+                                MaterialKind.CONDITION)
+    diluted = g.product("diluted_sonication_input", "Selected MDA DNA diluted for sonication",
+                        MaterialKind.MOLECULAR, state=selected.state)
+    g.react("dilute_for_sonication", "Dilute selected MDA DNA in sonication buffer",
+            StepKind.GENERIC, ((selected, InputRole.TEMPLATE), (sonication_buffer, InputRole.CONDITION)),
+            (diluted,), changes_molecule=False)
     sonication = g.input("sonication", "sonication", MaterialKind.CONDITION)
     fragmented = g.product("fragmented", "sonicated MDA DNA", MaterialKind.MOLECULAR,
                            state=amplified_material(fragmented=True), inferred=True)
     g.react("sonicate", "Sonicate cleaned MDA DNA", StepKind.FRAGMENTATION,
-            ((selected, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)), (fragmented,))
+            ((diluted, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)), (fragmented,))
     cleanup = g.input("cleanup", "AMPure XP or QIAquick cleanup (source alternatives)", MaterialKind.SELECTION)
     cleaned = g.product("cleaned", "cleaned sonicated DNA", MaterialKind.MOLECULAR, state=fragmented.state)
     fragment_waste = g.product("fragment_waste", "post-sonication cleanup flow-through and washes; composition unassigned", MaterialKind.WASTE)
@@ -162,5 +181,12 @@ def protocol_graph() -> ProtocolGraph:
             (lane_pool,), source=CITATION)
     g.sequence(lane_pool, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
                                        read_lengths=READ_LENGTHS, limitation=SEQUENCING_UNAVAILABLE))
-    g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), CITATION)
+    g.declare_reviewed_scope((
+        "nuclei", "isolation", "isolate", "dpnii", "digest", "pbs_wash_condition", "wash_in_pbs",
+        "ligation_buffer_wash_condition", "wash_in_ligation_buffer", "contact_ligase", "contact_ligation",
+        "phi29", "mda_hexamers", "mda_incubation", "decrosslinking", "mda", "ampure", "mda_cleanup",
+        "measure", "select_sonication_input", "sonication_buffer", "dilute_for_sonication", "sonication",
+        "sonicate", "cleanup", "fragment_cleanup", "library_prep", "library",
+        "peer_cell_libraries", "pool_for_lane", "lane_pool",
+    ), CITATION)
     return g.require_publishable()

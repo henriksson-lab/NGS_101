@@ -42,20 +42,37 @@ class Site:
         if self.first_dna is None:raise ValueError('reference report requires actual copying path')
         return {'A':'T','G':'C'}[self.first_dna]
 
-def graph_for_control(control='reduced'):
+def spike1_window(residue):
+    """Local window around the sole cytidine in Supplementary Table 1a ac4C_spike1."""
+    sc = Scene()
+    sc.strand('ac4C_spike1', [
+        Segment('Printed upstream RNA', 'UGUUAGUA'),
+        Segment(residue, '[' + residue + ']', placeholder=True, length_bp=1),
+        Segment('Printed downstream RNA', 'AAAUGAUU'),
+    ], label='Local ac4C_spike1 RNA window')
+    return sc
+
+
+def graph_for_control(control='reduced', *, spike_reference=False):
     if control not in {'reduced','alkali_then_reduced','mock'}:raise ValueError('source chemical-control branches only')
     g=ProtocolGraph('ac4C-seq — '+control+' RNA/copying boundary',authority=SOURCE,representation='published_instance')
-    site=Site();prior=g.input('rna','Source RNA containing caller-selected ac4C site; sequence/population fractions unassigned',K.MOLECULAR,primary=True,chemical_state=site)
+    site=Site()
+    label = ('Published synthetic ac4C_spike1 RNA (Supplementary Table 1a)'
+             if spike_reference else 'Source RNA containing a selected ac4C site')
+    prior=g.input('rna',label,K.MOLECULAR,primary=True,chemical_state=site,
+                  state=spike1_window(site.residue) if spike_reference else None)
     scope=['rna']
     if control=='alkali_then_reduced':
         alk=g.input('alkali','Source mild-alkali pretreatment; sequencing conditions in unreviewed SI',K.CONDITION,inferred=True)
-        site=site.deacetylate();out=g.product('deacetylated','Selected RNA ac4C→C path plus acetyl-derived reaction products; no physical removal yet',K.MOLECULAR,chemical_state=site)
+        site=site.deacetylate();out=g.product('deacetylated','Selected RNA ac4C→C path plus acetyl-derived reaction products; no physical removal yet',K.MOLECULAR,chemical_state=site,
+                                            state=spike1_window(site.residue) if spike_reference else None)
         g.react('deacetylate','Source deacetylation control; complete conversion not predicted',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(alk,R.CONDITION)),(out,));prior=out;scope+=['deacetylate']
     condition=g.input('reduction_condition','AcidicNaCNBH3' if control!='mock' else 'Source mock chemical treatment; sequencing branch buffer/workup unreviewed',K.CONDITION)
     if control!='mock':site=site.reduce_selected()
     reduction_reagent=None
     if control!='mock':reduction_reagent=g.input('reduction_reagent','Source NaCNBH3 molecular reductant; actual NGS dose/acidity/workup remain unreviewed, no validation dose imported',K.MOLECULAR);scope+=['reduction_reagent']
-    changed=g.product('treated','Selected RNA residue '+site.residue+'; free reagents/other products retained, rates unassigned',K.MOLECULAR,chemical_state=site)
+    changed=g.product('treated','Selected RNA residue '+site.residue+'; free reagents/other products retained, rates unassigned',K.MOLECULAR,chemical_state=site,
+                      state=spike1_window(site.residue) if spike_reference else None)
     g.react('treat','Source reduction/mock chemistry; validation timing not substituted for NGS branch',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(condition,R.CONDITION))+(((reduction_reagent,R.STRUCTURAL),) if reduction_reagent is not None else ()),(changed,));scope+=['reduction_condition','treat']
     ready=g.product('ready','Source-treated RNA entering library preparation; actual chemical workup unassembled',K.MOLECULAR,chemical_state=site)
     g.react('unreviewed_workup','Unreviewed source chemical cleanup/handoff',S.MAGIC,((changed,R.TEMPLATE),),(ready,),reason='Do not infer an uninspected quench/purification or disappear reaction products.')
@@ -158,6 +175,11 @@ def render_page():
              'from the cited RNAtag-Seq library method and the downstream single-stranded cDNA '
              'substrate. Exact oligo orders, study cleanup and sequencing primer sites are open.'),
         workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')),
+        '<h2>Published ac4C-seq spike-in control</h2>',
+        info('Supplementary Table 1a prints the template for ac4C_spike1. Figure 1e reports '
+             'sequencing of these controls. The view tracks the selected chemical conversion '
+             'within the corresponding RNA sequence window.'),
+        workflow_panel(workflow_from_protocol_graph(graph_for_control(spike_reference=True), 'treated')),
         '<h2>Later ac4C-seq protocol reference</h2>',
         panel(ready.rows(), caption='Later reference workflow after RNA hydrolysis and cleanup'),
         panel(joined.rows(), caption='INFERRED — selected 3′ adapter junction from the later protocol. '

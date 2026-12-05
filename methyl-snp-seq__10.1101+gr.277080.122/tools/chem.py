@@ -217,13 +217,35 @@ def graph_for_scope(targeted=False):
                         K.MOLECULAR)
     conversion = g.input('bisulfite_conditions', 'Source heating program and kit conversion conditions',
                          K.CONDITION)
-    converted = g.product('bisulfite_product',
-                          'Selected covalent template with U at converted unprotected sites',
-                          K.MOLECULAR, state=linked_library_state(amplified=False), inferred=True)
-    g.react('bisulfite', 'INFERRED — show the selected strand after bisulfite conversion',
+    bisulfite_mix = g.product('bisulfite_product',
+                              'Heated bisulfite reaction mixture before desulfonation', K.MOLECULAR)
+    g.react('bisulfite', 'Heat the DNA with the bisulfite conversion reagent',
             S.CHEMICAL_CONVERSION, ((concentrated, R.TEMPLATE), (bisulfite, R.STRUCTURAL),
-                                    (conversion, R.CONDITION)), (converted,), source=bisulfite_source)
-    x = converted
+                                    (conversion, R.CONDITION)), (bisulfite_mix,), source=bisulfite_source)
+    reference = ('Abcam ab117127 Fast Bisulfite Conversion Kit booklet, §11.2. '
+                 'The study delegates kit workup and the exact booklet revision is unassigned.')
+    capture = g.input('bisulfite_column', 'Reference spin column and capture solution', K.SELECTION,
+                      inferred=True, source=reference)
+    bound = g.product('bisulfite_bound', 'Column-retained treated DNA', K.MOLECULAR, inferred=True)
+    capture_waste = g.product('bisulfite_capture_waste', 'Separated column flowthrough', K.WASTE,
+                              inferred=True)
+    g.react('bisulfite_bind', 'INFERRED — capture treated DNA on the spin column', S.CLEANUP,
+            ((bisulfite_mix, R.TEMPLATE), (capture, R.SELECTION)), (bound, capture_waste),
+            source=reference)
+    g.discard(capture_waste, 'The column-bound DNA continues.')
+    buffer = g.input('desulfonation_buffer', 'Reference ethanol wash and final desulfonation buffer',
+                     K.CONDITION, inferred=True, source=reference)
+    converted = g.product('desulfonated_dna',
+                          'Column-retained template after desulfonation', K.MOLECULAR,
+                          state=linked_library_state(amplified=False), inferred=True)
+    g.react('desulfonate', 'INFERRED — desulfonate the column-retained DNA',
+            S.CHEMICAL_CONVERSION, ((bound, R.TEMPLATE), (buffer, R.CONDITION)), (converted,),
+            source=reference)
+    x = clean(g, 'bisulfite_recovery', converted,
+              'INFERRED — wash and elute the converted DNA before amplification')
+    g.declare_reviewed_scope(
+        ('bisulfite_column', 'bisulfite_bind', 'desulfonation_buffer', 'desulfonate',
+         'bisulfite_recovery_condition', 'bisulfite_recovery'), reference)
     x=op(g,'pcr',x,'SourceQ5UM0597 PCR; SI8cycles',S.PCR,reagent='SourceQ5U andunassembled indexprimer/template geometry',product='PCR descendants plus original convertedtemplates/primers/remnants; C→U physicaltemplate andTreportedDNA are distinct',state=linked_library_state(amplified=True))
     if targeted:
         x=selected(g,'target_allocation',x,'Actual200–300ngindexedlibrary contribution tosourcecapturepool')
@@ -234,8 +256,14 @@ def graph_for_scope(targeted=False):
              state=linked_library_state(amplified=True, duplex=False))
         x=op(g,'target_pcr',x,'SourceNEBNextQ5M0544+E7603 quantprimer mix enrichmentPCR',S.PCR,reagent='SourceQ5M0544; distinct from initialQ5U')
     x=selected(g,'loading',x,'ActualselectedsourceDNA-librarycontribution, volumes/poolingunassigned')
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='SourcehumanNovaSeq6000 PE100 (bacterialcomparison NextSeq550PE150); exactlinkedread/hairpin/cyclegeometry unassembled. Cycle100trimming andjointC/Tvariant/methylation calls are computational. '+NAME_BOUNDARY))
-    g.add_source_item(SourceItem('pending','HistoricalNEB adapter/endprep/UDG-EndoIV originals, AbcamFastBisulfiteguide andoptionalTwistcaptureguide','Sourceidentified vendor reagents not independentlyread within cap; full hairpin/Yprimer/read geometry unresolved; no absence claim.'))
+    g.sequence(x, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                               read_lengths={'Read 1':100, 'Read 2':100},
+                               limitation='Human NovaSeq 6000. Exact primer landing, index acquisition '
+                                          'and paired-read geometry remain open. ' + NAME_BOUNDARY))
+    g.add_source_item(SourceItem(
+        'pending', 'Historical NEB adapter/end preparation and incision, Abcam revision and optional Twist capture',
+        'The Abcam product-family workup is supported by a candidate booklet. The actual study revision '
+        'and full hairpin, Y-adapter, primer and read geometry remain open.'))
     return g
 
 def protocol_graph():return graph_for_scope()
@@ -250,6 +278,9 @@ def render_page():
         info('Private preview. INFERRED — the displayed fold follows from the reported hairpin '
              'order and the dA-tailed input. Exact ligation occupancy and later primer geometry '
              'remain open.'),
+        info('Main Methods give Abcam ab117127 and Supplemental Step 6 prints ab11727. '
+             'The ab117127 booklet matches the named Fast Bisulfite Conversion Kit and supports '
+             'the inferred column workup. The study booklet revision remains open.'),
         info(NAME_BOUNDARY),
         workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
         '</main></body></html>',

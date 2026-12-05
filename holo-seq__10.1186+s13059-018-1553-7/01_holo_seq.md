@@ -85,3 +85,14 @@ reference dA/dT geometry, the sealed intermediate, and the opened
 adaptor view. The specific adaptor and index orders used in the study,
 final PCR contacts and read layout remain unresolved.
 [NEBNext E7335 guide](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)
+
+### RNA recovery after fragmentation and priming
+
+Additional file 4 (text lines 15–24) elutes the captured RNA in the random
+primer mix and transfers 7.5 µL of fragmented, primed RNA into reverse
+transcription. The compatible E7530 v10.1 manual (§§1.2.37–1.2.39,
+May 2020) corroborates the physical handoff: magnetically separate the
+beads after heated elution and transfer the RNA supernatant. The graph
+keeps the bead fraction separate and uses the study's volumes. The
+random primers enter with the elution mix and remain in the reaction
+during priming.

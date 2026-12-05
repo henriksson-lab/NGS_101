@@ -101,3 +101,12 @@ retains the RNA template. The guide stores the remaining ligation stock,
 while the study leaves that stock's fate unassigned. The study also leaves
 the exact guide revision, oligo orders and occupied contacts open.
 [Illumina directional guide, pp. 21–23](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=21)
+
+### RNA–cDNA pairing after reverse transcription
+
+The associated supplement (NIHMS463348 supplement 1, Library preparation
+and high-throughput sequencing, text line 67) identifies reverse transcription
+after directional adaptor ligation. The first-strand panel shows an inferred
+paired RNA–cDNA insert window for a copying product. The adjacent RNA adapters
+remain visible. The drawing leaves the cDNA termini, retained primer sequence,
+adapter-derived cDNA intervals and occupied PCR contacts unassigned.

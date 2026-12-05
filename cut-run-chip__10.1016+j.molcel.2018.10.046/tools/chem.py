@@ -36,8 +36,7 @@ KAPA_SOURCE = (
 
 
 def library_geometry():
-    """Regional family reference for one of the prepared fragment ends."""
-    insert = role("fragment flank")
+    """Paired fragment and the local bonds to two family-reference adapter ends."""
     d_a = Segment("fragment 3′ dA", "A", inferred=True)
     d_t = Segment("adapter 3′ dT", "T", inferred=True)
     duplex_insert = Segment("symbolic paired yeast fragment", "N" * 24, placeholder=True)
@@ -49,19 +48,35 @@ def library_geometry():
     for strand in prepared.strands:
         prepared.ligation_end(strand, d_a.name, kind="cohesive",
                                polarity="3-prime", owner="substrate")
+
     ready = Scene()
-    ready.strand("fragment", [insert, d_a], label="INFERRED dA-tailed fragment")
-    ready.anneal("adapter tip", [d_t], to="fragment", pair=(d_t.name, d_a.name),
-                 label="INFERRED adapter tip only")
-    ready.ligation_end("fragment", d_a.name, kind="cohesive", polarity="3-prime", owner="substrate")
-    ready.ligation_end("adapter tip", d_t.name, kind="cohesive", polarity="3-prime")
+    ready.strand("fragment", [duplex_insert, d_a], mod5="P",
+                 label="INFERRED dA-tailed fragment")
+    ready.anneal("opposite strand", [duplex_insert, d_a], to="fragment",
+                 pair=(duplex_insert.name, duplex_insert.name), mod5="P")
+    for strand, tip in (("fragment", "right adapter tip"), ("opposite strand", "left adapter tip")):
+        ready.anneal(tip, [d_t], to=strand, pair=(d_t.name, d_a.name),
+                     label="INFERRED adapter tip only")
+        ready.ligation_end(strand, d_a.name, kind="cohesive", polarity="3-prime",
+                           owner="substrate")
+        ready.ligation_end(tip, d_t.name, kind="cohesive", polarity="3-prime", owner="adapter")
     ligation = AdapterLigationGeometry.known(
         "cohesive", ready, statement="KAPA Hyper Prep v5.16 describes 3′ dA/dT cohesive pairing. "
-        "The original ordered adapter and full duplex remain unassigned.")
-    arm = role("joined adapter arm; bases unassigned")
+        "Only local contacts are shown. The ordered adapter and full duplex remain unassigned.")
+
+    outer_5 = role("upstream adapter")
+    outer_3 = role("downstream adapter")
+    parts = [outer_5, d_t, duplex_insert, d_a, outer_3]
     joined = Scene()
-    joined.strand("product strand", [insert, d_a, arm], label="INFERRED local ligation product")
-    joined.junction("product strand", d_a.name, arm.name, "fragment-to-adapter ligation")
+    joined.strand("product strand", parts, label="INFERRED locally sealed product")
+    joined.anneal("opposite product strand", parts, to="product strand",
+                  pair=(duplex_insert.name, duplex_insert.name),
+                  unpaired=(outer_5.name, outer_3.name))
+    for strand in joined.strands:
+        joined.junction(strand, d_t.name, duplex_insert.name, "Sealed adapter-to-fragment bond")
+        joined.junction(strand, d_a.name, outer_3.name, "Sealed fragment-to-adapter bond")
+    joined.note("product strand", "Only the insert and the two A/T contacts specify pairing. "
+                "Structure and bases of the distal adapter arms remain unassigned.")
     return prepared, ligation, joined
 
 
@@ -128,7 +143,7 @@ def protocol_graph():
         b.op(name+'_adapter_ligation','INFERRED — ligate TruSeq adapters to prepared ends', S.LIGATION,
              (b.stock(name+'_adapter','Historical TruSeq-family adapter',K.ADAPTER,R.STRUCTURAL),
               b.stock(name+'_ligase','KAPA adapter ligase')),
-             geometry=ligation,product='Adapter-ligated DNA; one inferred bond shown',
+             geometry=ligation,product='Adapter-ligated DNA; local bonds at both ends shown',
              state=joined,source=KAPA_SOURCE)
         b.clean(name+'_remove_free_adapters','AMPure XP removal of unligated adapters',state=joined)
         b.op(name+'_library_pcr','Amplify the cleaned adapter-ligated library', S.PCR,
@@ -179,7 +194,9 @@ def selftest():
     for name in ('histone', 'input'):
         ligation = g.steps[name+'_adapter_ligation']
         pcr = g.steps[name+'_library_pcr']
-        c(name+' adapter geometry checks both cohesive ends',len(ligation.geometry.scenes[0].ligation_ends),2)
+        ends = ligation.geometry.scenes[0].ligation_ends
+        c(name+' adapter geometry checks both fragment and adapter ends',
+          [end.owner for end in ends], ['substrate', 'adapter', 'substrate', 'adapter'])
         c(name+' PCR takes the kept adapter-cleanup fraction',pcr.inputs[0].material,name+'_remove_free_adapters_kept')
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.molcel.2018.10.046_PMC6475595.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.molcel.2018.10.046')):

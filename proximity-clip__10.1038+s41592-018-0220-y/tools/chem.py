@@ -285,10 +285,14 @@ def protocol_graph():
     diagnostic=g.product('diagnostic_cdna','Separate source diagnostic cDNA aliquot',K.MOLECULAR,state=diluted.state)
     prep=g.product('preparative_cdna','Separate source preparative cDNA aliquot; not amplified diagnostic material',K.MOLECULAR,state=diluted.state)
     g.react('pcr_allocation','Source diagnostic versus preparativePCR aliquots',S.SPLIT,((diluted,R.TEMPLATE),),(diagnostic,prep))
-    def pcr_array(key,template,count,total,cycles):
+    def pcr_array(key,template,count,total,cycles,*,decision=None):
         supplies=g.input(key+'_supplies','AggregateactualPCRsupplies includingtwo primerclasses/PlatinumTaq/dNTP/buffer; stockcountandpackagingunassigned, notassumedpremix',K.MOLECULAR)
         prepared=g.product(key+'_prepared',str(total)+'ulactualsourcecompletePCRpreparation includingtemplate andaddedprimers',K.MOLECULAR,state=template.state)
-        g.react(key+'_prepare','Prepare sourcePCRarraybeforephysicalsplit',S.GENERIC,((template,R.TEMPLATE),(supplies,R.STRUCTURAL)),(prepared,),changes_molecule=False)
+        inputs = [(template, R.TEMPLATE), (supplies, R.STRUCTURAL)]
+        if decision is not None:
+            inputs.append((decision, R.CONDITION))
+        g.react(key+'_prepare','Prepare sourcePCRarraybeforephysicalsplit',S.GENERIC,
+                inputs,(prepared,),changes_molecule=False)
         tubes=[g.product(key+'_tube_'+str(i),str(total//count)+'ulsourcePCRreaction '+str(i+1),K.MOLECULAR,state=prepared.state) for i in range(count)]
         g.react(key+'_split','Sourceactual'+str(count)+'parallelPCRtubes',S.SPLIT,((prepared,R.TEMPLATE),),tubes)
         outputs=[]
@@ -306,13 +310,22 @@ def protocol_graph():
         return outputs
     diag_products=pcr_array('diagnostic',diagnostic,6,60,(9,11,13,15,17,19))
     gel = g.input('diagnostic_gel', '2.5% agarose for the analytical gel', K.CONDITION)
+    results = []
     for i, product in enumerate(diag_products):
         qa = g.product('diagnostic_qa_'+str(i), 'Whole diagnostic PCR lane for cycle selection', K.QC)
+        result = g.product('diagnostic_result_'+str(i), 'Gel observation for a diagnostic tube',
+                           K.CONDITION)
         g.react('diagnostic_gel_'+str(i), 'Analyze the entire diagnostic tube by agarose electrophoresis',
-                S.GENERIC, ((product, R.TEMPLATE), (gel, R.CONDITION)), (qa,),
+                S.GENERIC, ((product, R.TEMPLATE), (gel, R.CONDITION)), (qa, result),
                 changes_molecule=False, source='Published Supplementary Protocol, step 106')
-        g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Supports cycle choice for the separate preparative array.'))
-    prep_products = pcr_array('preparative', prep, 3, 300, (None,)*3)
+        g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Analyzed material stays on the diagnostic gel.'))
+        results.append(result)
+    decision = g.product('selected_cycle_count', 'Selected preparative PCR cycle count',
+                         K.CONDITION)
+    g.react('select_cycle_count', 'Select a cycle count from the diagnostic gel results',
+            S.GENERIC, tuple((result, R.CONDITION) for result in results),
+            (decision,), changes_molecule=False, source='Published Supplementary Protocol, step 106')
+    prep_products = pcr_array('preparative', prep, 3, 300, (None,)*3, decision=decision)
     zymo = g.input('zymo_supplies', 'Zymo DNA Clean & Concentrator kit (D4014)', K.SELECTION)
     recovered = g.product('zymo_kept', 'Recovered preparative PCR library, concentrated to 70 µL',
                           K.LIBRARY)
@@ -330,7 +343,7 @@ def protocol_graph():
               '166–196 bp for the longer footprint class.',
               kind=K.LIBRARY)
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Source footprintNGS; associatedAMHiSeq2500/3000, exact run/primer/index layout unassembled.'))
-    g.declare_reviewed_scope(('cells','bp_reagent','bp','uv_crosslink_reagent','uv_crosslink','harvest_condition','harvest','lysis_reagent','lysis','clarify_condition','clarify','beads','capture','bound_washes_condition','bound_washes','aliquot','rnase_t1_reagent','rnase_t1','t1_wash_condition','t1_wash','cip_reagent','cip','cip_wash_condition','cip_wash','pnk_enzyme','hot_atp','pnk_hot','cold_atp','pnk','pnk_wash_condition','pnk_wash','ligate3_adapter','ligate3_mix','ligate3_heat_condition','ligate3_heat','ligate3_enzyme','ligate3','ligate5_adapter','ligate5_mix','ligate5_heat_condition','ligate5_heat','ligate5_enzyme','ligate5','pcr_allocation','diagnostic_supplies','diagnostic_prepare','diagnostic_split','preparative_supplies','preparative_prepare','preparative_split','zymo_supplies','zymo','pippin_allocate','pippin_condition','pippin'),SOURCE)
+    g.declare_reviewed_scope(('cells','bp_reagent','bp','uv_crosslink_reagent','uv_crosslink','harvest_condition','harvest','lysis_reagent','lysis','clarify_condition','clarify','beads','capture','bound_washes_condition','bound_washes','aliquot','rnase_t1_reagent','rnase_t1','t1_wash_condition','t1_wash','cip_reagent','cip','cip_wash_condition','cip_wash','pnk_enzyme','hot_atp','pnk_hot','cold_atp','pnk','pnk_wash_condition','pnk_wash','ligate3_adapter','ligate3_mix','ligate3_heat_condition','ligate3_heat','ligate3_enzyme','ligate3','ligate5_adapter','ligate5_mix','ligate5_heat_condition','ligate5_heat','ligate5_enzyme','ligate5','pcr_allocation','diagnostic_supplies','diagnostic_prepare','diagnostic_split','select_cycle_count','preparative_supplies','preparative_prepare','preparative_split','zymo_supplies','zymo','pippin_allocate','pippin_condition','pippin'),SOURCE)
     g.add_source_item(SourceItem('pending_originals','Published main, sample-specific 3′ oligo, kit and read geometry','Published MOESM3 and Table 1 confirm the 5′ adapter. Sample-specific 3′ variant, exact end chemistry, and relevant predecessor and vendor originals remain open.'))
     return g
 

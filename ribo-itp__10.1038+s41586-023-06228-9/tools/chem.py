@@ -77,9 +77,10 @@ def umi_inventory():
 def tailed_footprint():
     sc = Scene()
     sc.strand("tailed RNA", [
-        Segment("RPF body", "[variable ribosome-protected RNA]", placeholder=True),
-        Segment("poly(A) after tailing", "[added poly(A)]", placeholder=True),
-    ], label="representative tailed RNA", mod3="OH")
+        Segment("RPF body", "X" * 12, placeholder=True),
+        Segment("poly(A) after tailing", "A" * 8, inferred=True),
+    ], label="INFERRED — representative tailed RNA", mod3="OH")
+    sc.note("tailed RNA", "The poly(A) window illustrates tail chemistry. Its width is not a measured tail length.")
     sc.strand("companion material", [
         Segment("other RNA and marker DNA", "[untailed RNA, blocked DNA markers and reaction material]", placeholder=True)
     ])
@@ -88,12 +89,16 @@ def tailed_footprint():
 
 def converted_footprint():
     sc = tailed_footprint()
-    sc.strand("first cDNA", [
+    rpf, tail = sc.strands["tailed RNA"].segs
+    sc.anneal("first cDNA", [
         Segment("RT primer region", "[D-Plex RT-primer-derived region]", placeholder=True, inferred=True),
-        Segment("copied tail", "[poly(dT) complementary to added RNA tail]", placeholder=True, inferred=True),
-        Segment("footprint copy", "[copied RPF]", placeholder=True),
+        Segment("dT across the tail window", revcomp(tail.top), inferred=True),
+        Segment("footprint copy", "x" * len(rpf), placeholder=True, inferred=True),
         Segment("template switching region", "[D-Plex TSO-derived region]", placeholder=True, inferred=True),
-    ], label="INFERRED — regional cDNA after template switching")
+    ], to="tailed RNA", pair=("dT across the tail window", tail.name),
+       label="INFERRED — regional cDNA after template switching")
+    sc.note("first cDNA", "Representative pairing window. Native primer boundaries, tail length "
+                         "and template-switch junction remain open.")
     return sc
 
 

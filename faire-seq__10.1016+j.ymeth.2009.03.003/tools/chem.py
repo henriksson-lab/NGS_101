@@ -9,7 +9,7 @@ from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
 
 def mixture(*species):
@@ -66,8 +66,8 @@ CAVEAT = ('Selected branch: human cultured cells and Illumina GAII, using the as
           'accepted manuscript. The legacy Illumina Genomic DNA kit supplies the reference '
           'oligo sequences. Assignment to the study lots and occupied contacts remains inferred. '
           'The original one-page cultured-cell protocol remains unavailable in this review.')
-OLIGO_SOURCE = ('Illumina, legacy Genomic DNA oligo listing and Genomic DNA Sample Prep Kit '
-                'Oligo Only Contents and Storage')
+OLIGO_SOURCE = ('Illumina, legacy Genomic DNA oligo listing and Preparing Samples for '
+                'Sequencing Genomic DNA (11251892 Rev. A, pp. 5–6 and 15)')
 ADAPTER_P = "GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG"
 REVERSE_PRIMER = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
 INSERT = Segment("FAIRE genomic insert", "X" * 36, placeholder=True)
@@ -125,10 +125,6 @@ def pcr_reference():
 PCR_REFERENCE = pcr_reference()
 FINAL_LIBRARY = PCR_REFERENCE[1].product("Vendor-reference FAIRE GAII library")
 FINAL_CAPTION = 'INFERRED GAII library from the two checked primer extensions on the vendor reference.'
-TOPOLOGY_PANELS = tuple(
-    ("INFERRED — " + extension.primer.name + " contact", panel(extension.rows(), caption=extension.statement))
-    for extension in PCR_REFERENCE
-)
 SEQ_PRIMERS = (
     sp.custom('Read 1', 'Legacy Genomic DNA sequencing primer', TRUSEQ_READ1, OLIGO_SOURCE),
 )
@@ -232,18 +228,50 @@ def protocol_graph():
     g.react('ligate', 'INFERRED adapter arms — ligate T-overhang adapters to A-tailed DNA', S.LIGATION,
             ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CONDITION)),
             (ligated,), geometry=geometry)
-    selected = cleanup(g, 'gel_select', '2% agarose gel, excise 125–275 bp ligation products', ligated, ligated.state)
     reverse_copy, forward_copy = PCR_REFERENCE
+    selected = cleanup(g, 'gel_select', '2% agarose gel, excise 125–275 bp ligation products',
+                       ligated, ligated.state)
     forward = g.input('forward', 'Illumina #1000537 primer', K.OLIGO,
                       state=forward_copy.primer, inferred=True, source=OLIGO_SOURCE)
     reverse = g.input('reverse', 'Illumina #1000538 primer', K.OLIGO,
                       state=reverse_copy.primer, inferred=True, source=OLIGO_SOURCE)
     pfu = g.input('pfu', 'PfuUltraII, Stratagene #600670', K.CATALYST)
+    denatured_view = Scene()
+    denatured_view.strand('selected strand', list(reverse_copy.template),
+                          label='INFERRED — one strand in the denatured PCR mixture')
+    denatured = g.product('denatured_reference', 'One reference template in the denatured mixture',
+                           K.MOLECULAR, state=denatured_view,
+                           chemical_state=reverse_copy.template, inferred=True, source=OLIGO_SOURCE)
+    denaturing_heat = g.input('reference_pcr_heat', 'PCR denaturation heat', K.CONDITION,
+                               source=OLIGO_SOURCE)
+    g.react('denature_reference', 'INFERRED — denature the selected ligation products in PCR',
+            S.THERMAL_TREATMENT, ((selected,R.TEMPLATE),(denaturing_heat,R.CONDITION)), (denatured,),
+            source=OLIGO_SOURCE,
+            reason='Only one strand is drawn. Both polarities remain in the PCR mixture.')
+    reverse_dna = reverse_copy.product('Representative reverse-primer copy')
+    first = g.product('first_reference_copy', reverse_dna.name, K.MOLECULAR,
+                      state=reverse_dna, inferred=True, source=OLIGO_SOURCE)
+    g.react('copy_reverse', 'INFERRED — copy the selected ligated strand with primer 2.1',
+            S.EXTENSION, ((denatured,R.TEMPLATE),(reverse,R.STRUCTURAL),(pfu,R.CATALYST)),
+            (first,), geometry=reverse_copy, source=OLIGO_SOURCE)
+    daughter = g.product('second_reference_copy', 'Representative daughter duplex with both primer sites',
+                         K.MOLECULAR, state=Scene.duplex(list(FINAL_LIBRARY)),
+                         chemical_state=FINAL_LIBRARY, inferred=True, source=OLIGO_SOURCE)
+    g.react('copy_forward', 'INFERRED — copy the complementary strand with primer 1.1',
+            S.EXTENSION, ((first,R.TEMPLATE),(forward,R.STRUCTURAL),(pfu,R.CATALYST)),
+            (daughter,), geometry=forward_copy, source=OLIGO_SOURCE)
     library = g.product('library', 'PCR-amplified GAII library', K.LIBRARY,
                         state=FINAL_LIBRARY, inferred=True)
-    g.react('pcr', 'INFERRED primer contacts — amplify selected ligation products', S.PCR, ((selected, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pfu, R.CATALYST)), (library,), geometry=PCRGeometry.unavailable(
-        selected.state, reason="The conditional reference derives both primer contacts from the "
-                               "legacy kit sequences. Study lot assignment and occupancy remain unresolved."))
+    g.react('pcr', 'INFERRED — continue PCR on the representative daughter duplex', S.PCR,
+            ((daughter,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(pfu,R.CATALYST)),
+            (library,), geometry=PCRGeometry.exact(
+                FINAL_LIBRARY,
+                PCRPrimer('Genomic primer 1.1',TRUSEQ_P5_FULL,len(TRUSEQ_P5_FULL)),
+                PCRPrimer('Genomic primer 2.1',REVERSE_PRIMER,len(REVERSE_PRIMER)),
+                statement='Both whole primers pair on the representative daughter. '
+                          'Study lot identity and occupancy across the selected pool remain open.'))
+    g.declare_reviewed_scope(('reference_pcr_heat','denature_reference','copy_reverse','copy_forward'),
+                             OLIGO_SOURCE)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1':36}, acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysis_condition','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original cultured-cell supplemental protocol',

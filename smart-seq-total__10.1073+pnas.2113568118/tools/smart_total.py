@@ -67,6 +67,29 @@ def oligo_dt(version):
     return Construct([Segment('v2 handle',nx.S5+'AGTTGTATCAACTCAGAC'),Segment('constrained UMI','NNNHNNNHNNHNNHNN',placeholder=True,feature=feature('smart_total_v2_umi','umi','degenerate')),
        Segment('local linker','GCTGTAAC'),Segment('dT22','T'*22),Segment('anchor','VN',placeholder=True)])
 
+def first_strand_reference(version, *, switched=False):
+    parts = [*oligo_dt(version), Segment('Variable cDNA insert', 'X' * 24, placeholder=True)]
+    if switched:
+        parts.append(Segment('Copied TSO DNA', TSO.source(version).complementary_copy(),
+                             inferred=True))
+    return Construct(parts, name='Representative first-strand cDNA')
+
+
+def first_strand_view(version, *, switched=False, udg=False):
+    state = Scene()
+    state.strand('cDNA', list(first_strand_reference(version, switched=switched)),
+                 label='INFERRED — selected cDNA copy', mod5='biotin')
+    state.strand('RNA template', [Segment('Remaining RNA template', '[RNA]', placeholder=True)])
+    if udg:
+        processed = TSO.source(version).udg()
+        segments = [Segment(f'Position {i}', 'X' if residue.abasic else residue.base,
+                            placeholder=residue.abasic, note='Abasic site' if residue.abasic else '')
+                    for i, residue in enumerate(processed.residues, start=1)]
+        state.strand('TSO', segments, label='TSO after selected dU excision', mod5='biotin')
+        state.note('TSO', 'The TSO backbone retains the abasic positions. Uracil is released separately.')
+    return state
+
+
 def graph_for_version(version=2,collection=False):
     if version not in {1,2}:raise ValueError('versions1/2 only')
     g=ProtocolGraph('Smart-seq-total v'+str(version)+' — RNA/TSO prefix',authority=SOURCE,representation='published_instance')
@@ -131,11 +154,13 @@ def graph_for_version(version=2,collection=False):
         rtb=g.input('rt_buffer','Actual per-well RT allocation components:1.5xFirstStrand,7.5mMDTT,1.5Mbetaine,10mMMgCl2; same1ul source RT mix. Packaging/total volume unassigned.',K.MOLECULAR)
         extra_rt=((rtnt,R.STRUCTURAL),(rtb,R.STRUCTURAL),(rtri,R.CATALYST))
         g.declare_reviewed_scope(('rt_dntp','rt_buffer','rt_rri'),SOURCE)
-    cdna=g.product('firststrand','Selected oligo-dT-primed cDNA with RNA template retained; actual priming sites and residual RNA classes unassigned',K.MOLECULAR,chemical_state={'RNA_retained':True,'primer':oligo_dt(version)})
-    g.react('rt','Source first-strand synthesis; no undocumented RNaseH removal',S.REVERSE_TRANSCRIPTION,((tailed,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST))+extra_rt,(cdna,))
+    cdna=g.product('firststrand','Selected oligo-dT-primed cDNA with RNA template retained; actual priming sites and residual RNA classes unassigned',K.MOLECULAR, state=first_strand_view(version), inferred=True,
+                   chemical_state={'RNA_retained':True,'primer':oligo_dt(version)})
+    g.react('rt','INFERRED — selected first-strand cDNA and retained RNA',S.REVERSE_TRANSCRIPTION,((tailed,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST))+extra_rt,(cdna,))
     tso=g.input('tso','Source5′biotin TSO; TableS2 dU/RNA/LNA identity retained',K.OLIGO,chemical_state=TSO.source(version))
-    switched=g.product('switched','Conditional TSO-templated cDNA extension; original RNA and free/extended TSO populations retained',K.MOLECULAR,chemical_state={'RNA_retained':True,'tso':TSO.source(version),'copied_TSO_DNA':TSO.source(version).complementary_copy(),'copy_scope':'selected complete TSO-templated path, efficiency/truncation unassigned'})
-    g.react('switch','Source template switching; typed TSO is template, not a DNA molecule silently substituted by its sequence',S.TEMPLATE_SWITCHING,((cdna,R.TEMPLATE),(tso,R.STRUCTURAL),(rt,R.CATALYST)),(switched,))
+    switched=g.product('switched','Conditional TSO-templated cDNA extension; original RNA and free/extended TSO populations retained',K.MOLECULAR, state=first_strand_view(version, switched=True), inferred=True,
+                       chemical_state={'RNA_retained':True,'tso':TSO.source(version),'copied_TSO_DNA':TSO.source(version).complementary_copy(),'copy_scope':'selected complete TSO-templated path, efficiency/truncation unassigned'})
+    g.react('switch','INFERRED — extend the selected cDNA across the TSO',S.TEMPLATE_SWITCHING,((cdna,R.TEMPLATE),(tso,R.STRUCTURAL),(rt,R.CATALYST)),(switched,))
     heat = g.input('rt_stop_heat', '85 °C for 5 min', K.CONDITION)
     stopped = g.product('rt_stopped', 'Heat-terminated reverse transcription mixture',
                         K.MOLECULAR, state=switched.state, chemical_state=switched.chemical_state)
@@ -143,8 +168,9 @@ def graph_for_version(version=2,collection=False):
             S.THERMAL_TREATMENT, ((switched, R.TEMPLATE), (heat, R.CONDITION)),
             (stopped,), changes_molecule=False)
     udg=g.input('udg','UDG '+('1U37°C30min' if version==1 else '2U37°C60min'),K.CATALYST)
-    excised=g.product('abasic_tso','Selected dU base-excision products; TSO backbone retained with AP sites and liberated uracil; cDNA/RNA remain in reaction',K.MOLECULAR,chemical_state={'tso':TSO.source(version).udg(),'liberated_bases':'uracil from selected dU sites; not yet physically removed','cDNA':'copied canonical DNA retained','RNA_retained':True})
-    g.react('udg_excision','Source calls this TSO digestion; local model resolves base excision only, backbone breakdown not inferred',S.DIGESTION,((stopped,R.TEMPLATE),(udg,R.CATALYST)),(excised,))
+    excised=g.product('abasic_tso','Selected dU base-excision products; TSO backbone retained with AP sites and liberated uracil; cDNA/RNA remain in reaction',K.MOLECULAR, state=first_strand_view(version, switched=True, udg=True), inferred=True,
+                      chemical_state={'tso':TSO.source(version).udg(),'liberated_bases':'uracil from selected dU sites; not yet physically removed','cDNA':'copied canonical DNA retained','RNA_retained':True})
+    g.react('udg_excision','INFERRED — excise TSO uracil bases while retaining copied cDNA',S.DIGESTION,((stopped,R.TEMPLATE),(udg,R.CATALYST)),(excised,))
     g.mark_terminal(Terminal(excised.id,Disposition.UNRESOLVED,'Remaining TSO/AP processing and source PCR/index/tagmentation branches, physical cleanup, DASH and acquired read plan unassembled. Whole-well 5′ end composition and occupancy remain unassigned.'))
     g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','rt_stop_heat','stop_rt','udg','udg_excision'],SOURCE)
     if version==2:g.declare_reviewed_scope(['capping_enzyme','cap_donors'],SOURCE)
@@ -205,11 +231,7 @@ def selftest():
 def v2_preamplification_geometry(forward, reverse):
     from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
-    first_strand = Construct([
-        *oligo_dt(2),
-        Segment("variable cDNA insert", "X" * 24, placeholder=True),
-        Segment("inferred copied TSO", TSO.source(2).complementary_copy(), inferred=True),
-    ], name="Representative switched v2 cDNA")
+    first_strand = first_strand_reference(2, switched=True)
     first = PrimerExtension(first_strand, forward, len(forward),
                             "Table S2 forward primer pairs to the copied TSO DNA.")
     daughter = first.product("Representative first PCR copy")

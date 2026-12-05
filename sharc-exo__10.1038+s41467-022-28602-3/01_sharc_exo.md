@@ -50,3 +50,13 @@ cited Byeon et al. PCR is target-specific and leaves the SHARC-exo
 library primer pair and occupied sites unresolved.
 [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/)
 [Cited PCR original](https://pmc.ncbi.nlm.nih.gov/articles/PMC8825242/)
+
+## Sequence-bearing RNA–adapter junction
+
+The published 3′ adapter-ligation Methods (PMC8854666 JATS line 209)
+specify the ordered preadenylated ddC adapter and subsequent free-adapter
+digestion. The private page now shows the selected joined RNA with
+the adapter sequence, marked phosphodiester junction and terminal ddC
+block. The joined class carries through free-adapter digestion and
+column recovery. Native insert sequence and occupancy, complete
+barcoded RT and PCR geometry, and the dependent source review remain open.

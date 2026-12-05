@@ -2008,3 +2008,13 @@ original to test whether that obligation concerns the actual preparation
 route. For public workflows with unresolved contacts, distinguish the
 physical library transfer from the unassigned molecular geometry. Continue
 logging both the evidence checked and the exact boundary left open.
+
+### Checkpoint 2900 source priorities
+
+Prioritize gaps that still block publication in disabled previews
+that pass the visible-sequence check. Begin with the exact source item
+reported by the graph and confirm whether it is an unread original,
+an unresolved molecular claim, or a coverage entry that can be justified
+from the originals already read. Verify the complete selected route
+before changing catalogue status. Keep available but unrelated documents
+out of the evidence for that route.

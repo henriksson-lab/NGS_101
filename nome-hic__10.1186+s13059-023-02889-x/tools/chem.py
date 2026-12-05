@@ -3,13 +3,16 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
 from restriction import DPNII, Digest
+
+PAGE_FILE = 'nome-hic.html'
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -239,7 +242,23 @@ def protocol_graph():
          'tail_datp', 'a_tail_reagent', 'a_tail', 'tail_wash_condition', 'tail_wash',
          'stubby_ligate_adapter', 'stubby_ligate_ligase', 'stubby_ligate_buffer', 'stubby_ligate'),
         endprep_source)
-    dna=clean(g,'adapter_wash',dna,'Source55Cwashbuffer thenTriswashes retainedbeadDNA')
+    for key, buffer in (('tween', 'Tween wash buffer at 55 °C'), ('tris', 'Tris–HCl')):
+        for index in (1, 2):
+            dna = clean(g, f'adapter_{key}_wash_{index}', dna,
+                        f'Wash the adapter-ligated beads with {buffer}, pass {index}', state=dna.state)
+    tris = g.input('adapter_resuspension_buffer', 'Tris–HCl resuspension buffer', K.CONDITION)
+    suspension = g.product('adapter_bead_suspension', 'Resuspended adapter-ligated beads',
+                           K.MOLECULAR, state=dna.state)
+    g.react('resuspend_adapter_beads', 'Resuspend washed beads before adding lambda control',
+            S.GENERIC, ((dna, R.TEMPLATE), (tris, R.CONDITION)), (suspension,), changes_molecule=False)
+    dna = suspension
+    g.declare_reviewed_scope((
+        'adapter_tween_wash_1', 'adapter_tween_wash_1_condition',
+        'adapter_tween_wash_2', 'adapter_tween_wash_2_condition',
+        'adapter_tris_wash_1', 'adapter_tris_wash_1_condition',
+        'adapter_tris_wash_2', 'adapter_tris_wash_2_condition',
+        'adapter_resuspension_buffer', 'resuspend_adapter_beads',
+    ), 'Published Additional file 1, DNA library preparation, lines 127–130')
     spike=g.input('lambda','SourceSI0.1%400bpstubby-ligatedunmethylatedlambda control; exact adaptergeometryunassembled',K.MOLECULAR);mix=g.product('spiked','BeadDNA andsourceadaptedlambda mixture',K.MOLECULAR);g.react('spike','Sourcecontrolspikebeforeconversion',S.POOL,((dna,R.TEMPLATE),(spike,R.TEMPLATE)),(mix,))
     converted=Scene()
     converted.strand('parent',[role('methylated stubby-derived end; exact sequence unassigned'),
@@ -295,6 +314,22 @@ def protocol_graph():
     g.add_source_item(SourceItem('pending','Remaining predecessor and vendor methods and study-specific library geometry',
                                  'Historical MagMAX, IDT Stubby, TruSeq and Zymo methods and exact DNA/RNA oligo, end and read geometry remain open.'))
     return g
+
+def render_page():
+    graph = protocol_graph()
+    rna = next(material_id for material_id in graph.sequencing
+               if material_id != 'dna_sequencing_pool')
+    return "\n".join((
+        head("NOMe-HiC"), '<main class="wrap"><h1>NOMe-HiC</h1>',
+        info("Private preview. Study-specific kit, oligo and acquisition choices remain under review."),
+        '<p><a href="01_nome_hic.html">Research notes</a></p>',
+        '<h2>DNA library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'dna_sequencing_pool')),
+        '<h2>RNA library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, rna, stop_steps={'split_branches'})),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

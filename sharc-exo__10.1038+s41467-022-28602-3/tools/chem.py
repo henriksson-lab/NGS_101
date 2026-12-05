@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from pcr import PCRGeometry
 
@@ -13,9 +14,9 @@ def clean(g,key,x,label,*,state=None):
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
-def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; precise geometry unassembled',catalyst=False,product=None,reason='Source operation known; internal molecular geometry and remnant fates unassembled.',molecular_reagent=False,additional=(),product_kind=K.MOLECULAR):
+def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; precise geometry unassembled',catalyst=False,product=None,reason='Source operation known; internal molecular geometry and remnant fates unassembled.',molecular_reagent=False,additional=(),product_kind=K.MOLECULAR,state=None):
     stock=g.input(key+'_reagent',reagent,K.CATALYST if catalyst else (K.MOLECULAR if molecular_reagent else K.CONDITION))
-    out=g.product(key+'_product',product or label+'; accompanying physical reaction remnants retained',product_kind)
+    out=g.product(key+'_product',product or label+'; accompanying physical reaction remnants retained',product_kind,state=state)
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else (R.STRUCTURAL if molecular_reagent else R.CONDITION)))+tuple(additional),(out,),reason=reason);return out
 
 def oligo_scene(name,sequence,*,mod5='',mod3=''):
@@ -27,6 +28,7 @@ from circular import CircularizationGeometry, ClosedCircle
 from protocol_graph import Terminal,Disposition
 SOURCE='VanDamme etal.2022 DOI10.1038/s41467-022-28602-3 publishedPMC8854666 Methods175–223/Fig2; publishedSI chemicalcharacterizationandSupplementaryFig1; reporting-summaryidentityonly.'
 ADAPTER_BODY='AGATCGGAAGAGCGGTTCAG'
+PAGE_FILE = 'sharc-exo.html'
 @dataclass(frozen=True)
 class CrosslinkedPair:
     chains:tuple[str,str]
@@ -113,15 +115,30 @@ def graph_for_branch(branch='vivo',trim=True):
            S.THERMAL_TREATMENT, reagent='80 °C for 90 s, then ice',
            product='Heated and cooled recovered RNA preparation')
     acceptor = Scene()
-    acceptor.strand('selected RNA end', [Segment('recovered RNA', '[exact insert and end occupancy unresolved]', placeholder=True)], mod3='OH')
-    a=g.input('ddc_adapter','Source/5rApp/AGATCGGAAGAGCGGTTCAG/3ddC/',K.ADAPTER,state=adapter());lig=g.input('adapter_rnl1','SourceT4RNAligase1RT3h',K.CATALYST);y=g.product('adapter_mix','3adapterligatedRNAplusfree/unligatedadapters/reagents; terminalddC remainsanactualCbaseplusblock',K.MOLECULAR)
+    insert = Segment('recovered RNA', '[exact insert and end occupancy unresolved]', placeholder=True)
+    acceptor.strand('selected RNA end', [insert], mod3='OH')
+    a=g.input('ddc_adapter','Source/5rApp/AGATCGGAAGAGCGGTTCAG/3ddC/',K.ADAPTER,state=adapter())
+    lig=g.input('adapter_rnl1','SourceT4RNAligase1RT3h',K.CATALYST)
+    adapter_parts = a.state.strands['adapter'].segs
+    ligated = Scene()
+    ligated.strand('adapted RNA', [insert, *adapter_parts], mod3='ddC:no3OH',
+                   label='Representative RNA with its 3′ adapter joined')
+    ligated.junction('adapted RNA', insert.name, adapter_parts[0].name,
+                     text='RNA–adapter phosphodiester junction')
+    y=g.product('adapter_mix','RNA ligation mixture with adapted RNA, free adapter and other components',
+                K.MOLECULAR,state=ligated)
     adapter_supplies=g.input('adapter_supplies','Actual2ulDMSO/5ulPEG8000/1ul0.1MDTT/1ulSuperaseIn; molecularinventory grouping, not premix',K.MOLECULAR)
     adapter_buffer=g.input('adapter_buffer','Actual2ul10xT4RNA ligase buffer',K.CONDITION)
     g.react('adapter_ligate','SourceadenylatedddCadapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST),(adapter_supplies,R.STRUCTURAL),(adapter_buffer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry.known('single-strand',acceptor,a.state,statement='Published Methods describe a 5′ preadenylated donor with 3′ ddC. The 3′ hydroxyl is shown for the selected RNA acceptor class.'))
     dead_buffer=g.input('adapter_digest_buffer','Actual3ul10xRecJf buffer contribution',K.CONDITION)
     dead_inhibitor=g.input('adapter_digest_inhibitor','Actual1ulSuperaseIn contribution',K.MOLECULAR)
-    x=op(g,'free_adapter_digest',y,'SourceRecJfand5primeDeadenylase37°C1h',S.DIGESTION,catalyst=True,reagent='Actual2ulRecJf and1ul5primeDeadenylase catalyst contributions; not a documented premix',additional=((dead_buffer,R.CONDITION),(dead_inhibitor,R.STRUCTURAL)),product='RNAplusadapterdigestionproducts/reagents; noidealperfectligationoradapterclearance')
-    x=clean(g,'adapter_clean',x,'SourceZymoRNAcleanConcentrator5')
+    x=op(g,'free_adapter_digest',y,'Digest free adapter with RecJf and 5′ Deadenylase',S.DIGESTION,catalyst=True,reagent='Actual2ulRecJf and1ul5primeDeadenylase catalyst contributions; not a documented premix',additional=((dead_buffer,R.CONDITION),(dead_inhibitor,R.STRUCTURAL)),product='RNAplusadapterdigestionproducts/reagents; noidealperfectligationoradapterclearance',state=ligated)
+    x=clean(g,'adapter_clean',x,'SourceZymoRNAcleanConcentrator5',state=ligated)
+    g.declare_reviewed_scope(
+        ('ddc_adapter','adapter_rnl1','adapter_supplies','adapter_buffer','adapter_ligate',
+         'adapter_digest_buffer','adapter_digest_inhibitor','free_adapter_digest_reagent',
+         'free_adapter_digest','adapter_clean_condition','adapter_clean'),
+        'Published SHARC-exo Methods, 3′ adapter ligation (PMC8854666 JATS line 209).')
     p=g.input('barcoded_rt','SourcebarcodedRTprimer; originalsequence/identifiergeometryunassembled',K.OLIGO);rt=g.input('ssiv','Actual1ul sourceSSIV catalyst; source temperature program stated in step',K.CATALYST);y=g.product('rt_mix','SourcecDNAproductswithoriginalRNAtemplates/unextendedprimer/enzymeremnants; exactprimerbackboneunassembled',K.MOLECULAR)
     nts=g.input('rt_nt','Actual1ul10mMdNTP contribution supplied before primer annealing',K.MOLECULAR)
     primed=g.product('primed','Actual RNA/1pmolbarcodedprimer/dNTP mixture after65C5minthenice; whole binding geometry unassembled',K.MOLECULAR)
@@ -173,6 +190,22 @@ def circular_cdna_reference():
     return ClosedCircle(precursor, 'copied RNA and junctions', 'RT primer region')
 
 def protocol_graph():return graph_for_branch()
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('SHARC-exo'),
+        '<main class="wrap"><h1>SHARC-exo</h1>',
+        '<p><a href="01_sharc_exo.html">Research notes</a></p>',
+        info('Private schematic of the published mammalian in vivo route. The RNA–adapter '
+             'junction is shown for an eligible terminal hydroxyl. Complete barcoded RT, '
+             'circular-library PCR and sequencing geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'size_kept')),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

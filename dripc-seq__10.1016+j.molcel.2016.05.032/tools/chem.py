@@ -143,26 +143,28 @@ def protocol_graph():
             ((rna, InputRole.TEMPLATE), (degraded, InputRole.TEMPLATE),
              (precipitation, InputRole.SELECTION)), (recovered, separated))
     g.discard(separated, "Physical recovery excludes this liquid; residual DNA carryover is unassigned.")
-    primers = g.input("rt_primers", "Oligo(dT) and random hexamers in the Bio-Rad iScript supermix",
-                      MaterialKind.OLIGO, source=BIORAD)
-    rt = g.input("reverse_transcriptase", "Reverse transcriptase in the same iScript supermix",
-                 MaterialKind.CATALYST, source=BIORAD)
+    supermix = g.input("iscript_supermix", "Bio-Rad iScript reverse-transcription supermix",
+                       MaterialKind.MOLECULAR, source=BIORAD)
+    primers = g.product("rt_primers", "Oligo(dT) and random hexamers carried in the setup",
+                        MaterialKind.OLIGO, source=BIORAD)
+    rt = g.product("reverse_transcriptase", "Reverse transcriptase carried in the same setup",
+                   MaterialKind.CATALYST, source=BIORAD)
     setup = g.product("rt_setup", "Recovered RNA with the iScript RT-primer mixture",
                       MaterialKind.MOLECULAR, state=rt_setup())
-    g.react("prepare_rt", "Set up the recovered RNA with one iScript supermix addition", StepKind.GENERIC,
-            ((recovered, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
-            (setup,), changes_molecule=False)
+    g.react("prepare_rt", "Add one iScript supermix to the recovered RNA", StepKind.GENERIC,
+            ((recovered, InputRole.TEMPLATE), (supermix, InputRole.STRUCTURAL)),
+            (setup, primers, rt), changes_molecule=False)
     first = g.product("first_cdna", "RNA and first-cDNA products", MaterialKind.MOLECULAR,
                       state=first_strand_state())
     g.react("reverse_transcription", "Reverse-transcribe with the primers and enzyme already in the mixture",
             StepKind.REVERSE_TRANSCRIPTION,
             ((setup, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
     second_mix = g.input("second_strand_mix", "2016 second-strand synthesis preparation; enzyme identities unassigned", MaterialKind.CATALYST)
-    dutp = g.input("dutp", "dUTP replaces dTTP in second-strand synthesis", MaterialKind.CONDITION)
+    dutp = g.input("dutp", "dUTP replaces dTTP in second-strand synthesis", MaterialKind.MOLECULAR)
     duplex = g.product("marked_duplex", "first cDNA paired to dUTP-containing second DNA", MaterialKind.MOLECULAR, state=marked_duplex())
     other_rna = g.product("rt_rna_fate", "RNA-derived material after second-strand synthesis", MaterialKind.MOLECULAR)
     g.react("second_strand", "Synthesize the dUTP-marked second strand", StepKind.EXTENSION,
-            ((first, InputRole.TEMPLATE), (second_mix, InputRole.CATALYST), (dutp, InputRole.CONDITION)), (duplex, other_rna))
+            ((first, InputRole.TEMPLATE), (second_mix, InputRole.CATALYST), (dutp, InputRole.STRUCTURAL)), (duplex, other_rna))
     g.mark_terminal(Terminal(other_rna.id, Disposition.UNRESOLVED,
         "The defining paragraph does not assign the detailed RNA-processing chemistry; 2019 enzyme choices are not transferred."))
     qc_condition = g.input("qc_sampling", "aliquot for R-loop-positive versus R-loop-negative locus qPCR; volume unassigned", MaterialKind.CONDITION)
@@ -212,7 +214,7 @@ def protocol_graph():
         "The 2016 graph uses its source value: 4 U DNase I for 35 min. The later 2019 protocol states 6 U for 45 min; that later procedure and its exact P5/P7 primers are comparators, not a conflict or substitutes for the 2016 implementation."))
     g.declare_reviewed_scope(("rloop_chromatin", "extraction_condition", "extract", "restriction_mix", "restriction_digest",
         "s96", "capture_support", "immunoprecipitate", "drip_eluent", "elute", "dnase", "digest_dna", "rna_recovery", "recover_rna",
-        "rt_primers", "reverse_transcriptase", "prepare_rt", "rt_setup", "reverse_transcription", "second_strand_mix", "dutp", "second_strand",
+        "iscript_supermix", "rt_primers", "reverse_transcriptase", "prepare_rt", "rt_setup", "reverse_transcription", "second_strand_mix", "dutp", "second_strand",
         "qc_sampling", "sample_qc", "sonication", "fragment_cdna", "construction_reagents", "library_construction",
         "udg", "udg_treatment", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr",
         "bioanalyzer_condition", "sample_final_library", "library"), SOURCE)

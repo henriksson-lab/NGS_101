@@ -96,3 +96,14 @@ different Table S2 candidate has no matching 3′ contact on this reference.
 This agrees with the authors' v2 analysis, which extracts the initial sixteen
 bases of Read 1 as a UMI. The analysis does not identify the loaded primer.
 [Author pipeline, Smart-seq-total.v2](https://github.com/aisakova/smart-seq-total/blob/master/README.md#smart-seq-totalv2)
+
+### Selected first strand through template switching and UDG
+
+The published v1/v2 Methods (PMC8713755 text lines 117 and 123) place
+template-switching reverse transcription before UDG. Table S2 supplies
+the ordered RT primer and mixed DNA/RNA/LNA TSO. The reaction panels
+follow the representative cDNA from its primer-derived segment through
+a complete TSO copy and retain that cDNA when UDG removes deoxyuracil
+bases from the separate TSO. The drawing marks the abasic positions.
+The complete copy is a selected reference. Actual template-switch and
+PCR occupancy remain unresolved.

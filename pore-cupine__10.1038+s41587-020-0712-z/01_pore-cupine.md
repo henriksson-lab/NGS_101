@@ -87,3 +87,16 @@ five-minute Tetrahymena preparation. The graph now types the probing
 step as chemical conversion and traces NAI-N3 as a molecular input.
 Which RNA positions were modified and how the selected sample was
 finished for sequencing remain open. [Published Extended Data Fig. 4](https://www.nature.com/articles/s41587-020-0712-z)
+
+## Tetrahymena adapter-to-motor handoff
+
+The private workflow now constructs the Table 3 Tetrahymena replacement
+RTA from the two ordered oligos. The verified 20-base interval is paired
+and the rest of each published oligo remains visible. The construction
+metadata for the Tetrahymena NAI sample describes 3′ adapter ligation
+followed by motor association. The model shows this as a conditional
+finish, with the assembled RTA as the proposed adapter. The deposited
+sample does not assign an exposure duration, and the precise RNA
+docking register, motor junction, and historical kit implementation
+remain open.
+[Published Supplementary Table 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-020-0712-z/MediaObjects/41587_2020_712_MOESM5_ESM.xlsx) · [Tetrahymena construction metadata](https://www.ncbi.nlm.nih.gov/sra/SRX8237438%5Baccn%5D)

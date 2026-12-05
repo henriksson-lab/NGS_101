@@ -54,6 +54,36 @@
         "finding": "Source-positive selected chemistry; incomplete endpoint and source scope explicit."
       },
       "pass_2": null
+    },
+    {
+      "id": "pnas_2015_vor",
+      "role": "defining",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published 2015 PNAS article",
+      "pass_1": {
+        "reviewer": "cp_rna_source_reader",
+        "date": "2026-12-05",
+        "locations": "Results and Fig. 5, lines 222\u2013235; cP-RNA-Seq Materials and Methods and Bioinformatics, lines 323\u2013327",
+        "finding": "The BT-474 library was generated with TruSeq small RNA and sequenced on HiSeq 2000. Printed 3\u2032 trimming sequence matches RA3."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "nature_protocols_2016_vor",
+      "role": "detailed_protocol",
+      "locator": "https://www.jefferson.edu/content/dam/academic/research/researcher-labs/kirino-lab/Paper_5.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published 2016 Nature Protocols PDF, institutional author mirror",
+      "pass_1": {
+        "reviewer": "cp_rna_source_reader",
+        "date": "2026-12-05",
+        "locations": "Figs. 1\u20132 and end selection overview, lines 98\u2013199; Procedure Steps 37\u201359 and 60\u201372, lines 710\u2013865",
+        "finding": "Published terminal classes, named RA3 and RA5 workflow, and gel recovery support the detailed-protocol preview."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -64,15 +94,7 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://doi.org/10.1073/pnas.1510077112 \u2014 actual2015 defining article and source-indexed chemistry supplement; standard access failed.",
-      "scope": "Deferred original or explicitly unfinished source scope; not confirmed absence."
-    },
-    {
-      "locator": "https://doi.org/10.1038/nprot.2016.025 \u2014 final published detailed-protocol original; associated manuscript scope explicit.",
-      "scope": "Deferred original or explicitly unfinished source scope; not confirmed absence."
-    },
-    {
-      "locator": "PMC4852555 Procedure67\u201372 final nativePAGE recovery and actual acquisition are unreviewed parts of the same available original.",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4517238/bin/pnas.1510077112.sapp.pdf",
       "scope": "Deferred original or explicitly unfinished source scope; not confirmed absence."
     },
     {
@@ -98,6 +120,20 @@
       ],
       "oligo_scraper": "Mandatory cP source bundle scraper completed; hits reviewed as source pointers. Full historical kit/oligo geometry remains unassembled; no source absence inferred.",
       "verification": "26focusedchecks pass (PAT11/Tfill7/cP8);3exactsourceinputs/0failed/0exempt/12unassembled;61unresolved/0contradictory chemistryclaims. Independentcriticalimplementationreview closed;notfullsource/absenceaudits."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2860",
+      "reviewer": "cp_rna_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Terminal chemistry in the original human study and published detailed protocol.",
+      "locations": "2015 PNAS Results/Fig. 5 and cP-RNA-Seq/Bioinformatics Methods; 2016 published protocol Figs. 1\u20132 and Steps 37\u201372.",
+      "findings": "The final procedure supports separate cP-derived and cis-diol-derived terminal states before ligation. The 2015 paper independently prints the RA3 trimming interval and identifies the HiSeq 2000.",
+      "deferred": [
+        "2015 SI PDF from PMC remains inaccessible in this route. Historical kit revision, actual sequencing acquisition and full PCR geometry remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the acquired bundle scraper. Verified the RA3 interval directly in published 2015 Methods.",
+      "verification": "10 tests, private build, visible sequence gate, zero duplex lint and source-review schema validation."
     }
   ],
   "implementation_review": {

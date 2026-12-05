@@ -129,6 +129,21 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "supplementary file (PMC Cloud)"
+    },
+    {
+      "id": "abcam_kit_product_family",
+      "role": "vendor",
+      "locator": "https://www.abcam.com/ps/products/117/ab117127/documents/ab117127%20Fast%20Bisulfite%20Conversion%20Kit%20%28website%29.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Available web copy of ab117127 manufacturer booklet. Study revision unassigned.",
+      "pass_1": {
+        "reviewer": "methyl_snp_source_reader",
+        "date": "2026-12-05",
+        "locations": "§11.2, Converted DNA Clean-Up",
+        "finding": "Product-family workup runs through column capture, desulfonation and final washing before recovery."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -207,6 +222,20 @@
       "deferred": [
         "Exact historical adapter identity and full primers, native hairpin junction sequences, E7603 docking and molecule distributions. No raw read analysis."
       ]
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2860",
+      "reviewer": "methyl_snp_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Human whole-genome and exome library branches, bisulfite-to-Q5U handoff and acquisition.",
+      "locations": "Published PDF Methods p. 2088, text lines 645–673. Supplemental Materials Steps 6–7, text lines 475–493. Abcam ab117127 booklet §11.2.",
+      "findings": "The study delegates the kit workup with explicit local adjustments. The candidate booklet supports conditional capture, desulfonation and wash/elution before Q5U. Both human branches use PE100.",
+      "deferred": [
+        "Actual Abcam booklet revision, historical adapter and other named vendor originals, Y-adapter and study primer/index geometry remain open. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the acquired bundle scraper.",
+      "verification": "13 self-tests, private HTML build, zero duplex lint, visible reaction sequence gate and direct graph assertions on both routes."
     }
   ]
 }

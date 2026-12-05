@@ -24,3 +24,13 @@ inactivation and hand it into bead cleanup. The qPCR and preparative PCR
 views distinguish the whole-library 5′ and 3′ linker targets from the
 carrier-specific 5′ target. The exact landing sequences in the retained
 molecules and the inherited linker assembly remain open.
+
+## Second-strand synthesis and recovery
+
+The cited nAnT-iCAGE method gives the second-strand oligo, its use by
+DeepVent polymerase, and the Exonuclease I and AMPure handoffs that
+follow. The private schematic displays the primer retained on a
+representative second strand. SLIC-CAGE keeps the libraries separate
+and adjusts the final eluate to 15 µL without drying before QC.
+[SLIC-CAGE Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6280763/),
+[Murata et al. 2014, §§2.3 and 3.21–3.23](https://doi.org/10.1007/978-1-4939-0805-9_7)

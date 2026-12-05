@@ -163,6 +163,20 @@
         "Exact randomer register, index member, complete later PCR and published version applicability."
       ],
       "verification": "Eleven source/graph checks, two allocation assertions, private panel render and pairing lint passed."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2860",
+      "reviewer": "rna_tagging_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "First-strand cDNA handoff and study sequencing acquisition.",
+      "locations": "Final Nature Methods article landing text and Fig. 1 caption; associated author-manuscript PDF PMC4707952, lines 573–577, 625–646 and 693–697.",
+      "findings": "The accessible final article describes the U-select-based assay. The author manuscript gives the operational primer and subsequent RNase H and column handoff, and specifies HiSeq 2500 50-base paired reads. The private page shows the representative primer-bearing cDNA in the workflow.",
+      "deferred": [
+        "Final published full procedural version, historical vendor methods, study-specific index assignments and complete molecular library and primer occupancy. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle scraper.",
+      "verification": "11 module checks, private page build, reaction sequence gate, zero duplex lint and source-review schema validation."
     }
   ]
 }

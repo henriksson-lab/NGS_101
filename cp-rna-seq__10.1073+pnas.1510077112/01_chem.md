@@ -2,9 +2,9 @@
 
 Honda et al. (2015), Sex hormone-dependent tRNA halves enhance cell proliferation in breast and prostate cancers. DOI10.1073/pnas.1510077112. Same-method detailed protocol: Honda, Morichika and Kirino (2016), DOI10.1038/nprot.2016.025.
 
-The defining2015 main and supplement could not be retrieved in this pass: standard EBI fullTextXML returnedHTTP500, the PMC page route is gated, and the standard public archive route supplied no validated2015 original. That is an access result, not evidence of missing chemistry.
+In the initial audit, the defining 2015 main and supplement could not be retrieved. standard EBI fullTextXML returnedHTTP500, the PMC page route is gated, and the standard public archive route supplied no validated2015 original. That is an access result, not evidence of missing chemistry.
 
-🟢 Available and inspected: the associated accepted manuscript PMC4852555 of the2016 detailed cP-RNA-seq protocol, DOI10.1038/nprot.2016.025. Introduction explicitly identifies this as the detailed description of the previously developed method. The selected graph is an AM-qualified2016 route, not a reconstruction of the unreviewed2015 experiment, and does not claim final-version equivalence. Mandatory whole-bundle primer scraper returned zero candidate sequences; this does not establish absence. Historical TruSeq component sequences/revision remain unassembled.
+🟢 In the initial audit, available and inspected: the associated accepted manuscript PMC4852555 of the2016 detailed cP-RNA-seq protocol, DOI10.1038/nprot.2016.025. Introduction explicitly identifies this as the detailed description of the previously developed method. The selected graph is an AM-qualified2016 route, not a reconstruction of the unreviewed2015 experiment, and does not claim final-version equivalence. Mandatory whole-bundle primer scraper returned zero candidate sequences; this does not establish absence. Historical TruSeq component sequences/revision remain unassembled.
 
 🟢 Source2016 path: target-length RNA purification by15% denaturing PAGE →20µl of an example50µl preparation into CIP37°C40min →phenol/chloroform and ethanol recovery →fresh NaIO4, final10mM,40min on ice/dark →ethanol recovery →T4PNK with ATP37°C40min →phenol/chloroform/ethanol recovery →5µl of10µl recovered RNA into RA3 adapter ligation →STP stop →separately conditioned RA5/ATP/T4RNL mixture added directly →6µl of that ligation reaction into RTP/SSIII RT50°C60min →PCR mix added directly,11–15cycles with RP1/RPIX →native8%PAGE target band selection. No cleanup is inserted between RA3/STP/RA5 or RT/PCR. Physical remainders at the20/50µl,5/10µl and6µl transfers remain unresolved. Final nativePAGE elution/precipitation and actual sequencing setup remain outside the inspected steps and are an opaque interface.
 
@@ -12,7 +12,7 @@ The defining2015 main and supplement could not be retrieved in this pass: standa
 
 The2016 article's HCl/CIP/PNK Northern validation is an independent analytical procedure, not a reagent or purification step inserted into the sequencing route. It remains unmodelled rather than conflated with production material. The source's apparent1st/2nd adapter and kit component identities are retained by name; no modern kit geometry is substituted.
 
-🟡 Private source-qualified partial graph; no original2015 sample/instrument/read-cycle assignment, final2016 equivalence, full molecular endpoint or accepted absence claim. This is one method, not two entries based on the2015/2016 papers.
+🟡 Initial private source-qualified partial graph; no original2015 sample/instrument/read-cycle assignment, final2016 equivalence, full molecular endpoint or accepted absence claim. This is one method, not two entries based on the2015/2016 papers.
 
 Open source scope:
 
@@ -54,3 +54,15 @@ for its 2015 library. No public sequencing reads were sampled.
 ## TruSeq RP1 and RPIX contacts, 2026-12-04
 
 The 2016 associated protocol names RS-200-0012 and adds RP1 and a selected RPIX directly to the RT reaction. Illumina’s TruSeq Small RNA oligo table supplies the primer orders. A selected fully copied first strand carries the complement of the 21-base RA5-derived part of RP1. Its extension creates the complementary target for the common RPIX 3′ arm, leaving the index outside that local binding window. The inferred panels show these contacts and preserve the six-base index interval without assigning a study member. The original RNA remains in the reaction entering PCR, and the 2016 local RT and PCR conditions take precedence over the generic vendor procedure. Actual stock edition, full occupied PCR geometry and 2015 publication scope remain open. No reads were sampled. [Associated detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4852555/) · [Illumina TruSeq Small RNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+## Published terminal chemistry
+
+The final 2016 protocol confirms the reaction order and gel recovery.
+The schematic follows both exemplar end classes through phosphatase,
+periodate and kinase treatment. The cyclic phosphate persists through
+periodate and becomes a 3′ hydroxyl after kinase treatment. In the
+other exemplar, the 3′ cis-diol becomes a dialdehyde that remains
+during kinase treatment. The 2015 study's printed 3′ adapter trimming
+interval matches the TruSeq RA3 sequence used in the preview.
+[2016 published detailed procedure](https://www.jefferson.edu/content/dam/academic/research/researcher-labs/kirino-lab/Paper_5.pdf),
+[2015 original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/)

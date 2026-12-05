@@ -14,7 +14,7 @@ from protocol_views import render_annotations
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -34,12 +34,12 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
         if not structural:
             inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR,
-                  state=x.state if kind is S.QUENCHING else None)
+                  state=x.state if kind is S.QUENCHING else state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
 def clean(g, key, x, label):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR, state=x.state)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -50,7 +50,19 @@ def qc(g, key, x, label):
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
 
-SOURCE='2016 detailed protocol associated accepted manuscript PMC4852555, Introduction and Procedure 11–72. The 2015 defining Methods was checked separately.'
+SOURCE = ('Published 2016 Nature Protocols detailed method, DOI10.1038/nprot.2016.025, '
+          'Figs. 1–2 and Procedure; 2015 defining PNAS Materials and Methods reviewed separately.')
+
+
+def end_selection(cyclic_end, other_end, *, cyclic_5prime='OH', other_5prime='OH'):
+    view = Scene()
+    view.strand('cP-derived RNA', [role('Representative cP-derived RNA')],
+                mod5=cyclic_5prime, mod3=cyclic_end)
+    view.strand('cis-diol-derived RNA', [role('Representative cis-diol-derived RNA')],
+                mod5=other_5prime, mod3=other_end)
+    return view
+
+
 def split(g,key,x,label,used,remaining,*,state=None,chemical_state=None):
     a=g.product(key+'_used',used,K.MOLECULAR,state=state,chemical_state=chemical_state);b=g.product(key+'_remainder',remaining,K.MOLECULAR)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.UNRESOLVED,'Actualremainingfraction;fatenotassigned'));return a
@@ -95,8 +107,8 @@ def render_page():
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info("The preview follows the associated 2016 manuscript. The vendor RA3 and RA5 "
-             "sequences and primer contacts are inferred for this procedure. The 2015 paper "
+        info("The preview follows the published 2016 detailed procedure. The 2015 study prints the 3′ adapter trimming interval, which matches the vendor RA3 body. The RA5 "
+             "sequence and primer contacts are inferred for this procedure. The 2015 paper "
              "reports HiSeq 2000 for its own library. Full PCR and run geometry remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
@@ -104,17 +116,20 @@ def render_page():
 
 
 def protocol_graph():
-    g=ProtocolGraph('cP-RNA-seq —2016associateddetailedprotocol, not2015reconstruction',authority=SOURCE,representation='published_instance')
+    g=ProtocolGraph('cP-RNA-seq —published 2016 detailed procedure',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','SourceextractedtotalRNA;targetsizeclassesstillmixedbyterminalchemistry',K.MOLECULAR,primary=True)
     x=clean(g,'rna_page',x,'Source15percentdenaturingPAGEtargetlengthwindow/elution/isopropanolprecipitation;50ulexample')
     x=split(g,'cip_input',x,'20ulof50ulexamplepurifiedRNA','20ulCIPinput','30ulremainingRNA')
-    x=op(g,'cip',x,'CIP37C40min;removesaccessible5prime/3primephosphates,not3primecP',S.DEPHOSPHORYLATION,reagent='CIP/CutSmart/RNasin',product='RNAterminalclasseswithCIP-removedphosphates;3primecPclassesretained; no physicalclassdisappearance')
+    x=op(g,'cip',x,'CIP37C40min;removesaccessible5prime/3primephosphates,not3primecP',S.DEPHOSPHORYLATION,reagent='CIP/CutSmart/RNasin',product='RNA classes after phosphatase treatment',
+         state=end_selection('2′,3′-cyclic phosphate', '2′,3′-cis-diol'))
     x=clean(g,'cip_clean',x,'Acidphenol-chloroform/ethanolprecipitation;45ulelution')
-    x=op(g,'periodate',x,'FreshNaIO4final10mM40minoniceindark',S.CHEMICAL_CONVERSION,reagent='NaIO4',product='Oxidized3primecis-diolRNAclasses plusprotectedcP/otherresistantends;notperfectspecificityorphysicaldepletion')
+    x=op(g,'periodate',x,'FreshNaIO4final10mM40minoniceindark',S.CHEMICAL_CONVERSION,reagent='NaIO4',product='Oxidized ends and protected cyclic-phosphate ends',
+         state=end_selection('2′,3′-cyclic phosphate', '2′,3′-dialdehyde'))
     x=clean(g,'periodate_clean',x,'Ethanolprecipitation;10ulelution')
-    x=op(g,'pnk',x,'T4PNK/ATP37C40min restores5primeP/opens3primecP',S.END_REPAIR,reagent='T4PNK/ATP/RNasin',product='LigationcompetentcP-derivedRNAclasses plusoxidized/resistant/nontargetRNAclasses/reagents;efficiencyunpredicted')
+    x=op(g,'pnk',x,'T4PNK/ATP37C40min restores5primeP/opens3primecP',S.END_REPAIR,reagent='T4PNK/ATP/RNasin',product='Ligation-competent cP-derived RNA and other retained species',
+         state=end_selection('OH', '2′,3′-dialdehyde', cyclic_5prime='P', other_5prime='P'))
     x=clean(g,'pnk_clean',x,'Phenol-chloroform/ethanolprecipitation;10ulelution')
-    x=split(g,'ligation_input',x,'5ulof10ulPNK-treatedRNA','5ulRA3ligationinput','5ulremainingPNK-treatedRNA')
+    x=split(g,'ligation_input',x,'5ulof10ulPNK-treatedRNA','5ulRA3ligationinput','5ulremainingPNK-treatedRNA', state=x.state)
     target = role("Selected cP-derived RNA")
     ra3 = Segment("RA3", TRUSEQ_SMALL_RNA_RA3, "r2", inferred=True)
     ra5 = Segment("RA5", TRUSEQ_SMALL_RNA_RA5.replace("T", "U"), "r1", inferred=True)
@@ -192,7 +207,7 @@ def protocol_graph():
     lib=g.product('library','SelectedcP-RNA-seqcDNAclasses;exactkitadapters/junctionsnotassembled',K.LIBRARY)
     g.react('library_identity','Partialphysicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='The 2016 manuscript calls for Illumina sequencing and gives no run mask. The defining 2015 experiment reports HiSeq 2000 separately.'))
-    g.add_source_item(SourceItem('pending','2015 original supplement and study acquisition; final 2016 article; historical TruSeq component revision and complete PCR geometry','AM-qualifiedpartialmodel,notpublishedabsence.'));return g
+    g.add_source_item(SourceItem('pending','2015 original supplement and study acquisition; historical TruSeq component revision and complete PCR geometry','AM-qualifiedpartialmodel,notpublishedabsence.'));return g
 
 def selftest():
     from checks import Check

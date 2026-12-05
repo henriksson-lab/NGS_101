@@ -87,3 +87,10 @@ intact library molecules. The final AMPure cleanup yields the RNA-derived
 DNA library. Study-specific fragmentation settings, primer sequences,
 index assignments and RNA read lengths remain open. The main article's
 RNA analysis identifies paired-end RNA data. [Published NOMe-HiC methods](https://doi.org/10.1186/s13059-023-02889-x) · [Takara kit 634413 manual, 040822](https://www.uth.edu/cgc/documents/smarter-stranded-total-rna-seq-kit-v2-pico-input-mammalian-user-manual.pdf)
+
+The private DNA schematic follows the adapter-ligated streptavidin beads
+through two Tween-buffer washes, two Tris–HCl washes, and Tris–HCl
+resuspension before the lambda control is added. Each wash has its own
+removed liquid fraction. The library's exact index and sequencing primer
+geometry remains open.
+[Published supplementary methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/)

@@ -28,3 +28,12 @@ the two specified linker modifications on the input stock. The
 [Table S4 workbook](https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Table_S4.xlsx)
 is listed in the associated manuscript. The file is absent from the local
 source bundle after a download gate, so its oligo rows still need review.
+
+## Fragmentation quench
+
+The model follows the documented wild-type *E. coli* K-12 MG1655 route
+from extracted RNA. It now shows the stop-buffer addition and return
+to ice between zinc-mediated fragmentation and isopropanol recovery.
+The quench hands the RNA mixture to recovery without assigning any
+additional cleavage or product proportions.
+[Published STAR Methods](https://gwli.scripts.mit.edu/group/wp-content/uploads/2019/01/Lalanne_Cell2018.pdf)

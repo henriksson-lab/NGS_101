@@ -33,13 +33,22 @@ def protocol_graph():
     graph.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                                  "Outside the retained bead route; molecular recovery is unquantified."))
 
-    wash = graph.input("wash_buffer", "Sequential washes of bound beads", MaterialKind.CONDITION)
-    washed = graph.product("washed_beads", "Washed mate-pair DNA on beads", MaterialKind.MOLECULAR,
-                           state=retained.state)
-    separated = graph.product("wash_remainder", "Physically separated wash fractions", MaterialKind.WASTE)
-    graph.react("wash", "Wash the captured mate-pair preparation", StepKind.CLEANUP,
-                ((retained, InputRole.TEMPLATE), (wash, InputRole.CONDITION)), (washed, separated))
-    graph.discard(separated, "Removed from the retained bead preparation.")
+    washed = retained
+    bbw = graph.input("bbw_wash", "BBW buffer", MaterialKind.CONDITION)
+    bw = graph.input("bw_wash", "BW buffer", MaterialKind.CONDITION)
+    neb = graph.input("neb_wash", "NEB Buffer 2", MaterialKind.CONDITION)
+    for index, buffer in enumerate((bbw, bw, bw, neb), 1):
+        kept_id = "washed_beads" if index == 4 else f"washed_beads_{index}"
+        kept = graph.product(kept_id, f"Bead-bound mate-pair DNA after wash {index}",
+                             MaterialKind.MOLECULAR, state=washed.state)
+        separated = graph.product(f"wash_remainder_{index}", f"Removed liquid from wash {index}",
+                                  MaterialKind.WASTE)
+        graph.react(f"wash_{index}", f"Wash the captured DNA with {buffer.label}",
+                    StepKind.CLEANUP, ((washed, InputRole.TEMPLATE),
+                                       (buffer, InputRole.CONDITION)), (kept, separated),
+                    changes_molecule=False)
+        graph.discard(separated, "Removed from the retained bead preparation.")
+        washed = kept
 
     polymerase = graph.input("pol_i", "DNA polymerase I", MaterialKind.CATALYST)
     dntps = graph.input("dntps", "Deoxynucleotides", MaterialKind.MOLECULAR)
@@ -103,7 +112,7 @@ def protocol_graph():
         limitation="The SOLiD acquisition reports 25-base R2 and F2 tags. "
                    "Exact sequencing primer contacts and platform read geometry remain open."))
     graph.declare_reviewed_scope(
-        ("linked_tags", "m280", "capture", "wash_buffer", "wash", "pol_i", "dntps", "pol_i_treatment",
+        ("linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "pol_i_treatment",
          "allocate_pcr", "test_p1", "test_p2", "test_mix", "test_pcr",
          "production_p1", "production_p2", "production_mix", "production_pcr",
          "page_selection", "select_band", "solid_emulsion", "emulsion_pcr", "library"),
@@ -132,7 +141,7 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
-    check("The bound fraction supplies the bead washes", graph.steps["wash"].inputs[0].material, "retained")
+    check("The bound fraction supplies the bead washes", graph.steps["wash_1"].inputs[0].material, "retained")
     check("Polymerase treatment uses washed bead-associated DNA",
           graph.steps["pol_i_treatment"].inputs[0].material, "washed_beads")
     check("The test PCR product remains a separate analytical fraction",

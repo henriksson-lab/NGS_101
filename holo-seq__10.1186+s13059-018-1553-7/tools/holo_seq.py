@@ -240,7 +240,22 @@ def full_mrna_graph():
               frag,((random,R.STRUCTURAL),),S.HYBRIDIZATION,
               state=regions('representative primed substrate','RNA fragment with random primer binding region unassigned'))
 
-    first=aliquot('first_template',primed,'7.5ul fragmented/primed RNA selected from8ul source reaction')
+    recovery_source = ('Published Additional file 4, Fragmentation and Priming / First Strand '
+                       'cDNA Synthesis; corroborating NEB E7530 v10.1 §§1.2.37–1.2.39')
+    magnet = g.input('rna_recovery_magnet', 'Magnetic separation of the oligo(dT) beads',
+                     K.SELECTION, source=recovery_source)
+    first = g.product('first_template_selected',
+                      '7.5 µL recovered fragmented and primed RNA for first-strand synthesis',
+                      K.MOLECULAR, state=primed.state)
+    rest = g.product('first_template_remainder',
+                     'Oligo(dT) beads and untransferred material from the elution',
+                     K.MOLECULAR)
+    g.react('first_template', 'Recover the RNA supernatant from the oligo(dT) beads',
+            S.SELECTION, ((primed, R.TEMPLATE), (magnet, R.SELECTION)), (first, rest),
+            source=recovery_source)
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                             'Beads and untransferred material remain outside the selected RT input.'))
+    g.declare_reviewed_scope(('rna_recovery_magnet',), recovery_source)
     rt=inp('protoscript','0.5ul ProtoScript II RT',K.CATALYST)
     rri=inp('rri','0.25ul murine RNase inhibitor',K.CATALYST)
     rtwater=inp('rt_water','1.75ul water; source10ul first-strand reaction',K.CONDITION)

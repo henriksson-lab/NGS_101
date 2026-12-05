@@ -70,6 +70,20 @@
       ],
       "oligo_scraper": "Mandatoryrerunafterconversion;originalTableS6p8andFigS20p52rendered,knownprimer/source-sitehitsfollowed;code/dataandpreprintexcludedfromchemistryauthority.",
       "verification": "15localchecks;sourceguard6exact0failed0exempt;23unresolved0contradictory. Independentselectedcriticalreviewclosed,notfullsource/absenceaudit."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2860",
+      "reviewer": "slic_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Yeast SLIC-CAGE inherited second-strand synthesis and final nAnT-iCAGE workup.",
+      "locations": "Published SLIC-CAGE PDF Methods lines 843\u2013866 and 903\u2013913. Murata et al. 2014 original chapter \u00a7\u00a72.3 and 3.21\u20133.23 pp. 73 and 81, rendered mirror lines 3297\u20133299, 3668\u20133702.",
+      "findings": "The inherited second-strand primer is retained in the representative product, followed by Exonuclease I treatment and AMPure recovery. The child keeps samples separate and adjusts to 15 \u00b5L without complete drying.",
+      "deferred": [
+        "Full inherited upstream cap/RT/linker assembly and carrier preparation, complete diagnostic and study PCR primer geometry. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the cached defining bundle scraper.",
+      "verification": "15 self-tests, private HTML build, visible reaction sequence gate, zero duplex lint and source-review schema validation."
     }
   ],
   "independent_implementation_recheck": {

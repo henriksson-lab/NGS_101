@@ -58,3 +58,14 @@ five-base loop and unpaired 3′ dT. The private page shows the folded
 ends beside the dA-tailed genomic substrate and follows the selected
 two-hairpin product into bead recovery. Annealing and ligation occupancy
 remain unassigned. The uracil stays on the DNA oligo.
+
+## Recovery after bisulfite treatment
+
+Supplemental Step 6 delegates the kit workup and specifies the study's
+concentration and heating adjustments. The private workflows now show
+spin-column capture, desulfonation, and wash and elution before Q5U PCR.
+The main Methods name Abcam ab117127, while the supplement prints ab11727.
+The ab117127 booklet matches the named Fast Bisulfite Conversion Kit
+and supplies the conditional workup. The study revision remains open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/),
+[Abcam ab117127 booklet](https://www.abcam.com/ps/products/117/ab117127/documents/ab117127%20Fast%20Bisulfite%20Conversion%20Kit%20%28website%29.pdf#page=10)

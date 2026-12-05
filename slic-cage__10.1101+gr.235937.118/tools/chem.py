@@ -5,7 +5,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
-from chemdraw import Construct,Segment,Scene,revcomp
+from chemdraw import Construct,Segment,Scene,revcomp,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
     StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
 from pcr import PCRGeometry, PCRPrimer
@@ -99,12 +99,45 @@ def diagnostic(g,key,x,label):
 def graph_for_cleanup(short_fragments=None):
     if short_fragments is not None and type(short_fragments)is not bool:raise ValueError('Explicit QC outcome or unassigned outcome required')
     g=ProtocolGraph('SLIC-CAGE — source10ngrecipe and conditional carrier depletion',authority=SOURCE,representation='published_instance')
-    target=g.input('target_rna','Source illustrative10ng RNAofinterest; exact study specimen and transcript/cap composition unassigned',K.MOLECULAR,primary=True)
+    target=g.input('target_rna','Illustrative 10 ng S. cerevisiae RNA input; exact sample and transcript composition unassigned',K.MOLECULAR,primary=True)
     carrier=g.input('carrier_rna','Source4990ng carrier mix for total5ug RNA; upstream PCR/T7/partialcapping/diagnostic preparation unassembled',K.MOLECULAR,chemical_state=CarrierInventory())
     x=g.product('mixed_rna','Physical target+manufactured carrier RNA, not a covalent assembly',K.MOLECULAR)
     g.react('mix','Source10ng+4990ng illustrative input recipe',S.POOL,((target,R.TEMPLATE),(carrier,R.TEMPLATE)),(x,))
-    x=opaque(g,'cage',x,'Murata 2014 nAnT-iCAGE RT, cap trapping and library preparation. SLIC-CAGE samples stay separate without complete centrifugal drying.')
-    x=opaque(g,'cage_concentrate',x,'Source final nAnTAMPure product concentrated/adjusted15ul')
+    x=opaque(g,'cage',x,'Murata 2014 nAnT-iCAGE reverse transcription, cap trapping and linker installation. SLIC-CAGE samples stay separate without complete centrifugal drying.')
+    inherited = 'Murata et al. 2014 §§2.3, 3.21–3.23 as delegated in SLIC-CAGE Methods'
+    primer = g.input('cage_second_primer', 'Murata nAnT-iCAGE second-strand oligo',
+                     K.OLIGO, state=oligo('nAnT-iCAGE second-strand oligo', il.TRUSEQ_P5_FULL),
+                     source=inherited)
+    polymerase = g.input('cage_polymerase', 'DeepVent (exo−) DNA polymerase', K.CATALYST,
+                         source=inherited)
+    selected_copy = Scene()
+    selected_copy.strand('second-strand cDNA', [
+        Segment('incorporated second-strand primer', il.TRUSEQ_P5_FULL),
+        Segment('copied cDNA', 'X' * 24, placeholder=True, inferred=True),
+    ], label='INFERRED — selected second strand with its incorporated primer')
+    second = g.product('cage_duplex', 'Second-strand products and residual priming reagents',
+                       K.MOLECULAR, state=selected_copy, inferred=True)
+    g.react('cage_second_strand', 'INFERRED — show the oligo retained on second-strand cDNA',
+            S.EXTENSION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST)),
+            (second,), source=inherited)
+    exo = g.input('cage_exonuclease', 'Exonuclease I for residual primer digestion', K.CATALYST,
+                  source=inherited)
+    digested = g.product('cage_primer_digested', 'cDNA and products of primer digestion',
+                         K.MOLECULAR, state=selected_copy, inferred=True)
+    g.react('cage_primer_digest', 'Digest residual primer before bead purification', S.DIGESTION,
+            ((second, R.TEMPLATE), (exo, R.CATALYST)), (digested,), source=inherited)
+    recovered = cleanup(g, 'cage_clean', digested, 'Recover cDNA in the final nAnT-iCAGE AMPure cleanup')
+    concentration = g.input('cage_concentrator', 'Centrifugal concentration and volume adjustment',
+                            K.CONDITION)
+    x = g.product('cage_concentrate_product', 'Recovered library adjusted to 15 µL without drying',
+                  K.MOLECULAR, state=selected_copy, inferred=True)
+    g.react('cage_concentrate', 'Adjust the recovered library to 15 µL without drying',
+            S.GENERIC, ((recovered, R.TEMPLATE), (concentration, R.CONDITION)), (x,),
+            changes_molecule=False)
+    g.declare_reviewed_scope(
+        ('cage_second_primer', 'cage_polymerase', 'cage_second_strand', 'cage_exonuclease',
+         'cage_primer_digest', 'cage_clean_selection', 'cage_clean', 'cage_concentrator',
+         'cage_concentrate'), inherited)
     x=diagnostic(g,'initial_bioanalyzer',x,'Source1ulHS DNA Bioanalyzer from15ul; nominal14ul remains')
     x=digest(g,'digest1',x)
     x=cleanup(g,'clean1',x,'Source1.8xAMPure;42ulwater elution thenconcentrate20ul')
@@ -144,10 +177,27 @@ def graph_for_cleanup(short_fragments=None):
     others=g.input('other_libraries','Other source independently prepared/QCchecked libraries; exact batchmembership/amounts unassigned',K.MOLECULAR)
     pool=g.product('sequencing_pool','Source sequencing library pool, no covalent joining of independent samples',K.LIBRARY)
     g.react('pool','Source child libraries pooled only before sequencing',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
-    g.sequence(pool,SequencingPlan(limitation='SourceMiSeqforS.cerevisiae/HiSeq2500forM.musculus;SE50. Exact source linker/index/read-primer geometry and actual batch QC outcomes unassembled. Carrier qPCR/read filtering is computational observation, not physical DNA removal.'))
-    g.add_source_item(SourceItem('pending','Direct Murata2014nAnT-iCAGE original, full carrier/plasmid/cap/RT/library geometry','Publishedchild explicitly inherits named2014component with local pooling/drying exceptions; no whole recipe imported. Additional source records/code/results remain uninspected, not declared irrelevant or chemically absent.'))
+    g.sequence(pool,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50}, limitation='SourceMiSeqforS.cerevisiae/HiSeq2500forM.musculus;SE50. Exact source linker/index/read-primer geometry and actual batch QC outcomes unassembled. Carrier qPCR/read filtering is computational observation, not physical DNA removal.'))
+    g.add_source_item(SourceItem('pending','Remaining Murata 2014 preparation sections and full carrier, cap, RT and library geometry','Publishedchild explicitly inherits named2014component with local pooling/drying exceptions; no whole recipe imported. Additional source records/code/results remain uninspected, not declared irrelevant or chemically absent.'))
     return g
 def protocol_graph():return graph_for_cleanup()
+
+PAGE_FILE = 'slic-cage.html'
+
+
+def render_page():
+    from page import head, info
+
+    title = 'SLIC-CAGE — yeast library'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_slic_cage.html">Research notes</a></p>',
+        info('Private schematic. Inferred sequence shows the retained second-strand oligo from the '
+             'delegated nAnT-iCAGE method. The study library and primer geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'sequencing_pool')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

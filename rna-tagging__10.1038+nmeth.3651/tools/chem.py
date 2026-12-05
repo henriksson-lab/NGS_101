@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
 from pcr import PCRGeometry, PrimerExtension
 
@@ -13,9 +13,9 @@ def clean(g,key,x,label,*, drawing=None):
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
-def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; precise geometry unassembled',catalyst=False,molecular=False,additional=(),product=None,reason='Source operation known; internal molecular geometry and remnant fates unassembled.'):
+def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; precise geometry unassembled',catalyst=False,molecular=False,additional=(),product=None,drawing=None,reason='Source operation known; internal molecular geometry and remnant fates unassembled.'):
     stock=g.input(key+'_reagent',reagent,K.CATALYST if catalyst else K.MOLECULAR if molecular else K.CONDITION)
-    out=g.product(key+'_product',product or label+'; accompanying physical reaction remnants retained',K.MOLECULAR)
+    out=g.product(key+'_product',product or label+'; accompanying physical reaction remnants retained',K.MOLECULAR,state=drawing)
     ports=((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.STRUCTURAL if molecular else R.CONDITION))+tuple(additional)
     if kind is S.EXTRACTION and molecular:
         condition=g.input(key+'_conditions',label+'; physical handling, not another reagent dose',K.CONDITION)
@@ -152,10 +152,21 @@ def graph_for_reaction_count(reaction_count=9):
     primer=g.input('u_select','Associated-AM U-select RT primer Methods137; source trimming string separately preserved in note',K.OLIGO,state=oligo_scene('u_select',U_SELECT))
     enzyme=g.input('ssiii','Source SuperScriptIII50°C60min then85°C5min',K.CATALYST)
     rt_nts=g.input('rt_dntps','Actual source1uL10mM dNTP input for selective RT',K.MOLECULAR)
-    cdna=g.product('first_dna','Source complementary firstDNA plus original RNA/enzymes; U-select primer contributes three A positions, not three independently observed U-tags',K.MOLECULAR)
-    g.react('rt','Source U-select reverse transcription',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST),(rt_nts,R.STRUCTURAL)),(cdna,))
-    cdna=op(g,'rnase_h',cdna,'Source RNaseH20min37°C',S.DIGESTION,catalyst=True,reagent='source RNaseH',product='cDNA plus RNA digestion fragments, undigested/carryover material; no automatic perfect RNA removal')
-    cdna=clean(g,'cdna_cleanup',cdna,'Source GeneJetPCR purification, two32µl elutions')
+    first = Scene()
+    first.strand('cDNA', [
+        Segment('incorporated U-select primer', U_SELECT),
+        Segment('copied RNA upstream of the U-select contact', 'X' * 24,
+                placeholder=True, inferred=True),
+    ], label='INFERRED — representative first-strand cDNA')
+    cdna=g.product('first_dna','First-strand cDNA with RNA and reaction companions still present',
+                   K.MOLECULAR,state=first,inferred=True)
+    g.react('rt','INFERRED — show the U-select primer retained on first-strand cDNA',
+            S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST),
+                                     (rt_nts,R.STRUCTURAL)),(cdna,))
+    cdna=op(g,'rnase_h',cdna,'Source RNaseH20min37°C',S.DIGESTION,catalyst=True,
+            reagent='source RNaseH',product='cDNA plus RNA digestion fragments and other companions',
+            drawing=first)
+    cdna=clean(g,'cdna_cleanup',cdna,'Source GeneJetPCR purification, two32µl elutions',drawing=first)
     random=g.input('second_primer','Source adapter-tailed random hexamer; random priming is not a UMI',K.OLIGO,state=oligo_scene('second_primer',SECOND))
     klenow=g.input('klenow','Source exonuclease-minus Klenow37°C30min',K.CATALYST)
     nts=g.input('second_dntps','Actual source5uL10mM dNTP contribution to second-strand synthesis',K.MOLECULAR)
@@ -196,7 +207,11 @@ def graph_for_reaction_count(reaction_count=9):
     amp=g.product('amp','Physically pooled independently amplified reactions and remnants; exact library geometry unassembled',K.MOLECULAR)
     g.react('pcr_pool','Source pools individual PCR reactions before cleanup',S.POOL,tuple((p,R.TEMPLATE)for p in products),(amp,))
     amp=clean(g,'size',amp,'Source twice0.8:1RNA CleanXP size selection; synthetic-standard gel route not substituted')
-    g.sequence(amp,SequencingPlan(acquisition='unspecified',limitation='AssociatedAMMethods181 explicitly HiSeq2500 PE50, R1gene identity/R2terminal tag; exact primer landing/end/index geometry and final-VOR applicability remain unassembled.'))
+    g.sequence(amp, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':50, 'Read 2':50},
+        read_uses={'Read 1':'Gene identification', 'Read 2':'Terminal U-tag analysis'},
+        limitation='Associated author manuscript, HiSeq 2500. Exact primer landing, index assignment '
+                   'and final published methods applicability remain open.'))
     g.declare_reviewed_scope(('cells','tagging_inventory','pup2_fusion','intracellular_utp','u_tag','gtp','itp','gi_tail_reagent','gi_tail','gi_tail_second_reagent','gi_tail_second','u_select','ssiii','rt_dntps','rt','rnase_h_reagent','rnase_h','second_primer','klenow','second_dntps','second_strand','second_cleanup_first','second_cleanup','pcr_allocation','pcr_pool','size_condition','size'),SOURCE)
     for i in range(1,reaction_count+1):
         key='pcr_'+str(i)
@@ -206,6 +221,28 @@ def graph_for_reaction_count(reaction_count=9):
 
 def protocol_graph():
     return graph_for_reaction_count()
+
+PAGE_FILE = 'rna-tagging.html'
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    terminal = 'size_kept'
+    plan = graph.sequencing[terminal]
+    title = 'RNA Tagging — yeast transcriptome-wide library'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_rna_tagging.html">Research notes</a></p>',
+        info('Private schematic based on the associated author manuscript. The selected first-strand '
+             'drawing shows the primer contribution and a representative copied region. The complete '
+             'library sequence and applicability of the author manuscript to the final publication remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        f'<p>Read 1 and Read 2 are each {plan.read_lengths["Read 1"]} bases. {plan.limitation}</p>',
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check

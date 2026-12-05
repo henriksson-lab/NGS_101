@@ -59,3 +59,14 @@ both branches. The adapter junction remains regional. Exact study
 adapter oligos, PCR contacts and the final defining Methods remain
 open. No reads were sampled.
 [Skene et al. 2018, library preparation](https://www.fredhutch.org/content/dam/stripe/henikoff/files/2018%20targeted%20in%20situ%20genome-wide.pdf)
+
+### Local bonds at both adapter junctions
+
+The associated Methods (PMC6475595, text line 127) specify TruSeq adapters
+and AMPure removal of unligated adapters. The KAPA Hyper Prep KR0961 v5.16
+technical data sheet describes compatible dA/dT cohesive ligation. The
+private schematic follows both inferred contacts on the same duplex and
+marks the two sealed strand junctions at each end. It carries that
+regional product through adapter cleanup to PCR. The distal adapter
+arms, ordered study oligos and occupied primer sites remain open.
+[KAPA Hyper Prep technical data sheet, v5.16](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf#page=2)

@@ -2,12 +2,15 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (MolecularState, Scene, Segment, Workflow,
+from chemdraw import (Scene, Segment,
                       workflow_from_protocol_graph, workflow_panel)
+from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 PAGE_FILE = 'pore-cupine.html'
 OLIGO_A = 'GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC'
 TETRA_OLIGO_B = 'GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCCCGAGTACTCC'
+RTA_SOURCE = 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena.'
+MOTOR_SOURCE = 'Tetrahymena NAI sample SRX8237438, Construction protocol; exposure duration unassigned.'
 
 
 def adapter_inventory():
@@ -19,11 +22,33 @@ def adapter_inventory():
 
 def adapter_contact():
     scene = Scene()
-    scene.strand('A contact', [Segment('A bases 1–20', OLIGO_A[:20], inferred=True)], mod5='p')
-    scene.anneal('B contact',
-                 [Segment('B bases 20–39', TETRA_OLIGO_B[19:39], inferred=True)],
-                 to='A contact', pair=('B bases 20–39', 'A bases 1–20'))
+    scene.strand('A', [Segment('A bases 1–20', OLIGO_A[:20], inferred=True),
+                      Segment('A 3′ flank', OLIGO_A[20:])], mod5='p')
+    scene.anneal('B', [Segment('B 5′ flank', TETRA_OLIGO_B[:19]),
+                       Segment('B bases 20–39', TETRA_OLIGO_B[19:39], inferred=True),
+                       Segment('B 3′ flank', TETRA_OLIGO_B[39:])],
+                 to='A', pair=('B bases 20–39', 'A bases 1–20'),
+                 unpaired=('B 5′ flank', 'B 3′ flank'))
     return scene
+
+
+def assemble_rta(graph):
+    inventory = adapter_inventory()
+    a = Scene()
+    a.strand('A', inventory.strands['A'].segs, mod5='p')
+    b = Scene()
+    b.strand('B', inventory.strands['B'].segs)
+    top = graph.input('oligo_a', 'Published phosphorylated Oligo A', K.OLIGO,
+                      state=a, source=RTA_SOURCE)
+    bottom = graph.input('oligo_b_tetra', 'Published Oligo B Tetrahymena', K.OLIGO,
+                         state=b, source=RTA_SOURCE)
+    duplex = graph.product('tetra_rta', 'Replacement RTA with verified local contact',
+                           K.ADAPTER, state=adapter_contact(), source=RTA_SOURCE, inferred=True)
+    graph.react('assemble_rta', 'INFERRED — anneal the paired interval of the two published oligos',
+                S.HYBRIDIZATION, ((top,R.TEMPLATE),(bottom,R.STRUCTURAL)), (duplex,),
+                changes_molecule=False, source=RTA_SOURCE)
+    graph.declare_reviewed_scope(('oligo_a','oligo_b_tetra','assemble_rta'), RTA_SOURCE)
+    return duplex
 
 
 class B:
@@ -61,7 +86,18 @@ def protocol_graph():
         product='Chemically probed Tetrahymena RNA with an unresolved distribution of adducts',
     )
     b.aliquot('bioanalyzer','Actual source Bioanalyzer analytical allocation; amount unassigned',qc=True)
-    b.op('native_finish','Source direct native-RNA nanopore library preparation; detailed finishing order unassembled',inputs=(b.stock('library_reagents','Historical source direct-RNA library reagent inventory; complete oligos, protein, nucleotide supplies and packaging unassembled'),),product='Source native modified-RNA sequencing preparation; whole RNA/adapter/motor architecture unassembled, no cDNA sequencing product substituted')
+    rta = assemble_rta(g)
+    b.op('native_finish', 'INFERRED — ligate the replacement adapter to the RNA 3′ end', S.LIGATION,
+         inputs=((rta,R.STRUCTURAL),), product='Native RNA preparation after adapter ligation',
+         geometry=AdapterLigationGeometry.unavailable(
+             'The Tetrahymena construction record specifies an RNA 3′ adapter. '
+             'The sequence-register and occupancy of this replacement RTA remain open.', rta.state),
+         source=RTA_SOURCE + ' ' + MOTOR_SOURCE)
+    b.op('associate_motor', 'INFERRED — associate the motor with the RNA adapter', S.BINDING,
+         inputs=(b.stock('motor','Source motor-protein contribution for nanopore sequencing'),),
+         product='Motor-associated native RNA library preparation', changes_molecule=False,
+         source=MOTOR_SOURCE)
+    g.declare_reviewed_scope(('native_finish','motor','associate_motor'), MOTOR_SOURCE)
     b.aliquot('loading','Source selected native-RNA sequencing allocation; amount unassigned')
     lib=g.product('library','Source selected modified native-RNA nanopore library; whole molecular geometry unassembled',K.LIBRARY)
     g.react('load','Actual selected native-RNA sequencing stock',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
@@ -83,23 +119,17 @@ def render_page():
 
     title = 'PORE-cupine'
     graph = protocol_graph()
-    adapter = Workflow(MolecularState('Supplementary Table 3 replacement RTA oligos',
-                                      tuple(adapter_inventory().rows())))
-    adapter.react('INFERRED — anneal the verified 20-base contact', adapter_contact().rows(),
-                  name='Local contact within the replacement RTA',
-                  note='Only the paired interval is displayed. The flanks and RNA docking '
-                       'geometry remain unresolved.')
     return '\n'.join((
         head(title),
         '<main class="wrap"><h1>PORE-cupine</h1>',
         '<p><a href="01_pore-cupine.html">Research notes</a></p>',
         info('Private preview of the five-minute Tetrahymena branch. The adapter section '
-             'shows the standalone Supplementary Table 3 oligos and an inferred local '
-             'contact. Their placement on the selected RNA and the motor junction are '
-             'unresolved.'),
+             'shows the Supplementary Table 3 oligos and their inferred local contact. '
+             'The Tetrahymena construction record places motor association after 3′ adapter '
+             'ligation. Its exposure duration and the docking and motor geometries are unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '<h2>Tetrahymena replacement RTA</h2>',
-        workflow_panel(adapter),
+        workflow_panel(workflow_from_protocol_graph(graph, 'tetra_rta')),
         '</main>',
     ))
 

@@ -82,3 +82,14 @@ and recovery, indexing PCR, and a second two-sided cleanup before library QC.
 The dA ends are a representative product class. The exact study revision,
 adapter ends, index primer orders, and acquired reads remain unresolved.
 [Visium CG000239 Rev B, steps 4.3–5.7](https://assets.ctfassets.net/an68im79xiti/5cIOt6AtSTrqVcHfvnnvL0/aeb72364a85f9e2065343ec20e8eb3ff/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_B.pdf#page=50)
+
+### On-slide reverse transcription
+
+The published workflow (MOESM1 text lines 1025–1036) resumes the Visium
+guide at Reverse Transcription after the SPOTS permeabilization and SSC
+rinses. CG000239 Rev A §2.2 and its Appendix (p. 75) identify the
+slide primer and template-switch oligo and show the GEX first strand.
+The schematic models that first strand as a comparator, with the
+spot barcode and UMI separately identified. The study's guide revision,
+the values of the barcodes and the complete ADT first strand remain open.
+[Visium CG000239 Rev A, p. 75](https://assets.ctfassets.net/an68im79xiti/3pyXucRaiKWcscXy3cmRHL/a1ba41c77cbf60366202805ead8f64d7/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_A.pdf#page=75)

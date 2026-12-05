@@ -61,3 +61,12 @@ at 1:1 bead-to-reaction volume, with the final DNA eluted in 50 µL water.
 The graph carries the retained DNA from the first purification into the
 second before any PCR aliquot is taken. Intermediate eluate volume and the
 composition of each removed fraction remain unassigned.
+
+## First-strand cDNA and acquisition
+
+The private workflow shows the printed U-select primer at the 5′ end
+of representative first-strand cDNA. It follows that strand through
+RNase H treatment and cDNA recovery. The copied RNA sequence and extent
+vary. The associated author manuscript specifies two 50-base reads on
+a HiSeq 2500. The sample index and exact primer landing remain open.
+[Associated author manuscript, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/)

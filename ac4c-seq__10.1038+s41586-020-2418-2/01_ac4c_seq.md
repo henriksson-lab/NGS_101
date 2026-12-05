@@ -81,3 +81,15 @@ describes a separate targeted reporter workflow with Turbo DNase, random-primer
 RT, and SILANE cleanup before PCR. Those source sections do not assign either
 workup to the strand-specific ac4C-seq library route. Its treatment-to-FastAP
 handoff remains unresolved.
+
+## Sequence-bearing ac4C-seq spike-in control
+
+Supplementary Table 1a prints the DNA template of ac4C_spike1.
+The accepted manuscript's “In vitro transcription of synthetic
+ac4C-containing RNAs as spike-in controls” Methods describe replacing
+CTP with ac4CTP for the modified transcript. Figure 1e reports
+sequencing the spike-ins. The private page now follows a local
+RNA sequence window around the single modified cytidine through
+the selected reduction path. This positive sequence evidence
+belongs to the sequencing control. The original endogenous
+library adapter, primers and reduction-to-library workup remain open.

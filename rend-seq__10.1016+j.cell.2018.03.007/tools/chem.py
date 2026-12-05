@@ -55,7 +55,8 @@ from circular import CircularizationGeometry, circularize_ssdna
 SOURCE='Published final author-hosted Cell173(2018) source_pdf_cb028449b9993071a147.pdf Methods1549–1568,1966–1989; AMPMC5978003 selected sections consistent; S4 unreviewed.'
 def protocol_graph_for(exonuclease=False):
     g=ProtocolGraph('Rend-seq'+(' Terminator control'if exonuclease else' baseline'),authority=SOURCE,representation='published_instance')
-    x=g.input('rna','Source bacterial RNA:5ml culture+5mlcoldmethanol→pellet/freezing→RNAeasy/on-columnDNase; reaction scoped after extraction',K.MOLECULAR,primary=True)
+    x = g.input('rna', 'Extracted RNA from the documented E. coli K-12 MG1655 wild-type route',
+                K.MOLECULAR, primary=True)
     if exonuclease:
         x=op(g,'terminator',x,'7.5ugtotalRNA17ulwater+2ul10xbufferA+1ulTerminator;30C60min',S.DIGESTION,reagent='Terminator5primeP-dependentexonuclease',product='Exonuclease-treated RNA plus digestedcomponents; no perfect elimination assumed')
         x=clean(g,'exo_clean',x,'Source isopropanol precipitation; no rRNAremoval for these samples')
@@ -82,8 +83,19 @@ def protocol_graph_for(exonuclease=False):
         x = depleted
         x=clean(g,'rrna_clean',x,'Isopropanol precipitation;40ul10mMTrispH7')
     x=op(g,'preheat',x,'RNA95C2min thenice>=1min',S.THERMAL_TREATMENT,reagent='Source heating/cooling',product='Preheated/cooled physical RNA mixture; no cleavage assigned beforefragmentationbuffer')
-    x=op(g,'fragment',x,'4.4ul10xRNAfragmentationbufferonice→95C25sec→5ulstopbuffer→ice',S.FRAGMENTATION,reagent='Sourcezinc-mediated sparsefragmentation;25secbaseline only',product='Mixtureof original-end and internallycleaved fragments; no computational extraction of nativeendfragments')
-    x=clean(g,'precip',x,'Source isopropanol precipitation')
+    x = op(g, 'fragment', x, 'Fragment RNA with the source zinc reagent at 95 °C for 25 s',
+           S.FRAGMENTATION, reagent='Source RNA fragmentation buffer',
+           product='RNA with a mixture of original and newly cleaved ends')
+    stop = g.input('fragmentation_stop', 'Source stop buffer followed by transfer to ice', K.CONDITION)
+    stopped = g.product('stopped_fragments', 'Quenched RNA fragmentation mixture', K.MOLECULAR,
+                        state=x.state)
+    g.react('stop_fragmentation', 'Quench fragmentation before isolating the RNA',
+            S.GENERIC, ((x, R.TEMPLATE), (stop, R.CONDITION)), (stopped,), changes_molecule=False)
+    x = clean(g, 'precip', stopped, 'Source isopropanol precipitation')
+    g.declare_reviewed_scope(
+        ('rna', 'preheat', 'preheat_reagent', 'fragment', 'fragment_reagent',
+         'fragmentation_stop', 'stop_fragmentation', 'precip', 'precip_condition'),
+        'Published STAR Methods, Growth Conditions and Rend-seq library generation')
     x=clean(g,'short',x,'15percentTBE-ureaPAGE;physicallyexcise15–45ntRNA')
     rna = Segment('size-selected RNA', '[RNA fragment]', placeholder=True)
     linker = Segment('linker1 DNA', '[linker1]', placeholder=True)

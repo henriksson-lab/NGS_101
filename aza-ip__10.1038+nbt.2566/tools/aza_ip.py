@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from chemdraw import MolecularState, Scene, Workflow, workflow_from_protocol_graph, workflow_panel
+from chemdraw import (MolecularState, Scene, Segment, Workflow, complement_segments,
+                      workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import role
@@ -109,7 +110,7 @@ def protocol_graph():
     extract_waste=g.product('extraction_waste','Physical source extraction rejects',K.WASTE)
     g.react('extract','Source RNA extraction after fragmentation/precipitation',S.EXTRACTION,((pellet,R.TEMPLATE),(trizol,R.SELECTION)),(rna,extract_waste));g.discard(extract_waste,'Physical source extraction rejects; no perfect depletion asserted')
     guide = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 19–21'
-    insert = role('fragmented RNA', inferred=True)
+    insert = Segment('fragmented RNA', 'X' * 12, placeholder=True, inferred=True)
     tag3 = role('v1.5 small RNA 3′ adapter', inferred=True)
     tag5 = role('SRA 5′ adapter', inferred=True)
     substrate = rna
@@ -164,10 +165,14 @@ def protocol_graph():
                  K.CATALYST, inferred=True, source=rt_source)
     cdna_state = Scene()
     cdna_state.strand('rna', parts, label='INFERRED — RNA template in the first-strand preparation')
-    cdna_state.strand('cdna', [role('First-strand cDNA; copied boundaries unresolved')])
+    copied = complement_segments([insert])[0]
+    cdna_state.anneal('cdna', [copied], to='rna', pair=(copied.name, insert.name),
+                      label='INFERRED — cDNA paired to an RNA insert window')
+    cdna_state.note('cdna', 'Partial view. Primer contact, adapter copying and cDNA termini remain open.')
     cdna = g.product('first_strand_cdna', 'RNA and first-strand cDNA preparation',
-                     K.MOLECULAR, state=cdna_state)
-    g.react('first_strand', 'Reverse transcribe adapter-ligated RNA', S.REVERSE_TRANSCRIPTION,
+                     K.MOLECULAR, state=cdna_state, inferred=True)
+    g.react('first_strand', 'INFERRED contact — reverse transcribe adapter-ligated RNA',
+            S.REVERSE_TRANSCRIPTION,
             ((annealed, R.TEMPLATE), (carried_primer, R.STRUCTURAL), (rt, R.CATALYST)),
             (cdna,), source=rt_source)
 

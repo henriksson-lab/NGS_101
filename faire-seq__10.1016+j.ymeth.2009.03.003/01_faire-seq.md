@@ -97,3 +97,17 @@ The study run primer, read orientation for individual library molecules
 and original cultured-cell supplement remain unverified. No reads were
 sampled.
 [Illumina legacy Genomic DNA oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)
+
+## Founding PCR copies in the conditional GAII reference
+
+The 2009 High-throughput sequencing Methods name adapter mix
+1000521, primers 1000537 and 1000538, and PfuUltraII. The historical
+Illumina Genomic DNA guide 11251892 Rev. A identifies those primers
+as 1.1 and 2.1 and describes adapter-end PCR. The private workflow
+now follows one strand in the denatured reference mixture through
+the primer 2.1 copy, the primer 1.1 copy and a daughter duplex with
+both contacts checked. Both copies represent one founding lineage
+within the same PCR. Study occupancy across the selected pool,
+the original cultured-cell attachment and the actual sequencing
+primer remain open.
+[Illumina guide, pp. 5–6 and 15](https://www.umassmed.edu/globalassets/deep-sequencing-core/protocols/11251892_genomic_dna_sample_prep.pdf)
