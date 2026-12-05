@@ -8,7 +8,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from batch_ngs import seg
-from chemdraw import Construct, MolecularState, Scene, Workflow, feature, revcomp
+from chemdraw import Construct, MolecularState, Scene, Workflow, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -377,11 +377,27 @@ def protocol_graph():
     indexed_reference = opposite_extension.product("Representative indexed GRID-seq duplex")
     if indexed_reference.top() != FINAL_LIBRARY.top():
         raise ValueError("The traced GRID-seq PCR copies must produce the modeled library strand")
-    initialized = graph.product("indexed_pcr_template", indexed_reference.name, MaterialKind.MOLECULAR,
-                                state=indexed_reference, inferred=True, source=SOURCE)
+    opposite_view = Scene()
+    opposite_view.strand("Primer #1 copy", list(indexed_reference), label="Primer #1 copy with new P5 tail")
+    opposite = graph.product("opposite_pcr_copy", "Primer #1 copy before copying its P5 tail",
+                             MaterialKind.MOLECULAR, state=opposite_view,
+                             chemical_state=indexed_reference)
     graph.react("library_opposite_copy", "Extend primer #1 on the complementary copy",
                 StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (first_pcr1, InputRole.STRUCTURAL),
-                (polymerase, InputRole.CATALYST)), (initialized,), geometry=opposite_extension)
+                (polymerase, InputRole.CATALYST)), (opposite,), geometry=opposite_extension)
+    completion = PrimerExtension(
+        indexed_reference, primer2, len(GRID_PCR2),
+        "Primer #2 extends across the P5 tail added by Primer #1.")
+    completed_copy = completion.product()
+    expected_complement = Construct(complement_segments(list(indexed_reference)))
+    if not PrimerExtension.matches_reference(completed_copy, expected_complement):
+        raise ValueError("GRID-seq PCR must copy the complete strand, including the P5 tail")
+    initialized = graph.product("indexed_pcr_template", "Representative indexed GRID-seq duplex",
+                                MaterialKind.MOLECULAR, state=indexed_reference,
+                                chemical_state=completed_copy, inferred=True, source=SOURCE)
+    graph.react("library_complete_duplex", "Copy the P5 tail to complete the duplex",
+                StepKind.EXTENSION, ((opposite, InputRole.TEMPLATE), (later_pcr2, InputRole.STRUCTURAL),
+                (polymerase, InputRole.CATALYST)), (initialized,), geometry=completion)
     pcr_geometry = PCRGeometry.exact(
         indexed_reference, PCRPrimer("Primer #1", GRID_PCR1, len(GRID_R1)),
         PCRPrimer("Primer #2", GRID_PCR2, len(GRID_P7_ARM)),

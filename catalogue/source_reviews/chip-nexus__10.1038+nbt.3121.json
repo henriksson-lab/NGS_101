@@ -49,6 +49,22 @@
         "finding": "Scopedpositiveidentity/chemistryread;notfullsourceorabsenceaudit."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_exonuclease_activities",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/tools-and-resources/selection-charts/properties-of-exonucleases-and-nonspecific-endonucleases",
+      "original": "https://www.neb.com/en/tools-and-resources/selection-charts/properties-of-exonucleases-and-nonspecific-endonucleases",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB Properties of Exonucleases, M0262 and M0264 rows",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Published December 2014 Supplementary Protocol 1 Part C pp. 6–7, Lambda and RecJf digestions and enzyme inventory; associated manuscript NIHMS647911 Figure 1a, JATS line 459; NEB exonuclease properties reference M0262 and M0264 rows.",
+        "finding": "Part C orders distinct lambda and RecJf treatments and physical washes. Figure 1a shows the first retained genomic base near the barrier and adjacency of its stop base to the barcode after circularization. Vendor activities support the two distinct substrate classes without claiming quantitative recovery or a unique stop."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -62,7 +78,7 @@
     "pass_2": null
   },
   "missing_claims": [],
-  "conclusion": "Privateincompletegraph/notesfromselectedoriginals;no publicpromotion/fullrevieworacceptedabsence.",
+  "conclusion": "Source-qualified public schematic preserves the selected resection boundary. Complete source review and exact study product geometry remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-18",
@@ -77,6 +93,20 @@
       ],
       "oligo_scraper": "Mandatorywholebundlescans:ChIPexo1candidate/1file,Nexus20candidates/4convertedfiles,TCC0candidates/0sequence-positivefiles. Emptyhitsnotabsenteevidence. Nexuspublishedoligostablep17rendered/5P/terminalPS/actualTverified.",
       "verification": "27localchecks(8/9/10)pass;sourceguard5checked0failed0exempt,8unassembledinputs,3graphs;chemistry2established145unresolved0contradictory;3reviewschema1in_progress2blocked(actualbarriers);6note/refpagesbuilt. IndependentcriticalimplementationreviewclosedafterNexuspublishedSIcold70%postcutwashcaptioncorrectedfromAM80%;noabsenceaudit. Fetch75285polledterminalexit0;noactiveacquisition."
+    },
+    {
+      "round": "2026-12-05-resection-stop",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Retained post-exonuclease strand through circularization and sequencing readout.",
+      "locations": "Published December 2014 Supplementary Protocol 1 Part C pp. 6–7, Lambda and RecJf digestions and enzyme inventory; associated manuscript NIHMS647911 Figure 1a, JATS line 459; NEB exonuclease properties reference M0262 and M0264 rows.",
+      "findings": "Part C orders distinct lambda and RecJf treatments and physical washes. Figure 1a shows the first retained genomic base near the barrier and adjacency of its stop base to the barcode after circularization. Vendor activities support the two distinct substrate classes without claiming quantitative recovery or a unique stop.",
+      "oligo_scraper": "Reran defining cached-bundle scan. No new oligo sequences asserted.",
+      "deferred": [
+        "Actual crosslink occupancy and enzymatic stop coordinates, alternative product distributions and sample index assignments. No public sequence reads sampled."
+      ],
+      "verification": "11 checks, public build and direct strand/read adjacency, zero duplex lint issues, notes build and source review validation."
     }
   ],
   "independent_implementation_review": {

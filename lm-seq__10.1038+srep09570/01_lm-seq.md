@@ -48,3 +48,15 @@ The study supplement names NEB E7490S/L without a revision. The August 2012 manu
 The historical manual has an initial wash (steps 11–14), elution and rebinding (15–21), a second wash (22–26), and final elution (27). Both wash sets call for two washes per set. Supplementary Methods 1b specifies one wash after binding without identifying the affected set. Step 1c explicitly replaces the final elution with the LM-Seq elute/prime/fragment buffer. The model now shows both wash stages, intermediate elution into the original bead suspension, rebinding, magnetic separation and the LM-Seq-specific final elution. It leaves the count in each wash series unresolved. Neither staging assumption is required to show the shared preparation path.
 
 The bounded recheck covered published Results and Methods (JATS 55 and 89–95), Supplementary Methods steps 1–4, and Table 2 oligo context after rerunning the bundle scraper. The retained cDNA after RNase digestion now shows the HZG883-derived tail and random priming hexamer separately from the unknown copied transcript. Cleanup and the 10 µL transfer retain this structural description. The representative ligation and PCR-input strand reuse those same segments. The model still marks the 3′ acceptor interpretation and ligated product as inferred. [Published article](https://doi.org/10.1038/srep09570)
+
+## Ligation quench and QC measurements
+
+Supplementary Methods step 4b specifies a Tris/EDTA stop before the two
+ligation cleanups. The graph treats it as a quench and carries the same
+conditional ligation product into cleanup. Steps 5 and 8 distinguish the
+individual-library concentration measurement from the pooled-library QC.
+The individual aliquot supports the source's PicoGreen or Qubit
+alternative. Separate pooled aliquots supply Qubit concentration and
+BioAnalyzer size measurements. The pooled stock remaining after those
+allocations supplies sequencing. Assay volumes, chosen individual assay
+and measured values are unassigned.

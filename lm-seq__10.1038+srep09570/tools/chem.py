@@ -164,12 +164,27 @@ def protocol_graph():
         g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (used, remainder))
         g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Untransferred remainder not automatically discarded')); x = used
 
-    def qc(key, label):
+    def qc(key, label, assays):
         nonlocal x
-        stock = g.product(key + '_stock', 'Actual retained production stock after QC aliquot; amount unassigned', K.MOLECULAR)
-        aliquot = g.product(key + '_aliquot', label, K.QC)
-        g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (stock, aliquot))
-        g.mark_terminal(Terminal(aliquot.id, Disposition.QC, label + '; assay preparations/volumes unassembled')); x = stock
+        stock = g.product(key + '_stock', 'Retained production stock after QC allocation',
+                          K.MOLECULAR)
+        aliquots = [
+            (g.product(key + '_' + assay + '_aliquot', 'Analytical material for ' + method, K.QC),
+             assay, method, result)
+            for assay, method, result in assays
+        ]
+        g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),),
+                (stock, *(material for material, _, _, _ in aliquots)))
+        for material, assay, method, result in aliquots:
+            step = key + '_' + assay
+            measurement = g.product(step + '_measurement', result, K.QC)
+            g.react(step, 'Measure ' + result.lower() + ' using ' + method, S.GENERIC,
+                    ((material, R.TEMPLATE), reagent(step + '_conditions', method)),
+                    (measurement,), changes_molecule=False, source=AUTHORITY)
+            g.mark_terminal(Terminal(measurement.id, Disposition.QC,
+                                     'The measurement does not enter the production library.'))
+            g.declare_reviewed_scope((step, step + '_conditions'), AUTHORITY)
+        x = stock
 
     op('polya_bind', 'Bind polyadenylated RNA to the prepared oligo(dT) beads', S.BINDING,
        (reagent('polya_beads', 'Prepared 15 µL NEBNext oligo(dT) bead aliquot, prewashed twice '
@@ -237,7 +252,7 @@ def protocol_graph():
         reagent('ligation_atp', 'Source3ul10mM ATP', K.MOLECULAR, R.STRUCTURAL),
         reagent('ligation_conditions', 'Source3ul10xbuffer/9.5ul50percentPEG8000')),
        geometry=adapter_geometry(), state=ligated_view, inferred=True, product='Intended cDNA3OH-to-donor5P ligation population (derived direction), unligated cDNA/donor/free primers/off-products remain; whole junction unassembled')
-    op('stop_ligation', 'Source+20ul10mMTris8/15mMEDTA→50ul', S.GENERIC,
+    op('stop_ligation', 'Stop ligation with the source Tris/EDTA buffer', S.QUENCHING,
        (reagent('stop_buffer', 'Source20ulTris/EDTA stop'),), state=x.state, inferred=x.inferred)
     cleanup('ligation_clean1', 'Source90ulAMPure on50ul;15minRT/twoEtOH washes/elute22ul')
     transfer('ligation_transfer1', 'Source20ul transfer from22ul eluate')
@@ -275,12 +290,17 @@ def protocol_graph():
        product='PCR copiedDNA plus remaining native donor/cDNA/primers/off-products; physical3ddC applies only to source original donor, not newly made DNA')
     cleanup('pcr_clean', 'Source60ulAMPure on60.1ulPCR (nominal1x);elute22ul')
     transfer('pcr_transfer', 'Source20ul transfer from22ul eluate')
-    qc('single_qc', 'Source separate Qubit/PicoGreen concentration aliquot')
+    qc('single_qc', 'Allocate an aliquot for individual library concentration QC', (
+        ('concentration', 'the source Qubit dsDNA HS or PicoGreen assay', 'Individual library concentration'),
+    ))
     other = g.input('other_indexed_libraries', 'Other actually prepared indexed library contributions; chosen samples/molecules/amounts unassigned', K.MOLECULAR)
     op('pool', 'Source physically pool indexed libraries; selectedless-than48 branch', S.POOL, ((other, R.TEMPLATE),))
     cleanup('pool_clean', 'Source nominal1xAMPure pool cleanup; selectedless-than48:elute14ul')
     transfer('pool_transfer', 'Source12ul transfer from14ul eluate;48/96 alternative27/25 outside branch')
-    qc('pool_qc', 'Source separate pooled QubitHS/BioAnalyzerHS aliquots; volumes unassigned')
+    qc('pool_qc', 'Allocate separate aliquots for pooled-library QC', (
+        ('concentration', 'Qubit dsDNA HS', 'Pooled DNA concentration'),
+        ('size_profile', 'an Agilent BioAnalyzer High Sensitivity DNA chip', 'Pooled library size profile'),
+    ))
     transfer('loading', 'Actual sequencer-loading fraction of pooled stock; volume unassigned')
     lib = g.product('library', 'Selected LM-Seq pooled indexed Illumina library; whole molecules unassembled', K.LIBRARY)
     g.react('load', 'Source HiSeq2500 SE51 plus10base index read', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
@@ -369,7 +389,10 @@ def selftest():
     c('Ligation known narrow donorend', g.steps['ligate'].geometry.availability, 'known')
     c('PCR consumes secondcleanup transfer', g.steps['pcr'].inputs[0].material, 'ligation_transfer2_used')
     c('Pool uses postQC stock', g.steps['pool'].inputs[0].material, 'single_qc_stock')
-    c('QC is not sequencing production', g.terminals['pool_qc_aliquot'].disposition, Disposition.QC)
+    c('Pooled concentration and size profile terminate as QC',
+      [g.terminals[key].disposition for key in ('pool_qc_concentration_measurement',
+                                                'pool_qc_size_profile_measurement')],
+      [Disposition.QC, Disposition.QC])
     c('Loading remainder not discarded', g.terminals['loading_remainder'].disposition, Disposition.UNRESOLVED)
     first, second = representative_copies()
     c('LC056 footprint excludes the appended donor ddC',

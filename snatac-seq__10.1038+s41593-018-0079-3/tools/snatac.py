@@ -11,8 +11,9 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
+from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind,
+                            ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
+                            StepKind, Terminal)
 
 
 # Constant portions of the two barcoded transposons, Supplementary Table 5.
@@ -178,15 +179,55 @@ def protocol_graph() -> ProtocolGraph:
     i7=graph.input("i7_primer","second-round i7 PCR primer",MaterialKind.OLIGO,
                    state=reverse)
     final=final_library()
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
+    amplified=graph.product("amplified_wells","Indexed PCR products in their wells",MaterialKind.MOLECULAR,state=final)
     graph.react("indexed_pcr","Add second i5/i7 barcode pair: 11 PCR cycles (main); 13 for species mix",StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
-                 (i7,InputRole.STRUCTURAL),(gap_pol,InputRole.CATALYST)),(library,),
+                 (i7,InputRole.STRUCTURAL),(gap_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.exact(
                     tagged,
                     PCRPrimer("i5 PCR primer", "".join(segment.top for segment in forward), len(nx.S5)),
                     PCRPrimer("i7 PCR primer", "".join(segment.top for segment in reverse), len(nx.S7)),
                     statement="Supplementary Table 5 places the indexed primers inward at S5 and S7 on the gap-filled A-to-B fragment."))
+    pooled_pcr = graph.product("pooled_pcr", "Combined PCR well products", MaterialKind.MOLECULAR,
+                               state=final)
+    graph.react("pool_pcr_wells", "Combine the PCR products from the indexed wells",
+                StepKind.GENERIC, ((amplified, InputRole.TEMPLATE),), (pooled_pcr,),
+                changes_molecule=False)
+    minelute = graph.input("minelute", "Four MinElute columns with PB and sodium acetate",
+                           MaterialKind.SELECTION)
+    eluate = graph.product("combined_minelute_eluate", "Combined MinElute column eluates",
+                           MaterialKind.MOLECULAR, state=final)
+    filtrate = graph.product("minelute_waste", "Excluded MinElute flow-through and washes",
+                             MaterialKind.WASTE)
+    graph.react("minelute_recovery", "Purify pooled DNA and combine the four column eluates",
+                StepKind.CLEANUP, ((pooled_pcr, InputRole.TEMPLATE), (minelute, InputRole.SELECTION)),
+                (eluate, filtrate))
+    graph.discard(filtrate, "Excluded during column recovery")
+    selected = graph.product("selected_eluate", "30 µL combined eluate for bead cleanup",
+                             MaterialKind.MOLECULAR, state=final)
+    stock = graph.product("remaining_eluate", "Unselected MinElute eluate",
+                          MaterialKind.MOLECULAR, state=final)
+    graph.react("allocate_bead_cleanup", "Select 30 µL of eluate for bead cleanup",
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (selected, stock))
+    graph.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, "Remaining eluate fate unassigned"))
+    first_beads = graph.input("ampure_first", "First AMPure XP bead addition (0.55×)",
+                              MaterialKind.SELECTION)
+    supernatant = graph.product("retained_supernatant", "Retained supernatant after first bead cut",
+                                MaterialKind.MOLECULAR, state=final)
+    pellet = graph.product("excluded_first_pellet", "Excluded first bead pellet", MaterialKind.WASTE)
+    graph.react("first_size_cut", "Transfer the supernatant after the first AMPure XP cut",
+                StepKind.CLEANUP, ((selected, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+                (supernatant, pellet))
+    graph.discard(pellet, "Outside the transferred supernatant")
+    second_beads = graph.input("ampure_second", "Second AMPure XP bead addition",
+                               MaterialKind.SELECTION)
+    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
+    waste = graph.product("second_bead_waste", "Second supernatant and bead washes", MaterialKind.WASTE)
+    graph.react("recover_library", "Recover the second bead-bound fraction by washing and elution",
+                StepKind.CLEANUP,
+                ((supernatant, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION)),
+                (library, waste))
+    graph.discard(waste, "Excluded during second magnetic recovery")
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
         read_lengths={"Read 1":50,"Index 1 (i7)":43,"Index 2 (i5)":37,"Read 2":50},
@@ -196,7 +237,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "nuclei","tagment_split","indexed_transposomes","tn5","tagment_a",
         "tagment_b","edta_stop_a","edta_stop_b","quench_a","quench_b","pool","pcr_well_sort","sort","gap_fill_polymerase",
-        "gap_fill","i5_primer","i7_primer","indexed_pcr","library"),source)
+        "gap_fill","i5_primer","i7_primer","indexed_pcr","pool_pcr_wells","minelute",
+        "minelute_recovery","allocate_bead_cleanup","ampure_first","first_size_cut",
+        "ampure_second","recover_library","library"),source)
     graph.annotate(SourceDiscrepancy(
         target="indexed_pcr", title="Published i7 primer concentration in the sort well",
         claims=(

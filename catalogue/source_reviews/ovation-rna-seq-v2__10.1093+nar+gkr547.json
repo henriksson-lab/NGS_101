@@ -55,11 +55,17 @@
       "id": "tecan_v2_guide",
       "role": "vendor",
       "locator": "https://api-prod.shop.tecan.com/medias/User-Guide-Ovation-RNA-Seq-System-V2-7102.pdf?attachment=true",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Versioned NuGEN/Tecan user guide route is listed in extra_sources.tsv but was not cached before downloads paused.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Publisher PDF served with a document context. Positive reference review only.",
+      "pass_1": {
+        "reviewer": "protocol_curator",
+        "date": "2026-12-05",
+        "locations": "§§ IV.D–F printed pp. 12–14: ds cDNA purification, SPIA and final purification",
+        "finding": "Dry beads convey cDNA into SPIA mix. Amplified cDNA is transferred after magnetic clearing; no study-specific revision or final cleanup choice is assigned."
+      },
+      "pass_2": null,
+      "source_version": "M01206 v9; manufacturer guide, exact 2011 applicability unverified"
     },
     {
       "id": "kurn_spia",
@@ -129,7 +135,7 @@
       "evidence": "Relevant source files and independent second pass remain outstanding."
     }
   ],
-  "conclusion": "Defining JATS and duplicate PDF each have two readers. Original describes SPIA and unspecified NEB downstream bar-coded adapter preparation, but the relevant supplement, V2 vendor guide, predecessors and exact NEB kit remain unavailable; no exact-oligo absence claim accepted.",
+  "conclusion": "The defining study and the available V2 guide support the source-qualified physical graph. The exact study-era Ovation revision, final cleanup choice and NEB adapter/primer stocks remain unresolved. No exact-oligo absence claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -207,6 +213,20 @@
       ],
       "oligo_scraper": "Ran mandatory local bundle scraper. No verified study-specific sequence in this pass.",
       "verification": "Protocol check, page build, pairing lint and source guard passed."
+    },
+    {
+      "round": "2026-12-05-rnaclean-spia-handoff",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 2,
+      "scope": "Named-vendor reference handoff and original study boundary. Defining source bundle scraped.",
+      "locations": "Tariq PMC3185437 published JATS lines 26, 56, 60 and NuGEN M01206 v9 §§ IV.D–F.",
+      "findings": "Retain beads during SPIA mix elution and amplification, then model separation and recovery of the clarified cDNA as an inferred reference. Keep hydrolysate with reaction companions until physical workup.",
+      "deferred": [
+        "Historical kit revision and final purification choice",
+        "Native staged oligo orders, adapter contacts and PCR/read geometry"
+      ],
+      "verification": "Protocol selftest, normal public build, duplex lint, sequence gate, direct flow assertions, source registry and diff validation."
     }
   ]
 }

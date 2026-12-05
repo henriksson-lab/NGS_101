@@ -11,7 +11,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import role
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
@@ -465,21 +465,59 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
             "The printed P5 primer lands on 16 copied PE1 bases of the representative second-RT "
             "strand, including one base shared with its P5 arm.")
         first_copy = first_extension.product("v1 PCR primer 1 extension")
-        scene = Scene()
-        scene.strand("second-RT strand", list(reference), label="RT2-derived template")
-        # A first-copy site ending within the PE1 segment leaves an unextended
-        # 3′ portion of the template opposite the primer’s 5′ tail.
-        scene.strand("primer 1 copy", list(first_copy), label="first PCR extension shown independently")
+        first_copy_view = Scene()
+        first_copy_view.strand("primer 1 copy", list(first_copy), label=first_copy.name)
         copied = graph.product("first_library_copy", first_copy.name, MaterialKind.MOLECULAR,
-                               state=scene, chemical_state=first_copy, source=boundary)
+                               state=first_copy_view, chemical_state=first_copy, source=boundary)
         graph.react("library_first_extension", "Extend primer 1 within the v1 enrichment PCR",
                     StepKind.EXTENSION,
                     ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                      (pcr_pol, InputRole.CATALYST)), (copied,), geometry=first_extension)
-        pcr_template = copied
-        pcr_geometry = PCRGeometry.unavailable(
-            scene, reason="The actual first-copy region is shown. Full paired occupancy and fragment boundaries remain unassigned.")
-        reviewed_tail = (*reviewed_tail, "library_first_extension")
+        reverse_footprint = max(
+            n for n in range(1, len(V1_RT2) + 2)
+            if revcomp(V1_PCR2[-n:]) in first_copy.top()
+        )
+        opposite_extension = PrimerExtension(
+            first_copy, reverse.state, reverse_footprint,
+            "The printed P7 primer pairs with the complement of the retained RT2-derived interval.",
+        )
+        opposite_copy = opposite_extension.product("v1 PCR primer 2 extension")
+        opposite_view = Scene()
+        opposite_view.strand("primer 2 copy", list(opposite_copy), label=opposite_copy.name)
+        opposite = graph.product("opposite_library_copy", opposite_copy.name,
+                                 MaterialKind.MOLECULAR, state=opposite_view,
+                                 chemical_state=opposite_copy, source=boundary)
+        graph.react("library_opposite_extension", "Extend primer 2 on the first PCR copy",
+                    StepKind.EXTENSION,
+                    ((copied, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
+                     (pcr_pol, InputRole.CATALYST)), (opposite,), geometry=opposite_extension)
+        completion_extension = PrimerExtension(
+            opposite_copy, forward.state, footprint,
+            "Primer 1 copies the previously added P7 tail on a later extension.",
+        )
+        completed_copy = completion_extension.product()
+        indexed = Construct(
+            [replace(part, top=part.top.upper()) for part in completed_copy],
+            name="Representative inDrop v1 initialized PCR duplex",
+        )
+        if indexed.top().upper() != final.top().upper():
+            raise ValueError("The traced inDrop v1 PCR copies must produce the modeled library")
+        initialized = graph.product("initialized_library_duplex", indexed.name,
+                                    MaterialKind.MOLECULAR, state=indexed,
+                                    chemical_state=completed_copy, source=boundary, inferred=True)
+        graph.react("library_complete_duplex", "Copy the P7 tail to complete the duplex",
+                    StepKind.EXTENSION,
+                    ((opposite, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                     (pcr_pol, InputRole.CATALYST)), (initialized,), geometry=completion_extension)
+        pcr_template = initialized
+        pcr_geometry = PCRGeometry.exact(
+            indexed, PCRPrimer("P5 enrichment primer", V1_PCR1, footprint),
+            PCRPrimer("P7 enrichment primer", V1_PCR2, reverse_footprint),
+            statement="Both primers land inward on the representative initialized PCR duplex. "
+                      "Native transcript boundaries and barcode members are unassigned.",
+        )
+        reviewed_tail = (*reviewed_tail, "library_first_extension", "library_opposite_extension",
+                         "library_complete_duplex")
     else:
         pcr_geometry = PCRGeometry.unavailable(
             pcr_template.state, reason="The pre-PCR IVT-conversion intermediate is not represented base-for-base.")

@@ -64,6 +64,20 @@
       ],
       "oligo_scraper": "Ran bundle scraper; checked published donor and comparator orderings in Methods/SI.",
       "verification": "25 tests plus private build, sequence gate, pairing lint and source-review checker. Source gate expects exactly the historical-kit hold."
+    },
+    {
+      "round": "2026-12-05-quench-and-library-qc",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 2,
+      "scope": "Published article and official supplementary procedure. Bundle scraper run.",
+      "locations": "PMC4381617 Methods lines 91\u201395 and Supplementary Methods steps 4b, 5 and 8.",
+      "findings": "Type the ligation stop as a quench. Separate individual concentration measurement and pooled Qubit and BioAnalyzer assays from production stock.",
+      "deferred": [
+        "Actual assay volumes, individual assay choice and measured values",
+        "Native PCR contacts, index orientation and sequencing-primer landing"
+      ],
+      "verification": "26 checks, standard public build, workflow dependencies, visible sequence gate, duplex lint, source registry and diff validation."
     }
   ],
   "linked_information": {

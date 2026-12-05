@@ -6,8 +6,10 @@ from chemdraw import Scene,Segment,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
+from pcr import PCRGeometry
 TITLE='NJU-seq: selected HeLa TR/NC pair'
-SOURCE='PublishedPMC10985248 Methods504/508,Fig1;oneoriginalcappedpass. Nm-VAQ,analyticalsubstratesandotherassaysnotmerged;historicalNEBkitinternalsunassembled,noabsenceclaim.'
+SOURCE='Published PMC10985248, Methods 504/508 and Fig. 1. Selected HeLa TR/NC preparation.'
+NEB_SMALL_RNA = 'NEB E7580 manufacturer protocol v1, October 2018, doi:10.17504/protocols.io.t7qermw.'
 TAIL_WRITTEN='pAGCUAAAAAAAAAAAAp'
 TAIL='AGCU'+'A'*12
 
@@ -16,6 +18,71 @@ def tail_inventory():
 
 def end_inventory():
     sc=tail_inventory();sc.strand('fragment',[Segment('source_fragment','[fragmented RNA end unassembled]',placeholder=True)],label='Fragment3endstateunassembled;noassumed3OH/endhealing');return sc
+
+
+def small_rna_library(g, arm, rna):
+    """Source-matched kit mechanism on one prepared RNA population."""
+    prefix = arm + '_'
+    scope = []
+    def reagent(suffix, label, kind, port):
+        key = prefix + suffix
+        scope.append(key)
+        return (g.input(key, label, kind, source=NEB_SMALL_RNA), port)
+
+    def react(suffix, start, label, kind, ports, product, **kw):
+        key = prefix + suffix
+        scope.append(key)
+        g.react(key, label, kind, ((start, R.TEMPLATE), *ports), (product,),
+                source=NEB_SMALL_RNA, **kw)
+
+    def ligate(suffix, start, rna_end, adapter_end):
+        adaptor = Scene()
+        adaptor.strand('kit adaptor', [role('kit adaptor; sequence unassigned')])
+        adaptor.ligation_end('kit adaptor', 'kit adaptor; sequence unassigned',
+                             kind='single-strand', polarity=adapter_end + '-prime')
+        added = reagent(suffix + '_adaptor', f'NEBNext {rna_end}′ SR adaptor',
+                        K.ADAPTER, R.STRUCTURAL)
+        enzyme = reagent(suffix + '_ligase', f'{rna_end}′-end ligation enzyme mix',
+                         K.CATALYST, R.CATALYST)
+        product = g.product(prefix + suffix + '_product',
+                            f'Mixture with RNA bearing the {rna_end}′ kit adaptor', K.MOLECULAR)
+        react(suffix, start, f'Ligate the {rna_end}′ SR adaptor to eligible RNA', S.LIGATION,
+              (added, enzyme), product, geometry=AdapterLigationGeometry.known(
+                  'single-strand', adaptor,
+                  statement=f'The guide specifies ligation at the RNA {rna_end}′ end. '
+                            'Only the compatible end class is represented. Actual occupied RNA, adaptor sequence and ATP carryover remain open.'))
+        return product
+
+    joined_three = ligate('sr_ligate_three', rna, '3', '5')
+    primer = reagent('sr_rt_primer', 'SR RT primer', K.OLIGO, R.STRUCTURAL)
+    blocked = g.product(prefix + 'sr_after_annealing',
+                        'Adaptor-ligated RNA and excess 3′ adaptor paired with RT primer', K.MOLECULAR)
+    retained_primer = g.product(prefix + 'sr_retained_rt_primer',
+                                'RT primer contribution already present after annealing', K.OLIGO)
+    anneal = prefix + 'sr_anneal_primer'
+    scope.append(anneal)
+    g.react(anneal, 'Anneal SR RT primer before 5′ ligation', S.HYBRIDIZATION,
+            ((joined_three, R.TEMPLATE), primer), (blocked, retained_primer),
+            source=NEB_SMALL_RNA,
+            reason='Primer annealing masks excess 3′ adaptor in the same tube. Occupancy remains open.')
+    joined_five = ligate('sr_ligate_five', blocked, '5', '3')
+    rt = reagent('sr_rt_enzyme', 'ProtoScript II reverse transcriptase', K.CATALYST, R.CATALYST)
+    view = Scene()
+    view.strand('first cDNA', [role('cDNA copied from adaptor-bearing RNA')])
+    cdna = g.product(prefix + 'sr_cdna', 'RNA-derived cDNA before indexing', K.MOLECULAR, state=view)
+    react('sr_reverse_transcribe', joined_five, 'Copy the adaptor-bearing RNA to cDNA',
+          S.REVERSE_TRANSCRIPTION, ((retained_primer, R.STRUCTURAL), rt), cdna)
+    primers = tuple(reagent('sr_pcr_' + end, 'Kit PCR primer, ' + end + ' end',
+                            K.OLIGO, R.STRUCTURAL) for end in ('first','indexed'))
+    polymerase = reagent('sr_pcr_enzyme', 'LongAmp Taq PCR master mix',
+                         K.CATALYST, R.CATALYST)
+    indexed = g.product(prefix + 'kit_product', 'Indexed DNA and retained reaction companions',
+                        K.MOLECULAR)
+    react('smallrna_kit', cdna, 'Amplify and index the RNA-derived cDNA',
+          S.PCR, (*primers, polymerase), indexed,
+          geometry=PCRGeometry.unavailable(view, reason='Actual kit primer orders and study-specific landing sites remain open.'))
+    g.declare_reviewed_scope(tuple(scope), NEB_SMALL_RNA)
+    return indexed
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance');x=g.input('hela_rna','SourceHeLatotalRNA15ug;othercases10ugnotmerged',K.MOLECULAR,primary=True)
@@ -62,7 +129,7 @@ def protocol_graph():
         pnkbuf=g.input(key('pnk_buffer'),'Actual5ul10xT4PNK ReactionBuffer',K.CONDITION)
         y=g.product(key('phosphorylated'),'Source5phosphorylatedRNAclasses;3endphosphatesnotconvertedby3phosphataseminusassumption',K.MOLECULAR)
         g.react(key('phosphorylate'),'Source5phosphorylationAFTERMgR/controlcleanup',S.PHOSPHORYLATION,((start,R.TEMPLATE),(pnk,R.CATALYST),(atp,R.STRUCTURAL),(pnkbuf,R.CONDITION)),(y,));start=y
-        kit=g.input(key('kit'),'NEBNext Multiplex Small RNA Library Prep Set for Illumina (E7580); study-period revision and oligos unresolved',K.MOLECULAR);y=g.product(key('kit_product'),'SourcekitpreparedNGSmixture;fullintermediatesandwholelibraryunassembled',K.MOLECULAR);g.react(key('smallrna_kit'),'SourcehistoricalNEBsmallRNAkitboundary',S.MAGIC,((start,R.TEMPLATE),(kit,R.STRUCTURAL)),(y,),reason='Sourcekitpreparationpositive;wholemodifiedoligos,exactendstages/quantitativeallocationsandsealedproductsunassembled.');start=y
+        start = small_rna_library(g, arm, start)
         cleanup('gel', 'Source 6% PAGE; fragments smaller than 50 nt as written, with size assignment unresolved',
                 kept_kind=K.LIBRARY, kept_label=f"Gel-recovered {arm.upper()} sequencing library")
         g.sequence(start,SequencingPlan(limitation='SourceIlluminaX-Ten;actualrun/read/indexcyclesunassigned. MgRtreatedTRandwithoutMgRNCareonepairedmethod,notextraprotocols.'))
@@ -87,7 +154,7 @@ def selftest():
 
 
 PAGE_FILE='nju-seq.html'
-SOURCE_TARGETS=(('Publishedmain504/508 selectedHeLatotalRNA/rRNAdepletion/DNase/fragmentation/actualprecipitantamounts/matchedTRNC1ugallocations. 5/3repeatassignment remains sourcequalified, not silentlynormalized.', ('hela_rna', 'rrna_probe', 'rnaseh', 'deplete_condition', 'rrna_hybridize', 'rnaseh_condition', 'rrna_deplete', 'dnase', 'digest_probe', 'deplete_clean_condition', 'deplete_clean', 'fragment_stock', 'fragment', 'fragment_precipitants', 'add_precipitants', 'fragment_precipitate_condition', 'fragment_precipitate', 'allocate_pair')), ('Samepublishedmain508 actualTRtailbeforeMgR/RNAClean/5primePNKATP/historicalNEBsmallRNAkit/PAGE/XTen. Bothliteralterminalpmarks retained; wholeends/kitintermediates/readmaskunassembled.', ('tr_tail', 'tr_tail_ligation_stock', 'tr_tail_ligate', 'tr_mgr', 'tr_digest', 'tr_rna_clean_condition', 'tr_rna_clean', 'tr_pnk', 'tr_atp', 'tr_pnk_buffer', 'tr_phosphorylate', 'tr_kit', 'tr_smallrna_kit', 'tr_gel_condition', 'tr_gel', 'tr_gel_kept')), ('Samepublishedmain508 says exactsameprocess forNCwithoutMgRprotein. Separateactualcontrolproducer; no pooling or enzyme introducedintoNC.', ('nc_tail', 'nc_tail_ligation_stock', 'nc_tail_ligate', 'nc_mock', 'nc_digest', 'nc_rna_clean_condition', 'nc_rna_clean', 'nc_pnk', 'nc_atp', 'nc_pnk_buffer', 'nc_phosphorylate', 'nc_kit', 'nc_smallrna_kit', 'nc_gel_condition', 'nc_gel', 'nc_gel_kept')))
+SOURCE_TARGETS=(('Publishedmain504/508 selectedHeLatotalRNA/rRNAdepletion/DNase/fragmentation/actualprecipitantamounts/matchedTRNC1ugallocations. 5/3repeatassignment remains sourcequalified, not silentlynormalized.', ('hela_rna', 'rrna_probe', 'rnaseh', 'deplete_condition', 'rrna_hybridize', 'rnaseh_condition', 'rrna_deplete', 'dnase', 'digest_probe', 'deplete_clean_condition', 'deplete_clean', 'fragment_stock', 'fragment', 'fragment_precipitants', 'add_precipitants', 'fragment_precipitate_condition', 'fragment_precipitate', 'allocate_pair')), ('Samepublishedmain508 actualTRtailbeforeMgR/RNAClean/5primePNKATP/historicalNEBsmallRNAkit/PAGE/XTen. Bothliteralterminalpmarks retained; wholeends/kitintermediates/readmaskunassembled.', ('tr_tail', 'tr_tail_ligation_stock', 'tr_tail_ligate', 'tr_mgr', 'tr_digest', 'tr_rna_clean_condition', 'tr_rna_clean', 'tr_pnk', 'tr_atp', 'tr_pnk_buffer', 'tr_phosphorylate', 'tr_gel_condition', 'tr_gel', 'tr_gel_kept')), ('Samepublishedmain508 says exactsameprocess forNCwithoutMgRprotein. Separateactualcontrolproducer; no pooling or enzyme introducedintoNC.', ('nc_tail', 'nc_tail_ligation_stock', 'nc_tail_ligate', 'nc_mock', 'nc_digest', 'nc_rna_clean_condition', 'nc_rna_clean', 'nc_pnk', 'nc_atp', 'nc_pnk_buffer', 'nc_phosphorylate', 'nc_gel_condition', 'nc_gel', 'nc_gel_kept')))
 
 def _publication_coverage(g):
     g.cover_source_item(SourceCoverage('selected','modelled','tr_gel_kept'))
@@ -142,7 +209,7 @@ def walkthrough():
         'RNA Clean & Concentrator5 recovery precedes the PNK reaction:39 µl RNA,5 µl10× T4PNK buffer,5 µl10 mM ATP and1 µl T4PNK3′phosphatase-minus. This step supplies5′phosphate; it does not establish or repair the earlier tail-ligation/MgR entry state and does not remove all3′phosphate ends.')
     add('8 · Construct separate small-RNA DNA libraries; PAGE selection','library',
         'INFERRED — actual kit output classes; whole library polymers unresolved',
-        'The Key Resources Table identifies the NEBNext Multiplex Small RNA Library Prep Set for Illumina as E7580. The available manufacturer manual is a 2025 revision, so the exact study-period orderings and intermediates remain unresolved. The source then says fragments smaller than50 nt are extracted from6% PAGE; insert-versus-whole-library interpretation is not normalized to a convenient invented size. No fluorescent analytical substrate or Nm-VAQ recipe is substituted.')
+        'The Key Resources Table identifies the NEBNext Multiplex Small RNA Library Prep Set for Illumina as E7580. The 2018 NEB reference guide places 3′ adaptor ligation before SR RT primer annealing and 5′ adaptor ligation. Reverse transcription and indexing PCR follow. The E7580 guide calls for ATP-free RNA input. The paper adds ATP during PNK and leaves ATP removal before the kit unassigned. Exact oligos and occupied ends remain open. The source then says fragments smaller than50 nt are extracted from6% PAGE; insert-versus-whole-library interpretation is not normalized to a convenient invented size. No fluorescent analytical substrate or Nm-VAQ recipe is substituted.')
     add('9 · Sequence the TR and NC library preparations','library',
         'INFERRED — DNA libraries reach the reported Illumina X-Ten readout',
         'Actual read lengths, index masks, loaded primers and physical run grouping are unassigned. DNA read endpoints support RNA-end analysis; the Nm+1 accumulated endpoint is distinct from the Nm residue itself. Comparing TR and NC does not by itself prove a methylation fraction, perfect specificity or one unique library molecule.')
@@ -154,7 +221,7 @@ def render_page():
     from chemdraw import panel
     from protocol_views import assemble_page,WorkflowSection
     g=protocol_graph()
-    content=[head('NJU-seq'),'<main class="wrap" data-protocol-complete="true"><h1>'+'NJU-seq'+'</h1><p>'+'MgR digestion profiles RNA endpoint patterns associated with endogenous 2′-O-methylation. A poly(A)-RNA tail is ligated before digestion, and matched treated and no-MgR preparations continue through phosphorylation and small-RNA library preparation.'+'</p><p><a href="'+'https://doi.org/10.1016/j.crmeth.2024.100721'+'">Defining published article</a> · <a href="01_chem.html">Research note and source scope</a></p>',caveat('<strong>Source-qualified preparation.</strong> Actual source-known inputs and process order are retained. Unknown occupied molecules, yields and whole library/read geometry remain explicit; local reagent views do not prove a unique reaction product.'),caveat('INFERRED — visible RNA population and stop classes do not assign biological sequences, occupied tail/MgR geometry or quantitative conversion. The source tail order is exact; recipient ends remain unresolved.'),'<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),'<h2>Known molecular parts</h2>',table(('Part','Role and source limit'),(('Poly(A)-ssRNA tail', 'Literal pAGCUAAAAAAAAAAAAp ordering, with both terminal phosphate marks preserved. The source fragment recipient ends and whole sealed junction remain unassembled.'), ('MgR', 'RNA digestion enzyme; exact pausing/occupancy is not assumed perfect. The RNA modification itself is not converted into a different base by the model.'), ('T4 PNK', 'Actual post-digestion 5′ phosphorylation with ATP. The 3′-phosphatase-minus enzyme is not used to silently heal all source RNA 3′ ends.'), ('Small-RNA library interface', 'Source historical NEBNext preparation is positive, while its full oligos, internal RT/PCR recipe and products remain unassembled. No default kit constructor is imported.')))]
+    content=[head('NJU-seq'),'<main class="wrap" data-protocol-complete="true"><h1>'+'NJU-seq'+'</h1><p>'+'MgR digestion profiles RNA endpoint patterns associated with endogenous 2′-O-methylation. A poly(A)-RNA tail is ligated before digestion, and matched treated and no-MgR preparations continue through phosphorylation and small-RNA library preparation.'+'</p><p><a href="'+'https://doi.org/10.1016/j.crmeth.2024.100721'+'">Defining published article</a> · <a href="01_chem.html">Research note and source scope</a></p>',caveat('<strong>Source-qualified preparation.</strong> Actual source-known inputs and process order are retained. Unknown occupied molecules, yields and whole library/read geometry remain explicit; local reagent views do not prove a unique reaction product.'),caveat('INFERRED — visible RNA population and stop classes do not assign biological sequences, occupied tail/MgR geometry or quantitative conversion. The source tail order is exact; recipient ends remain unresolved.'),'<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough()),'<h2>Known molecular parts</h2>',table(('Part','Role and source limit'),(('Poly(A)-ssRNA tail', 'Literal pAGCUAAAAAAAAAAAAp ordering, with both terminal phosphate marks preserved. The source fragment recipient ends and whole sealed junction remain unassembled.'), ('MgR', 'RNA digestion enzyme; exact pausing/occupancy is not assumed perfect. The RNA modification itself is not converted into a different base by the model.'), ('T4 PNK', 'Actual post-digestion 5′ phosphorylation with ATP. The 3′-phosphatase-minus enzyme is not used to silently heal all source RNA 3′ ends.'), ('Small-RNA library interface', 'The 2018 E7580 reference procedure supplies adaptor ligation, primer annealing, RT and indexing order. Actual kit members, footprints and occupied products remain open.')))]
     content.append(panel(tail_inventory().rows(),caption='Whole source poly(A)-ssRNA tail; both terminal p marks retained, recipient RNA ends unassembled'))
     content.extend(['<h2>Read setup</h2><p>'+'Illumina X-Ten; actual run/read/index cycle counts remain unassigned. MgR’s selected accumulated RNA endpoint is Nm+1, one residue3′of the Nm site. DNA read positions report surviving RNA endpoints; they are not a direct base conversion or a proof that every RNA endpoint corresponds to a methylated residue.'+'</p>','<h2>Source limits</h2><p>'+'This page follows published main504/508. The source says depletion is repeated “5/3” times without a resolved branch assignment here; that expression is retained. The source PAGE text says fragments smaller than 50 nt; insert versus whole-library size interpretation remains unassembled. Native RNA tail end marks and unresolved kit geometry are retained, not repaired from another methylation method. Nm-VAQ and analytical substrate assays are separate source branches.'+'</p>','<details><summary>Full workflow, stock fractions and unresolved chemistry</summary>',WorkflowSection('Selected published preparation'),'</details></main>'])
     return assemble_page(g,content)

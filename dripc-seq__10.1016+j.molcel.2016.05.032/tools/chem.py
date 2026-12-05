@@ -135,12 +135,14 @@ def protocol_graph():
     degraded = g.product("digested_dna", "DNA digestion products in the reaction", MaterialKind.MOLECULAR)
     g.react("digest_dna", "Digest the captured DNA component", StepKind.DIGESTION,
             ((eluate, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (rna, degraded))
-    g.mark_terminal(Terminal(degraded.id, Disposition.UNRESOLVED,
-        "Hydrolysis does not physically discard DNA-derived material. Its recovery through the later precipitation is unassigned."))
     precipitation = g.input("rna_recovery", "ethanol precipitation", MaterialKind.SELECTION)
-    recovered = g.product("recovered_rna", "ethanol-recovered R-loop RNA", MaterialKind.MOLECULAR, state=rna.state)
-    g.react("recover_rna", "Recover the RNA by ethanol precipitation", StepKind.GENERIC,
-            ((rna, InputRole.TEMPLATE), (precipitation, InputRole.SELECTION)), (recovered,), changes_molecule=False)
+    recovered = g.product("recovered_rna", "ethanol-recovered R-loop RNA", MaterialKind.MOLECULAR,
+                          state=rna.state)
+    separated = g.product("rna_recovery_waste", "Excluded precipitation liquid", MaterialKind.WASTE)
+    g.react("recover_rna", "Recover the RNA by ethanol precipitation", StepKind.CLEANUP,
+            ((rna, InputRole.TEMPLATE), (degraded, InputRole.TEMPLATE),
+             (precipitation, InputRole.SELECTION)), (recovered, separated))
+    g.discard(separated, "Physical recovery excludes this liquid; residual DNA carryover is unassigned.")
     primers = g.input("rt_primers", "Oligo(dT) and random hexamers in the Bio-Rad iScript supermix",
                       MaterialKind.OLIGO, source=BIORAD)
     rt = g.input("reverse_transcriptase", "Reverse transcriptase in the same iScript supermix",
@@ -184,15 +186,26 @@ def protocol_graph():
     affected = g.product("affected_second_strand", "UDG-affected dUTP second strand and excised uracil", MaterialKind.MOLECULAR)
     g.react("udg_treatment", "INFERRED ends — retain first cDNA after UDG treatment", StepKind.CHEMICAL_CONVERSION,
             ((tagged, InputRole.TEMPLATE), (udg, InputRole.CATALYST)), (retained, affected))
-    g.mark_terminal(Terminal(affected.id, Disposition.UNRESOLVED,
-        "Base excision and suppression of second-strand amplification do not establish physical strand disposal; fragmentation and recovery remain unassigned."))
     forward = g.input("pcr_forward", "2016 library forward primer; identity unassigned", MaterialKind.OLIGO)
     reverse = g.input("pcr_reverse", "2016 library opposite-end primer; identity unassigned", MaterialKind.OLIGO)
     pol = g.input("pcr_polymerase", "2016 library amplification preparation; identity unassigned", MaterialKind.CATALYST)
-    library = g.product("library", "strand-specific 2016 DRIPc library", MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+    amplified = g.product("amplified_library", "Strand-specific 2016 DRIPc library preparation",
+                          MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True)
     g.react("library_pcr", "INFERRED ends — amplify the retained cDNA library strand", StepKind.PCR,
-            ((retained, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (library,),
+            ((retained, InputRole.TEMPLATE), (affected, InputRole.TEMPLATE),
+             (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+             (pol, InputRole.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(retained.state, reason="Actual preceding first-strand precursor; 2016 adapter and PCR binding sites remain unassigned. The printed 2019 pair is comparison inventory, not evidence of the historical pair."))
+    bioanalyzer = g.input("bioanalyzer_condition", "Agilent BioAnalyzer library quality check",
+                          MaterialKind.CONDITION)
+    qc_sample = g.product("bioanalyzer_qc", "Analytical sample from the amplified library", MaterialKind.QC)
+    library = g.product("library", "Strand-specific 2016 DRIPc library after analytical allocation",
+                        MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+    g.react("sample_final_library", "Allocate library material for the BioAnalyzer",
+            StepKind.SAMPLING,
+            ((amplified, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+            (library, qc_sample), changes_molecule=False)
+    g.mark_terminal(Terminal(qc_sample.id, Disposition.QC, "Source library QC; aliquot size unassigned"))
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified",
                                      limitation=SEQUENCING_INTRO))
     g.annotate(Highlight("digest_dna", "Separate protocol versions",
@@ -201,7 +214,8 @@ def protocol_graph():
         "s96", "capture_support", "immunoprecipitate", "drip_eluent", "elute", "dnase", "digest_dna", "rna_recovery", "recover_rna",
         "rt_primers", "reverse_transcriptase", "prepare_rt", "rt_setup", "reverse_transcription", "second_strand_mix", "dutp", "second_strand",
         "qc_sampling", "sample_qc", "sonication", "fragment_cdna", "construction_reagents", "library_construction",
-        "udg", "udg_treatment", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr", "library"), SOURCE)
+        "udg", "udg_treatment", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr",
+        "bioanalyzer_condition", "sample_final_library", "library"), SOURCE)
     return g.require_publishable()
 
 

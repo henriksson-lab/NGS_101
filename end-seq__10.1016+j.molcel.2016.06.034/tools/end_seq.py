@@ -104,10 +104,22 @@ def oligos():
         rows.append(adapter.name+" — 5′-Phos-"+written+"-3′; U denotes USER-sensitive deoxyuridine")
     return tuple(rows)
 
-def prepared_end_state(label, region):
-    scene = molecule(label, (role(region), Segment("source DNA3prime dA", "A")))
-    scene.overhang("molecule", "source DNA3prime dA", polarity="3-prime", owner="substrate", text="source-described3′A")
-    scene.note("molecule", "Representative prepared end of a source-described duplex; opposite strand/base geometry unassigned.")
+def prepared_end_state(label, region, *, tailed=False):
+    """Regional duplex at the prepared end, with variable genomic bases."""
+    scene = Scene()
+    top = Segment(region, "X" * 16, placeholder=True)
+    bottom = Segment("Opposing genomic strand", "x" * 16, placeholder=True)
+    parts = [top]
+    if tailed:
+        parts.append(Segment("Terminal dA", "A"))
+    scene.strand("molecule", parts, label=label)
+    scene.anneal("opposing", [bottom], to="molecule", pair=(bottom.name, top.name))
+    if tailed:
+        scene.overhang("molecule", "Terminal dA", polarity="3-prime", owner="substrate",
+                       text="3′ dA overhang at the prepared end")
+    else:
+        scene.ligation_end("molecule", top.name, kind="blunt", polarity="3-prime", owner="substrate",
+                           text="Blunted end")
     return scene
 
 
@@ -117,7 +129,7 @@ def hairpin_ligation_geometry(adapter, substrate_state):
                              Segment("hairpin3primeT", adapter.sequence[-1], "r1")], label=adapter.name, mod5="P")
     scene.overhang("hairpin", "hairpin3primeT", polarity="3-prime", owner="adapter", text="source3′T")
     return AdapterLigationGeometry.known("cohesive", scene,
-        statement="The source-printed adapter3′T pairs with the actual source-described dA-prepared duplex end; full capped topology remains unassigned.")
+        statement="The source-printed adapter3′T pairs with the actual source-described dA-prepared duplex end; the opposite end is outside this regional view.")
 
 
 def protocol_graph():
@@ -130,12 +142,13 @@ def protocol_graph():
     graph.react("deproteinize","Deproteinize genomic DNA in agarose",
                 StepKind.DEPROTEINIZATION,
                 ((dna,InputRole.TEMPLATE),(deproteinize,InputRole.CONDITION)),(clean,))
-    repair=graph.input("repair_enzymes","source in-plug DSB-end blunting enzymes; identities deferred to Figure1A",MaterialKind.CATALYST)
-    blunt=graph.product("blunted","blunted native DSB ends",MaterialKind.MOLECULAR)
+    repair=graph.input("repair_enzymes","Original in-plug DSB blunting reagents, individual enzymes unassigned",MaterialKind.CATALYST)
+    blunt=graph.product("blunted","blunted native DSB ends",MaterialKind.MOLECULAR,
+                        state=prepared_end_state("Blunted native break", "Break-side genomic duplex"))
     graph.react("blunt","Blunt native DSB ends",StepKind.END_REPAIR,
                 ((clean,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(blunt,))
-    tailing=graph.input("tailing_polymerase","in-plug dA-tailing polymerase; exact Figure1A assignment deferred",MaterialKind.CATALYST)
-    tailed1=graph.product("tailed1","dA-tailed captured DSB ends",MaterialKind.MOLECULAR, state=prepared_end_state("dA-tailed native break", "blunted native genomic break"))
+    tailing=graph.input("tailing_polymerase","Original in-plug dA-tailing polymerase, identity unassigned",MaterialKind.CATALYST)
+    tailed1=graph.product("tailed1","dA-tailed captured DSB ends",MaterialKind.MOLECULAR, state=prepared_end_state("dA-tailed native break", "Break-side genomic duplex", tailed=True))
     graph.react("tail_break","Add 3-prime dA at processed break ends",StepKind.TAILING,
                 ((blunt,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed1,))
     a1=graph.input("a1","biotinylated P5 USER hairpin adaptor 1",MaterialKind.ADAPTER, state=hairpin_state(A1), chemical_state=A1_TOPOLOGY)
@@ -169,12 +182,13 @@ def protocol_graph():
     graph.discard(untagged,"fragments lacking adaptor 1 are washed away")
     distal_repair=graph.input("distal_repair_enzymes","T4DNApolymerase15U,Klenow5U,T4PNK15U",MaterialKind.CATALYST)
     repaired2=graph.product("repaired2","distal-end-repaired captured fragments",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR,
+                            state=prepared_end_state("Repaired sonication end", "Distal genomic duplex"))
     graph.react("repair_distal","Repair the sonicated distal ends",StepKind.END_REPAIR,
                 ((captured,InputRole.TEMPLATE),(distal_repair,InputRole.CATALYST)),(repaired2,))
     distal_tail=graph.input("distal_tailing_enzyme","Klenow exo-minus fragment15U",MaterialKind.CATALYST)
     tailed2=graph.product("tailed2","distal-dA-tailed captured fragments",
-                          MaterialKind.MOLECULAR, state=prepared_end_state("distal dA-tailed captured DNA", "adaptor1-capped break-to-sonication DNA"))
+                          MaterialKind.MOLECULAR, state=prepared_end_state("Distal dA-tailed captured DNA", "Distal genomic duplex", tailed=True))
     graph.react("tail_distal","Add 3-prime dA at distal fragment ends",StepKind.TAILING,
                 ((repaired2,InputRole.TEMPLATE),(distal_tail,InputRole.CATALYST)),(tailed2,))
     a2=graph.input("a2","P7 USER hairpin adaptor 2",MaterialKind.ADAPTER, state=hairpin_state(A2), chemical_state=A2_TOPOLOGY)

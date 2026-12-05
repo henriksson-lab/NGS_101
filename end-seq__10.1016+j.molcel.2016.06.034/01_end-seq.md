@@ -84,3 +84,15 @@ uridine-containing loops. Pairing those arms on the end-prepared genomic
 duplex locates the four adapter–insert bonds and both dA junctions in the
 representative precursor. Exact termini and the PCR primer footprints remain
 open. [USER enzyme mechanism](https://www.neb.com/en-us/products/m5505-user-enzyme)
+
+## Duplex geometry at the two prepared ends
+
+Figure 1A and the Experimental Procedures put blunting and dA tailing
+before the proximal hairpin ligation. The same source describes distal
+end repair and dA tailing after streptavidin capture. Both preparation
+stages now show a paired genomic region, with a flush end after repair
+and a single 3′ dA overhang at the ligation-ready end. The opposing
+end lies outside each regional view. Figure 1A gives the order and
+geometry of the proximal preparation, while individual in-plug enzyme
+assignments remain open for the 2016 preparation.
+[Published article, Figure 1A and Experimental Procedures](https://ccr.cancer.gov/sites/default/files/2021-07/Mol%20Cell%20END-seq%20Paper.pdf)

@@ -366,6 +366,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 3/3 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/15 unresolved/0 contradictory; source guard 0 exact checked, 4 inputs without exact states (cell_tags, spatial_tags, pcr_forward, pcr_reverse); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-05-nhs-bead-workup",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 1,
+      "scope": "Published defining source, NHS preparation and immobilization before spatial tagging. Source bundle scraped.",
+      "locations": "PMC11588347 JATS Methods, N-hydroxysuccinimide beads coupling lines 177–179 and Spatial barcoding line 183.",
+      "findings": "Distinguish bead preparation, covalent coupling, coupling flow-through, Tris quench and the post-quench RLT2+/M2 workup. Washed bead complexes supply spatial tagging.",
+      "deferred": [
+        "Coupled sites and occupancy, recovery and waste composition",
+        "Exact Y-even order, native primer contacts and complete library geometry"
+      ],
+      "verification": "Seven checks, standard public build, duplex lint, flow and visible sequence assertions, source registry and diff validation."
     }
   ]
 }

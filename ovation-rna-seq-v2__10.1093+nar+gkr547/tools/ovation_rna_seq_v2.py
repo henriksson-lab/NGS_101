@@ -113,7 +113,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     g.mark_terminal(Terminal(heat_products.id, Disposition.UNRESOLVED,
                             "Heat degradation is not physical separation; later bead partition unassigned."))
     rnaclean = g.input("rnaclean_xp", "Agencourt RNAClean XP beads", MaterialKind.SELECTION)
-    purified = g.product("purified_duplex", "bead-purified double-stranded cDNA",
+    purified = g.product("purified_duplex", "bead-purified double-stranded cDNA retained on RNAClean beads",
                          MaterialKind.MOLECULAR, state=duplex.state)
     bead_waste = g.product("rnaclean_supernatant", "RNAClean XP supernatant and washes",
                            MaterialKind.WASTE)
@@ -122,20 +122,35 @@ def _ovation_graph(source: str) -> ProtocolGraph:
             ((duplex, InputRole.TEMPLATE), (rnaclean, InputRole.SELECTION)),
             (purified, bead_waste))
     g.discard(bead_waste, "unbound reaction components removed by the bead purification")
+    guide = "NuGEN Ovation RNA-Seq V2 guide M01206 v9, §§ IV.D–E; historical study revision unassigned"
     spia_primer = g.input("spia_primer", "SPIA primer", MaterialKind.OLIGO,
                           inferred=True, source=source + " (primer bases not printed)")
-    rnase_h = g.input("rnase_h", "RNase H", MaterialKind.CATALYST)
-    amplified = g.product("spia_cdna", "linearly amplified Ribo-SPIA cDNA population",
+    spia_buffer = g.input("spia_buffer", "Reference SPIA buffer and master-mix addition",
+                          MaterialKind.CONDITION, inferred=True, source=guide)
+    eluate = g.product("spia_eluted_template", "cDNA eluted into the SPIA mix with beads still present",
+                       MaterialKind.MOLECULAR, state=duplex.state, inferred=True)
+    g.react("release_spia_template", "INFERRED — Release cDNA from RNAClean beads into the SPIA mix",
+            StepKind.EXTRACTION, ((purified, InputRole.TEMPLATE), (spia_buffer, InputRole.CONDITION)),
+            (eluate,), source=guide)
+    rnase_h = g.input("rnase_h", "RNase H activity of the SPIA mixture", MaterialKind.CATALYST)
+    spia_polymerase = g.input("spia_polymerase", "Strand-displacing polymerase for SPIA",
+                              MaterialKind.CATALYST)
+    amplified = g.product("spia_cdna", "Linearly amplified cDNA with beads and reaction companions",
                           MaterialKind.MOLECULAR, state=_population("retained SPIA template population",
-                                            "separate displaced single-strand cDNA copies"))
-    hydrolysate = g.product("rnase_h_products", "RNA hydrolysis products from RNase H",
-                           MaterialKind.MOLECULAR, state=_population("RNA hydrolysis products"))
-    g.react("spia", "RNase H removes the heteroduplex RNA; SPIA primer extension displaces the forward strand",
+                              "displaced single-strand cDNA copies", "RNA hydrolysis products"))
+    g.react("spia", "RNase H exposes sites for SPIA priming and strand displacement",
             StepKind.EXTENSION,
-            ((purified, InputRole.TEMPLATE), (spia_primer, InputRole.STRUCTURAL),
-             (rnase_h, InputRole.CATALYST), (polymerase, InputRole.CATALYST)), (amplified, hydrolysate))
-    g.mark_terminal(Terminal(hydrolysate.id, Disposition.UNRESOLVED,
-                            "RNase H hydrolysis does not itself remove the products."))
+            ((eluate, InputRole.TEMPLATE), (spia_primer, InputRole.STRUCTURAL),
+             (rnase_h, InputRole.CATALYST), (spia_polymerase, InputRole.CATALYST)), (amplified,))
+    recovered = g.product("recovered_spia_cdna", "Cleared supernatant containing amplified cDNA",
+                          MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
+    residual = g.product("spia_residual_beads", "Beads and residual liquid after supernatant transfer",
+                         MaterialKind.MOLECULAR)
+    g.react("recover_spia_cdna", "INFERRED — Transfer the SPIA cDNA supernatant after magnetic clearing",
+            StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),), (recovered, residual),
+            source=guide)
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             "Fraction outside the collected SPIA cDNA supernatant."))
     hexamers = g.input("second_strand_hexamers", "random hexamers for linear second-strand amplification",
                        MaterialKind.OLIGO, inferred=True,
                        source=source + " (primer class named; bases and modifications not printed)")
@@ -144,7 +159,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                         state=_duplex("random-hexamer-copied SPIA cDNA"))
     g.react("hexamer_second_strand", "Amplify the second-strand cDNA linearly with random hexamers",
             StepKind.EXTENSION,
-            ((amplified, InputRole.TEMPLATE), (hexamers, InputRole.STRUCTURAL),
+            ((recovered, InputRole.TEMPLATE), (hexamers, InputRole.STRUCTURAL),
              (polymerase, InputRole.CATALYST)), (ds_spia,))
     shear = g.input("shear_condition", "Covaris S1 sonication: duty cycle 5, intensity 3, 200 cycles/burst, 180 s",
                     MaterialKind.CONDITION)
@@ -280,6 +295,15 @@ def _ovation_graph(source: str) -> ProtocolGraph:
         "The study also prepared libraries from unsheared cDNA (100–550 bp) and an equal "
         "mix of sheared and unsheared cDNA (100–500 bp). Optional DNase treatment of the "
         "amplified material in the comparison series is not drawn either."))
+    g.annotate(Highlight(
+        "release_spia_template", "The guide keeps RNAClean beads in the SPIA tube",
+        "In M01206 v9, the SPIA mix releases the bead-bound cDNA. "
+        "Magnetic clearing follows amplification and supplies the transferred supernatant. "
+        "The schematic uses this as a reference handoff. The article does not name its guide revision "
+        "or specify the cleanup method used after amplification."))
+    g.declare_reviewed_scope(("spia_buffer", "release_spia_template", "recover_spia_cdna"),
+                             guide)
+    g.declare_reviewed_scope(("spia_polymerase",), source)
     g.declare_reviewed_scope((
         "rna", "first_primer", "reverse_transcriptase", "first_strand_rt",
         "template_heating", "dna_polymerase", "second_strand", "rnaclean_xp",

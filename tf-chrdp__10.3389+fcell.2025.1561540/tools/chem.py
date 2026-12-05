@@ -89,16 +89,17 @@ class T:
     def __init__(self,g,x):self.g=g;self.x=x
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return self.g.input(key,label,kind,**kw),role
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,ports=(),kind=S.MAGIC,geometry=None,state=None):
+    def op(self,key,label,ports=(),kind=S.MAGIC,geometry=None,state=None,source=None):
         y=self.g.product(key+'_product','Actual '+label+' mixture; wholeoccupiedmolecules/recoveryunassembled',K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']='Source-localpositiveoperation; completeoccupiedsubstrates/products/formulations/individualmolecularfatesunassembled, notabsence.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
+        if source is not None:kw['source']=source
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(ports),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,ports=()):
-        y=self.g.product(key+'_kept','Actual retained '+label+' fraction; recoveryunassigned',K.MOLECULAR);w=self.g.product(key+'_excluded','Actual removed '+label+' fractions',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_conditions',label))+tuple(ports),(y,w));self.g.discard(w,'Actualsourceexcludedfraction, notperfectmolecularspecificity');self.x=y;return y
-    def take(self,key,label,rest,qc=False):
-        a=self.g.product(key+'_selected',label,K.QC if qc else K.MOLECULAR);r=self.g.product(key+'_rest',rest,K.MOLECULAR);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(a,r));self.g.mark_terminal(Terminal(a.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else rest));self.x=r if qc else a;return self.x
+    def clean(self,key,label,ports=(),*,state=None):
+        y=self.g.product(key+'_kept','Actual retained '+label+' fraction; recoveryunassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_excluded','Actual removed '+label+' fractions',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_conditions',label))+tuple(ports),(y,w));self.g.discard(w,'Actualsourceexcludedfraction, notperfectmolecularspecificity');self.x=y;return y
+    def take(self,key,label,rest,qc=False,*,state=None):
+        a=self.g.product(key+'_selected',label,K.QC if qc else K.MOLECULAR,state=state);r=self.g.product(key+'_rest',rest,K.MOLECULAR,state=state);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(a,r));self.g.mark_terminal(Terminal(a.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else rest));self.x=r if qc else a;return self.x
     def components(self,key,label,items):
         st=self.g.input(key+'_stock',label,K.MOLECULAR);xs=[self.g.product(key+'_'+name,caption,kind,**kw)for name,caption,kind,role,kw in items];self.g.react(key+'_components','Components ofSAMEactualstock; nofreshduplicateadditions/physicalseparation',S.GENERIC,((st,R.TEMPLATE),),tuple(xs),changes_molecule=False);return tuple((x,row[3])for x,row in zip(xs,items))
 
@@ -130,19 +131,47 @@ def rna_to_cdna(t,key,control=False):
     t.op(key+'_dnase_inactivate','65C15min afterRNAelution',ports=(t.cond(key+'_dnase_stop','Actualsourceheatprogramme'),),kind=S.QUENCHING)
     t.take(key+'_rt_input','Actual13ulRNAof14uleluate','Untransferred1ulRNAeluate')
     n6=Scene();n6.strand('randomprimer',[Segment('Randomhexamer','NNNNNN',note='Source randomprimingfamily; NOT deduplicationUMI')])
-    t.op(key+'_prime','Add1ul50ngulrandomhexamers+1ul10mMdNTPs;65C5min/ice≥1min',ports=(t.stock(key+'_hexamers','Actual1ulrandomhexamerstock; sugar/endmods/wholefamilyunassembled',K.OLIGO,R.STRUCTURAL,state=n6),t.stock(key+'_rt_dntp','Actual1ul10mMdNTPmix',K.MOLECULAR,R.STRUCTURAL)))
-    t.op(key+'_rt','Actual30ulfirststrandreaction25C10min/50C50min',ports=(t.stock(key+'_ssiii','Actual1ul200UulSuperScriptIII'),t.stock(key+'_rnaseout','Actual1ul40UulRNaseOUTprotein inhibitor, not addednucleotides',K.MOLECULAR,R.STRUCTURAL),t.stock(key+'_rt_other','Actual4ulwater/3ul10xRTbuffer/4ul25mMMgCl2/2ul0.1MDTT supplies; notclaimedpremix',K.MOLECULAR,R.STRUCTURAL)))
-    t.op(key+'_second','Source150ulsecondstrand16C2h',ports=(t.stock(key+'_pol1','Actual4ul10UulEcoliDNApolymeraseI'),t.stock(key+'_rnaseh','Actual1ul2UulEcoliRNaseH'),t.stock(key+'_ligase','Actual1ul10UulEcoliDNAligase'),t.stock(key+'_second_dntp','Actual3ul10mMdNTPmix',K.MOLECULAR,R.STRUCTURAL),t.cond(key+'_second_buffer','Actual30ulfirststrand+81ulwater+30ul5xSecondStrandbuffer; temperature≤16C')))
-    t.op(key+'_t4pol','Add3.3ul3UulT4DNApolymerase12C15min1100rpm',ports=(t.stock(key+'_t4pol_stock','Actual3.3ulT4DNApolymerase'),))
-    t.op(key+'_stop','Add10ul0.5MEDTAonice',ports=(t.stock(key+'_edta','Actual10ul0.5MEDTA',K.MOLECULAR,R.STRUCTURAL),t.cond(key+'_stop_conditions','Actualsourceiceprogramme')),kind=S.QUENCHING)
-    t.clean(key+'_cdna_clean','Actual294ulAMPure(1.8x)/two800ul80percentEtOH/dry~3min/elute14ulEB')
-    t.take(key+'_cdna_collect','Actual12ulof14ulcDNAeluate','Untransferred2ulcDNAelutionstock')
-    t.take(key+'_cdna_qc','ActualQubit4/Qsep analyticalallocation','cDNAstockafteractualQC',qc=True)
+    hexamer = t.stock(key+'_hexamers','1 µL of 50 ng/µL random hexamer stock',
+                      K.OLIGO,R.STRUCTURAL,state=n6)
+    nucleotides = t.stock(key+'_rt_dntp','1 µL of 10 mM dNTP mix',K.MOLECULAR,R.STRUCTURAL)
+    primed = t.g.product(key+'_prime_product','RNA with co-present primer and nucleotide mixture',K.MOLECULAR)
+    primer = t.g.product(key+'_primed_hexamer','Random hexamer already present in the primed mixture',
+                         K.OLIGO,state=n6)
+    t.g.react(key+'_prime','Add hexamers and dNTPs, heat 65 °C for 5 min, then chill on ice',
+              S.HYBRIDIZATION,((t.x,R.TEMPLATE),hexamer,nucleotides),(primed,primer))
+    t.x=primed
+    t.op(key+'_rt','Copy random-primed RNA with SuperScript III at 25 °C for 10 min, then 50 °C for 50 min',
+         kind=S.REVERSE_TRANSCRIPTION,
+         state=molecular_class('hybrid'),
+         ports=((primer,R.STRUCTURAL),t.stock(key+'_ssiii','1 µL of 200 U/µL SuperScript III'),
+                t.stock(key+'_rnaseout','1 µL of 40 U/µL RNaseOUT',K.MOLECULAR,R.STRUCTURAL),
+                t.stock(key+'_rt_other','4 µL water, 3 µL 10× RT buffer, 4 µL of 25 mM MgCl₂ and 2 µL of 0.1 M DTT',
+                        K.MOLECULAR,R.STRUCTURAL)))
+    t.op(key+'_second','Synthesize the second DNA strand in the RNase H, polymerase I and ligase reaction',
+         kind=S.EXTENSION,state=molecular_class('cdna'),
+         ports=(t.stock(key+'_pol1','4 µL of 10 U/µL E. coli DNA polymerase I'),
+                t.stock(key+'_rnaseh','1 µL of 2 U/µL E. coli RNase H'),
+                t.stock(key+'_ligase','1 µL of 10 U/µL E. coli DNA ligase'),
+                t.stock(key+'_second_dntp','3 µL of 10 mM dNTP mix',K.MOLECULAR,R.STRUCTURAL),
+                t.cond(key+'_second_buffer','81 µL water and 30 µL 5× Invitrogen Second Strand Buffer; '
+                       '150 µL reaction at 16 °C for 2 h')),
+         source='Published Methods 3.16 and Invitrogen Second Strand Buffer 10812-014 MAN0000906 Rev. 2.0.')
+    blunt = Scene.duplex([Segment('Selected RNA-derived cDNA duplex','XXXXXX',
+                                  placeholder=True,inferred=True)],
+                         label='INFERRED selected blunt-ended cDNA')
+    t.op(key+'_t4pol','Blunt the second-strand cDNA with T4 DNA polymerase',kind=S.END_REPAIR,
+         ports=(t.stock(key+'_t4pol_stock','3.3 µL of 3 U/µL NEB M0203S T4 DNA polymerase; '
+                        '12 °C for 15 min at 1100 rpm'),),state=blunt,
+         source='Published Methods 3.16 and NEB M0203 product information on blunt-end repair.')
+    t.op(key+'_stop','Add10ul0.5MEDTAonice',ports=(t.stock(key+'_edta','Actual10ul0.5MEDTA',K.MOLECULAR,R.STRUCTURAL),t.cond(key+'_stop_conditions','Actualsourceiceprogramme')),kind=S.QUENCHING,state=blunt)
+    t.clean(key+'_cdna_clean','Actual294ulAMPure(1.8x)/two800ul80percentEtOH/dry~3min/elute14ulEB',state=blunt)
+    t.take(key+'_cdna_collect','Actual12ulof14ulcDNAeluate','Untransferred2ulcDNAelutionstock',state=blunt)
+    t.take(key+'_cdna_qc','ActualQubit4/Qsep analyticalallocation','cDNAstockafteractualQC',qc=True,state=blunt)
     return t.x
 
 def tagment(t,key,testing=False):
     dose='ActualspecifiedDNAQCtest8ul4ngtemplate/0.33ulTn5'if key=='dna_control'else'Source-selectedworkingtemplate/Tn5allocation; actualoptimizedamountunassigned. SourceDNA-testingreference8ul4ng/.33ulTn5 isnotassignedasoptimizeddose'
-    t.take(key+'_template',dose,'UntransferredsourceDNA/cDNAstock afterselectedTn5allocation')
+    t.take(key+'_template',dose,'UntransferredsourceDNA/cDNAstock afterselectedTn5allocation',state=t.x.state)
     loaded=t.components(key+'_tn5','ActualsourceTn5stockBGILS-EZ-E-00009O selectedallocation; '+dose+'; wholeloadedgeometryunassembled',(('enzyme','Tn5catalystcomponentofSAMEactualselectedtransposomestock; sourceDNA-testreference0.33ul, optimizeddoseunassigned',K.CATALYST,R.CATALYST,{}),('adapters','SourcefunctionalDNAadaptercomponentsofSAMEactualselectedTn5stock; wholeorders/speciesunassembled',K.ADAPTER,R.STRUCTURAL,{'state':unknown_scene('SourceTn5adapterinventoryunassembled')})))
     tagged = unknown_scene('Tagged RNA-derived cDNA with unassembled ends' if key.startswith('rna')
                            else 'Tagged chromatin DNA with unassembled ends')
@@ -281,7 +310,7 @@ def presentation_workflows():
     step(rna,'5R · Random hexamers and SuperScript III first-strand synthesis','hybrid','INFERRED — RNA-template / first-cDNA class, not an RNA–DNA covalent join',
          'Add random hexamers and dNTPs; 65°C 5 min then ice. The source RT reaction uses 25°C 10 min and 50°C 50 min. Primers provide extendable DNA 3′ ends. Exact occupied sites and individual cDNA lengths remain unknown; random-primer positions are not molecule identifiers.')
     step(rna,'6R · RNase H, E. coli DNA polymerase I and DNA ligase','cdna','INFERRED — double-stranded cDNA for subsequent tagmentation',
-         'Source second-strand synthesis is 16°C for 2 h with RNase H, polymerase I, ligase and dNTPs. RNA processing and DNA synthesis replace the RNA-templated hybrid with a dsDNA product class. T4 DNA polymerase acts at 12°C for 15 min; EDTA stops the reaction. Residual RNA, degradation products, exact nicks and end states are not claimed absent.')
+         'Second-strand synthesis at 16°C for 2 h combines RNase H, polymerase I, ligase and dNTPs. T4 DNA polymerase acts at 12°C for 15 min before EDTA quenching. The selected downstream molecule represents blunt-ended cDNA. Residual RNA and the full population of DNA ends remain open.')
     step(rna,'7R · Purify cDNA; source-calibrated Tn5 tagmentation','tagged','INFERRED — RNA-derived adapter-tagged dsDNA class',
          'The paper explicitly reuses its DNA tagmentation/library procedure on purified dsDNA cDNA. Input-derived cDNA tests are controls; they are not pooled into the RNA production library. This does not establish canonical Nextera adapter identities.',substrate='RNA-derived cDNA fragment')
     step(rna,'8R · Index PCR, double size selection and PE150 sequencing','indexed','INFERRED — separate RNA-derived DNA library; no physical DNA/RNA library pool asserted',

@@ -180,6 +180,20 @@
       "deferred": [
         "Exact oligo strands, originally cited automated-method identity and final kit/read geometry. No public sequencing reads sampled or new absence claim accepted."
       ]
+    },
+    {
+      "round": "2026-12-05-original-plate-pooling",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 1,
+      "scope": "Published original-plate pooling and named downstream kit; automated summary checked for scope. Bundle scraper run.",
+      "locations": "PNAS published PMC9907105 JATS Methods lines 243–251, especially original plate line 247.",
+      "findings": "Separate the 1 µL well allocation, combination with other wells, and bead cleanup. Only the recovered pooled stock enters Nextera tagmentation.",
+      "deferred": [
+        "Automated TruePrep recovery details under ref. 33",
+        "Native original and automated primer/adapter geometry and class-specific recovery"
+      ],
+      "verification": "Standard public build, both graph endpoints, direct material-flow assertions, duplex lint, sequence gate, source registry and diff validation."
     }
   ]
 }

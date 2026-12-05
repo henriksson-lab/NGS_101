@@ -240,16 +240,51 @@ def protocol_graph():
                          MaterialKind.MOLECULAR,state=COMPLEX.complex())
  graph.react("sonicate","Sonicate all selected nuclei to release chromatin complexes",StepKind.FRAGMENTATION,
              ((selected,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),(complexes,))
- beads=graph.input("beads","NHS-activated magnetic beads (HCl-activated), overnight 4 °C in PBS/0.1% SDS; Tris quench",
-                   MaterialKind.SELECTION)
- immobilized=graph.product("immobilized_complexes","covalently bead-coupled spatial complexes",
-                           MaterialKind.MOLECULAR,state=COMPLEX.complex())
- uncaptured=graph.product("uncaptured_complexes","coupling flow-through and washes (RLT2+, M2)",
-                          MaterialKind.WASTE)
- graph.react("immobilize","Couple complexes to NHS beads, quench and wash",StepKind.AFFINITY_CAPTURE,
-             ((complexes,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
-             (immobilized,uncaptured))
- graph.discard(uncaptured,"removed on the magnet with the flow-through and washes")
+ bead_source = PUBLISHED + ", N-hydroxysuccinimide beads coupling."
+ stock_beads = graph.input("beads", "NHS-activated magnetic bead stock", MaterialKind.MOLECULAR)
+ bead_prepare = graph.input("bead_prepare_conditions", "Cold HCl and PBS washes; resuspend in PBS/SDS",
+                            MaterialKind.CONDITION)
+ activated_beads = graph.product("prepared_nhs_beads", "Magnetically recovered NHS beads in PBS/SDS",
+                                 MaterialKind.SELECTION)
+ bead_prepare_waste = graph.product("bead_prepare_waste", "Removed bead storage liquid and washes",
+                                     MaterialKind.WASTE)
+ graph.react("prepare_nhs_beads", "Wash NHS beads with HCl and PBS, then resuspend in PBS/SDS",
+             StepKind.CLEANUP, ((stock_beads, InputRole.TEMPLATE), (bead_prepare, InputRole.CONDITION)),
+             (activated_beads, bead_prepare_waste), source=bead_source)
+ graph.discard(bead_prepare_waste, "Removed while the beads are held on the magnet.")
+ coupling = graph.input("nhs_coupling_conditions", "PBS/SDS; overnight at 4 °C with mixing",
+                         MaterialKind.CONDITION)
+ coupled_mix = graph.product("coupled_nhs_mix", "Bead-coupled complexes and coupling liquid",
+                              MaterialKind.MOLECULAR, state=COMPLEX.complex())
+ graph.react("immobilize", "Covalently couple spatial complexes to the prepared NHS beads",
+             StepKind.CHEMICAL_CONVERSION,
+             ((complexes, InputRole.TEMPLATE), (activated_beads, InputRole.SELECTION),
+              (coupling, InputRole.CONDITION)), (coupled_mix,), source=bead_source)
+ coupled = graph.product("coupled_nhs_beads", "Bead-associated complexes after flow-through removal",
+                          MaterialKind.MOLECULAR, state=COMPLEX.complex())
+ uncaptured = graph.product("uncaptured_complexes", "Separated coupling flow-through",
+                             MaterialKind.WASTE)
+ graph.react("remove_coupling_flow", "Remove the coupling flow-through on the magnet",
+             StepKind.CLEANUP, ((coupled_mix, InputRole.TEMPLATE),), (coupled, uncaptured),
+             source=bead_source)
+ graph.discard(uncaptured, "Separated coupling liquid; exact molecular recovery is unassigned.")
+ quench = graph.input("nhs_quench_conditions", "Tris-HCl with EDTA, EGTA and Triton X-100",
+                       MaterialKind.CONDITION)
+ quenched = graph.product("quenched_nhs_beads", "Coupled complexes with residual NHS groups quenched",
+                           MaterialKind.MOLECULAR, state=COMPLEX.complex())
+ graph.react("quench_nhs", "Quench the remaining NHS groups with Tris", StepKind.QUENCHING,
+             ((coupled, InputRole.TEMPLATE), (quench, InputRole.CONDITION)), (quenched,),
+             source=bead_source)
+ wash = graph.input("nhs_wash_conditions", "Cold RLT2+ and M2 buffers; final M2 and water suspension",
+                     MaterialKind.CONDITION)
+ immobilized = graph.product("immobilized_complexes", "Washed bead-coupled spatial complexes in M2",
+                              MaterialKind.MOLECULAR, state=COMPLEX.complex())
+ wash_waste = graph.product("nhs_wash_waste", "Separated quench liquid and subsequent bead washes",
+                             MaterialKind.WASTE)
+ graph.react("wash_nhs_complexes", "Wash the quenched beads twice in RLT2+ and three times in M2",
+             StepKind.CLEANUP, ((quenched, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+             (immobilized, wash_waste), source=bead_source)
+ graph.discard(wash_waste, "Separated wash liquids before spatial barcoding.")
  even_odd, even_odd_product = local_tag_join("Even", "Odd", _EVEN_OUT, _ODD_IN)
  spatial_tags=graph.input("spatial_tags","Odd and Even spatial-tag plates (2.4 µl of 4.5 µM per well)",
                           MaterialKind.ADAPTER)

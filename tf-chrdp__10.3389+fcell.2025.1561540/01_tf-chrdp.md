@@ -55,3 +55,17 @@ The historical source test Tn5 amount is not assigned as an optimized production
 ## Representative TD202 indexing product
 
 The defining equipment list names Vazyme TD202, and Methods 3.13 and 3.18 use Index one and Index two for the DNA and RNA-derived routes. The [manufacturer’s TD202 v5.1 guide](https://cellagentech.com/content/product_files/Vazyme/TD202_TruePrep_Index_Kit_V2.pdf#page=1) gives N501 as `TAGATCGC`. The two PCR views show that interval as an inferred representative i5 member, with its complementary strand computed. The exact study revision, selected index pairs, full primer bodies and their footprints remain open.
+
+## The RNA-derived substrate for tagmentation
+
+The RNA and input-control routes now retain the random hexamer
+contribution from priming into SuperScript III reverse transcription.
+The first-strand preparation enters the same-tube RNase H, DNA
+polymerase I and DNA ligase reaction. The named Second Strand Buffer
+(10812-014) is intended for this second-strand reaction. Section 3.16
+then adds T4 DNA polymerase M0203S, whose manufacturer documents
+blunt-end repair. The model carries an inferred blunt duplex through
+the EDTA stop, cleanup and allocations into tagmentation. The selected
+view leaves residual RNA, occupancy, phosphate state and the actual
+distribution of cDNA ends open.
+[Published Methods 3.15–3.18](https://doi.org/10.3389/fcell.2025.1561540) · [Second Strand Buffer guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/10812014_Second_Strand_Buffer_man.pdf) · [NEB M0203](https://www.neb.com/en-us/products/m0203-t4-dna-polymerase)

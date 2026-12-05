@@ -364,6 +364,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 2/2 pass; page builds; pairing 0 problems; chemistry 2 established/0 conditional/20 unresolved/0 contradictory with make_chip_dnbs and form_dnbs MAGIC warnings; source guard 8 exact checked, 0 failed, 3 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-05-chip-cid-circle",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Chip generation, CID RCA repeat topology and local CID read primer contact.",
+      "locations": "Published Cell PDF STAR Methods Generation of Stereo-seq chips text lines 1673–1687 and Key Resources DNB primer rows. Original MOSTA Stereo-seq chip generation and CID calling. MGI official DNBSEQ Technology, DNA Nanoball Formation, https://us.global-mgitech.com/technologies/dnbseq-technology/.",
+      "findings": "The phosphorylated DNB library F primer supports a candidate PCR-derived chip circle. The model derives adjacent complementary traversals, checks the physical CID read-primer site and places its 3′ end against the CID. MGI generic ssDNA-circle topology supports the reference. The cited historical Tx manual remains unassigned; no new native closure or initiation chemistry asserted.",
+      "oligo_scraper": "Reran bundle scan. Selected oligo and chip-method pointers checked directly against published and author-linked originals.",
+      "deferred": [
+        "Historical DNBSEQ-Tx manual and executed template closure/selection, RCA primer/occupancy and surface register; separate library MDA initiation and Tn5/library-read geometry. No public sequence reads sampled."
+      ],
+      "verification": "4 protocol checks, public build with local CID contact, direct derived strand and direction check, zero duplex lint issues, notes build, and source review validation."
     }
   ]
 }

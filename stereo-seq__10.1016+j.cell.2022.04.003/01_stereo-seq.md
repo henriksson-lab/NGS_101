@@ -97,3 +97,17 @@ nanoballs onto the patterned chip before SE25 decoding. The MGI manual
 revision, chip circularizing oligos, occupied junction and RCA
 initiation remain unassigned.
 [Published Stereo-seq article](https://doi.org/10.1016/j.cell.2022.04.003)
+
+## The chip CID circle and its read-primer contact
+
+The published chip methods use rolling-circle amplification after
+purification of the CID PCR products. The DNB library F primer is
+5′ phosphorylated, so its PCR strand supplies a candidate circle.
+The schematic derives that circle and the order of its complementary
+repeats. On the displayed repeat the published CID sequencing primer
+pairs immediately beside the 25-base CID with its 3′ end facing the
+identifier. The repeat view leaves the RCA start, repeat count, actual
+strand-selection process and historical DNBSEQ-Tx reagent geometry open.
+This reference concerns chip CID decoding. The later sequencing-library
+MDA primer is a separate reaction with unresolved native initiation.
+[Published chip preparation](https://doi.org/10.1016/j.cell.2022.04.003) · [Author-linked MOSTA procedure](https://db.cngb.org/stomics/assets/html/stereo.seq.html) · [MGI platform topology](https://us.global-mgitech.com/technologies/dnbseq-technology/)

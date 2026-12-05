@@ -127,3 +127,15 @@ product ends and relative order of manual gel purification and
 PCR remain open. No reads were sampled.
 [Defining library-preparation Methods](https://doi.org/10.1093/nar/gkr547)
 [NEB E6040 user-supplied oligo option](https://www.neb.com/protocols/protocol-for-use-with-end-user-supplied-primers-and-adaptors-e6040)
+
+## RNAClean-to-SPIA handoff
+
+The defining Methods name RNAClean XP purification before SPIA. The
+available M01206 v9 guide keeps the purified cDNA bound to the dried beads
+until the SPIA master mix releases it. The beads stay in the reaction
+during amplification. After magnetic clearing, the guide transfers the
+supernatant containing amplified cDNA. The public schematic shows these
+steps as reference inferences and retains the excluded beads separately.
+Tariq et al. do not identify their kit revision or post-SPIA purification
+method, so the guide's final cleanup options are left unassigned.
+[NuGEN Ovation RNA-Seq V2 guide M01206 v9, §§ IV.D–F](https://api-prod.shop.tecan.com/medias/User-Guide-Ovation-RNA-Seq-System-V2-7102.pdf?attachment=true)

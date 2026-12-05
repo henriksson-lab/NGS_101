@@ -180,6 +180,56 @@ def protocol_graph() -> ProtocolGraph:
          Input(ligase.id, InputRole.CATALYST)),
         (ligated.id,), geometry=nextflex_ligation_geometry(), source=source), (ligated,))
 
+    water = add_input("ligation_diluent", "Nuclease-free water for ligation dilution",
+                      MaterialKind.CONDITION)
+    diluted = graph.product("diluted_ligation", "Ligation mixture diluted to 50 µL",
+                            MaterialKind.MOLECULAR, state=ligated.state)
+    graph.react("dilute_ligation", "Dilute the ligation before bead purification",
+                StepKind.GENERIC, ((ligated, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False)
+    current = diluted
+    for round_number, elution_volume in ((1, 50), (2, 21)):
+        prefix = f"ligation_cleanup_{round_number}"
+        beads = add_input(prefix + "_beads", f"Fresh AMPure XP beads for ligation cleanup {round_number}",
+                          MaterialKind.SELECTION)
+        eluate = graph.product(prefix + "_eluate", f"Adapter-ligated DNA in {elution_volume} µL Tris-Cl",
+                               MaterialKind.MOLECULAR, state=ligated.state)
+        rejected = graph.product(prefix + "_waste", "Removed supernatant, washes and residual beads",
+                                 MaterialKind.WASTE)
+        graph.react(prefix, f"Recover adapter-ligated DNA after AMPure cleanup {round_number}",
+                    StepKind.CLEANUP, ((current, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (eluate, rejected), source=source + ", Procedure steps 28–33")
+        graph.discard(rejected, "Physical workup fractions; retained insert lengths can vary.")
+        current = eluate
+    qc = graph.product("preconversion_qc_aliquot", "1 µL aliquot for Qubit DNA concentration",
+                       MaterialKind.QC)
+    stock = graph.product("measured_ligation_stock", "Ligation stock after the Qubit allocation",
+                          MaterialKind.MOLECULAR, state=ligated.state)
+    graph.react("preconversion_qc_allocate", "Withdraw a Qubit aliquot before conversion",
+                StepKind.SPLIT, ((current, InputRole.TEMPLATE),), (qc, stock), changes_molecule=False)
+    result = graph.product("preconversion_concentration", "Qubit DNA concentration",
+                           MaterialKind.CONDITION)
+    assay = add_input("preconversion_qc", "Qubit DNA concentration assay", MaterialKind.CONDITION)
+    measured = graph.product("preconversion_qc_spent", "Spent Qubit assay aliquot", MaterialKind.QC)
+    graph.react("measure_preconversion_dna", "Measure the ligated DNA concentration for allocation",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                (measured, result), changes_molecule=False)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical material outside the library."))
+    conversion_input = graph.product("conversion_input", "Selected adapter-ligated DNA for conversion",
+                                     MaterialKind.MOLECULAR, state=ligated.state)
+    stock_remainder = graph.product("preconversion_stock_remainder", "Untransferred adapter-ligated stock, if present",
+                                    MaterialKind.MOLECULAR)
+    graph.react("allocate_bisulfite", "Select up to 450 ng or 20 µL for conversion, whichever is less",
+                StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (result, InputRole.CONDITION)),
+                (conversion_input, stock_remainder), changes_molecule=False)
+    graph.mark_terminal(Terminal(stock_remainder.id, Disposition.UNRESOLVED,
+                                 "Untransferred stock may be absent. Its fate is unassigned."))
+    graph.declare_reviewed_scope((
+        "ligation_diluent", "dilute_ligation", "ligation_cleanup_1_beads", "ligation_cleanup_1",
+        "ligation_cleanup_2_beads", "ligation_cleanup_2", "preconversion_qc_allocate",
+        "preconversion_qc", "measure_preconversion_dna", "allocate_bisulfite",
+    ), source + ", Procedure steps 28–34")
+
     bisulfite = add_input("bisulfite_reagent", "bisulfite conversion reagent",
                           MaterialKind.CONDITION)
     converted_template = Scene()
@@ -193,7 +243,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.add_step(Step(
         "bisulfite_conversion", "Denature and bisulfite-convert the ligated DNA",
         StepKind.CHEMICAL_CONVERSION,
-        (Input(ligated.id, InputRole.TEMPLATE),
+        (Input(conversion_input.id, InputRole.TEMPLATE),
          Input(bisulfite.id, InputRole.CONDITION)),
         (converted.id,), source=source), (converted,))
 

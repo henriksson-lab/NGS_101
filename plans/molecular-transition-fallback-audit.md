@@ -1946,3 +1946,17 @@ For workup steps, trace discarded and retained fractions through their actual
 physical separations, including when a primer, opposite strand or digestion
 product remains in the same tube. Keep the pending original and its concrete
 publication blocker on each disabled entry.
+
+### Checkpoint 2800 source priorities
+
+When a primer adds a new 5′ tail, preserve that single-stranded interval
+until a checked extension copies it. Verify the resulting duplex before
+using it to establish paired PCR geometry. Keep guide-based kit geometry
+qualified when the historical study stock and native contacts remain open.
+
+Review physical recoveries where the source identifies a retained liquid,
+pellet, or bead-bound stock. Follow the actual fraction through subsequent
+aliquoting and cleanup. The current source report lists 41 disabled entries
+with at least one original marked available and open. Check document identity
+and procedural relevance before assigning these sources, then look for
+sequence and endpoint evidence before changing publication status.

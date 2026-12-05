@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, revcomp
 from pcr import PCRGeometry
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from base_conversion import BasePath
 from protocol_model import role, molecule
 from protocol_graph import (Disposition, Terminal, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -119,31 +119,46 @@ def protocol_graph():
     tailed_scene = Scene()
     tailed_scene.strand('top strand', [body, tail], label='INFERRED — representative dA-tailed duplex')
     tailed_scene.anneal('opposite strand', [body, tail], to='top strand', pair=(body.name, body.name))
+    tailed_scene.overhang('top strand', tail.name, polarity='3-prime', owner='substrate')
+    tailed_scene.overhang('opposite strand', tail.name, polarity='3-prime', owner='substrate')
     tailed_scene.strand('controls', [role('independent sequencing-control species')])
     tailed = g.product('truseq_tailed_dna', 'A-tailed genomic fragments and controls',
                        MaterialKind.MOLECULAR, state=tailed_scene, inferred=True, source=guide)
     g.react('truseq_tail', 'INFERRED — add reciprocal 3′ dA overhangs',
             StepKind.TAILING, ((repaired, InputRole.TEMPLATE), (adenylation, InputRole.CATALYST)),
             (tailed,), source=guide)
+    adapter_geometry = reported_adapter_end(
+        'TruSeq DNA LT adaptor', kind='cohesive', polarity='3-prime',
+        terminal_sequence='T', substrate_scenes=(tailed.state,), inferred=True,
+        statement='Rev. C, p. 67 specifies a single 3′ dT that pairs with the insert 3′ dA. '
+                  'The 2013 oxBS procedure names the kit; the ordered adapter and sealed '
+                  'study junctions remain open.')
     kit = g.input('truseq_kit', 'FC-121-2001 TruSeq DNA LT indexed adapter class',
-                  MaterialKind.ADAPTER, source=DETAIL)
+                  MaterialKind.ADAPTER, state=adapter_geometry.scenes[-1],
+                  inferred=True, source=guide)
     ligase = g.input('truseq_ligase', 'TruSeq adapter ligation mix', MaterialKind.CATALYST, source=guide)
     adapted = g.product('adapted_dna', 'Adapted DNA before the Step 9 bead cleanup', MaterialKind.MOLECULAR,
                         state=_state('TruSeq-adapted genomic DNA; exact sealed junctions open', controls=True))
     g.react('native_library_prep', 'INFERRED — ligate adapters before the Step 9 cleanup',
             StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (kit, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
-            (adapted,), geometry=AdapterLigationGeometry.unavailable(
-                'The guide identifies the adapter class and ligation order. The exact study '
-                'adapter member, occupied ends and sealed junctions remain open.', tailed.state),
-            source=guide)
-    beads = g.input('step9_beads', 'AMPure XP: 1:1 for sonicated DNA; two 80% ethanol washes, dry 30 min, 22.5 µl water', MaterialKind.SELECTION)
-    ox = g.product('ox_aliquot', 'Step 9 oxBS library aliquot', MaterialKind.MOLECULAR, state=adapted.state)
-    bs = g.product('bs_aliquot', 'Step 9 nonoxidized BS aliquot set aside', MaterialKind.MOLECULAR, state=adapted.state)
+            (adapted,), geometry=adapter_geometry, source=guide)
+    beads = g.input('step9_beads', 'AMPure XP: 1:1 for sonicated genomic DNA',
+                    MaterialKind.SELECTION)
+    ethanol = g.input('step9_wash', 'Two 80% ethanol washes', MaterialKind.CONDITION)
+    purified = g.product('step9_purified', 'Adapted DNA eluted in 22.5 µL pure water',
+                         MaterialKind.MOLECULAR, state=adapted.state)
     waste = g.product('step9_waste', 'Step 9 supernatant and washes', MaterialKind.WASTE)
-    g.react('clean_and_split', 'Purify adapted DNA and reserve matched BS sample (Step 9)', StepKind.CLEANUP,
-            ((adapted, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (ox, bs, waste))
+    g.react('step9_cleanup', 'Purify adapted DNA, remove ethanol and elute in water',
+            StepKind.CLEANUP, ((adapted, InputRole.TEMPLATE), (beads, InputRole.SELECTION),
+                               (ethanol, InputRole.CONDITION)), (purified, waste), source=DETAIL)
     g.discard(waste, 'AMPure supernatant and washes physically removed')
+    ox = g.product('ox_aliquot', 'Step 9 oxBS library aliquot', MaterialKind.MOLECULAR,
+                   state=purified.state)
+    bs = g.product('bs_aliquot', 'Step 9 nonoxidized BS aliquot set aside',
+                   MaterialKind.MOLECULAR, state=purified.state)
+    g.react('reserve_bs_aliquot', 'Set aside part of the purified DNA for matched BS',
+            StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (ox, bs), source=DETAIL)
     digestion = g.input('digestion_control', 'digestion-control DNA, 0.5% by weight (Step 10)', MaterialKind.BIOLOGICAL)
     oxmix_scene = _state('native adapted genomic DNA', controls=True)
     oxmix_scene.strand('digestion_control', [role('separate digestion-control DNA')])
@@ -221,7 +236,7 @@ def protocol_graph():
         'sequencing_controls', 'spike_controls', 'truseq_kit', 'truseq_repair_mix',
         'truseq_end_repair', 'truseq_a_tail_mix', 'truseq_tail', 'truseq_ligase',
         'native_library_prep', 'step9_beads',
-        'clean_and_split', 'digestion_control', 'spike_digestion_control', 'p6_column', 'exchange_buffer',
+        'step9_wash', 'step9_cleanup', 'reserve_bs_aliquot', 'digestion_control', 'spike_digestion_control', 'p6_column', 'exchange_buffer',
         'naoh', 'denature', 'perruthenate', 'oxidize', 'recover_oxidized', 'bisulfite', 'truseq_pcr_forward', 'truseq_pcr_reverse',
         'pfuturbo_cx', 'pcr_cycles', 'post_pcr_beads', 'oxbs_bisulfite', 'bs_bisulfite',
         'oxbs_pcr', 'bs_pcr', 'oxbs_cleanup', 'bs_cleanup', 'oxbs_library', 'bs_library'), DETAIL + '; defining 2012 main article; 2013 Supplementary Fig. 1b')

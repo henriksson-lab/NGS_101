@@ -148,12 +148,48 @@ def protocol_graph():
              StepKind.LIGATION,
              ((repaired,InputRole.TEMPLATE),(ready_bead,InputRole.STRUCTURAL),(uv,InputRole.CONDITION),
               (ligase,InputRole.CATALYST)),(barcoded,),geometry=bead_ligation_geometry())
- recovery=graph.input("recovery","70 °C inactivation, perfluorooctanol break, proteinase K, 1.4× then 1× SPRIselect",MaterialKind.SELECTION)
- recovered=graph.product("recovered_dna","purified barcoded DNA",MaterialKind.MOLECULAR)
- unbound=graph.product("ligation_cleanup_loss","oil, proteins and SPRI-excluded material",MaterialKind.WASTE)
- graph.react("recover_barcoded","Break droplets and purify barcoded DNA",StepKind.CLEANUP,
-             ((barcoded,InputRole.TEMPLATE),(recovery,InputRole.SELECTION)),(recovered,unbound),changes_molecule=False)
- graph.discard(unbound,"removed by droplet breaking, proteinase K digestion and SPRIselect cleanup")
+ recovery_source = source + " Methods, Single-cell DNA barcoding in droplets"
+ inactivation_heat = graph.input("ligation_stop_heat", "70 °C for 15 minutes", MaterialKind.CONDITION)
+ stopped = graph.product("stopped_ligation_droplets", "Intact droplets after enzyme inactivation",
+                         MaterialKind.MOLECULAR)
+ graph.react("stop_barcode_ligation", "Heat-inactivate ligase and end-repair enzymes",
+             StepKind.THERMAL_TREATMENT,
+             ((barcoded, InputRole.TEMPLATE), (inactivation_heat, InputRole.CONDITION)),
+             (stopped,), changes_molecule=False, source=recovery_source)
+ breaker = graph.input("recovery", "Perfluorooctanol for emulsion breaking", MaterialKind.CONDITION)
+ aqueous = graph.product("ligation_aqueous", "Aqueous barcoded-DNA fraction", MaterialKind.MOLECULAR)
+ oil = graph.product("ligation_oil_waste", "Separated emulsion oil", MaterialKind.WASTE)
+ graph.react("break_ligation_droplets", "Break the droplets and retain the aqueous fraction",
+             StepKind.EXTRACTION, ((stopped, InputRole.TEMPLATE), (breaker, InputRole.CONDITION)),
+             (aqueous, oil), changes_molecule=False, source=recovery_source)
+ graph.discard(oil, "Outside the transferred aqueous fraction.")
+ proteinase = graph.input("ligation_proteinase_k", "Proteinase K for the recovered aqueous phase",
+                           MaterialKind.CATALYST)
+ digested = graph.product("ligation_deproteinized", "Barcoded DNA with protein digestion products",
+                          MaterialKind.MOLECULAR)
+ graph.react("digest_ligation_protein", "Digest protein in the recovered aqueous phase",
+             StepKind.DEPROTEINIZATION,
+             ((aqueous, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)),
+             (digested,), source=recovery_source)
+ purified = digested
+ for key, ratio, recovery_label in (
+     ("ligation_spri_first", "1.4×", "DNA recovered from the first bead purification"),
+     ("recover_barcoded", "1×", "Barcoded DNA eluted in low-EDTA TE"),
+ ):
+  selection = graph.input(key + "_beads", ratio + " SPRIselect", MaterialKind.SELECTION)
+  kept = graph.product(key + "_kept", recovery_label, MaterialKind.MOLECULAR)
+  waste = graph.product(key + "_waste", "Removed SPRIselect fraction", MaterialKind.WASTE)
+  graph.react(key, "Recover barcoded DNA using " + ratio + " SPRIselect", StepKind.CLEANUP,
+              ((purified, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+              (kept, waste), changes_molecule=False, source=recovery_source)
+  graph.discard(waste, "Removed during this bead workup.")
+  purified = kept
+ recovered = purified
+ graph.declare_reviewed_scope((
+     "ligation_stop_heat", "stop_barcode_ligation", "break_ligation_droplets",
+     "ligation_proteinase_k", "digest_ligation_protein", "ligation_spri_first_beads",
+     "ligation_spri_first", "recover_barcoded_beads",
+ ), recovery_source)
  bisulfite=graph.input("bisulfite","MethylEdge bisulfite reagent in droplets (95 °C 5 min, 54 °C 1 h) after 95 °C denaturation",MaterialKind.CONDITION)
  converted=graph.product("converted_dna","bisulfite-converted barcoded DNA",MaterialKind.MOLECULAR)
  graph.react("bisulfite_conversion","Bisulfite-convert the barcoded DNA in droplets",
@@ -258,7 +294,7 @@ def protocol_graph():
      "nucleus","mnase","mnase_fragmentation","barcode_bead","blocked_complement","ligation_ready_bead",
      "anneal_complement","fusion_condition","droplet_fusion","paired_droplet","fusion_loss",
      "repair_enzymes","end_repair","repaired_fragments","uv_release","ligase","barcode_ligation","barcoded_dna",
-     "recovery","recover_barcoded","recovered_dna","ligation_cleanup_loss","bisulfite",
+     "recovery","recover_barcoded","bisulfite",
      "bisulfite_conversion","converted_dna","desulphonation","desulphonate","clean_converted_dna","bisulfite_waste",
      "random_primer","klenow","random_extension","original_converted_template","extended_dna","rp_cleanup","recover_random_extension","random_copy_heat","denature_random_copy","second_rp_cleanup","denature_cleanup","single_stranded_copy",
      "random_priming_waste","p5_transposon_primer","p7_transposon_bs_primer","kapa_uracil","allocate_p7","pre_pcr_first_copy","pre_pcr","pre_pcr_product",

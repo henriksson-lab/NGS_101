@@ -36,3 +36,14 @@ This bounded pass read two originals: published PMC10400590 JATS Methods191–22
 The first P7 BS extension is now checked on the actual random-primed
 strand. A compatible P5 copy of that extension reproduces the source-derived
 pre-PCR strand. The later duplex populations and study indices remain open.
+
+### Recovery after droplet barcoding
+
+The published Methods, “Single-cell DNA barcoding in droplets,”
+separate heat inactivation from perfluorooctanol breaking. Proteinase K
+treats the transferred aqueous fraction. DNA recovery then uses the
+1.4× SPRIselect purification followed by 1× SPRIselect selection.
+The public schematic follows the aqueous fraction through both
+recoveries into bisulfite treatment and tracks the removed oil and bead
+workup liquids separately.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10400590/)

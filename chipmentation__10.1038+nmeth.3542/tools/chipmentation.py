@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import ProtocolGraph,InputRole as I,MaterialKind as M,StepKind as K,Terminal,Disposition,SequencingPlan,DetailView
 import seqprimers as sp
 import nextera as nx
@@ -32,6 +32,23 @@ def atac_primer_reference():
         Segment('Reverse 3′ arm', ATAC_REVERSE_END, inferred=True),
     ])
     return scene
+
+def conditional_atac_contacts():
+    """Reference contacts on a fully copied S5/S7 fragment."""
+    template = Construct([
+        Segment('S5 handle and mosaic end', nx.ADAPTOR_S5, inferred=True),
+        role('ChIP-selected DNA, sequence variable'),
+        Segment('Opposite mosaic end and S7 handle', revcomp(nx.ADAPTOR_S7), inferred=True),
+    ], name='Conditional filled S5/S7 reference fragment')
+    return PCRGeometry.exact(
+        template,
+        PCRPrimer('Ad1_noMX reference', P5 + ATAC_FORWARD_END, inferred=True),
+        PCRPrimer('Ad2 reference family', P7 + 'N' * 8 + ATAC_REVERSE_END, inferred=True),
+        statement='Both segments face inward on this fully filled, canonical Nextera reference. '
+                  'The equivalent region in the actual nick-translated ChIPmentation preparation '
+                  'and the study-specific index remain unresolved.',
+    )
+
 
 FINAL_LIBRARY=Construct([
     role('forward primer upstream region'),
@@ -137,6 +154,11 @@ def protocol_graph():
      'The eight-base window describes that reference family. Its member and width in the '
      'selected ChIPmentation library, and both native annealing sites, remain unassigned.',
      state=atac_primer_reference()))
+ g.annotate(DetailView(
+     'enrich', 'INFERRED — where the cited primers bind on a filled S5/S7 reference',
+     'The primer contacts are computed on a canonical, fully copied Nextera fragment. '
+     'The schematic retains the source-native tagged DNA as the actual PCR input.',
+     state=conditional_atac_contacts().rows()))
  upper=inp('size_upper_selection','0.7:1 AMPure XP beads to sample',M.SELECTION)
  supernatant=g.product('size_upper_out','DNA remaining in the first supernatant',M.MOLECULAR,state=amp.state)
  long_fraction=g.product('size_upper_waste','First bead-bound fraction enriched for long DNA',M.WASTE)

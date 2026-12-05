@@ -55,3 +55,14 @@ junctions and leaves the adapter arms schematic. The exact 511912 lot,
 full adapter order, and terminal chemical modifications remain unresolved.
 [Original protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4465251/)
 [Historical Bioo manual](https://search.cosmobio.co.jp/cosmo_search_p/search_gate2/docs/BIO_/511911.20120924.pdf)
+
+## Adapter-ligation cleanup and conversion allocation
+
+Procedure steps 28–34 dilute the ligation, recover adapter-ligated DNA
+through two separate AMPure XP cleanups, then measure concentration on a
+1 µL Qubit aliquot. The final eluate from the cleanup is the stock from
+which DNA is selected for conversion, up to 450 ng or 20 µL, whichever is
+less. The concentration measurement informs the allocation and the spent
+assay material remains outside the library. Each cleanup has its own
+excluded fraction. Exact material retained by fragment class and any
+untransferred library stock remain unassigned.

@@ -9,6 +9,22 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedPMC10985248 identity/Fig1/Methods504–508;syntheticassayandNm-VAQidentifiedasseparate,notadopted."
+    },
+    {
+      "id": "neb_e7580_2018_v1",
+      "role": "vendor",
+      "locator": "https://www.researchgate.net/publication/364243172_Protocol_for_use_with_NEBNextR_Small_RNA_Library_Prep_Set_for_IlluminaR_E7300_E7580_E7560_E7330_v1",
+      "original": "https://doi.org/10.17504/protocols.io.t7qermw",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB protocols.io protocol v1, October 2018",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "NJU-seq Version of Record Key Resources Table line 358 and Methods line 508. NEB October 2018 protocols.io v1 full exported protocol, original contents/steps 1–17 on pp. 4–8, verified via author-posted mirror.",
+        "finding": "The manufacturer source matches the named E7580 kit and supports the ordered 3′ ligation, residual adaptor masking with SR RT primer, 5′ ligation, reverse transcription and indexing PCR. The two study arms run separately. Exact occupied RNA ends, primers and historical kit lot are open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -53,6 +69,20 @@
       ],
       "scope": "Bounded conventional human small-RNA library kit identity and PAGE handoff check.",
       "verification": "11 checks, page build and pairing lint passed"
+    },
+    {
+      "round": "2026-12-05-e7580-preparation",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Named kit processing between post-MgR PNK and PAGE recovery on the selected paired HeLa route.",
+      "locations": "NJU-seq Version of Record Key Resources Table line 358 and Methods line 508. NEB October 2018 protocols.io v1 full exported protocol, original contents/steps 1–17 on pp. 4–8, verified via author-posted mirror.",
+      "findings": "The manufacturer source matches the named E7580 kit and supports the ordered 3′ ligation, residual adaptor masking with SR RT primer, 5′ ligation, reverse transcription and indexing PCR. The two study arms run separately. Exact occupied RNA ends, primers and historical kit lot are open.",
+      "oligo_scraper": "Reran defining cached-bundle scan and directly checked the selected published methods. No new kit oligo sequence assigned.",
+      "deferred": [
+        "Actual tail-ligation/MgR-compatible end geometry, selected native kit oligos, PAGE size assignment and study run/read/index geometry. No public sequencing reads sampled."
+      ],
+      "verification": "11 checks, public build and direct paired route checks, zero duplex lint issues, notes build, and source review validation."
     }
   ],
   "linked_information": {

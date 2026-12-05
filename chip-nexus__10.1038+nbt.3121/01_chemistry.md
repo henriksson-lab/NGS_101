@@ -62,3 +62,15 @@ The diagram follows one inferred genomic duplex through those steps,
 showing blunt ends after repair and opposite 3′ dA overhangs before
 adapter ligation. The genomic sequence, actual end distribution and
 occupied products remain open.
+
+## The retained exonuclease boundary
+
+Part C applies lambda exonuclease and then RecJf as distinct reactions
+with washes between them. The named enzymes distinguish 5′-to-3′
+resection of eligible duplex DNA from digestion of accessible
+single-stranded DNA. The selected strand follows Figure 1a's
+crosslink-limited stop base through elution, purification and
+circularization. Its unknown base remains next to the fixed barcode
+after BamHI reopening and amplification, at Read 1 cycle 10 on the
+representative construct. The actual endpoint and recovery of alternative
+molecules remain open. [Published protocol and Figure 1a](https://doi.org/10.1038/nbt.3121) · [NEB exonuclease reference](https://www.neb.com/en/tools-and-resources/selection-charts/properties-of-exonucleases-and-nonspecific-endonucleases)

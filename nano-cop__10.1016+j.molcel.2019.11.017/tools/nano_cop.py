@@ -79,6 +79,29 @@ def deplete_rrna(graph, purified):
     return depleted
 
 
+def recover_biotinylated_rna(graph, tagged):
+    source = "Drexler et al., STAR Methods, 4sU-labeled RNA purification, JATS line 160"
+    organic = graph.input("tag_recovery", "Chloroform/isoamyl alcohol in the phase-lock extraction",
+                          MaterialKind.MOLECULAR, source=source)
+    spin = graph.input("tag_phase_spin", "Phase-lock centrifugation", MaterialKind.CONDITION)
+    aqueous = graph.product("tagged_aqueous", "RNA-containing aqueous fraction", MaterialKind.MOLECULAR)
+    phases = graph.product("tagging_phases", "Excluded organic phase and interphase", MaterialKind.WASTE)
+    graph.react("extract_tagged", "Transfer the aqueous RNA fraction after phase separation",
+                StepKind.EXTRACTION, ((tagged, InputRole.TEMPLATE), (organic, InputRole.STRUCTURAL),
+                                      (spin, InputRole.CONDITION)), (aqueous, phases), source=source)
+    graph.discard(phases, "Outside the transferred aqueous fraction")
+    alcohol = graph.input("tag_isopropanol", "Isopropanol for RNA precipitation", MaterialKind.CONDITION)
+    recovered = graph.product("clean_tagged_rna", "Recovered RNA before affinity capture", MaterialKind.MOLECULAR)
+    supernatant = graph.product("tagging_waste", "Excluded precipitation liquid", MaterialKind.WASTE)
+    graph.react("recover_tagged", "Precipitate and recover the transferred RNA",
+                StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (alcohol, InputRole.CONDITION)),
+                (recovered, supernatant), source=source)
+    graph.discard(supernatant, "Outside the recovered RNA fraction")
+    graph.declare_reviewed_scope(("tag_recovery", "tag_phase_spin", "extract_tagged",
+                                  "tag_isopropanol", "recover_tagged"), source)
+    return recovered
+
+
 def graph_for_tail(tail):
     if tail not in {'A','I','none'}: raise ValueError('source branches are A,I,none')
     g=ProtocolGraph('nano-COP — '+tail+' tail branch',authority=SOURCE,representation='published_instance')
@@ -87,9 +110,7 @@ def graph_for_tail(tail):
     tagged=g.product('biotin_mixture','biotinylated RNA plus soluble reaction products',MaterialKind.MOLECULAR)
     g.react('biotinylate','4sU-dependent biotinylation; retain reaction mixture before separation',StepKind.CHEMICAL_CONVERSION,
             ((rna,InputRole.TEMPLATE),(reagent,InputRole.CONDITION)),(tagged,))
-    clean=g.product('clean_tagged_rna','RNA after chloroform/isopropanol recovery',MaterialKind.MOLECULAR)
-    waste=g.product('tagging_waste','extraction phases and precipitation supernatant',MaterialKind.WASTE)
-    g.react('recover_tagged','Actual extraction and isopropanol precipitation',StepKind.CLEANUP,((tagged,InputRole.TEMPLATE),),(clean,waste));g.discard(waste,'Physical separation, not reaction-generated automatic waste')
+    clean = recover_biotinylated_rna(g, tagged)
     beads=g.input('streptavidin','μMACS streptavidin beads',MaterialKind.SELECTION)
     bound=g.product('bound_rna','biotinylated4sU RNA on streptavidin',MaterialKind.MOLECULAR)
     unbound = g.product('unbound', 'Affinity flow-through', MaterialKind.WASTE)
@@ -132,7 +153,7 @@ def graph_for_tail(tail):
         g.react('supportive_rt','Source supportive RT; resulting cDNA is not sequenced',StepKind.REVERSE_TRANSCRIPTION,
                 ((joined,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(endpoint,))
     g.mark_terminal(Terminal(endpoint.id,Disposition.UNRESOLVED,'Source SQK-RNA001/002 motor-adapter attachment, complete chemical state and acquisition geometry remain unreviewed; no current ONT kit substituted.'))
-    g.declare_reviewed_scope(('labelled_chr_rna','biotin_hpdp','biotinylate','recover_tagged','streptavidin','capture','dtt','release','purify'),SOURCE)
+    g.declare_reviewed_scope(('labelled_chr_rna','biotin_hpdp','biotinylate','streptavidin','capture','dtt','release','purify'),SOURCE)
     return g
 
 def protocol_graph(): return selected_graph()
@@ -152,7 +173,7 @@ def selftest():
 
 
 PAGE_FILE='nano_cop.html'
-SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','capture_hot_buffer','capture_hot_wash','capture_ambient_buffer','capture_ambient_wash','dtt','release_conditions','release','column_reagents','bind_column','column_dnase','digest_column_dna','purify','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
+SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','streptavidin','capture_conditions','capture','capture_hot_buffer','capture_hot_wash','capture_ambient_buffer','capture_ambient_wash','dtt','release_conditions','release','column_reagents','bind_column','column_dnase','digest_column_dna','purify','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
 
 TABLE_S4 = ("Drexler et al. (2020), published Table S4, "
             "https://dhmg.amu.edu.pl/uploads/molcell2022.pdf#page=44")
@@ -258,7 +279,7 @@ def selected_graph():
     cond=inp('tag_conditions','Source1ugRNA/10ul,10percent biotinylation buffer100mMTris7.5/10mMEDTA;24C1.5h800rpm dark',K.CONDITION)
     tagged=g.product('tagged','Biotin-treated4sU RNA with freeHPDP/reaction products; detailed adduct occupancy unassembled',K.MOLECULAR)
     g.react('biotinylate','Source4sU-dependent biotin treatment',S.CHEMICAL_CONVERSION,((rna,R.TEMPLATE),(hpdp,R.STRUCTURAL),(cond,R.CONDITION)),(tagged,))
-    x=clean('recover_tagged',tagged,inp('tag_recovery','Source1:1chloroform/isoamylalcohol24:1 phase-lock separation16000g5min thenisopropanol precipitation',K.SELECTION),'Source post-biotin recovery')
+    x = recover_biotinylated_rna(g, tagged)
     bead=inp('streptavidin','Source microMACS streptavidin bead contribution at2:1volume relation',K.SELECTION)
     capture_conditions = inp('capture_conditions', 'Mix for 15 min at 24 °C and 800 rpm', K.CONDITION)
     kept = g.product('bound_rna', 'Streptavidin-associated biotin-treated RNA', K.MOLECULAR)

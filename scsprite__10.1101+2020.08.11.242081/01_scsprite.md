@@ -174,3 +174,13 @@ while the original study’s spatial-barcoding Methods identify the stock
 by name. The exact study stock and sealed junction remain open.
 [Later SPRITE protocol, adaptor design and Fig. 2](https://doi.org/10.1038/s41596-021-00633-y)
 [scSPRITE spatial-barcoding Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11588347/)
+
+## NHS bead preparation, coupling and quench
+
+The published NHS bead coupling Methods specify preparing the magnetic beads
+with HCl and PBS washes, then resuspending them in PBS/SDS before coupling
+the released complexes. The graph follows covalent coupling, magnetic
+removal of the coupling flow-through, Tris quenching of residual NHS groups
+and the RLT2+/M2 washes. Only the washed bead-associated material continues
+to the spatial barcode ligations. The coupled proteins and site occupancy,
+and the molecular composition of the discarded liquids, remain open.

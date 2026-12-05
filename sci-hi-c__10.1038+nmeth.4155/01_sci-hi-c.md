@@ -84,3 +84,14 @@ pool with AMPure before final EB elution. The graph follows one modeled
 PCR product and the other two contributions into the purified sequencing
 pool. The right-arm primer discrepancy and QC allocation remain open.
 [Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4155/MediaObjects/41592_2017_BFnmeth4155_MOESM254_ESM.pdf)
+
+### Purification before library PCR
+
+Supplementary Protocol §§12.1–12.16 collects the second-round wells by
+column, precipitates the twelve pools separately, and combines the
+recovered pellets before AMPure cleanup. The cleaned DNA then binds
+M-280 streptavidin beads, which are washed and resuspended in EB.
+Section 13.1 identifies those beads as the PCR input. The workflow
+follows the pellet and bead fractions while accounting for the removed
+precipitation, AMPure and streptavidin liquids.
+[Published supplementary protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4155/MediaObjects/41592_2017_BFnmeth4155_MOESM254_ESM.pdf)

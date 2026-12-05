@@ -114,6 +114,20 @@
       ],
       "oligo_scraper": "/tmp/methylc-checkpoint-oligos.txt found no candidates in local defining article. The historical vendor original was read directly.",
       "verification": "Three focused checks, build and pairing lint passed. Source guard has zero exact inputs and three unresolved inputs; no missing-information claim."
+    },
+    {
+      "round": "2026-12-05-preconversion-workup",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 1,
+      "scope": "Original procedure for physical recovery and allocation before conversion. Source bundle scraped.",
+      "locations": "Urich PMC4465251 published JATS lines 311–352, Procedure steps 28–35.",
+      "findings": "Model ligation dilution, two serial AMPure cleanups and separate Qubit and production allocations. Use the Qubit measurement to constrain the selected conversion input, while assay material terminates at QC.",
+      "deferred": [
+        "Recovery by molecular class and actual leftover stock",
+        "Actual conversion kit choice and exact NEXTflex PCR contacts"
+      ],
+      "verification": "Three checks, standard public build, duplex lint, flow and visible sequence assertions, source registry and diff validation."
     }
   ]
 }

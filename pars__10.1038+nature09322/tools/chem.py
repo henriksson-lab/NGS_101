@@ -98,10 +98,34 @@ def protocol_graph():
   fragstate.strand('randomOH',[role('random-fragmentation-only5′OH products')],label='independent non-cleavage-selected population',mod5='OH',mod3='P/cyclicP; heterogeneous')
   fragmented=g.product(prefix+'_fragmented',label+' alkaline-fragmented RNA populations',MaterialKind.MOLECULAR,state=fragstate)
   g.react(prefix+'_fragment','Alkaline-fragment probed RNA before adapter ligation',StepKind.FRAGMENTATION,((cut,InputRole.TEMPLATE),(buffer,InputRole.CONDITION)),(fragmented,))
-  page=g.input(prefix+'_rna_page','6%denaturingPAGE;50–200nt excision,freeze/thaw,4°C overnightdiffusion,ethanol',MaterialKind.SELECTION)
-  selected=g.product(prefix+'_size_selected',label+'50–200nt RNA fraction',MaterialKind.MOLECULAR,state=fragmented.state)
-  off=g.product(prefix+'_offsize','RNA outside50–200nt selected window',MaterialKind.WASTE)
-  g.react(prefix+'_size_select','Recover50–200nt fragments before selective5′ligation',StepKind.SELECTION,((fragmented,InputRole.TEMPLATE),(page,InputRole.SELECTION)),(selected,off));g.discard(off,'Not included in excised source RNA gel fraction.')
+  page = g.input(prefix+'_rna_page', '6% denaturing PAGE', MaterialKind.SELECTION)
+  slice_rna = g.product(prefix+'_size_selected', label+' 50–200 nt excised RNA band',
+                        MaterialKind.MOLECULAR, state=fragmented.state)
+  off = g.product(prefix+'_offsize', 'RNA outside the selected gel window', MaterialKind.WASTE)
+  g.react(prefix+'_size_select', 'Excise the 50–200 nt band', StepKind.SELECTION,
+          ((fragmented, InputRole.TEMPLATE), (page, InputRole.SELECTION)), (slice_rna, off))
+  g.discard(off, 'Outside the excised RNA band')
+  water = g.input(prefix+'_gel_water', 'Water for passive overnight diffusion', MaterialKind.CONDITION)
+  eluate = g.product(prefix+'_gel_eluate', label+' RNA recovered in aqueous eluate',
+                     MaterialKind.MOLECULAR, state=slice_rna.state)
+  gel = g.product(prefix+'_gel_remnant', 'Crushed gel outside the recovered eluate', MaterialKind.WASTE)
+  g.react(prefix+'_gel_recovery', 'Freeze-thaw and crush the slice, then recover RNA in water',
+          StepKind.EXTRACTION, ((slice_rna, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+          (eluate, gel))
+  g.discard(gel, 'Outside the recovered RNA eluate')
+  ethanol = g.input(prefix+'_precipitation_ethanol', 'Ethanol for RNA precipitation',
+                    MaterialKind.CONDITION)
+  selected = g.product(prefix+'_precipitated_rna', label+' RNA recovered for first adapter ligation',
+                       MaterialKind.MOLECULAR, state=eluate.state)
+  supernatant = g.product(prefix+'_precipitation_waste', 'Excluded precipitation liquid',
+                         MaterialKind.WASTE)
+  g.react(prefix+'_precipitate_rna', 'Precipitate and recover the gel-eluted RNA',
+          StepKind.CLEANUP, ((eluate, InputRole.TEMPLATE), (ethanol, InputRole.CONDITION)),
+          (selected, supernatant))
+  g.discard(supernatant, 'Outside the recovered RNA pellet')
+  g.declare_reviewed_scope(tuple(prefix + suffix for suffix in (
+      '_gel_water', '_gel_recovery', '_precipitation_ethanol', '_precipitate_rna')),
+      'Published Supplementary Methods, SOLiD library construction, text lines 99–103')
   mix=g.input(prefix+'_mixa','SOLiD SmallRNAExpressionKit AdapterMixA; selected species/ends unassigned',MaterialKind.ADAPTER)
   ligase=g.input(prefix+'_ligase','kit ligation enzyme mix;16°Covernight',MaterialKind.CATALYST)
   first=g.product(prefix+'_five_ligated',label+'5′adapter-ligated cleavage-target RNA',MaterialKind.MOLECULAR,state=rna_scene(label+' cleavage-defined RNA',five=True,mod3='P/cyclicP; heterogeneous'))

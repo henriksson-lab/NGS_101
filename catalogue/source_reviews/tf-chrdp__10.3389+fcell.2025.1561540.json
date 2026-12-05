@@ -11,6 +11,38 @@
       "inspection_scope": "PublishedmainPMC11925928 header/reagents149–181/Methods265–479/Results497–503, actualFigure1originalPDFp9. SameONEoriginalselectedandclosedbycoordinator; no vendor/SI/predecessor originals read.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "thermo_second_strand_10812_014",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/10812014_Second_Strand_Buffer_man.pdf",
+      "original": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/10812014_Second_Strand_Buffer_man.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "MAN0000906 Rev. 2.0 (2013)",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Description and 5× Second Strand Buffer Composition.",
+        "finding": "The exact catalogue number supplies the 5× buffer for production of second cDNA from the first-strand reaction."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "neb_m0203_blunting",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/products/m0203-t4-dna-polymerase",
+      "original": "https://www.neb.com/en-us/products/m0203-t4-dna-polymerase",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB M0203S product documentation",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "M0203S catalogue row and Product Information.",
+        "finding": "The named polymerase fills recessed 3′ ends or removes 3′ overhangs to blunt DNA. This supports a selected class and does not specify study end occupancy."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -56,6 +88,20 @@
       ],
       "scope": "Regional example in existing end products. No public sequencing reads sampled.",
       "verification": "Wrapper-free build, 49 checks, pairing lint and visible-sequence gate."
+    },
+    {
+      "round": "2026-12-05-cdna-blunting",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "RNA and input-control first- and second-strand cDNA synthesis and end preparation before tagmentation.",
+      "locations": "Defining published PMC11925928 Methods 3.15–3.18 and material list catalogue numbers. Invitrogen MAN0000906 Rev. 2.0 Description and composition. NEB M0203S Product Information and catalogue row.",
+      "findings": "The graph consumes the existing random-primed RNA, synthesizes the second strand in the named coupled enzyme reaction, and models a selected blunt cDNA after T4 DNA polymerase. The selected cDNA state persists through purification and allocations. Kit identity, actual end distribution and exact occupied structures remain source qualified.",
+      "oligo_scraper": "Reran the original defining bundle scan. No new oligo sequences asserted.",
+      "deferred": [
+        "Actual cDNA end distributions, crosslink occupancy, exact Tn5/primers and acquisition footprints. No public sequence reads sampled."
+      ],
+      "verification": "49 checks, public build and direct both-branch state verification, zero duplex lint issues, notes build, and source review validation."
     }
   ],
   "linked_information": {

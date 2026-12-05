@@ -1,9 +1,10 @@
 """Stereo-seq DNA-nanoball patterned-array spatial transcriptomics."""
 from __future__ import annotations
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PCRPrimer
@@ -28,7 +29,7 @@ CAVEAT=("The published Cell STAR Methods print the chip, capture, template-switc
         "is not constructed base by base. The inferred sequencing-library circle uses the phosphorylated F strand; the published MDA primer is same-sense with the R-derived terminal region of that strand. The native initiation geometry remains open. "
         "Chip generation follows Cell Methods 'Generation of Stereo-seq chips': splint ligation, AMPure, 12-cycle "
         "DNB F/R PCR, then RCA/loading and SE25 CID decoding delegated to the MGI DNBSEQ-Tx manual (unidentified revision); "
-        "that DNB step is a warned boundary, and the PCR polymerase is not named.")
+        "the historical closure reagents, RCA primer and PCR polymerase remain unassigned.")
 SPATIAL=feature("coordinate_identifier","spatial_barcode","unknown")
 UMI_FEATURE=feature("molecular_identifier","umi","random")
 SEQ_PRIMERS=()
@@ -111,6 +112,34 @@ def chip_ligation_geometry():
 
 def chip_linear_template():
     return Construct(_oligo1_segments()+_oligo2_segments(),name="linear ligated CID template (oligo1–oligo2)")
+
+
+def chip_circle_reference():
+    """Derive a conditional chip circle from the source phosphorylated PCR strand."""
+    strand = Construct([replace(part, inferred=True) for part in chip_linear_template()],
+                       name="Selected phosphorylated CID PCR strand")
+    return circularize_ssdna(strand, five_prime_phosphate=True)
+
+
+def cid_repeat_view(circle, *, show_primer=False):
+    """Show the repeat order without assigning the native RCA start or copy count."""
+    unit = complement_segments(circle.linear.segments)
+    repeat = tuple(replace(part, name="previous repeat " + part.name) for part in unit)
+    scene = Scene()
+    scene.strand("CID DNB repeat", (*repeat, *unit),
+                 label="INFERRED adjacent complementary traversals, shown from an arbitrary start")
+    scene.junction("CID DNB repeat", repeat[-1].name, unit[0].name, "Copied circle closure")
+    if show_primer:
+        primer = Segment("Published CID sequencing primer", CID_SEQ_PRIMER)
+        site = "CID sequencing-primer site'"
+        scene.anneal("CID read primer", [primer], to="CID DNB repeat",
+                     pair=(primer.name, site), label="Conditional CID read primer contact")
+        bound = scene.strands["CID read primer"]
+        cid_end = scene.strands["CID DNB repeat"].span("25-nt CID'")[1]
+        if not bound.rev or cid_end != bound.span(primer.name)[0]:
+            raise ValueError("The CID read primer must extend into the adjoining CID")
+        scene.mark("CID DNB repeat", "25-nt CID'", "25-base CID interval")
+    return scene
 
 
 def sequencing_circle_reference():
@@ -208,24 +237,27 @@ def protocol_graph():
                                (cid_pcr_beads, InputRole.SELECTION)),
             (chip_input, chip_pcr_waste))
     g.discard(chip_pcr_waste, "Outside the recovered amplification product.")
+    chip_reference = chip_circle_reference()
     chip_circle = g.product("chip_circles", "Inferred circular CID template class",
-                            MaterialKind.MOLECULAR)
-    closure = g.input("chip_circle_reagents", "Circularization reagent class; kit revision unassigned",
-                      MaterialKind.CONDITION)
+                            MaterialKind.MOLECULAR, inferred=True,
+                            state=chip_reference.rows("INFERRED — circle from the phosphorylated PCR strand"),
+                            chemical_state=chip_reference)
+    closure = g.input("chip_circle_reagents", "Inferred CID circle-closing ligase role; kit revision unassigned",
+                      MaterialKind.CATALYST, inferred=True)
     g.react("close_chip_template", "INFERRED — prepare circular CID templates for RCA",
-            StepKind.MAGIC, ((chip_input, InputRole.TEMPLATE), (closure, InputRole.CONDITION)),
-            (chip_circle,), reason="The published Methods specify RCA after PCR cleanup. "
-                                   "The delegated preparation does not establish the closure "
-                                   "splint, ligase or strand selection for this graph.")
+            StepKind.CIRCULARIZATION, ((chip_input, InputRole.TEMPLATE), (closure, InputRole.CATALYST)),
+            (chip_circle,), geometry=CircularizationGeometry.unavailable(
+                "The phosphorylated DNB library F primer supplies one eligible PCR strand. "
+                "The source does not establish the selected strand, closure splint or historical reagents."))
     polymerase = g.input("chip_rca_polymerase", "Polymerase role for chip DNB production",
                          MaterialKind.CATALYST)
     chip_dnbs = g.product("chip_dnbs", "CID-bearing DNA nanoballs before array loading",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, inferred=True, state=cid_repeat_view(chip_reference))
     g.react("make_chip_dnbs", "Generate CID DNA nanoballs by rolling-circle amplification",
             StepKind.EXTENSION, ((chip_circle, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
             (chip_dnbs,))
     patterned = g.product("patterned_dnb", "CID DNBs loaded on the patterned chip", MaterialKind.MOLECULAR,
-                          state=roles("CID DNB array; surface register unassigned"))
+                          state=chip_dnbs.state, inferred=True)
     g.react("load_chip_dnbs", "Load the CID DNA nanoballs onto the patterned chip",
             StepKind.GENERIC, ((chip_dnbs, InputRole.TEMPLATE),), (patterned,), changes_molecule=False)
     cid_primer = g.input("cid_seq_primer", "CID sequencing primer", MaterialKind.OLIGO,
@@ -237,6 +269,10 @@ def protocol_graph():
     g.react("decode_cid", "Decode CIDs by SE25 sequencing from the CID primer", StepKind.HYBRIDIZATION,
             ((patterned, InputRole.TEMPLATE), (cid_primer, InputRole.STRUCTURAL)), (dnb,),
             reason="Methods: single-end SE25 on DNBSEQ-Tx with the CID sequencing primer, whose 3′ end abuts the 25-nt CID in oligo1; duplicated CIDs at non-adjacent spots are filtered computationally.")
+    g.annotate(DetailView(patterned.id, "INFERRED — local CID read primer on a copied repeat",
+                          "The published primer pairs to the complementary repeat and its 3′ end faces the CID. "
+                          "The historical RCA primer, native strand selection and surface register remain open.",
+                          state=cid_repeat_view(chip_reference, show_primer=True)))
     capture_view = Scene()
     capture_view.strand("short capture oligo", list(capture_oligo()), mod5="p")
     capture_view.mark("short capture oligo", "capture handle", "Capture oligo 5′ phosphate")

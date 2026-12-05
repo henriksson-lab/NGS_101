@@ -77,7 +77,10 @@ def adapter_duplex():
 def reverse_primer():return Construct([Segment('sourceP7',il.P7),Segment('sourceB01physicalindex','CGTGAT',feature=INDEX),Segment('sourceannealingarm',il.TRUSEQ_READ2)])
 def selected_relinearization():
     """Follow one adapter-bearing strand through fill, closure and G^GATCC cleavage."""
-    insert = Segment("protected genomic DNA", "X" * 50, placeholder=True)
+    insert = (
+        Segment("retained 5′ stop base", "X", placeholder=True, inferred=True),
+        Segment("protected genomic DNA", "X" * 49, placeholder=True),
+    )
     tail = Segment("retained dA", "A", inferred=True)
     fill = (
         Segment("copied adapter extension", revcomp("AGATC")),
@@ -93,7 +96,7 @@ def selected_relinearization():
     before = Segment("adapter before the cut window", U[:start])
     binding = Segment("BamHI cut window", U[start:start + len(window)])
     after = Segment("adapter after the cut window", U[start + len(window):])
-    precursor = Construct([insert, tail, before, binding, after, *fill],
+    precursor = Construct([*insert, tail, before, binding, after, *fill],
                           name="Representative filled single strand")
     circle = circularize_ssdna(precursor, five_prime_phosphate=True)
 
@@ -104,9 +107,9 @@ def selected_relinearization():
     hybrid.note("circle window", "BamHI cleaves the retained strand at G^GATCC.")
 
     opened = Construct([Segment("adapter after BamHI cleavage", U[cut:]), *fill,
-                        insert, tail, Segment("adapter before BamHI cleavage", U[:cut])],
+                        *insert, tail, Segment("adapter before BamHI cleavage", U[:cut])],
                        name="Representative BamHI-opened library strand")
-    cut_at = len(insert.top) + len(tail.top) + cut
+    cut_at = sum(len(part) for part in insert) + len(tail.top) + cut
     if opened.top() != precursor.top()[cut_at:] + precursor.top()[:cut_at]:
         raise ValueError("opening must rotate the entire retained strand at the BamHI cut")
     return precursor, circle, hybrid, opened
@@ -182,17 +185,40 @@ def protocol_graph():
             S.EXTENSION, ((x, R.TEMPLATE), (polymerase, R.CATALYST), (bases, R.STRUCTURAL),
                           (buffer, R.CONDITION)), (filled,), source=source_fill)
     x = cleanup(g, 'wash_fill', filled, 'Source A–D and Tris washes after fill-in', state=filled.state)
-    for key,label,reagent in [('trim','SourceT4DNApolymerase12C5minendtrim','T4DNApolymerase/dNTP'),('lambda','Sourcelambda37C60min5primeexonucleaseresection','Lambda/DMSO/Triton'),('recj','SourceRecJf37C60minssDNAexonuclease','RecJf/DMSO/Triton')]:
-        x=op(g,key,x,label,S.DIGESTION,reagent=reagent,catalyst=True,product='SourceprocessedDNAclassesplusoriginalDNA,removedDNA/adapterproducts,proteins/beads/reagents;noinstantperfectdepletion')
-        x=cleanup(g,'wash_'+key,x,'Source'+('threeRIPAwashes' if key=='recj' else 'A–D/Triswash')+'after'+key)
-    x=op(g,'elution',x,'Sourceelutionbuffer65C20min',S.EXTRACTION,product='SourceelutedDNA/protein/RNA/reagentsplusbeadsuntilsupernatantcollection')
-    x=cleanup(g,'collect_supernatant',x,'Sourcespin1minandtransfer100ulsupernatantinto100ulTE')
-    x=op(g,'reverse_crosslink',x,'Source65C6hcrosslinkreversal',S.CHEMICAL_CONVERSION,product='DNA/RNA/protein/remnantmixture;noRNAorproteinclearanceasserted')
-    x=op(g,'rnase',x,'SourceRNaseA37C2h',S.DIGESTION,reagent='SourceRNaseA',catalyst=True,product='DNAplusdigestedRNAproducts/proteins/reagentsuntilphenolworkup')
-    x=op(g,'pk',x,'SourceproteinaseK55C2h',S.DEPROTEINIZATION,reagent='SourcePK',catalyst=True)
-    x=cleanup(g,'phenol',x,'Sourcephenolthenphenol/chloroform/IAAextraction')
-    x=cleanup(g,'ethanol',x,'Sourceglycogen/NaOAc/EtOHminus80C2h,pellet/70%wash,resuspend12ul')
-    assay=g.product('qpcr_aliquot','Source1ulqPCRanalyticalallocation;inputcontrolreactionseparate',K.QC);keep=g.product('library_11ul','Source11ulretainedDNAlibrarypreparation',K.MOLECULAR);g.react('allocate_qpcr','Source12ulsplit1ulqPCR/11ullibrary',S.SPLIT,((x,R.TEMPLATE),),(assay,keep));g.mark_terminal(Terminal(assay.id,Disposition.QC,'SourceqPCRmaterialdoesnotbecomelibrarytemplate.'))
+    x=op(g,'trim',x,'Trim DNA ends with T4 DNA polymerase, 12 °C for 5 min',
+         S.DIGESTION,reagent='T4 DNA polymerase and dNTPs',catalyst=True)
+    x=cleanup(g,'wash_trim',x,'Wash A–D and Tris after end trimming')
+    protected = Scene()
+    protected.strand('retained library strand', list(precursor),
+                     label='INFERRED selected strand after resection to a crosslink boundary')
+    protected.mark('retained library strand', 'retained 5′ stop base', 'Unknown stop nucleotide')
+    x=op(g,'lambda',x,'Resect eligible DNA 5′ ends with lambda exonuclease',
+         S.DIGESTION,reagent='Lambda exonuclease M0262S, DMSO and Triton, 37 °C for 60 min',
+         catalyst=True,state=protected,
+         product='Selected barrier-limited strand and additional DNA and digestion products')
+    x=cleanup(g,'wash_lambda',x,'Wash A–D and Tris after lambda exonuclease',state=protected)
+    x=op(g,'recj',x,'Apply RecJf to accessible single-stranded DNA',
+         S.DIGESTION,reagent='RecJf M0264L, DMSO and Triton, 37 °C for 60 min',
+         catalyst=True,state=protected,
+         product='Selected retained library strand and single-stranded digestion products')
+    x=cleanup(g,'wash_recj',x,'Wash the bead-associated preparation three times in RIPA',state=protected)
+    g.declare_reviewed_scope(('lambda_stock','lambda','recj_stock','recj'),
+                             'Published Supplementary Protocol 1 Part C and main Figure 1a; '
+                             'NEB M0262 and M0264 enzyme specificity.')
+    x=op(g,'elution',x,'Sourceelutionbuffer65C20min',S.EXTRACTION,
+         state=protected,product='SourceelutedDNA/protein/RNA/reagentsplusbeadsuntilsupernatantcollection')
+    x=cleanup(g,'collect_supernatant',x,'Sourcespin1minandtransfer100ulsupernatantinto100ulTE',
+              state=protected)
+    x=op(g,'reverse_crosslink',x,'Source65C6hcrosslinkreversal',S.CHEMICAL_CONVERSION,
+         state=protected,product='DNA/RNA/protein/remnantmixture;noRNAorproteinclearanceasserted')
+    x=op(g,'rnase',x,'SourceRNaseA37C2h',S.DIGESTION,reagent='SourceRNaseA',catalyst=True,
+         state=protected,product='DNAplusdigestedRNAproducts/proteins/reagentsuntilphenolworkup')
+    x=op(g,'pk',x,'SourceproteinaseK55C2h',S.DEPROTEINIZATION,reagent='SourcePK',catalyst=True,
+         state=protected)
+    x=cleanup(g,'phenol',x,'Sourcephenolthenphenol/chloroform/IAAextraction',state=protected)
+    x=cleanup(g,'ethanol',x,'Sourceglycogen/NaOAc/EtOHminus80C2h,pellet/70%wash,resuspend12ul',
+              state=protected)
+    assay=g.product('qpcr_aliquot','Source1ulqPCRanalyticalallocation;inputcontrolreactionseparate',K.QC);keep=g.product('library_11ul','Source11ulretainedDNAlibrarypreparation',K.MOLECULAR,state=protected);g.react('allocate_qpcr','Source12ulsplit1ulqPCR/11ullibrary',S.SPLIT,((x,R.TEMPLATE),),(assay,keep));g.mark_terminal(Terminal(assay.id,Disposition.QC,'SourceqPCRmaterialdoesnotbecomelibrarytemplate.'))
     x = op(g, 'denature', keep, 'Denature the library aliquot', S.THERMAL_TREATMENT,
            state=precursor, product='Selected filled strand plus other denatured material')
     cyclase = g.input('circle_stock', 'Source CircLigase', K.CATALYST)
@@ -236,8 +262,7 @@ def protocol_graph():
         'wash_ligate_condition', 'wash_ligate',
         'fill_stock', 'fill_nts', 'fill_buffer', 'fill', 'wash_fill_condition', 'wash_fill',
         'trim_stock', 'trim', 'wash_trim_condition', 'wash_trim',
-        'lambda_stock', 'lambda', 'wash_lambda_condition', 'wash_lambda',
-        'recj_stock', 'recj', 'wash_recj_condition', 'wash_recj',
+        'wash_lambda_condition', 'wash_lambda', 'wash_recj_condition', 'wash_recj',
         'elution_stock', 'elution', 'collect_supernatant_condition', 'collect_supernatant',
         'reverse_crosslink_stock', 'reverse_crosslink', 'rnase_stock', 'rnase',
         'pk_stock', 'pk', 'phenol_condition', 'phenol', 'ethanol_condition', 'ethanol',
@@ -266,6 +291,8 @@ def render_page():
         protocol_graph_panels(graph),
         '<h2>Primer binding after BamHI reopening</h2>',
         panel(geometry.rows(), caption='INFERRED — representative first-copy-derived duplex'),
+        '<p>On the selected construct, Read 1 traverses the five-base UMI and four-base '
+        'fixed barcode before reaching the inferred Lambda stop base at cycle 10.</p>',
         sp.section(library, READ_PRIMERS, required_roles=("Read 1",), read_lengths=READ_LENGTHS),
         '</main>',
     ))

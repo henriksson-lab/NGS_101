@@ -108,3 +108,15 @@ second bead recovery. The graph now follows the supernatant from the
 first cut into the second treatment and carries the recovered library
 directly into sequencing. Exact recovery by fragment size remains open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/)
+
+### Conditional ATAC primer contacts
+
+The defining amplification Methods cite the custom Nextera primers from
+Buenrostro et al. The cited Supplementary Table 1 gives Ad1_noMX and the
+indexed Ad2 family. On a fully copied canonical S5/S7 fragment, their
+shared 3′ regions pair inward across the insert. The public schematic
+shows this calculated reference alongside the native nick-translated
+input. The selected ChIPmentation sample’s native transposome arms,
+first-copy register and study index are still unassigned.
+[ChIPmentation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/)
+· [ATAC-seq Supplementary Table 1](https://doi.org/10.1038/nmeth.2688)

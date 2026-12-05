@@ -98,3 +98,14 @@ MALBAC-DT implementation with six-base cell identifiers and an RT-Bn
 mispriming control. Its reported three final cycles differ from the
 published original-plate five cycles. The model uses the published procedure
 and leaves study-specific oligo assignments open. [Author dissertation](http://nrs.harvard.edu/urn-3:HUL.InstRepos:42015177)
+
+## Original-plate pooling before Nextera
+
+The published original-plate Methods specify combining 1 µL from each well
+and purifying the combined material with 0.8× AMPure before Nextera
+tagmentation. The graph follows one representative well aliquot and the
+other original-plate contributions into the same pool. It carries the
+recovered fraction into tagmentation and tracks the untransferred well
+stock and bead workup fractions separately. The automated K562 route
+uses a distinct TruePrep preparation. Its summary does not give the
+original-plate recovery details.
