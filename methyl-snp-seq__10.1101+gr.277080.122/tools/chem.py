@@ -39,7 +39,7 @@ def open_duplex_end(*, tailed=False):
     return view
 
 
-def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None):
+def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None,output_kind=K.MOLECULAR):
     inputs=[(x,R.TEMPLATE)];kwargs={}
     if kind==S.FRAGMENTATION:
         conditions=g.input(key+'_reagent',reagent,K.CONDITION);inputs.append((conditions,R.CONDITION))
@@ -80,7 +80,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
             'end. The adapter contact and exact junction remain open.',
             x.state, adapter.state,
         )
-    y=g.product(key+'_product',product or label+'; sourcecompanions retaineduntilactualseparation',K.MOLECULAR,state=state,chemical_state=chemical_state)
+    y=g.product(key+'_product',product or label+'; sourcecompanions retaineduntilactualseparation',output_kind,state=state,chemical_state=chemical_state)
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
@@ -225,9 +225,31 @@ def graph_for_scope(targeted=False):
     x=op(g,'nick',x,'SourceSI UDG/EndoIV37C15min; printednameboundary retained',S.DIGESTION,reagent='SourceUDGM0280/printedSI EndoIVM0304; '+NAME_BOUNDARY,product='Uracil excision/incision-containing DNA classes, base/cleavageproducts and enzymes retained')
     x=op(g,'nick_translate',x,'SourceDNAPolI/5-mdCTP20C30min added directly without purification',S.EXTENSION,reagent='Actual1ulDNApolI+0.5ul10mMd(A,G,T)TPmix+0.5ul10mM5-mdCTP, freshdirectadditions',product='Translation/replacement reaction mixture; selected original/protectedcopy class shown with displacedDNA products. Opposingnick encounter creates source half-dumbbell classes; fullcut geometry unresolved', state=open_duplex_end())
     x=op(g,'a_tail',x,'INFERRED — Taq adds dA at the open end at 65 °C for 30 min',S.TAILING,reagent='Actual2ulTaqM0267+1ul100mMdATPaddedto50ulPolImix; sourceprintsfinal2mM andnextcleanup50ul, conventionunassembled', state=open_duplex_end(tailed=True))
-    x=clean(g,'tail_cleanup',x,'SourceZymo80ntcleanup afterTaq; printed50ulcleanup despite3uladdedafter50ulPolImix, volumeconventionunassembled')
+    tail_source = "Published Supplemental protocol, Step 4, Nick translation and dA tailing"
+    chill = g.input('tail_cooling', 'Cool the completed dA-tailing reaction to 12 °C',
+                    K.CONDITION, source=tail_source)
+    cooled = g.product('cooled_tail_product', 'Cooled dA-tailed reaction mixture',
+                       K.MOLECULAR, state=x.state, inferred=True)
+    g.react('cool_tailed_dna', 'Cool the tailed DNA before column purification',
+            S.THERMAL_TREATMENT, ((x, R.TEMPLATE), (chill, R.CONDITION)),
+            (cooled,), changes_molecule=False, source=tail_source)
+    x = clean(g, 'tail_cleanup', cooled,
+              'Recover tailed DNA by column and elute in Tris; printed cleanup volume remains unresolved')
+    g.declare_reviewed_scope(('tail_cooling', 'cool_tailed_dna',
+                              'tail_cleanup_condition', 'tail_cleanup'), tail_source)
     x=op(g,'y_adapter',x,'SourcemethylatedYadapterligation20C1h',S.LIGATION,reagent='SourceSI methylatedadapterE7165/E7140 andM0367; mainE7536 identityunreconciled',product='Y-adapter/one-hairpin linked selected DNA plus remaining source reaction classes; exact adapterjunction unassembled')
-    x=clean(g,'y_cleanup',x,'Source0.8xSPRI cleanup')
+    dilution_source = "Published Supplemental protocol, Step 5, Ligation to the methylated Illumina adapter"
+    adjustment = g.input('ligation_volume_adjustment', 'Adjust the ligation mixture volume to 50 µL',
+                         K.CONDITION, source=dilution_source)
+    adjusted = g.product('adjusted_y_ligation', 'Volume-adjusted methylated-adapter ligation mixture',
+                         K.MOLECULAR, state=x.state)
+    g.react('adjust_y_ligation', 'Adjust the ligation mixture volume before SPRI recovery',
+            S.GENERIC, ((x, R.TEMPLATE), (adjustment, R.CONDITION)), (adjusted,),
+            changes_molecule=False, source=dilution_source)
+    x = clean(g, 'y_cleanup', adjusted,
+              'Recover the methylated-adapter ligation on SPRI beads and elute in LowTE')
+    g.declare_reviewed_scope(('ligation_volume_adjustment', 'adjust_y_ligation',
+                              'y_cleanup_condition', 'y_cleanup'), dilution_source)
     bisulfite_source = 'Published Supplemental protocol, Sodium bisulfite treatment, step 6'
     evaporation = g.input('bisulfite_evaporation', 'Evaporate solvent to the specified input volume',
                           K.CONDITION)
@@ -269,7 +291,7 @@ def graph_for_scope(targeted=False):
     g.declare_reviewed_scope(
         ('bisulfite_column', 'bisulfite_bind', 'desulfonation_buffer', 'desulfonate',
          'bisulfite_recovery_condition', 'bisulfite_recovery'), reference)
-    x=op(g,'pcr',x,'SourceQ5UM0597 PCR; SI8cycles',S.PCR,reagent='SourceQ5U andunassembled indexprimer/template geometry',product='PCR descendants plus original convertedtemplates/primers/remnants; C→U physicaltemplate andTreportedDNA are distinct',state=linked_library_state(amplified=True))
+    x=op(g,'pcr',x,'SourceQ5UM0597 PCR; SI8cycles',S.PCR,reagent='SourceQ5U andunassembled indexprimer/template geometry',product='PCR descendants plus original convertedtemplates/primers/remnants; C→U physicaltemplate andTreportedDNA are distinct',state=linked_library_state(amplified=True),output_kind=K.LIBRARY)
     if targeted:
         x=selected(g,'target_allocation',x,'Actual200–300ngindexedlibrary contribution tosourcecapturepool')
         others=g.input('other_capture_libraries','Actualotherindexedlibrarycontributions tosourcecapturepool; amount/membershipunassigned',K.MOLECULAR)
@@ -277,8 +299,10 @@ def graph_for_scope(targeted=False):
         g.react('capture_pooling','Sourceactualcapturepool withdistinctlibrarycontributions',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pooled,));x=pooled
         x=op(g,'target_capture',x,'Source200–300ngindexedlibrary pool thenTwistHumanCoreExome102025 enrichment',reagent='HistoricalTwistcapturekit; actual molecularselection/primergeometry unreviewed',
              state=linked_library_state(amplified=True, duplex=False))
-        x=op(g,'target_pcr',x,'SourceNEBNextQ5M0544+E7603 quantprimer mix enrichmentPCR',S.PCR,reagent='SourceQ5M0544; distinct from initialQ5U')
+        x=op(g,'target_pcr',x,'SourceNEBNextQ5M0544+E7603 quantprimer mix enrichmentPCR',S.PCR,reagent='SourceQ5M0544; distinct from initialQ5U',output_kind=K.LIBRARY)
     x=selected(g,'loading',x,'ActualselectedsourceDNA-librarycontribution, volumes/poolingunassigned')
+    g.declare_reviewed_scope(('loading', x.id),
+                             'Published main Methods, human library sequencing; Supplemental protocol Step 7')
     g.sequence(x, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                read_lengths={'Read 1':100, 'Read 2':100},
                                limitation='Human NovaSeq 6000. Exact primer landing, index acquisition '

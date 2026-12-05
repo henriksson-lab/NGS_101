@@ -165,12 +165,14 @@ def opaque(g,key,x,label,kind=S.MAGIC,*,state=None):
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalytic else R.CONDITION)),(out,),**kw)
     return out
 
-def native_cleanup(g, key, precursor, caption, method, retained, *, state=None):
-    stock = g.input(key + '_condition', method, K.CONDITION)
-    selected = g.product(key + '_product', retained, K.MOLECULAR, state=state)
-    excluded = g.product(key + '_excluded', 'Material excluded by this workup', K.MOLECULAR)
+def native_cleanup(g, key, precursor, caption, method, retained, *, state=None,
+                   source=LAB_PROTOCOL, inferred=False):
+    stock = g.input(key + '_condition', method, K.CONDITION, inferred=inferred)
+    selected = g.product(key + '_product', retained, K.MOLECULAR, state=state,
+                         inferred=inferred)
+    excluded = g.product(key + '_excluded', 'Material excluded by this workup', K.WASTE)
     g.react(key, caption, S.CLEANUP, ((precursor, R.TEMPLATE), (stock, R.CONDITION)),
-            (selected, excluded), changes_molecule=False, source=LAB_PROTOCOL)
+            (selected, excluded), changes_molecule=False, source=source)
     g.mark_terminal(Terminal(excluded.id, Disposition.DISCARD,
                              'Composition and recovery by molecular class are unassigned.'))
     return selected
@@ -222,15 +224,27 @@ def protocol_graph():
                              'The detailed protocol also describes optional pre-conversion PCR QC. '
                              'No fate is assigned to this remainder on the main route.'))
     bisulfite = g.input('bisulfite_condition', 'EZ DNA Methylation-Lightning kit', K.CONDITION)
-    converted = g.product('bisulfite_product', 'Bisulfite-treated fragments and reaction companions',
+    converted = g.product('bisulfite_product', 'Bisulfite-treated fragments before desulfonation and reaction companions',
                           K.MOLECULAR)
     g.react('bisulfite', 'Convert the nick-translated library with bisulfite', S.CHEMICAL_CONVERSION,
             ((conversion_aliquot, R.TEMPLATE), (bisulfite, R.CONDITION)), (converted,),
             source=LAB_PROTOCOL)
-    x = native_cleanup(g, 'pre_pcr_workup', converted, 'Recover converted single-stranded DNA',
-                       'EZ DNA Methylation-Lightning kit purification',
-                       'Recovered converted preparation including a conditional repaired A/B strand',
-                       state=selected_pcr_template())
+    kit_guide = 'Zymo EZ DNA Methylation-Lightning instructions, pp. 4–5; study revision open'
+    bound = native_cleanup(
+        g, 'conversion_column', converted, 'INFERRED — bind treated DNA and wash the column',
+        'Zymo-Spin IC column, binding buffer and initial wash', 'Column-bound treated DNA',
+        source=kit_guide, inferred=True)
+    desulfonation_buffer = g.input('desulfonation_buffer', 'L-Desulphonation Buffer',
+                                   K.CONDITION, inferred=True)
+    desulfonated = g.product('desulfonated', 'Column-bound desulfonated DNA', K.MOLECULAR,
+                             inferred=True)
+    g.react('desulfonate', 'INFERRED — complete conversion on the column',
+            S.CHEMICAL_CONVERSION, ((bound, R.TEMPLATE), (desulfonation_buffer, R.CONDITION)),
+            (desulfonated,), source=kit_guide)
+    x = native_cleanup(
+        g, 'pre_pcr_workup', desulfonated, 'INFERRED — wash and elute converted single-stranded DNA',
+        'Post-desulfonation washes and elution', 'Recovered preparation with conditional A/B strand',
+        state=selected_pcr_template(), source=kit_guide, inferred=True)
     g.annotate(DetailView(
         x.id, 'INFERRED — PE-PCR 2 contact on a selected converted strand',
         'The B-side adapter body supplies the PE-PCR 2 site. The reciprocal primer needs a later copy.',

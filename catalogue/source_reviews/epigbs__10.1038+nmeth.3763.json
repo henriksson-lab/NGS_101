@@ -3,6 +3,21 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "zymo_lightning_vendor_instructions",
+      "role": "vendor",
+      "locator": "https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=fa4576680568fec3729b4f1b54011fe790149c71&prid=original&vid=dc360b467c7a6ceee078c3b662a545cf71eaea87",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Zymo instruction manual for D5030T/D5030/D5031, distributor mirror; study edition unverified",
+      "pass_1": {
+        "reviewer": "checkpoint_3000_source_reader",
+        "date": "2026-12-05",
+        "locations": "pp. 4–5, overview and steps 3–9",
+        "finding": "Supports binding treated DNA to a column, desulfonation while bound, and subsequent washes and elution in the kit family named by the companion protocol."
+      },
+      "pass_2": null
+    },
+    {
       "id": "published_si",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/epigbs__10.1038+nmeth.3763/nmeth.3763_41592_2016_BFnmeth3763_MOESM158_ESM.pdf.txt",

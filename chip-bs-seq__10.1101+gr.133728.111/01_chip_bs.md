@@ -70,3 +70,20 @@ then recover DNA from each using MinElute Gel Extraction. The private
 schematic now follows each slice through its own extraction and
 into its own diagnostic aliquot and bisulfite route.
 [Defining library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)
+
+## Recovery after EpiTect conversion
+
+Brinkman Methods line 150 delegates conversion to the QIAGEN procedure for DNA
+isolated from FFPE samples. The period [QIAGEN EpiTect Bisulfite Handbook,
+September 2009](https://abcdocz.com/doc/261396/sample-andamp%3B-assay-technologies-epitect-bisulfite-handbook),
+catalogue 59104, FFPE procedure pp. 26–30, specifies binding to a spin
+column, washing, desulfonation on the membrane, further washes and elution.
+The graph shows those recovery stages after the second treatment for each
+size fraction. The exact study handbook edition and the recovery or transfer
+between the two conversion treatments remain open.
+
+The Illumina patent US8822150B2 describes LPX-named primers in a multiplexing
+design. It does not identify its SEQ ID 7 and 8 as the LPX 1.1 and 2.1 pair
+named in the Brinkman Methods. Gu et al. 2011 Figure 4 is an identified
+predecessor adapter diagram whose original image still needs review. Neither
+reference establishes an exact ChIP-BS primer body or binding site here.

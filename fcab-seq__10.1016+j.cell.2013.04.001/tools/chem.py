@@ -68,7 +68,8 @@ NOTES='01_fcab-seq.html'
 SOURCE='AssociatedmanuscriptNIHMS463944 mainResultsbase-resolutionsection/Methods146–148/Fig6; DOI10.1016/j.cell.2013.04.001. ChemistrySI01/02gated.'
 CAVEAT='Main148 says bisulfite thermal programme run twice or high-throughput bisulfite amplicon sequencing (see Extended Procedures); exact applicability of twice-program to this selectedamplicon route is unreviewed, not silently assumed or declared a publication error. SelectedsourceampliconfCABroute; ChIP-fCAB and separatefC-Sealaffinityassay aredistinctsourcebranches. O-ethylhydroxylamine protection isnot sodiumborohydridereduction. No wholelibrary/sourceprimerbody or idealconversiondistribution inferred.'
 READOUT='SourceFig6deepampliconNGS ofprotectedandordinarybisulfitepreparations; exactplatform/cycles/primergeometry unreviewed.5fCis computationallyinferred bycomparison ofprotectedC-likecalls withordinarybisulfite; protectiondoesnotchemicallyreplace5fCwithC.'
-PREVIEWS=(('ProtectedfCABampliconpreparation','library_protected'),)
+PREVIEWS = (('Protected fCAB amplicon preparation', 'library_protected'),
+            ('Ordinary bisulfite comparison', 'library_ordinary'))
 @dataclass(frozen=True)
 class FormylDNA:
     reference:str
@@ -81,6 +82,17 @@ class FormylDNA:
     def modifications(self):return {i:'EtONH2-protected5fCoxime' if self.protected else '5fC' for i in self.sites}
     def source_reported_class(self):return {i:'C-like' if self.protected else 'T-like' for i in self.sites}
 
+def conversion_window(label, base, note):
+    window = Scene()
+    site = Segment('Site originally carrying 5fC', base, note=note)
+    window.strand('selected genomic strand', (
+        Segment('Unknown upstream DNA', 'X' * 8, placeholder=True),
+        site,
+        Segment('Unknown downstream DNA', 'X' * 8, placeholder=True),
+    ), label=label)
+    return window
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     dna=g.input('dna','SourcegenomicDNA, selecteddeepampliconroute; native5fCsitesunassigned',K.MOLECULAR,state=pop('source5fC/othercytosine-containinggenomicDNA'),primary=True)
@@ -91,7 +103,19 @@ def protocol_graph():
     prot=op(g,'protect','Source10mMO-ethylhydroxylamine/100mMMESpH5,37C2h',S.CHEMICAL_CONVERSION,prot,pop('5fCoxime-protectedDNA pluspossibleunprotected5fC/othercytosines/reagentremnants'),'Actual source O-ethylhydroxylamine contribution10mM; no NaBH4reduction/5hmCsubstitution',K.MOLECULAR,R.STRUCTURAL,extra_inputs=((protection,R.CONDITION),))
     prot=cleanup(g,'protect_cleanup','SourceQiagennucleotideremovalkit',prot,prot.state)
     for branch,current in (('protected',prot),('ordinary',bs)):
-        current=op(g,'bisulfite_'+branch,'SourceEpiTect/delegated highthroughputbisulfite route; general twice-program wording, selectedamplicon applicability unreviewed',S.MAGIC,current,pop('sourcebisulfiteprocessedDNA,'+('protected5fC-derivativeclasses/' if branch=='protected' else 'ordinaryunprotected5fC-derivedclasses/')+'othercytosineproducts andpossibledegradation/carryover; exactdistributionsunassembled'),'HistoricalEpiTect/amplicon supplies; main148 says twice-program or highthroughputamplicon sequencing, exact selectedbranch programme/fullphysicalbaseproducts unreviewed')
+        branch_protected = branch == 'protected'
+        state = conversion_window(
+            'Representative protected 5fC site after bisulfite' if branch_protected
+            else 'Representative unprotected 5fC site after bisulfite',
+            'C' if branch_protected else 'U',
+            'Physical O-ethylhydroxylamine-protected 5fC derivative' if branch_protected
+            else 'Physical uracil after deamination of an unprotected 5fC site',
+        )
+        current = op(
+            g, 'bisulfite_' + branch, 'Convert the ' + branch + ' preparation with bisulfite',
+            S.CHEMICAL_CONVERSION, current, state,
+            'Bisulfite treatment. The selected amplicon thermal program and kit details remain unreviewed.',
+        )
         forward = g.input(branch+'_forward', 'Locus-specific forward primer; study sequence unassigned', K.OLIGO)
         reverse = g.input(branch+'_reverse', 'Locus-specific reverse primer; study sequence unassigned', K.OLIGO)
         polymerase = g.input(branch+'_polymerase', 'Amplification polymerase; study enzyme unassigned', K.CATALYST)
@@ -114,6 +138,13 @@ def protocol_graph():
                 ((amplicons,R.TEMPLATE),(kit,R.CONDITION)),(lib,),
                 reason='Figure 6B/C establishes the input amplicons and sequencing endpoint. The exact preparation and whether separate adapter addition occurred remain unreviewed.')
         native(g,lib,'SourceFig6deepampliconNGS; exactplatform/run/primer/endgeometryunreviewed.')
+    g.declare_reviewed_scope((
+        'dna', 'sonicate', 'sonicate_stock', 'compare_split', 'protection_programme',
+        'protect_stock', 'protect', 'protect_cleanup_condition', 'protect_cleanup_step',
+        'bisulfite_protected_stock', 'bisulfite_protected',
+        'bisulfite_ordinary_stock', 'bisulfite_ordinary',
+    ), "Song et al., associated manuscript Results, 5fC base-resolution detection, and "
+       "Experimental Procedures, Hydroxylamine protection of 5fC for bisulfite sequencing")
     g.add_source_item(SourceItem('gated_si','ActualExtendedExperimentalProceduresSupplement01/02','https://pmc.ncbi.nlm.nih.gov/articles/instance/3657391/bin/NIHMS463944-supplement-01.pdf and supplement-02.pdf; originalgatesrecorded.'))
     return g
 

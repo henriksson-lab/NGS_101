@@ -40,3 +40,14 @@ The original [CODEC paper](https://doi.org/10.1038/s41588-023-01376-0), Methods 
 ### Purification after library PCR
 
 The [published supplementary methods, Library amplification](https://pmc.ncbi.nlm.nih.gov/articles/PMC12135180/#sup1) specify two consecutive 0.65× AMPure XP purifications and put the 20 µL elution after the second. The private preparation graph represents each cleanup and its excluded fractions separately. The first elution volume and recovery of individual DNA classes remain unassigned.
+
+
+## Linked strands entering APOBEC treatment
+
+Supplementary Figure S1A shows the selected Phi29 product as an
+annealed molecule. Each strand links an original genomic interval to
+a copy of the opposite original. The schematic preserves those paired
+intervals through oxidation and bead purification. The Supplementary
+Methods add 4 µL formamide to the 16 µL oxidation eluate before heating
+and cooling. This separates the strands while preserving the covalent
+links. The central adapter fold and USER cleavage sites remain unresolved.

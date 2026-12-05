@@ -76,3 +76,17 @@ blunt hairpin ligation, nuclease treatment and bead recovery as an
 inferred reference for the study. The exact vendor original, complete
 study adapter and primer identities, and chemistry of the actual
 junctions remain open. [Malig and Chedin protocol](https://escholarship.org/content/qt34k0m8vr/qt34k0m8vr.pdf#page=10)
+
+
+## Extraction before non-denaturing conversion
+
+The defining SMRF-seq Methods delegate DNA extraction to Sanz and Chédin
+2019 and shorten proteinase K treatment to two hours. In the cited
+procedure, SDS/proteinase K lysis is followed by organic extraction.
+The top aqueous phase is retained, precipitated with sodium acetate and
+ethanol, washed, dried and resuspended in TE before restriction digestion.
+The schematic follows this material handoff for extracted DNA. The study's
+restriction conditions and separate direct-lysis branch are independent of
+the predecessor extraction.
+
+[Sanz and Chédin, Nature Protocols 2019, steps 3–9](https://doi.org/10.1038/s41596-019-0159-1)

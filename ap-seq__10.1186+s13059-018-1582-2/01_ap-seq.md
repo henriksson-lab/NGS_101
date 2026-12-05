@@ -66,3 +66,5 @@ in its repair mix. Its standard formulation and lesion-class tests leave the
 historical study's reaction conditions and the fate of its ARP-bearing DNA
 unresolved. No public sequencing reads were sampled.
 [NEB M0309, Kit Components and Product Notes](https://www.neb.com/products/m0309-precr-repair-mix)
+
+The streptavidin beads are washed in 1 M NaCl in TE, then suspended in 2 M NaCl in TE for DNA capture. After capture, the salt washes remove liquid from the DNA-bound beads. A separate suspension in TE feeds PreCR. The selected DNA state carries through each physical handoff. [Published AP-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6284305/).

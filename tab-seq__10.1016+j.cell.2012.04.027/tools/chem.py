@@ -20,7 +20,7 @@ TITLE='TAB-seq — TET-assisted bisulfite sequencing'
 NOTES='01_tab_seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.cell.2012.04.027">Yu et al., Cell2012</a>, ExperimentalProcedures144–146; authors\' later published2012 detailed protocol PMC3641661 is a separately scoped companion reference.'
 SUMMARY='βGT protects5hmC as5gmC; mTet1 oxidizes5mC to5caC. After bisulfite conversion and DNA copying, original5hmC positions preferentially reportC while C/5mC positions reportT.'
-CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native WGBS adapter/index/primer assembly and acquisition remain unassigned; The authors’ whole-genome protocol cites Illumina guide 15021861 Rev A, which remains inaccessible. A separate reference shows the geometry in Rev B. No canonical TruSeq shell or fixed index width is substituted. The source authors’ H1 whole-genome library example names PfuTurbo Cx Hotstart polymerase; the original Cell supplement remains open.'
+CAVEAT='Physical5gmC-bearing originals are distinct from normalC daughter-DNA readout. Conversion is not assumed complete. The inferred H1 reference separates pre-bisulfite end preparation, methylated adapter ligation and gel recovery. Native WGBS adapter/index/primer assembly and acquisition remain unassigned; The authors’ whole-genome protocol cites Illumina guide 15021861 Rev A, which remains inaccessible. A separate reference shows the geometry in Rev B. No canonical TruSeq shell or fixed index width is substituted. The source authors’ H1 whole-genome library example specifies MethylCode conversion and an analytical qPCR aliquot to set cycle count before PfuTurbo Cx Hotstart production PCR; the original Cell supplement remains open.'
 FINAL_LIBRARY=Construct([role('native WGBS endA; sequence/geometry unassigned'),role('daughter DNA:original5hmC can readC; originalC/5mC can readT'),role('native opposite/index end; identity/count/width unassigned')],name='TAB native WGBS readout reference')
 FINAL_CAPTION='Native endpoint roles; original modification is not copied as a glucose group onto daughter DNA.'
 SEQ_PRIMERS=()
@@ -172,9 +172,24 @@ def protocol_graph():
  g.declare_reviewed_scope(('wgbs_repair_mix','wgbs_repair','wgbs_tail_mix','wgbs_tail',
                            'wgbs_adapter','wgbs_ligase','wgbs_ligate','wgbs_gel_reagent','wgbs_gel'),
                           H1_LIBRARY_SOURCE)
- bisulfite=g.input('bisulfite','TAB bisulfite conversion; whole-genome native implementation unassigned',MaterialKind.CONDITION)
+ bisulfite=g.input('bisulfite','Invitrogen MethylCode kit in the H1 library reference',
+                   MaterialKind.CONDITION,inferred=True,source=H1_LIBRARY_SOURCE)
  converted=g.product('converted','physicalU/U/5gmC converted template strands',MaterialKind.MOLECULAR,state=sites('converted',True))
- g.react('bisulfite_convert','Bisulfite-convert treated DNA: finished unprotected sitesU, protected5gmC retained',StepKind.CHEMICAL_CONVERSION,((prepared,InputRole.TEMPLATE),(bisulfite,InputRole.CONDITION)),(converted,))
+ g.react('bisulfite_convert','INFERRED — Bisulfite-convert treated DNA in the H1 reference',
+         StepKind.CHEMICAL_CONVERSION,((prepared,InputRole.TEMPLATE),(bisulfite,InputRole.CONDITION)),
+         (converted,),source=H1_LIBRARY_SOURCE)
+ analytical = g.product('qpcr_aliquot', 'Analytical aliquot for KAPA Illumina library qPCR',
+                        MaterialKind.QC, state=converted.state, inferred=True)
+ retained = g.product('pcr_template', 'Converted adapter-bearing DNA retained for production PCR',
+                      MaterialKind.MOLECULAR, state=converted.state, inferred=True)
+ g.react('allocate_qpcr', 'INFERRED — Allocate an analytical aliquot to select PCR cycle count',
+         StepKind.SPLIT, ((converted, InputRole.TEMPLATE),), (retained, analytical),
+         changes_molecule=False, source=H1_LIBRARY_SOURCE)
+ g.mark_terminal(Terminal(analytical.id, Disposition.QC,
+                         'The KAPA library qPCR aliquot is consumed separately. Exact assay geometry is open.'))
+ cycles = g.input('library_cycles', 'Sample-specific cycle count selected by library qPCR',
+                  MaterialKind.CONDITION, inferred=True, source=H1_LIBRARY_SOURCE)
+ g.declare_reviewed_scope(('allocate_qpcr', 'library_cycles'), H1_LIBRARY_SOURCE)
  f=g.input('forward','native whole-genome library primerA; strand unassigned',MaterialKind.OLIGO)
  r=g.input('reverse','native whole-genome library primerB; index member/width unassigned',MaterialKind.OLIGO)
  pol=g.input('polymerase','PfuTurbo Cx Hotstart DNA polymerase in the H1 whole-genome library reference',
@@ -182,10 +197,10 @@ def protocol_graph():
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=sites('copied',True))
  originals=g.product('originals','modified original genomic/control strands and byproducts; recovery unassigned',MaterialKind.MOLECULAR,state=converted.state)
  g.react('library_pcr','INFERRED — Amplify converted adapter-bearing templates in the H1 reference',
-         StepKind.PCR,((converted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
-                       (pol,InputRole.CATALYST)),(library,originals),
+         StepKind.PCR,((retained,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
+                       (pol,InputRole.CATALYST),(cycles,InputRole.CONDITION)),(library,originals),
          geometry=PCRGeometry.unavailable(
-             converted.state, reason='The source-author H1 library example names PfuTurbo Cx Hotstart '
+             retained.state, reason='The source-author H1 library example names PfuTurbo Cx Hotstart '
              'but leaves the two PCR footprints open. Rev B describes two primer functions at adapter '
              'ends in a single cocktail; the cited Rev A and original study primer orders remain open.'),
          source=H1_LIBRARY_SOURCE)

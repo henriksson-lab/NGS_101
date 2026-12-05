@@ -74,3 +74,13 @@ combined GM12878 dataset used 12 MinION and three PromethION flow
 cells and had a 14 kb read N50. The model keeps that dataset
 statistic separate from the approximately 10 kb shearing target and
 leaves the selected flow cell unassigned. [Associated manuscript, Methods and Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
+
+### Native library recovery before loading
+
+The associated Methods specifies 0.4× AMPure XP beads and sequencing kit
+reagents after ligation. The same-kit 1D lambda control instructions show
+bead retention, ABB washes, and collection of an eluate for loading.
+The private schematic uses that recovery path as a kit-family inference.
+The study's exact genomic instructions and adapter junction remain open.
+[Associated Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
+[ONT SQK-LSK108 lambda control instructions, p. 4](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf#page=4)

@@ -265,14 +265,30 @@ def protocol_graph():
                     statement="Figure S7 locates the L-P7 attachment at the phosphorylated genomic 5′ end. "
                               "Table S1 supports the L-P7 3′ hydroxyl and the adjacent randomizing splint arm. "
                               "The occupied genomic bases and splint member remain unassigned."), source=SOURCE)
-    workup = graph.input("release_conditions", "Wash, heat in water and use the magnetic rack",
-                         MaterialKind.CONDITION, source=SOURCE)
+    washed_ligated = graph.product("washed_ligated_dna", "Washed bead-associated ligation product",
+                                   MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
+    ligation_waste = graph.product("ligation_wash_waste", "Removed post-ligation washes", MaterialKind.WASTE)
+    graph.react("wash_after_lp7", "Wash the L-P7 ligation preparation twice",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+                (washed_ligated, ligation_waste), source=SOURCE)
+    graph.discard(ligation_waste, "Removed post-ligation washes stay outside the sequencing library.")
+    heat = graph.input("release_conditions", "Resuspend in water and heat at 95 °C",
+                       MaterialKind.CONDITION, source=SOURCE)
+    hot_suspension = graph.product("heated_ligation_suspension",
+                                   "Heated suspension containing released strands and beads",
+                                   MaterialKind.MOLECULAR)
+    graph.react("heat_ligated_beads", "Heat the washed ligation beads in water",
+                StepKind.THERMAL_TREATMENT,
+                ((washed_ligated, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (hot_suspension,), source=SOURCE)
+    magnet = graph.input("release_magnet", "Magnetic rack for immediate bead pelleting",
+                         MaterialKind.SELECTION, source=SOURCE)
     template = graph.product("released_strand", "Yeast supernatant after bead release",
                              MaterialKind.MOLECULAR, state=native_view, inferred=True, source=SOURCE)
     residual = graph.product("bead_residual", "Separated bead-associated remainder",
                              MaterialKind.MOLECULAR)
-    graph.react("collect_library", "Recover the single-stranded library supernatant",
-                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (workup, InputRole.CONDITION)),
+    graph.react("collect_library", "Pellet the beads and transfer the single-stranded library supernatant",
+                StepKind.CLEANUP, ((hot_suspension, InputRole.TEMPLATE), (magnet, InputRole.SELECTION)),
                 (template, residual), source=SOURCE)
     graph.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
                                  "Bead-associated material stays outside the library."))
@@ -357,7 +373,9 @@ def protocol_graph():
                                   "streptavidin_capture", "capture_coded_dna", "bead_wash_buffer",
                                   "wash_coded_dna", "t4_pnk", "pnk_atp", "phosphorylate_coded_dna",
                                   "wash_after_pnk", "phosphorylated_bead_dna", "lp7_adapter", "t4_ligase", "attach_lp7",
-                                  "release_conditions", "collect_library", "released_strand", "p5_first", "p7_first", "vent_exo", "index_pcr",
+                                  "wash_after_lp7", "release_conditions", "heat_ligated_beads",
+                                  "release_magnet", "collect_library", "released_strand",
+                                  "p5_first", "p7_first", "vent_exo", "index_pcr",
                                   "spriselect", "index_cleanup", "p5_second", "p7_second",
                                   "q5", "second_pcr", "final_beads", "final_cleanup",
                                   "final_library"), SOURCE)

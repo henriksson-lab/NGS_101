@@ -23,9 +23,9 @@ def protocol_graph():
         product = g.product(key + '_material', output_label or label + '; retained mixture and carryover unquantified', K.MOLECULAR, state=state)
         g.react(key, label, kind, ((material, R.TEMPLATE), (reagent, R.CATALYST if enzyme else (R.STRUCTURAL if molecular_reagent else R.CONDITION)))+tuple(additional), (product,), **kw)
         return product
-    def recover(key, material, label, *, molecular_reagent=False):
+    def recover(key, material, label, *, molecular_reagent=False, retained_label=None):
         reagent = g.input(key + '_procedure', label, K.MOLECULAR if molecular_reagent else K.SELECTION)
-        retained = g.product(key, 'Physically recovered source preparation; exact recovery and purity unassigned',
+        retained = g.product(key, retained_label or 'Physically recovered source preparation; exact recovery and purity unassigned',
                              K.MOLECULAR, state=material.state)
         waste = g.product(key + '_waste', 'Source-separated fractions; exact molecular composition unassigned', K.WASTE)
         g.react(key + '_step', label, S.CLEANUP, ((material, R.TEMPLATE), (reagent, R.STRUCTURAL if molecular_reagent else R.SELECTION)), (retained, waste))
@@ -127,6 +127,22 @@ def protocol_graph():
                 output_label='Bisulfite-treated DNA with unresolved conversion and degradation classes',
                 state=after_conversion,
             )
+        # Brinkman names the FFPE procedure but leaves the kit edition and the
+        # handoff between the two treatments unspecified. Apply the period
+        # handbook only to the recovery of the twice-treated DNA.
+        bound = recover(
+            branch + '_epitect_bind', sample,
+            'INFERRED — Bind treated DNA to the EpiTect spin column and wash',
+            retained_label='Treated DNA retained on the washed column membrane',
+        )
+        desulfonated = operation(
+            branch + '_epitect_desulfonate', 'INFERRED — Desulfonate membrane-bound DNA',
+            S.CHEMICAL_CONVERSION, bound, 'EpiTect desulfonation buffer (BD)',
+            output_label='Membrane-bound DNA after desulfonation; conversion occupancy unassigned',
+            state=after_conversion,
+        )
+        sample = recover(branch + '_epitect_elute', desulfonated,
+                         'INFERRED — Wash and elute converted DNA from the EpiTect column')
         sample = diagnostic(branch + '_post_qc', sample, ' after bisulfite')
         pcr_input = g.product(branch + '_pcr_input', 'Source24µl across eight3µl preparative PCR aliquots', K.MOLECULAR, state=sample.state)
         backup = g.product(branch + '_backup', 'Source untransferred bisulfite DNA after diagnostic consumption and24ul preparative allocation; remaining volume unassigned, stored−80C', K.MOLECULAR)
@@ -151,13 +167,20 @@ def protocol_graph():
     g.declare_reviewed_scope(('gel','size_split','low_gel_extract_procedure','low_gel_extract_step',
                               'high_gel_extract_procedure','high_gel_extract_step'),
                              'Published PMC3371717 Methods, gel selection and analytical PCR, JATS lines 146–148')
+    g.declare_reviewed_scope(
+        tuple(branch + suffix for branch in ('low', 'high') for suffix in (
+            '_epitect_bind_procedure', '_epitect_bind_step', '_epitect_desulfonate_reagent',
+            '_epitect_desulfonate', '_epitect_elute_procedure', '_epitect_elute_step')),
+        'Brinkman Methods150 delegates FFPE conversion; QIAGEN EpiTect Bisulfite Handbook '
+        '09/2009, pp.28–30, FFPE steps 6–18. Exact study handbook edition unassigned.',
+    )
     g.add_source_item(SourceItem('predecessors', 'Unreviewed directly cited originals and historical kit geometry', 'Denissov2007 ChIP;Smith2009/Gu2010/Gu2011 library preparation; exact source versions/components not inherited.'))
     return g
 
 
 def render_page():
     g = protocol_graph()
-    return '\n'.join([head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>', '<p><a href="01_chip_bs.html">Research notes</a></p>', info(SOURCE), info('Private incomplete operational model. Original cytosine modification, bisulfite-treated template and copied DNA are distinct. The local adapter dT contact is inferred from the cited Smith method. Historical primers and full substrate/end geometry remain unassembled; no source-absence or complete validation claim.'), workflow_panel(workflow_from_protocol_graph(g, 'low_library')), workflow_panel(workflow_from_protocol_graph(g, 'high_library')), '</main>'])
+    return '\n'.join([head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>', '<p><a href="01_chip_bs.html">Research notes</a></p>', info(SOURCE), info('Private incomplete operational model. Original cytosine modification, bisulfite-treated template and copied DNA are distinct. The local adapter dT contact is inferred from the cited Smith method. The terminal EpiTect workup follows the 09/2009 FFPE handbook by inference; the study does not identify its handbook edition. Historical primers and full substrate/end geometry remain unassembled; no source-absence or complete validation claim.'), workflow_panel(workflow_from_protocol_graph(g, 'low_library')), workflow_panel(workflow_from_protocol_graph(g, 'high_library')), '</main>'])
 
 
 def selftest():

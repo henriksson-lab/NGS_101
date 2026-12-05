@@ -118,3 +118,11 @@ phosphate. The shown junction class is inferred from this local register.
 The record also specifies a phosphorothioate bond before dT and a
 distal C3 spacer on the phosphorylated strand. Complete occupied seals
 remain open. [GSM2186611, Extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)
+
+For the selected GM12878 cisplatin replicate, the depositor's Extraction
+protocol records a HighPrep cleanup and dilute-TE elution after Ad1 ligation,
+then urea and heat denaturation before antibody capture. The retained
+antibody-bead fraction passes through PEXU, PEX, IP buffer and TE washes.
+The eluted DNA is extracted and precipitated before Q5 extension. The model
+traces these fractions without assigning recovery or binding efficiency.
+[Study sample GSM2186611, Extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)

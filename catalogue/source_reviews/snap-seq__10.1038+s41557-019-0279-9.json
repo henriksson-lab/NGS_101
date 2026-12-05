@@ -83,6 +83,20 @@
       ],
       "oligo_scraper": "/tmp/snap-checkpoint-oligos.txt, 64 candidates in 2 files. Native oligo claims checked against source Table 1.",
       "verification": "14/14 focused checks, private build, pairing lint and source guard passed. Graph retains explicit vor_and_kit_assembly hold."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3000",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected HeLa AP-site library route, P7 annealing and delayed Klenow addition",
+      "locations": "Liu et al. Nature Chemistry 2019, accepted manuscript PMC6589398 JATS lines 109–113, Streptavidin pulldown, Primer extension and P5 adapter ligation; publisher Supplementary Information MOESM1 Table 1, PDF text lines 637–649.",
+      "findings": "The pre-enzyme P7 annealing mixture now feeds Klenow extension with no second primer/dNTP addition. The published P7 primer body and Me notation are retained on the synthesized strand; genomic copy length, native footprint and timing after enzyme addition remain unassigned.",
+      "deferred": [
+        "Final publisher article comparison remains open. Complete native junction/PCR/flow-cell assembly and run-primer layout remain unresolved."
+      ],
+      "verification": "14 local checks, 7 source oligo checks, private build/duplex lint, focused graph checks, source review validator and diff check",
+      "oligo_scraper": "Scanned cached bundle and verified the primer body and Me notation against the publisher Table 1."
     }
   ],
   "pending_linked_targets": [

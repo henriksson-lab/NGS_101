@@ -93,3 +93,13 @@ reference geometry into the ligation boundary. The study's exact
 reagent revision, any further end preparation, and the ligating
 adapter strands remain open.
 [Epicentre End-It manual, EPILIT153 Rev. A](https://studyres.com/doc/22634942/protocol-for-end-it%E2%84%A2-dna-end-repair-kit)
+
+
+## Material passed into the IMR90 library preparation
+
+The defining Methods specify 5 µg of extracted marked DNA as the
+library input. The schematic allocates that mass before fragmentation and
+leaves any remaining stock unresolved. It also tracks the explicitly
+methylated adapter intervals after ligation, through bisulfite treatment
+and column recovery, and into the PCR-derived library. The physical
+junctions and complete oligo sequences remain unspecified.

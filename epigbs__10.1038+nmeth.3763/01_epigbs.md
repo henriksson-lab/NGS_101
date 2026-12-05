@@ -87,3 +87,12 @@ insert is variable. The digest mixture supplies the cohesive ligation. The
 adapter 5′-OH boundaries remain nicks until repair. Publication stays
 blocked pending the complete defining Methods, relevant kit procedure and
 post-PCR workup and run evidence.
+
+### Bisulfite workup before amplification
+
+The companion epiGBS lab protocol names the EZ DNA Methylation-Lightning kit.
+The kit instructions place desulfonation after the treated DNA binds to the
+column and before the final washes and elution. The private model follows the
+eluate into PCR. This workup is inferred from the kit documentation and the
+exact study edition remains open. [Companion protocol](https://doi.org/10.1038/protex.2016.006)
+[Zymo instruction manual, pp. 4–5](https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=fa4576680568fec3729b4f1b54011fe790149c71&prid=original&vid=dc360b467c7a6ceee078c3b662a545cf71eaea87#page=5)

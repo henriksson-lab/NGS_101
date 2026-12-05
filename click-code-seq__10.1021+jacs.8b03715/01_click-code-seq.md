@@ -75,3 +75,9 @@ lesion excision. The private workflow now carries the recovered
 preparation into the lesion-marking step. The Roche kit instructions
 and exact occupied blocking sites remain open.
 [Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)
+
+After L-P7 ligation, the yeast protocol washes the beads twice, resuspends
+them in water and heats the suspension. It then pellets the beads immediately
+on a magnetic rack and transfers the single-stranded library supernatant.
+The graph follows these separate preparations through to Vent indexing.
+[ACS Supporting Information, p. S7](https://ndownloader.figshare.com/files/12533270)

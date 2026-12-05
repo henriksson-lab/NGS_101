@@ -85,11 +85,22 @@ class DamageHistory:
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority='Published PMC6284305 Methods171–183,source directAP andOGG1-AP branches; publisherFigureS1 chemical classes')
-    raw=g.input('raw_beads','source MyOne Dynabeads before washing',K.MOLECULAR)
-    buffer=g.input('bead_buffer','Three1MNaCl/TE washes;resuspend2MNaCl/TE',K.CONDITION)
-    beads=g.product('washed_beads','physically prewashed source beads',K.SELECTION)
-    bead_waste=g.product('bead_waste','removed bead prewash fractions',K.WASTE)
-    g.react('wash_beads','Prepare streptavidin reagent before genomicDNA addition',S.CLEANUP,((raw,R.TEMPLATE),(buffer,R.CONDITION)),(beads,bead_waste));g.discard(bead_waste,'Source prewashing of affinity reagent; no genomicDNA present yet.')
+    capture_source = "Published AP-seq, DNA extraction and AP-Seq, PMC6284305 Methods line 177"
+    raw = g.input('raw_beads', 'MyOne streptavidin Dynabeads', K.MOLECULAR)
+    buffer = g.input('bead_buffer', '1 M NaCl in TE', K.CONDITION)
+    prewashed = g.product('prewashed_beads', 'Streptavidin beads after three washes', K.MOLECULAR)
+    bead_waste = g.product('bead_waste', 'Removed bead prewash liquid', K.WASTE)
+    g.react('wash_beads', 'Wash the streptavidin beads before DNA addition', S.CLEANUP,
+            ((raw, R.TEMPLATE), (buffer, R.CONDITION)),
+            (prewashed, bead_waste), source=capture_source)
+    g.discard(bead_waste, 'Removed before genomic DNA is added.')
+    binding_buffer = g.input('bead_binding_buffer', '2 M NaCl in TE', K.CONDITION)
+    beads = g.product('washed_beads', 'Washed beads suspended in binding buffer', K.SELECTION)
+    g.react('resuspend_capture_beads', 'Suspend the prewashed beads in binding buffer',
+            S.GENERIC, ((prewashed, R.TEMPLATE), (binding_buffer, R.CONDITION)),
+            (beads,), changes_molecule=False, source=capture_source)
+    recovery_buffer = g.input('capture_recovery_te', 'TE buffer for the DNA-bound bead suspension',
+                              K.CONDITION)
     arp=g.input('arp','Aldehyde Reactive Probe with biotin',K.MOLECULAR)
     arp_condition=g.input('arp_condition','Source ARP tagging in PBS; exact branch scaling unassigned',K.CONDITION)
     end_mix = g.input('kapa_end_mix', 'KAPA KK8504 End Repair & A-Tailing enzyme mix',
@@ -121,7 +132,20 @@ def protocol_graph():
         captured=g.product(prefix+'_captured','source bead-associated enriched DNA population',K.MOLECULAR,state=DamageHistory('captured',exposed))
         flow=g.product(prefix+'_flow','physically removed capture supernatant',K.WASTE)
         g.react(prefix+'_capture','Capture ARP-biotin DNA with prewashed beads',S.AFFINITY_CAPTURE,((enrich,R.TEMPLATE),(beads,R.SELECTION),(capture_cond,R.CONDITION)),(captured,flow));g.discard(flow,'Source capture separation; no complete purity/specificity asserted.')
-        selected=cleanup(g,prefix+'_capture_wash','Three1MNaCl/TE washes;resuspend50µLTE',captured,captured.state)
+        washed = g.product(prefix + '_capture_wash', 'Washed DNA-bound beads',
+                           K.MOLECULAR, state=captured.state)
+        wash_waste = g.product(prefix + '_capture_wash_waste', 'Removed bead washes', K.WASTE)
+        g.react(prefix + '_capture_wash_step', 'Wash captured DNA beads three times in salt buffer',
+                S.CLEANUP, ((captured, R.TEMPLATE), (buffer, R.CONDITION)),
+                (washed, wash_waste), source=capture_source)
+        g.discard(wash_waste, 'Removed while captured DNA remains associated with the beads.')
+        selected = g.product(prefix + '_capture_suspension', 'Captured DNA beads suspended in TE',
+                             K.MOLECULAR, state=washed.state)
+        g.react(prefix + '_resuspend_captured', 'Resuspend washed DNA-bound beads in TE',
+                S.GENERIC, ((washed, R.TEMPLATE), (recovery_buffer, R.CONDITION)),
+                (selected,), changes_molecule=False, source=capture_source)
+        g.declare_reviewed_scope((prefix + '_capture_wash_step', prefix + '_resuspend_captured'),
+                                 capture_source)
         precr = g.input(prefix + '_precr', 'Source PreCR M0309L repair enzyme mix',
                         K.CATALYST)
         repaired = g.product(prefix + '_repaired_pulldown', 'PreCR-treated suspension before separation',
@@ -173,7 +197,9 @@ def protocol_graph():
                 acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
                 limitation='Source HiSeq 2000 paired-end 125 bp. Exact KAPA library assembly, '
                            'sequencing primer contacts and physical index acquisition remain open.'))
-        reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_capture_wash_condition','_capture_wash_step','_precr','_repair','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_repair_input','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
+        reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_precr','_repair','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_repair_input','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
+    g.declare_reviewed_scope(('bead_binding_buffer', 'resuspend_capture_beads', 'capture_recovery_te'),
+                             capture_source)
     g.declare_reviewed_scope(reviewed,g.authority)
     g.add_source_item(SourceItem('historical_reagent_and_library_assembly',
         'Historical PreCR reaction details and study-specific KAPA library assembly',

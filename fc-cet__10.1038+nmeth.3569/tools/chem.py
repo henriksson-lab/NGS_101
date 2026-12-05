@@ -169,15 +169,28 @@ def protocol_graph():
                          K.MOLECULAR, state=pop('dissociated opposite strands and other soluble material'))
     g.react('alkali', 'Alkaline-denature the captured DNA on the beads', S.STRAND_SEPARATION,
             ((x, R.TEMPLATE), (naoh, R.CONDITION)), (tagged, opposite))
-    wash = g.input('strand_wash_condition', 'Sequential NaOH, binding-and-wash buffer and TE washes',
-                   K.CONDITION)
-    x = g.product('strand_wash', 'Retained bead-bound tagged DNA preparation',
-                  K.MOLECULAR, state=tagged_state)
-    wash_waste = g.product('strand_wash_waste', 'Removed wash fractions including dissociated DNA',
-                           K.WASTE)
-    g.react('strand_wash_step', 'Wash away dissociated strands before DTT release', S.CLEANUP,
-            ((tagged, R.TEMPLATE), (opposite, R.TEMPLATE), (wash, R.CONDITION)), (x, wash_waste))
-    g.discard(wash_waste, 'The washes remove liquid fractions; exact DNA carryover remains open.')
+    capture_source = "Xia et al., associated manuscript Methods, AI-mediated enrichment of 5fC-containing DNA"
+    wash_scope = []
+    x = tagged
+    for key, label, buffer, companions in (
+        ('strand_wash', 'Wash away dissociated strands in NaOH',
+         '0.1 M sodium hydroxide', ((opposite, R.TEMPLATE),)),
+        ('strand_binding_buffer_wash', 'Wash the tagged strands with binding-and-wash buffer',
+         '1× binding-and-wash buffer', ()),
+        ('strand_te_wash', 'Wash the tagged strands with TE before DTT release',
+         '1× TE buffer', ()),
+    ):
+        wash = g.input(key + '_condition', buffer, K.CONDITION, source=capture_source)
+        retained = g.product(key, 'Retained bead-bound tagged DNA',
+                             K.MOLECULAR, state=tagged_state)
+        waste = g.product(key + '_waste', 'Removed wash fraction', K.WASTE)
+        g.react(key + '_step', label, S.CLEANUP,
+                ((x, R.TEMPLATE), *companions, (wash, R.CONDITION)),
+                (retained, waste), source=capture_source)
+        g.discard(waste, 'Removed during washing. Exact carryover remains open.')
+        wash_scope.extend((key + '_condition', key + '_step'))
+        x = retained
+    g.declare_reviewed_scope(wash_scope, capture_source)
     released_dna = ('released DNA', (role('genomic ssDNA bearing the 5fC-AI-SH adduct'),))
     bead_material = ('bead-associated material',
                      (role('streptavidin beads with biotin-side linker fragments and possible unreleased DNA'),))
@@ -210,7 +223,7 @@ def protocol_graph():
         loaded=g.product('library_'+branch,'Actual selectedsourcePCR-DNA loadingcontribution; amountunassigned',K.LIBRARY);remaining=g.product('loading_remainder_'+branch,'Untransferred library stock; fateunassigned',K.MOLECULAR)
         g.react('load_'+branch,'Actual selectedHiSeq2500contribution, noentirestockconsumptionassumption',S.SPLIT,((retained,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
         native(g,loaded,'SourceHiSeq2500;single-end100bporlongerissuggested,exactacquiredcycles/primergeometryunreviewed.')
-    g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','alkali_stock','alkali','strand_wash_condition','strand_wash_step','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
+    g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','alkali_stock','alkali','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
     g.add_source_item(SourceItem('telp_original', 'Peng et al. TELP tail and anchor footprint',
                                  TELP_SOURCE))
     g.cover_source_item(SourceCoverage('telp_original', 'modelled', 'telp_tail_output'))

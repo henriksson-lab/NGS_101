@@ -123,7 +123,13 @@ def protocol_graph():
         duplexes.append(duplex)
     glycerol=g.input('glycerol','Actual50ul glycerol contribution to25ul20uM A plus25ul20uM B duplex stocks',K.MOLECULAR)
     assembly=g.product('transposome','Actual loaded-source stock:25ulA+25ulB+50ulglycerol mixed with equal-volume Tn5; occupied stoichiometry/free companions unassembled',K.MOLECULAR)
-    enzyme=g.input('tn5','Actual source Picelli-produced Tn5 stock atA2803.0; production original unreviewed',K.CATALYST)
+    enzyme = g.input('tn5', 'Purified, unloaded Picelli-route Tn5 stock, adjusted to A280 3.0',
+                     K.CATALYST)
+    g.declare_reviewed_scope(
+        ('tn5',),
+        'Spektor Methods, Tn5 production and assembly; Picelli 2014, '
+        'Production of active Tn5 transposase and Fig. 1A–B (https://doi.org/10.1101/gr.177881.114)',
+    )
     g.react('load_tn5','Load actual mixed source A/B duplex/glycerol preparation with Tn5; no exact occupancy asserted',S.BINDING,((duplexes[0],R.TEMPLATE),(duplexes[1],R.STRUCTURAL),(glycerol,R.STRUCTURAL),(enzyme,R.CATALYST)),(assembly,))
     selected=g.product('loaded_7ul','Actual7ul source loaded-transposome contribution',K.MOLECULAR)
     remainder=g.product('loaded_stock','Untransferred source loaded stock; later use/actual amount unassigned',K.MOLECULAR)
@@ -265,7 +271,11 @@ def protocol_graph():
     x=clean(g,'final_cleanup',amp,'Source1.8xAMPure cleanup')
     x=qc_split(g,'qubit',x,'SourceQubit measurement and retained sequencing preparation')
     g.sequence(x,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':75},limitation='SourceNextSeq500single-end75bp; exact converted primer/cycle geometry unassembled. Computational exclusion of9nt atbothends does not physically trim DNA.'))
-    g.add_source_item(SourceItem('pending','Picelli2014Tn5 production; Omni2017 protocol; historicalZymoD5030T andPfuTurboCx instructions','Direct named originals unreviewed within cap; full end/primer/acquisition assembly remains open.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Adey–Shendure assembly and historical Zymo D5030T/PfuTurbo Cx documentation',
+        'The cited assembly procedure and study-era kit and polymerase instructions remain open, '
+        'along with complete primer, end and acquisition geometry.',
+    ))
     return g
 
 def selftest():

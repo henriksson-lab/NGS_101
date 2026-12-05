@@ -131,6 +131,21 @@
         "locations": "pp. 4–5, Overview of Bisulfite Conversion and Protocol steps 1–9",
         "finding": "Supports separating bisulfite treatment, column recovery and wash, matrix-bound desulfonation, and final wash/elution for the named kit family."
       }
+    },
+    {
+      "id": "picelli_2014_tn5_production",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1101/gr.177881.114",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "2014 published Genome Research article, PMC4248319",
+      "pass_1": {
+        "reviewer": "checkpoint_3000_source_reader",
+        "date": "2026-12-05",
+        "locations": "Results, Production of active Tn5 transposase and Figure 1A–B; compared with Spektor Methods, Tn5 production and assembly",
+        "finding": "Supports purified tag-cleaved Tn5 stock. Spektor specifies the later in-solution loading with the local methylated adapter preparation."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -146,8 +161,8 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "MainMethods102 Picelli2014 Tn5production andAdey/Shendure2012 assembly",
-      "scope": "Namedpredecessor originals not followed within cap; only directly printed assembly parameters selected."
+      "locator": "Main Methods, Tn5 production and assembly; Adey and Shendure 2012",
+      "scope": "Review the cited loading precedent and its applicability to the specific local route and comparator."
     },
     {
       "locator": "MainMethods108/112 Corces2017OmniATAC andLu2015T-WGBS/Suzuki2018X-WGBS",
@@ -172,7 +187,7 @@
       "locations": "PublishedVORPMC6581052 mainMethods102\u2013116, analysis140; selected preparation source and sequencing; genotype/chip/RNA comparator recipes distinguished.; PublishedTablesS1\u2013S3; S3 oligos extractedlines96\u2013102 and renderedoriginalp1; S1 sample inventory/S2 validationprimer inventory, not active library inputs.; PublishedFigS1\u2013S6 captions, especiallyS5 titration andS6 before/afterconversionQC; no exhaustive numericalplot review.",
       "findings": "Physicalmodification/copy/readout andphysicalfraction distinctions retained; deferredgeometry explicit.",
       "deferred": [
-        "MainMethods102 Picelli2014 Tn5production andAdey/Shendure2012 assembly",
+        "Main Methods, Tn5 production and assembly; Adey and Shendure 2012",
         "MainMethods108/112 Corces2017OmniATAC andLu2015T-WGBS/Suzuki2018X-WGBS",
         "Main112ZymoD5030T/PfuTurboCx600410;108AMPureA63880 historical guides"
       ],

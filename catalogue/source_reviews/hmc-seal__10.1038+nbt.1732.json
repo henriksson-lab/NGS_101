@@ -3,6 +3,21 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "pierce_monomeric_avidin_guide",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0011221_Pierce_Monomeric_Avidin_UG.pdf#page=2",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Pierce MAN0011221 Rev. B for kit 20227; later guide, exact study version unresolved",
+      "pass_1": {
+        "reviewer": "checkpoint_3000_source_reader",
+        "date": "2026-12-05",
+        "locations": "p. 2, affinity purification procedure",
+        "finding": "Supports physical separation of binding and washes from competitive biotin elution as an inferred kit-family mechanism."
+      },
+      "pass_2": null
+    },
+    {
       "id": "read_1",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/hmc-seal__10.1038+nbt.1732/nbt.1732_PMC3107705.xml.txt",

@@ -62,3 +62,5 @@ model-DNA experiments follows copying; the recovered strand retains its
 chemical adduct. The associated supplement's model and validation oligos
 do not establish the genomic TELP finishing primers or run layout.
 [Published article and supplements](https://www.nature.com/articles/nmeth.3569)
+
+After alkaline denaturation, the tagged single strand remains on streptavidin beads through separate NaOH, binding-and-wash buffer and TE washes. The dissociated opposite strand enters the first removed wash fraction, and the final washed beads feed DTT release. [Xia et al., AI-mediated enrichment](https://pmc.ncbi.nlm.nih.gov/articles/PMC4626315/).

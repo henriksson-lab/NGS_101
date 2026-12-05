@@ -17,9 +17,9 @@ def mixture(*species):
         sc.strand('s' + str(n), list(parts), label=label)
     return sc
 
-def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR):
-    reagent = g.input(ident + '_condition', source, K.CONDITION)
-    out = g.product(ident, 'recovered source preparation', kind, state=state)
+def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR, inferred=False):
+    reagent = g.input(ident + '_condition', source, K.CONDITION, inferred=inferred)
+    out = g.product(ident, 'recovered source preparation', kind, state=state, inferred=inferred)
     waste = g.product(ident + '_waste', 'physically separated workup fractions; exact molecular partition unquantified', K.WASTE)
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
@@ -180,8 +180,12 @@ def protocol_graph():
     library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',K.LIBRARY,state=NOMePopulation('library'))
     geometry=AdapterLigationGeometry('unavailable','unavailable',(current.state.scene(), donor_scene), 'The genomic duplex has representative reciprocal 3′ dA ends. Native leader adapter termini and the sealed junction remain unresolved.')
     g.react('ligate','Source leaderDNA/motor adaptor ligation',S.LIGATION,((current,R.TEMPLATE),(donor,R.STRUCTURAL),(motor,R.STRUCTURAL),(ligase,R.CATALYST)),(library,),geometry=geometry)
-    cleaned = cleanup(g, 'library', 'Recover ligated DNA after 0.4× AMPure and kit workup',
-                      library, library.state, kind=K.LIBRARY)
+    bead_bound = cleanup(g, 'library_bind', 'Bind ligated DNA to 0.4× AMPure XP beads',
+                         library, library.state, kind=K.LIBRARY)
+    abb_washed = cleanup(g, 'library_wash', 'INFERRED — wash retained beads with kit ABB',
+                         bead_bound, bead_bound.state, kind=K.LIBRARY, inferred=True)
+    cleaned = cleanup(g, 'library', 'INFERRED — collect the kit-buffer eluate for loading',
+                      abb_washed, abb_washed.state, kind=K.LIBRARY, inferred=True)
     loaded = g.product('loaded_library', 'Selected native library for one flow cell',
                        K.LIBRARY, state=cleaned.state)
     remainder = g.product('library_remainder', 'Library stock outside the selected loading',
@@ -195,6 +199,11 @@ def protocol_graph():
         limitation=ACQUISITION + ' The source loaded greater than 400 ng per flow cell. '
                    'The leader adapter junction and kit revision remain unresolved.'))
     # Literal associated-main operational scope; no graph-enumerated coverage.
-    g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_stock','shear','end_prep_stock','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_condition','library_step','library','allocate_loading'),g.authority)
+    g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_stock','shear','end_prep_stock','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)
+    g.declare_reviewed_scope(
+        ('library_wash_condition', 'library_wash_step', 'library_wash',
+         'library_condition', 'library_step', 'library'),
+        'ONT SQK-LSK108 1D Lambda Control CDE_9001_v108_revV_18Oct2016, p. 4, '
+        'kit-family workup comparator; study genomic protocol revision open')
     g.add_source_item(SourceItem('historical_kit','Original LSK-SQK108 and NEBNextUltraII documents; finalVOR applicability','Associated mainMethods145 names exact historical kits; exact versions/assembly unreviewed.'))
     return g

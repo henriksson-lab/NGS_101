@@ -148,8 +148,18 @@ def protocol_graph():
     x=op(g,'quench',x,'Source0.2Mglycine5minRT',S.QUENCHING,reagent='Actual source glycine molecular quencher',molecular=True)
     x=clean(g,'wash_cells',x,'SourceicecoldPBS wash/recovery')
     x=op(g,'isolate_nuclei',x,'SourceHiCnucleiisolation withRNaseinhibitors/DTT ice1h',S.EXTRACTION,reagent='SourceNP40/nucleiisolationbuffer andRNaseinhibitors')
-    x=clean(g,'wash_nuclei',x,'Source2500g5min4C pelletandwash')
-    x=op(g,'permeabilize',x,'Source0.5%SDS62C10min thenTriton/H2O',S.PERMEABILIZATION,reagent='SourceSDS/Triton')
+    x = clean(g, 'pellet_nuclei', x, 'Pellet the isolated nuclei and remove the isolation supernatant')
+    x = clean(g, 'wash_nuclei', x, 'Wash with nuclei isolation buffer and pellet again')
+    x = op(g, 'permeabilize', x, 'Permeabilize the washed nuclei with SDS', S.PERMEABILIZATION,
+           reagent='SDS at 62 °C for 10 min', product='Permeabilized nuclei in the SDS mixture')
+    x = op(g, 'stop_permeabilization', x, 'Add Triton X-100 and water to stop SDS permeabilization',
+           S.QUENCHING, reagent='Triton X-100 and water', molecular=True,
+           product='Permeabilized nuclei in the quenched suspension for DpnII digestion')
+    g.declare_reviewed_scope((
+        'pellet_nuclei', 'pellet_nuclei_condition', 'wash_nuclei', 'wash_nuclei_condition',
+        'permeabilize', 'permeabilize_reagent', 'stop_permeabilization',
+        'stop_permeabilization_reagent', 'stop_permeabilization_conditions',
+    ), 'Published Additional file 1, nuclei isolation and DpnII digestion, lines 51–63')
     x=op(g,'dpnii',x,'Source100UDpnII37Covernight withRNaseinhibitors',S.DIGESTION,reagent='SourceDpnII andbuffer3.1/RNaseinhibitors')
     x=op(g,'heat_inactivate',x,'Source65C10minDpnIIinactivation andcool',S.THERMAL_TREATMENT,reagent='Source65Cincubation thenRTcool10min')
     biotin=g.input('biotin_datp','SourceprintedBiotin-1,4-dATP (notation retained), together with dGTP/dCTP/dTTP; exact adductstructure unassembled',K.MOLECULAR)

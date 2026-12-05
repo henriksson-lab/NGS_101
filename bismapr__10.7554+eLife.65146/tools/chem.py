@@ -87,12 +87,31 @@ def ligate(g,ident,label,x,adapter_label):
     g.react(ident,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=geometry)
     return out
 
-def amplify(g,ident,label,x,primer_label):
-    f=g.input(ident+'_forward',primer_label+' forward member; exact member unassigned',K.OLIGO,state=molecule('forward primer',(role('source primer identity unassembled'),)))
-    r=g.input(ident+'_reverse',primer_label+' reverse member; exact member unassigned',K.OLIGO,state=molecule('reverse primer',(role('source primer identity unassembled'),)))
-    enzyme=g.input(ident+'_enzyme','source Q5DNApolymerase',K.CATALYST)
-    out=g.product(ident+'_product',label,K.LIBRARY,state=unassembled('source amplified library and residual original templates/cleaved species; no molecular deletion assigned to PCR'))
-    g.react(ident,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=PCRGeometry.unavailable(x.state,reason='Exact original adapters/primer/member/strand geometry unassembled.'))
+def amplify(g, x):
+    source = "Published BisMapR Methods, Library preparation and sequencing"
+    f = g.input('pcr_forward', 'NEB E7600 forward barcode primer; exact member unresolved',
+                K.OLIGO, state=molecule('forward primer', (role('source primer identity unassembled'),)))
+    r = g.input('pcr_reverse', 'NEB E7600 reverse barcode primer; exact member unresolved',
+                K.OLIGO, state=molecule('reverse primer', (role('source primer identity unassembled'),)))
+    enzyme = g.input('pcr_enzyme', 'Q5 DNA polymerase', K.CATALYST)
+    udg = g.input('udg_stock', 'Enzymatics uracil DNA glycosylase', K.CATALYST)
+    mixture = g.product('pcr_mixture', 'Indexed PCR mixture containing UDG and Q5',
+                        K.MOLECULAR, state=x.state)
+    native_pcr_ports = ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST))
+    g.react('assemble_pcr_mixture', 'Prepare one PCR mixture with barcode primers, Q5 and UDG',
+            S.GENERIC, ((x, R.TEMPLATE), (udg, R.CATALYST), *native_pcr_ports),
+            (mixture,), changes_molecule=False, source=source)
+    treated = g.product('udg_product', 'Uracil excision products in the same PCR mixture',
+                        K.MOLECULAR, state=HybridPopulation('udg'))
+    g.react('udg', 'Excise uracil within the PCR mixture',
+            S.DIGESTION, ((mixture, R.TEMPLATE), (udg, R.CATALYST)), (treated,), source=source)
+    out = g.product('pcr_product', 'Source dual-indexed DNA library and remaining reaction species',
+                    K.LIBRARY, state=unassembled('amplified library and residual original templates/cleaved species'))
+    g.react('pcr', 'Amplify with the Q5 and barcode primers already present',
+            S.PCR, ((treated, R.TEMPLATE), *native_pcr_ports), (out,),
+            geometry=PCRGeometry.unavailable(treated.state, reason='The historical adapter and '
+                                            'primer geometry are unassembled.'), source=source)
+    g.declare_reviewed_scope(('assemble_pcr_mixture',), source)
     return out
 
 PAGE_FILE='bismapr.html'
@@ -194,8 +213,7 @@ def protocol_graph():
     current=cleanup(g,'preligation','Source MinElute purification before ligation',current,current.state)
     current=ligate(g,'adapter_ligation','Source NEBE7600 Illumina adapters/T4DNA ligation',current,'source NEBE7600 adapter; historical hairpin/ends unassembled')
     current=cleanup(g,'size_select','SourceAMPure fragments greater150bp',current,current.state)
-    current=operation(g,'udg','Source UDG included in PCR mix; uracil excision is not physical disposal',S.DIGESTION,current,HybridPopulation('udg'),'source Enzymatics uracilDNA glycosylase; adapter hairpin processing also source-reported, exact products unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
-    current=amplify(g,'pcr','Source Q5 dual-index PCR; original/UDG-treated DNA and reaction fragments remain',current,'source NEBE7600 dual-index primers')
+    current = amplify(g, current)
     current = cleanup(g, 'library', 'Source MinElute post-PCR purification', current, current.state,
                       kind=K.LIBRARY)
     g.sequence(current, SequencingPlan(

@@ -116,3 +116,10 @@ Neither the index motifs nor the downstream read direction establishes a
 primer annealing tract on that molecule. The template and contact
 availability are shown at the PCR step.
 [Swift 1S Plus manual, pp. 9 and 11–12](https://www.genetargetsolutions.com.au/wp-content/uploads/2015/05/Accel-NGS-1S-Plus-DNA-Library-Kit-for-Ilumina-Platforms-Manual.pdf#page=11)
+
+The selected WT-MEF workflow begins with a cell pellet. Desferal and
+butylated hydroxytoluene are added during preparation to limit further
+oxidation. Genomic DNA extracted with the QIAGEN DNeasy Blood & Tissue Kit
+then supplies Covaris fragmentation. The study supplement specifies these
+operations but does not state the extraction kit edition.
+[ACS Supporting Information, p. S2](https://ndownloader.figshare.com/files/7563712)

@@ -66,7 +66,7 @@ class MethylatedReference:
         return self.bisulfite_reference().replace('U', 'T')
 
 
-def reference_scene(stage):
+def reference_scene(stage, *, adapted=False):
     unmarked = {
         'marked': ('selected unmodified C class', 'C'),
         'sulphonated': ('selected deaminated base bearing sulphonate', 'U'),
@@ -78,9 +78,14 @@ def reference_scene(stage):
     for ident, label, value in [
         ('unmarked', label, base),
         ('marked', 'selected m5C class; methylation origin not determined from C alone', 'C')]:
-        sc.strand(ident, [Segment('genomic flank', '[genomic flank]', placeholder=True),
-                         Segment('physical base', value, inferred=stage == 'sulphonated'),
-                         Segment('genomic flank', '[genomic flank]', placeholder=True)], label=label)
+        parts = [Segment('genomic flank', '[genomic flank]', placeholder=True),
+                 Segment('physical base', value, inferred=stage == 'sulphonated'),
+                 Segment('genomic flank', '[genomic flank]', placeholder=True)]
+        if adapted:
+            adapter = 'Adapter-derived segment' if stage == 'copied' else 'Methylated adapter segment'
+            parts = [Segment('5′ ' + adapter, '[adapter end]', placeholder=True), *parts,
+                     Segment('3′ ' + adapter, '[opposite adapter end]', placeholder=True)]
+        sc.strand(ident, parts, label=label)
         if ident == 'marked':
             sc.note(ident, 'Physical base is ' + ('newly copied C' if stage == 'copied' else '5mC') + '; selected idealized relation, not conversion yield.')
         elif stage == 'sulphonated':
@@ -127,15 +132,26 @@ def protocol_graph():
     g.react('stop', 'Stop reaction before extracting DNA', S.QUENCHING,
             ((marked, R.TEMPLATE), (quench, R.CONDITION)), (stopped,))
     extraction = g.input('extraction', 'Source DNA extraction; exact historical procedure unreviewed', K.SELECTION)
-    dna = g.product('dna', 'Extracted DNA,5µg used for library construction', K.MOLECULAR, state=marked.state)
+    dna = g.product('dna', 'Extracted marked DNA stock', K.MOLECULAR, state=marked.state)
     waste = g.product('extraction_waste', 'Physically rejected extraction fractions; exact composition unassigned', K.WASTE)
     g.react('extract', 'Extract source marked genomic DNA', S.EXTRACTION,
             ((stopped, R.TEMPLATE), (extraction, R.SELECTION)), (dna, waste))
     g.discard(waste, 'Physical extraction fractions; no specific quantitative depletion claim')
+    input_mass = g.input('library_input_mass', '5 µg extracted DNA for library preparation',
+                         K.CONDITION, source=SOURCE)
+    allocated = g.product('allocated_dna', '5 µg marked DNA for fragmentation',
+                          K.MOLECULAR, state=dna.state)
+    residual_dna = g.product('unallocated_dna', 'Any unallocated extracted stock',
+                             K.MOLECULAR, state=dna.state)
+    g.react('allocate_library_input', 'Take 5 µg of extracted marked DNA for library preparation',
+            S.SAMPLING, ((dna, R.TEMPLATE), (input_mass, R.CONDITION)),
+            (allocated, residual_dna), changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(residual_dna.id, Disposition.UNRESOLVED,
+                             'The study does not give the total recovered mass or any remaining stock fate.'))
     fragmenter = g.input('fragmentation', 'Source fragmentation to approximately200bp; exact procedure unreviewed', K.CONDITION)
-    fragments = g.product('fragments', 'Genomic fragment mixture; no selection inferred from target size', K.MOLECULAR, state=dna.state)
+    fragments = g.product('fragments', 'Genomic fragment mixture; no selection inferred from target size', K.MOLECULAR, state=allocated.state)
     g.react('fragment', 'Fragment extracted DNA before library end processing', S.FRAGMENTATION,
-            ((dna, R.TEMPLATE), (fragmenter, R.CONDITION)), (fragments,))
+            ((allocated, R.TEMPLATE), (fragmenter, R.CONDITION)), (fragments,))
     end_repair_reference = 'Epicentre End-It DNA End-Repair Kit EPILIT153 Rev. A, p. 1, conditional comparison'
     repair = g.input('repair_enzyme', 'Epicentre end-repair reagent; exact historical stock unassigned', K.CATALYST)
     repaired_view = Scene.duplex(
@@ -149,13 +165,13 @@ def protocol_graph():
             source=SOURCE + '; ' + end_repair_reference)
     adapters = g.input('adapters', 'Historical methylated Illumina adapters; polymers/modifications unassembled', K.ADAPTER)
     ligase = g.input('ligation_reagents', 'Source ligation formulation; historical linked-original details unreviewed', K.CONDITION)
-    ligated = g.product('ligated', 'Methylated adapter-bearing genomic DNA; possible other molecular classes unquantified', K.MOLECULAR, state=dna.state)
+    ligated = g.product('ligated', 'Methylated adapter-bearing genomic DNA; possible other molecular classes unquantified', K.MOLECULAR, state=reference_scene('marked', adapted=True))
     g.react('ligate', 'Ligate methylated adapters BEFORE bisulfite conversion', S.LIGATION,
             ((repaired, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,),
             geometry=unknown_ligation(repaired.state))
     bisulfite = g.input('bisulfite', 'Zymo EZ DNA Methylation conversion reagent', K.CONDITION)
     treated = g.product('sulphonated', 'Selected DNA bearing uracil sulphonate before workup',
-                        K.MOLECULAR, state=reference_scene('sulphonated'), inferred=True)
+                        K.MOLECULAR, state=reference_scene('sulphonated', adapted=True), inferred=True)
     g.react('convert', 'INFERRED — sulphonate and deaminate unmodified cytosine',
             S.CHEMICAL_CONVERSION,
             ((ligated, R.TEMPLATE), (bisulfite, R.CONDITION)), (treated,),
@@ -172,7 +188,7 @@ def protocol_graph():
     desulphonation = g.input('kit_desulphonation', 'Reference M-Desulphonation Buffer',
                              K.CONDITION, source=ZYMO_WORKUP, inferred=True)
     converted = g.product('converted', 'Selected DNA with desulphonated uracil',
-                          K.MOLECULAR, state=reference_scene('converted'), inferred=True)
+                          K.MOLECULAR, state=reference_scene('converted', adapted=True), inferred=True)
     g.react('desulphonate', 'INFERRED — remove the sulphonate from selected deaminated DNA',
             S.CHEMICAL_CONVERSION, ((bound, R.TEMPLATE), (desulphonation, R.CONDITION)),
             (converted,), source=ZYMO_WORKUP + '; ' + ZYMO_CHEMISTRY)
@@ -192,7 +208,7 @@ def protocol_graph():
     r = g.input('reverse', 'Historical source PCR reverse primer; polymer unreviewed', K.OLIGO)
     pcr = g.input('pcr_condition', 'Source PCR formulation/program not inspected in directly linked originals', K.CONDITION)
     library = g.product('library', 'PCR-amplified NOMe library; copies and original template/carryover not quantitatively resolved', K.LIBRARY,
-                        state=reference_scene('copied'))
+                        state=reference_scene('copied', adapted=True))
     g.react('pcr', 'PCR copies U-derived sequence as T; methylated-origin bases copy as C', S.PCR,
             ((ready, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (pcr, R.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(
@@ -202,7 +218,7 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
                                      limitation='IMR90 source HiSeq2000 single-end76; complete library/run-primer/index geometry unassembled. Separate GBM paired-end50/100 runs are not merged into this plan.'))
     g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
-                             'extraction','extract','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
+                             'extraction','extract','library_input_mass','allocate_library_input','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
                              'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library'), SOURCE)
     g.add_source_item(SourceItem('linked_source_boundaries', 'Nuclear isolation, complete historical adapter/end/library/run geometry and supplemental originals',
                                 'Miranda 2010 Basic Protocol 1 materials and Fig. 21.17.3 are available, '

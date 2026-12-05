@@ -45,3 +45,5 @@ in this pass, so the exact primer sequences, occupancy and library
 adapter assignments remain open.
 [Associated manuscript, Figure 6 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3657391/)
 [Publisher record](https://www.sciencedirect.com/science/article/pii/S0092867413004005)
+
+The private schematic shows both endogenous bisulfite preparations. In the representative retained class, hydroxylamine-protected 5fC stays as an oxime derivative, while a deaminated unprotected 5fC site becomes uracil. The Epcam and Ace amplicons in Figure 6 establish the comparison, but their exact primer sequences, the selected bisulfite program and the sequencing-library finishing steps remain unresolved. [Song et al., Results and Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3657391/).

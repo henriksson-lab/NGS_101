@@ -2059,3 +2059,13 @@ or an adapter-ready end that can replace an opaque molecular boundary.
 Where the source establishes only a physical workup, show which
 fraction continues and preserve the uncertainty about its composition.
 Keep assay samples separate from production stocks.
+
+### Checkpoint 3000 source priorities
+
+Review disabled DNA-conversion workflows whose published methods or
+direct procedural references can establish the first adapter or primer
+contact. Start with the graph's named publication obligation and
+locate the exact source section that could resolve it. Where an
+original supports a product class or a retained strand but leaves the
+study-specific junction open, show that evidence and keep the open
+boundary visible.

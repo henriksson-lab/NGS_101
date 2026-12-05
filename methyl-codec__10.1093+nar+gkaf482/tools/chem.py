@@ -57,6 +57,31 @@ def render_page():
 
 def inventory_state(label):return None
 
+def linked_strands(*, annealed, protected=False):
+    """Selected Figure S1A strand classes after Phi29 and before APOBEC."""
+    native_first = Segment("Original first strand interval", "XXXXXX", placeholder=True)
+    native_second = Segment("Original second strand interval", "XXXXXX", placeholder=True)
+    copy_note = ("Copy made with 5-hydroxymethyl-dCTP and subsequently protected by TET2/BGT"
+                 if protected else "Copy made with 5-hydroxymethyl-dCTP")
+    copied_first = Segment("Reverse copy of the first strand", "xxxxxx", placeholder=True, note=copy_note)
+    copied_second = Segment("Reverse copy of the second strand", "xxxxxx", placeholder=True, note=copy_note)
+    first_link = role("Linking adapter")
+    second_link = role("Linking adapter")
+    first = (native_first, first_link, copied_second)
+    second = (native_second, second_link, copied_first)
+    scene = Scene()
+    scene.strand("first", first, label="Original first strand linked to the copy of the second")
+    if annealed:
+        scene.anneal("second", second, to="first", pair=(copied_first.name, native_first.name),
+                     unpaired=(second_link.name,),
+                     label="Original second strand linked to the copy of the first")
+        scene.note("first", "The paired insert intervals follow Figure S1A. "
+                            "Linker sequence and pairing are unresolved in this view.")
+    else:
+        scene.strand("second", second, label="Original second strand linked to the copy of the first")
+    return scene
+
+
 def conversion_products(base):
     scene = Scene()
     for native, protected, prefix, suffix in (
@@ -134,21 +159,14 @@ def protocol_graph():
     op('ligate','20C1h',S.LIGATION,'30ulLigationMasterMix/1ulEnhancer/3ul5primeDeadenylase','Sourcequadruplexadapter-ligatedandunligatedDNA; fullgeometryunassembled',('2.5ul500nMMethylCODECquadruplex;eacholigo5uM40ullowTE100mMNaCl85C3min→20C→RT12h; sourceTableS1mC/5P/terminalPS/DDD preserved as knownunassembled inventory',),geometry=local_ligation(x.state),state=ligation_product)
     clean('ligation_clean','Source0.9xAMPure/elute40ul')
     op('user','USER1.5ul37C30min',S.DIGESTION,'USERenzyme','SourceUSER-cleaved adapter substrates plusunprocessedDNA/fragments/reagents; exactcleavagegeometryunassembled')
-    op('copy','Source41.5ulUSERmixture+10ulbuffer+1ulPhi29+47ulwater+2ul10mMdNTP;30C20min',S.EXTENSION,'Phi29M0269L/dATP/dGTP/dTTP/5hydroxymethyl-dCTP equally','Source strand-displaced protected copies linked to originalDNA and otherproducts; no universal perfectcopy/duplex yield guarantee')
+    op('copy','Source41.5ulUSERmixture+10ulbuffer+1ulPhi29+47ulwater+2ul10mMdNTP;30C20min',S.EXTENSION,'Phi29M0269L/dATP/dGTP/dTTP/5hydroxymethyl-dCTP equally','Selected annealed products with linked copies and native DNA',state=linked_strands(annealed=True))
     clean('copy_clean','Source0.75xAMPure/elute28ul')
     tet2 = g.input('protect_stock', 'TET2 enzyme from the oxidation reaction', K.CATALYST)
     bgt = g.input('protect_bgt', 'BGT oxidation enhancer in the same reaction', K.CATALYST)
     oxidation = g.input('protect_conditions', 'TET2 buffer, oxidation supplement, diluted iron(II) sulfate and DTT (printed unit unresolved), 37 °C for one hour',
                         K.CONDITION)
-    protected_view = Scene()
-    for native, copied in (('first', 'second'), ('second', 'first')):
-        protected_view.strand(native, (
-            role('native ' + native + ' DNA with selected protected modified cytosines'),
-            role('linking adapter'),
-            role('protected copy of the ' + copied + ' strand'),
-        ), label='INFERRED linked native and copy intervals')
     protected = g.product('protect_product', 'Selected protected DNA classes within the oxidation mixture',
-                          K.MOLECULAR, state=protected_view)
+                          K.MOLECULAR, state=linked_strands(annealed=True, protected=True))
     g.react('protect', 'Oxidize and glucosylate modified cytosines in one TET2/BGT reaction',
             S.CHEMICAL_CONVERSION, ((x, R.TEMPLATE), (tet2, R.CATALYST), (bgt, R.CATALYST),
                                     (oxidation, R.CONDITION)), (protected,))
@@ -157,8 +175,9 @@ def protocol_graph():
        'Stopped oxidation mixture', state=x.state)
     clean('oxidation_clean','Source0.75xAMPure/elute16ul')
     op('denature', 'Denature the purified DNA with formamide and heat', S.THERMAL_TREATMENT,
-       'Formamide, 85 °C for ten minutes, then ice',
-       'Denatured preparation with covalently linked native and copy intervals', state=x.state)
+       '4 µL formamide added to the 16 µL oxidation eluate, 85 °C for ten minutes, then ice',
+       'Two separated strand classes with covalently linked native and copy intervals',
+       state=linked_strands(annealed=False, protected=True))
     op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products('U'))
     clean('converted_clean','Source0.75xAMPure/elute16ul; mainPCRstates20ulinput,volume bridgeunassigned')
     primer_mix = g.input('pcr_primer_mix', 'One KAPA KK2623 library-amplification primer mix', K.MOLECULAR)

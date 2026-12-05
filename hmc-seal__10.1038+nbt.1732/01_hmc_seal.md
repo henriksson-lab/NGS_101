@@ -56,3 +56,12 @@ pp. 7–9, specifies the two opposing 3′ dA ends and the complementary single
 3′ dT on the adaptor. This defines the local contact. Complete adapter strands
 and the downstream occupied PCR sites remain open.
 [Illumina guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf)
+
+### Two avidin enrichment passes
+
+Each pass now shows tagged DNA retained on washed monomeric avidin resin
+followed by competitive biotin elution. The first eluate feeds the next pass.
+After the second pass, the study concentrates and purifies the eluate for
+library preparation. The workup mechanism is inferred from the matching kit
+guide. The study's historical revision and exact fraction handling remain open.
+[Pierce Monomeric Avidin Kit guide, p. 2](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0011221_Pierce_Monomeric_Avidin_UG.pdf#page=2)

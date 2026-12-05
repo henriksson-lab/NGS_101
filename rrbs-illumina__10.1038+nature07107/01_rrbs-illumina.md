@@ -87,3 +87,11 @@ cytosine on each strand as 5mC. Figure S2 depicts UUG/GUU after bisulfite
 treatment at the illustrated CCG/GCC filled ends, including both
 cytosines in those triplets. The reason for the difference between the
 reagent list and the figure is unresolved.
+
+### Recovery before methylated adapter ligation
+
+After fill-in and 3′ dA tailing, the study extracts the DNA with phenol and
+then precipitates it with ethanol. The schematic carries the DNA-containing
+fraction through those two recoveries into adapter ligation. The exact
+recovery and carryover by fragment class remain unassigned.
+[RRBS library preparation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2896277/)

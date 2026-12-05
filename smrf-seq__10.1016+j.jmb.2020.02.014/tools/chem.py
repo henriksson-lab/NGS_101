@@ -84,7 +84,7 @@ PAGE_FILE='smrf-seq.html'
 TITLE='SMRF-seq'
 NOTES='01_smrf-seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.jmb.2020.02.014">Defining article</a>; Associated accepted-manuscript PMC7669280 Methods122–148 and Results52–69; linked published supporting originals gated'
-CAVEAT='Nondenaturing bisulfite selects exposed DNA C-to-U chemical footprints; PCR-derived reference-orientedC-to-T is not physical RNA mutation or loss. Original genomic DNA-extraction and optionalDRIP recipes are source-cited, not imported by family name. Historical PacBio001-143-835-08 and original primerTableS2 remain unreviewed/gated. Direct-lysis conversion is a distinct source branch withD5020, not interchangeable withD5030extracted-DNA branch.'
+CAVEAT='Nondenaturing bisulfite selects exposed DNA C-to-U chemical footprints; PCR-derived reference-orientedC-to-T is not physical RNA mutation or loss. Genomic DNA extraction follows the cited DRIP procedure with the study’s shortened proteinase K treatment. Optional S9.6 handling remains unresolved. Historical PacBio001-143-835-08 and original primerTableS2 remain unreviewed/gated. Direct-lysis conversion is a distinct source branch withD5020, not interchangeable withD5030extracted-DNA branch.'
 READOUT='Source PacBioRSII6h movies, selected long amplicons and SMRTbell templates; no syntheticUMI, samplebarcode or standard short-read geometry is inferred.'
 PREVIEWS=(("Source-qualified molecular operation route","assessed_library"),)
 
@@ -132,7 +132,21 @@ def graph_for_branch(direct=False,enriched=False):
                      'Kit proteinase K, 25 min at 37 °C', K.CATALYST, R.CATALYST)
         reagent='source D5020direct sodiumbisulfite37C3.5h, gentle rotation; downstream manufacturer procedure unreviewed'
     else:
-        current=op(g,'dna_extraction','Source DRIP-protocol DNA extraction with proteinaseK shortened to2h',S.MAGIC,current,current.state,'mainMethods130cited standardDRIP original; exact lysis/extraction/cleanup version unreviewed')
+        extraction_source = "Malig et al. Methods, with lysis and extraction delegated to Sanz and Chédin 2019 steps 3–9"
+        lysis = g.input("drip_lysis", "TE and SDS cell lysis medium", K.CONDITION, source=extraction_source)
+        protease = g.input("drip_proteinase_k", "Proteinase K for the study's shortened 2 h incubation",
+                           K.CATALYST, source=extraction_source)
+        lysate = g.product("dna_extraction_product", "Deproteinized genomic lysate",
+                           K.MOLECULAR, state=current.state)
+        g.react("dna_extraction", "Lyse cells and digest associated proteins before extracting nucleic acids",
+                S.DEPROTEINIZATION, ((current, R.TEMPLATE), (lysis, R.CONDITION), (protease, R.CATALYST)),
+                (lysate,), source=extraction_source)
+        aqueous = cleanup(g, "drip_aqueous", "Recover the aqueous phase after phenol/chloroform/isoamyl alcohol extraction",
+                          lysate, lysate.state)
+        precipitated = cleanup(g, "drip_precipitate", "Precipitate the aqueous DNA with sodium acetate and ethanol and transfer the precipitate",
+                               aqueous, aqueous.state)
+        current = cleanup(g, "drip_recovered", "Wash the precipitate in ethanol, dry and resuspend the retained DNA in TE",
+                          precipitated, precipitated.state)
         current=op(g,'restriction','Source target-flanking REs80–120U overnight37C; fragments no more15kb',S.DIGESTION,current,SMRFPopulation('restricted'),'source study-specific restriction enzymes; exact locus sets in gated original tables',K.CATALYST,R.CATALYST)
         current=cleanup(g,'restriction_cleanup','Source1xAMPure after restriction digestion',current,current.state)
         if enriched:
@@ -227,7 +241,7 @@ def graph_for_branch(direct=False,enriched=False):
     g.mark_terminal(Terminal(assessed.id, Disposition.UNRESOLVED,
                              'Input to the reported PacBio RS II run; exact library loading and primer geometry open.'))
     g.add_source_item(SourceItem('gated_si','Original supplementalMethods/figures/tables, including target primerTableS2','PMC7669280 NIHMS1568681supplements1–13 canonical requests gated; original contents uninspected.'))
-    g.add_source_item(SourceItem('pending_vendor','Exact PacBio001-143-835-08, ZymoD5030/D5020 and DRIP predecessor originals','MainMethods130/138/140/148; exact cited source editions/chemistry remain unreviewed.'))
+    g.add_source_item(SourceItem('pending_vendor','Exact PacBio001-143-835-08, ZymoD5030/D5020 and optional DRIP enrichment','Main Methods 130/138/140/148; vendor editions and source-specific optional capture workup need review.'))
     return g
 
 def protocol_graph():return graph_for_branch()

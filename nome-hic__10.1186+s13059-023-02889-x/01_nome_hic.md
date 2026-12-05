@@ -96,3 +96,9 @@ geometry remains open.
 [Published supplementary methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/)
 
 Additional file 1, “Biotin pull-down, end-repair, dA-tailing, and library preparation,” specifies a Tween prewash of the streptavidin beads and suspension in binding buffer before DNA capture. Two Tween washes of the DNA-bound beads at 55 °C precede end repair. The graph follows the retained beads and shows each excluded liquid fraction.
+
+The published Additional file 1, pp. 2–3, text lines 51–63, instructs pelleting
+the isolated nuclei, washing them in isolation buffer and pelleting again.
+The recovered nuclei undergo SDS permeabilization, then receive Triton X-100
+and water to stop permeabilization before DpnII digestion. Both library
+branches inherit the resulting preparation.

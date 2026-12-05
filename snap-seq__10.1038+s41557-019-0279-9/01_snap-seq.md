@@ -97,3 +97,13 @@ The full ligated product and native PCR occupancy still need source-backed
 assembly. The publisher page provided the article identity but the full
 Methods were inaccessible on the checked route. No public reads were sampled.
 [Published supplementary information, Tables 1 and 4](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41557-019-0279-9/MediaObjects/41557_2019_279_MOESM1_ESM.pdf)
+
+
+## P7 priming before Klenow addition
+
+The primer-extension Methods describe a heat and annealing program with
+P7, dNTPs and NEBuffer 2. Klenow is added only after the 37 °C hold.
+The schematic tracks the primed preparation into extension and keeps the
+Table 1 Me-tagged P7 primer at the 5′ end of the new strand. The complete
+native primer footprint, copied genomic interval and timing after enzyme
+addition remain unresolved.

@@ -11,7 +11,7 @@
       "pass_1": {
         "reviewer": "expansion_dna_round10",
         "date": "2026-10-29",
-        "locations": "Methods122\u2013148/Results52\u201369/94",
+        "locations": "Methods122–148/Results52–69/94",
         "finding": "Associated accepted-manuscript identity explicit; selected molecular/order source scope read; finalVOR applicability not independently established."
       }
     },
@@ -118,6 +118,21 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Actual standard retrieval returned PMC download gate; contents and detailed figure/table identity remain uninspected."
+    },
+    {
+      "id": "sanz_chedin_drip_extraction",
+      "role": "predecessor",
+      "locator": "Sanz and Chédin, Nature Protocols 14 (2019), 1734–1755, DOI 10.1038/s41596-019-0159-1; published author facsimile on ResearchGate publication 332850896",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "associated_manuscript",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-05",
+        "locations": "Procedure steps 3–9, browser lines 1750–1826",
+        "finding": "Applies to extracted genomic DNA before restriction. SDS/proteinase K lysis, phase-lock organic extraction, aqueous transfer, ethanol precipitation, washes, drying and TE recovery verified. The defining study shortens proteinase K treatment to 2 h. Optional S9.6 workup remains outside this pass."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -152,7 +167,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Independent critical implementation check of the same associated AM, not a missing-information audit or final-VOR equivalence.",
-      "locations": "Actual PMC7669280 JATS paragraphs130\u2013140.",
+      "locations": "Actual PMC7669280 JATS paragraphs130–140.",
       "findings": "Main138 positively places linearized/denatured plasmid copresent with genomic samples before bisulfite. It does not assign the spike schedule relative to optionalS9.6 enrichment. Resolved producer/spike model is therefore limited to nonenriched extractedDNA; optional-IP schedule remains unassembled. No plasmid identity/enzyme/dose/whole ends invented.",
       "deferred": [
         "Actual control stock/linearization/denaturation geometry and optional enrichment schedule.",
@@ -160,6 +175,20 @@
       ],
       "oligo_scraper": "Root rerun /tmp/unlinked18-smrf-independent-scraper.log completed0eligible; source paragraph read directly, no sequence-absence inference.",
       "verification": "Worker corrected scope and reports15focused checks/privatebuild/pairing0; combined chemistry/source-schema checks pending."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3000",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Delegated DNA extraction prior to non-denaturing conversion in the human NTERA-2 route",
+      "locations": "Malig et al. accepted manuscript PMC7669280 JATS lines 126–138 and reference 38 lines 486–490; Sanz and Chédin 2019 published facsimile steps 3–9, browser lines 1750–1826.",
+      "findings": "The extracted-DNA route now passes deproteinized lysate through organic extraction, retains the aqueous phase, and supplies precipitated, washed and resuspended nucleic acids to the defining restriction step. The 2 h treatment is the local exception. The delegated steps also feed the optional enrichment route before its split.",
+      "deferred": [
+        "Original primer Table S2, exact vendor-source versions, optional S9.6 and later PacBio workups, and final published article applicability remain open."
+      ],
+      "verification": "17 local checks, source guard, private build/duplex lint, focused graph checks, source review validator and diff check",
+      "oligo_scraper": "Scanned cached defining bundle (zero hits). The scoped extraction has no structural oligo inputs."
     }
   ],
   "unlinked_page_adjudication": {
@@ -170,11 +199,11 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/smrf-seq__10.1016+j.jmb.2020.02.014/j.jmb.2020.02.014_PMC7669280.xml.txt",
         "version": "Associated accepted manuscript NIHMS1568681; final-VOR applicability unresolved",
-        "sections": "Identity1\u20135; Methods122\u2013148",
+        "sections": "Identity1–5; Methods122–148",
         "scope": "Actual extractedDNA/directlysis branches, sodiumbisulfite/desulfonation, explicitPCRrecipe, independentampliconpool and historicalPacBiofinishing/QC/readout; IVTplasmid/control distinctfromgeneral genomicbranch."
       }
     ],
-    "scope": "Non-enriched extracted-genomic branch only: actual source controlplasmid\u2192linearized\u2192denatured\u2192copresent genomicspike before bisulfite; unknownsequence/conditions. Optional S9.6 branch spike timing is unresolved, no source-specified post-IP schedule asserted.",
+    "scope": "Non-enriched extracted-genomic branch only: actual source controlplasmid→linearized→denatured→copresent genomicspike before bisulfite; unknownsequence/conditions. Optional S9.6 branch spike timing is unresolved, no source-specified post-IP schedule asserted.",
     "missing_claims": [],
     "normal_gate": [
       "no terminal output is designated for sequencing",

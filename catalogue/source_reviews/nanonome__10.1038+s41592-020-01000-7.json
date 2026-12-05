@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "ont_lsk108_lambda_control",
+      "role": "vendor",
+      "locator": "https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf#page=4",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ONT CDE_9001_v108_revV_18Oct2016, lambda control edition",
+      "pass_1": {
+        "reviewer": "checkpoint_3000_source_reader",
+        "date": "2026-12-05",
+        "locations": "Printed p. 4, AMPure XP bead binding; compared with associated study Methods line 145",
+        "finding": "Supports ABB wash and kit-buffer eluate collection as a same-kit inference. The actual study genomic protocol edition and exact adapter topology remain open."
+      },
+      "pass_2": null
+    },
+    {
       "id": "original_1",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/nanonome__10.1038+s41592-020-01000-7/s41592-020-01000-7_PMC7704922.xml.txt",

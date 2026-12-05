@@ -34,7 +34,7 @@ Directly named Picelli2014 Tn5 production, Adey/Shendure2012 assembly, Corces201
 
 SDS lysis buffer and actual100ug proteinaseK are distinct contributions. End repair receives actual5UKlenowexo-minus,0.5mMeach dATP/dGTP/dTTP/5-methyl-dCTP and buffer. Later PfuTurboCx PCR supplies have unreviewed composition and do not inherit protective5mdCTP or the Omni Q5 recipe. Known final DNA-library kind survives cleanup/Qubit allocation; single-end NextSeq75 is structured while index members/cycles remain unassigned.
 
-The saved ten-percent preconversion QC material and postconversion Qubit material remain separate from production. The original pending SourceItem stays required and uncovered. Historical Picelli/Omni/Zymo/Pfu references, whole converted substrates, source end/read geometry and complete diagnostic/QC details remain unresolved. No source coverage is generated and no ready page/builder is manufactured for this incomplete model. Source table wrapping was checked against the original and is not a publication error.
+The saved ten-percent preconversion QC material and postconversion Qubit material remain separate from production. The original pending SourceItem stays required and uncovered. The review status of the delegated sources is recorded below. Whole converted substrates, source end/read geometry and complete diagnostic/QC details remain unresolved. No source coverage is generated and no ready page/builder is manufactured for this incomplete model. Source table wrapping was checked against the original and is not a publication error.
 
 ## Protected PCR primer sites
 
@@ -68,3 +68,14 @@ selected size range remain open.
 ### Pre-conversion quality control
 
 The [published Methods and Supplemental Figure S6A](https://pmc.ncbi.nlm.nih.gov/articles/PMC6581052/) reserve ten percent of the end-repaired material for Taq PCR and a 3.5% TAE agarose gel. The rest goes to bisulfite conversion. The private model now follows the analytical aliquot through to the gel. Its exact PCR primer orders and occupied sites remain unassigned.
+
+### Transposase supply and adapter loading
+
+The defining Methods delegates production of Tn5 to Picelli 2014 and
+describes adapter loading in solution after enzyme production. Picelli's
+Results section on active Tn5 production and Figure 1A–B identify the
+purified, tag-cleaved transposase. This defines the enzyme stock entering
+the local methylated A/B adapter-loading step. Exact stock occupancy after
+loading remains open. The cited Adey–Shendure assembly procedure still
+needs review for its stated scope. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6581052/)
+[Picelli 2014, Results and Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4248319/)

@@ -149,13 +149,51 @@ def protocol_graph():
              statement='The deposited Ad1 orders support a paired core with an exposed 3′ dT. '
                        'The complete occupied junction and opposing seal remain unresolved.'),
          source=GEO_METHOD)
- heat=g.input('denaturation','Source denaturation; conditions await SI',K.CONDITION)
+ beads_cleanup = g.input('ad1_cleanup_beads', 'HighPrep PCR cleanup beads', K.SELECTION,
+                         source=GEO_METHOD)
+ purified_ad1 = g.product('purified_ad1', 'Ad1-bearing DNA eluted in dilute TE',
+                           K.MOLECULAR, state=ligated.state)
+ ligation_waste = g.product('ad1_cleanup_waste', 'Removed ligation cleanup fractions', K.WASTE)
+ g.react('clean_ad1', 'Recover the first-adapter ligation product with HighPrep beads',
+         S.CLEANUP, ((ligated, R.TEMPLATE), (beads_cleanup, R.SELECTION)),
+         (purified_ad1, ligation_waste), source=GEO_METHOD)
+ g.discard(ligation_waste, 'The eluate is the retained input for denaturation.')
+ heat=g.input('denaturation','Urea, boiling and immediate chilling before anti-Pt capture',
+              K.CONDITION,source=GEO_METHOD)
  denatured=g.product('denatured','Denatured first-adapter-bearing DNA',K.MOLECULAR,state=DamageState('template'))
- g.react('denature','Denature before anti-Pt selection',S.THERMAL_TREATMENT,((ligated,R.TEMPLATE),(heat,R.CONDITION)),(denatured,))
- antibody=g.input('anti_pt','Anti-Pt antibody selection; exact IP conditions await SI',K.SELECTION)
- selected=g.product('selected','Pt-enriched DNA pool; purity unassigned',K.MOLECULAR,state=DamageState('template'))
+ g.react('denature','Denature before anti-Pt selection',S.THERMAL_TREATMENT,
+         ((purified_ad1,R.TEMPLATE),(heat,R.CONDITION)),(denatured,),source=GEO_METHOD)
+ antibody=g.input('anti_pt','Anti-cisplatin-modified DNA antibody on anti-rat Dynabeads',
+                  K.SELECTION,source=GEO_METHOD)
+ bound=g.product('ip_bound','Antibody-bead fraction with Pt-enriched DNA',
+                 K.MOLECULAR,state=DamageState('template'))
  flow=g.product('ip_flowthrough','Nonselected IP material',K.MOLECULAR,state=molecule('nonselectedmaterial',(role('DNA and other material not retained in IP'),)))
- g.react('immunoprecipitate','Select Pt-adduct-bearing DNA strands',S.AFFINITY_CAPTURE,((denatured,R.TEMPLATE),(antibody,R.SELECTION)),(selected,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Nonselectedfractionnotcarriedintorepresentedlibrary;physicaldispositionnotreconstructedwithoutSI.'))
+ g.react('immunoprecipitate','Select Pt-adduct-bearing DNA strands',S.AFFINITY_CAPTURE,
+         ((denatured,R.TEMPLATE),(antibody,R.SELECTION)),(bound,flow),source=GEO_METHOD)
+ g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,
+                          'The nonretained fraction stays outside the selected library.'))
+ wash = g.input('ip_wash_buffers', 'Sequential PEXU, PEX, IP buffer and TE washes', K.CONDITION)
+ washed = g.product('ip_washed', 'Washed bead-associated Pt-enriched DNA',
+                    K.MOLECULAR,state=bound.state)
+ wash_waste = g.product('ip_wash_waste', 'Removed immunoprecipitation washes', K.WASTE)
+ g.react('wash_ip', 'Wash the antibody-bead preparation', S.CLEANUP,
+         ((bound,R.TEMPLATE),(wash,R.CONDITION)), (washed,wash_waste),source=GEO_METHOD)
+ g.discard(wash_waste,'Removed washes stay outside the retained bead preparation.')
+ elution = g.input('ip_elution_buffer', 'Sodium bicarbonate/SDS elution buffer with heat', K.CONDITION)
+ eluate = g.product('ip_eluate', 'Released Pt-enriched DNA in the elution mixture',
+                    K.MOLECULAR,state=washed.state)
+ used_beads = g.product('ip_used_beads', 'Antibody beads after elution', K.WASTE)
+ g.react('elute_ip', 'Elute the selected DNA from the antibody beads', S.CLEANUP,
+         ((washed,R.TEMPLATE),(elution,R.CONDITION)), (eluate,used_beads),source=GEO_METHOD)
+ g.discard(used_beads,'The bead fraction is excluded from DNA extraction.')
+ extraction = g.input('ip_extraction_reagents', 'Phenol/chloroform and ethanol', K.CONDITION)
+ selected=g.product('selected','Recovered Pt-enriched DNA for Q5 extension; purity unassigned',
+                    K.MOLECULAR,state=eluate.state)
+ extraction_waste = g.product('ip_extraction_waste', 'Removed extraction and precipitation fractions',
+                              K.WASTE)
+ g.react('recover_ip', 'Extract and precipitate the eluted DNA', S.CLEANUP,
+         ((eluate,R.TEMPLATE),(extraction,R.CONDITION)), (selected,extraction_waste),source=GEO_METHOD)
+ g.discard(extraction_waste,'Recovered DNA proceeds to primer extension.')
  primer=g.input('biotin_primer','Biotinylated adapter-1-binding primer; exact polymer/tag position awaits SI',K.OLIGO,state=molecule('biotinprimer',(role('Source biotinylated primer; positions unassigned'),)))
  q5=g.input('q5','NEBNext Q5 DNA polymerase; identity reported in main Results',K.CATALYST)
  # Molecular contribution is required by extension, but its source formulation is not assigned.
@@ -232,7 +270,10 @@ def protocol_graph():
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','immunoprecipitate','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','streptavidin','extension_products','extension_flowthrough','purify_extension','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
  g.declare_reviewed_scope(('da_tailing', 'tail_ends', 'first_ligase', 'adapter2',
-                           'adapter2_ligase', 'adapter2_ligated', 'ligate_second'), GEO_METHOD)
+                           'adapter2_ligase', 'adapter2_ligated', 'ligate_second',
+                           'ad1_cleanup_beads', 'clean_ad1', 'ip_wash_buffers', 'wash_ip',
+                           'ip_elution_buffer', 'elute_ip', 'ip_extraction_reagents',
+                           'recover_ip'), GEO_METHOD)
  return g.require_publishable()
 def render_page():
  g=protocol_graph()

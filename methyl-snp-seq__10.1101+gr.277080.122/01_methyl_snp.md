@@ -83,3 +83,5 @@ procedure and leaves the adapter contact and exact junction open.
 [Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/),
 [NEB E7140 product specification](https://www.neb.com/en/-/media/catalog/specifications/e/7/e7140s_v1.pdf),
 [NEB E7535 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7535.pdf)
+
+The human workflow cools the dA-tailed half-dumbbell before column purification and Tris elution. The methylated Y-adapter ligation then receives a volume adjustment before SPRI cleanup, with the LowTE eluate feeding bisulfite preparation. The historical adapter geometry and the printed recipe-volume discrepancy remain unresolved. [Published Supplemental Protocol, Steps 4–5](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/).

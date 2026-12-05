@@ -177,7 +177,29 @@ class OGState:
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority='Associated PMC5440228 main chemical/genomic route24–36 and ACS SI pp. S2–S3')
-    dna=g.input('dna','extracted WT-MEF genomicDNA; Ogg1 knockout is a separate biological source',K.MOLECULAR,state=OGState('input'),primary=True)
+    cells = g.input('cells', 'Cultured wild-type mouse embryonic fibroblasts',
+                    K.BIOLOGICAL, primary=True)
+    spin = g.input('harvest_centrifugation', 'Centrifugation to pellet cultured cells', K.CONDITION)
+    pellet = g.product('cell_pellet', 'WT-MEF cell pellet', K.BIOLOGICAL)
+    supernatant = g.product('harvest_supernatant', 'Nonretained culture supernatant', K.WASTE)
+    g.react('harvest', 'Pellet the cultured cells', S.CLEANUP,
+            ((cells, R.TEMPLATE), (spin, R.CONDITION)), (pellet, supernatant), source=SI_SOURCE)
+    g.discard(supernatant, 'The cell pellet supplies the genomic preparation.')
+    desferal = g.input('desferal', 'Desferal added to reduce oxidation during preparation',
+                       K.MOLECULAR)
+    bht = g.input('bht', 'Butylated hydroxytoluene added to reduce oxidation during preparation',
+                  K.MOLECULAR)
+    treated = g.product('protected_pellet', 'Cell preparation with both oxidation-suppressing additives',
+                        K.BIOLOGICAL)
+    g.react('add_extraction_additives', 'Add Desferal and butylated hydroxytoluene before extraction',
+            S.GENERIC, ((pellet, R.TEMPLATE), (desferal, R.STRUCTURAL), (bht, R.STRUCTURAL)),
+            (treated,), changes_molecule=False, source=SI_SOURCE)
+    extraction_kit = g.input('extraction_kit', 'QIAGEN DNeasy Blood & Tissue Kit', K.CONDITION)
+    dna = g.product('dna', 'Extracted WT-MEF genomic DNA for Covaris shearing',
+                    K.MOLECULAR, state=OGState('input'))
+    g.react('extract_dna', 'Recover genomic DNA from the treated cell preparation',
+            S.EXTRACTION, ((treated, R.TEMPLATE), (extraction_kit, R.CONDITION)), (dna,),
+            source=SI_SOURCE)
     shear=g.input('sonication','Covaris S2 sonication near 150 bp per SI',K.CONDITION)
     fragmented=g.product('fragmented','fragmented DNA before labeling',K.MOLECULAR,state=dna.state)
     g.react('shear','Fragment genomicDNA before chemical tagging',S.FRAGMENTATION,((dna,R.TEMPLATE),(shear,R.CONDITION)),(fragmented,))
@@ -218,7 +240,8 @@ def protocol_graph():
     library = swift_library(g, library_input)
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=READOUT))
     g.declare_reviewed_scope((
-        'dna', 'sonication', 'shear', 'prelabel_concentrate_condition', 'prelabel_concentrate_step',
+        'cells', 'harvest_centrifugation', 'harvest', 'desferal', 'bht',
+        'add_extraction_additives', 'extraction_kit', 'extract_dna', 'sonication', 'shear', 'prelabel_concentrate_condition', 'prelabel_concentrate_step',
         'prelabel_condition', 'prelabel_step', 'oxidant', 'btn', 'reaction', 'tag',
         'tag_cleanup_condition', 'tag_cleanup_step', 'beads', 'capture', 'naoh', 'release',
         'release_exchange_condition', 'release_exchange_step',

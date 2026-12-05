@@ -102,3 +102,5 @@ vendor reference. The study's historical stock and sealed geometry
 remain open. The study reports UDG in the PCR mixture, while the
 vendor workflow describes a separate USER treatment.
 [NEB E7600 manual, pp. 2–3](https://www.neb.com/en/en/-/media/nebus/files/manuals/manuale7600#page=3)
+
+The published library method adds Enzymatics UDG to the same amplification mixture as the Q5 polymerase and dual-index barcode primers. The graph shows the two chemical events within that mixture. Uracil excision products stay in the reaction until the reported post-PCR MinElute cleanup. [BisMapR, Library preparation and sequencing](https://elifesciences.org/articles/65146).

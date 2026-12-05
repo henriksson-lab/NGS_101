@@ -211,7 +211,10 @@ def protocol_graph():
         "The fill-in view labels the newly incorporated C as 5mC, following the stated nucleotide mix.",
         "The schematic figure gives an illustrative bisulfite path and does not specify the reagent mix.",
         "The difference between the reagent description and the illustrated base paths is unresolved."))
-    ready = cleanup(g, 'end_cleanup', 'Phenol extraction and ethanol precipitation', ended, ended.state)
+    aqueous = cleanup(g, 'end_extract', 'Recover the DNA-containing phase after phenol extraction',
+                      ended, ended.state)
+    ready = cleanup(g, 'end_cleanup', 'Precipitate and recover DNA with ethanol',
+                    aqueous, aqueous.state)
     adapter = g.input('adapter', 'pre-annealed Illumina adapter with 5mC instead of C; original polymer unresolved', K.OLIGO, state=methylated_adapter_reference(), inferred=True)
     kit = g.input('ligation_kit', 'source Illumina DNA preparation kit and protocol', K.CONDITION)
     ligase=g.input('ligation_catalysts','Illumina DNA ligase supplied with kit-family procedure; exact study revision remains open',K.CATALYST)
@@ -280,6 +283,9 @@ def protocol_graph():
     library=selected_stock(g,'loading',library,'Selected source36bp sequencing contribution; loading amount unassigned',kind=K.LIBRARY)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1': 36}, acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
+    g.declare_reviewed_scope(
+        ('end_extract_condition', 'end_extract_dna', 'end_extract_waste', 'end_extract'),
+        'Published RRBS library preparation; associated manuscript PMC2896277 Methods line 116')
     g.declare_reviewed_scope(('epitect_bind_condition', 'epitect_bind_dna', 'epitect_bind_waste',
                               'epitect_bind', 'epitect_bd', 'epitect_bd_incubation',
                               'epitect_desulfonated', 'epitect_desulfonate',

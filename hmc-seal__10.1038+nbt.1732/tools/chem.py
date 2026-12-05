@@ -55,14 +55,25 @@ def protocol_graph():
     x=op(g,'glyco',x,'Source betaGT transfers6azidoglucose fromUDP6N3Glu',S.CHEMICAL_CONVERSION,reagent='Actual T4 beta-glucosyltransferase catalyst; genomic dose and packaging unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST,additional=((donor,R.STRUCTURAL),),product='SelectedN3-glucosyl5hmCDNA and otherDNA/enzyme/cofactor remnants; no genomicCsubstitution; exactgenomicconditionsunreviewed')
     click_environment=g.input('click_environment','Source copper-free click environment; genomic reaction conditions unassembled',K.CONDITION)
     x=op(g,'click',x,'Source cyclooctynebiotin compound1 copperfreeclick',S.CHEMICAL_CONVERSION,reagent='Actual source cyclooctyne-biotin compound1 molecular reactant; genomic dose and packaging unassembled',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL,additional=((click_environment,R.CONDITION),),product='Selectedbiotin-N3-5gmCDNA plus unreactedDNA/freecompound1/enzyme/reagent mixture; no disulfide tag inferred from laterSMRTmethod')
+    capture_guide = 'Pierce Monomeric Avidin Kit, MAN0011221 Rev. B, p. 2; study revision open'
     for pass_number in (1, 2):
         avidin = g.input(f"avidin_{pass_number}", "Pierce Monomeric Avidin Kit", K.SELECTION)
-        recovered = g.product(f"avidin_eluate_{pass_number}", "Avidin-enriched 5hmC DNA eluate",
-                              K.MOLECULAR)
+        bound = g.product(f"avidin_bound_{pass_number}", "Washed resin with bound biotin-tagged DNA",
+                          K.MOLECULAR, inferred=True)
         washes = g.product(f"avidin_removed_{pass_number}", "Unbound and wash fractions", K.WASTE)
-        g.react(f"avidin_capture_{pass_number}", f"Monomeric avidin enrichment and elution, pass {pass_number}",
-                S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (avidin, R.SELECTION)), (recovered, washes))
+        g.react(f"avidin_capture_{pass_number}",
+                f"INFERRED — bind tagged DNA and wash the avidin column, pass {pass_number}",
+                S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (avidin, R.SELECTION)), (bound, washes),
+                source=capture_guide)
         g.discard(washes, "Separated during avidin enrichment; recovery and carryover unquantified.")
+        elution = g.input(f"avidin_elution_buffer_{pass_number}", "Biotin elution buffer",
+                          K.CONDITION, inferred=True)
+        recovered = g.product(f"avidin_eluate_{pass_number}", "Biotin-tagged DNA in collected eluate",
+                              K.MOLECULAR, inferred=True)
+        g.react(f"avidin_release_{pass_number}",
+                f"INFERRED — competitively elute DNA with biotin, pass {pass_number}",
+                S.EXTRACTION, ((bound, R.TEMPLATE), (elution, R.CONDITION)), (recovered,),
+                source=capture_guide)
         x = recovered
     x = cleanup(g, "concentrate_eluate", x, "Concentrate eluate with a 10 kDa Amicon centrifugal filter")
     x = cleanup(g, "purify_eluate", x, "Purify concentrated eluate with the Qiagen DNA purification kit")
