@@ -204,14 +204,16 @@ def protocol_graph_for(mode='both'):
             x=clean(g,'five_wash',x,'ThreeBW/oneRNAreactionbufferwash')
         else:
             x=clean(g,'five_wash',x,'ThreeWashingBufferBwashes; retainedpolyAbeadfraction')
-            x=clean(g,'five_release',x,'75C2min50ulwaterelution thenRNACleanXPrecovery;1.8xfor5Psource')
+            x = clean(g, 'five_release', x, 'Elute RNA from oligo-dT beads in water at 75 °C')
+            x = clean(g, 'five_rna_clean', x, 'Recover eluted RNA with RNAClean XP')
     if mode in {'tera3','both'}:
         a=g.input('three_adapter','Published5primephosphate18RNA+2DNAadapter',K.ADAPTER,state=MixedAdapter().scene(),chemical_state=MixedAdapter())
         x=op(g,'three_ligation',x,'T4RNL1 37C3h'+('12.5percentPEGonbeads' if mode=='both' else '7.5percentPEGsolution'),S.LIGATION,reagent='T4RNAligase1/sourcePEGbuffer',structural=(a,),product='3′-adapted RNA classes plus unligated RNA, adapter and reagents',
              geometry=three_ligation_geometry(),state=tagged_three_scene())
         if mode=='both':
             x=clean(g,'three_wash',x,'ThreeBWwashes')
-            x=clean(g,'release',x,'50ul95percentformamide/5mMEDTA65C5minrelease then1.8xRNACleanXP/9.5ulelution')
+            x = clean(g, 'release', x, 'Release RNA from streptavidin beads with formamide and EDTA')
+            x = clean(g, 'release_rna_clean', x, 'Recover released RNA with 1.8× RNAClean XP')
         else:x=clean(g,'three_clean',x,'1xRNACleanXP/9.5ulelution')
         rta=g.input('rta','PublishedcustomRTADNAduplex; fullsourceoligosretained',K.ADAPTER,state=rta_scene())
     else:rta=g.input('rta','HistoricalRNA001/002 RTAstock;wholegeometryunreviewed',K.ADAPTER,state=scene('rta','[historical RTA]'))

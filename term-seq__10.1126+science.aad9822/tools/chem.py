@@ -92,7 +92,13 @@ def graph_for_kit(kit='Ribo-ZeroMRZB12424'):
     x=op(g,'fragment',x,'SourceAmbionRNAfragmentation72C1.5min',S.FRAGMENTATION,reagent='Sourcefragmentationbuffer',product='Adapter-retaining3terminalRNAfragmentsplusotherRNAfragmentsandDNAadapter/remnants;fragmentationdoesnotdiscardunadaptedfragments')
     x=clean(g,'fragment_spri',x,'Source2.2xSPRIelute28ul')
     x=op(g,'ribodeplete',x,'Source'+kit+'rRNAdepletion',reagent='Historicalsourcekitinternals/separationfatesunassembled',product='SourceprocessedrRNA-depletedpreparationandunresolvedcompanionfractions;nomechanism/perfectdepletionorremnantdiscardinferred')
-    x=op(g,'rt',x,'SourceadapterprimedAffinityScriptRT42C45min/75C15min',S.REVERSE_TRANSCRIPTION,reagent='SourceAffinityScript600559;TableS9primerunreviewed',product='cDNAplusoriginalRNA/DNAadaptertemplates,unextendedprimerandkitremnantsbeforeRNaseH')
+    x=op(g,'rt',x,'SourceadapterprimedAffinityScriptRT42C45min',S.REVERSE_TRANSCRIPTION,reagent='SourceAffinityScript600559;TableS9primerunreviewed',product='cDNAplusoriginalRNA/DNAadaptertemplates,unextendedprimerandkitremnantsbeforeRNaseH')
+    heat_stopped = g.product(
+        'rt_heat_stopped', 'Heat-terminated RT mixture with cDNA and RNA template', K.MOLECULAR
+    )
+    g.react('rt_heat_stop', 'Terminate reverse transcription at 75 °C for 15 min',
+            S.GENERIC, ((x, R.TEMPLATE),), (heat_stopped,), changes_molecule=False)
+    x = heat_stopped
     x=op(g,'rnase_h',x,'SourceRNaseH37C30min',S.DIGESTION,reagent='SourceRNaseHM0297',catalyst=True,product='cDNAplusRNAhydrolysisproducts,DNAadaptertemplates/freeprimersandkitremnantsuntilSPRI')
     x=clean(g,'cdna_spri',x,'INFERRED selected strand — recover cDNA in 5.5 µL after 2.2× SPRI',
             state=native_cdna_scene(adapter_ligated=False))
@@ -128,7 +134,7 @@ def selftest():
     c('FragmentationconservesRNAand3endDNAadapter',(lost+b.rna,b.adapter),(a.rna,a.adapter))
     c('FirstcDNAextendsprimerwithoutcopyingDNAadaptertwice',b.selected_first_copy('AGTC'),'AGTCACGTA')
     g=protocol_graph();h=graph_for_kit('MICROBExpressAM1905')
-    c('RNaseHactsafterRTandbeforeactualSPRI',(g.steps['rnase_h'].inputs[0].material,g.steps['cdna_spri'].inputs[0].material),('rt_product','rnase_h_product'))
+    c('RNaseHactsafterRTandbeforeactualSPRI',(g.steps['rt_heat_stop'].inputs[0].material,g.steps['rnase_h'].inputs[0].material,g.steps['cdna_spri'].inputs[0].material),('rt_product','rt_heat_stopped','rnase_h_product'))
     c('LibraryPCRusesallocatedpreparation',g.steps['pcr'].inputs[0].material,'pcr_allocate_used')
     c('Unreviewedkitdoesnotinventaffinitydiscard',h.steps['ribodeplete'].kind,S.MAGIC)
     c('UnusedcDNAfateremainsunresolved',g.terminals['cdna_allocate_remainder'].disposition,Disposition.UNRESOLVED)

@@ -121,7 +121,16 @@ def protocol_graph():
     ligation_geometry, ligated = t7_local_join()
     op('ligate','Source50nl5mM T7adapters+150nl ligasemix;4C20min16C16h65C20min',S.LIGATION,'Source T4 DNA ligase/Mg/Tris/DTT/ATP/PEG/BSA','Source T7/cellbarcode/UMI-bearing ligation classes; all physical molecules retained beforeworkup',('Source T7 promoter T-overhang adapter with cell barcode and UMI',),
        geometry=ligation_geometry,state=ligated)
-    op('pool_cells','Source plate contents centrifuged300g1min to oil-coated reservoirs; aggregate cell pool',S.GENERIC,'Physical pooling of indexed wells; individual members unassembled','Source pooled aqueous/oil preparation')
+    peers=g.input('other_ligated_wells','Other separately indexed and ligated wells',
+                  K.MOLECULAR)
+    reservoir=g.input('pool_reservoir','Mineral-oil-coated collection reservoir',
+                      K.CONDITION)
+    collected=g.product('pool_cells_product','Pooled aqueous reaction contents and residual mineral oil',
+                        K.MOLECULAR,state=x.state)
+    g.react('pool_cells','Collect the indexed wells into the oil-coated reservoir',S.POOL,
+            ((x,R.TEMPLATE),(peers,R.TEMPLATE),(reservoir,R.CONDITION)),(collected,),
+            changes_molecule=False)
+    x=collected
     clean('oil_remove','Source separate aqueous phase from residual mineral oil by centrifugation')
     c=g.input('streptavidin','Source MyOne StreptavidinC1 beads; historicalworkup unreviewed',K.SELECTION)
     bound=g.product('edu_bound','Physical source bead-associated EdU-biotin DNA preparation; nonspecific carryover unassigned',K.MOLECULAR);unbound=g.product('edu_unbound','Source noncaptured DNA/reagents; exact fate unassigned in selected main',K.MOLECULAR)

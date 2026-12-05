@@ -1,5 +1,7 @@
 """Protocol-owned source, molecular workflow and reaction graph."""
 from types import SimpleNamespace
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
@@ -162,18 +164,54 @@ def protocol_graph() -> ProtocolGraph:
                                MaterialKind.CATALYST)
         prepared = graph.product(prefix + "_gex_prepared",
                                  label + " fragmented, end-repaired and dA-tailed cDNA reference",
-                                 MaterialKind.MOLECULAR, inferred=True, source=guide_scope)
+                                 MaterialKind.MOLECULAR, inferred=True, source=guide_scope,
+                                 state=dA_tailed_scene(EndPreparedDuplex(
+                                     (role("Fragmented transcript cDNA"),),
+                                     five_prime_phosphate=False, overhang_inferred=True)))
         graph.react(prefix + "_gex_end_prep",
                     "INFERRED — fragment and end-prepare cDNA for 5′ GEX library construction",
                     StepKind.FRAGMENTATION,
                     ((amplified, InputRole.TEMPLATE), (frag_mix, InputRole.CATALYST)), (prepared,),
                     source=guide_scope)
+        construction_source = "Moody et al. v2 delegated 5′ kit continuation; 10x CG000086 Rev K §§6.2–6.5 comparator"
+        def clean_gex(key, template, label):
+            beads = graph.input(key + "_beads", "SPRIselect for the guide workup", MaterialKind.SELECTION)
+            retained = graph.product(key + "_eluate", label, MaterialKind.MOLECULAR,
+                                     state=template.state, inferred=True)
+            excluded = graph.product(key + "_excluded", "Removed size-selection or cleanup fraction",
+                                     MaterialKind.WASTE)
+            graph.react(key,label,StepKind.CLEANUP,
+                        ((template,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+                        (retained,excluded),changes_molecule=False,source=construction_source)
+            graph.discard(excluded,"Excluded from the guide-reference recovery.")
+            graph.declare_reviewed_scope((beads.id,key),construction_source)
+            return retained
+
+        selected = clean_gex(prefix+"_gex_size_selection",prepared,"INFERRED — size-select the end-prepared cDNA")
+        adapter = graph.input(prefix+"_gex_adapter","5′ GEX adapter stock; native strands unassigned",MaterialKind.ADAPTER)
+        ligase = graph.input(prefix+"_gex_ligase","5′ GEX ligation mix",MaterialKind.CATALYST)
+        ligated_state = Construct((role("Adapter-ligated transcript cDNA with unresolved junctions"),))
+        ligated = graph.product(prefix+"_gex_ligated","Adapter-ligated cDNA",MaterialKind.MOLECULAR,
+                                state=ligated_state,inferred=True)
+        graph.react(prefix+"_gex_ligation","INFERRED — ligate the GEX library adapter",StepKind.LIGATION,
+                    ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+                    (ligated,),geometry=AdapterLigationGeometry.unavailable(
+                        "The kit-family guide describes ligation; native strands and their junction remain open.",
+                        selected.state),source=construction_source)
+        clean_ligated = clean_gex(prefix+"_gex_ligation_cleanup",ligated,"INFERRED — recover the ligated cDNA")
+        index = graph.input(prefix+"_i7_primer","i7 sample-index primer; selected well unresolved",MaterialKind.OLIGO)
+        opposing = graph.input(prefix+"_opposing_primer","Opposing GEX PCR primer; native order unresolved",MaterialKind.OLIGO)
+        pol = graph.input(prefix+"_index_polymerase","GEX sample-index PCR mix",MaterialKind.CATALYST)
         indexed = graph.product(prefix + "_indexed", label + " i7-assigned PCR product",
                                 MaterialKind.MOLECULAR, state=final)
-        graph.react(prefix + "_kit_steps", "Standard 5′ kit adapter ligation and indexing",
-                    StepKind.MAGIC, ((prepared, InputRole.TEMPLATE),), (indexed,),
-                    reason="Moody et al. v2 delegates the remaining 5′ GEX library steps and names an i7 plate. "
-                           "The exact study revision, adaptor/primer geometry and individual workup states remain open.")
+        graph.react(prefix+"_gex_index_pcr","INFERRED — index-amplify the ligated GEX library",StepKind.PCR,
+                    ((clean_ligated,InputRole.TEMPLATE),(index,InputRole.STRUCTURAL),
+                     (opposing,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(indexed,),
+                    geometry=PCRGeometry.unavailable(clean_ligated.state,
+                        reason="Native junctions and indexed-primer binding sites are unresolved."),
+                    source=construction_source)
+        graph.declare_reviewed_scope((adapter.id,ligase.id,prefix+"_gex_ligation",index.id,opposing.id,
+                                      pol.id,prefix+"_gex_index_pcr"),construction_source)
         recovery_scope = "Moody et al. v2 delegated 5′ kit continuation; 10x CG000086 Rev F, §6.6 comparator"
         beads = graph.input(prefix + "_post_index_beads", "SPRIselect beads in the GEX kit reference",
                             MaterialKind.SELECTION, source=recovery_scope, inferred=True)
@@ -202,7 +240,7 @@ def protocol_graph() -> ProtocolGraph:
             limitation=label + ": HiSeq 2500 paired 75-base reads are source-stated; original primer sites, i7 well and acquired index cycles remain unassigned in this model."))
         reviewed.extend((prefix + "_primer_mix", prefix + "_primer_inventory",
                          prefix + "_cdna_primers", prefix + "_cdna_primers_rt_end", prefix + "_cdna_polymerase",
-                         prefix + "_cdna_pcr", prefix + "_kit_steps", prefix + "_qc_allocation", prefix + "_library"))
+                         prefix + "_cdna_pcr", prefix + "_qc_allocation", prefix + "_library"))
 
     branch("dt", dt_rna, "oligo(dT) RT primer", DT_RT_PRIMER, "sc-end5-dT")
     branch("random", random_rna, "random-hexamer RT primer", RANDOM_RT_PRIMER, "sc-end5-rand")

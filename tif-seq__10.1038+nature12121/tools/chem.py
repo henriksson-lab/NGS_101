@@ -237,7 +237,14 @@ def protocol_graph():
     x = g.product('pooled', 'Pooled separately barcoded A-A and B-B cDNA preparations', K.MOLECULAR)
     g.react('pool', 'PublishedSI pools sticky-ended preparations afterNotI; AMmainpool-firstorderingnotadopted', S.POOL, ((a,R.TEMPLATE),(b,R.TEMPLATE)),(x,))
     x = op(g,'circle',x,'Source dilute intramolecular T4DNA ligation16C16h',S.LIGATION,reagent='T4DNA ligase,600ul reaction',product='Circularized cDNA classes plus linear substrates/intermolecular chimeras/end pieces/reagents')
-    x = op(g,'exonuclease',x,'ExonucleaseI/III37C20min and EDTA/heat inactivation',S.DIGESTION,reagent='ExonucleasesI/III',product='Circular DNA-enriched reaction plus degraded linear DNA fragments and residual uncleaved classes')
+    x = op(g,'exonuclease',x,'Digest linear DNA with Exonucleases I and III',S.DIGESTION,reagent='ExonucleasesI/III',product='Circular DNA-enriched reaction plus degraded linear DNA fragments and residual uncleaved classes')
+    edta = g.input('exonuclease_edta', 'EDTA for exonuclease inactivation', K.CONDITION)
+    stopped = g.product('stopped_exonuclease_digest',
+                        'Circular DNA and digestion products after EDTA and heat inactivation',
+                        K.MOLECULAR, state=x.state)
+    g.react('stop_exonuclease', 'Inactivate exonucleases with EDTA and heat', S.QUENCHING,
+            ((x, R.TEMPLATE), (edta, R.CONDITION)), (stopped,), changes_molecule=False)
+    x = stopped
     x = clean(g,'circle_clean',x,'Source phenol:chloroform/ethanol precipitation')
     x = op(g,'sonicate',x,'CovarisS220 sonication',S.FRAGMENTATION,reagent='Source sonication conditions',product='Junction-bearing biotin fragments plus other physical DNA fragments; no computational filter at this step')
     x = clean(g,'fragment_clean',x,'Source AMPure recovery')

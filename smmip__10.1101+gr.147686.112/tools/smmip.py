@@ -137,12 +137,31 @@ def protocol_graph():
  bead_waste=graph.product("ampure_1p8x_waste","bead supernatant and washes",MaterialKind.WASTE)
  graph.react("purify","Purify each PCR product with 1.8× Ampure XP",StepKind.CLEANUP,((amplified,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(purified,bead_waste))
  graph.discard(bead_waste,"supernatant and ethanol washes removed")
- gel=graph.input("page_gel","6% polyacrylamide TBE gel (SYBR Gold), pooled samples",MaterialKind.SELECTION)
+ peers=graph.input("other_purified_samples","Other individually purified sample libraries",MaterialKind.MOLECULAR)
+ pool=graph.product("purified_pool","Pool of separately purified PCR products",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+ graph.react("pool_samples","Pool the purified samples for PAGE",StepKind.POOL,
+             ((purified,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
+ gel=graph.input("page_gel","6% polyacrylamide TBE gel and SYBR Gold",MaterialKind.SELECTION)
+ band=graph.product("excised_band","Excised capture-product band",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+ artifact=graph.product("low_mw_artifact","Low-molecular-weight PCR artifact left in the gel",MaterialKind.WASTE)
+ graph.react("size_select","Excise the approximately 280 bp capture-product band",StepKind.SELECTION,
+             ((pool,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(band,artifact),changes_molecule=False)
+ graph.discard(artifact,"Outside the excised band.")
+ soak=graph.input("band_elution_buffer","Tris-EDTA gel soak",MaterialKind.CONDITION)
+ eluate=graph.product("gel_eluate","DNA released from the crushed gel",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+ residue=graph.product("gel_residue","Unretained gel matrix",MaterialKind.WASTE)
+ graph.react("elute_band","Crush and soak the excised gel",StepKind.EXTRACTION,
+             ((band,InputRole.TEMPLATE),(soak,InputRole.CONDITION)),(eluate,residue),changes_molecule=False)
+ graph.discard(residue,"Excluded from the recovered supernatant.")
+ recovery=graph.input("recovery_beads","AMPure XP and PEG bead-binding buffer",MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- artifact=graph.product("low_mw_artifact","low-molecular-weight PCR artifact left in the gel",MaterialKind.WASTE)
- graph.react("size_select","Pool and excise the ~280 bp capture-product band (crush/soak, Ampure recovery)",StepKind.SELECTION,((purified,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(library,artifact))
- graph.discard(artifact,"not excised with the ~280 bp band")
+ waste=graph.product("gel_recovery_waste","Removed bead recovery fractions",MaterialKind.WASTE)
+ graph.react("recover_band_dna","Recover library DNA from the gel eluate on beads",StepKind.CLEANUP,
+             ((eluate,InputRole.TEMPLATE),(recovery,InputRole.SELECTION)),(library,waste),
+             changes_molecule=False)
+ graph.discard(waste,"Excluded from the recovered DNA.")
  graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
                 read_lengths={"Read 1":101,"Index 1 (i7)":8,"Read 2":101}))
- graph.declare_reviewed_scope(["genomic_dna","unphosphorylated_probe","t4_pnk","phosphorylate_probe","probe","hybridize","gap_polymerase","gap_fill","circle_ligase","circularize","exonuclease","digest_linear","universal_forward","indexed_reverse","pcr_polymerase","amplify","amplified","ampure_1p8x","purify","purified","ampure_1p8x_waste","page_gel","size_select","low_mw_artifact","library"],SOURCE)
+ graph.declare_reviewed_scope(["genomic_dna","unphosphorylated_probe","t4_pnk","phosphorylate_probe","probe","hybridize","gap_polymerase","gap_fill","circle_ligase","circularize","exonuclease","digest_linear","universal_forward","indexed_reverse","pcr_polymerase","amplify","amplified","ampure_1p8x","purify","purified","ampure_1p8x_waste","other_purified_samples","pool_samples","page_gel","size_select","low_mw_artifact",
+ "band_elution_buffer","elute_band","recovery_beads","recover_band_dna","library"],SOURCE)
  return graph.require_publishable()

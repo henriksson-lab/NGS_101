@@ -165,14 +165,18 @@ def protocol_graph():
                          MaterialKind.SELECTION)
     water = graph.input("column_dilution_water", "100 µL water added before column purification",
                         MaterialKind.CONDITION)
+    diluted = graph.product("diluted_retentate", "Buffer-exchanged PCR retentate diluted with water",
+                            MaterialKind.MOLECULAR,state=retentate.state,inferred=True)
+    graph.react("dilute_retentate","Dilute the retentate before column purification",StepKind.GENERIC,
+                ((retentate,InputRole.TEMPLATE),(water,InputRole.CONDITION)),(diluted,),
+                changes_molecule=False)
     purified = graph.product("purified", "Recovered telomere PCR DNA",
                              MaterialKind.MOLECULAR, state=AMPLICON, inferred=True)
     column_waste = graph.product("free_primers", "Excluded column flow-through and washes",
                                  MaterialKind.WASTE)
-    graph.react("purify_pcr", "Dilute the retentate and recover DNA by column purification",
+    graph.react("purify_pcr", "Recover the diluted DNA by column purification",
                 StepKind.CLEANUP,
-                ((retentate, InputRole.TEMPLATE),(water, InputRole.CONDITION),
-                 (column, InputRole.SELECTION)), (purified,column_waste), changes_molecule=False)
+                ((diluted, InputRole.TEMPLATE),(column, InputRole.SELECTION)), (purified,column_waste), changes_molecule=False)
     graph.discard(column_waste, "Excluded during column purification; exact carryover remains open.")
     kit = graph.input(
         "pacbio_250bp_protocol", "Pacific Biosciences ~250 bp library protocol (Yale Center for Genome Analysis)",
@@ -233,7 +237,7 @@ def protocol_graph():
         "chromosome_end", "anchor", "circligase", "attach_anchor",
         "subtelomere_primer", "anchor_primer", "pcr_polymerase", "telomere_pcr",
         "pcr_replicates", "pool_pcr", "primer_removal", "remove_primers",
-        "purification_column", "column_dilution_water", "purify_pcr",
+        "purification_column", "column_dilution_water", "dilute_retentate", "purify_pcr",
         "pacbio_250bp_protocol", "end_prep", "hairpins", "smrt_ligase", "ligate_hairpins",
         "library"), SOURCE)
     return graph.require_publishable()

@@ -152,11 +152,35 @@ def protocol_graph():
                 ((chromatin, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (bridged, tn5_waste))
     graph.mark_terminal(Terminal(tn5_waste.id, Disposition.UNRESOLVED, "Candidate products, not an established measured population; loss of contact configuration or PCR eligibility does not prove physical removal."))
-    proteinase = graph.input("proteinase", "EDTA/SDS/Proteinase K quench and DNA extraction", MaterialKind.CATALYST)
-    purified = graph.product("purified", "purified transposition products", MaterialKind.MOLECULAR)
-    graph.react("release_dna", "Quench, reverse crosslinks and recover DNA by extraction/precipitation", StepKind.MAGIC,
-                ((bridged, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)), (purified,),
-                reason="Source-stated release and recovery summarized; individual products/fates are not reconstructed.")
+    stop = graph.input("transposition_stop", "EDTA and SDS transposition stop", MaterialKind.CONDITION)
+    proteinase = graph.input("proteinase", "Proteinase K in the same stop addition", MaterialKind.CATALYST)
+    quenched = graph.product("quenched_contacts", "Stopped transposition mixture",
+                             MaterialKind.MOLECULAR,state=bridged.state)
+    graph.react("stop_tagmentation","Stop transposition with the EDTA/SDS/Proteinase K addition",
+                StepKind.QUENCHING,((bridged,InputRole.TEMPLATE),(stop,InputRole.CONDITION),
+                                   (proteinase,InputRole.CATALYST)),(quenched,),changes_molecule=False)
+    released = graph.product("released_contact_dna", "Deproteinized transposition mixture",
+                             MaterialKind.MOLECULAR,state=bridged.state)
+    graph.react("release_dna","Reverse crosslinks and digest protein with the carried Proteinase K",
+                StepKind.DEPROTEINIZATION,((quenched,InputRole.TEMPLATE),(proteinase,InputRole.CATALYST)),
+                (released,))
+    solvent = graph.input("release_extraction_solvent","Phenol–chloroform",MaterialKind.CONDITION)
+    aqueous = graph.product("release_aqueous_dna","Extracted aqueous DNA fraction",MaterialKind.MOLECULAR,
+                            state=released.state)
+    residue = graph.product("release_extraction_waste","Removed extraction fractions",MaterialKind.WASTE)
+    graph.react("extract_released_dna","Extract the deproteinized DNA with phenol–chloroform",
+                StepKind.EXTRACTION,((released,InputRole.TEMPLATE),(solvent,InputRole.CONDITION)),
+                (aqueous,residue),changes_molecule=False)
+    graph.discard(residue,"Excluded from aqueous DNA recovery.")
+    ethanol = graph.input("release_precipitation_ethanol","Ethanol precipitation and EB recovery",
+                          MaterialKind.SELECTION)
+    purified = graph.product("purified","Purified transposition products recovered in EB",
+                             MaterialKind.MOLECULAR,state=aqueous.state)
+    waste = graph.product("release_precipitation_waste","Unretained precipitation fraction",MaterialKind.WASTE)
+    graph.react("precipitate_released_dna","Precipitate extracted DNA and resuspend the pellet",
+                StepKind.CLEANUP,((aqueous,InputRole.TEMPLATE),(ethanol,InputRole.SELECTION)),
+                (purified,waste),changes_molecule=False)
+    graph.discard(waste,"Outside the recovered DNA preparation.")
     repair = graph.input("gap_polymerase", "T4 DNA polymerase with dNTPs", MaterialKind.CATALYST)
     repaired = graph.product("repaired", "gap-repaired transposition products", MaterialKind.MOLECULAR)
     graph.react("gap_repair", "Repair transposition gaps with T4 DNA polymerase", StepKind.END_REPAIR,
@@ -269,7 +293,9 @@ def protocol_graph():
         "chromatin", "bivalent_linker", "tetrameric_tn5", "bivalent_tagmentation",
         "four_base_cutter", "digest", "streptavidin", "capture", "t7_ligase",
         "circularize", "phi29", "rca_hexamers", "rca", "n501", "n701", "pcr_polymerase",
-        "indexed_pcr", "sequencing_library", "proteinase", "release_dna", "gap_polymerase", "gap_repair",
+        "indexed_pcr", "sequencing_library", "transposition_stop", "stop_tagmentation", "proteinase", "release_dna",
+        "release_extraction_solvent", "extract_released_dna", "release_precipitation_ethanol",
+        "precipitate_released_dna", "gap_polymerase", "gap_repair",
         "ampure", "initial_size_selection", "split_digests", "capture_wash_buffer", "wash_capture", "capture_elution", "capture_proteinase",
         "elute_capture", "capture_extraction_solvent", "extract_capture_dna",
         "capture_precipitation_ethanol", "recover_capture_dna", "size_gel", "final_size_selection"), SOURCE)

@@ -103,17 +103,30 @@ def protocol_graph():
     graph.react('amplicon_pcr','INFERRED — eGFP product ends from the published cores of the barcoded PCR primers',StepKind.PCR,
         ((cdna,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),(rev,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplicons,),
         geometry=PCRGeometry.unavailable(cdna.state,reason='Supporting Table 4 prints only the gene-specific primer cores; barcode overhangs, target sequences and amplicon lengths are not printed, so primer landing cannot be drawn.'))
-    gel=graph.input('agarose_gel','2% agarose gel separation, gel purification and equimolar pooling',MaterialKind.SELECTION)
-    pool=graph.product('amplicon_pool','gel-purified, equimolar amplicon pool',MaterialKind.MOLECULAR,state=amp_state)
-    gel_waste=graph.product('gel_excluded','gel material outside the excised amplicon bands',MaterialKind.WASTE)
-    graph.react('gel_purify_pool','Gel-purify amplicons and pool equimolarly',StepKind.SELECTION,
-        ((amplicons,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(pool,gel_waste))
-    graph.discard(gel_waste,'left in the agarose gel')
+    gel=graph.input('agarose_gel','2% agarose gel separation',MaterialKind.SELECTION)
+    band=graph.product('selected_amplicon_band','Selected amplicon gel band',
+                       MaterialKind.MOLECULAR,state=amp_state)
+    gel_waste=graph.product('gel_excluded','Gel material outside the selected amplicon bands',MaterialKind.WASTE)
+    graph.react('select_gel_band','Select amplicons on the agarose gel',StepKind.SELECTION,
+                ((amplicons,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(band,gel_waste),
+                changes_molecule=False)
+    graph.discard(gel_waste,'Left outside the selected bands.')
+    elution=graph.input('gel_recovery','Gel purification workup; formulation unassigned',MaterialKind.CONDITION)
+    purified=graph.product('purified_amplicons','Recovered amplicons',MaterialKind.MOLECULAR,state=amp_state)
+    residue=graph.product('gel_residue','Material excluded during gel recovery',MaterialKind.WASTE)
+    graph.react('recover_amplicons','Purify the amplicons from the gel',StepKind.EXTRACTION,
+                ((band,InputRole.TEMPLATE),(elution,InputRole.CONDITION)),(purified,residue),
+                changes_molecule=False)
+    graph.discard(residue,'Outside the recovered amplicons.')
+    peers=graph.input('other_purified_amplicons','Other separately purified amplicon stocks',MaterialKind.MOLECULAR)
+    pool=graph.product('amplicon_pool','Equimolar amplicon pool',MaterialKind.MOLECULAR,state=amp_state)
+    graph.react('pool_amplicons','Combine the recovered amplicons at equimolar amounts',StepKind.POOL,
+                ((purified,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
     library=graph.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
     graph.react('library_preparation','INFERRED — GATC Biotech library preparation from the amplicon pool (service; adapters unassigned)',StepKind.MAGIC,
         ((pool,InputRole.TEMPLATE),),(library,),reason='SI: "Library preparation from the amplicon pool and sequencing using the Illumina HighSeq platform was performed by GATC Biotech"; no adapter, index, end-processing or cycle information is printed.')
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label','rna_isolation','rna_isolation_step',
         'recoding_chemistry','recode','random_hexamers','goscript','reverse_transcribe','amplicon_forward','amplicon_reverse','pcr_polymerase',
-        'amplicon_pcr','agarose_gel','gel_purify_pool','library_preparation','library'),graph.authority)
+        'amplicon_pcr','agarose_gel','select_gel_band','gel_recovery','recover_amplicons','other_purified_amplicons','pool_amplicons','library_preparation','library'),graph.authority)
     return graph.require_publishable()

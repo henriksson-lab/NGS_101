@@ -268,16 +268,30 @@ def protocol_graph() -> ProtocolGraph:
                 statement="NB50.C1 shows one compatible phase for the ligation of the "
                           "TeloTag 5′ phosphate to the native chromosome 3′ end. "
                           "The source supplies six cyclic phases."))
-    pooled = _cleanup(g, tagged, "spri", "Pool tagging reactions; SPRI select 45 µL : 100 µL, 20 min; two 85% ethanol washes; elute in 65 °C 1x rCutSmart, 20 min",
-                      "SPRI beads (Beckman Coulter B23318)", "TeloTagged gDNA",
-                      "excess TeloTag adapters and bead supernatant", "removed with SPRI supernatant and 85% ethanol washes")
+    peers = g.input("other_tagging_reactions", "TeloTagged DNA from the other tagging reactions",
+                    MaterialKind.MOLECULAR,source=PUBLISHED)
+    pool = g.product("tagging_pool", "Combined TeloTag ligation reactions",
+                     MaterialKind.MOLECULAR,state=tagged.state,source=PUBLISHED)
+    g.react("pool_tagging_reactions","Pool the tagging reactions before SPRI cleanup",StepKind.POOL,
+            ((tagged,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pool,),
+            changes_molecule=False,source=PUBLISHED)
+    cleaned = _cleanup(g, pool, "spri", "Purify pooled TeloTagged DNA with SPRIselect",
+                       "SPRIselect beads (Beckman Coulter B23318)", "Recovered TeloTagged gDNA",
+                       "Excess TeloTag adapters and unretained fractions", "Removed during bead recovery.")
+    qc = g.product("tagged_dna_qubit_sample","Qubit dsDNA BR recovery sample",MaterialKind.QC)
+    retained = g.product("measured_tagged_dna","Tagged gDNA retained after Qubit measurement",
+                         MaterialKind.MOLECULAR,state=cleaned.state,source=PUBLISHED)
+    g.react("allocate_tagged_dna_qc","Reserve a Qubit sample before affinity enrichment",
+            StepKind.SPLIT,((cleaned,InputRole.TEMPLATE),),(qc,retained),
+            changes_molecule=False,source=PUBLISHED)
+    g.mark_terminal(Terminal(qc.id,Disposition.QC,"Used to quantify recovered genomic DNA."))
     beads = g.input("streptavidin", "Dynabeads MyOne Streptavidin C1 (65001), 1 µg : 250 ng DNA, kilobaseBINDER binding buffer",
                     MaterialKind.SELECTION, source=PUBLISHED)
     captured = g.product("captured", "bead-bound biotin-TeloTag telomere DNA", MaterialKind.MOLECULAR,
-                         state=pooled.state, source=PUBLISHED)
+                         state=retained.state, source=PUBLISHED)
     unbound = g.product("unbound", "background genomic DNA without biotin-TeloTag", MaterialKind.WASTE, source=PUBLISHED)
     g.react("capture", "Bind to streptavidin (RT 20 min); wash 2× kilobaseBINDER wash, 1× EB, 1× rCutSmart, 1× EB",
-            StepKind.AFFINITY_CAPTURE, ((pooled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+            StepKind.AFFINITY_CAPTURE, ((retained, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
             (captured, unbound), source=PUBLISHED)
     g.discard(unbound, "removed in the binding supernatant and washes")
     release_enzyme = g.input("release_enzyme", "3 µL PvuI (NEB R3150S) in 72 µL 1X rCutSmart",

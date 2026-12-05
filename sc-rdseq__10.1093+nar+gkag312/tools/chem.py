@@ -139,10 +139,16 @@ def protocol_graph():
     clean('arna_clean','Source1.3xAMPureafterIVT/elute20ul10mMTris')
     saved=g.product('arna_backup','Actual9ulaRNAbackup-80C',K.MOLECULAR);used=g.product('arna_used','Actual9ulaRNAproduction',K.MOLECULAR);rest=g.product('arna_rest','Nominal2ulaRNAunallocated',K.MOLECULAR)
     g.react('arna_split','Actual20uleluate→9backup/9production/nominal2unassigned',S.SPLIT,((x,R.TEMPLATE),),(saved,used,rest));g.mark_terminal(Terminal(saved.id,Disposition.STORED,'SourceaRNAbackup'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'UnallocatedaRNA'));x=used
-    op('fragment_arna','Source9RNA+1AM8740/70C1minice;40ulstop(5stop+35Tris)',ports=(inp('fragment_reagent','Actual1ulfragmentationreagent',K.MOLECULAR,R.STRUCTURAL),inp('fragment_conditions','Sourcefragmentation/stopconditions')))
+    op('fragment_arna','Fragment the production aRNA with the named fragmentation reagent',
+       S.FRAGMENTATION,(inp('fragment_reagent','Invitrogen AM8740 fragmentation reagent',
+                            K.CONDITION,R.CONDITION),),
+       product='Fragmented aRNA before reaction stop')
+    op('stop_arna_fragmentation','Cool and add the fragmentation stop mix',S.QUENCHING,
+       (inp('fragment_conditions','Fragmentation stop solution diluted in Tris'),),
+       product='Quenched fragmented aRNA before bead cleanup')
     clean('fragment_clean','Source1.3xAMPure/elute10ulTris')
     op('second_rt_input','Source10uleluate→specified12ulRNAinput, unresolvedstockorigin/dilution/allocation',reason='Sourceallocationtraceunreconciled; no2ultopup, invented physicalsplit/remainder ornormalization.',product='Source-specifiedsecondRT RNAinput; actual12ulstockorigin/reconciliationwith10uleluateunassembled')
-    op('second_rt','Source20ulsecondRT:12RNA/2primer/1dNTP/2buffer/1DTT/1inhibitor/1enzyme;25C10min50C60min80C10min',ports=(inp('pe2_random','Source2ul100uMPE2-N6-v2',K.OLIGO,R.STRUCTURAL,state=random_rt_scene()),inp('rt2_enzyme','Source1ulStellarScript200Uul',K.CATALYST,R.CATALYST),inp('rt2_nts','Actual1ul10mMdNTP',K.MOLECULAR,R.STRUCTURAL),inp('rt2_conditions','Sourcebuffer/DTT/inhibitor; distinctfrom150ulfirstRTstock')))
+    op('second_rt','Reverse-transcribe the fragmented aRNA with PE2-N6-v2',S.REVERSE_TRANSCRIPTION,ports=(inp('pe2_random','Source2ul100uMPE2-N6-v2',K.OLIGO,R.STRUCTURAL,state=random_rt_scene()),inp('rt2_enzyme','Source1ulStellarScript200Uul',K.CATALYST,R.CATALYST),inp('rt2_nts','Actual1ul10mMdNTP',K.MOLECULAR,R.STRUCTURAL),inp('rt2_conditions','Sourcebuffer/DTT/inhibitor; distinctfrom150ulfirstRTstock')))
     op('dilute','Source+20ulwaterto40ul',S.GENERIC,(inp('dilution_water','Actual20ulwater'),))
     keep=g.product('cdna_production','Actual20ulproductionhalf',K.MOLECULAR);save=g.product('cdna_backup','Actual20ulbackup-80C',K.MOLECULAR)
     g.react('cdna_split','Actual40ul→20backup/20production',S.SPLIT,((x,R.TEMPLATE),),(keep,save));g.mark_terminal(Terminal(save.id,Disposition.STORED,'SourcecDNAbackup'));x=keep
@@ -165,6 +171,9 @@ def protocol_graph():
     lib=g.product('library','Selectedsinglecellsc-rDSeqNGSlibrary, wholemoleculesunassembled',K.LIBRARY)
     g.react('load','SourceNovaSeq6000S1kitlabel100cycles; actualR1/R2/i1/i2=50/70/8/8',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(acquired_roles=tuple(RUN_LENGTHS),read_lengths=RUN_LENGTHS,limitation='Sourceactualsinglecell50/70/8/8; kitlabel100cycles retainedwithoutkiterrorclaim. No55/65bulkmerge. Read 1 contains the cell-barcode and UMI intervals per raw data filtering Methods; exact cycle spans and primer landings remain open; rRNAalignmentfilter/dedup/trimmingcomputational.'))
+    g.declare_reviewed_scope(('fragment_reagent','fragment_arna','fragment_conditions',
+                              'stop_arna_fragmentation','pe2_random','rt2_enzyme','rt2_nts',
+                              'rt2_conditions','second_rt'),AUTHORITY + ' library preparation Methods')
     g.add_source_item(SourceItem('volume_trace','MainfragmentaRNAeluate10ul; nextsecondRTcalls12ulRNAin20ulreaction.','Retainbothsourcevalues; stockorigin/dilution/allocationunassembled, no2ultopuporpublicationerrorclaim.150ulfirstRTinletstockisdifferentstage.'))
     g.declare_reviewed_scope((
         'post_rt_oil_conditions', 'post_rt_oil', 'demulsifier', 'break_droplets',

@@ -10,7 +10,7 @@ from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from circular import CircularizationGeometry
 from protocol_model import closed_circle, role
 from protocol_extensions import analyte_split
-from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 TITLE="scCAT-seq — transcriptome and chromatin accessibility"
 NOTES="01_sccat-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41467-018-08205-7">Liu et al., <i>Nature Communications</i> (2019)</a>.'
@@ -209,19 +209,34 @@ def protocol_graph():
     def convert_for_bgiseq(prefix, linear, label):
         reference = ('Liu et al. sequencing Methods; Huang et al. 2017, '
                      'Sequencing library preparation and Sequencing, Fig. 1.')
+        qc = g.product(prefix + "_qubit_sample", "Library concentration sample for Qubit", MaterialKind.QC)
+        measured = g.product(prefix + "_quantified_stock", "Linear library retained after quantification",
+                             MaterialKind.MOLECULAR,state=linear.state)
+        g.react(prefix + "_allocate_qubit", "Reserve a Qubit concentration sample",
+                StepKind.SPLIT,((linear,InputRole.TEMPLATE),),(qc,measured),changes_molecule=False,
+                source=SOURCE_METHODS)
+        g.mark_terminal(Terminal(qc.id,Disposition.QC,"Used for Qubit quantification."))
         other = g.input(prefix + "_pool_companions", "Other contributions to the reported pool; membership open",
                         MaterialKind.MOLECULAR)
         pool = g.product(prefix + "_pool", "Pooled input containing the selected library", MaterialKind.MOLECULAR)
         g.react(prefix + "_pool_libraries", "Trace the selected library into the sequencing pool",
-                StepKind.POOL, ((linear, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
+                StepKind.POOL, ((measured, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
                 (pool,), source=SOURCE_METHODS)
+        aliquot = g.product(prefix + "_circle_aliquot", "2 pmol pooled input for circularization",
+                            MaterialKind.MOLECULAR)
+        remainder = g.product(prefix + "_pool_remainder", "Pooled stock outside the circularization allocation, if any",
+                              MaterialKind.MOLECULAR)
+        g.react(prefix + "_allocate_circle_input","Select the pooled circularization input",
+                StepKind.SPLIT,((pool,InputRole.TEMPLATE),),(aliquot,remainder),
+                changes_molecule=False,source=SOURCE_METHODS)
+        g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,"Outside the traced allocation."))
         ligase = g.input(prefix + "_circle_ligase", "BGISEQ circularization ligase", MaterialKind.CATALYST)
         circular = g.product(prefix + "_circle", "Closed ssDNA library from the selected pool",
                              MaterialKind.MOLECULAR, state=closed_circle(
                                  "BGISEQ single-strand circle",
                                  (role("Captured fragment with platform adapters; selected strand unassigned"),)))
         g.react(prefix + "_bgiseq", "Make ssDNA circles from the 2 pmol pooled input",
-                StepKind.CIRCULARIZATION, ((pool, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)),
+                StepKind.CIRCULARIZATION, ((aliquot, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)),
                 (circular,), geometry=CircularizationGeometry.known(
                     "single-strand intramolecular ligation",
                     statement="The study reports ssDNA circles. The cited reference uses a splint; "
@@ -236,7 +251,7 @@ def protocol_graph():
         g.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
             read_lengths={"Read 1": 50, "Read 2": 50}, limitation=ENDPOINT_LIMITATION))
         g.declare_reviewed_scope(tuple(prefix + suffix for suffix in (
-            "_pool_companions", "_pool", "_pool_libraries", "_circle_ligase", "_circle",
+            "_allocate_qubit", "_pool_companions", "_pool", "_pool_libraries", "_allocate_circle_input", "_circle_ligase", "_circle",
             "_bgiseq", "_dnb_polymerase", "_dnb", "_library",
         )), reference)
 

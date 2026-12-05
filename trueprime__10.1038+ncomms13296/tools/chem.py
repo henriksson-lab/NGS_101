@@ -110,15 +110,23 @@ def protocol_graph() -> ProtocolGraph:
                           authority=authority)
     dna = graph.input("genomic_dna", "2.5 µl purified human genomic DNA (6 pg, or 1 ng to 100 ag)", MaterialKind.BIOLOGICAL,
                       state=molecule("genomic DNA", (role("genomic DNA"),)), primary=True)
-    denaturation = graph.input("denaturation_condition", "alkaline denaturation and neutralization",
-                               MaterialKind.CONDITION)
-    single = graph.product("single_stranded", "denatured single-stranded genomic DNA",
-                           MaterialKind.MOLECULAR,
-                           state=molecule("denatured genomic DNA", (role("single-stranded genomic template"),)))
-    graph.react("denature", "Denature with 2.5 µl Buffer D for 3 min at room temperature, then neutralize with 2.5 µl Buffer N",
-                StepKind.THERMAL_TREATMENT,
-                ((dna, InputRole.TEMPLATE), (denaturation, InputRole.CONDITION)), (single,),
-                source=authority + " Methods, Whole genome amplification")
+    wga_source = authority + " Methods, Whole genome amplification"
+    denaturation = graph.input("denaturation_condition", "Alkaline Buffer D", MaterialKind.CONDITION)
+    alkaline_strands = tuple(
+        graph.product("alkaline_strand_" + label, "Genomic strand class " + label + " in alkaline buffer",
+                      MaterialKind.MOLECULAR,
+                      state=molecule("Denatured genomic DNA", (role("single-stranded genomic template"),)))
+        for label in ("a", "b")
+    )
+    graph.react("denature", "Denature genomic DNA with alkaline Buffer D",StepKind.STRAND_SEPARATION,
+                ((dna,InputRole.TEMPLATE),(denaturation,InputRole.CONDITION)),alkaline_strands,
+                source=wga_source)
+    neutralizer = graph.input("neutralization_buffer", "Buffer N", MaterialKind.CONDITION)
+    single = graph.product("single_stranded", "Neutralized single-stranded genomic DNA preparation",
+                           MaterialKind.MOLECULAR,state=alkaline_strands[0].state)
+    graph.react("neutralize","Neutralize the denatured DNA with Buffer N",StepKind.QUENCHING,
+                ((alkaline_strands[0],InputRole.TEMPLATE),(alkaline_strands[1],InputRole.TEMPLATE),
+                 (neutralizer,InputRole.CONDITION)),(single,),changes_molecule=False,source=wga_source)
     amplified = add_amplification(graph, single, authority=authority, duration="3 h")
     graph.mark_terminal(Terminal(
         amplified.id, Disposition.QC,
@@ -139,7 +147,7 @@ def protocol_graph() -> ProtocolGraph:
                 (ion_wga,), source=supp)
     add_reported_sequencing(graph, ion_wga, authority=authority)
     graph.declare_reviewed_scope([
-        "genomic_dna", "denaturation_condition", "denature", "tth_primpol", "prime",
+        "genomic_dna", "denaturation_condition", "denature", "neutralization_buffer", "neutralize", "tth_primpol", "prime",
         "phi29", "amplify", "inactivation_condition", "inactivate",
         "ion_input_dna", "ion_amplify", "library_prep", "sequencing_library"], authority)
     return graph.require_publishable()

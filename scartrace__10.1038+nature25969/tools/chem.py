@@ -25,7 +25,7 @@ def operations(g):
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g,v):
     # Literal independently reviewed source scope, not graph enumeration.
-    g.declare_reviewed_scope(('cells','sort_reagent','sort','freeze_reagent','freeze','proteinase_reagent','proteinase','scar_pcr1_reagent','scar_pcr1','scar_primer','scar_pcr2','pool_wells','oil_separation_selection','oil_separation','scar_adapter_pcr_reagent','scar_adapter_pcr','scar_adapter_pcr_product'),SOURCE)
+    g.declare_reviewed_scope(('cells','sort_reagent','sort','freeze_reagent','freeze','proteinase_reagent','proteinase','scar_pcr1_reagent','scar_pcr1','scar_primer','scar_pcr2','other_indexed_wells','pool_wells','oil_separation_selection','oil_separation','scar_adapter_pcr_reagent','scar_adapter_pcr','scar_adapter_pcr_product'),SOURCE)
     if v=='joint':
         g.declare_reviewed_scope(('rt_primer','rt_catalyst','rt','second_strand_reagent','second_strand','allocate','ivt_reagent','ivt','rna_library_product'),SOURCE)
         g.declare_reviewed_scope(('rna_fragmentation_reagent','rna_fragmentation',
@@ -74,8 +74,12 @@ def variant_graph(v):
     primer=g.input('scar_primer','One source barcode-primer reagent;Table2 component inventory,whole junction unassembled',K.OLIGO,state=ScarPrimerInventory())
     out=g.product('scar_pcr2_product','NestedGFPproductsbearingwellscarbarcodesplusotherwellmaterial',K.MOLECULAR)
     g.react('scar_pcr2','SecondnestedPCRintroducesuniquescarbarcodeperwell',S.GENERIC,((x,R.TEMPLATE),(primer,R.STRUCTURAL)),(out,))
-    # One representativewell is displayed;populationpooling doesnot inventadditionalindependentmolecularinputs.
-    x=op('pool_wells',out,'Poolallsourcewells;symbolicwellrepresentspopulation,notanewbarcodeassociationreaction')
+    peers=g.input('other_indexed_wells','Other separately processed wells contributing to the aqueous pool',
+                  K.MOLECULAR)
+    x=g.product('pool_wells_product','Pooled well contents before oil separation',
+                K.MOLECULAR,state=out.state)
+    g.react('pool_wells','Combine separately processed wells',S.POOL,
+            ((out,R.TEMPLATE),(peers,R.TEMPLATE)),(x,),changes_molecule=False)
     x=clean('oil_separation',x,'Separateaqueouspoolfrommineraloil;retainaqueousmaterial')
     if v=='joint':
         scar=g.product('scar_aliquot','Scar-libraryaliquotofpooledaqueousmixture',K.MOLECULAR)

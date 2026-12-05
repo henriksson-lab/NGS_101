@@ -152,6 +152,17 @@ def _cleanup(g, substrate, ident, label, beads_label, kept_label):
     return kept
 
 
+def _heat_inactivate(g, substrate, enzyme, label, condition):
+    key = f"inactivate_{enzyme}"
+    heat = g.input(key + "_heat", condition, MaterialKind.CONDITION, source=METHODS)
+    treated = g.product(key + "_product", label, MaterialKind.MOLECULAR,
+                        state=substrate.state, source=METHODS)
+    g.react(key, label, StepKind.THERMAL_TREATMENT,
+            ((substrate, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+            (treated,), changes_molecule=False, source=METHODS)
+    return treated
+
+
 def protocol_graph() -> ProtocolGraph:
     g=ProtocolGraph(TITLE, authority=METHODS)
     gdna=g.input("genomic_dna","15 µg extracted genomic DNA with native telomeres",MaterialKind.BIOLOGICAL,
@@ -162,22 +173,19 @@ def protocol_graph() -> ProtocolGraph:
     telorette_geometry = _telorette_geometry()
     tagged=g.product("telorette_ligated","telorette ligated to the native C-rich strand at the G-overhang",
                      MaterialKind.MOLECULAR,state=_ligated_telorette_end(telorette_geometry))
-    g.react("ligate_telorettes","Anneal telorettes to the G-overhang and ligate to the C-strand (35 °C 16 h; 65 °C 10 min)",StepKind.LIGATION,
+    g.react("ligate_telorettes","Anneal telorettes to the G-overhang and ligate to the C-strand (35 °C 16 h)",StepKind.LIGATION,
             ((gdna,InputRole.TEMPLATE),(telorettes,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(tagged,),
             geometry=telorette_geometry)
+    tagged = _heat_inactivate(g, tagged, "t4_ligase", "Heat-inactivate T4 DNA ligase before EcoRV digestion",
+                              "65 °C for 10 min")
     ecorv=g.input("ecorv","80 U EcoRV-HF (NEB R3195)",MaterialKind.CATALYST)
     cut_state = _ligated_telorette_end(telorette_geometry)
     _draw_distal_end(cut_state, tailed=False)
     cut=g.product("ecorv_cut","telorette-tagged DNA with distal blunt EcoRV ends",MaterialKind.MOLECULAR,state=cut_state)
     g.react("digest_ecorv","Cut genomic DNA with EcoRV-HF (37 °C for 30 min)",StepKind.DIGESTION,
             ((tagged,InputRole.TEMPLATE),(ecorv,InputRole.CATALYST)),(cut,))
-    heat = g.input("ecorv_heat", "65 °C for 20 min to inactivate EcoRV-HF",
-                   MaterialKind.CONDITION)
-    inactivated = g.product("inactivated_ecorv_digest", "EcoRV-cut fragments after enzyme inactivation",
-                            MaterialKind.MOLECULAR, state=cut.state)
-    g.react("inactivate_ecorv", "Heat-inactivate EcoRV-HF before dA-tailing",
-            StepKind.THERMAL_TREATMENT, ((cut, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
-            (inactivated,), changes_molecule=False)
+    inactivated = _heat_inactivate(g, cut, "ecorv", "Heat-inactivate EcoRV-HF before dA-tailing",
+                                    "65 °C for 20 min")
     klenow=g.input("klenow","45 U Klenow Fragment (3′→5′ exo−) (NEB E6053) in 1x NEBNext dA-tailing buffer, 250 µL as 5 × 50 µL",MaterialKind.CATALYST)
     tailed_state = _ligated_telorette_end(telorette_geometry)
     _draw_distal_end(tailed_state, tailed=True)

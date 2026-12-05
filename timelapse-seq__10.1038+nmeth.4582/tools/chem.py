@@ -79,9 +79,16 @@ def protocol_graph():
     graph.react('cleanup_reduction','RNAClean cleanup after reducing treatment',StepKind.CLEANUP,
         ((reduced,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(ready,second_wash))
     graph.discard(second_wash,'Original Supplementary Protocol repeats bead cleanup before kit entry.')
+    aliquot=graph.product('kit_rna_aliquot','10 ng treated total RNA for library preparation',
+                          MaterialKind.MOLECULAR,state=ready.state)
+    reserve=graph.product('unallocated_recoded_rna','RNA outside the selected kit input, if any',
+                           MaterialKind.MOLECULAR,state=ready.state)
+    graph.react('allocate_kit_input','Select the total-RNA aliquot for library preparation',StepKind.SPLIT,
+                ((ready,InputRole.TEMPLATE),),(aliquot,reserve),changes_molecule=False)
+    graph.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Outside the traced kit input."))
     conditioned=graph.product('conditioned_kit_input','kit-ready RNA; exact input conditioning unassigned',MaterialKind.MOLECULAR,state=ready.state,inferred=True)
     graph.react('kit_input_conditioning','INFERRED — study-specific kit input conditioning unassigned',StepKind.MAGIC,
-        ((ready,InputRole.TEMPLATE),),(conditioned,),reason='The dated manual offers fragmentation-dependent and no-fragmentation routes according to RNA integrity. The actual study revision/input choice is not assigned here.')
+        ((aliquot,InputRole.TEMPLATE),),(conditioned,),reason='The dated manual offers fragmentation-dependent and no-fragmentation routes according to RNA integrity. The actual study revision/input choice is not assigned here.')
     primer=graph.input('random_primer','conditional dated-kit N6/random primer mix; exact oligo unassigned',MaterialKind.OLIGO,inferred=True)
     tso=graph.input('lnatso','conditional dated-kit LNA template-switch oligo mix; exact oligo unassigned',MaterialKind.OLIGO,inferred=True)
     rt=graph.input('rt','SMARTScribe RT in dated-kit implementation',MaterialKind.CATALYST,inferred=True)
@@ -144,9 +151,10 @@ def protocol_graph():
     graph.react('cleanup_pcr2','INFERRED — dated-kit final cleanup after PCR2',StepKind.CLEANUP,
         ((library,InputRole.TEMPLATE),(kit_beads,InputRole.SELECTION)),(final_clean,kit_wash2))
     graph.discard(kit_wash2,'Dated manual final purification removes wash fractions; exact discarded molecular species unassigned.')
-    graph.sequence(final_clean,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
+    graph.sequence(final_clean,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),
+                        read_lengths={"Read 1":150,"Read 2":150},limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label','rna_extraction','extract_rna',
         'recoding_chemistry','recode','rnaclean','cleanup_recoding','post_recoding_reduction','reduce','cleanup_reduction',
-        'kit_input_conditioning','random_primer','lnatso','rt','reverse_transcribe','pcr1_forward','pcr1_reverse','pcr_polymerase',
+        'allocate_kit_input','kit_input_conditioning','random_primer','lnatso','rt','reverse_transcribe','pcr1_forward','pcr1_reverse','pcr_polymerase',
         'pcr1','zapr','rprobes','deplete_rrna','pcr2_master_mix','pcr2_components','pcr2','library','kit_cleanup_beads','cleanup_pcr1','cleanup_pcr1_again','cleanup_pcr2','final_clean'),graph.authority)
     return graph.require_publishable()

@@ -5,7 +5,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Terminal, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 TITLE="SUM-seq — sample-indexed, overloaded single-cell RNA and ATAC"
 NOTES="01_sum-seq.html"
@@ -270,12 +270,26 @@ def protocol_graph():
     for ident,amp,library,ratio in (("rna_cleanup",rna_amp,rna_library,"0.72×"),
                                     ("atac_cleanup",atac_amp,atac_library,"1.2×")):
         waste=graph.product(f"{ident}_waste",f"{ratio} SPRI supernatant",MaterialKind.WASTE)
-        graph.react(ident,f"{ratio} SPRI cleanup",StepKind.CLEANUP,((amp,InputRole.TEMPLATE),),
+        beads=graph.input(ident+"_beads",f"{ratio} SPRI bead workup",MaterialKind.SELECTION)
+        graph.react(ident,f"{ratio} SPRI cleanup",StepKind.CLEANUP,
+                    ((amp,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
                     (library,waste),changes_molecule=False,
                     source=f"{m}, Pre- and final library amplification")
         graph.discard(waste,f"{ratio} SPRI supernatant discarded")
     for material,library,primers,key in ((rna_library,RNA,RP,"RNA"),(atac_library,ATAC,AP,"ATAC")):
-        graph.sequence(material,SequencingPlan(
+        prefix=key.lower()
+        qubit=graph.product(prefix+"_qubit","Qubit concentration aliquot",MaterialKind.QC)
+        sizing=graph.product(prefix+"_bioanalyzer","Bioanalyzer fragment distribution aliquot",MaterialKind.QC)
+        retained=graph.product(prefix+"_sequencing_stock",key+" library retained after QC",
+                               MaterialKind.LIBRARY,state=library)
+        step=prefix+"_allocate_qc"
+        graph.react(step,"Reserve material for "+key+" library QC",StepKind.SPLIT,
+                    ((material,InputRole.TEMPLATE),),(qubit,sizing,retained),changes_molecule=False)
+        graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Used for Qubit dsDNA-HS."))
+        graph.mark_terminal(Terminal(sizing.id,Disposition.QC,"Used for Bioanalyzer sizing."))
+        graph.declare_reviewed_scope((prefix+"_cleanup_beads",step,retained.id),
+                                     f"{m}, Pre- and final library amplification")
+        graph.sequence(retained,SequencingPlan(
             library=library,primers=primers,acquired_roles=tuple(p.role for p in primers),
             read_lengths=READ_LENGTHS[key],read_uses=READ_USES[key]))
     graph.annotate(Highlight("droplet_barcoding","Barcode-hopping mitigation",

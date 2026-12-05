@@ -117,12 +117,23 @@ def protocol_graph():
  release=g.input('capture_release','ProteinaseK+SDS+free biotin overnight55°C',MaterialKind.CONDITION)
  free=g.product('free_pulldown','released pulldown DNA; biotin adduct is not assumed removed',MaterialKind.MOLECULAR,state=dna_state('released pulldown'))
  g.react('release_pulldown','Release captured DNA before extraction',StepKind.DEPROTEINIZATION,((bound,InputRole.TEMPLATE),(release,InputRole.CONDITION)),(free,))
- carrier=g.input('glycogen','0.05µg/µl glycogen precipitation carrier',MaterialKind.MOLECULAR)
- precip=g.input('pulldown_precipitation','Phenol/chloroform; NaAc+2volEtOH12–16h−20°C',MaterialKind.SELECTION)
- recovered=g.product('recovered_pulldown','recovered DNA plus possible independent carrier',MaterialKind.MOLECULAR,state=dna_state('pulldown',True))
- waste=g.product('release_waste','extraction/precipitation non-retained physical fractions',MaterialKind.WASTE)
- g.react('recover_pulldown','Extract and precipitate released pulldown with glycogen',StepKind.CLEANUP,((free,InputRole.TEMPLATE),(carrier,InputRole.SPIKE_IN),(precip,InputRole.SELECTION)),(recovered,waste))
- g.discard(waste,'Source physical fractions; glycogen/DNA class-specific recovery unassigned.')
+ solvent=g.input('pulldown_extraction_solvent','Phenol/chloroform',MaterialKind.CONDITION)
+ aqueous=g.product('pulldown_aqueous','Aqueous DNA fraction after extraction',
+                   MaterialKind.MOLECULAR,state=free.state)
+ extraction_waste=g.product('pulldown_extraction_waste','Excluded extraction fractions',MaterialKind.WASTE)
+ g.react('extract_pulldown','Recover pulldown DNA into the aqueous fraction',StepKind.EXTRACTION,
+         ((free,InputRole.TEMPLATE),(solvent,InputRole.CONDITION)),(aqueous,extraction_waste),
+         changes_molecule=False)
+ g.discard(extraction_waste,'Excluded during aqueous DNA recovery.')
+ carrier=g.input('glycogen','Glycogen precipitation carrier',MaterialKind.MOLECULAR)
+ precip=g.input('pulldown_precipitation','Sodium acetate and ethanol',MaterialKind.SELECTION)
+ recovered=g.product('recovered_pulldown','Recovered DNA plus possible independent carrier',
+                     MaterialKind.MOLECULAR,state=dna_state('pulldown',True))
+ waste=g.product('release_waste','Unretained precipitation fraction',MaterialKind.WASTE)
+ g.react('recover_pulldown','Precipitate extracted pulldown DNA with glycogen',StepKind.CLEANUP,
+         ((aqueous,InputRole.TEMPLATE),(carrier,InputRole.SPIKE_IN),(precip,InputRole.SELECTION)),
+         (recovered,waste),changes_molecule=False)
+ g.discard(waste,'Excluded during precipitation; DNA and glycogen recovery are not quantified.')
  size_assay = g.input('library_bioanalyzer', 'Determine library fragment sizes with a Bioanalyzer high-sensitivity DNA chip',
                       MaterialKind.CONDITION)
  concentration_assay = g.input('library_quantification', 'Quantify library fragment concentration by CFX Connect qPCR',
@@ -189,5 +200,5 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED + qc_scope,SOURCE)
  return g.require_publishable()
 
-REVIEWED=('rnase_a','digest_rna','dna_extract_again_selection','dna_extract_again','dna_precipitate_selection','dna_precipitate','cells','peroxidase_quench','quench_peroxidase','wash_quench_selection','wash_quench','antibody','immunostain','wash_stain_selection','wash_stain','hrp','tyramide','label','wash_label_selection','wash_label','reversal','release','dna_extract_selection','dna_extract','sonication','sonicate','split_input','beads','capture','wash_capture_selection','wash_capture','capture_release','release_pulldown','glycogen','pulldown_precipitation','recover_pulldown','input_erat','input_end_repair','input_a_tail','input_adapters','input_ligase','input_ligate','input_forward','input_reverse','input_polymerase','input_pcr','input_library','pulldown_erat','pulldown_end_repair','pulldown_a_tail','pulldown_adapters','pulldown_ligase','pulldown_ligate','pulldown_forward','pulldown_reverse','pulldown_polymerase','pulldown_pcr','pulldown_library')
+REVIEWED=('rnase_a','digest_rna','dna_extract_again_selection','dna_extract_again','dna_precipitate_selection','dna_precipitate','cells','peroxidase_quench','quench_peroxidase','wash_quench_selection','wash_quench','antibody','immunostain','wash_stain_selection','wash_stain','hrp','tyramide','label','wash_label_selection','wash_label','reversal','release','dna_extract_selection','dna_extract','sonication','sonicate','split_input','beads','capture','wash_capture_selection','wash_capture','capture_release','release_pulldown','pulldown_extraction_solvent','extract_pulldown','glycogen','pulldown_precipitation','recover_pulldown','input_erat','input_end_repair','input_a_tail','input_adapters','input_ligase','input_ligate','input_forward','input_reverse','input_polymerase','input_pcr','input_library','pulldown_erat','pulldown_end_repair','pulldown_a_tail','pulldown_adapters','pulldown_ligase','pulldown_ligate','pulldown_forward','pulldown_reverse','pulldown_polymerase','pulldown_pcr','pulldown_library')
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},protocol_graph=protocol_graph,oligos=lambda:())

@@ -104,7 +104,9 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
     condition = graph.input("fragmentation_condition", "Covaris shearing (settings not reported)",
                             MaterialKind.CONDITION, source=seq_src)
     fragments = graph.product("fragments", "Covaris-fragmented TruePrime-amplified DNA",
-                              MaterialKind.MOLECULAR, state=amplified.state, source=seq_src)
+                              MaterialKind.MOLECULAR,
+                              state=molecule("Covaris fragments", (role("Fragmented amplified genomic DNA"),)),
+                              source=seq_src)
     graph.react("fragment", "Fragment the amplified DNA (Covaris) at GATC Biotech",
                 StepKind.FRAGMENTATION,
                 ((precipitated, InputRole.TEMPLATE), (condition, InputRole.CONDITION)),
@@ -116,9 +118,9 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                 reason="The paper names only 'NebNext (NEB)'; kit generation, end repair/adapter geometry, indexes and PCR are not reported.",
                 source=seq_src)
     graph.sequence(library, SequencingPlan(
-        acquired_roles=("Read 1", "Read 2"),
+        acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 125, "Read 2": 125},
         limitation=("Paired-end HiSeq 2500 v4 chemistry (Methods) with 125 bp reads (Results); the NEBNext "
-                    "kit version, adapter bases and primer sites are not reported, so read cycles are not drawn.")))
+                    "kit version, adapter bases and primer sites remain unresolved.")))
     return library
 
 

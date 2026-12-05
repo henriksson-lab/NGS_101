@@ -103,10 +103,24 @@ def protocol_graph():
     starter = graph.input('starter_duplex', 'original R2 RNA / R2R DNA starter', MaterialKind.OLIGO,
                            state=starter_scene())
     tgirt = graph.input('tgirt', 'source dataset-specific TeI4c or GsI-IIC/TGIRT-III RT', MaterialKind.CATALYST)
+    preincubation = graph.input('preincubation_buffer', 'RT reaction medium before dNTP addition',
+                                MaterialKind.CONDITION)
+    rt_starter = graph.product('prepared_starter', 'Co-present starter duplex',
+                               MaterialKind.OLIGO, state=starter.state)
+    rt_enzyme = graph.product('prepared_tgirt', 'Co-present TGIRT enzyme', MaterialKind.CATALYST)
+    rt_template = graph.product('prepared_target', 'Target RNA in the preincubated reaction',
+                                MaterialKind.MOLECULAR, state=target.state)
+    graph.react('preincubate_rt', 'Add TGIRT last and preincubate for 30 min at room temperature',
+                StepKind.GENERIC, ((target, InputRole.TEMPLATE), (starter, InputRole.STRUCTURAL),
+                                   (tgirt, InputRole.CATALYST), (preincubation, InputRole.CONDITION)),
+                (rt_template, rt_starter, rt_enzyme), changes_molecule=False)
+    nucleotides = graph.input('rt_dntps', 'dNTPs added to initiate reverse transcription',
+                              MaterialKind.CONDITION)
     extended = graph.product('extended_dna', 'extended R2R DNA with RNA still present', MaterialKind.MOLECULAR,
                               state=starter_scene(extended=True))
     graph.react('template_switch', 'Template-switch and extend at 60°C for 15 min', StepKind.TEMPLATE_SWITCHING,
-                ((target, InputRole.TEMPLATE), (starter, InputRole.STRUCTURAL), (tgirt, InputRole.CATALYST)), (extended,))
+                ((rt_template, InputRole.TEMPLATE), (rt_starter, InputRole.STRUCTURAL),
+                 (rt_enzyme, InputRole.CATALYST), (nucleotides, InputRole.CONDITION)), (extended,))
     alkali = graph.input('alkali', 'NaOH, then 95 °C for 3 min', MaterialKind.CONDITION)
     hydrolysate = graph.product('alkaline_cdna', 'Single-stranded cDNA in the alkaline hydrolysate',
                                 MaterialKind.MOLECULAR, state=ADAPTER_CDNA)
