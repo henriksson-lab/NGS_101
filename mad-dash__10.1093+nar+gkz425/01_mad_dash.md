@@ -55,3 +55,16 @@ sampled.
 ```
 {{scene: chem.pcr2_contact_reference()}}
 ```
+
+## Library quantification
+
+The study measured the cleaned libraries with the KAPA Library
+Quantification Kit and normalized the retained stock to 5 nM before
+pooling. The schematic now shows the aliquot, analytical reaction,
+concentration estimate and production normalization. The historical
+kit guide specifies two premixed primers that pair with the selected
+intact duplex at P5 and P7. The study's exact kit revision and native
+assay template population remain open. The plasma adapter-dimer qPCR
+used distinct primers and conditions.
+[Published MAD-DASH Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6698666/),
+[KAPA KR0405 v8.17 guide](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf)

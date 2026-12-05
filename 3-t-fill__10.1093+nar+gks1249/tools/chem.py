@@ -90,6 +90,25 @@ def pe1_contact(rt_primer):
                  label='PE1 on the complementary copy')
     return scene
 
+def conditional_fill_contact(*, filled=False):
+    """Show the compatible historical oligo on a representative copied P5 end."""
+    primer = Segment('Legacy Genomic DNA sequencing primer reference', il.TRUSEQ_READ1,
+                     inferred=True)
+    target = Segment('Copied P5-side primer site', revcomp(primer.top), inferred=True)
+    added_tail = Segment('Representative copied poly(A) tract', 'A' * len(RT_TAIL[:-2]),
+                         inferred=True)
+    downstream = Segment('Anchor and poly(A)-proximal cDNA', 'X' * 16, placeholder=True)
+    view = Scene()
+    view.strand('cluster template', [downstream, added_tail, target],
+                label='INFERRED — representative strand on the flow cell')
+    extension = [Segment('Unlabeled dT fill', revcomp(added_tail.top), inferred=True)] if filled else []
+    view.anneal('priming strand', [primer, *extension], to='cluster template',
+                pair=(primer.name, target.name),
+                label='INFERRED — compatible legacy primer after fill' if filled
+                else 'INFERRED — compatible legacy primer before fill')
+    return view
+
+
 def prepared_cdna(tailed=False):
     insert = Segment("cDNA insert", "X" * 16, placeholder=True, note="Sequence and length vary")
     top = [insert]
@@ -227,20 +246,38 @@ def protocol_graph():
             (sequencing_primer, dttp, phusion_fill, taq_fill, fill_buffer),
             changes_molecule=False, source=fill_source)
     primed = g.product('fill_primed', 'Cluster preparation with sequencing primer aligned '
-                       'upstream of the poly(A) tract', K.MOLECULAR)
-    g.react('fill_anneal', 'Align the sequencing primer during cBot priming',
+                       'upstream of the poly(A) tract', K.MOLECULAR,
+                       state=conditional_fill_contact(), inferred=True)
+    g.react('fill_anneal', 'INFERRED — show the compatible primer register during cBot priming',
             S.HYBRIDIZATION, ((x, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL),
                               (fill_buffer, R.CONDITION)), (primed,), source=fill_source)
     x = g.product('t_fill_product', 'Cluster preparation with local poly(A)-directed dT fill-in',
-                  K.MOLECULAR)
-    g.react('t_fill', 'Extend the aligned sequencing primer through the poly(A) tract',
+                  K.MOLECULAR, state=conditional_fill_contact(filled=True), inferred=True)
+    g.react('t_fill', 'INFERRED — show unlabeled extension through the poly(A) tract',
             S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL),
                           (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
                           (fill_buffer, R.CONDITION)), (x,), source=fill_source)
-    lib=g.product('library','PhysicalT-filledsurface-boundclustermaterial',K.LIBRARY);g.react('library_identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    g.declare_reviewed_scope(
+        ('fill_solution', 'fill_components', 'fill_anneal', 't_fill'),
+        fill_source + '; compatible legacy primer reference from Illumina document 1000000002694 v01 p. 33')
+    lib=g.product('library','PhysicalT-filledsurface-boundclustermaterial',K.LIBRARY,state=x.state);g.react('library_identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=tuple(read.read for read in READS),
                                   limitation='Published HiSeq 2000. Exact primer landing, cycle counts '
                                              'and barcode cycle coordinates remain open.'))
+    g.declare_reviewed_scope((
+        'rna', 'fragment', 'fragment_reagent', 'rna_clean', 'rna_clean_condition', 'rna_aliquot',
+        'rt', 'rt_reagent', 'rt_clean', 'rt_clean_condition', 'second_strand', 'second_strand_reagent',
+        'second_clean', 'second_clean_condition', 'beads', 'capture', 'capture_wash',
+        'capture_wash_condition', 'end_repair', 'end_repair_reagent', 'end_wash',
+        'end_wash_condition', 'a_tail', 'a_tail_reagent', 'tail_wash', 'tail_wash_condition',
+        'ligase', 'ligate', 'ligation_buffer', 'ligation_wash', 'ligation_wash_condition',
+        'pcr_aliquot', 'pcr', 'pcr_reagent', 'pcr_clean', 'pcr_clean_condition',
+        'library_size_selection', 'library_size_selection_condition', 'cluster', 'cluster_reagent',
+        'library', 'library_identity',
+    ), 'Published Main Methods, 3′T-fill library construction and The 3′T-fill reaction')
+    g.declare_reviewed_scope(('rt_primer', 'p7_adapter'), 'Published Supplementary Table 3, 3′T-fill rows')
+    g.declare_reviewed_scope(
+        ('pe1', 'pe2'), 'Published Main Methods and Illumina document 1000000002694 v01 p. 34, PE DNA')
     g.add_source_item(SourceItem('pending', 'Historical genomic sequencing primer V2 and remaining read geometry',
                                'Exact sequencing primer and acquisition geometry remain open.'));return g
 
@@ -254,7 +291,9 @@ def render_page():
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private preview. The selected P7 junction and primer contacts are inferred. '
-             'Native template occupancy and the exact cluster sequencing geometry remain open.'),
+             'The fill drawing uses the compatible legacy Genomic DNA primer from Illumina’s '
+             'sequence guide. The study names V2, and its exact reagent identity, native '
+             'template occupancy and cycle coordinates remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         read_spec_table(READS),

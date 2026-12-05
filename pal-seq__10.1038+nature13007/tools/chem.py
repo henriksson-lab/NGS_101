@@ -50,7 +50,7 @@ def qc(g, key, x, label):
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
 
 def finish(g, x, label, limitation):
-    lib = g.product('library', label, K.LIBRARY)
+    lib = g.product('library', label, K.LIBRARY, state=x.state)
     g.react('library_identity', 'Physical library interface; complete molecular state unassembled', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
                                   limitation=limitation))
@@ -157,6 +157,29 @@ def rt_view(*, extended=False, released=False):
     return view
 
 
+def conditional_flowcell_contact(*, extended=False):
+    """Use the printed RT and capture sequences to derive the compatible primer site."""
+    start, _ = rt_register()
+    copied_adapter = RT + revcomp(CAPTURE[:start])
+    if not copied_adapter.endswith(TRUSEQ_READ1):
+        raise ValueError('Selected first strand must supply the standard Read 1 footprint')
+    primer = Segment('Compatible legacy Read 1 primer', TRUSEQ_READ1, inferred=True)
+    site = Segment('Copied sequencing-primer site', revcomp(primer.top), inferred=True)
+    tail = Segment('Representative copied poly(A) window', 'A' * (len(SPLINT) - CAPTURE_ARM_NT),
+                   inferred=True)
+    view = Scene()
+    view.strand('cluster template', [
+        Segment('Poly(A)-proximal cDNA', 'X' * 24, placeholder=True), tail, site,
+    ], label='INFERRED — representative complementary cluster strand')
+    fill = [Segment('Extended pyrimidine tract', revcomp(tail.top), inferred=True,
+                    note='T denotes the complementary base class. A subset can be biotin-dU.')] if extended else []
+    view.anneal('priming strand', [primer, *fill], to='cluster template',
+                pair=(primer.name, site.name),
+                label='INFERRED — compatible primer after extension' if extended
+                else 'INFERRED — compatible primer before extension')
+    return view
+
+
 @dataclass(frozen=True)
 class RetainedTailCopy:
     body: str
@@ -254,18 +277,22 @@ def protocol_graph():
     x=op(g,'cluster',x,'SourcecBotclustergeneration/linearization/3endblocking/primerhybridization',reagent='HistoricalcBotflowcell/reagents/primer; fullmolecularclustergeometryunassembled',product='PhysicalflowcellDNAclusterspluswash/reagentcompanionswithfatesunassembled')
     run_source = SOURCE
     transferred = g.product('cluster_station_flowcell', 'Clustered flow cell on the Genome Analyzer Cluster Station',
-                            K.MOLECULAR, state=x.state)
+                            K.MOLECULAR, state=conditional_flowcell_contact(), inferred=True)
     g.react('transfer_flowcell', 'Move the clustered flow cell from cBot to the Cluster Station',
             S.GENERIC, ((x, R.TEMPLATE),), (transferred,), changes_molecule=False, source=run_source)
     polymerase = g.input('tail_extension_reagent', 'Klenow polymerase', K.CATALYST)
     nucleotide_mix = g.input('tail_extension_nucleotides',
-                             'dTTP and biotin-16-dUTP; species-specific labeling conditions', K.MOLECULAR)
+                             'dTTP and biotin-16-dUTP for the mammalian PAL-seq route', K.MOLECULAR)
     x = g.product('tail_extension_product',
-                  'Flow-cell DNA with tail-copy extensions; biotin incorporation varies between molecules',
-                  K.MOLECULAR)
-    g.react('tail_extension', 'Extend the sequencing primer across the poly(A) region at 37 °C for 30 min',
+                  'Flow-cell DNA with extended tail copies and variable biotin incorporation',
+                  K.MOLECULAR, state=conditional_flowcell_contact(extended=True), inferred=True)
+    g.react('tail_extension', 'INFERRED — show the sequencing primer after poly(A)-directed extension',
             S.EXTENSION, ((transferred, R.TEMPLATE), (polymerase, R.CATALYST),
                           (nucleotide_mix, R.STRUCTURAL)), (x,), source=run_source)
+    g.declare_reviewed_scope(
+        ('transfer_flowcell', 'tail_extension_reagent', 'tail_extension_nucleotides',
+         'tail_extension'),
+        'Published PAL-seq Methods and Fig. 1a; compatible legacy Read 1 from Illumina 1000000002694 v01')
     return finish(g,x,'PhysicalPALflowcellDNAtemplate/extendedprimerinterface; exactgeometryunassembled','SourceGenomeAnalyzerII36cycles SBS follows tail-extension. Fluorescentstreptavidin tail-length imaging occurs after SBS; fluorescence is separatequantitation,notbasecalledtailsequence. Source35ntArabidopsisbranch excludeslowqualityfirstcycle. Exactcluster/primerlandingandfullfatesunassembled.')
 
 PAGE_FILE = 'pal-seq.html'
@@ -280,7 +307,8 @@ def render_page():
         '<main class="wrap"><h1>PAL-seq — library preparation and tail profiling</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private schematic based on the published PAL-seq Methods. The RT views show '
-             'an inferred contact and a representative poly(A) window. Exact occupied '
+             'an inferred contact and a representative poly(A) window. The flow-cell view shows '
+             'a compatible legacy Read 1 primer and symbolic tail copying. Exact occupied '
              'flow-cell primer layouts remain unresolved.'),
         workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')),
         '</main>',

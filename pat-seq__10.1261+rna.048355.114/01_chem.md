@@ -109,3 +109,14 @@ pooling of the retained production stock. The schematic shows the analyzed
 aliquot, the retained stock and the measurement as distinct materials.
 The sequencing facility receives the pool for bead cleanup and quantitation.
 [Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)
+
+## Conditional Read 1 footprint
+
+The universal PCR oligo supplies all but the last four bases of a
+standard TruSeq Read 1 footprint. Those four bases match the printed
+base letters of the mixed-sugar splint tract. A PCR product that copies
+this tract would place the start of Read 1 in the RNA-sense insert,
+consistent with the Supplemental Methods' direction from the 3′ UTR
+toward the poly(A) tail. The preview leaves the loaded primer and the
+chemical identity of rT open.
+[Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)

@@ -7,7 +7,7 @@ from chemdraw import Construct, Segment, Scene, feature, panel, revcomp, workflo
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from restriction import RestrictionEnzyme
 import illumina as il
 PAGE_FILE = 'hiclip.html'
@@ -166,19 +166,16 @@ def bamhi_reopened_cdna(cdna):
     return view
 
 
-def p5_contact(reopened):
-    """Conditional contact on the selected single-strand PCR input."""
-    template = reopened.strands['reopened cDNA'].segs[-1]
-    paired = revcomp(template.top)
-    if not P5_SOLEXA.endswith(paired):
-        raise ValueError('the reopened Rt15clip end must pair to the P5Solexa 3′ end')
-    tail = Segment('P5Solexa 5′ tail', P5_SOLEXA[:-len(paired)])
-    footprint = Segment('P5Solexa 3′ footprint', paired)
-    view = Scene()
-    view.strand('template', (template,), label='INFERRED — selected cDNA 3′ end', mod3='OH')
-    view.anneal('P5Solexa', (tail, footprint), to='template',
-                pair=(footprint.name, template.name), unpaired=(tail.name,))
-    return view
+def pcr_initial_copies(reopened, forward, reverse):
+    """Check successive contacts on the selected reopened strand and its first copy."""
+    template = Construct(reopened.strands['reopened cDNA'].segs,
+                         name='Selected BamHI-reopened cDNA')
+    first = PrimerExtension(template, forward, 19,
+                            'P5Solexa pairs to the reordered Rt15clip region on the selected cDNA.',
+                            template_mod3='OH')
+    second = PrimerExtension(first.product('Representative P5Solexa copy'), reverse, 20,
+                             'P3Solexa pairs across the copied Rt15clip–adapter A boundary.')
+    return first, second
 
 
 def protocol_graph():
@@ -366,13 +363,19 @@ def protocol_graph():
     g.react('solexa_components', 'Identify the two co-present primer species', S.GENERIC,
             ((stock, R.STRUCTURAL),), (forward, reverse), changes_molecule=False)
     polymerase = g.input('pcr_polymerase', 'AccuPrime SuperMix 1 polymerase contribution', K.CATALYST)
-    library = g.product('library', 'Amplified hiCLIP library population', K.LIBRARY)
-    g.react('library_pcr', 'Amplify the hiCLIP library for 24 cycles', S.PCR,
+    first, second = pcr_initial_copies(allocation.state, forward.state, reverse.state)
+    indexed_reference = Scene.duplex(
+        [replace(part, inferred=True) for part in second.product()],
+        label='INFERRED — representative daughter duplex after successive copies')
+    library = g.product('library', 'Amplified hiCLIP library population', K.LIBRARY,
+                        state=indexed_reference, inferred=True)
+    g.react('library_pcr', 'INFERRED — amplify the hiCLIP library for 24 cycles', S.PCR,
             ((allocation, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (library,),
             geometry=PCRGeometry.unavailable(allocation.state,
-                reason='The selected single-strand precursor supports a conditional P5Solexa '
-                       'contact. The productive opposing contact and complete products remain open.'))
+                reason='The incoming material contains a selected single-strand precursor. '
+                       'The two checked contacts apply to successive conditional copies. '
+                       'The native template and product populations remain unresolved.'))
     g.sequence(library, SequencingPlan(acquisition='unspecified',
         limitation='The original hiCLIP Methods report MiSeq Reagent Kit v2 and 196 cycles. '
                    'The exact acquired read mask and index layout remain open.'))
@@ -401,6 +404,9 @@ def render_page():
     from page import head, info
 
     graph = protocol_graph()
+    first, second = pcr_initial_copies(graph.materials['pcr_allocation'].state,
+                                      graph.materials['p5_solexa'].state,
+                                      graph.materials['p3_solexa'].state)
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_hiclip.html">Research notes</a></p>',
@@ -408,11 +414,11 @@ def render_page():
              'adapter-bearing RNA population is followed through the high-RNase library. '
              'The inferred Cut_oligo panel shows the local binding region of a cDNA circle '
              'and the designed cut that reorders the retained Rt15clip sequence. '
-             'The conditional P5Solexa view checks the pairing supported by that selected '
-             'strand. A productive opposing contact remains unresolved.'),
+             'The two conditional PCR views check successive P5Solexa and P3Solexa contacts. '
+             'The study product population and exact read mask remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        panel(p5_contact(graph.materials['pcr_allocation'].state).rows(),
-              caption='INFERRED — conditional P5Solexa 3′ contact at the reopened cDNA end'),
+        panel(first.rows(), caption='INFERRED — P5Solexa contact on the reopened cDNA'),
+        panel(second.rows(), caption='INFERRED — P3Solexa contact on the first copy'),
         '</main>',
     ))
 

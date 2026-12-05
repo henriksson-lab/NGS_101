@@ -34,3 +34,12 @@ representative second strand. SLIC-CAGE keeps the libraries separate
 and adjusts the final eluate to 15 µL without drying before QC.
 [SLIC-CAGE Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6280763/),
 [Murata et al. 2014, §§2.3 and 3.21–3.23](https://doi.org/10.1007/978-1-4939-0805-9_7)
+
+Murata's chapter places phosphatase treatment, USER digestion and
+AMPure cleanup before second-strand synthesis. SLIC-CAGE applies its
+sample-separation exception at this handoff. The printed common 5′
+linker end provides a 17-base complementary site for the 3′ end of
+the second-strand primer. The regional diagram checks this contact
+and leaves the sample barcode and linker-to-cDNA junction open.
+[Murata et al. 2014, §§2.3 and 3.19–3.21](https://doi.org/10.1007/978-1-4939-0805-9_7),
+[SLIC-CAGE Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6280763/)

@@ -111,3 +111,14 @@ within the same PCR. Study occupancy across the selected pool,
 the original cultured-cell attachment and the actual sequencing
 primer remain open.
 [Illumina guide, pp. 5–6 and 15](https://www.umassmed.edu/globalassets/deep-sequencing-core/protocols/11251892_genomic_dna_sample_prep.pdf)
+
+### Bead-lysis recovery and sonication QC
+
+The associated manuscript's Cell lysis and Sonication sections
+(PMC2710428, text lines 51–61) describe draining the disrupted sample
+through the bead tube into a cold receiver and flushing the beads with
+additional lysis buffer before sonication. The workflow retains that
+combined lysate for sonication and separates the post-clarification
+agarose-sizing aliquot from material that enters phase extraction.
+The manuscript describes the one-page attachments as bench copies.
+The original cultured-cell attachment remains outstanding.

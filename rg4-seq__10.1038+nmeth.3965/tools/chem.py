@@ -248,7 +248,12 @@ def graph_for_condition(condition='K+'):
     stock=g.product("sequencing_stock","Library retained after QC sampling",K.LIBRARY,state=library.state)
     g.react("sample_qpcr","Take a separate sample for library quantification",S.SPLIT,
             ((library,R.TEMPLATE),),(assay,stock))
-    g.mark_terminal(Terminal(assay.id,Disposition.QC,"qPCR quantification is analytical."))
+    kit = g.input("qpcr_kit", "KAPA Universal Quant Kit", K.CONDITION)
+    measured = g.product("quantified_aliquot", "Assayed library aliquot", K.QC)
+    g.react("quantify_library", "Quantify the analytical aliquot by KAPA qPCR", S.GENERIC,
+            ((assay, R.TEMPLATE), (kit, R.CONDITION)), (measured,),
+            reason="Online Methods identifies the assay kit. Its study-era formulation and binding sites remain open.")
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical material from library quantification."))
     other=g.input("other_libraries","Other independently prepared library stocks; index assignments unassigned",
                   K.MOLECULAR)
     pool=g.product("sequencing_pool","Quantified sequencing pool",K.LIBRARY,state=library.state)
@@ -264,7 +269,8 @@ def graph_for_condition(condition='K+'):
        "hydrolyze_rna", "first_cdna_gel_reagent", "first_cdna_gel", "adapter5", "ligase5", "ligate5",
        "second_cdna_gel_reagent", "second_cdna_gel", "forward", "reverse", "polymerase", "forward_allocation",
        "first_pcr_copy", "pcr",
-       "library_gel_reagent", "library_gel", "sample_qpcr", "other_libraries", "pool", "sequencing_pool",
+       "library_gel_reagent", "library_gel", "sample_qpcr", "qpcr_kit", "quantify_library",
+       "other_libraries", "pool", "sequencing_pool",
     ), SOURCE)
     if condition=="K++PDS":
         g.declare_reviewed_scope(("pds",),SOURCE)
@@ -285,6 +291,9 @@ def render_page():
              "replicates per condition across the Li⁺, K⁺ and K⁺/PDS comparisons. "
              "Index I2 is an example of a published primer. In vitro stalling does not determine cellular folding."),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool")),
+        "<h2>Library quantification</h2>",
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "quantified_aliquot", stop_steps={"sample_qpcr"})),
         f'<p>{plan.limitation}</p>',
         sp.section(
             plan.library,

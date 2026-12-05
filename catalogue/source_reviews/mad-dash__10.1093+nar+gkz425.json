@@ -46,6 +46,21 @@
         "finding": "Positive selectedsource scope only; unassembled geometry/endpolarity retained, no absence claim."
       },
       "pass_2": null
+    },
+    {
+      "id": "kapa_kr0405_v817",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+      "source_version": "KAPA Library Quantification Kit for Illumina platforms KR0405 v8.17, January 2017",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "mad_dash_source_reader",
+        "date": "2026-12-05",
+        "locations": "Contents, Product Description and Process Workflow, pp. 2 and 5–7.",
+        "finding": "The premix provides two oligos facing inward from intact P5 and P7 ends. Quantification compares the library assay with separate standards."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -91,6 +106,20 @@
       ],
       "scope": "Ordinary human small-RNA RT-to-PCR1 handoff only. No nuclease, guide or target changes; no public reads or accepted absence claim.",
       "verification": "Protocol private self-test, source-review schema, Markdown build and git diff --check."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2880",
+      "reviewer": "mad_dash_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Human brain library quantified before study normalization.",
+      "locations": "Published main Methods PDF lines 234–252 and 282–296; published Supplemental Materials pp. 1464–1468 in text; historical KAPA KR0405 v8.17 pp. 2 and 5–7.",
+      "findings": "The study distinguishes KAPA library quantification and production normalization from adapter-dimer-specific qPCR. The private graph records measurement as a separate assay and checks the expected primer contacts on the selected indexed duplex.",
+      "deferred": [
+        "Actual KAPA edition, predecessor applicability, native adapter-end geometry and study index mapping. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the acquired defining source bundle scraper.",
+      "verification": "14 tests, private build/visible sequence, zero duplex lint and normalization input checks."
     }
   ],
   "independent_implementation_recheck": {

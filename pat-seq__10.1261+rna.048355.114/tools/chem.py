@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
+import seqprimers as sp
 from illumina import P7, TRUSEQ_READ2
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
@@ -91,6 +92,16 @@ def conditional_pcr_contacts():
                 to='later complementary copy', pair=(index_primer.name, index_target.name),
                 unpaired=tuple(segment.name for segment in (*index_tail, index_leader)))
     return view
+
+
+def conditional_read1_reference():
+    """Represent the selected PCR outcome if RT copied through the whole splint."""
+    return Construct([
+        Segment('Universal PCR oligo', UNIVERSAL),
+        Segment('DNA equivalent of the printed mixed-sugar tract', SPLINT_A_RNA_AS_WRITTEN,
+                inferred=True),
+        Segment('RNA-sense insert', 'X' * 24, placeholder=True),
+    ], name='Conditional PAT-seq Read 1 region')
 
 
 def splint_a():
@@ -345,6 +356,16 @@ def render_page():
             'INFERRED — the universal primer can bind the copied Splint A DNA arm. '
             'The indexed primer can bind a later copy of the Bio-EE interval. '
             'The two targets are different successive strands.')),
+        sp.section(
+            conditional_read1_reference(), (sp.TRUSEQ['R1'],),
+            heading='INFERRED — standard TruSeq Read 1 footprint',
+            intro='The standard footprint ends four bases beyond the printed universal PCR oligo. '
+                  'A product that copies the mixed-sugar splint tract with the printed base letters '
+                  'supplies those four bases. In that selected product, Read 1 starts in the '
+                  'RNA-sense insert, consistent with the direction in the Supplemental Methods. '
+                  'The actual loaded sequencing primer remains unverified.',
+            required_roles=('Read 1',), show_read_content=False,
+        ),
         '</main>',
     ))
 

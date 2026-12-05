@@ -139,6 +139,21 @@
         "finding": "The selected source lists the biotinylated RT primer, six indexed P7 adapter strand pairs, and their terminal modifications. The main Methods identify the separate V2 sequencing primer."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_legacy_genomic_v01",
+      "role": "vendor",
+      "locator": "https://studylib.net/doc/18346262/illumina-adapter-sequences",
+      "source_version": "Illumina 1000000002694 v01, February 2016, vendor original mirrored",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "three_t_source_reader",
+        "date": "2026-12-05",
+        "locations": "pp. 33\u201334, obsolete Genomic DNA and PE DNA oligo tables.",
+        "finding": "The whole Genomic DNA Sequencing Primer pairs to the copied P5 tract, and the PE1/PE2 whole oligos match the selected reference. The Genomic DNA row does not identify a V2 reagent version."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -174,6 +189,20 @@
       ],
       "oligo_scraper": "Mandatory bundle scraper completed; hits are pointers only. Adopted PAT oligos verified in original text; no source absence inferred.",
       "verification": "26focusedchecks pass (PAT11/Tfill7/cP8);3exactsourceinputs/0failed/0exempt/12unassembled;61unresolved/0contradictory chemistryclaims. Independentcriticalimplementationreview closed;notfullsource/absenceaudits."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2880",
+      "reviewer": "three_t_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Selected yeast route source inventory and conditional cBot primer/fill states.",
+      "locations": "Published main Methods, library preparation and The 3\u2032T-fill reaction; published Table 3 File009, first-page RT and indexed adapter oligos; Illumina 1000000002694 v01 pp. 33\u201334.",
+      "findings": "The compatible historical oligo faces the template poly(A) region. Known local bases and dT extension are visible in the before and after states. Explicit reviewed inventory covers the selected reaction scope.",
+      "deferred": [
+        "Actual V2 primer identity and occupied register; acquisition and barcode-cycle geometry. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the cached defining source-bundle scraper.",
+      "verification": "11 module checks, private build, zero duplex lint and one unresolved publication inventory item."
     }
   ],
   "implementation_review": {

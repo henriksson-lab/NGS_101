@@ -150,3 +150,16 @@ unresolved RNA-derived interval. After RNA hydrolysis and neutralization,
 the workflow shows pre-gel ethanol precipitation, band excision and
 recovery before circularization. The published version-of-record Methods,
 opposing PCR contact and full read mask remain open.
+
+### Sequential contacts of the terminal PCR primers
+
+The associated manuscript (PMC4376666 Methods, text lines 170–174)
+specifies the BamHI-reopened substrate and the complete P5Solexa and
+P3Solexa orders. On the selected linearization path, the P5Solexa
+3′ end has a 19-base footprint. Extending that contact creates a
+complementary strand with a 20-base P3Solexa footprint spanning the
+copied Rt15clip–adapter A boundary. The schematic shows the two
+successive contacts and a representative daughter duplex. Native
+precursor and product populations and the exact MiSeq read mask remain open.
+The publisher still serves a subscription preview for the final paper.
+[Final publication](https://www.nature.com/articles/nature14280)

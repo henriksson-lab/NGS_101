@@ -25,3 +25,15 @@ The exact revision used by the study, actual oligo orders,
 occupied junctions and emulsion-PCR template geometry remain
 open. No reads were sampled.
 [SOLiD 3 Plus library preparation guide](https://tools.thermofisher.com/content/sfs/manuals/4442697A.pdf)
+
+### Historical 2 × 25 mate-pair primer contacts
+
+The Applied Biosystems SOLiD 3 Plus System Library Preparation Guide
+(PN 4442697A, October 2009) shows opposing mate-pair amplification contacts
+in Fig. 9. Appendix D, pp. 216 and 218, identifies P1/P2 and both library
+primers for the EcoP15I 2 × 25 route and prints their sequences. The
+private schematic shows the guide's 28-base P1 and 21-base P2 contacts
+on a representative duplex with a symbolic mate-pair center. The study
+names the same primer classes. The exact study guide revision and native
+bead-bound precursor and sequencing contacts remain open.
+[SOLiD 3 Plus guide, Appendix D](https://documents.thermofisher.com/TFS-Assets/LSG/Package-Inserts/4442697A.pdf#page=218)

@@ -85,3 +85,10 @@ After alkaline RNA hydrolysis, the authors precipitated the cDNA before denatura
 and PAGE. The gel interval differs between the mutation and RT-stop routes. The methods
 refer back to the RNA gel extraction for recovery before the cDNA pellet is resuspended
 in the CircLigase mix.
+
+For the K562 route, the published Methods name Direct-zol after TRIzol
+and omit DNase. The private model follows the manufacturer v1.0.5
+reference for column loading, washing, and water elution, with the
+study-era kit revision left open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326810/) ·
+[Direct-zol v1.0.5 manual, p. 5](https://static1.squarespace.com/static/580e3c475016e191c523a0e2/t/5bee164f6d2a73433f3458dd/1542329935968/Direct-zol.pdf)

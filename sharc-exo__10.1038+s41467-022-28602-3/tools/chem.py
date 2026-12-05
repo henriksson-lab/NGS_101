@@ -80,7 +80,19 @@ def graph_for_branch(branch='vivo',trim=True):
         x=clean(g,'cellwash',x,'Source crosslinksolutionremoval andtwicePBSwash')
         x=op(g,'lysis',x,'Source6MGuSCNlysis/manualshake/EDTA/PBS/needlepassage',S.EXTRACTION,reagent='sourceTNAextractionbuffers')
         x=op(g,'pk',x,'SourceProteinaseK1mg/ml37°C1h',S.DEPROTEINIZATION,catalyst=True,reagent='sourceProteinaseK',product='CrosslinkedRNAplusDNA/proteindigestionproducts/buffers; PKisnotphysicalremoval')
-        x=clean(g,'tna_precipitate',x,'SourceNaOAc/phenol/isopropanolTNAprecipitation/two70%ethanolwashes')
+        x = clean(g, 'tna_precipitate', x, 'Precipitate total nucleic acids after proteinase K')
+        x = clean(g, 'tna_wash_1', x, 'Wash the total nucleic acid pellet with ethanol')
+        x = clean(g, 'tna_wash_2', x, 'Repeat the ethanol wash of the pellet')
+        water = g.input('tna_water', 'Nuclease-free water for resuspension', K.CONDITION)
+        dissolved = g.product('tna_resuspended', 'Resuspended total nucleic acids', K.MOLECULAR)
+        g.react('tna_resuspend', 'Resuspend the washed pellet before DNase',
+                S.GENERIC, ((x, R.TEMPLATE), (water, R.CONDITION)),
+                (dissolved,), changes_molecule=False)
+        x = dissolved
+        g.declare_reviewed_scope((
+            'tna_precipitate_condition', 'tna_precipitate', 'tna_wash_1_condition', 'tna_wash_1',
+            'tna_wash_2_condition', 'tna_wash_2', 'tna_water', 'tna_resuspend',
+        ), 'Published Methods, Extraction of crosslinked RNA, PDF text lines 1671–1684')
         x=op(g,'dnase',x,'SourceTURBODNase37°C20min',S.DIGESTION,catalyst=True,reagent='sourceTURBODNase',product='RNAplusDNAdigestionproducts/reagentsuntilsubsequentphysicalrecovery')
         x=clean(g,'rna_recover',x,'SourceNaOAc/phenol/isopropanolRNArecovery')
     else:x=clean(g,'invitro_recover',x,'SourceP4P6RNAethanolprecipitation')
@@ -178,7 +190,10 @@ def graph_for_branch(branch='vivo',trim=True):
     x=library
     x=clean(g,'size',x,'Source6%nativeTBEgel175bpandaboveclass/crushextraction')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=('Publishedmain221P4P6MiSeqexplicitlyreported; sourcekit/cycles/readprimersunassembled.' if branch=='p4p6' else 'Publishedmainin-vivoNGSexplicit; MiSeqreportedforseparateP4P6branch,notassignedtothisbranch. Exactcycles/platform/readlayoutunassembled.')))
-    g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','Published Methods lines 181 and 201 references 1 and 2, and the original barcoded RT primer specification, remain unread. The line 217 citation was checked for PCR applicability.'))
+    g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','Published Methods lines 181 and 201 point to references 1 and 2, which resolve to broad '
+                                 'reviews. These locators leave the specific delegated extraction and ligation '
+                                 'procedures unidentified. The barcoded RT primer specification remains open; '
+                                 'the line 217 citation was checked for PCR applicability.'))
     return g
 
 def circular_cdna_reference():

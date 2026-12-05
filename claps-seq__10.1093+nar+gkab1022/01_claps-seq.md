@@ -78,3 +78,16 @@ intermediate before dA-tailing. The graph leaves historical cleanup
 details, 5′ groups and incompletely processed fragments unresolved.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8643665/)
 [NEB E6040 user-supplied adapter procedure](https://www.neb.com/en/protocols/2012/05/30/protocol-for-use-with-end-user-supplied-primers-and-adaptors-e6040)
+
+## Selected stalled extension and released complement
+
+Published Figure 1A shows the selected extension ending one nucleotide
+before labelled 8-oxoguanine. The “Affinity purification and primer
+extension” Methods specify bead-bound extension, removal of excess
+primers, and NaOH release of the complementary strand followed by
+neutralization and ethanol recovery. The private page now shows the
+Supplementary Table S1 primer in one selected extension duplex and
+carries that sequence into the released strand. The labelled template
+is depicted separately at the duplex stage and remains on the bead
+side of the release. Genomic sequence, actual stall outcomes and
+whole library PCR/read geometry remain open.

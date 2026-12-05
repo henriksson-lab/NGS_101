@@ -71,3 +71,16 @@ fraction. Exact RNA-class recovery and the sequencing primer site remain
 open.
 [PAL-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4086860/) ·
 [3P-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3057491/)
+
+## Conditional cluster primer and tail extension
+
+For a selected complete adapter copy, the printed RT primer and the
+copied capture-adapter tract together supply the standard Read 1
+sequence immediately before the copied tail. The schematic now shows
+a compatible legacy Illumina primer on the opposite cluster strand.
+The extension copies a representative poly(A) window. Its bases are
+shown as the T pairing class because the source reaction supplies both
+dTTP and biotin-dUTP. The historical primer lot, occupied geometry and
+individual biotin distribution remain open.
+[Published PAL-seq Methods](https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf#page=7),
+[Illumina oligo table](https://studylib.net/doc/18346262/illumina-adapter-sequences)

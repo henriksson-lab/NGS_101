@@ -5,14 +5,36 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
+from assembly_geometry import dna_window
 from page import head, info
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
 
 PAGE_FILE = "methyl-maps.html"
 SOURCE = "Edwards et al., doi:10.1101/gr.101535.109, Methods: Paired-end library preparation"
+
+SOLID_GUIDE = ('Applied Biosystems SOLiD 3 Plus System Library Preparation Guide PN 4442697A, '
+               'October 2009, §3.2 Fig. 9 and Appendix D pp. 216, 218; historical comparator')
+P1_PRIMER = 'CCACTACGCCTCCGCTTTCCTCTCTATG'
+P2_PRIMER = 'CTGCCCCGGGTTCCTCATTCT'
+P1_ADAPTOR = 'CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
+P2_ADAPTOR = 'AGAGAATGAGGAACCCGGGGCAGTT'
+
+
+def solid_reference_contacts():
+    template = Construct([
+        Segment('P1 adapter region', P1_ADAPTOR, inferred=True),
+        Segment('Mate tags and internal adaptor', 'X' * 24, placeholder=True,
+                inferred=True, note='Regional view. The center does not specify complete sequence or length.'),
+        Segment('P2 adapter region', P2_ADAPTOR, inferred=True),
+    ])
+    return PCRGeometry.exact(
+        template, PCRPrimer('Guide Library PCR Primer 1', P1_PRIMER),
+        PCRPrimer('Guide Library PCR Primer 2', P2_PRIMER),
+        statement='Figure 9 establishes opposing P1/P2 contacts in the guide. Study stock revision '
+                  'and recessed-end structure on the native on-bead template remain unassigned.')
 
 
 def protocol_graph():
@@ -66,27 +88,34 @@ def protocol_graph():
     graph.react("allocate_pcr", "Allocate the test and production PCR templates",
                 StepKind.SPLIT, ((bound_template, InputRole.TEMPLATE),),
                 (test_input, production_input))
-    amplified = molecule("Amplified mate-pair preparation",
-                         (role("L-PCR products with unassigned full adapter arms"),))
+    reference = solid_reference_contacts()
+    amplified = Scene.duplex(dna_window(reference.template, reference.forward_hit.start,
+                                         reference.reverse_hit.end, prefix='',
+                                         whole_placeholders=True),
+                             label='INFERRED — guide primer-bounded mate-pair product')
     test_product = graph.product("test_pcr_product", "Test mate-pair PCR product",
-                                 MaterialKind.QC, state=amplified)
+                                 MaterialKind.QC, state=amplified, inferred=True, source=SOLID_GUIDE)
     production_product = graph.product("production_pcr_product", "Production mate-pair PCR product",
-                                       MaterialKind.MOLECULAR, state=amplified)
+                                       MaterialKind.MOLECULAR, state=amplified, inferred=True, source=SOLID_GUIDE)
     for label, substrate, product in (("test", test_input, test_product),
                                       ("production", production_input, production_product)):
-        p1 = graph.input(label + "_p1", "L-PCR-P1 primer", MaterialKind.OLIGO)
-        p2 = graph.input(label + "_p2", "L-PCR-P2 primer", MaterialKind.OLIGO)
+        p1 = graph.input(label + "_p1", "L-PCR-P1; guide comparator shown", MaterialKind.OLIGO,
+                         state=Construct([Segment('Guide primer P1', P1_PRIMER, inferred=True)]),
+                         inferred=True, source=SOLID_GUIDE)
+        p2 = graph.input(label + "_p2", "L-PCR-P2; guide comparator shown", MaterialKind.OLIGO,
+                         state=Construct([Segment('Guide primer P2', P2_PRIMER, inferred=True)]),
+                         inferred=True, source=SOLID_GUIDE)
         mix = graph.input(label + "_mix", "Platinum PCR SuperMix", MaterialKind.CATALYST)
         graph.react(label + "_pcr",
-                    "Test PCR for the expected 156-base band" if label == "test"
-                    else "Amplify the on-bead mate-pair DNA for 18–22 cycles",
+                    "INFERRED product — test PCR for the expected 156-base band" if label == "test"
+                    else "INFERRED product — amplify on-bead mate-pair DNA for 18–22 cycles",
                     StepKind.PCR,
                     ((substrate, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
                      (p2, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)),
                     (product,), geometry=PCRGeometry.unavailable(
                         substrate.state,
-                        reason="The article identifies both primer classes. Their exact "
-                               "orders and both occupied P1/P2 contacts remain unresolved."))
+                        reason="The guide reference supports both primer contacts. Study "
+                               "primer orders and native occupancy on beads remain unresolved."))
     graph.mark_terminal(Terminal(test_product.id, Disposition.QC,
                                  "Analytical product stays out of the production library."))
     page = graph.input("page_selection", "PAGE band excision, elution and MinElute cleanup",
@@ -130,6 +159,8 @@ def render_page():
         '<p><a href="01_source_access.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of the human restriction-enzyme compartment after mate-pair linker ligation."),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        panel(solid_reference_contacts().rows(),
+              caption="INFERRED — P1/P2 PCR contacts on the 2009 SOLiD 3 Plus guide reference"),
         info("The original places test and production PCR after on-bead processing. "
              "The selected amplified library band was recovered before SOLiD acquisition."),
         "</main>",

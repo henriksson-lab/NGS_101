@@ -3,11 +3,11 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
-                            SourceItem, SequencingPlan, Terminal, Disposition)
+                            SourceItem, SequencingPlan, Terminal, Disposition, DetailView)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head,info
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from rt import SMART_HANDLE
 PAGE_FILE='chem.html'
 
@@ -40,7 +40,7 @@ def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitat
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
-    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize_time','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','allocate_adt_qc','adt_sequencing_library'),SOURCE)
+    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize_time','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','si_pcr','rpi','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','allocate_adt_qc','adt_sequencing_library'),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 from dataclasses import dataclass
@@ -201,6 +201,15 @@ def gex_library(g, gene_beads, clean):
             S.SPLIT, ((purified, R.TEMPLATE),), (library_qc, library), source=guide)
     g.mark_terminal(Terminal(library_qc.id, Disposition.QC,
                              'Guide recommends library quality assessment after construction.'))
+    g.declare_reviewed_scope((
+        'gex_cdna_elute_selection', 'gex_cdna_elute', 'gex_cdna_allocate',
+        'gex_fragment_mix', 'gex_fragment_end_prep', 'gex_fragment_large_selection',
+        'gex_fragment_large', 'gex_fragment_small_selection', 'gex_fragment_small',
+        'gex_adapter', 'gex_ligase', 'gex_ligation', 'gex_ligation_cleanup_selection',
+        'gex_ligation_cleanup', 'gex_index_stock', 'gex_index_components', 'gex_index_mix',
+        'gex_index_pcr', 'gex_library_large_selection', 'gex_library_large',
+        'gex_library_small_selection', 'gex_library_small', 'gex_library_allocate',
+        'gene_library_product'), guide)
     return library
 
 def protocol_graph():
@@ -227,7 +236,7 @@ def protocol_graph():
               'well three times with 150 µL of 0.1× SSC',
               kept_label='Slide-associated material after permeabilization and washing')
     capture_scope = ('Published SPOTS MOESM1 Library Preparation Workflow, Reverse Transcription '
-                     'handoff; CG000239 Rev A §2.2 and Appendix p. 75 as comparator')
+                     'handoff; CG000239 Rev B §2.2 and Appendix p. 75 as comparator')
     capture_primer = [
         Segment('Partial TruSeq Read 1 handle', il.TRUSEQ_READ1[-22:], inferred=True),
         Segment('Spot barcode', 'N' * 16, placeholder=True, inferred=True,
@@ -240,7 +249,7 @@ def protocol_graph():
     ]
     slide_view = Scene()
     slide_view.strand('capture', capture_primer,
-                      label='INFERRED — Rev A slide primer, tethered at its 5′ end')
+                      label='INFERRED — Rev B slide primer, tethered at its 5′ end')
     slide = g.input('visium_capture_primer', 'Comparator slide-bound capture primer',
                     K.OLIGO, state=slide_view, inferred=True, source=capture_scope)
     tso = g.input('visium_tso', 'Comparator template-switch oligo',
@@ -252,12 +261,15 @@ def protocol_graph():
                      K.CATALYST, inferred=True, source=capture_scope)
     rt_buffer = g.input('visium_rt_buffer', 'Comparator RT reagent and conditions',
                         K.CONDITION, inferred=True, source=capture_scope)
+    reference_cdna = Construct([
+        *capture_primer,
+        Segment('Transcript cDNA', 'X' * 24, placeholder=True, inferred=True),
+        Segment('Copied template-switch region',
+                revcomp(SMART_HANDLE + 'ACAT' + 'GGG'), inferred=True),
+    ])
     cdna_view = Scene()
-    cdna_view.strand('cdna', [*capture_primer,
-                             Segment('Transcript cDNA', 'X' * 24, placeholder=True, inferred=True),
-                             Segment('Copied template-switch region',
-                                     revcomp(SMART_HANDLE + 'ACAT' + 'GGG'), inferred=True)],
-                     label='INFERRED — Rev A GEX first strand on the slide')
+    cdna_view.strand('cdna', list(reference_cdna),
+                     label='INFERRED — Rev B GEX first strand on the slide')
     cdna_view.note('cdna', 'Representative GEX product. ADT product and study-specific assignments remain open.')
     cdna = g.product('capture_rt_product', 'On-slide first-strand preparation from RNA and antibody tags',
                      K.MOLECULAR, state=cdna_view, inferred=True, source=capture_scope)
@@ -269,19 +281,30 @@ def protocol_graph():
                               'visium_rt_buffer', 'capture_rt'), capture_scope)
     x = cdna
     add=g.input('additive','Published SI: 2 µL of 100 µM FB additive primer in 77 µL total',K.OLIGO,state=ADDITIVE.scene())
-    guide_scope = 'SPOTS published Supplementary Methods and CG000239 Rev B, §3.1–3.2 comparator'
+    guide_scope = ('SPOTS published Supplementary Methods; CG000239 Rev B §§3.1–3.2 '
+                   'and Appendix p. 75 comparator')
     enzyme = g.input('visium_second_strand_enzyme', 'Visium second-strand enzyme stock',
                      K.CATALYST)
-    primer = g.input('visium_second_strand_primer', 'Visium second-strand primer stock',
-                     K.OLIGO)
+    second_strand_primer = Construct([
+        Segment('Second Strand Primer PN 2000217', SMART_HANDLE[:22], inferred=True)
+    ])
+    primer = g.input('visium_second_strand_primer', 'Visium Second Strand Primer PN 2000217',
+                     K.OLIGO, state=second_strand_primer, inferred=True, source=guide_scope)
+    second_strand_contact = PrimerExtension(
+        reference_cdna, second_strand_primer, len(second_strand_primer),
+        'The full Rev B primer pairs to the copied template-switch interval. The study reaction '
+        'also receives the reported FB primer; its actual occupied ADT sites remain open.')
     conditions = g.input('visium_second_strand_conditions', 'Visium second-strand reagent and buffer',
                          K.CONDITION)
     y = g.product('second_strand_product', 'On-slide second-strand products from RNA and ADT inputs',
-                  K.MOLECULAR)
-    g.react('second_strand', 'Synthesize the second strand on the slide with the supplemental FB primer',
+                  K.MOLECULAR, state=Scene.duplex(list(reference_cdna)),
+                  inferred=True, source=guide_scope)
+    g.react('second_strand', 'INFERRED — synthesize the second strand on the slide with supplemental FB primer',
             S.EXTENSION, ((x, R.TEMPLATE), (enzyme, R.CATALYST), (primer, R.STRUCTURAL),
                           (add, R.STRUCTURAL), (conditions, R.CONDITION)),
             (y,), source=guide_scope)
+    g.annotate(DetailView('second_strand', 'INFERRED — Rev B second-strand primer contact',
+                          second_strand_contact.statement, state=second_strand_contact.rows()))
     denaturation = g.input('visium_cdna_release_conditions',
                            'Comparator denaturation and collection into neutralizing buffer',
                            K.CONDITION)
@@ -294,6 +317,9 @@ def protocol_graph():
             (released, slide_residue), source=guide_scope)
     g.mark_terminal(Terminal(slide_residue.id, Disposition.UNRESOLVED,
                              'Exact study workup and residual species remain unresolved.'))
+    g.declare_reviewed_scope(('visium_second_strand_primer', 'visium_second_strand_enzyme',
+                              'visium_second_strand_conditions', 'visium_cdna_release_conditions',
+                              'release_cdna'), guide_scope)
     q=g.product('qpcr_aliquot','Source qPCR aliquot;volume unassembled',K.MOLECULAR)
     remaining=g.product('remaining_cdna','Remaining cDNA preparation for amplification',K.MOLECULAR)
     g.react('qpcr_allocation','Allocate source qPCR material;not all cDNA consumed in cycle determination',S.SPLIT,((released,R.TEMPLATE),),(q,remaining))

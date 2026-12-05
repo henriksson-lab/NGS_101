@@ -5,9 +5,10 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
-from chemdraw import Construct,Segment,Scene,feature,revcomp
+from chemdraw import Construct,Segment,Scene,feature,revcomp,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
-    StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
+    StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView,AnnotationSlot)
+from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
@@ -181,15 +182,72 @@ def protocol_graph():
     x=pcr(g,'pcr2',x,11,duplex_reference=pcr2_contact_reference())
     x=separate(g,'first_size',x,'Source0.9x45ulbeads; retain transferred supernatant after magnet, high-MW bead fraction removed')
     x=separate(g,'second_size',x,'Source printed90ulbead addition/1.8xoriginalPCRvolume, wash/elute20ul; no reinterpreted effective ratio')
-    keep=g.product('production','Source library production retained independently from analytical qPCR aliquot',K.MOLECULAR);qc=g.product('qc','Source KAPA library-quantification analytical aliquot',K.QC)
-    g.react('quantify','Source analytical KAPAqPCR allocation',S.SPLIT,((x,R.TEMPLATE),),(keep,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analytical material does not become sequencing production.'))
-    x=operation(g,'normalize',keep,'Source study5nM library normalization; not SI1.25nM recommendation')
+    keep = g.product('production', 'Library retained for sequencing', K.MOLECULAR)
+    qc = g.product('qc', 'Separate library aliquot for KAPA qPCR', K.QC)
+    g.react('quantify', 'Withdraw the analytical library aliquot',
+            S.SPLIT, ((x, R.TEMPLATE),), (keep, qc), changes_molecule=False)
+    kit_source = 'KAPA Library Quantification Kit for Illumina, KR0405 v8.17 pp. 2 and 5–7'
+    primer_mix = g.input('quant_primer_mix', 'KAPA quantification primer premix', K.MOLECULAR)
+    p5 = g.product('quant_p5', 'P5-targeting quantification primer', K.OLIGO,
+                   state=body('KAPA primer 1', il.P5[:20]), inferred=True, source=kit_source)
+    p7 = g.product('quant_p7', 'P7-targeting quantification primer', K.OLIGO,
+                   state=body('KAPA primer 2', il.P7[:21]), inferred=True, source=kit_source)
+    g.react('quant_primer_components', 'Identify the two oligos in the reference premix', S.GENERIC,
+            ((primer_mix, R.STRUCTURAL),), (p5, p7), changes_molecule=False, source=kit_source)
+    master_mix = g.input('quant_master_mix', 'KAPA SYBR FAST qPCR master mix', K.CATALYST,
+                         inferred=True, source=kit_source)
+    spent = g.product('quant_spent', 'Analytical qPCR products and original assay material', K.QC)
+    concentration = g.product('quant_concentration', 'Library concentration estimated by qPCR',
+                              K.CONDITION)
+    g.react('quant_run', 'Measure the analytical aliquot by KAPA library qPCR', S.PCR,
+            ((qc, R.TEMPLATE), (p5, R.STRUCTURAL), (p7, R.STRUCTURAL),
+             (master_mix, R.CATALYST)), (spent, concentration),
+            geometry=PCRGeometry.unavailable(
+                missing_scene('Native analytical aliquot with mixed PCR2 descendants'),
+                reason='The reagent-family primer contacts are checked on one selected intact duplex. '
+                       'The actual study kit edition and occupied assay population remain open.'))
+    g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Assay material remains separate from the retained library.'))
+    reference = PCRGeometry.exact(
+        pcr2_contact_reference().template, PCRPrimer('KAPA primer 2', il.P7[:21]),
+        PCRPrimer('KAPA primer 1', il.P5[:20]),
+        statement='The named kit publication describes separate DNA standards. Both analytical '
+                  'primers land on this representative intact indexed library duplex.')
+    g.annotate(DetailView('quant_run', 'INFERRED — KAPA quantification primer contacts',
+                          reference.statement, state=reference.rows()))
+    x = g.product('normalize_product', 'Retained library stock normalized to 5 nM', K.MOLECULAR)
+    g.react('normalize', 'Normalize the retained library using the measured concentration',
+            S.GENERIC, ((keep, R.TEMPLATE), (concentration, R.CONDITION)), (x,),
+            changes_molecule=False)
+    g.declare_reviewed_scope(('quantify', 'quant_run', 'normalize'),
+                             'Published MAD-DASH Methods, library preparation and sequencing')
+    g.declare_reviewed_scope(('quant_primer_mix', 'quant_primer_components', 'quant_master_mix'),
+                             kit_source)
     peers=g.input('other_libraries','Other source independently prepared matching-cohort libraries; exact batch identities unassembled',K.MOLECULAR)
     pooled=g.product('sequencing_pool','Source production library pool; exact full strand/read geometry unresolved',K.LIBRARY)
     g.react('pool','Source5nMpool:2ul adapter-dimer-depleted versus1ul undepleted library inputs where included; exact batch membership unassigned',S.POOL,((x,R.TEMPLATE),(peers,R.TEMPLATE)),(pooled,))
     g.sequence(pooled,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50},limitation='Actualbrain/bead-cleanup studyHiSeq2500SE50; plasma/bead-cleanup studyNextSeqSE75 separate branch. Seven-base Index01 PCRsampleindex is distinct from six-base RNAadapterdiversity. Exactindex/readprimer/fullend geometry unassembled. Cleaved fragments persist physically; computational filtering is not a molecular discard.'))
     g.add_source_item(SourceItem('pending','Alon2011 and predecessor supplements; historical adapter-order/ligation-end originals','PublishedSI andmain differ in end-polarity wording, reaction formulations/input/normalization and nominal PCR2cleanupvolume; both retained innotes. No full-ready adapter invention, target-efficiency prediction or sourceabsence claim.'))
     return g
+
+PAGE_FILE = 'mad-dash.html'
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'MAD-DASH — human brain RNA library'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_mad_dash.html">Research notes</a></p>',
+        info('Private schematic. Inferred primer contacts show selected library copies and '
+             'compatible quantification targets. Native adapter-end geometry and the study '
+             'quantification kit revision remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_pool')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

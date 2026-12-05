@@ -71,3 +71,18 @@ actual contacts unresolved. The private view passes the visible
 sequence check. The study-specific kit implementation, exact indexed
 member, complete polymer and sequencing-primer placement remain open.
 [Illumina Adapter Sequences v00, p. 16](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=16)
+
+## Indexed arm and acquisition
+
+Illumina Adapter Sequences v00 pp. 16–17 lists the common sequence
+intervals flanking the TruSeq v2 sample index. Rev F Tables 10–11
+distinguish the six sample-sheet bases from the seventh cycle.
+The private schematic shows the flanking intervals and an unassigned
+six-base index on the representative library. The post-index boundary
+remains open. For example, Rev F Table 10 gives a parenthesized C for
+AR013's seventh cycle while v00 prints A immediately after the six
+index bases in that adapter row. The APEX-RIP Methods report paired
+50-base reads and index acquisition but give no index-cycle count.
+The study-specific adapter member, actual primer contacts, and
+complete historical kit implementation remain unresolved.
+[Illumina v00 sequence reference](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=16) · [Rev F index tables](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=120)

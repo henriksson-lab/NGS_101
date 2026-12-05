@@ -131,6 +131,21 @@
       "pass_2": null,
       "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
       "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. supplementary file (PMC Cloud)"
+    },
+    {
+      "id": "illumina_legacy_genomic_v01",
+      "role": "vendor",
+      "locator": "https://studylib.net/doc/18346262/illumina-adapter-sequences",
+      "source_version": "Illumina 1000000002694 v01, February 2016, vendor original mirrored",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "pal_source_reader",
+        "date": "2026-12-05",
+        "locations": "pp. 33–34, obsolete Genomic DNA and PE DNA oligo tables.",
+        "finding": "The printed Genomic DNA and PE Read 1 oligos are compatible with the sequenced strand derived from the printed PAL-seq RT and capture sequences. The table does not assign the historical study stock."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -179,6 +194,20 @@
         "Final article comparison, cited RNase T1 conditions and downstream RT and flow-cell geometry."
       ],
       "verification": "Ten local checks, four material/geometry assertions, private rendering and pairing lint passed."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2880",
+      "reviewer": "pal_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Mammalian PAL-seq, conditional cluster priming and tail extension.",
+      "locations": "Published typeset PAL-seq Methods and calculation of poly(A)-tail lengths, author mirror PDF p. 7; PMC4086860 author manuscript pp. 8–9; Illumina 1000000002694 v01 pp. 33–34.",
+      "findings": "The printed RT primer and a full proximal capture-adapter copy yield the standard Read 1 footprint. The representative complementary cluster strand now shows the corresponding annealing register and dT/biotin-dU-class copy before sequencing.",
+      "deferred": [
+        "Actual cBot kit revision, primer stock assignment and occupied cluster geometry. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper.",
+      "verification": "11 module checks, private HTML build, zero duplex lint and conditional landing/state assertions."
     }
   ],
   "implementation_review": {

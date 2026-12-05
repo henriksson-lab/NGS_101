@@ -31,6 +31,21 @@
         "finding": "Positive selectedpreparativescope only; completeinheritednAnT/fullmoleculargeometry andadditionaloriginals remainunreviewed,notacceptedabsence."
       },
       "pass_2": null
+    },
+    {
+      "id": "murata_2014_chapter",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1007/978-1-4939-0805-9_7",
+      "source_version": "Published Methods in Molecular Biology 1164, chapter 7, rendered book mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "slic_source_reader",
+        "date": "2026-12-05",
+        "locations": "Figure 1, \u00a7\u00a72.3 and 3.15\u20133.23, selected linker and second-strand sections, pp. 73 and 79\u201381.",
+        "finding": "The printed 5\u2032 linker downstream strand and second-strand primer give a local 17-base terminal contact. The chapter treats the linker-ligated molecules with SAP and USER before AMPure recovery and second-strand synthesis."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -46,9 +61,9 @@
       {
         "locator": "https://doi.org/10.1007/978-1-4939-0805-9_7",
         "role": "predecessor",
-        "availability": "not_assessed",
-        "sections_inspected": "None",
-        "disposition": "DirectnamednAnT2014component;boundedpassclosedbeforefollowingpredecessor,notclaimedinaccessible orchemicallyabsent."
+        "availability": "read",
+        "sections_inspected": "\u00a72.3 and selected \u00a7\u00a73.15\u20133.23 and Fig. 1",
+        "disposition": "Selected inherited linker-treatment and second-strand workup implemented. Full upstream preparation and precise junction occupancy remain open."
       }
     ]
   },
@@ -84,6 +99,20 @@
       ],
       "oligo_scraper": "Ran the cached defining bundle scraper.",
       "verification": "15 self-tests, private HTML build, visible reaction sequence gate, zero duplex lint and source-review schema validation."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2880",
+      "reviewer": "slic_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Yeast SLIC-CAGE inherited linker treatment and local second-strand contact.",
+      "locations": "Published SLIC-CAGE PDF library Methods, lines 843\u2013866. Murata et al. 2014 chapter \u00a7\u00a72.3 and 3.15\u20133.23, printed pp. 73, 79\u201381.",
+      "findings": "The inherited order now explicitly separates phosphatase, USER, bead recovery and primer contact. The selected 17-base contact is checked by the molecule renderer.",
+      "deferred": [
+        "Full cap trapping and ligation output occupancy, barcode member and full library and run geometry. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the cached defining bundle scraper.",
+      "verification": "15 self-tests, private HTML build, direct handoff assertions and zero duplex lint."
     }
   ],
   "independent_implementation_recheck": {

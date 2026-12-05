@@ -89,3 +89,20 @@ and resuspension before DNase treatment. It separates the precipitation
 supernatant and ethanol wash as physical fractions. Carrier use, resuspension
 solvent and the study's exact settings remain open. The guide cautions against
 SDS resuspension for downstream enzyme reactions. [2016 TRIzol guide](https://tools.thermofisher.com/content/sfs/manuals/trizol_reagent.pdf#page=2)
+
+## TruSeq ligation and baseline sample metadata
+
+The two period TruSeq guides support the same dA/dT contact and
+an adapter-ligation stage before library finishing. The private page
+shows this conditional contact and one selected covalent junction.
+The full ordered adapter, opposite seal, cleanup and amplification
+remain open.
+
+The SRP139120 metadata mirror identifies the baseline BioTASQ
+replicates as SRR6973955 and SRR6973956 and the untreated input
+as SRR6973961. The published Methods report NextSeq 500 paired-end
+75-base sequencing. The matching metadata summary supplies no kit
+edition or catalogue number. Direct GEO, SRA and ENA record routes
+were not reachable in this pass. The exact kit and procedural source
+review remain open. No reads were obtained or examined.
+[SRP139120 metadata mirror](https://www.refine.bio/experiments/SRP139120/transcriptome-wide-identification-of-transient-rna-g-quadruplexes-in-human-cells)

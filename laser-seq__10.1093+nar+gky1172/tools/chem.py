@@ -185,7 +185,28 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     g=ProtocolGraph('LASER-Seq — '+sample+'/'+branch+'/'+rt,authority=SOURCE,representation='published_instance')
     x=g.input('rna_source','Source '+sample+' ribosome/cell preparation; actual adduct sites unassigned',K.MOLECULAR,primary=True)
     x=op(g,'photochemistry',x,'Source NAz/UV: '+('K562300mM,1or3minUV' if sample=='k562' else 'ribosome NAz addition and3minUV after source incubation'),S.CHEMICAL_CONVERSION,reagent='Actual reactive nicotinoyl azide; UV/temperature separateconditions, sourcebranchspecificconcentrations',molecular=True,product='RNA population with selected A/G C8 adducts plus unreacted probe/protein/cell material; no deterministic mutation/stop assignment')
-    if sample=='k562':x=op(g,'extract',x,'Source Trizol/DirectZol totalRNA extraction, DNase omitted',reagent='historical ZymoDirectZol extraction procedure; internal mechanism unreviewed')
+    if sample == 'k562':
+        trizol = g.input('trizol', 'Source TRIzol', K.CONDITION)
+        lysate = g.product('trizol_lysate', 'TRIzol lysate from the treated K562 sample', K.MOLECULAR)
+        g.react('trizol_lysis', 'Add TRIzol after probing', S.GENERIC,
+                ((x, R.TEMPLATE), (trizol, R.CONDITION)), (lysate,), changes_molecule=False)
+        ethanol = g.input('direct_zol_ethanol_reagent', 'Ethanol for column loading', K.CONDITION)
+        loading = g.product('direct_zol_loading', 'RNA-containing lysate in column-binding conditions',
+                            K.MOLECULAR)
+        g.react('direct_zol_ethanol', 'INFERRED — add ethanol before column loading', S.GENERIC,
+                ((lysate, R.TEMPLATE), (ethanol, R.CONDITION)), (loading,), changes_molecule=False)
+        x = loading
+        x = clean(g, 'direct_zol_bind', x, 'INFERRED — retain RNA on the Direct-zol spin column')
+        x = clean(g, 'direct_zol_prewash_1', x, 'INFERRED — first Direct-zol prewash')
+        x = clean(g, 'direct_zol_prewash_2', x, 'INFERRED — second Direct-zol prewash')
+        x = clean(g, 'direct_zol_wash', x, 'INFERRED — wash the column and remove residual wash liquid')
+        x = clean(g, 'extract', x, 'INFERRED — elute total RNA from the washed column')
+        g.declare_reviewed_scope((
+            'direct_zol_ethanol', 'direct_zol_ethanol_reagent', 'direct_zol_bind', 'direct_zol_bind_condition',
+            'direct_zol_prewash_1', 'direct_zol_prewash_1_condition', 'direct_zol_prewash_2',
+            'direct_zol_prewash_2_condition', 'direct_zol_wash', 'direct_zol_wash_condition',
+            'extract', 'extract_condition',
+        ), 'Zymo Direct-zol RNA MiniPrep manufacturer manual v1.0.5, RNA Purification p. 5, conditional reference')
     else:x=clean(g,'extract',x,'Source isopropanol recovery, PCA extraction until protein interface gone, chloroform and ethanol recovery')
     x=op(g,'fragment',x,'Source10mMZnCl2 fragmentation95°C5min',S.FRAGMENTATION,reagent='ActualsourceZnCl2 molecularcontributor; heat separatecondition',molecular=True,product='Fragmented adduct-bearing RNA plus physical cleavage products; exact termini unassigned')
     x=op(g,'quench',x,'Source ice and immediate EDTA20mM quench',S.QUENCHING,reagent='ActualsourceEDTA molecularquench; ice separatecondition',molecular=True)
@@ -284,7 +305,7 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
         'predecessors', 'Cited library precedents and outstanding synthesis review',
         'Methods reference 31 supports the circular cDNA design. References 22 and 23 use '
         'different library architectures and do not supply the LASER-Seq PCR finishing recipe. '
-        'Review of the reference 8 synthesis route, historical Direct-Zol manual and exact '
+        'Review of the reference 8 synthesis route, actual Direct-Zol kit revision and exact '
         'finishing geometry remains open.'))
     return g
 

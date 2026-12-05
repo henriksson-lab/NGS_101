@@ -100,6 +100,21 @@
         "finding": "Source-positive selected chemistry; incomplete endpoint and source scope explicit."
       },
       "pass_2": null
+    },
+    {
+      "id": "epat_2012_rna",
+      "role": "predecessor",
+      "locator": "https://rnajournal.cshlp.org/content/18/6/1289.full.pdf",
+      "source_version": "Jänicke et al. 2012 published RNA article, DOI 10.1261/rna.031898.111",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "pat_source_reader",
+        "date": "2026-12-05",
+        "locations": "Figure 1A caption, p. 1290, and The ePAT method and product detection pp. 1293–1294.",
+        "finding": "Shares the specific Klenow-mediated end extension. Its parent assay RT/PCR and oligo choice do not establish the yeast PAT-seq library interface."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -109,10 +124,6 @@
   },
   "missing_claims": [],
   "pending_linked_targets": [
-    {
-      "locator": "Janicke2012 ePAT predecessor original, cited by main Methods; exact DOI/version to verify before use.",
-      "scope": "Deferred original or explicitly unfinished source scope; not confirmed absence."
-    },
     {
       "locator": "ProtocolExchange1889 linked by supplementary PAGE step6; same-scope original not followed within cap.",
       "scope": "Deferred original or explicitly unfinished source scope; not confirmed absence."
@@ -180,6 +191,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper and checked relevant printed oligos.",
       "verification": "11 local self-tests, private HTML build, zero duplex lint, visible reaction sequence gate and source-review schema validation. Publication graph retains one unresolved source item."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2880",
+      "reviewer": "pat_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Yeast Read 1 footprint and applicability of the cited ePAT method.",
+      "locations": "PAT-seq published PDF p. 1507, Supplementary Methods scheme and Step 7, and cited ePAT original Fig. 1A and The ePAT method and product detection.",
+      "findings": "The standard Read 1 footprint would extend four bases past the printed universal PCR oligo, onto DNA equivalent to the printed mixed-sugar bases on a selected full-copy product. The output direction agrees with the supplementary overview.",
+      "deferred": [
+        "Actual first-strand endpoint, bound sequencing primer, chemical interpretation of rT, study ScriptSeq index assignments and remaining supplementary dependencies. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper.",
+      "verification": "11 module checks, computed sequencing-primer landing on the conditional reference, private HTML build, zero duplex lint and source-review schema validation."
     }
   ],
   "implementation_review": {

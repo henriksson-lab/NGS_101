@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       workflow_from_protocol_graph, workflow_panel)
+from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import AnnotationSlot, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
@@ -151,12 +152,13 @@ def protocol_graph():
     g.react('ribozero_cleanup', 'Carry recovered RNA into library preparation',
             S.MAGIC, ((supernatant, R.TEMPLATE),), (depleted,), source=RIBO_ZERO,
             reason='The guide offers several cleanup routes. The study-selected cleanup and carryover are unassigned.')
-    end_reference = ("Illumina TruSeq RNA v2 15026495 Rev. F pp. 27–31 and "
-                     "TruSeq Stranded Total RNA 15031048 Rev. E p. 70")
+    end_reference = ("Illumina TruSeq RNA v2 15026495 Rev. F pp. 27–38 and "
+                     "TruSeq Stranded Total RNA 15031048 Rev. E pp. 70–74")
     kit = g.input('truseq', 'Source TruSeq RNA Library Prep kit; study edition unassigned',
                   K.CONDITION)
-    insert = Construct([Segment('Unknown cDNA duplex interval', 'X' * 24, placeholder=True,
-                                note='Sequence and length vary')])
+    insert_region = Segment('Unknown cDNA duplex interval', 'X' * 24, placeholder=True,
+                            note='Sequence and length vary')
+    insert = Construct([insert_region])
     blunt = g.product('blunt_cdna', 'Representative blunt-ended cDNA before A-tailing',
                       K.MOLECULAR, state=Scene.duplex(list(insert)), inferred=True)
     g.react('prepare_cdna', 'INFERRED — make and prepare the cDNA duplex',
@@ -170,12 +172,36 @@ def protocol_graph():
                          K.MOLECULAR, state=dA_tailed_scene(tailed), inferred=True)
     g.react('tail_cdna', 'INFERRED — add one dA to each 3′ end', S.TAILING,
             ((blunt, R.TEMPLATE), (enzyme, R.CATALYST)), (prepared,), source=end_reference)
+    adapter_body = Segment('Unassigned TruSeq adapter arm', 'N' * 8, placeholder=True)
+    adapter_end = Segment('Adapter 3′ dT', 'T', inferred=True)
+    adapter_view = Scene()
+    adapter_view.strand('adapter', [adapter_body, adapter_end], label='INFERRED — TruSeq adapter end')
+    adapter_view.ligation_end('adapter', adapter_end.name, kind='cohesive', owner='adapter',
+                              polarity='3-prime')
+    adapter = g.input('truseq_adapter', 'TruSeq reference T-overhang adapter',
+                      K.ADAPTER, state=adapter_view, inferred=True, source=end_reference)
+    ligase = g.input('truseq_ligase', 'TruSeq reference DNA ligase',
+                      K.CATALYST, inferred=True, source=end_reference)
+    joined_view = Scene()
+    joined_view.strand('selected seal', [adapter_body, adapter_end, *insert],
+                       label='INFERRED — selected adapter-to-cDNA strand')
+    joined_view.junction('selected seal', adapter_end.name, insert_region.name,
+                         text='Selected adapter 3′ end joined to cDNA')
+    ligated = g.product('truseq_ligated', 'Representative adapter-ligated cDNA',
+                        K.MOLECULAR, state=joined_view, inferred=True, source=end_reference)
+    g.react('truseq_ligation', 'INFERRED — ligate the dT adapter to dA-tailed cDNA',
+            S.LIGATION, ((prepared,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),
+            (ligated,), source=end_reference, geometry=AdapterLigationGeometry.known(
+                'cohesive', adapter_view, prepared.state,
+                statement='Both vendor references support the dA/dT contact. '
+                          'The chosen adapter edition, complete strand bodies and opposite seal remain open.'))
     library = g.product('library', 'RNA-derived sequencing library with unassigned native ends',
                         K.LIBRARY)
-    g.react('library_prep', 'Finish the named TruSeq library from end-prepared cDNA',
-            S.MAGIC, ((prepared, R.TEMPLATE), (kit, R.CONDITION)), (library,),
-            reason='Historical study adapter, selection and amplification details remain open.')
-    g.declare_reviewed_scope(('prepare_cdna', 'truseq_tail_mix', 'tail_cdna'), end_reference)
+    g.react('library_prep', 'Finish the named TruSeq library after adapter ligation',
+            S.MAGIC, ((ligated, R.TEMPLATE), (kit, R.CONDITION)), (library,),
+            reason='Historical study cleanup, adapter bodies and amplification details remain open.')
+    g.declare_reviewed_scope(('prepare_cdna', 'truseq_tail_mix', 'tail_cdna', 'truseq_adapter',
+                              'truseq_ligase', 'truseq_ligation'), end_reference)
     input_library = g.product('input_library', 'Baseline input-control sequencing library', K.LIBRARY)
     g.react('input_library_prep', 'Prepare the independent input-control library',
             S.MAGIC, ((input_control, R.TEMPLATE),), (input_library,),

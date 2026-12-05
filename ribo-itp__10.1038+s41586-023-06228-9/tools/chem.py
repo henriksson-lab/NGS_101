@@ -236,13 +236,22 @@ def graph_for_mode(mode='single_cell_mnase'):
     assay = g.product('bioanalyzer_aliquot', 'High Sensitivity DNA Bioanalyzer assay sample',
                       K.QC, state=diluted.state)
     assay_supply = g.input('bioanalyzer_assay_supply', 'Agilent High Sensitivity DNA kit', K.CONDITION)
+    estimate = g.product('target_peak_estimate', 'Target peak concentration estimate for pooling',
+                         K.CONDITION)
     g.react('bioanalyzer_assay', 'Assess the diluted sample and estimate the target peak concentration',
-            S.GENERIC, ((diluted, R.TEMPLATE), (assay_supply, R.CONDITION)), (assay,),
+            S.GENERIC, ((diluted, R.TEMPLATE), (assay_supply, R.CONDITION)), (assay, estimate),
             changes_molecule=False, source=qc_source)
-    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Target peak estimate guides production-library pooling.'))
-    other_libraries=g.input('other_libraries','Other source libraries selected for approximately equimolar pooling; actual membership and sequences unassigned',K.MOLECULAR)
-    x=g.product('pooled_library','Physical pool of retained production library and other source libraries; exact members/amounts unresolved',K.LIBRARY,state=amplified_footprint(pooled=True))
-    g.react('pool','Source approximately equimolar library pooling guided by target-peak concentration',S.POOL,((xkeep,R.TEMPLATE),(other_libraries,R.TEMPLATE)),(x,))
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'The measured sample remains on the analytical route.'))
+    other_libraries = g.input('other_libraries', 'Other selected source libraries', K.MOLECULAR)
+    x = g.product('pooled_library', 'Pool of the retained production library and selected peers',
+                  K.LIBRARY, state=amplified_footprint(pooled=True))
+    g.react('pool', 'Use target peak concentration estimates to pool production libraries', S.POOL,
+            ((xkeep, R.TEMPLATE), (other_libraries, R.TEMPLATE), (estimate, R.CONDITION)),
+            (x,), source=qc_source)
+    g.declare_reviewed_scope((
+        'assay_split', 'bioanalyzer_diluent', 'bioanalyzer_dilution',
+        'bioanalyzer_assay_supply', 'bioanalyzer_assay', 'other_libraries', 'pool',
+    ), qc_source)
     x=clean(g,'ampure',x,'Source1.8xAMPureXPcleanup',library=True)
     if rnasei:selection='SourceRNaseIsingle-cell200bpproduct PAGEpurification'
     elif single_index:selection='SourceBluePippin3%dye-freeBDQ3010tight173–207bp window'
@@ -270,7 +279,10 @@ def selftest():
     g=protocol_graph();c('PCR uses the volume-adjusted production half',
       (g.steps['replace_cdna_volume'].inputs[0].material, g.steps['pcr'].inputs[0].material),
       ('cdna_half', 'cdna_for_pcr'))
-    c('ActualpoolcontainsothermolecularDNAinput',g.steps['pool'].kind==S.POOL and tuple(z.material for z in g.steps['pool'].inputs)==('production_library','other_libraries') and g.materials['other_libraries'].kind==K.MOLECULAR,True)
+    c('Production pool consumes libraries and the analytical pooling estimate',
+      tuple((port.material, port.role) for port in g.steps['pool'].inputs),
+      (('production_library', R.TEMPLATE), ('other_libraries', R.TEMPLATE),
+       ('target_peak_estimate', R.CONDITION)))
     c('Online protocol reserves the other cDNA half as frozen backup',g.terminals['cdna_remainder'].disposition,Disposition.STORED)
     c('RNaseIusesSDSandPAGEratherthanMNaseEGTA/BluePippin','SDS' in graph_for_mode('single_cell_rnasei').steps['quench'].label and 'PAGE' in graph_for_mode('single_cell_rnasei').steps['size_select'].label,True)
     c('UMIhasstructuredmeaning',umi_inventory().strands['umi_adapter'].segs[0].feature.role,'umi')

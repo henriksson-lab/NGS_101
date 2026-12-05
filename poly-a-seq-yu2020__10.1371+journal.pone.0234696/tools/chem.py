@@ -127,13 +127,30 @@ def tagged_first_cdna_scene():
     return sc
 
 
+def allocate_library_rna(graph, stock, label):
+    selected = graph.product('selected_rna_input', label, K.MOLECULAR, state=stock.state)
+    rest = graph.product('rna_input_remainder', 'Any untransferred RNA from the source preparation',
+                         K.MOLECULAR)
+    graph.react('allocate_library_rna', 'Select the study RNA input for library preparation',
+                S.SPLIT, ((stock, R.TEMPLATE),), (selected, rest),
+                changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                                 'Remaining stock and its use are unassigned.'))
+    graph.declare_reviewed_scope(('allocate_library_rna',), SOURCE)
+    return selected
+
+
 def protocol_graph_for(mode='nextseq'):
     if mode not in {'nextseq','hiseq','novaseq'}:raise ValueError('Explicit sourcepreparation/readout route required')
     g=ProtocolGraph('Poly(A)-seq Yu2020 '+mode+' — privatepartialpath',authority=SOURCE,representation='published_instance')
-    x=g.input('total_rna','SourcecelltotalRNAafterTrizol/RQ1DNase;5.1ugfragmentedinputNextSeqor5ugtotalinputlaterHeLaroute',K.MOLECULAR,primary=True)
+    x=g.input('total_rna','Source total RNA after TRIzol isolation and RQ1 DNase treatment',K.MOLECULAR,primary=True)
     x=qc(g,'purity',x,'SeparateA260/A280andquantityspectrophotometryassay')
     x=qc(g,'integrity',x,'Separate1.5percentagaroseRNAintegrityassay')
+    if mode != 'nextseq':
+        x = allocate_library_rna(g, x, '5 µg total HeLa RNA selected before fragmentation')
     x=op(g,'rnase',x,'SourceRNaseT1fragmentation37C3minNextSeq;laterrouteconditionsnotassigned',S.DIGESTION,reagent='SourceRNaseT1',product='NativepolyA3prime-end-containingfragments andotherRNAfragmentswithnewendclasses; no biologicalRNAdepletionyet',state=rnase_end_scene())
+    if mode == 'nextseq':
+        x = allocate_library_rna(g, x, '5.1 µg fragmented total RNA selected before capture')
     named_beads = mode != 'nextseq'
     bead_view = Scene()
     bead_view.strand('bead oligo', capture_tracts(named_stock=named_beads),
@@ -274,7 +291,12 @@ def render_page():
 def selftest():
     from checks import Check
     c=Check();a=protocol_graph();b=protocol_graph_for('hiseq');d=protocol_graph_for('novaseq')
-    c('PolyAcapturefollowsRNaseT1',a.steps['capture'].inputs[0].material,'rnase_product')
+    c('NextSeq capture takes the library aliquot selected after fragmentation',
+      (a.steps['allocate_library_rna'].inputs[0].material, a.steps['capture'].inputs[0].material),
+      ('rnase_product', 'selected_rna_input'))
+    c('HeLa library allocation precedes fragmentation',
+      tuple(graph.steps['rnase'].inputs[0].material for graph in (b, d)),
+      ('selected_rna_input', 'selected_rna_input'))
     c('NextSeqhasnoinventedspike','spike'in a.steps,False)
     c('LaterRNAspikeaddedaftercapture',b.steps['spike'].inputs[0].material,'poly_kept')
     c('Laterrouteavoidseighteencycleinheritance','pcr'in b.steps,False)

@@ -46,7 +46,8 @@
         "date": "2026-12-05",
         "locations": "CG000239 Rev B §§4.3–4.4 and 5.1–5.7, printed pp. 50–61; Sequencing p. 63. Published SPOTS Supplementary Note 2, cDNA and Antibody-product Size selection, MOESM1 text lines 1067–1077.",
         "finding": "The supplement retains the GEX beads from the original split and delegates continuation to §4.3. The guide supports wash and cDNA elution from those beads, cDNA allocation, combined fragmentation/end repair/dA-tailing, two-stage size selection, adapter ligation, cleanup, index PCR and two-stage recovery before QC. The model uses the guide conditionally and does not import the guide sample index members or run cycles."
-      }
+      },
+      "inspection_scope": "Printed p. 75 Appendix, steps 2.2, 3.1 and 4.2, and prior scoped §§3.1–3.2 and 4.3–5.7. The published SPOTS supplement identifies the Visium handoff and FB exception but leaves the guide revision unassigned. Rev B gives the comparator slide primer/TSO, second-strand primer 2000217 and GEX duplex. The actual study occupancy is unresolved."
     }
   ],
   "bounded_checks": [

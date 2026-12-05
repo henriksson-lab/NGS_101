@@ -207,7 +207,30 @@ def protocol_graph():
     lib=g.product('library','SelectedcP-RNA-seqcDNAclasses;exactkitadapters/junctionsnotassembled',K.LIBRARY)
     g.react('library_identity','Partialphysicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='The 2016 manuscript calls for Illumina sequencing and gives no run mask. The defining 2015 experiment reports HiSeq 2000 separately.'))
-    g.add_source_item(SourceItem('pending','2015 original supplement and study acquisition; historical TruSeq component revision and complete PCR geometry','AM-qualifiedpartialmodel,notpublishedabsence.'));return g
+    procedure = 'Honda, Morichika and Kirino 2016, accepted manuscript PMC4852555, Procedure'
+    g.declare_reviewed_scope(('total_rna','rna_page_condition','rna_page'),
+                             procedure + ' steps 1–27.')
+    g.declare_reviewed_scope(('cip_input','cip_reagent','cip','cip_clean_condition','cip_clean'),
+                             procedure + ' steps 28–36.')
+    g.declare_reviewed_scope(('periodate_reagent','periodate','periodate_clean_condition',
+                              'periodate_clean'), procedure + ' steps 37–40.')
+    g.declare_reviewed_scope(('pnk_reagent','pnk','pnk_clean_condition','pnk_clean'),
+                             procedure + ' steps 41–43.')
+    g.declare_reviewed_scope(('ligation_input','ra3_adapter','ra3_reagent','ra3','stop_reagent',
+                              'stop','ra5_adapter','ra5_reagent','ra5'),
+                             procedure + ' steps 44–53; ' + ADAPTER_SOURCE)
+    g.declare_reviewed_scope(('rt_input','rt_primer','rt_anneal_conditions','anneal_rtp',
+                              'rt_reagent','rt_dntps','rt','pcr_f','pcr_r','pcr_reagent','pcr'),
+                             procedure + ' steps 54–59; ' + ADAPTER_SOURCE)
+    g.declare_reviewed_scope(('native_page_condition','native_page','gel_recovery_condition',
+                              'gel_recovery','final_precipitation_condition','final_precipitation',
+                              'library_identity','library'), procedure + ' steps 60–72.')
+    g.add_source_item(SourceItem(
+        'pending', '2015 SI Appendix and run geometry; historical TruSeq primer-to-product geometry',
+        'The 2015 article names pnas.1510077112.sapp.pdf. The original attachment remains unread. '
+        'The 2016 associated procedure establishes the workflow and component roles used in this '
+        'preview. Study-specific indexed primer, complete product and run mask remain open.'))
+    return g
 
 def selftest():
     from checks import Check

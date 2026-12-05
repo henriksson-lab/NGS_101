@@ -68,6 +68,28 @@ def murata_linker_reference():
     )
 
 
+def second_strand_contact(*, extended=False):
+    """Reference contact on the common end of Murata's printed downstream linker."""
+    shared_end = 'AGATCGGAAGAGCGTCG'
+    primer_contact = revcomp(shared_end)
+    if not il.TRUSEQ_P5_FULL.endswith(primer_contact):
+        raise ValueError('Murata second-strand oligo must match the common linker end')
+    target = Segment('Common 5′-linker target', shared_end, inferred=True)
+    near_end = Segment('Barcode, cDNA and distal linker', 'X' * 24, placeholder=True)
+    contact = Segment('Second-strand primer 3′ contact', primer_contact)
+    tail = Segment('Second-strand primer 5′ tail', il.TRUSEQ_P5_FULL[:-len(contact)])
+    view = Scene()
+    view.strand('linker-ligated cDNA', [near_end, target],
+                label='INFERRED — regional first strand with common linker end')
+    extension = [Segment('Remaining second-strand copy', 'X' * 24,
+                         placeholder=True, inferred=True)] if extended else []
+    view.anneal('second strand', [tail, contact, *extension], to='linker-ligated cDNA',
+                pair=(contact.name, target.name), unpaired=(tail.name,),
+                label='INFERRED — regional second-strand product' if extended
+                else 'INFERRED — second-strand primer on the common linker end')
+    return view
+
+
 def physical_treatment(g, key, material, label):
     program = g.input(key + '_condition', label, K.CONDITION)
     out = g.product(key + '_product', material.label, K.MOLECULAR, state=material.state)
@@ -104,21 +126,36 @@ def graph_for_cleanup(short_fragments=None):
     x=g.product('mixed_rna','Physical target+manufactured carrier RNA, not a covalent assembly',K.MOLECULAR)
     g.react('mix','Source10ng+4990ng illustrative input recipe',S.POOL,((target,R.TEMPLATE),(carrier,R.TEMPLATE)),(x,))
     x=opaque(g,'cage',x,'Murata 2014 nAnT-iCAGE reverse transcription, cap trapping and linker installation. SLIC-CAGE samples stay separate without complete centrifugal drying.')
-    inherited = 'Murata et al. 2014 §§2.3, 3.21–3.23 as delegated in SLIC-CAGE Methods'
+    inherited = 'Murata et al. 2014 §§2.3, 3.19–3.23 as delegated in SLIC-CAGE Methods'
+    sap = g.input('cage_sap', 'Shrimp alkaline phosphatase', K.CATALYST, source=inherited)
+    phosphate_treated = g.product('cage_sap_product', 'Linker-ligated cDNA following phosphatase treatment',
+                                  K.MOLECULAR)
+    g.react('cage_phosphatase', 'Treat the linker-ligated cDNA preparation with phosphatase',
+            S.DEPHOSPHORYLATION, ((x, R.TEMPLATE), (sap, R.CATALYST)), (phosphate_treated,),
+            source=inherited)
+    user = g.input('cage_user', 'USER enzyme added to the treated preparation', K.CATALYST,
+                   source=inherited)
+    linker_treated = g.product('cage_user_product', 'Treated cDNA and linker cleavage products',
+                               K.MOLECULAR)
+    g.react('cage_user_digest', 'Treat the phosphatase-reaction mixture with USER enzyme',
+            S.DIGESTION, ((phosphate_treated, R.TEMPLATE), (user, R.CATALYST)), (linker_treated,),
+            source=inherited)
+    x = cleanup(g, 'cage_linker_cleanup', linker_treated,
+                'Recover the cDNA by AMPure purification while retaining separate samples')
     primer = g.input('cage_second_primer', 'Murata nAnT-iCAGE second-strand oligo',
                      K.OLIGO, state=oligo('nAnT-iCAGE second-strand oligo', il.TRUSEQ_P5_FULL),
                      source=inherited)
     polymerase = g.input('cage_polymerase', 'DeepVent (exo−) DNA polymerase', K.CATALYST,
                          source=inherited)
-    selected_copy = Scene()
-    selected_copy.strand('second-strand cDNA', [
-        Segment('incorporated second-strand primer', il.TRUSEQ_P5_FULL),
-        Segment('copied cDNA', 'X' * 24, placeholder=True, inferred=True),
-    ], label='INFERRED — selected second strand with its incorporated primer')
+    primed = g.product('cage_primed', 'Selected cDNA with second-strand primer bound',
+                       K.MOLECULAR, state=second_strand_contact(), inferred=True)
+    g.react('cage_primer_anneal', 'INFERRED — place the second-strand oligo on the common linker end',
+            S.HYBRIDIZATION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL)), (primed,), source=inherited)
+    selected_copy = second_strand_contact(extended=True)
     second = g.product('cage_duplex', 'Second-strand products and residual priming reagents',
                        K.MOLECULAR, state=selected_copy, inferred=True)
     g.react('cage_second_strand', 'INFERRED — show the oligo retained on second-strand cDNA',
-            S.EXTENSION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST)),
+            S.EXTENSION, ((primed, R.TEMPLATE), (primed, R.SELF_PRIMER), (polymerase, R.CATALYST)),
             (second,), source=inherited)
     exo = g.input('cage_exonuclease', 'Exonuclease I for residual primer digestion', K.CATALYST,
                   source=inherited)
@@ -135,7 +172,9 @@ def graph_for_cleanup(short_fragments=None):
             S.GENERIC, ((recovered, R.TEMPLATE), (concentration, R.CONDITION)), (x,),
             changes_molecule=False)
     g.declare_reviewed_scope(
-        ('cage_second_primer', 'cage_polymerase', 'cage_second_strand', 'cage_exonuclease',
+        ('cage_sap', 'cage_phosphatase', 'cage_user', 'cage_user_digest', 'cage_linker_cleanup_selection',
+         'cage_linker_cleanup', 'cage_second_primer', 'cage_polymerase', 'cage_primer_anneal',
+         'cage_second_strand', 'cage_exonuclease',
          'cage_primer_digest', 'cage_clean_selection', 'cage_clean', 'cage_concentrator',
          'cage_concentrate'), inherited)
     x=diagnostic(g,'initial_bioanalyzer',x,'Source1ulHS DNA Bioanalyzer from15ul; nominal14ul remains')

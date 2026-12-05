@@ -60,15 +60,14 @@ identifies the separate kit primer, enzyme and second-strand reagent.
 Section 3.2 then denatures and transfers the cDNA from the slide before
 qPCR and amplification. The private workflow shows that handoff as a
 guide-based inference. The exact study revision, occupied primer sites and
-recovery remain open. The published main and supplement report different
-additive volumes, so the model retains the selected supplement recipe.
+recovery remain open. The associated accepted manuscript and published supplement give different
+additive volumes. The model follows the published supplement.
 [Visium CG000239 Rev B](https://assets.ctfassets.net/an68im79xiti/5cIOt6AtSTrqVcHfvnnvL0/aeb72364a85f9e2065343ec20e8eb3ff/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_B.pdf#page=44)
 
 The published supplementary workflow, cDNA Amplification and Cleanup
 step 4.0, lists separate additions of Visium Amp Mix, Visium cDNA Primers
 and fresh FB additive. The graph now types the operation as PCR and
-traces the two primer roles to one supplied stock. The exact ordered
-primers and their occupied contacts remain unresolved.
+traces the two primer roles to one supplied stock. The study-specific ordered primers and occupied contacts remain unresolved.
 [Published article and supplement](https://doi.org/10.1038/s41587-022-01536-3)
 
 ## Gene expression library finishing
@@ -87,9 +86,17 @@ adapter ends, index primer orders, and acquired reads remain unresolved.
 
 The published workflow (MOESM1 text lines 1025–1036) resumes the Visium
 guide at Reverse Transcription after the SPOTS permeabilization and SSC
-rinses. CG000239 Rev A §2.2 and its Appendix (p. 75) identify the
+rinses. CG000239 Rev B §2.2 and its Appendix (p. 75) identify the
 slide primer and template-switch oligo and show the GEX first strand.
 The schematic models that first strand as a comparator, with the
 spot barcode and UMI separately identified. The study's guide revision,
 the values of the barcodes and the complete ADT first strand remain open.
-[Visium CG000239 Rev A, p. 75](https://assets.ctfassets.net/an68im79xiti/3pyXucRaiKWcscXy3cmRHL/a1ba41c77cbf60366202805ead8f64d7/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_A.pdf#page=75)
+[Visium CG000239 Rev B, p. 75](https://assets.ctfassets.net/an68im79xiti/5cIOt6AtSTrqVcHfvnnvL0/aeb72364a85f9e2065343ec20e8eb3ff/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_B.pdf#page=75)
+
+Rev B p. 75 prints the 22-base second-strand primer (part 2000217)
+and its GEX product. The schematic checks its full contact to the
+TSO-derived end of the guide's first-strand sequence. The published SPOTS
+workflow adds a separate FB primer whose occupied ADT sites remain open.
+The reviewed source inventory covers the published operations and the
+Rev B comparator operations already shown. The exact study revision
+and the native adapter, index and sequencing contacts remain open.

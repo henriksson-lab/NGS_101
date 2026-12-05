@@ -28,6 +28,15 @@
         "locations": "Paired-end library preparation and DNA sequencing, PDF early-online pages 6\u20137.",
         "finding": "Internal-adaptor biotin retains the ligated mate-pair DNA on streptavidin beads, which are washed and incubated with DNA polymerase I before bead-templated PCR."
       }
+    },
+    {
+      "id": "solid3plus_4442697a",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/Package-Inserts/4442697A.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "SOLiD 3 Plus System Library Preparation Guide PN 4442697A, October 2009, historical comparator. Study guide revision unassigned.",
+      "inspection_scope": "Section 3.2 Fig. 9; Appendix D printed pp. 216 and 218. Confirms the opposing P1/P2 directions and exact guide primer orders for the EcoP15I 2 \u00d7 25 mate-pair route. Supports a reference product with unassembled center and no claim of actual on-bead contacts."
     }
   ],
   "linked_information": {

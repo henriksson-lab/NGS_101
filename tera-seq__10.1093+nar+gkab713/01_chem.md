@@ -116,3 +116,16 @@ stock into the splinted ligation and reverse-transcription steps.
 The visible sequence check passes. The exact native motor adapter
 and study-specific historical kit assignment remain open, along
 with full procedural-source coverage for publication.
+
+## 5TERA3 source inventory and two-end continuity
+
+The published 5TERA3 procedure and Supplementary Table S1 now
+qualify the graph's explicit steps from RppH decapping through
+5′ ligation, capture, on-bead 3′ ligation and formamide release.
+The shared library preparation Methods support the TERA3/5TERA3
+RTA, reverse-transcription and sequencing handoffs. The selected
+two-end molecule retains its 5′ adapter and biotin on the depicted
+RNA through 3′ ligation, custom RTA attachment and RNA/cDNA formation.
+The TERA3-only branch remains singly tagged. The inventory covers
+the documented operations and leaves the exact historical kit,
+motor chemistry and remaining delegated source review open.

@@ -2,13 +2,16 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1, TRUSEQ_READ2
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 TITLE='CLAPS-seq selected genomic OG preparation'
+PAGE_FILE = 'claps-seq.html'
 AUTHORITY='PublishedPMC8643665main77–129 and published SI TableS1 originalPDFp2/lines33–88; two originals. Independent local chemistry, no PADD/source-family constructor inheritance.'
 AD1T=NEBNEXT_ARM_READ2+'A'
 AD1B='NNNNNGACTGGTTCCAATTGAAAGTGCTCTTCCGATCT'
@@ -59,6 +62,29 @@ def ad2_product():
     ], label='INFERRED Ad2-tagged DNA extension product', mod3='SpC3')
     s.junction('Ad2-tagged extension strand', 'Selected target end', 'AD2T')
     return s
+
+
+def extension_reference():
+    """Selected lesion-stalled duplex and the strand released from it."""
+    template = Segment('Genomic interval copied before the lesion', 'X' * 24,
+                       placeholder=True, note='Sequence and length unassigned')
+    lesion = Segment('Biotin-labelled 8-oxoguanine', 'G',
+                     note='Modified guanine on the bead-associated template')
+    dna_end = Segment('Template dA', 'A', inferred=True)
+    adapter = Segment('Ligated AD1T', AD1T, inferred=True)
+    primer = Segment('Extension Primer body', EXTENSION[:-1], inferred=True)
+    priming_end = Segment('Extension Primer terminal T', EXTENSION[-1], inferred=True)
+    copied = complement_segments([template], ' complement')[0]
+    duplex = Scene()
+    duplex.strand('template', [lesion, template, dna_end, adapter], mod3='SpC3',
+                  label='INFERRED — selected labelled genomic template')
+    duplex.anneal('extension', [primer, priming_end, copied], to='template',
+                 pair=(priming_end.name, dna_end.name), mod3='OH',
+                 label='INFERRED — selected complement ends before the lesion')
+    released = Scene()
+    released.strand('extension', [primer, priming_end, copied], mod3='OH',
+                    label='INFERRED — complementary strand released by NaOH')
+    return duplex, released
 
 
 def universal_primer_reference():
@@ -165,15 +191,23 @@ def protocol_graph():
        S.HYBRIDIZATION,((p,R.STRUCTURAL),),state=ad1_product(primer_bound=True))
     t=g.product('extension_template','Same-tubebeadboundDNA component',K.MOLECULAR);p=g.product('retained_extension_primer','Same-tube previously added ExtensionPrimer',K.OLIGO);g.react('extension_components','Same-tube components,no newstock orphysicalfractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
     extension_stock=g.input('extension_reaction_stock','Source prepared KAPAHiFi extension reaction reagents; nucleotide formulation and original supply mode unassembled, no separate fresh dose inferred',K.MOLECULAR);extension_cat=g.product('extension_catalyst','Catalyst component of same source extension preparation',K.CATALYST);extension_nt=g.product('extension_nucleotides','Molecular nucleotide substrate component of same source extension preparation; amounts/convention unassigned',K.MOLECULAR);g.react('extension_reagent_components','Represent source extension preparation components, not separate invented additions',S.GENERIC,((extension_stock,R.TEMPLATE),),(extension_cat,extension_nt),changes_molecule=False)
-    op('extend','SourceKAPAHiFi98C21s68C2min; complete nucleotide/buffer formulation unassembled',S.EXTENSION,((p,R.STRUCTURAL),(extension_cat,R.CATALYST),(extension_nt,R.STRUCTURAL)),product='Sourcebeadboundtemplate/extensioncomplements,stalled/readthrough/unextendedclasses; no idealstop/yieldassumption')
-    op('exoi','Source1.5ulExoI37C10min; modelassay15min not imported',S.DIGESTION,(inp('exoi_enzyme','SourceExoI'),))
-    op('sds_stop','Sourceequalvolume1percentSDS',S.QUENCHING,(cond('sds','SourceSDSstop'),))
+    extended_view, released_view = extension_reference()
+    op('extend','INFERRED — extend the bead-bound primer; selected stall shown',S.EXTENSION,
+       ((p,R.STRUCTURAL),(extension_cat,R.CATALYST),(extension_nt,R.STRUCTURAL),
+        cond('extension_program','KAPA HiFi programme: 98 °C for 21 s, then 68 °C for 2 min')),
+       product='Bead-bound DNA preparation with stalled, read-through and unextended classes',
+       state=extended_view)
+    op('exoi','Source1.5ulExoI37C10min; modelassay15min not imported',S.DIGESTION,
+       (inp('exoi_enzyme','SourceExoI'),),state=extended_view)
+    op('sds_stop','Sourceequalvolume1percentSDS',S.QUENCHING,
+       (cond('sds','SourceSDSstop'),),state=extended_view)
     for number, buffer in enumerate(capture_washes[:6], start=1):
         clean(f'extension_wash_{number}',f'Wash the extension reaction beads with {buffer} (wash {number})',
               state=x.state)
-    comp=g.product('complement_release','Sourcecollectedreleasedcomplementaryextensionstrands; carryoverunassigned',K.MOLECULAR);bound=g.product('bound_biotin_dna','Biotinylatedtemplate/beadresidualfraction; laterfateunassigned',K.MOLECULAR);g.react('release_split','Sourcefresh.1MNaOH/.1percentCA630RT2min,collect complementary strands ratherthanbiotinylatedOGtemplate',S.STRAND_SEPARATION,((x,R.TEMPLATE),cond('naoh_buffer','SourceNaOHelutionbuffer')),(comp,bound));g.mark_terminal(Terminal(bound.id,Disposition.UNRESOLVED,'Unreleased template/resin not sequenced by assertion.'));x=comp
-    op('neutralize','Source.5Maceticacidneutralization',S.QUENCHING,(cond('acetate','Sourceaceticacid'),))
-    clean('release_ethanol','Sourceethanolprecipitationandrecovery')
+    comp=g.product('complement_release','Sourcecollectedreleasedcomplementaryextensionstrands; carryoverunassigned',K.MOLECULAR,state=released_view);bound=g.product('bound_biotin_dna','Biotinylatedtemplate/beadresidualfraction; laterfateunassigned',K.MOLECULAR);g.react('release_split','Sourcefresh.1MNaOH/.1percentCA630RT2min,collect complementary strands ratherthanbiotinylatedOGtemplate',S.STRAND_SEPARATION,((x,R.TEMPLATE),cond('naoh_buffer','SourceNaOHelutionbuffer')),(comp,bound));g.mark_terminal(Terminal(bound.id,Disposition.UNRESOLVED,'Unreleased template/resin not sequenced by assertion.'));x=comp
+    op('neutralize','Source.5Maceticacidneutralization',S.QUENCHING,
+       (cond('acetate','Sourceaceticacid'),),state=released_view)
+    clean('release_ethanol','Sourceethanolprecipitationandrecovery',state=released_view)
     op('ligate2','Source40pmolAd2/InstantStickendLigaseM0370L4Covernight',S.LIGATION,((prepared[2],R.STRUCTURAL),inp('sticky_ligase','SourceInstantStickendLigaseMasterMix')),AdapterLigationGeometry.known('splinted',ad2_end(),statement='SourceAD2fullfixedduplex/N5splintfamily; selected complementary member/targetbases conditional andwhole sealedproductunassembled.'), state=ad2_product())
     clean('ad2_clean','Source0.8xFragSelectbeadpurification',state=x.state)
     qc=g.product('ligation_qc','Source2percentligatedDNAforlibraryqualitycheck',K.MOLECULAR);prod=g.product('production','Source98percentligatedDNAforproductionPCR',K.MOLECULAR,state=x.state);g.react('qc_split','Source2percentQC/restproduction',S.SPLIT,((x,R.TEMPLATE),),(qc,prod));g.mark_terminal(Terminal(qc.id,Disposition.QC,'SourceQCnotreturned; noanalyticalcyclecountimported.'));x=prod
@@ -217,7 +251,28 @@ def protocol_graph():
     load_aliquot=g.product('loading_aliquot','Selected qualified library aliquot for pooling/loading; amount unassigned',K.MOLECULAR);load_rem=g.product('loading_remainder','Untransferred qualified library stock; later fate unassigned',K.MOLECULAR);g.react('loading_split','Source qualified libraries pooled; selected aliquot and remaining stock unquantified',S.SPLIT,((x,R.TEMPLATE),),(load_aliquot,load_rem));g.mark_terminal(Terminal(load_rem.id,Disposition.UNRESOLVED,'No whole-stock consumption inferred from pooling.'));x=load_aliquot
     others=g.input('other_qualified_aliquots','Source other qualified sequencing-library aliquots at pool boundary; their stock preparations, identities and volumes unassembled',K.MOLECULAR)
     lib=g.product('library','Source actual pool of qualified sequencing-library aliquots',K.LIBRARY);g.react('pool','Source actual qualified library pooling; no equimolar or volume claim',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(lib,));g.sequence(lib,SequencingPlan(limitation='SourceHiSeqXorNovaSeq pairedreads/main129; runlengths/wholePCRprimers/readlandingunassembled. N5purpose unassigned; computationaldedup/guaninecoordinatefiltersnotphysicalpurification.'))
+    g.declare_reviewed_scope(
+        ('extension_primer','primer_anneal','extension_components','extension_program','extend','exoi_enzyme','exoi',
+         'sds','sds_stop','naoh_buffer','release_split','acetate','neutralize',
+         'release_ethanol_condition','release_ethanol'),
+        'Published CLAPS-seq Figure 1A, Affinity purification and primer extension Methods '
+        '(PMC8643665 JATS lines 113–117), and Supplementary Table S1.')
     g.add_source_item(SourceItem('pending','Completeextensionreactionformulation/wholeproducts/readlanding unassembled. OnlygenomicCLAPSbranch; controlOGT/ELISA/inputkitroute notmerged.','Twooriginalcappedsourcepass,noconfirmedabsence.'));return g
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('CLAPS-seq'),
+        '<main class="wrap"><h1>CLAPS-seq</h1>',
+        '<p><a href="01_claps-seq.html">Research notes</a></p>',
+        info('Private schematic of the genomic HeLa route. INFERRED — one extension stops before '
+             'a labelled lesion. Stalling extent, read-through and exact library PCR/read '
+             'geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
 
 def selftest():
     from checks import Check,Source,have

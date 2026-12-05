@@ -51,3 +51,17 @@ Figure 1 identifies sequence 1 as the poly(A)-proximal cDNA read after
 unlabeled fill and sequence 2 as the multiplexing barcode read. The exact
 genomic sequencing primer V2 and cycle coordinates remain open.
 [Published article, Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
+
+## Conditional cluster priming and dT fill
+
+Illumina's legacy Genomic DNA sequencing primer pairs with the
+complement of the P5-derived tract and faces the copied poly(A) tract.
+The private schematic shows that compatible register before and after
+unlabeled dT fill. The displayed tract length follows the selected
+RT oligo and does not specify the occupied span on a study cluster.
+The study names Genomic DNA Sequencing primer V2. The vendor table
+labels the oligo as Genomic DNA Sequencing Primer and does not assign
+the V2 reagent designation. Its identity and the exact acquisition
+geometry remain open.
+[Published 3′T-fill Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/),
+[Illumina document 1000000002694 v01, p. 33](https://studylib.net/doc/18346262/illumina-adapter-sequences)

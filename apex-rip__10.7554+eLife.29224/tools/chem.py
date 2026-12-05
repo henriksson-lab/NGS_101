@@ -4,9 +4,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import reported_adapter_end
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import TRUSEQ_P5_FULL
+from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
@@ -94,23 +94,30 @@ def finish_library(g, second_cdna):
             S.GENERIC, ((primers, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
             source=FINISHING_GUIDE)
     master_mix = g.input('pcr_master_mix', 'PCR Master Mix', K.CATALYST, source=FINISHING_GUIDE)
-    universal_arm = Scene.duplex(
+    indexed_arm = Scene.duplex(
         [Segment('Published TruSeq universal adapter arm', TRUSEQ_P5_FULL, inferred=True),
-         insert],
-        label='INFERRED — universal-arm interval of an enriched TruSeq v2 library')
+         insert,
+         Segment('Published interval preceding the TruSeq sample index', revcomp(TRUSEQ_READ2),
+                 inferred=True),
+         Segment('Study sample index unassigned', 'N' * 6, placeholder=True,
+                 feature=feature('apex_rip.i7', 'sample_index', 'unknown'), inferred=True),
+         Segment('Member-specific index boundary', 'N', placeholder=True, note='Schematic width; exact boundary length unassigned',
+                 inferred=True),
+         Segment('Published P7-complement interval', P7_RC, inferred=True)],
+        label='INFERRED — assembled TruSeq v2 library intervals')
     amplified = g.product('amplified_cdna', 'Indexed cDNA after enrichment', K.MOLECULAR,
-                          state=universal_arm, inferred=True, source=ADAPTER_SEQUENCE_SOURCE)
+                          state=indexed_arm, inferred=True, source=ADAPTER_SEQUENCE_SOURCE)
     g.react('enrich_library', 'INFERRED — enrich cDNA with adapters on both ends',
             S.PCR, ((ligated, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (master_mix, R.CATALYST)),
             (amplified,), source=FINISHING_GUIDE,
             geometry=PCRGeometry.unavailable(
                 ligated.state, reason='Rev F describes PCR enrichment with a single supplied cocktail. '
-                'The published universal arm qualifies the representative product interval. '
+                'The published adapter sequences qualify the representative product intervals. '
                 'The actual primer oligos, contacts, and remaining ligated product geometry are unresolved.'))
     library = clean(g, 'purify_amplified', amplified, 'INFERRED — clean up enriched cDNA',
                     retained='Source uniquely indexed RNA-derived library',
-                    source=FINISHING_GUIDE, kind=K.LIBRARY)
+                    source=FINISHING_GUIDE, kind=K.LIBRARY, state=amplified.state)
     g.declare_reviewed_scope(
         ('purify_cdna_condition', 'purify_cdna', 'repair_ends_mix', 'repair_ends',
          'purify_repaired_condition', 'purify_repaired', 'tail_ends_mix', 'tail_ends',
@@ -223,7 +230,10 @@ def protocol_graph():
     loaded=g.product('loaded_pool','Actualsourcepoolloadingcontribution fortwoHiSeq2500rapidlanes; laneallocationamountsunassigned',K.LIBRARY)
     rem=g.product('pool_remainder','Untransferredpoolstock; amount/presence/fateunassigned',K.LIBRARY)
     g.react('loading_allocate','Select actualsourcepoolloadingcontribution',S.SPLIT,((pool,R.TEMPLATE),),(loaded,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Poolstockoutsideselectedacquisition'))
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':50,'Read 2':50},limitation='Source HiSeq2500rapidPE50thenindex; exact indexcycles/architecture and full primergeometry unassembled.'))
+    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1 (i7)'),
+        read_lengths={'Read 1':50,'Read 2':50},
+        limitation='Study HiSeq 2500 rapid paired-end 50 with index acquisition. The kit has a six-base sample index. '
+                   'The number of index cycles and the run-primer contacts remain open.'))
     g.declare_reviewed_scope(('cells','bp_stock','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','shear_lysate_stock','shear_lysate','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
     g.declare_reviewed_scope(('loaded_pool',), 'Published Methods Part III; PE50 followed by index acquisition.')
     g.add_source_item(SourceItem('pending_library','Study-specific kit implementation and full polymer/read assembly','Published Methods536/540'))
@@ -241,8 +251,11 @@ def render_page():
         info('Private preview of the optimized host-cell RNA route. The historical TruSeq v2 '
              'guide supplies representative inferred steps. The study guide revision, sample '
              'variant, exact indexed adapter and primer contacts remain unassigned. The inferred '
-             'enrichment product shows the universal adapter arm documented for the named kit family '
-             'in Illumina Adapter Sequences 1000000002694 v00, p. 16.'),
+             'enrichment product shows representative universal and indexed adapter intervals. '
+             'The kit guide uses six index bases for the sample sheet. Rev F Table 10 gives a '
+             'parenthesized C for AR013’s seventh cycle, while Adapter Sequences v00 prints A '
+             'after the six bases for index 13. The model leaves the post-index boundary open. '
+             'The study reports paired-end 50 plus indexing, with index cycles unassigned.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'purify_amplified_kept')),
         '</main>',
     ))

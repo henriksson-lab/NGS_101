@@ -66,3 +66,18 @@ during kinase treatment. The 2015 study's printed 3′ adapter trimming
 interval matches the TruSeq RA3 sequence used in the preview.
 [2016 published detailed procedure](https://www.jefferson.edu/content/dam/academic/research/researcher-labs/kirino-lab/Paper_5.pdf),
 [2015 original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/)
+
+## Procedure coverage and the 2015 attachment
+
+The graph's source inventory now identifies the 2016 associated
+manuscript's Procedure steps 1–72 by stage. It records the gel
+purifications and three end-selection treatments separately from
+the TruSeq adapter, RT and PCR stages. The manufacturer's oligo
+listing supplies the conditional sequence reference. The 2015
+PNAS Methods separately identify the 35–50 nt BT-474 input,
+high-throughput library kit, HiSeq 2000 and 3′ trimming sequence.
+The original 2015 appendix, `pnas.1510077112.sapp.pdf`, is linked
+from PMC and the publisher. Both attachment routes remained
+inaccessible during this pass. The original acquisition mask and
+complete study-specific PCR geometry remain open.
+[2015 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/) · [Named SI Appendix](https://pmc.ncbi.nlm.nih.gov/articles/instance/4517238/bin/pnas.1510077112.sapp.pdf)

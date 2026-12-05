@@ -35,11 +35,34 @@ def capture(g,key,x,round_number):
  kept=g.product(key+'_retained','Source capture-retained preparation; capture chemistry/geometry and recovery unassembled',K.MOLECULAR);waste=g.product(key+'_wash','Physical unbound/wash fractions; not computationally filtered reads',K.WASTE)
  g.react(key+'_wash_step','Source hybrid capture and heated washes50C,lid55C',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(r,R.SELECTION)),(kept,waste));g.discard(waste,'Physical source capture wash fractions; no perfect mutant/wildtype partition.');return kept
 
+def prepare_hapmap_stock(g, cell_line, assay_kit):
+ key = cell_line.lower()
+ genomic = g.input(key + '_genomic', cell_line + ' genomic DNA', K.MOLECULAR, primary=True)
+ sheared = operation(g, key + '_shear', genomic,
+                     'Covaris E220/LE220 shearing to 150 bp fragments', S.FRAGMENTATION)
+ stock = g.product(key + '_stock', 'Retained sheared ' + cell_line + ' DNA', K.MOLECULAR)
+ sample = g.product(key + '_qc_sample', cell_line + ' analytical aliquot', K.QC)
+ g.react(key + '_qc_split', 'Reserve a separate sample for quantification', S.SPLIT,
+         ((sheared, R.TEMPLATE),), (stock, sample))
+ measured = g.product(key + '_qc_measured', cell_line + ' PicoGreen assay material', K.QC)
+ g.react(key + '_quantify', 'Measure DNA with Quant-iT PicoGreen on the Hamilton STAR', S.GENERIC,
+         ((sample, R.TEMPLATE), (assay_kit, R.CONDITION)), (measured,), changes_molecule=False)
+ g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
+ aliquot = g.product(key + '_spike_input', cell_line + ' contribution to the selected dilution', K.MOLECULAR)
+ remainder = g.product(key + '_stock_remainder', cell_line + ' stock outside the selected dilution', K.MOLECULAR)
+ g.react(key + '_allocate', 'Allocate DNA for one dilution; amount unassigned', S.SPLIT,
+         ((stock, R.TEMPLATE),), (aliquot, remainder))
+ g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Stock outside the selected preparation.'))
+ return aliquot
+
 def protocol_graph():
  g=ProtocolGraph('MAESTRO — version-qualified sheared gDNA capture',authority=SOURCE,representation='published_instance')
- x=g.input('genomic','Source HapMap genomic DNA mixture; selected dilution value unassigned',K.MOLECULAR,primary=True)
- x=operation(g,'shear',x,'CovarisE220/LE220 shearing to source150bp fragments',S.FRAGMENTATION)
- retained=g.product('quantified','Retained shearedDNA after Picogreen assay allocation; actual assay fraction unassigned',K.MOLECULAR);qc=g.product('picogreen','Independent Picogreen dsDNA assay aliquot',K.QC);g.react('quantify','Source shearedDNA Quant-iTPicogreen assay; exact fraction unassigned',S.SPLIT,((x,R.TEMPLATE),),(retained,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analytical DNA does not rejoin library preparation.'))
+ assay_kit = g.input('picogreen_kit', 'Quant-iT PicoGreen dsDNA Assay Kit', K.CONDITION)
+ background = prepare_hapmap_stock(g, 'NA19238', assay_kit)
+ spike = prepare_hapmap_stock(g, 'NA12878', assay_kit)
+ retained = g.product('hapmap_mixture', 'Representative nonzero HapMap dilution; ratio unassigned', K.MOLECULAR)
+ g.react('make_hapmap_dilution', 'Spike quantified sheared NA12878 DNA into sheared NA19238 DNA',
+         S.POOL, ((background, R.TEMPLATE), (spike, R.TEMPLATE)), (retained,), changes_molecule=False)
  used=g.product('library_input','Source20ng DNA library-construction allocation',K.MOLECULAR);rest=g.product('dna_remainder','Unused genomic DNA; mass and fate unassigned',K.MOLECULAR);g.react('allocate','Actual20ng library input allocation',S.SPLIT,((retained,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No silently consumed whole input.'))
  x=operation(g,'library',used,'KAPA HyperPrep with custom IDT dual-index duplexUMI adapters; full kit/adapter geometry unassembled')
  # The direct route assumes sufficient library stock. Optional stock preparation

@@ -135,17 +135,27 @@ def assemble_rta(graph):
     return duplex
 
 
-def native_three_parts():
-    return [role('selected native RNA; internal sequence unassigned'),
+NATIVE_RNA = 'selected native RNA; internal sequence unassigned'
+
+
+def native_three_parts(*, both=False):
+    five = list(adapter5_scene().strands['adapter5'].segs) if both else []
+    return [*five, role(NATIVE_RNA),
             *MixedAdapter().scene().strands['adapter3'].segs]
 
 
-def tagged_three_scene():
+def mark_five_junction(sc, strand):
+    sc.junction(strand, 'Source58ntRNA', NATIVE_RNA, 'sealed 5′ adapter–RNA junction')
+
+
+def tagged_three_scene(*, both=False):
     sc=Scene()
-    sc.strand('3′ adapted RNA',native_three_parts(),mod3='OH',
+    sc.strand('3′ adapted RNA',native_three_parts(both=both),mod3='OH',
+              mod5='photocleavable biotin' if both else '',
               label='representative native RNA carrying the mixed 3′ adapter')
-    sc.junction('3′ adapted RNA','selected native RNA; internal sequence unassigned',
-                'Source RNA block','sealed RNA–adapter junction')
+    sc.junction('3′ adapted RNA',NATIVE_RNA,'Source RNA block','sealed 3′ RNA–adapter junction')
+    if both:
+        mark_five_junction(sc,'3′ adapted RNA')
     return sc
 
 
@@ -161,16 +171,18 @@ def three_ligation_geometry():
                   'RNA 5′ end to an eligible native RNA 3′ end.')
 
 
-def splinted_rta_scene(*, sealed=False, copied=False):
+def splinted_rta_scene(*, sealed=False, copied=False, both=False):
     sc=Scene()
-    native=native_three_parts()
+    native=native_three_parts(both=both)
     top=rta_top_parts()
     bottom=rta_bottom_parts()
     displayed_top = top[:1] if copied else top
     sc.strand('native strand',[*native,*displayed_top] if sealed else native,
               label=('local native RNA–RTA hybrid window' if copied else
                      'one sealed native RNA–RTA molecule' if sealed else 'native RNA with mixed 3′ adapter'),
-              mod3='' if sealed else 'OH')
+              mod3='' if sealed else 'OH', mod5='photocleavable biotin' if both else '')
+    if both:
+        mark_five_junction(sc,'native strand')
     unpaired = ['Source bottom5primeextension']
     if copied:
         extension = role('copied cDNA extent unassigned')
@@ -217,9 +229,12 @@ def deplete_abundant_rnas(g, rna):
     g.react('depletion_hybridize', 'Anneal biotinylated DNA probes to target RNAs',
             S.HYBRIDIZATION, ((rna, R.TEMPLATE), (probes, R.STRUCTURAL)), (hybridized,),
             source=source)
-    return affinity(g, 'deplete', hybridized, 'Remove probe-associated material with '
+    depleted = affinity(g, 'deplete', hybridized, 'Remove probe-associated material with '
                     'streptavidin magnetic beads', retained='Retained unbound RNA, including '
                     'polyadenylated and nonpolyadenylated molecules; carryover may remain')
+    g.declare_reviewed_scope(('depletion_probes','depletion_hybridize','deplete_beads','deplete'),
+                             source)
+    return depleted
 
 
 def protocol_graph_for(mode='both'):
@@ -255,7 +270,7 @@ def protocol_graph_for(mode='both'):
     if mode in {'tera3','both'}:
         a=g.input('three_adapter','Published5primephosphate18RNA+2DNAadapter',K.ADAPTER,state=MixedAdapter().scene(),chemical_state=MixedAdapter())
         x=op(g,'three_ligation',x,'T4RNL1 37C3h'+('12.5percentPEGonbeads' if mode=='both' else '7.5percentPEGsolution'),S.LIGATION,reagent='T4RNAligase1/sourcePEGbuffer',structural=(a,),product='3′-adapted RNA classes plus unligated RNA, adapter and reagents',
-             geometry=three_ligation_geometry(),state=tagged_three_scene())
+             geometry=three_ligation_geometry(),state=tagged_three_scene(both=mode=='both'))
         if mode=='both':
             x=clean(g,'three_wash',x,'ThreeBWwashes')
             x = clean(g, 'release', x, 'Release RNA from streptavidin beads with formamide and EDTA')
@@ -266,14 +281,14 @@ def protocol_graph_for(mode='both'):
     custom_rta = mode in {'tera3','both'}
     geometry = None
     if custom_rta:
-        geometry = AdapterLigationGeometry.known('splinted',splinted_rta_scene(),
+        geometry = AdapterLigationGeometry.known('splinted',splinted_rta_scene(both=mode=='both'),
             statement='The written 20-base RTA bottom arm pairs across the mixed 3′ adapter. '
                       'The nick lies at the mixed adapter’s DNA 3′ end and the phosphorylated '
                       '5′ end of the RTA top strand.')
     x=op(g,'rta_ligation',x,'Ligate RTA with source T4 DNA ligase',S.LIGATION,
          reagent='T4DNAligase/Quickligationbuffer',structural=(rta,),
          product='RTA-associated RNA classes plus other RNA, adapters and reagents',
-         geometry=geometry,state=splinted_rta_scene(sealed=True) if custom_rta else None)
+         geometry=geometry,state=splinted_rta_scene(sealed=True, both=mode=='both') if custom_rta else None)
     # RTA supplies the RT primer in the same ligation preparation.
     rt_template = g.product('rt_template', 'RTA-associated RNA in the prepared mixture',
                             K.MOLECULAR, state=x.state)
@@ -281,7 +296,7 @@ def protocol_graph_for(mode='both'):
                           K.OLIGO)
     g.react('rt_components', 'Use the RNA template and RTA primer from the same preparation',
             S.GENERIC, ((x,R.TEMPLATE),), (rt_template,rt_primer), changes_molecule=False)
-    hybrid = splinted_rta_scene(sealed=True, copied=True) if custom_rta else None
+    hybrid = splinted_rta_scene(sealed=True, copied=True, both=mode=='both') if custom_rta else None
     x = op(g, 'rt', rt_template, 'Extend the RTA primer on the native RNA',
            S.REVERSE_TRANSCRIPTION, reagent='Source SuperScript III',
            structural=(rt_primer,), state=hybrid,
@@ -305,6 +320,23 @@ def protocol_graph_for(mode='both'):
                   K.LIBRARY, state=x.state)
     g.react('identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='PublishedMinION/R9.4FLO-MIN10648or72h;directRNA3prime-to5primereadout,notIllumina/PCR. AdapterdetectionandRNAselectioninsoftware occurafteracquisition.'))
+    g.declare_reviewed_scope(('total_rna','rna_integrity'),
+                             'Published TERA-Seq RNA preparation (PMC8599856 JATS line 61). The graph starts after DNase-treated RNA recovery.')
+    if mode=='both':
+        g.declare_reviewed_scope(
+            ('decap_reagent','decap','edta_reagent','edta','decap_clean_condition','decap_clean',
+             'five_adapter','five_ligation_reagent','five_ligation','five_capture_beads',
+             'five_capture','five_wash_condition','five_wash','three_adapter',
+             'three_ligation_reagent','three_ligation','three_wash_condition','three_wash',
+             'release_condition','release','release_rna_clean_condition','release_rna_clean'),
+            'Published 5TERA3 procedure (PMC8599856 JATS line 71) and Supplementary Table S1.')
+    if custom_rta:
+        g.declare_reviewed_scope(('rta_ligation_reagent','rta_ligation','rt_components',
+                                  'rt_reagent','rt','rt_clean_condition','rt_clean'),
+                                 'Published TERA3/5TERA3 handoff (JATS lines 69–71), shared ligation and RT Methods (line 65), and Supplementary Table S1.')
+        g.declare_reviewed_scope(('sequencing_adapter','motor_adapter_reagent','motor_adapter',
+                                  'final_clean_condition','final_clean','qubit','identity','library'),
+                                 'Published TERA3/5TERA3 handoff and common sequencing Methods (JATS lines 65, 69–73). This scope identifies the operation and run, with historical motor chemistry open.')
     g.add_source_item(SourceItem('pending','Historical RNA001, exact kit assignment and motor geometry, Dynabeads guide and further probe sources','Akron3 supports the depletion operations. The exact TERA probe inventory, Akron-seq protocol details and unreviewed kit interfaces remain open.'));return g
 
 def protocol_graph():return protocol_graph_for()

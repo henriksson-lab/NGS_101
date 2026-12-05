@@ -4,7 +4,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -147,18 +147,42 @@ def protocol_graph():
     quenched = g.product('quenched', 'quenched fixed cells', K.MOLECULAR, state=chromatin(True))
     g.react('quench', 'Quench fixation', S.QUENCHING, ((fixed, R.TEMPLATE), (gly, R.CONDITION)), (quenched,))
     washed = cleanup(g, 'cell_wash', 'Source collection and two ice-cold PBS washes', quenched, chromatin(True))
-    lysis = g.input('lysis_condition', 'source detergent/glass-bead lysis', K.CONDITION)
-    lysed = g.product('lysed', 'chromatin lysate', K.MOLECULAR, state=chromatin(True))
-    g.react('lysis', 'Lyse cells without inventing crosslink reversal', S.GENERIC, ((washed, R.TEMPLATE), (lysis, R.CONDITION)), (lysed,), changes_molecule=False, reason='Physical lysis releases chromatin; no covalent DNA transformation asserted.')
+    lysis_scope = g.authority + '; Cell lysis and Sonication'
+    lysis_buffer = g.input('lysis_buffer', 'Initial detergent lysis buffer', K.CONDITION)
+    glass_beads = g.input('lysis_beads', 'Glass beads used for mechanical disruption', K.CONDITION)
+    lysed = g.product('lysed', 'Disrupted cells and chromatin lysate in the glass-bead tube',
+                      K.MOLECULAR, state=chromatin(True))
+    g.react('lysis', 'Disrupt the washed cells in lysis buffer with a bead beater',
+            S.EXTRACTION, ((washed, R.TEMPLATE), (lysis_buffer, R.CONDITION),
+                           (glass_beads, R.CONDITION)), (lysed,), source=lysis_scope)
+    flush = g.input('lysis_flush', 'Fresh lysis buffer for flushing sample remaining on the beads',
+                    K.CONDITION)
+    recovered = g.product('recovered_lysate', 'Recovered initial drain and buffer flush for sonication',
+                          K.MOLECULAR, state=lysed.state)
+    residual = g.product('lysis_bead_remainder', 'Beads and undrained material in the lysis tube',
+                         K.WASTE)
+    g.react('recover_lysate', 'Drain the bead tube into the cold receiver and flush the beads',
+            S.EXTRACTION, ((lysed, R.TEMPLATE), (flush, R.CONDITION)), (recovered, residual),
+            source=lysis_scope)
+    g.discard(residual, 'Excluded from the drained lysate transferred to sonication.')
     sonic = g.input('sonication', 'Bioruptor high: 15 min, 30s on/off, 4C; source alternative kept separate', K.CONDITION)
     sheared = g.product('sheared', 'sonicated chromatin; bulk aliquot 100–1000 bp', K.MOLECULAR, state=chromatin(True, True))
-    g.react('shear', 'Sonicate fixed chromatin', S.FRAGMENTATION, ((lysed, R.TEMPLATE), (sonic, R.CONDITION)), (sheared,))
+    g.react('shear', 'Sonicate fixed chromatin', S.FRAGMENTATION, ((recovered, R.TEMPLATE), (sonic, R.CONDITION)), (sheared,))
     cleared = cleanup(g, 'clear', '15000g, 5 min, 4C; transfer supernatant from cellular debris', sheared, sheared.state)
+    qc = g.product('sonication_qc', 'Analytical chromatin aliquot for agarose sizing', K.QC,
+                   state=cleared.state)
+    production = g.product('cleared_production', 'Remaining cleared chromatin for extraction',
+                           K.MOLECULAR, state=cleared.state)
+    g.react('allocate_sonication_qc', 'Reserve a cleared-lysate aliquot for fragment-size QC',
+            S.SPLIT, ((cleared, R.TEMPLATE),), (qc, production), source=lysis_scope)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Source 1% agarose check for a 100–1000 bp range.'))
+    g.declare_reviewed_scope(('lysis_buffer', 'lysis_beads', 'lysis_flush', 'recover_lysate',
+                              'allocate_sonication_qc'), lysis_scope)
     fraction_state = mixture(
         ('aqueous DNA', (role('genomic DNA preferentially depleted of nucleosome crosslinks'),)),
         ('RNA carryover', (role('independent RNA species'),)),
     )
-    aqueous = cleared
+    aqueous = production
     extraction_scope = []
     for key, label, composition in (
         ('extract', 'Transfer the aqueous phase after the first extraction',
@@ -273,7 +297,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('reference_pcr_heat','denature_reference','copy_reverse','copy_forward'),
                              OLIGO_SOURCE)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1':36}, acquired_roles=('Read 1',)))
-    g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysis_condition','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)
+    g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original cultured-cell supplemental protocol',
                                  'The associated manuscript names this one-page bench protocol. '
                                  'Its original attachment remains inaccessible in this review.'))
