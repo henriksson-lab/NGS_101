@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -11,9 +12,9 @@ from pcr import PCRGeometry
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
 
-def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembled',product=None,state=None,catalyst=False):
+def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembled',product=None,state=None,catalyst=False,inferred=False):
     stock=g.input(key+'_stock',reagent,K.CATALYST if catalyst else K.CONDITION)
-    out=g.product(key+'_product',product or label+'; molecular mixture/remnants unassembled',K.MOLECULAR,state=state)
+    out=g.product(key+'_product',product or label+'; molecular mixture/remnants unassembled',K.MOLECULAR,state=state,inferred=inferred)
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)),(out,),**kw);return out
 
@@ -106,6 +107,14 @@ def sequencing_ligation_geometry():
 def split(g,key,x,label,storage=False):
     a=g.product(key+'_used','Source selected production aliquot',K.MOLECULAR);b=g.product(key+'_remainder','Independent source remainder',K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.STORED if storage else Disposition.UNRESOLVED,'Source explicitly −20Cstored bead aliquots.' if storage else 'Unassigned fraction fate, no implicit discard.'));return a
 
+def end_preparation_views(interval):
+    insert = Segment(interval, 'XXXXXXXX', placeholder=True)
+    blunt = Scene.duplex([insert], label='Selected blunt duplex')
+    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+                                             overhang_inferred=True),
+                             label='Selected dA-tailed duplex')
+    return blunt, tailed
+
 def protocol_graph():
     g=ProtocolGraph('BL-Hi-C — source standard HaeIII/two-stepS2 route',authority=SOURCE,representation='published_instance')
     x=g.input('cells','Source cells; native genomic sequence/unbounded contact partners not assigned',K.MOLECULAR,primary=True)
@@ -113,8 +122,9 @@ def protocol_graph():
     x=cleanup(g,'cell_wash',x,'Source300g5min4C/PBSwash2')
     x=cleanup(g,'lysis',x,'Source0.1%SDSlysis/pellet800g twice,1%SDS/pellet3000g,0.1%SDSwash; actual pellet retained')
     x=op(g,'open',x,'Source0.5%SDS62C10min/Triton37C15min',product='Source nuclear preparation with companions, no DNA removal assumed')
-    x=op(g,'haeiii',x,'SourceHaeIII100U37C2–16h',S.DIGESTION,reagent='SourceHaeIII/buffer',catalyst=True,product='Source blunt genomic fragments plus uncut/crosslinked DNA and enzyme retained')
-    x=op(g,'a_tail',x,'SourcedATP/Klenowexo−37C40min',S.TAILING,reagent='SourcedATP/Klenowexo−',catalyst=True,product='Selected3A-tailed genomic ends plus unprocessed blunt DNA and companions')
+    blunt, tailed = end_preparation_views('Genomic fragment')
+    x=op(g,'haeiii',x,'SourceHaeIII100U37C2–16h',S.DIGESTION,reagent='SourceHaeIII/buffer',catalyst=True,product='Source blunt genomic fragments plus uncut/crosslinked DNA and enzyme retained',state=blunt)
+    x=op(g,'a_tail',x,'INFERRED — opposing 3′ dA ends after Klenow tailing',S.TAILING,reagent='dATP and Klenow exo−, 37 °C for 40 min',catalyst=True,product='Selected3A-tailed genomic ends plus unprocessed blunt DNA and companions',state=tailed,inferred=True)
     bridge=BiotinBridge();linker=g.input('s2_bridge','SourceS2 duplex;both5P/internalbiotin-dT;19ntperbackbone/18pairedcore/terminal3T;notbarcode',K.ADAPTER,state=bridge.scene(),chemical_state=bridge);cat=g.input('s2_ligase','SourceT4DNA ligase',K.CATALYST);y=g.product('ligated','Selectedgenomic–S2–genomic contact molecules plus one-sided/freeS2,uncut/otherDNA and ligase; completejunctionunassembled',K.MOLECULAR)
     g.react('s2_ligate','SourcecontinuousS2/T4ligation16C4h;kinetictwo-joins not twoinventedreactions',S.LIGATION,((x,R.TEMPLATE),(linker,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=s2_end_geometry(bridge))
     x=cleanup(g,'postligation_pellet',y,'Source3500g5min4C pellet retained/remove supernatant')
@@ -129,9 +139,10 @@ def protocol_graph():
     beads=g.input('beads','SourceM280streptavidin beads',K.MOLECULAR);beads=cleanup(g,'bead_wash',beads,'SourceB&Wwash2/I-Block45minRT/B&Wwash2')
     block=g.input('salmon_dna','Source1ugSalmonSpermDNA blocking stock; independent DNA remains possible carryover',K.MOLECULAR);b=g.product('blocked','Blocked beads plus blocking DNA; no covalent genomic linkage asserted',K.MOLECULAR);g.react('block','SourceSalmonSpermDNA30minRT',S.BINDING,((beads,R.TEMPLATE),(block,R.STRUCTURAL)),(b,));b=cleanup(g,'block_wash',b,'SourceB&Wwash2 after DNA blocking; recovery/carryover not quantified')
     mix=g.product('capture_mix','BeadboundbiotinDNA and freeDNA/blocker/other companions',K.MOLECULAR);g.react('capture','Source45minRTstreptavidin capture',S.BINDING,((x,R.TEMPLATE),(b,R.STRUCTURAL)),(mix,));x=cleanup(g,'capture_wash',mix,'Source5xSSC/SDSwash,2xB&W,EB; beadassociatedDNA retained, blocker recovery unassigned')
-    x=op(g,'repair',x,'SourcebeadboundPNK/T4pol/Klenow37C30min',S.END_REPAIR,reagent='SourcePNK/T4pol/Klenow',catalyst=True,product='Selected repaired genomic ends plus possible blockingDNA/enzymes/remnants')
+    blunt, tailed = end_preparation_views('Contact DNA fragment')
+    x=op(g,'repair',x,'INFERRED — blunt ends after on-bead repair',S.END_REPAIR,reagent='PNK, T4 DNA polymerase and Klenow, 37 °C for 30 min',catalyst=True,product='Selected repaired genomic ends plus possible blockingDNA/enzymes/remnants',state=blunt,inferred=True)
     x=cleanup(g,'repair_wash',x,'Source2xTWB55C2min')
-    x=op(g,'second_a',x,'SourceKlenowexo−Atailing37C30min',S.TAILING,reagent='SourceKlenowexo−/dATP',catalyst=True,product='Selected3Aends plus unprocessedDNA/possibleblockingDNA and remnants')
+    x=op(g,'second_a',x,'INFERRED — opposing 3′ dA ends after on-bead tailing',S.TAILING,reagent='Klenow exo− and dATP, 37 °C for 30 min',catalyst=True,product='Selected3Aends plus unprocessedDNA/possibleblockingDNA and remnants',state=tailed,inferred=True)
     x=cleanup(g,'a_wash',x,'Source2xTWB/Quickligationbufferwash')
     yf=g.input('y_f','Source5P Y-adapter-F',K.OLIGO,state=oligo_state('y_f'));yr=g.input('y_r','SourceY-adapter-R;5P not asserted',K.OLIGO,state=oligo_state('y_r'));ya=g.product('y_adapter','Source annealed Y adapter with 3′ dT',K.ADAPTER,state=sequencing_adapter_end());temp=g.input('anneal_temperature','SourceTNE/95C2min then programmed cooling',K.CONDITION);g.react('anneal_y','SourceYadapter annealing',S.HYBRIDIZATION,((yf,R.TEMPLATE),(yr,R.STRUCTURAL),(temp,R.CONDITION)),(ya,))
     lig=g.input('quick_ligase','SourceQuickDNA ligase',K.CATALYST);y=g.product('adapter_ligated','SourceYadaptedselectedDNA plus possible blockerDNA/freeadapters/reagents untilwash',K.MOLECULAR);g.react('y_ligate','SourceQuickligationRT15min',S.LIGATION,((x,R.TEMPLATE),(ya,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=sequencing_ligation_geometry());x=cleanup(g,'ligate_wash',y,'Source2xTWB/EB')

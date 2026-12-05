@@ -89,12 +89,28 @@ def protocol_graph():
     g.react('pnk_components','Represent components of same actual source kinase stock, no duplicate fresh additions',S.GENERIC,((kinase_stock,R.TEMPLATE),),(kinase,kinase_rest),changes_molecule=False)
     b.op('pnk','Phosphorylate the denatured DNA with T4 PNK',S.PHOSPHORYLATION,((kinase,R.CATALYST),(kinase_rest,R.STRUCTURAL),b.cond('pnk_conditions','37C30min')),
         product='Source phosphorylated5P candidateDNA plus incompletelytreated DNA and remaining stocks; not quantitativeconversion')
-    brdu=g.product('brdu_bound','Source antiBrdU/ProteinG bead-retained fraction; mixed/incomplete/off-target classes unassigned',K.MOLECULAR)
-    sn=g.product('brdu_supernatant','Actual source supernatant from same antiBrdU capture, not a new externalDNAinput',K.MOLECULAR)
-    g.react('brdu_capture','SourceantiBrdU(BU1/75)/ProteinG captureRT4h',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('brdu_antibody','SourceBU1/75',K.SELECTION,R.SELECTION),b.stock('protein_g','SourceProteinGbeads',K.SELECTION,R.SELECTION)),(brdu,sn))
-    b.x=sn;b.op('supernatant_denature','Source actualsupernatant denatured again',S.THERMAL_TREATMENT,(b.cond('sn_denaturation','Source re-denaturation; exact repeated programmeunassembled'),))
-    edu=g.product('edu_bound','SourceC1 bead-retained EdU-labelled fraction from actualBrdU-supernatant',K.MOLECULAR);flow=g.product('c1_flowthrough','SourceC1 non-retainedfraction; composition/fateunassigned',K.MOLECULAR)
-    g.react('edu_capture','SourceStreptavidinC1 captureRT4h',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('c1_beads','SourceStreptavidinC1',K.SELECTION,R.SELECTION)),(edu,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Nonretained fraction not implicitly sequenced.'))
+    brdu_dna = Scene()
+    brdu_dna.strand('BrdU DNA', [Segment('Genomic ssDNA', 'XXXXXXXX', placeholder=True)],
+                    label='Selected BrdU-bearing ssDNA on Protein G beads', mod5='p')
+    brdu = g.product('brdu_bound', 'Anti-BrdU bead-retained fraction', K.MOLECULAR, state=brdu_dna)
+    sn = g.product('brdu_supernatant', 'Supernatant from the BrdU capture', K.MOLECULAR)
+    g.react('brdu_capture', 'Enrich BrdU DNA with BU1/75 and Protein G beads', S.AFFINITY_CAPTURE,
+            ((b.x, R.TEMPLATE), b.stock('brdu_antibody', 'BU1/75 antibody', K.MOLECULAR, R.STRUCTURAL),
+             b.stock('protein_g', 'Protein G beads', K.SELECTION, R.SELECTION),
+             b.cond('brdu_capture_conditions', '4 h at room temperature')), (brdu, sn))
+    b.x = sn
+    b.op('supernatant_denature', 'Denature the BrdU-capture supernatant again', S.THERMAL_TREATMENT,
+         (b.cond('sn_denaturation', 'Repeat denaturation; exact repeat program unresolved'),))
+    edu_dna = Scene()
+    edu_dna.strand('EdU DNA', [Segment('Genomic ssDNA', 'XXXXXXXX', placeholder=True)],
+                   label='Selected biotinylated EdU-bearing ssDNA on C1 beads', mod5='p')
+    edu = g.product('edu_bound', 'Streptavidin-retained fraction from the BrdU supernatant',
+                    K.MOLECULAR, state=edu_dna)
+    flow = g.product('c1_flowthrough', 'Nonretained C1 fraction', K.MOLECULAR)
+    g.react('edu_capture', 'Enrich biotinylated EdU DNA on streptavidin C1 beads', S.AFFINITY_CAPTURE,
+            ((b.x, R.TEMPLATE), b.stock('c1_beads', 'Streptavidin C1 beads', K.SELECTION, R.SELECTION),
+             b.cond('edu_capture_conditions', '4 h at room temperature')), (edu, flow))
+    g.mark_terminal(Terminal(flow.id, Disposition.UNRESOLVED, 'Later fate of the nonretained fraction is unresolved.'))
     for name,start in [('brdu',brdu),('edu',edu)]:
         b.x=start
         bridges=tuple(b.stock(name+'_bridge'+str(i),'SourceBridgeAdapter'+str(i)+'1uM wholeduplex stock',K.ADAPTER,R.STRUCTURAL,state=adapter(i),chemical_state={'source_orderings':tuple(SOURCE_ORDERINGS['Bridge Adapter-'+str(i)+'-'+end]for end in ['up','down'])})for i in (1,2))

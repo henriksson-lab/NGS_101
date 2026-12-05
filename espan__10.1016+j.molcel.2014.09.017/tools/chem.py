@@ -84,10 +84,16 @@ def protocol_graph():
             S.STRAND_SEPARATION, ((x, R.TEMPLATE), (denaturing, R.CONDITION)),
             (nascent, companions),
             reason='The two classes describe material in the same denatured preparation.')
-    ab=g.input('brdu_antibody','Source antiBrdU enrichment ofnascentssDNA; antibody/beadimplementation unreviewed',K.SELECTION)
-    selected=g.product('nascent','source enrichedprotein-associatednascentssDNA preparation',K.MOLECULAR,state=pop('selected BrdU-bearingnascentDNA and possible nonspecificDNA/protein/reagentcarryover; exact recovery/strand ends unassembled'))
-    other=g.product('nonselected','companion nonselected BrdU-IP fraction',K.MOLECULAR,state=pop('unboundDNA/proteolyticremnants and possible targetloss; exact source partition unassembled'))
-    g.react('brdu_ip','Source BrdU immunoprecipitation afterDNAdenaturation',S.AFFINITY_CAPTURE,((nascent, R.TEMPLATE), (companions, R.TEMPLATE), (ab, R.SELECTION)), (selected, other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Original workup/disposal unreviewed; no perfect depletion assumed.'))
+    ab = g.input('brdu_antibody', 'Anti-BrdU antibody; exact capture support unresolved', K.SELECTION)
+    selected = g.product('nascent', 'Recovered BrdU-enriched nascent ssDNA for library preparation',
+                         K.MOLECULAR, state=pop('Selected BrdU-bearing ssDNA; exact ends and carryover unresolved'))
+    other = g.product('nonselected', 'Nonselected BrdU-IP fraction', K.MOLECULAR)
+    g.react('brdu_ip', 'Isolate nascent ssDNA by BrdU immunoprecipitation', S.AFFINITY_CAPTURE,
+            ((nascent, R.TEMPLATE), (companions, R.TEMPLATE), (ab, R.SELECTION)), (selected, other),
+            reason='The associated manuscript reports isolation of ssDNA by BrdU-IP and delegates to '
+                   'Viggiani et al. (2010), DOI 10.1101/pdb.prot5385. The local wash and recovery '
+                   'procedure remains unresolved.')
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Later fate of the nonselected material is unresolved.'))
     nascent_insert = Segment('original nascent DNA', 'XXXX', placeholder=True)
     marker_region = role('3′ marker oligo')
     marked_view = Scene()

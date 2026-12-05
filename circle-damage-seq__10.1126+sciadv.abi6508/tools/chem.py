@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
-from chemdraw import Scene,Segment,feature,protocol_graph_panels
+from chemdraw import Construct, Scene, Segment, feature, protocol_graph_panels
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from circular import CircularizationGeometry
@@ -35,7 +36,7 @@ def adapter_inventory():
         sc.strand(name,[Segment(name,seq,note='Published internal deoxyU; phosphorothioate bond before final nucleotide; full folding unassembled')],mod5='P')
     return sc
 
-def adapter_end_geometry():
+def adapter_end_geometry(substrate):
     terminal = adapter_sequences()[0][-1]
     ready = Scene()
     ready.strand('A-tailed DNA', [Segment('lesion-opened fragment', '[DNA]', placeholder=True),
@@ -49,7 +50,7 @@ def adapter_end_geometry():
     ready.ligation_end('printed T-ended adapter', 'adapter dT', kind='cohesive',
                        polarity='3-prime')
     return AdapterLigationGeometry.known(
-        'cohesive', ready, adapter_inventory(),
+        'cohesive', ready, substrate, adapter_inventory(),
         statement='The Methods print both terminal variants. The local view pairs '
                   'the reported dA tail with the printed T variant. The C variant '
                   'remains in the input inventory with pairing and fate open.',
@@ -116,7 +117,7 @@ def protocol_graph():
                           'fragments with T4 DNA ligase before linear-DNA digestion. '
                           'Genomic endpoints and molecule-specific closure remain open.',
             )
-        if kind==S.LIGATION:kw['geometry']=adapter_end_geometry()
+        if kind==S.LIGATION:kw['geometry']=adapter_end_geometry(x.state)
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state,reason='The Methods identify the i5 and i7 primer classes, but the selected kit, exact primers and occupied sites remain open.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
@@ -167,8 +168,12 @@ def protocol_graph():
        state=duplex_region('Representative linear lesion-opened fragment', 'genomic DNA'))
     op('quench','EDTA/Tris then70C10min',S.QUENCHING,'2ul0.5MEDTA/1ul1MTrispH8','Quenched cleavage mixture',state=x.state)
     clean('s1_clean','Source1.8xAMPure72ul/elute48ul; stated volume retained without reinterpretation')
-    op('atail','55ul37C30min/70C30min',S.TAILING,'Klenowexo-minus10U/dATP0.2mM/NEBNextbuffer','Source dA-tailed DNA mixture',
-       state=molecule('Representative dA-tailed strand', (role('lesion-opened DNA'), Segment('terminal dA', 'A'))))
+    insert = Construct([Segment('Unassigned lesion-opened duplex interval', 'XXXXXXXX', placeholder=True)])
+    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                             label='Selected dA-tailed lesion-opened duplex')
+    op('atail', 'Add dA to the double-strand cleaved DNA', S.TAILING,
+       'Klenow exo-minus, dATP and NEBNext buffer; 37 °C for 30 min then 70 °C for 30 min',
+       'Source dA-tailed DNA mixture', state=tailed)
     op('adapter','20C15min; source states93ul although listed55+30+1+3=89ul',S.LIGATION,'UltraIILigationMasterMix30ul/Enhancer1ul', 'Adapter-ligated and unligated DNA mixture; source T/C adapter alternatives not resolved into one perfect junction',('Source1.5uM adapter3ul: both printed5P/deoxyU/terminalPS T-or-C inventories in note',),
        state=molecule('Adapter-bearing fragment', (role('adapter region'), role('lesion-opened DNA'), role('opposite adapter region'))))
     op('user','USER3U37C20min',S.DIGESTION,'USERenzyme','Source deoxyU-cleaved adapter mixture including cleavage fragments and unprocessed substrates',

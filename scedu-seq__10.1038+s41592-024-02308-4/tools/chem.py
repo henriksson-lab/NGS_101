@@ -21,6 +21,7 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from illumina import P7, TRUSEQ_SMALL_RNA_RA3
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 
@@ -68,7 +69,7 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL if CELL_INPUT else K.MOLECULAR,primary=True)
     def stock(key,label):return g.input(key,label,K.OLIGO,state=scene(label),chemical_state=chemistry(label))
-    def op(key,label,kind,reagent,product,oligos=(),symmetric=False,geometry=None,state=None):
+    def op(key,label,kind,reagent,product,oligos=(),symmetric=False,geometry=None,state=None,inferred=False):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -79,7 +80,7 @@ def protocol_graph():
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.LIGATION:kw['geometry']=geometry or AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
         if kind==S.PCR:kw['geometry']=geometry or PCRGeometry.unavailable(x.state or unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
-        y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
+        y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=inferred);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physically recovered source preparation; exact recovery/carryover unassigned',K.MOLECULAR);w=g.product(key+'_waste','Physically separated source workup fractions',K.WASTE)
@@ -116,8 +117,18 @@ def protocol_graph():
     split('chosen_cell','Chosen source single-cell well','Other sorted wells/uncollected cells remain outside selected route; not implicitly discarded')
     op('lysis','Source100nllysis55C2h/80C20min',S.DEPROTEINIZATION,'Source10nlproteinaseK/10nlCutSmart/80nlwater','Source cell DNA/RNA and proteolysis products; no perfect nuclear purification')
     op('digest','Source100nlNlaIII mix37C4h/65C30min',S.DIGESTION,'Source NlaIII/declaredCutSmart formulation','Source NlaIII-cut DNA and residual substrates; exact end classes unassembled')
-    op('endprep','Source100nl endrepair37C30min/75C20min; apparent PNK formulation discrepancy retained',S.END_REPAIR,'Source Klenow large fragment; PNK named inmain54 butmain176 lists buffer twice, exactenzymeaddition unresolved; dNTP/ATP/Mg/PEG/BSA','Source end-repaired fragment preparation; exact PNK composition/end distributions unassembled')
-    op('atail','Source100nl Atailing72C15min',S.TAILING,'Source AmpliTaq360/dATP/KCl/PEG/BSA','Source A-tailed fragment classes plus unprocessed/offproducts')
+    insert = Segment('Unassigned genomic duplex interval', 'XXXXXXXX', placeholder=True)
+    blunt = Scene.duplex([insert], label='Selected blunt end-repaired fragment')
+    op('endprep', 'INFERRED — blunt ends after repair of NlaIII overhangs', S.END_REPAIR,
+       'Klenow large fragment and end-repair mix, 37 °C for 30 min then 75 °C for 20 min. '
+       'The Results name PNK, while Methods list PNK buffer twice.',
+       'Selected end-repaired fragments and other reaction material', state=blunt, inferred=True)
+    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+                                             overhang_inferred=True),
+                             label='Selected dA-tailed genomic fragment')
+    op('atail', 'INFERRED — opposing 3′ dA overhangs after A-tailing', S.TAILING,
+       'AmpliTaq 360, dATP, KCl, PEG and BSA, 72 °C for 15 min',
+       'Selected A-tailed fragments and other reaction material', state=tailed, inferred=True)
     ligation_geometry, ligated = t7_local_join()
     op('ligate','Source50nl5mM T7adapters+150nl ligasemix;4C20min16C16h65C20min',S.LIGATION,'Source T4 DNA ligase/Mg/Tris/DTT/ATP/PEG/BSA','Source T7/cellbarcode/UMI-bearing ligation classes; all physical molecules retained beforeworkup',('Source T7 promoter T-overhang adapter with cell barcode and UMI',),
        geometry=ligation_geometry,state=ligated)

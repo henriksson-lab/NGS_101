@@ -7,6 +7,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from chromatin_epigenetics import strand_selection_rows
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -50,16 +51,21 @@ def adapter_scene() -> Scene:
     return sc
 
 
-def adapter_geometry() -> AdapterLigationGeometry:
+def prepared_fragment():
+    return Construct([Segment("Unassigned BrdU-labelled duplex interval", "X" * 18, placeholder=True)])
+
+
+def tailed_fragment():
+    return dA_tailed_scene(EndPreparedDuplex(prepared_fragment(), five_prime_phosphate=False),
+                           label="Selected A-tailed fragment")
+
+
+def adapter_geometry(substrate=None) -> AdapterLigationGeometry:
     adapter = adapter_scene()
     adapter.ligation_end("bottom", "3′ T", kind="cohesive", polarity="3-prime",
                          owner="adapter", text="adapter 3′ dT")
-    substrate = Scene()
-    substrate.strand("fragment", [seg("repaired DNA end", "X" * 18,
-                                     placeholder=True), seg("3′ dA", "A")],
-                     label="A-tailed fragment")
-    substrate.overhang("fragment", "3′ dA", polarity="3-prime",
-                       owner="substrate", text="fragment 3′ dA")
+    if substrate is None:
+        substrate = tailed_fragment()
     return AdapterLigationGeometry.known(
         "cohesive", adapter, substrate,
         statement="Falconer Online Methods specify fragment end repair and A tailing before Illumina PE adapter ligation; the obsolete Illumina paired-end oligo table prints the adapter 3′ dT.")
@@ -167,14 +173,16 @@ def protocol_graph():
     repair_enzymes=graph.input("repair_enzymes","DNA end-repair enzymes",
                                MaterialKind.CATALYST)
     repaired=graph.product("repaired","end-repaired BrdU-labelled fragments",
-                           MaterialKind.MOLECULAR)
-    graph.react("end_repair","Repair fragment ends",StepKind.END_REPAIR,
+                           MaterialKind.MOLECULAR,
+                           state=Scene.duplex(list(prepared_fragment()), label="Selected blunt repaired duplex"),
+                           inferred=True)
+    graph.react("end_repair","INFERRED — blunt ends after fragment repair",StepKind.END_REPAIR,
                 ((fragmented,InputRole.TEMPLATE),(repair_enzymes,InputRole.CATALYST)),
                 (repaired,))
     tailing_enzymes=graph.input("tailing_enzymes","DNA dA-tailing enzymes",
                                 MaterialKind.CATALYST)
     tailed=graph.product("tailed","3′-dA-tailed BrdU-labelled fragments",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=tailed_fragment())
     graph.react("a_tail","A-tail fragment ends",StepKind.TAILING,
                 ((repaired,InputRole.TEMPLATE),(tailing_enzymes,InputRole.CATALYST)),
                 (tailed,))
@@ -187,7 +195,7 @@ def protocol_graph():
                 StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(adapted,),
-                geometry=adapter_geometry())
+                geometry=adapter_geometry(tailed.state))
     damage=graph.input("hoechst_uv","Hoechst and UV strand-destruction condition",
                        MaterialKind.CONDITION)
     parental_state = Scene()

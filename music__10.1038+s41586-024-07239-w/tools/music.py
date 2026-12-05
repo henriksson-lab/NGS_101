@@ -15,6 +15,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from interaction_capture import FixedMolecularComplex
 from pcr import PCRGeometry
 from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind
@@ -105,13 +106,10 @@ def oligos():
  yield oligo("index PCR adapter A1",[Segment("index PCR adapter A1",INDEX_A1[:-1]),Segment("terminal phosphorothioate T","*T",placeholder=True)],mods="/5OH/",three="/3OH/-3′")
 
 
-def dna_linker_geometry():
+def dna_linker_geometry(substrate):
  sc=Scene(); sc.strand("linker",[Segment("Y-linker body","[published Y-linker duplex]",placeholder=True),Segment("single-base dT","T")],label="DNA linker")
  sc.ligation_end("linker","single-base dT",kind="cohesive",polarity="3-prime",owner="adapter",text="published 3′-dT sticky end")
- sub=Scene(); sub.strand("DNA",[Segment("dA-tailed genomic DNA","X"*24,placeholder=True),Segment("genomic 3-prime dA","A")],label="DNA")
- sub.ligation_end("DNA","genomic 3-prime dA",kind="cohesive",polarity="3-prime",owner="substrate",text="3′-dA")
- return AdapterLigationGeometry.known("cohesive",sc,sub,statement="The published MUSIC Y linker has a single-base sticky end complementary to dA-tailed genomic DNA; its full top and bottom oligos remain copyable above.")
-
+ return AdapterLigationGeometry.known("cohesive",sc,substrate,statement="The published MUSIC Y linker has a single-base sticky end complementary to dA-tailed genomic DNA; its full top and bottom oligos remain copyable above.")
 
 def rna_linker_geometry():
  """Methods l.171/223: 5'-OH DNA / 3'-OH RNA chimeric linker; RNA 5' ends are first phosphorylated by T4 PNK."""
@@ -201,12 +199,24 @@ def protocol_graph():
  step("digest","Digest chromatin in nuclei",StepKind.DIGESTION,((rna_linked,InputRole.TEMPLATE),(hpy,InputRole.CATALYST)),(digested,dig_waste))
  g.discard(dig_waste,dig_reason)
  klenow=inp("klenow","Klenow fragment in NEBNext dA-tailing buffer, 37 °C 1.5 h",MaterialKind.CATALYST)
- tailed=nuc("da_tailed","nuclei with dA-tailed DNA fragments")
+ insert = Construct([Segment("Unassigned genomic duplex interval", "XXXXXXXX", placeholder=True)])
+ tailed_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                              label="Selected dA-tailed chromatin fragment")
+ tailed=nuc("da_tailed","Nuclei with dA-tailed DNA fragments",state=tailed_view)
  step("da_tail","dA-tail DNA fragment 3′ ends",StepKind.TAILING,((digested,InputRole.TEMPLATE),(klenow,InputRole.CATALYST)),(tailed,))
- dna_linker=inp("dna_linker","published UMI-bearing Y DNA linker, 4.5 µM",MaterialKind.ADAPTER,state=dna_linker_geometry().scenes[0])
+ for number, count in ((1, "once"), (2, "three times")):
+  buffer = inp(f"tail_wash_buffer_{number}", f"PBS wash buffer {number}", MaterialKind.CONDITION)
+  washed = nuc(f"tail_washed_{number}", "Washed nuclei with dA-tailed DNA", state=tailed_view)
+  waste, reason = wash(f"tail_wash_waste_{number}", "Separated PBS wash fractions", "Removed wash fractions.")
+  step(f"tail_wash_{number}", f"Wash nuclei {count} with PBS wash buffer {number}",
+       StepKind.CLEANUP, ((tailed, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)), (washed, waste))
+  g.discard(waste, reason)
+  tailed = washed
+ geometry = dna_linker_geometry(tailed.state)
+ dna_linker=inp("dna_linker","published UMI-bearing Y DNA linker, 4.5 µM",MaterialKind.ADAPTER,state=geometry.scenes[0])
  sticky=inp("sticky_ligase","Instant Sticky-end Ligase Master Mix with Quick Ligase Buffer and 6% 1,2-propanediol, 20 °C 6 h",MaterialKind.CATALYST)
  dna_linked=nuc("dna_linked","nuclei with RNA and DNA linkers attached")
- step("ligate_dna_linker","Ligate the Y linker to dA-tailed genomic DNA",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(dna_linker,InputRole.STRUCTURAL),(sticky,InputRole.CATALYST)),(dna_linked,),geometry=dna_linker_geometry())
+ step("ligate_dna_linker","Ligate the Y linker to dA-tailed genomic DNA",StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(dna_linker,InputRole.STRUCTURAL),(sticky,InputRole.CATALYST)),(dna_linked,),geometry=geometry)
  pnk2=inp("pnk_linker","T4 PNK + ATP, 37 °C 1 h",MaterialKind.CATALYST)
  ready=nuc("linker_5p","nuclei with 5′-phosphorylated linker arms; strained and counted")
  step("phosphorylate_linkers","Phosphorylate the linker 5′ ends for barcode ligation",StepKind.PHOSPHORYLATION,((dna_linked,InputRole.TEMPLATE),(pnk2,InputRole.CATALYST)),(ready,))

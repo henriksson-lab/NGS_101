@@ -4,6 +4,7 @@ from dataclasses import replace
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
@@ -108,10 +109,13 @@ def protocol_graph():
     fragments = graph.product("fragments", "fragmented cDNA", MaterialKind.MOLECULAR)
     graph.react("fragment", "Fragment 10 µl (25%) of purified cDNA at 32 °C, 5 min (§5.1)", StepKind.FRAGMENTATION,
                 ((cleaned, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST)), (fragments,))
-    end_mix = graph.input("end_mix", "same Fragmentation Mix, no reagent added", MaterialKind.CATALYST)
-    tailed = graph.product("tailed", "end-repaired A-tailed cDNA", MaterialKind.MOLECULAR)
+    insert = Construct([Segment("Unassigned GEX cDNA duplex interval", "XXXXXXXX", placeholder=True)])
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                                 label="Selected A-tailed GEX cDNA")
+    tailed = graph.product("tailed", "End-repaired A-tailed cDNA", MaterialKind.MOLECULAR,
+                           state=tailed_view)
     graph.react("end_prep", "End-repair and A-tail in the same tube at 65 °C, 30 min (§5.1)", StepKind.END_REPAIR,
-                ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,))
+                ((fragments, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST)), (tailed,))
     sized = double_sided(graph, tailed, "fragment_size_selection",
                          "Recover end-prepared cDNA from the second bead cut (§5.2)", "sized_fragments",
                          "size-selected A-tailed fragments")
@@ -134,7 +138,7 @@ def protocol_graph():
     graph.react("ligate", "INFERRED local A:T end — ligate adapters (§5.3)", StepKind.LIGATION,
                 ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", ready, statement="The guide specifies A-tailing before ligation. "
+                    "cohesive", ready, sized.state, statement="The guide specifies A-tailing before ligation. "
                     "The representative complementary end is derived; PN-2001109 stock geometry remains open."))
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§5.4)",
                       "ligated", "purified adapter-ligated cDNA",
@@ -156,7 +160,7 @@ def protocol_graph():
                    read_lengths={"Read 1":28,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}))
     graph.declare_reviewed_scope(["cells", "gems", "partition", "rt_primer", "rt", "reverse_transcribe",
         "tso", "template_switch", "gem_recovery", "recover", "dynabeads_cleanup", "dynabeads_cleanup_beads", "preamp_forward", "preamp_reverse",
-        "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "fragmentase", "fragment", "end_mix", "end_prep",
+        "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "fragmentase", "fragment", "end_prep",
         "fragment_size_selection", "fragment_size_selection_beads", "read2_adapter", "ligase", "ligate", "ligation_cleanup", "ligation_cleanup_beads",
         "index_forward", "index_reverse", "index_polymerase", "index_pcr", "library_size_selection", "library_size_selection_beads", "library"], authority)
     return graph.require_publishable()

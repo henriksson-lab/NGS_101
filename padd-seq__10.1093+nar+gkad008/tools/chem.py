@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Construct, Scene, Segment, revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import NEBNEXT_ARM_READ2,TRUSEQ_READ1
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -36,7 +37,7 @@ def adapter_scene(number):
         sc.ligation_end('top','Ad2 paired donor',kind='splinted',polarity='5-prime',owner='adapter')
         sc.note('top','Source random5nt splint pool contacts an unassigned extension-product terminus; no exact occupied splint/substrate junction or UMI meaning asserted.')
     return sc
-def ad1_geometry():
+def ad1_geometry(substrate):
     scene = adapter_scene(1)
     scene.anneal("source_dna_3a", [
         Segment("sourceDNAunknownbody", "[source fragment body unassigned]", placeholder=True),
@@ -47,7 +48,7 @@ def ad1_geometry():
     scene.note("source_dna_3a", "Only the source dA-tail/adapter-T contact is asserted. "
                               "The other genomic strand and full sealed product remain unassembled.")
     return AdapterLigationGeometry.known(
-        "cohesive", scene, unknown_scene(),
+        "cohesive", scene, substrate,
         statement="Ad1 pairing and the dA-tail contact are shown. The full sealed product remains unassembled.")
 
 
@@ -152,8 +153,14 @@ def protocol_graph():
     op('reverse_crosslink','Source65C~10hovernightreversecrosslink',S.THERMAL_TREATMENT,(condition('reverse_condition','Source heatprogramme'),))
     clean('chip_clean','Sourcephenol/chloroform+ethanolprecipitation afterreversecrosslink')
     split('chip_dna_aliquot','Source50–100ngChIPDNAselected (SIminimum25ng)','OtherChIPDNA inclQubitHS analyticalallocation unassigned')
-    op('endprep','SourceNEBNextUltraIIendrepair/dAtailing; historicalprogrammeunassembled',S.END_REPAIR,(inp('endprep_enz','SourceNEBNextUltraIIendprepmix'),))
-    op('ligate1','Source50pmolAd1 at4Covernight withNEBligationmodule',S.LIGATION,((ad1,R.STRUCTURAL),inp('ligase1','SourceNEBfirstligationmix')),geometry=ad1_geometry())
+    insert = Construct([Segment('Unassigned ChIP DNA duplex interval', 'XXXXXXXX', placeholder=True)])
+    substrate = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                                label='Selected A-tailed ChIP DNA duplex')
+    op('endprep', 'Repair and A-tail ChIP DNA in the Ultra II end-prep reaction',
+       S.END_REPAIR, (inp('endprep_enz', 'NEBNext Ultra II End Prep mix'),), state=substrate)
+    op('ligate1', 'Ligate Ad1 to the end-prepared DNA',
+       S.LIGATION, ((ad1, R.STRUCTURAL), inp('ligase1', 'NEB ligation mix; 50 pmol Ad1, overnight at 4 °C')),
+       geometry=ad1_geometry(substrate))
     clean('ad1_clean','Source0.8xFragSelectcleanup/elute12.2ul0.1xTE')
     op('denature1','Sourceadd5ul8Murea,98C2min/ice1min',S.THERMAL_TREATMENT,(condition('denature1_condition','Sourceurea/heat'),))
     beads=g.input('cpd_bead_stock','Source1.25ulProteinGDynabeads+1.25ulanti-rabbitDynabeads',K.MOLECULAR);anti=g.input('cpd_antibody_stock','Source0.5ulantiCPD+0.5ulrabbitanti-mouseIgG,source50percentglycerolstocks',K.SELECTION);bc=g.input('cpd_prepare_condition','Source2x190ulIPbufferwashes,5ulbuffer+0.25ulboiledsalmonDNA,4Covernight,1wash,resuspend5ulbuffer+0.5ulboiledsalmonDNA',K.CONDITION);br=g.product('cpd_beads_ready','Source5.5ulblockedantiCPDbeadpreparation',K.SELECTION);bw=g.product('cpd_prepare_waste','Source removedbeadloadingwashfractions',K.WASTE)

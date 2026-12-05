@@ -1,8 +1,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import TRUSEQ_P5_FULL
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -11,8 +12,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,*,state=None,inferred=False):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=inferred);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -154,10 +155,17 @@ def protocol_graph():
     bound=g.product('streptavidin_bound','Bead-retained cDNA preparation with biotin from BioNotI-P5-PET',K.MOLECULAR,state=b.x.state);flow=g.product('streptavidin_other','Actualnonretainedcapturefraction, fateunassigned',K.MOLECULAR)
     g.react('streptavidin_capture','Source streptavidincapture ofcDNAcontainingnative5prime-ligatedoligo',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin_preparation','Actualsource streptavidinselectionpreparation; support/formulation/doseunassembled',K.SELECTION,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Source nonretainedcapturefraction notreturnedtoproduction byassumption.'));b.x=bound
     b.clean('bound_cdna_wash', 'Wash the bead-bound cDNA before library preparation')
-    b.op('end_repair', 'Repair the ends of the bead-bound library DNA', S.END_REPAIR,
-         (b.stock('end_repair_mix', 'NEBNext DNA Library Prep Master Mix end-repair reagents'),))
-    b.op('add_a', 'Add A to the repaired DNA', S.TAILING,
-                  (b.stock('tailing_mix', 'NEBNext A-addition reagents'),))
+    insert = Segment('Unassigned cDNA duplex interval', 'XXXXXXXX', placeholder=True)
+    blunt = Scene.duplex([insert], label='Representative blunt end-repaired cDNA')
+    b.op('end_repair', 'INFERRED — blunt ends after repair of bead-bound library DNA', S.END_REPAIR,
+         (b.stock('end_repair_mix', 'NEBNext DNA Library Prep Master Mix end-repair reagents'),),
+         product='Selected end-repaired bead-bound duplex', state=blunt, inferred=True)
+    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+                                             overhang_inferred=True),
+                             label='Representative dA-tailed cDNA')
+    b.op('add_a', 'INFERRED — opposing 3′ dA overhangs after A addition', S.TAILING,
+         (b.stock('tailing_mix', 'NEBNext A-addition reagents'),),
+         product='Selected A-tailed bead-bound duplex', state=tailed, inferred=True)
     adapter = b.stock('common_adapter', 'Annealed P7MPX_linker_for and P7MPX_linker_rev stock',
                       K.ADAPTER, R.STRUCTURAL)
     b.op('library_ligation', 'Ligate the common adapter on the beads', S.LIGATION,

@@ -18,7 +18,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
+from chemdraw import Construct, Scene, Segment
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import molecule, role
@@ -96,11 +97,37 @@ def protocol_graph():
         g.react(key,programme,S.REVERSE_TRANSCRIPTION if rt else S.EXTENSION,((t,R.TEMPLATE),(retained,R.STRUCTURAL),(e,R.CATALYST)),(y,));x=y
 
     long=stock('t7_long','Source methylatedT7 long strand');short=stock('t7_helper','Source3P short helper');cond=g.input('adapter_anneal_condition','Source10mMTrispH8/0.1mMEDTA/50mMNaCl;95C5min -0.25Cmin to4C;50uMequimolarthen15uM/-20C',K.CONDITION)
-    adapter=g.product('t7_adapter','Source preannealed partialduplex T7adapter; ends known by oligo inventory, complete ligation substrate/product geometry unassembled',K.ADAPTER)
-    g.react('adapter_anneal','Source independent T7adapter stock preparation',S.HYBRIDIZATION,((long,R.TEMPLATE),(short,R.STRUCTURAL),(cond,R.CONDITION)),(adapter,))
-    op('endprep','SourceKAPAHyperPrep20C30min65C30min endrepair/Atail',S.END_REPAIR,'Source KAPA endrepair/Atailenzymemix/buffer','Source endconditioned cfDNA classes; historical exact end distributions unassembled')
-    ligase=g.input('ligase','Source KAPA ligase/buffer/water',K.CATALYST);lig=g.product('ligate_product','Source T7adapter-ligated DNA plus unligated/partial products; no yield assumption',K.MOLECULAR)
-    g.react('ligate','Source T7ligation20C4h or4Covernight; selected20C4h',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(lig,),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Exact source-specific whole cfDNA ends/junction paths unassembled; not undisclosed.'));x=lig
+    adapter_view = Scene()
+    adapter_view.strand('methylated T7 strand',
+                        [Segment('T7 paired interval', T7[:len(HELPER) - 1]),
+                         Segment('T7 unpaired arm', T7[len(HELPER) - 1:])],
+                        mod5='p', label='Source long strand with methylated cytosines')
+    adapter_view.anneal('short helper',
+                        [Segment('Helper paired interval', HELPER[:-1]), Segment('Helper terminal dT', HELPER[-1:])],
+                        to='methylated T7 strand', pair=('Helper paired interval', 'T7 paired interval'),
+                        mod3='p', label='Source 3′-phosphorylated helper')
+    adapter_view.overhang('short helper', 'Helper terminal dT', polarity='3-prime', owner='adapter')
+    adapter = g.product('t7_adapter', 'Preannealed T7 adapter with a 3′-phosphorylated helper',
+                        K.ADAPTER, state=adapter_view)
+    g.react('adapter_anneal', 'Anneal the long T7 strand and short helper',
+            S.HYBRIDIZATION, ((long, R.TEMPLATE), (short, R.STRUCTURAL), (cond, R.CONDITION)), (adapter,))
+    insert = Construct([Segment('Unassigned cfDNA duplex interval', 'XXXXXXXX', placeholder=True)])
+    substrate_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                                    label='Selected A-tailed cfDNA')
+    op('endprep', 'Repair and A-tail cfDNA in one HyperPrep reaction', S.END_REPAIR,
+       'KAPA HyperPrep enzyme mix and buffer, 20 °C for 30 min then 65 °C for 30 min',
+       'Selected end-prepared cfDNA and other reaction material', state=substrate_view)
+    ligase = g.input('ligase', 'Source KAPA ligase, buffer and water', K.CATALYST)
+    lig = g.product('ligate_product', 'T7-adapter-ligated DNA and incomplete reaction classes', K.MOLECULAR)
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', substrate_view, adapter_view,
+        statement='The printed strands anneal over 15 bases, leaving a 3′ dT on the helper. '
+                  'This contact is compatible with the DNA dA tail. The helper is 3′ phosphorylated; '
+                  'whole sealed junctions remain unresolved.',
+    )
+    g.react('ligate', 'Ligate the prepared T7 adapter at 20 °C for 4 h', S.LIGATION,
+            ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (lig,), geometry=geometry)
+    x = lig
     clean('ligate_clean','Source1.4xAMPure postligationcleanup')
     op('bisulfite','Source MethylCodeMECOV50 conversion;9–20uleluate',S.CHEMICAL_CONVERSION,'Source MethylCodekit formulation/thermal programme unreviewed','Source converted DNA with unmodifiedC→U and protected5mC; damaged/nicked fragments and incompleteconversion remain possible')
     op('extend','Source EpiMarkHotStartTaq/T7primer extension; thermal programme notassigned',S.EXTENSION,'Source EpiMarkHotStartTaqM0490S','Source T7promoter-duplex-bearing DNA templates; source-specific extent/end geometry unassembled',('Source T7 extension primer',))

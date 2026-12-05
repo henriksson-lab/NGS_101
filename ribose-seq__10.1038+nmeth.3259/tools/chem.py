@@ -8,6 +8,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,oligo,circle_rows,revcomp
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from circular import CircularizationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import AnnotationSlot,DetailView,Disposition,Terminal,InputRole as R,MaterialKind as K,ProtocolGraph,SequencingPlan,StepKind as S
@@ -123,11 +124,15 @@ def protocol_graph():
  g=ProtocolGraph(TITLE,authority='Koh2015 associated manuscript library Methods and sequencing; corrected2019 Table8; Addendum',representation='published_instance')
  dna=g.input('dna','yeast genomic DNA with embedded ribonucleotides',K.MOLECULAR,state=molecule('genomic substrate',(role('DNA with embedded rNMP sites; positions unassigned'),)),primary=True)
  restriction=g.input('restriction_enzymes','SspI,DraI,EcoRV; overnight37C',K.CATALYST)
- fragments=g.product('fragments','restriction fragments500–3000bp',K.MOLECULAR,state=dna.state)
+ insert = Segment('Unassigned genomic duplex interval', 'XXXXXXXX', placeholder=True)
+ blunt = Scene.duplex([insert], label='Selected blunt restriction fragment')
+ fragments = g.product('fragments', 'Restriction fragments, 500–3000 bp', K.MOLECULAR, state=blunt)
  g.react('restrict','Restriction-fragment genomic DNA before end labeling',S.DIGESTION,((dna,R.TEMPLATE),(restriction,R.CATALYST)),(fragments,))
  klenow=g.input('klenow','Klenow exo-minus;37C30min',K.CATALYST)
  datp=g.input('datp','Source dATP for A-tailing; concentration unassigned',K.MOLECULAR)
- tailed=g.product('a_tailed','A-tailed genomic fragments',K.MOLECULAR,state=molecule('A-tailed DNA',(role('genomic fragment with source A-tailed ends'),)))
+ a_tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False),
+                                label='Selected dA-tailed restriction fragment')
+ tailed = g.product('a_tailed', 'A-tailed genomic fragments', K.MOLECULAR, state=a_tailed_view)
  g.react('a_tail','A-tail restriction fragments',S.TAILING,((fragments,R.TEMPLATE),(klenow,R.CATALYST),(datp,R.STRUCTURAL)),(tailed,))
  def clean(prefix,template,label,*,kind=K.MOLECULAR,retained_state=None):
   reagent=g.input(prefix+'_condition',label,K.CONDITION)
@@ -142,7 +147,7 @@ def protocol_graph():
  g.react('anneal_adapters','Preanneal source Adaptor.L/Adaptor.S',S.HYBRIDIZATION,((long_input,R.TEMPLATE),(short_input,R.STRUCTURAL)),(adapter,))
  ligase=g.input('t4_ligase','T4DNA ligase;overnight15C',K.CATALYST)
  ligated=g.product('adapter_ligated','UMI-adapter-ligated genomic fragments',K.MOLECULAR,state=molecule('adapter-bearing substrate',(role('source adapter-bearing genomic duplex with embedded rNMP'),)))
- g.react('adapter_ligation','Attach UMI-bearing T-overhang adapter',S.LIGATION,((current,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known('cohesive',adapter_scene(),statement='CorrectedTable8 and library Methods define20-bp core and3-primeT opposite source A-tail.'))
+ g.react('adapter_ligation','Attach UMI-bearing T-overhang adapter',S.LIGATION,((current,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known('cohesive',current.state,adapter.state,statement='CorrectedTable8 and library Methods define20-bp core and3-primeT opposite source A-tail.'))
  current=clean('adapter_cleanup',ligated,'AMPure purification')
  alkali=g.input('alkali','0.3MNaOH,55C2h;neutralize and purify',K.CONDITION)
  cleaved=g.product('cleaved','rNMP-ended single-stranded fragments',K.MOLECULAR,state=RiboseState('linear','mixture:2-prime,3-primecyclicP /2-primeP /nonproductive3-primeP'))

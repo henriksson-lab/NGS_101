@@ -4,6 +4,7 @@ from __future__ import annotations
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
@@ -218,7 +219,11 @@ def protocol_graph():
                 (sized, small), changes_molecule=False)
     graph.discard(small, "Removed while the retained beads are washed and the cDNA is eluted.")
     end_mix = graph.input("end_mix", "End Repair & A-tailing enzymes", MaterialKind.CATALYST)
-    tailed = graph.product("tailed", "end-repaired dA-tailed cDNA fragments", MaterialKind.MOLECULAR)
+    insert = Construct([Segment("Unassigned sheared cDNA duplex interval", "XXXXXXXX", placeholder=True)])
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                                 label="Selected dA-tailed cDNA duplex")
+    tailed = graph.product("tailed", "End-repaired dA-tailed cDNA fragments",
+                           MaterialKind.MOLECULAR, state=tailed_view)
     graph.react("end_prep", "End-repair and A-tail: 20 °C 30 min, 65 °C 30 min",
                 StepKind.END_REPAIR, ((sized, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
                 (tailed,))
@@ -244,7 +249,7 @@ def protocol_graph():
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", ready, statement="The source identifies dA tailing followed by R1 adaptor ligation. "
+                    "cohesive", ready, tailed.state, statement="The source identifies dA tailing followed by R1 adaptor ligation. "
                     "The display derives a representative complementary end; exact stock geometry is open."))
     lig1 = _cleanup(graph, adapted, "ligation_cleanup_1", "Post-ligation SPRIselect cleanup 1 (88 µl)",
                     "ligated_1", "purified ligated fragments",

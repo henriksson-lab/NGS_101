@@ -177,7 +177,19 @@ def protocol_graph():
         b.clean(name+'_high_salt_wash', 'Wash with 200 µL RIPA buffer containing 360 mM NaCl')
         b.clean(name+'_licl_wash', 'Wash with 200 µL buffer containing 250 mM LiCl')
         b.clean(name+'_te_wash', 'Wash with 200 µL TE buffer before elution')
-        b.op(name+'_elute','Proteinase K treatment and DNA elution at 62°C for 1 h',S.DEPROTEINIZATION,(b.stock(name+'_pk','Actual.25mgmlProteinaseK'),b.cond(name+'_elution','10mMTris8/1mMEDTA/.1percentSDS/300mMNaCl')))
+        b.op(name+'_elute', 'Treat the washed beads with Proteinase K at 62 °C for 1 h',
+             S.DEPROTEINIZATION,
+             (b.stock(name+'_pk', '0.25 mg/mL Proteinase K'),
+              b.cond(name+'_elution', '10 mM Tris pH 8, 1 mM EDTA, 0.1% SDS, 300 mM NaCl')),
+             product='DNA released into elution buffer with residual bead material')
+        eluate = g.product(name+'_eluate', 'Recovered ChIP DNA eluate', K.MOLECULAR)
+        bead_residue = g.product(name+'_bead_residue', 'Residual Protein G bead fraction', K.MOLECULAR)
+        g.react(name+'_recover_eluate', 'Recover the DNA eluate for SPRI cleanup',
+                S.CLEANUP, ((b.x, R.TEMPLATE),), (eluate, bead_residue),
+                reason='The source recovers eluted DNA before SPRI cleanup. Collection details are unresolved.')
+        g.mark_terminal(Terminal(bead_residue.id, Disposition.UNRESOLVED,
+                                 'Later fate of the residual bead fraction is unresolved.'))
+        b.x = eluate
         b.clean(name+'_dna','1xSPRI >100bp')
         b.op(name+'_ivt','HiScribe T7 transcription at 37°C',S.TRANSCRIPTION,(b.stock(name+'_t7','ActualT7RNApolymerase mix'),b.stock(name+'_rntp','ActualkitNTPbuffermix',K.MOLECULAR,R.STRUCTURAL)),product='T7-derived RNA and residual DNA, including carrier DNA; transcript and template end details remain unassigned')
         b.op(name+'_dnase','1ulkitDNase37C15min after IVT',S.DIGESTION,(b.stock(name+'_dnase_stock','Actual1ulDNase'),))

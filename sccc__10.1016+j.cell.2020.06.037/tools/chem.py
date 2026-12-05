@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from chemdraw import Scene, Construct, Segment, complement_segments, feature, revcomp
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from circular import CircularizationGeometry
 from multimodal_protocols import Definition
 from pcr import PCRGeometry
@@ -69,16 +70,6 @@ def tailed_fragment_parts():
     bottom = [*complement_segments(top), Segment("3′ dA tail", "A", inferred=True)]
     return top, bottom
 
-
-def tailed_fragment_scene():
-    top, bottom = tailed_fragment_parts()
-    scene = Scene()
-    scene.strand("fragment top", top, label="INFERRED — one A-tailed fragment end")
-    scene.anneal("fragment bottom", bottom, to="fragment top", pair=(bottom[0].name, top[0].name),
-                 unpaired=(bottom[0].name,), label="companion strand")
-    scene.overhang("fragment bottom", "3′ dA tail", polarity="3-prime", owner="substrate",
-                   text="source-reported A-tail")
-    return scene
 
 
 def captured_adapter_end():
@@ -216,12 +207,32 @@ def _sccc_graph(d, final):
     reviewed.extend(("circle_ligase", "circularize", "exonuclease", "remove_linear",
                      "shear_condition", "shear", "capture_probe", "capture_junction"))
     endrepair = graph.input("end_repair_enzyme", "end-repair enzyme mixture", MaterialKind.CATALYST)
-    repaired = graph.product("repaired_junction", "end-repaired captured junction fragments", MaterialKind.MOLECULAR, state=captured.state)
-    graph.react("end_repair", "End-repair captured junction fragments on the streptavidin beads", StepKind.END_REPAIR,
+    insert = Segment("Unassigned junction-fragment interval", "XXXXXXXX", placeholder=True)
+    blunt = Scene.duplex([insert], label="Selected blunt repaired fragment")
+    repaired = graph.product("repaired_junction", "End-repaired captured junction fragments",
+                             MaterialKind.MOLECULAR, state=blunt, inferred=True)
+    graph.react("end_repair", "INFERRED — blunt ends after on-bead repair", StepKind.END_REPAIR,
                 ((captured, InputRole.TEMPLATE), (endrepair, InputRole.CATALYST)), (repaired,))
+    for suffix, label, buffer_name in (
+        ("bwb", "Wash captured beads four times with BWB", "Bead Wash Buffer"),
+        ("rsb", "Wash captured beads twice with RSB", "Resuspension Buffer"),
+    ):
+        wash_buffer = graph.input(f"end_repair_{suffix}_buffer", buffer_name, MaterialKind.CONDITION)
+        retained = graph.product(f"end_repair_{suffix}_retained", "Washed repaired DNA on beads",
+                                 MaterialKind.MOLECULAR, state=blunt, inferred=True)
+        waste = graph.product(f"end_repair_{suffix}_waste", "Removed wash solution", MaterialKind.WASTE)
+        graph.react(f"end_repair_{suffix}_wash", label, StepKind.CLEANUP,
+                    ((repaired, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)), (retained, waste))
+        graph.discard(waste, "Separated wash fractions.")
+        reviewed.extend((wash_buffer.id, f"end_repair_{suffix}_wash"))
+        repaired = retained
     tailase = graph.input("tailing_enzyme", "A-tailing enzyme mixture", MaterialKind.CATALYST)
-    tailed = graph.product("tailed_junction", "A-tailed captured junction fragments", MaterialKind.MOLECULAR, state=tailed_fragment_scene())
-    graph.react("a_tail", "A-tail the captured junction fragments", StepKind.TAILING,
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+                                                  overhang_inferred=True),
+                                  label="Selected A-tailed junction-fragment duplex")
+    tailed = graph.product("tailed_junction", "A-tailed captured junction fragments",
+                           MaterialKind.MOLECULAR, state=tailed_view, inferred=True)
+    graph.react("a_tail", "INFERRED — opposing 3′ dA ends after on-bead tailing", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailase, InputRole.CATALYST)), (tailed,))
     adapters = graph.input("custom_adapters", "1 µl preannealed scCC_P5_adapter + scCC_P7_adapter (95 °C 5 min, 70 °C 15 min, 1% ramp to 25 °C) used in place of the kit DNA Adaptor Index", MaterialKind.ADAPTER, state=custom_adapter_scene())
     ligase = graph.input("adapter_ligase", "Nextera Mate Pair on-bead adapter ligase", MaterialKind.CATALYST)

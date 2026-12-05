@@ -175,14 +175,19 @@ def protocol_graph():
     g.react("quench", "Quench SDS with Triton X-100 at 37 °C", StepKind.QUENCHING,
             ((perm, R), (triton, T)), (quenched,), changes_molecule=False)
     enzyme = g.input("restriction_enzyme", "AluI, or AluI + HpyCH4V (NEB)", MaterialKind.CATALYST)
-    digested = g.product("digested", "in-situ restricted chromatin", M)
+    insert = Segment("Unassigned chromatin duplex interval", "XXXXXXXX", placeholder=True)
+    blunt = Scene.duplex([insert], label="Selected blunt restriction fragment")
+    digested = g.product("digested", "In-situ restricted chromatin", M, state=blunt)
     g.react("digest", "Digest in situ (37 °C, ≥2 h or overnight, CutSmart)",
             StepKind.DIGESTION, ((quenched, R), (enzyme, C)), (digested,))
-    klenow = g.input("klenow", "Klenow fragment (3′→5′ exo−) with dATP", MaterialKind.CATALYST)
-    tailed = g.product("a_tailed", "dA-tailed restriction ends", M)
+    klenow = g.input("klenow", "Klenow fragment (3′→5′ exo−)", MaterialKind.CATALYST)
+    datp = g.input("tail_datp", "dATP for tailing the restriction ends", MaterialKind.MOLECULAR)
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False),
+                                 label="Selected dA-tailed chromatin fragment")
+    tailed = g.product("a_tailed", "dA-tailed restriction ends", M, state=tailed_view)
     g.react("a_tail", "dA-tail restriction ends (37 °C 1 h)", StepKind.TAILING,
-            ((digested, R), (klenow, C)), (tailed,))
-    stopped = g.product("a_tail_stopped", "heat-stopped dA-tailed chromatin", M)
+            ((digested, R), (klenow, C), (datp, S)), (tailed,))
+    stopped = g.product("a_tail_stopped", "Heat-stopped dA-tailed chromatin", M, state=tailed_view)
     heat = g.input("heat_65", "65 °C, 20 min", MaterialKind.CONDITION)
     g.react("heat_stop", "Stop dA-tailing at 65 °C for 20 min", StepKind.THERMAL_TREATMENT,
             ((tailed, R), (heat, T)), (stopped,), changes_molecule=False)

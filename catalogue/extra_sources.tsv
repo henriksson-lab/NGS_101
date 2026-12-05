@@ -2002,3 +2002,4 @@ chor-seq__10.1016+j.molcel.2018.08.010	pmccloud:PMC3613577	Jakobsen et al. 2013 
 chor-seq__10.1016+j.molcel.2018.08.010	doi:10.1038/nprot.2006.383	Sandmann et al. published ChIP-on-chip protocol	Jakobsen et al. cite this original for standard chromatin immunoprecipitation.
 point__10.1016+j.molcel.2021.02.034	doi:10.1038/nprot.2016.012	Nojima et al. 2016 mNET-seq original	POINT explicitly inherits crude nuclear fractionation in Procedure steps 8–12 and specifies its own downstream treatment.
 bisdrip-seq__10.7554+eLife.28306	pmccloud:PMC3319272	Ginno et al. 2012 cited DRIP-seq predecessor	The bisDRIP-seq Immunoprecipitation section identifies this original as the basis for S9.6 hybrid capture.
+espan__10.1016+j.molcel.2014.09.017	doi:10.1101/pdb.prot5385	Viggiani et al. 2010 BrdU-IP original	The eSPAN Methods delegate isolation of denatured nascent DNA to this protocol.

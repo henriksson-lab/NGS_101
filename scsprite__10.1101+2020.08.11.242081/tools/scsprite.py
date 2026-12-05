@@ -2,12 +2,13 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct, Row, Scene, Segment, feature
+from endprep import EndPreparedDuplex, dA_tailed_scene
 import seqprimers as sp
 from sprite import CompositeIdentifier, ligation_round_rows
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from illumina import NEBNEXT_UNIVERSAL_PRIMER
-from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, Terminal, DetailView, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 from interaction_capture import FixedMolecularComplex
 
@@ -153,16 +154,50 @@ def protocol_graph():
  graph.react("isolate_nuclei","Lyse cells and isolate permeabilized nuclei",StepKind.PERMEABILIZATION,
              ((crosslinked,InputRole.TEMPLATE),(nuclear,InputRole.CONDITION)),(nuclei,))
  hpy=graph.input("hpych4v","HpyCH4V (NEB R0620L), in nuclei 4 h 37 °C",MaterialKind.CATALYST)
- digested=graph.product("digested_nuclei","nuclei containing blunt HpyCH4V fragments (TGCA sites), mean 823 bp",
-                        MaterialKind.BIOLOGICAL)
- graph.react("digest","Digest chromatin in nuclei with blunt-cutting HpyCH4V",StepKind.DIGESTION,
-             ((nuclei,InputRole.TEMPLATE),(hpy,InputRole.CATALYST)),(digested,))
- tailing=graph.input("tailing_polymerase","NEBNext dA-Tailing Module (E6053L) Klenow fragment, 37 °C 90 min; EDTA/EGTA stop",
-                     MaterialKind.CATALYST)
- tailed=graph.product("tailed_nuclei","nuclei containing dA-tailed genomic fragments",
-                      MaterialKind.BIOLOGICAL)
- graph.react("da_tail","dA-tail the blunt fragments in nuclei",StepKind.TAILING,
-             ((digested,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,))
+ insert = Segment("Unassigned chromatin duplex interval", "XXXXXXXX", placeholder=True)
+ blunt = Scene.duplex([insert], label="Selected blunt HpyCH4V fragment")
+ digested = graph.product("digested_nuclei", "Nuclei containing blunt HpyCH4V fragments",
+                          MaterialKind.BIOLOGICAL, state=blunt)
+ graph.react("digest", "Digest chromatin in nuclei with blunt-cutting HpyCH4V", StepKind.DIGESTION,
+             ((nuclei, InputRole.TEMPLATE), (hpy, InputRole.CATALYST)), (digested,))
+ wash_buffer = graph.input("tailing_wash_buffer", "PBS with EDTA, EGTA and Triton X-100",
+                           MaterialKind.CONDITION)
+ washed = graph.product("washed_digest", "Washed nuclei after HpyCH4V digestion",
+                        MaterialKind.BIOLOGICAL, state=blunt)
+ discarded = graph.product("digest_wash_waste", "Removed digest supernatant and washes", MaterialKind.WASTE)
+ graph.react("wash_digest", "Pellet the digested nuclei and wash three times", StepKind.CLEANUP,
+             ((digested, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)), (washed, discarded))
+ graph.discard(discarded, "Separated supernatant and wash solutions.")
+ selected = graph.product("tailing_input", "Counted aliquot of 500,000 washed nuclei",
+                          MaterialKind.BIOLOGICAL, state=blunt)
+ remainder = graph.product("tailing_remainder", "Remaining washed nuclear preparation",
+                           MaterialKind.BIOLOGICAL, state=blunt)
+ graph.react("allocate_tailing", "Allocate counted nuclei to A-tailing", StepKind.SPLIT,
+             ((washed, InputRole.TEMPLATE),), (selected, remainder), changes_molecule=False)
+ graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                              "Material outside the selected A-tailing aliquot."))
+ tailing = graph.input("tailing_polymerase", "NEBNext dA-Tailing Module (E6053L) Klenow fragment",
+                       MaterialKind.CATALYST)
+ tail_buffer = graph.input("tailing_buffer", "Module tailing buffer, 37 °C for 90 min", MaterialKind.CONDITION)
+ tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False),
+                              label="Selected dA-tailed genomic fragment")
+ tailed = graph.product("tailed_nuclei", "Nuclei containing dA-tailed genomic fragments",
+                        MaterialKind.BIOLOGICAL, state=tailed_view)
+ graph.react("da_tail", "dA-tail the blunt fragments in nuclei", StepKind.TAILING,
+             ((selected, InputRole.TEMPLATE), (tailing, InputRole.CATALYST),
+              (tail_buffer, InputRole.CONDITION)), (tailed,))
+ stop = graph.input("tailing_stop", "PBS with 50 mM EDTA, 50 mM EGTA and Triton X-100",
+                    MaterialKind.CONDITION)
+ stopped = graph.product("tailing_stopped", "Nuclei after stopping the tailing reaction",
+                         MaterialKind.BIOLOGICAL, state=tailed_view)
+ graph.react("stop_tailing", "Quench the A-tailing reaction", StepKind.QUENCHING,
+             ((tailed, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped,))
+ ready = graph.product("washed_tailed_nuclei", "Washed nuclei for barcoding",
+                       MaterialKind.BIOLOGICAL, state=tailed_view)
+ post_wash = graph.product("tail_wash_waste", "Removed tailing supernatant and washes", MaterialKind.WASTE)
+ graph.react("wash_tailed", "Pellet, wash twice and resuspend A-tailed nuclei", StepKind.CLEANUP,
+             ((stopped, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)), (ready, post_wash))
+ graph.discard(post_wash, "Separated tailing supernatant and wash fractions.")
  genomic_dpm, genomic_dpm_product = local_tag_join("genomic flank", "DPM", "A", _DPM_GENOMIC,
                                                     polarity="3-prime")
  dpm_odd, dpm_odd_product = local_tag_join("DPM", "Odd", _DPM_OUT, _ODD_IN, dpm_to_odd=True)
@@ -175,7 +210,7 @@ def protocol_graph():
                              MaterialKind.BIOLOGICAL)
  graph.react("cell_tag_ligation","Three in-nucleus split-pool ligations (3 h each; EDTA/EGTA stop, pool, wash)",
              StepKind.LIGATION,
-             ((tailed,InputRole.TEMPLATE),(cell_tags,InputRole.STRUCTURAL),
+             ((ready,InputRole.TEMPLATE),(cell_tags,InputRole.STRUCTURAL),
               (ligase,InputRole.CATALYST)),(cell_barcoded,),
              geometry=AdapterLigationGeometry.known("cohesive", genomic_dpm, dpm_odd, odd_even,
                                                      statement=_END_SOURCE + " INFERRED — the genomic dA tip is shown at 3′ from the published dA-tailing reaction."))

@@ -72,9 +72,19 @@ def protocol_graph():
     b.split('qubit1','Source52ul=50ulproduction+2ulQubit',[('production','Source50ulproduction',None),('qc','Source2ulQubit',Disposition.QC)])
     # A single opaque source kitpreparation contributes molecular and catalytic components; no extra fresh doses inferred.
     st=g.input('kit_stock','HistoricalUltraII endprep/ligation preparation; actualcomposition/aliquotsunassembled',K.MOLECULAR);cat=g.product('kit_endprep_enzyme','Endprep catalyst component of source preparedreaction',K.CATALYST);nt=g.product('kit_nucleotides','Source endprep nucleotide component includingdATP; actualamountsunassembled',K.MOLECULAR);lg=g.product('kit_ligase','Ligase component allocated fromsource preparation',K.CATALYST);g.react('kit_components','Represent components ofsource preparation, not separateinventedstock additions',S.GENERIC,((st,R.TEMPLATE),),(cat,nt,lg),changes_molecule=False)
-    b.op('endprep','SourceUltraII endrepair/dA-tail; source-specific formulationunassembled',S.END_REPAIR,((cat,R.CATALYST),(nt,R.STRUCTURAL)))
+    sheared_end = Scene()
+    insert = Segment('Unassigned insert interval near the sheared end', 'XXXXXXXX', placeholder=True)
+    sheared_end.strand('Tailed strand', [insert, Segment('Sheared-end dA', 'A')],
+                       label='Selected P7-side local DNA duplex')
+    opposite = Segment('Opposite insert interval', 'XXXXXXXX', placeholder=True)
+    sheared_end.anneal('Companion strand', [opposite], to='Tailed strand',
+                       pair=(opposite.name, insert.name))
+    sheared_end.overhang('Tailed strand', 'Sheared-end dA', polarity='3-prime', owner='substrate')
+    sheared_end.note('Tailed strand', 'The Top2-side end is outside this view and remains unresolved.')
+    b.op('endprep', 'Repair and A-tail the sheared DNA end', S.END_REPAIR,
+         ((cat, R.CATALYST), (nt, R.STRUCTURAL)), state=sheared_end)
     p7=g.input('p7','SourceTable5preparedcustomP7 selectedreactiondose; stockpreparationoutsideboundary',K.ADAPTER,state=adapter(7),chemical_state={'source_ordering':SOURCE_ORDERINGS['p7top']+' ; '+SOURCE_ORDERINGS['p7bottom'],'nonstandard_ends':'invdT3prime–3prime andGterminalnucleoside3OH'})
-    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),AdapterLigationGeometry.known('cohesive',end(7),statement='Table5wholemodifiedadapter/source dA-tail knownlocalA:T pair; whole sealedproductsunassembled.'))
+    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),AdapterLigationGeometry.known('cohesive',end(7),sheared_end,statement='Table5wholemodifiedadapter/source dA-tail knownlocalA:T pair; whole sealedproductsunassembled.'))
     b.clean('p7_clean','SourceAMPure78:90/elute50ulTris')
     unmasked_end = Scene()
     unmasked_end.strand('Previously protein-linked strand', [
