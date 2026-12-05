@@ -17,9 +17,9 @@ def mixture(*species):
         sc.strand('s' + str(n), list(parts), label=label)
     return sc
 
-def cleanup(g, ident, source, template, state):
+def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR):
     reagent = g.input(ident + '_condition', source, K.CONDITION)
-    out = g.product(ident, 'recovered source preparation', K.MOLECULAR, state=state)
+    out = g.product(ident, 'recovered source preparation', kind, state=state)
     waste = g.product(ident + '_waste', 'physically separated workup fractions; exact molecular partition unquantified', K.WASTE)
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
@@ -40,7 +40,7 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([info(READOUT), info(g.sequencing['library'].limitation), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -212,15 +212,17 @@ def protocol_graph():
     amplified = source_pcr(g, 'pcr', 'Amplify the human library with Phusion and TruSeq primers (18 cycles)',
                            purified)
     current = cleanup(g, 'library', 'Recover library after 0.8× AMPure XP dimer depletion',
-                      amplified, amplified.state)
+                      amplified, amplified.state, kind=K.LIBRARY)
     g.sequence(current, SequencingPlan(
-        limitation='The published Methods specify single-end sequencing on MiSeq or NextSeq. '
-                   'The selected human run assignment, read length, and primer and index geometry '
-                   'remain open.',
+        acquired_roles=('Read 1',),
+        limitation='The published Methods specify single-end reads. GEO lists the HEK293T '
+                   'replicates on NextSeq 500 (GSM3357736–GSM3357738) and the Ab151230 '
+                   'replicates on MiSeq (GSM3432533–GSM3432535). Read length, primer sites '
+                   'and index geometry remain open.',
     ))
     # Independently reviewed published preparation inventory; literal inputs and
     # operations, never derived by enumerating graph construction or graph nodes.
-    g.declare_reviewed_scope(('dna','shear_reagent','shear','crosslink_reagent','crosslink_program','crosslink','capture_reagent','capture','endrepair_reagent','endrepair','endrepair_wash_condition','endrepair_wash_step','pnk_reagent','pnk','pnk_wash_condition','pnk_wash_step','reverse_adapter','reverse_ligase','reverse','reverse_wash_condition','reverse_wash_step','fill_reagent','fill','fill_wash_condition','fill_wash_step','pnk2_reagent','pnk2','pnk2_wash_condition','pnk2_wash_step','lambda_reagent','lambda','lambda_wash_product_condition','lambda_wash_product_step','recj_reagent','recj','recj_wash_product_condition','recj_wash_product_step','release_reagent','release','proteinase_k','proteinase','recovered_condition','recovered_step','pg162','phi29','extend','forward_ligation_adapter','forward_ligation_ligase','forward_ligation','forward_cleanup_condition','forward_cleanup_step','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step'),g.authority)
+    g.declare_reviewed_scope(('dna','shear_reagent','shear','crosslink_reagent','crosslink_program','crosslink','capture_reagent','capture','endrepair_reagent','endrepair','endrepair_wash_condition','endrepair_wash_step','pnk_reagent','pnk','pnk_wash_condition','pnk_wash_step','reverse_adapter','reverse_ligase','reverse','reverse_wash_condition','reverse_wash_step','fill_reagent','fill','fill_wash_condition','fill_wash_step','pnk2_reagent','pnk2','pnk2_wash_condition','pnk2_wash_step','lambda_reagent','lambda','lambda_wash_product_condition','lambda_wash_product_step','recj_reagent','recj','recj_wash_product_condition','recj_wash_product_step','release_reagent','release','proteinase_k','proteinase','recovered_condition','recovered_step','pg162','phi29','extend','forward_ligation_adapter','forward_ligation_ligase','forward_ligation','forward_cleanup_condition','forward_cleanup_step','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
     g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. No sequence-absence claim.'))
     return g
 

@@ -161,3 +161,11 @@ acquisition. The paper names MiSeq and NextSeq in the shared Methods.
 The exact run assignment, read length, primer orders and index contacts
 for the selected human library remain open.
 [Published 6mACE-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/)
+
+The cleaned human preparation is the sequencing library. The published
+Methods establish single-end acquisition. In the study deposit, the
+HEK293T replicate records GSM3357736–GSM3357738 list NextSeq 500, and
+the Ab151230 replicates GSM3432533–GSM3432535 list MiSeq. The schematic
+keeps both reported platform assignments. Read length, primer placement
+and index geometry remain open. No reads were sampled.
+[Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE119094)

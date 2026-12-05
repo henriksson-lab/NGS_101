@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -128,7 +128,16 @@ def graph_for_condition(condition='Na++PDS'):
     final=g.product('library','Source second-read sequencing population; original genomic DNA template retained',K.LIBRARY,state=SequencingPopulation('stabilized'))
     system=g.input('second_read_system','Source second-read sequencing polymerase',K.CATALYST)
     g.react('second_read','Source stabilized second-read DNApolymerase interference; mismatch/quality is measured data, not a template mutation',S.EXTENSION,((current,R.TEMPLATE),(system,R.CATALYST)),(final,))
-    g.mark_terminal(Terminal(final.id,Disposition.UNRESOLVED,'Two condition-specific acquisitions interrogate the same original template. Instrument-specific read lengths are reported; exact primer and index geometry remains open.'))
+    g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=READOUT))
+    g.declare_reviewed_scope((
+        'genomic_dna', 'library_boundary_reagent', 'library_boundary', 'flowcell_boundary_reagent',
+        'flowcell_boundary', 'first_read_reagent', 'first_read', 'stabilize_reagent', 'stabilize',
+        'second_read_system', 'second_read', 'library',
+    ), 'Cambridge author manuscript, Online Methods pp. 12–14, genomic library and G4-seq protocol.')
+    g.declare_reviewed_scope((
+        'first_prime_reagent', 'first_prime', 'reset_condition', 'reset_read',
+        'reprime_reagent', 'reprime',
+    ), 'Published MOESM31–33 scripts and Online Methods, first-read preparation and turnaround.')
     g.add_source_item(SourceItem('kit_geometry','Study-specific TruSeq revision and complete genomic library geometry','Cambridge author manuscript, Online Methods p. 12, Genomic library preparation.'))
     g.add_source_item(SourceItem('unreviewed_scripts','Original sequencing scripts and complete physical read geometry',
         'MOESM31–33 acquisition and primer actions inspected. The exact sequences, relation of the HP102 '

@@ -1,11 +1,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
 from protocol_views import render_annotations
 PAGE_FILE='chem.html'
@@ -60,11 +60,12 @@ ENDPOINT='gel_cleanup_kept'
 READOUT=('The input-RNA library and the protein concentration series, including zero protein, were '
          'sequenced together in an Illumina HiSeq 2000 lane. Per-library index assignments, '
          'read cycles and sequencing-primer landing sites remain open.')
+RNA_5P_FLANK = 'GAGUUCUACAGUCCGACGAUC'
 RNA_3P_FLANK = 'UGGAAUUCUCGGGUGUCAAGG'
 RT_PRIMER = 'GCCTTGGCACCCGAGAATTCCA'
 RP1 = P5 + TRUSEQ_SMALL_RNA_RA5
 RPI_ARM = 'GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
-RPI_INDEXES = ('GTGATG', 'ACATCG', 'GCCTAA', 'TGGTCA', 'CACTGT',
+RPI_INDEXES = ('CGTGAT', 'ACATCG', 'GCCTAA', 'TGGTCA', 'CACTGT',
                'ATTGGC', 'GATCTG', 'TCAAGT', 'CTGATC', 'AAGCTA')
 
 
@@ -88,11 +89,30 @@ def rt_contact():
 def indexed_pcr_primer():
     index = feature('rbns_pcr_index', 'sample_index', 'whitelist',
                     whitelist='Published Supplemental Methods §1.3, RPI1–RPI10')
-    return molecule('One RPI primer from the reported family', (
+    return Construct((
         Segment('P7', P7),
-        role('selected index', length_bp=len(RPI_INDEXES[0]), molecular_feature=index),
+        Segment('Selected index', 'N' * len(RPI_INDEXES[0]), placeholder=True, feature=index),
         Segment('published RPI common arm', RPI_ARM),
-    ))
+    ), name='One RPI primer from the reported family')
+
+
+def pcr_contact_reference():
+    """Successive contacts if RT copies through the printed RNA 5′ flank."""
+    flank = RNA_5P_FLANK.replace('U', 'T')
+    first_strand = Construct([
+        Segment('RT primer', RT_PRIMER, inferred=True),
+        Segment('Copied random RNA insert', 'N' * 40, placeholder=True),
+        Segment('Complement of the RNA 5′ flank', revcomp(flank), inferred=True),
+    ], name='Conditional full-length selected cDNA')
+    forward = PrimerExtension(
+        first_strand, Construct([Segment('RP1', RP1)]), len(flank),
+        'The RP1 3′ tract pairs to the copied RNA 5′ flank.',
+    )
+    reverse = PrimerExtension(
+        forward.product('Conditional RP1 daughter'), indexed_pcr_primer(), len(RT_PRIMER) - 1,
+        'The RPI common 3′ tract pairs to the copied RT primer, excluding its first 5′ base.',
+    )
+    return forward, reverse
 
 
 @dataclass(frozen=True)
@@ -173,11 +193,15 @@ def protein_graph(protein_present=True):
     amp = g.product('pcr_product','Indexed PCR products before purification',K.MOLECULAR)
     geometry=PCRGeometry.unavailable(
         cdna.state,
-        reason='The primer stocks are published. Complete incoming cDNA ends and actual PCR '
-               'landing/product geometry still require evidence.',
+        reason='The supplement supplies the oligo pair and a conditional full-length cDNA '
+               'supports consecutive RP1 and RPI contacts. Actual cDNA occupancy, products '
+               'and sample index assignment remain open.',
     )
     g.react('pcr','Amplify cDNA with RP1 and one RPI primer for 8–10 cycles',S.PCR,
             ((cdna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pcr_mix,R.CATALYST)),(amp,),geometry=geometry)
+    for primer_name, contact in zip(('RP1', 'RPI'), pcr_contact_reference(), strict=True):
+        g.annotate(DetailView('pcr', 'INFERRED — conditional ' + primer_name + ' contact',
+                              contact.statement, state=contact))
     gel=g.input('gel_cleanup_selection','8% TBE polyacrylamide gel',K.SELECTION)
     lib=g.product(ENDPOINT,'Gel-purified indexed RBNS sequencing library',K.LIBRARY)
     excluded=g.product('gel_cleanup_removed','Other gel fractions',K.WASTE)

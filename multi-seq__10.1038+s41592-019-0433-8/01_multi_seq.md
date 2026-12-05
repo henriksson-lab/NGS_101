@@ -109,3 +109,10 @@ revision, native occupied template structures, the separate
 endogenous library and precise sequencing geometry remain open. No
 public sequencing reads were examined.
 [10x Chromium v2 User Guide, Rev. D](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf)
+
+The selected supplement's barcode PCR primer can pair across a copied
+20-base interval consisting of the 19-base additive primer and the first
+base extended from it. The private reference keeps the adjacent
+biological sample tag distinct from the index carried by the RPIX
+primer. Whether the amplified barcode fraction contains that occupied
+strand remains open.

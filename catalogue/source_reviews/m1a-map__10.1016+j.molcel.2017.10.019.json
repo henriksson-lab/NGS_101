@@ -91,6 +91,20 @@
       ],
       "scope": "Source-qualified molecular assembly repair. No completed publication or missing-information claim.",
       "verification": "Mandatory bundle scraper, 17 local checks, private page and visible-sequence gate, pairing lint and source schema checked."
+    },
+    {
+      "round": "post-3140",
+      "reviewer": "checkpoint_3140_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Selected m1A-MAP reference duplex, physical Read 2 contact and sequencing boundary.",
+      "locations": "Associated defining manuscript PMC5722686 JATS lines 178–180, 268–272 and 320–334.",
+      "findings": "The standard paired-read contacts fit the computed source PCR duplex. The Read 2 contact crosses the copied first adapter base and explains the published ten-base barcode start. Exact physical study stocks and index acquisition remain open.",
+      "deferred": [
+        "Exact Methods S1, cited m1A-ID-seq immunoprecipitation original, final published version, and study sequencing primer/index assignments. detailed_source_and_geometry still blocks promotion."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped; no new oligo transcription.",
+      "verification": "17 protocol checks, explicit paired-read contacts, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
     }
   ],
   "conclusion": "Selected 3′ adapter ligation and PCR product geometry are derived from published manuscript oligos. Methods S1, prior IP protocol and exact acquisition remain open.",

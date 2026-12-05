@@ -90,3 +90,14 @@ Published ESI §10g describes transferring 21 µL of the 23 µL post-PCR
 eluate to a new tube for storage at −20 °C, followed by HiSeq X Ten
 paired-end 150-base sequencing. The graph retains that transfer. The
 source section leaves the sequencer loading allocation unspecified.
+
+### Universal primer on the first PCR copy
+
+The NEB index-primer family manual prints the universal primer order,
+including the phosphorothioate bond before its terminal T. A conditional
+index-initiated copy can retain the complete complement of the source
+RT primer, including the initially unpaired 5′ A. The terminal 20 bases
+of the universal primer pair to that copy. The private page now shows
+both conditional contacts in reaction order. The exact study primer
+set, index and occupied PCR products remain open.
+[Published ESI](https://pmc-oa-opendata.s3.amazonaws.com/PMC9600483.1/SC-013-D2SC03181G-s002.pdf) · [NEB manual, p. 5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5)

@@ -49,3 +49,24 @@ through P2 cleanup into the PCR aliquot. The full P1 end and PCR founding
 copy remain open.
 
 🟡 The selected SbfI end carries a 3′ TGCA on the opposite strand, paired with the printed P1 adapter’s 3′ TGCA at ligation. The preview marks both sealed bonds and retains the unassigned four-base sample barcode. The genomic interior remains a paired placeholder. [NEB Enzyme Finder, SbfI](https://enzymefinder.neb.com/index.html)
+
+## Founding PCR copies and the historical genomic read primer
+
+The complete printed P1 and P2 orders support a conditional two-ended
+SbfI fragment. P1-forward anneals to the original strand that carries
+P2-B beyond the insert. Its first copy preserves the inline barcode
+and creates the complementary P2-reverse site. The second view checks
+that reverse-primer contact on the daughter. If first-copy extension
+reaches the end, the graph shows the representative amplified duplex
+with an unknown genomic interior and barcode member. Coyne et al.'s
+modified SAGE Results explain the corresponding selective Y-linker
+principle. Their SAGE linkers and PCR recipe were not used for RAD.
+[Defining RAD-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2557064/)
+[Original Coyne study, modified SAGE Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC520878/)
+
+The December 2008 Illumina Genome Analyzer oligo document supplies a
+genomic sequencing primer reference. Its contact on the selected copy
+leads into the inline barcode and then the SbfI remnant. The acquired
+cycle length and loaded study run configuration remain unassigned.
+The published trimming to barcode plus 26 bases is a computational
+boundary. [Illumina customer oligo document, p. 1](https://www.seqanswers.com/filedata/fetch?id=303216#page=1)

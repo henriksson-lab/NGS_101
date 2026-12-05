@@ -115,3 +115,15 @@ Read 1 primer on the illustrated PCR3 strand gives cell barcode at
 cycles 1–16 and UMI at cycles 17–26. The archived human target reference,
 actual target-primer registers and complete opposing sequencing geometry
 remain open. No public sequencing reads were sampled.
+
+## Read 2 and i7 contacts on the selected PCR3 strand
+
+The associated manuscript reports standard Read 2 sequencing and an
+eight-cycle i7 read. Using the ARFIP2 inner primer from Table S1 and the
+N7XX order from Table S6, the calculated PCR3 reference supports a full
+Nextera Read 2 contact in one orientation and a full Index 1 contact in
+the other. Read 2 enters the remaining ARFIP2 primer-derived interval
+before the unknown target region. Index 1 starts at the eight-base sample
+index. Actual instrument primer stocks, the assigned index and the
+target-primer transcript register remain open.
+[Study Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7610614/)

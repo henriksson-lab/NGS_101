@@ -10,7 +10,7 @@ from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 import illumina as il
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from restriction import Digest, MSPI
 import seqprimers as sp
 
@@ -59,7 +59,7 @@ def render_page():
         'strands, study stock revisions and physical run-primer sites remain open.</p>',
         info(f'<a href="{EPITECT_GUIDE}">QIAGEN EpiTect Bisulfite Handbook, April 2006</a>.'),
         info(f'<a href="{ILLUMINA_GUIDE}">Illumina genomic DNA prep Rev. A</a> and '
-             f'<a href="{ILLUMINA_OLIGOS}">Illumina oligonucleotide letter, p. 10</a>. '
+             f'<a href="{ILLUMINA_2008_OLIGOS}">Illumina December 2008 oligonucleotide letter, p. 1</a>. '
              'Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved.'),
         '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>', AnnotationSlot.AFTER_WORKFLOW,
         '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
@@ -93,6 +93,7 @@ ILLUMINA_GUIDE = (
     "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1544165/download-documents"
     "?artifactId=xAxzG-Eq3GfNs340ETBkt_4JG-fmPAv0ufu-eqEPYKMLyX3uI1gIBjM"
 )
+ILLUMINA_2008_OLIGOS = "https://www.seqanswers.com/filedata/fetch?id=303216#page=1"
 ILLUMINA_OLIGOS = "https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10"
 EPITECT_GUIDE = "https://www.yumpu.com/en/document/view/4644642/epitect-bisulfite-handbook"
 EPITECT_SOURCE = "QIAGEN EpiTect Bisulfite Handbook, April 2006, kit 59104, cleanup steps 6–14"
@@ -255,44 +256,57 @@ def protocol_graph():
     pcr = g.input('pcr_condition', 'Eight 25 µl PCRs; 18–24 cycles of 95 °C 30 s, 65 °C 20 s, 72 °C 30 s', K.CONDITION)
     pcr_enzyme=g.input('pcr_catalysts','PfuTurbo Cx Hotstart DNA polymerase; source assay specifies 2.5 U per 25 µl',K.CATALYST)
     pcr_nt=g.input('pcr_nucleotides','Aggregate source preparative-PCR nucleotide supplies; formulation/amount/packaging unassigned',K.MOLECULAR)
+    analytical = g.product('analytical_template', '0.5 µl bisulfite-treated DNA for analytical PCR',
+                           K.MOLECULAR, state=pcr_ready.state)
+    production = g.product('production_template', 'Converted DNA retained for preparative PCR',
+                           K.MOLECULAR, state=pcr_ready.state)
+    g.react('pcr_allocation', 'Reserve a separate analytical PCR aliquot', S.SPLIT,
+            ((pcr_ready, R.TEMPLATE),), (analytical, production))
+    qc_conditions = g.input('pcr_titration_conditions', 'Analytical PCR for cycle selection',
+                            K.CONDITION)
+    qc_products = g.product('pcr_titration_products', 'PCR products for determining the minimum cycle count',
+                            K.QC)
+    g.react('pcr_titration', 'Run analytical PCR to choose the preparative cycle count',
+            S.PCR, ((analytical, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (qc_conditions, R.CONDITION), (pcr_enzyme, R.CATALYST), (pcr_nt, R.STRUCTURAL)),
+            (qc_products,), geometry=PCRGeometry.unavailable(
+                analytical.state, reason='The source names primer 1.1 and primer 2.1; '
+                                         'occupied contacts on the study aliquot remain open.'))
+    g.mark_terminal(Terminal(qc_products.id, Disposition.QC, 'Cycle selection only.'))
+    g.declare_reviewed_scope(('pcr_allocation', 'pcr_titration_conditions', 'pcr_titration'),
+                             'Meissner et al., final Online Methods, MspI RRBS library construction.')
     amplified = g.product('amplified', 'copied RRBS library', K.MOLECULAR, state=BisulfiteState('copied', adapters=True, debris=True))
-    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((pcr_ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION),(pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
-    junction = Segment('Selected dA and protected adapter donor', 'A' + ADAPTER_PHOSPHORYLATED,
-                       inferred=True, note='C in the adapter denotes source 5mC')
-    reverse_reference = Segment('Kit-family PCR Primer 2.1', PCR_REVERSE, inferred=True)
-    reference = Scene()
-    reference.strand('Selected converted strand',
-                     [Segment('Genomic flank', 'XXXX', placeholder=True),
-                      Segment('Representative converted genomic U', 'U'),
-                      Segment('Unknown adjacent genomic bases', 'XXX', placeholder=True), junction])
-    reference.anneal('PCR Primer 2.1', [reverse_reference], to='Selected converted strand',
-                     pair=(reverse_reference.name, junction.name))
+    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((production, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION),(pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
+    reference_template = Construct([
+        Segment('Candidate methylated long adapter arm', ADAPTER_LONG, inferred=True),
+        Segment('Unknown genomic flank', 'XXXX', placeholder=True),
+        Segment('Representative bisulfite-derived genomic U', 'U'),
+        Segment('Unknown adjacent genomic bases', 'XXX', placeholder=True),
+        Segment('Selected dA and protected adapter donor', 'A' + ADAPTER_PHOSPHORYLATED,
+                inferred=True, note='C in this adapter denotes source 5mC'),
+    ], name='Conditional converted strand with the two candidate adapter arms')
+    reverse_copy = PrimerExtension(
+        reference_template, Construct([Segment('Kit-family PCR Primer 2.1', PCR_REVERSE,
+                                              inferred=True)]),
+        len(PCR_REVERSE),
+        'If the exact vendor arms were retained, primer 2.1 pairs across the donor and dA junction.',
+    )
+    daughter = reverse_copy.product('Conditional full primer 2.1 copy')
+    forward_copy = PrimerExtension(
+        daughter, Construct([Segment('Kit-family PCR Primer 1.1', PCR_FORWARD, inferred=True)]),
+        len(ADAPTER_LONG),
+        'A complete copy of the opposite long arm creates the 33-base contact for primer 1.1.',
+    )
     g.annotate(DetailView(
         'pcr', 'INFERRED — primer 2.1 on a retained methylated adapter junction',
-        'The study substitutes 5mC for adapter C. If the historical donor arm '
-        'and insert-derived dA are retained after bisulfite workup, the kit-family '
-        'reverse primer pairs across that junction. The representative genomic U '
-        'lies outside the contact. Native primer 1.1 occupancy and full products remain open.',
-        reference,
+        reverse_copy.statement + ' The representative genomic U lies outside the contact.',
+        reverse_copy.rows(),
     ))
-    copied_arm = Segment('Complement copied from the candidate long adapter arm',
-                         revcomp(ADAPTER_LONG), inferred=True)
-    primer_contact = Segment('Primer 1.1 contact', PCR_FORWARD[-len(copied_arm.top):],
-                             inferred=True)
-    primer_tail = Segment('Primer 1.1 unpaired 5′ tail', PCR_FORWARD[:-len(copied_arm.top)],
-                          inferred=True)
-    opposite_reference = Scene()
-    opposite_reference.strand(
-        'Conditional PCR copy', [copied_arm, Segment('Copied genomic flank', 'XXXX', placeholder=True)])
-    opposite_reference.anneal(
-        'PCR Primer 1.1', [primer_tail, primer_contact], to='Conditional PCR copy',
-        pair=(primer_contact.name, copied_arm.name), unpaired=(primer_tail.name,))
     g.annotate(DetailView(
-        'pcr', 'INFERRED — primer 1.1 on a conditional PCR copy',
-        'If extension from the opposite donor arm copies through the full candidate long arm, '
-        'primer 1.1 can pair through its 3′ suffix on that new strand. This view does not '
-        'assign the native study adapter or the extent of extension in the preparation.',
-        opposite_reference,
+        'pcr', 'INFERRED — primer 1.1 on the conditional full PCR copy',
+        forward_copy.statement + ' The continuous daughter follows from the same reference '
+        'template. The study stock and native copy extent remain unassigned.',
+        forward_copy.rows(),
     ))
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, BisulfiteState('copied', adapters=True))
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)

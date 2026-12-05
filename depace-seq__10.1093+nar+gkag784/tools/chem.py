@@ -131,7 +131,14 @@ def protocol_graph():
     left=source_ligation(g,'l_p7','L-P7 Instant Sticky-End ligase25Covernight',denatured,p7_scene())
     left=cleanup(g,'l_ligation_cleanup','Main1xVAHTS DNA Clean Beads after L ligation',left,left.state)
     left=source_pcr(g,'l_pcr','Main VAHTSHiFi/i5/i7PCR15cycles',left)
-    left=cleanup(g,'l_library','Main1xVAHTS size selection after L PCR',left,left.state)
+    selected_left = cleanup(g, 'l_size_selected', 'Size-select L amplicons with VAHTS DNA Clean Beads',
+                            left, left.state)
+    qc = g.product('l_qubit_aliquot', 'L library aliquot for Qubit concentration measurement', K.QC)
+    left = g.product('l_library', 'L library retained for sequencing', K.LIBRARY,
+                     state=selected_left.state)
+    g.react('l_qubit_allocation', 'Allocate L library material for the Qubit measurement',
+            S.SPLIT, ((selected_left, R.TEMPLATE),), (qc, left))
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Qubit concentration measurement.'))
     washed=cleanup(g,'r_pellet_wash','Residual pellet1xBufferI wash after L release',pellet,pellet.state)
     formamide=g.input('formamide','95%formamide10mMEDTA90C3min; magnetic separation',K.CONDITION)
     right=g.product('r_eluted','R-source formamide-eluted DNA',K.MOLECULAR,state=downstream_state('source R-eluate DNA; tagged-end/adduct partition unassembled'))
@@ -147,14 +154,18 @@ def protocol_graph():
     right=cleanup(g,'r_extension_cleanup','R-source Zymo column after primer extension',extension,downstream_state('recovered R-extension DNA; remnant carryover unquantified'))
     right=source_ligation(g,'r_p7','R-P7 Instant Sticky-End ligase25Covernight',right,p7_scene())
     right=cleanup(g,'r_ligation_cleanup','Main1xVAHTS DNA Clean Beads after R ligation',right,right.state)
-    right=source_pcr(g,'r_pcr','Main R-PCR15cycles followsLcyclingprogram; exactRformulationunassigned',right)
-    right=cleanup(g,'r_library','Main1xVAHTS size selection after R PCR',right,right.state)
+    right=source_pcr(g,'r_pcr','Main R-PCR15cycles followsLcyclingprogram; exactRformulationunassigned',
+                     right, product_id='r_library')
     for library in (left, right):
         g.sequence(library, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
             limitation='Main Methods reports paired-end 150 bp on HiSeq 2000 or DNBSEQ-T7. '
                        'The platform allocation, primer landing and index acquisition remain open.'))
     g.declare_reviewed_scope(('dna','shear_reagent','shear','label_reagent','label_conditions','label','end_repair_kit','end_repair','capture_reagent','capture_blocker','capture','rhp5','r_extension_enzymes','r_extension_dntps','r_activation_extension'),SOURCE)
+    g.declare_reviewed_scope((
+        'l_size_selected_condition', 'l_size_selected_step', 'l_qubit_allocation',
+        'l_library', 'r_library',
+    ), 'Published Methods, L-library, R-library and Sequencing.')
     g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Exact modified P5/P7/rhP5 assembly, exact molecular partition through sequential L/R release and full read geometry remain model work. The exact study revision of the inspected ND607 kit manual is unassigned.'))
     return g
 
@@ -183,14 +194,14 @@ def source_ligation(g,ident,label,template,adapter):
                                        (ligase, R.CATALYST)), (out,), geometry=geometry)
     return out
 
-def source_pcr(g,ident,label,template):
+def source_pcr(g,ident,label,template,*,product_id=None):
     forward=g.input(ident+'_forward','Source first PCR primerclass; precise indexed ordering/studyassignmentunreviewed',K.OLIGO,state=molecule('first PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
     reverse=g.input(ident+'_reverse','Source second PCR primerclass; precise indexed ordering/studyassignmentunreviewed',K.OLIGO,state=molecule('second PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
     supplies=g.input(ident+'_supplies','Source25ulVAHTSHiFiAmplificationMix forL' if ident=='l_pcr' else 'Actual source R-PCR supplies; sourceonlystatesLcyclingprogram, formulation/doseunassigned',K.MOLECULAR)
     polymerase=g.product(ident+'_enzyme','Polymerase functional component ofsameactualPCRsupplies; no extra freshaddition',K.CATALYST)
     nts=g.product(ident+'_nts','Nucleotide component ofsameactualPCRsupplies; dose/packagingunassigned',K.MOLECULAR)
     g.react(ident+'_inventory','Components ofactualsourcePCRsupplies; RformulationnotassumedidenticaltoL',S.GENERIC,((supplies,R.TEMPLATE),),(polymerase,nts),changes_molecule=False)
-    out=g.product(ident+'_product',label,K.LIBRARY,state=downstream_state('source amplicon library roles; primer landing and exact end geometry unassembled'))
+    out=g.product(product_id or ident+'_product',label,K.LIBRARY,state=downstream_state('source amplicon library roles; primer landing and exact end geometry unassembled'))
     g.react(ident,label,S.PCR,((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(template.state,reason='Source PCR known; exact selected primer identities and full library geometry unreviewed.'))
     return out
 

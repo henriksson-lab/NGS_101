@@ -11,7 +11,7 @@ from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
 from protocol_graph import (
     AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
-    SequencingPlan, SourceItem,
+    Disposition, SequencingPlan, SourceItem, Terminal,
 )
 from protocol_views import render_annotations
 
@@ -66,9 +66,10 @@ def render_page():
         '<p><a href="01_trac_seq.html">Research notes</a></p>',
         info('Private schematic. INFERRED — the dataset-linked follow-up and '
              'NEB E7300S/L manual v5.0 support the displayed adapters, RT primer and '
-             'conditional SR PCR primer contact. The study lot and index assignment remain open. '
+             'conditional PCR primer contacts and amplified library. The study lot and index assignment remain open. '
              'The cleavage view includes a representative upstream product alongside the selected downstream fragment. '
              'Published Supplemental Figure S2B applies to the separate 18S rRNA assay.'),
+        info('The dataset-linked protocol specifies a single 75-base insert read on NextSeq 500.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
@@ -161,17 +162,6 @@ def inferred_library(g, rna):
                       source=KIT_REFERENCE, inferred=True)
     index = g.input('index_primer', 'One Set 1 index primer, study index identity unresolved', K.OLIGO)
     polymerase = g.input('pcr_enzyme', 'LongAmp Taq in amplification mix', K.CATALYST)
-    amplified = g.product('amplified_library', 'Indexed double-stranded DNA library preparation', K.LIBRARY)
-    g.react('pcr', 'INFERRED — PCR with SR and index primers', S.PCR,
-            ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (index, R.STRUCTURAL),
-             (polymerase, R.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(
-                cdna.state, reason='Kit lot, actual indexed primer and full PCR geometry remain unresolved.'))
-    g.annotate(DetailView(
-        'pcr', 'INFERRED — conditional SR primer contact on first-strand cDNA',
-        first_contact.statement + ' The 2018 study lot and index are unverified.',
-        state=first_contact.rows(),
-    ))
     index_reference = Construct([
         Segment('NEB Set 1 upstream primer arm', 'CAAGCAGAAGACGGCATACGAGAT', inferred=True),
         Segment('NEB Set 1 index example', 'CGTGAT', inferred=True,
@@ -182,25 +172,53 @@ def inferred_library(g, rna):
         first_contact.product(), index_reference, len(RT_PRIMER.top),
         'In the vendor comparator, Index Primer 1 pairs to the copied RT-primer region.',
     )
+    reference_strand = second_contact.product()
+    reference = Scene.duplex(
+        reference_strand.segments,
+        label='INFERRED — reference amplified library using the vendor example index',
+        unpaired=tuple(part.name + "'" for part in reference_strand if part.is_role_token()),
+    )
+    amplified = g.product('amplified_library', 'Indexed double-stranded DNA library preparation',
+                          K.LIBRARY, state=reference, inferred=True)
+    g.react('pcr', 'INFERRED — PCR with SR and index primers', S.PCR,
+            ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (index, R.STRUCTURAL),
+             (polymerase, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                cdna.state, reason='Kit lot, actual indexed primer and full PCR geometry remain unresolved.'))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — conditional SR primer contact on first-strand cDNA',
+        first_contact.statement + ' The 2018 study lot and index are unverified.',
+        state=first_contact.rows(),
+    ))
     g.annotate(DetailView(
         'pcr', 'INFERRED — conditional indexed primer contact after the first copy',
         second_contact.statement + ' The terminal bond is phosphorothioate. This index is a vendor example.',
         state=second_contact.rows(),
     ))
     purification = g.input('library_cleanup_reagent', 'QIAquick PCR purification workup', K.SELECTION)
-    final = g.product('library', 'Purified DNA library preparation', K.LIBRARY)
+    cleaned = g.product('cleaned_library', 'Purified DNA library preparation',
+                        K.LIBRARY, state=amplified.state, inferred=True)
     waste = g.product('library_cleanup_waste', 'Separated library workup fractions', K.WASTE)
     g.react('library_cleanup', 'INFERRED — clean up the amplified DNA library', S.CLEANUP,
-            ((amplified, R.TEMPLATE), (purification, R.SELECTION)), (final, waste))
+            ((amplified, R.TEMPLATE), (purification, R.SELECTION)), (cleaned, waste))
     g.discard(waste, 'QIAquick physical separation; partition unquantified.')
+    final = g.product('library', 'Library retained for sequencing', K.LIBRARY,
+                      state=cleaned.state, inferred=True)
+    size_qc = g.product('size_qc_aliquot', 'Aliquot for Bioanalyzer or ScreenTape sizing', K.QC,
+                        source=LIBRARY_SOURCE, inferred=True)
+    g.react('library_qc', 'Allocate purified library for size QC and sequencing', S.SPLIT,
+            ((cleaned, R.TEMPLATE),), (size_qc, final), source=LIBRARY_SOURCE)
+    g.mark_terminal(Terminal(size_qc.id, Disposition.QC, 'Analytical size assessment.'))
     g.sequence(final, SequencingPlan(
-        limitation='The 2018 manuscript reports NextSeq 500. The dataset-linked 2019 protocol '
-                   'describes SE75; original read and index primer geometry remains unresolved.'))
+        acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 75},
+        limitation='The dataset-linked protocol specifies single-end 75 bp on NextSeq 500. '
+                   'The actual study index and sequencing primer contact remain open.'))
     g.declare_reviewed_scope((
         'ligate_3_adapter', 'ligate_3_enzyme', 'ligate_3', 'sr_rt_primer', 'anneal_rt_primer',
         'ligate_5_adapter', 'ligate_5_enzyme', 'ligate_5', 'rt_enzyme', 'reverse_transcribe',
         'sr_pcr_primer', 'index_primer', 'pcr_enzyme', 'pcr',
-        'library_cleanup_reagent', 'library_cleanup', 'library',
+        'library_cleanup_reagent', 'library_cleanup', 'library_qc', 'library',
     ), LIBRARY_SOURCE + ' Component reference: ' + KIT_REFERENCE + '.')
 
 

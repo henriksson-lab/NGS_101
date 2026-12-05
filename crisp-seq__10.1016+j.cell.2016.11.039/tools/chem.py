@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry
 from page import head,info
 PAGE_FILE='chem.html'
@@ -25,8 +25,7 @@ def aliquot(g,key,x,label):
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source aliquot remainder fate is not specified in the inspected section; no disposal inferred'))
     return chosen
 
-def limit(g,x):
-    g.mark_terminal(Terminal(x.id,Disposition.UNRESOLVED,LIMIT))
+def limit(g):
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.add_source_item(SourceItem('unassembled_source','Remaining source library/input chemistry and full strand/read assembly',LIMIT))
     return g
@@ -71,7 +70,7 @@ FWD_BODY='CTACACGACGCTCTTCCGATCT'
 FWD_BINDING='TCCCCGCGTCGACGGATC'
 REV=il.P7+il.TRUSEQ_READ2
 TRANSCRIBED=(ADAPTER,RT,FWD_BODY+'N'*5+'XXXX'+FWD_BINDING,REV)
-ENDPOINTS=('ugi_pcr','fragmented')
+ENDPOINTS=('ugi_library','fragmented')
 
 def adapter_reagent():
     sc=Scene();sc.strand('adapter',[Segment('UGI ligation adaptor',ADAPTER)],mod5='phosphate',mod3='C3 nonnucleotide spacer')
@@ -99,9 +98,18 @@ def protocol_graph():
     g.mark_terminal(Terminal(fragmented.id,Disposition.UNRESOLVED,'Remaining MARS-seq ligation/RT/PCR/run geometry unassembled; fragmentation is not applied to UGI branch'))
     adapter=g.input('adapter','Source5primephosphate/3primeC3 UGI ligation adaptor',K.OLIGO,state=adapter_reagent())
     ligase=g.input('ligase','Source MARS-seq ligation reagent identity/conditions unreviewed',K.CATALYST)
-    joined=g.product('ligated','UGI aRNA adapter-ligation reaction with free/off-product fractions',K.MOLECULAR)
+    ligated_view = Scene()
+    ligated_view.strand(
+        'candidate ligated aRNA',
+        [Segment('Source aRNA', '[unassembled]', placeholder=True),
+         Segment('retained UGI adaptor', ADAPTER, inferred=True)],
+        mod3='C3 nonnucleotide spacer',
+        label='INFERRED — adapter-bearing UGI RNA; native junction open',
+    )
+    joined=g.product('ligated','UGI aRNA adapter-ligation reaction with free/off-product fractions',
+                     K.MOLECULAR,state=ligated_view,inferred=True)
     g.react('ligation','Ligate source UGI adaptor to unfragmented aRNA',S.LIGATION,((ugi,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(joined,),geometry=unreviewed_ligation_geometry('Source donor5phosphate and3C3 spacer known; original aRNA end chemistry and historical MARS ligation recipe not inspected.'))
-    clean=cleanup(g,'ligation_cleanup',joined,'Cleaned UGI ligation material','Same physical ligation cleanup as source MARS-seq; detailed conditions deferred')
+    clean=cleanup(g,'ligation_cleanup',joined,'Cleaned UGI ligation material','Same physical ligation cleanup as source MARS-seq; detailed conditions deferred',state=joined.state)
     rtprimer=g.input('rtprimer','Printed secondRT UGI primer',K.OLIGO,state=Construct([Segment('secondRT UGI primer',RT)]))
     enzyme=g.input('reverse_transcriptase','Source MARS-seq reverse transcription reagent, exact member unreviewed',K.CATALYST)
     cdna=g.product('ugi_cdna','UGI cDNA plus residual RNA/reaction products',K.MOLECULAR,
@@ -112,7 +120,25 @@ def protocol_graph():
     poly=g.input('pcr_mix','Source MARS-seq PCR reagents/program, exact recipe unreviewed',K.CATALYST)
     pcr=g.product('ugi_pcr','Intermediate UGI PCR material after10cycles and plate-barcode introduction',K.MOLECULAR)
     g.react('plate_pcr','Source intermediate10cycle enrichment/pool-barcodePCR',S.PCR,((cdna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),(pcr,),geometry=PCRGeometry.unavailable(cdna.state,reason='Primer sequences known, but full original MARS-derived opposite strand/end assembly and source intermediate workup remain unassigned.'))
-    return limit(g,pcr)
+    final_forward = g.input('final_forward', 'Forward primer for the delegated final MARS-seq PCR',
+                            K.OLIGO)
+    final_reverse = g.input('final_reverse', 'Reverse primer for the delegated final MARS-seq PCR',
+                            K.OLIGO)
+    final_mix = g.input('final_mix', 'Catalytic contribution of the final MARS-seq PCR mix', K.CATALYST)
+    library = g.product('ugi_library', 'UGI sequencing library after final enrichment PCR', K.LIBRARY)
+    g.react('final_pcr', 'Complete the UGI library in the separate final PCR',
+            S.PCR, ((pcr, R.TEMPLATE), (final_forward, R.STRUCTURAL),
+                    (final_reverse, R.STRUCTURAL), (final_mix, R.CATALYST)), (library,),
+            geometry=PCRGeometry.unavailable(
+                pcr.state, reason='The defining Methods delegate the final reaction to MARS-seq. '
+                                  'Exact native primer orders and product geometry remain open.'))
+    g.sequence(library, SequencingPlan(
+        acquisition='unspecified',
+        limitation='The published Methods report NextSeq 500 after library pooling. '
+                   'The UGI acquisition layout, cycles and primer sites remain open.'))
+    g.declare_reviewed_scope(('final_forward', 'final_reverse', 'final_mix', 'final_pcr', 'ugi_library'),
+                             'Published Cell STAR Methods, CRISP-seq library preparation and Sequencing.')
+    return limit(g)
 
 def detail():return panel(adapter_scene().rows(),caption='Source adaptor and computed complementary secondRT primer; C3 is not an extra cytidine')
 def source_checks(c,g):

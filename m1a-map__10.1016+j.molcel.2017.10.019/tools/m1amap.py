@@ -9,6 +9,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, complement, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
@@ -118,6 +119,15 @@ def paired_copy(group):
         first.product(), Construct([Segment('PCR forward primer', PCR_F)]), len(RT_PRIMER),
         'Printed forward primer binds the reverse-primer-generated copy of the RT handle.')
     return first, second.product(group + ' selected PCR duplex reference')
+
+
+def read_reference(library):
+    primers = (sp.TRUSEQ['R1'], sp.TRUSEQ['R2'])
+    read1, read2 = (sp.locate(library, primer) for primer in primers)
+    if (read1 is None or read1.free5 or read2 is None or read2.free5
+            or read1.strand == read2.strand or not read2.reads.startswith('n' * 10)):
+        raise ValueError('The reference paired reads must face opposite insert ends, with the UMI first in Read 2')
+    return primers
 
 
 def protocol_graph():
@@ -240,7 +250,7 @@ def protocol_graph():
                   'The cycling program remains unassigned.'))
         library = cleanup(key('library'), amplified, '8%TBE-gel recovered library', 'Source8%TBE-gel purification',kind=K.LIBRARY)
         g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':READ_LENGTH, 'Read 2':READ_LENGTH},
-                                         limitation='Associated manuscript reports HiSeqX10 PE150. Methods268–272 computationally trim the first10bases of Read2 as the random barcode. Exact physical run-primer landing and index acquisition remain unassembled.'))
+                                         limitation='Associated manuscript reports HiSeqX10 PE150. Methods268–272 computationally trim the first10bases of Read2 as the random barcode. The standard Read 2 contact on the conditional duplex agrees with this barcode start. Actual run primer stocks and index acquisition remain unassembled.'))
     g.declare_reviewed_scope(COMMON_TARGETS,SOURCE)
     for prefix in ('input_','minus_','plus_'):g.declare_reviewed_scope(tuple(prefix+k for k in LIBRARY_TARGETS),SOURCE)
     g.add_source_item(SourceItem('detailed_source_and_geometry', 'Published MethodsS1, prior IP original and complete RNA/cDNA/PCR/read geometry',
@@ -254,13 +264,17 @@ LIBRARY_TARGETS=tuple("""pnk dephosphorylate repaired_clean_procedure repaired_c
 
 def render_page():
     g = protocol_graph()
-    first_copy, _ = paired_copy('input')
+    first_copy, reference_library = paired_copy('input')
     return ('<!doctype html><html lang="en">' + head('m1A-MAP — source-limited model') +
             '<main class="wrap"><h1>m1A-MAP</h1><p><a href="01_m1a-map.html">Research notes</a></p>' +
             info('Private incomplete associated-manuscript model. Input/IP-minus/IP-plus are separate; IP is not perfectly pure and AlkB is not assumed to erase every modification. '
-                 'RNA modification, reference-oriented mutation call and physical cDNA base are different quantities. The first PCR copy and the expected duplex are derived from the printed oligos. Methods S1, the cycling program and physical sequencing-primer geometry remain open.') +
+                 'RNA modification, reference-oriented mutation call and physical cDNA base are different quantities. The first PCR copy and the expected duplex are derived from the printed oligos. Methods S1, the cycling program and actual sequencing-primer stocks remain open.') +
             panel(rt_binding_scene().rows(), caption='Printed linker and RT-primer binding with a 5′ primer overhang.') +
             panel(first_copy.rows(), caption='Initial reverse-primer binding on the adapter-ligated first strand.') +
+            sp.diagram(reference_library, read_reference(reference_library),
+                       caption='INFERRED — standard paired-read contacts on the selected PCR duplex.') +
+            info('The Read 2 primer crosses the copied adapter base next to the PCR-derived '
+                 'sequence. Read 2 starts with the ten-base molecular barcode.') +
             ''.join('<h2>' + name + '</h2>' + workflow_panel(workflow_from_protocol_graph(g, name + '_library'))
                     for name in ('input', 'minus', 'plus')) + '</main></html>')
 

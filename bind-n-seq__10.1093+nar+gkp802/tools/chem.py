@@ -103,7 +103,7 @@ def branch_graph(branch='resin'):
     production_reverse = g.input('production_reverse', 'Production reverse primer; whole order open',
                                  K.OLIGO, inferred=True)
     normalized = g.product('normalized', 'Production DNA amplified to the target concentration',
-                           K.MOLECULAR)
+                           K.LIBRARY, state=view)
     g.react('normalization', 'INFERRED — amplify the retained DNA using qPCR-guided cycle counts',
             S.PCR, ((production, R.TEMPLATE), (production_forward, R.STRUCTURAL),
                     (production_reverse, R.STRUCTURAL),
@@ -112,11 +112,17 @@ def branch_graph(branch='resin'):
                 reference, reason='The separate analytical qPCR establishes the cycle-selection '
                                   'strategy. Exact production primers, landing and cycles remain open.'),
             source='Published Methods, Output DNA normalization and quantification.')
-    others = g.input('other_barcoded_libraries', 'DNA from other barcoded experiments', K.MOLECULAR)
-    x = g.product('pool_product', 'Physical pool of normalized barcoded DNA', K.MOLECULAR)
+    sequencing_source = 'Published Bind-n-Seq, Sequencing and Results: Experimental design'
+    others = g.input('other_barcoded_libraries', 'Normalized DNA libraries from other barcoded experiments',
+                     K.LIBRARY, source=sequencing_source)
+    x = g.product('pool_product', 'Physical pool of normalized barcoded sequencing libraries',
+                  K.LIBRARY, state=normalized.state)
     g.react('pool', 'Pool DNA from different barcoded experiments', S.POOL,
-            ((normalized, R.TEMPLATE), (others, R.TEMPLATE)), (x,), changes_molecule=False)
-    end(g,x,'PublishedIlluminaGenomeAnalyzerGAI(run1)/GAII(run2),version1reagents;actualrun-specific readcycles/primergeometryunassembled. N21 isbindingtarget,notUMI;conditionbarcode3nt.')
+            ((normalized, R.TEMPLATE), (others, R.TEMPLATE)), (x,), changes_molecule=False,
+            source=sequencing_source)
+    end(g,x,'Published Illumina Genome Analyzer GA I (run 1) and GA II (run 2), version 1 reagents. '
+            'Run cycles and exact loaded primer sites remain open. The 21-base randomized '
+            'region is the binding target, and the 3-base barcode identifies the condition.')
     return incomplete(g,branch)
 
 # Independently curated source inventory: main Methods25-59, with actual opaque

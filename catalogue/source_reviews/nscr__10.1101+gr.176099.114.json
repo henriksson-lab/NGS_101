@@ -3,6 +3,20 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "neb_e6200_v60_reference",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale6200.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEBNext ChIP-Seq Library Prep Reagent Set E6200 v6.0, June 2016",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Identity, kit contents, treatment and workup sequence §§1.1–1.8; compared with defining Results JATS line 55",
+        "finding": "The kit-family original constrains experiment 1 reference end preparation, adaptor ligation, optional USER route, PCR and purification. The revision is later than the study and the study does not identify its actual options. This does not resolve study-specific adapter and primer assignments or the distinct IntegenX experiment."
+      }
+    },
+    {
       "id": "original_1",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/nscr__10.1101+gr.176099.114/gr.176099.114_PMC4381527.xml.txt",

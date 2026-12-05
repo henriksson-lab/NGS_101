@@ -37,3 +37,10 @@ Exact historical MARS-seq end processing/ligation, original RT/cell/UMI template
 Defining original explicitly produces gene-expression andUGI DNA libraries inparallel. Half aRNA isfragmented for geneexpression;10–12percent unfragmented forUGI. Exact5P/3C3adaptor, secondRT20nt, intermediate10cycle plate-barcodedPCR and separatefinalMARS-likePCR are sourcepositive. Currentmodel stopsintermediatePCR andfragmentedRNA; requiredfullinput/library/readassembly remainsunimplemented. Original2014MARSrecipe is a relevantreal citeddependency; cached2019protocol mustnot be substituted. No acquisition or source gate exclusion.
 
 Required item **unassembled_source** remains unchanged and uncovered: Required fullsourceinput/library/final-strand/readassembly not implemented; known finalPCR/pooling endpoint alone does not fulfil obligation. The source investigation stopped at the capped original scope; no source/body expansion, acquisition, gate exclusion or public promotion occurred. Current model/renderer code was left unchanged.
+
+The private graph carries the printed UGI adapter through ligation and
+cleanup as a representative adapter-bearing RNA. STAR Methods separately
+reports the intermediate barcoding PCR and the final library-completion
+PCR. The graph follows the completed UGI library to the reported NextSeq
+500 acquisition while leaving the exact final primer contacts, cycles and
+run assignments open.

@@ -79,6 +79,20 @@
       ],
       "oligo_scraper": "Ran on external bundle. The directly relevant ESI modified adapters and RT primer were checked in source text.",
       "verification": "25 protocol tests including publication hold, private page build, pairing lint, visible reaction sequence and source-review checker."
+    },
+    {
+      "round": "post-3140",
+      "reviewer": "checkpoint_3140_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Study preparative PCR primer source and conditional universal-primer footprint.",
+      "locations": "Published Chemical Science ESI §10f and Table S1 (cache d2sc03181g_supp_SC-013-D2SC03181G-s002.pdf.txt); NEB E7335/E7500/E7710/E7730 Index Primer Set 1 and Universal PCR Primer base orders, manual p. 5.",
+      "findings": "The ESI names the universal and index stocks. The vendor-family indexed copy can propagate the RT arm, including the 5′ A. The full terminal 20-base universal-primer footprint then pairs on the calculated copy.",
+      "deferred": [
+        "Exact study primer set, actual sample index, occupied products and index acquisition. The verifier still reports preparative_primers and the route stays disabled."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped. All source sequences in the reference checked in original ESI and vendor manual.",
+      "verification": "25 protocol checks, private visible reaction sequence/no completion marker, explicit universal primer contact, duplex lint, review validation and diff check."
     }
   ],
   "linked_information": {

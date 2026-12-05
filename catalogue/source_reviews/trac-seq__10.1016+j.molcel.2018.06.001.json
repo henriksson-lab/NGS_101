@@ -169,6 +169,20 @@
       ],
       "oligo_scraper": "/tmp/trac-checkpoint-oligos.txt, zero hits in available bundle, no absence conclusion.",
       "verification": "Standalone module self-test 5/5. ProtocolGraph has a sequencing terminal and retains required unreviewed_full_chemistry. No PAGE_FILE module or publication build."
+    },
+    {
+      "round": "post-3140",
+      "reviewer": "checkpoint_3140_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Murine TRAC-seq library size QC and acquisition; kit reference duplex.",
+      "locations": "Defining associated PMC6086580 JATS 351–353; authors’ dataset-linked PMC8959837 protocol steps 58–62, figure 6 and GSE112670 example table.",
+      "findings": "The kit reference duplex now persists into cleanup and analytical size-QC allocation. The retained library has an explicit SE75 NextSeq read as stated by the authors’ dataset-matched procedural article. No actual study index or read primer placement assigned.",
+      "deferred": [
+        "Exact study kit and ligation/primer geometry, version-of-record coverage and remaining reaction predecessors (Zueva and AlkB originals). Required unreviewed_full_chemistry remains open."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped. No new oligo letters assigned.",
+      "verification": "5 protocol checks, explicit library/QC continuity and one remaining verifier source item, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
     }
   ]
 }

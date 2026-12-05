@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -39,7 +39,7 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([info(READOUT), info(g.sequencing['input_library'].limitation), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -105,7 +105,7 @@ READOUT = (
     'IP run layouts, read lengths and index members open.'
 )
 INPUT_RUN = 'Matched input deposit ERR1195479: single-end; instrument conflicts with the paper.'
-PREVIEWS=(("Source-qualified operation graph","library"),)
+PREVIEWS=(("Immunoprecipitated DNA","library"), ("Matched input DNA","input_library"))
 
 @dataclass(frozen=True)
 class DigPopulation:
@@ -190,15 +190,23 @@ def protocol_graph():
         kit=g.input(ident+'_kit','Aggregate actual Illumina ChIP-seq kit reagent allocations; historical version, packaging/stock count and full operations unreviewed; no invented single premix',K.MOLECULAR)
         library=g.product('library' if ident=='ip' else 'input_library','source '+ident+' HiSeq2000 library roles',K.LIBRARY,state=unassembled('source '+ident+' ChIP-kit-derived library; exact ends/PCR/run/index geometry unassembled'))
         g.react(ident+'_library_boundary','Named historical kit boundary for '+ident+'DNA',S.MAGIC,((recovered,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='Source names kit/readout; no actual constituent library operations inferred from modern kits or matching endpoint.')
-        g.mark_terminal(Terminal(
-            library.id, Disposition.UNRESOLVED,
-            INPUT_RUN if ident == 'input' else
-            'Paper reports HiSeq 2000 for the IP libraries; physical library and run geometry remain open.',
-        ))
+        if ident == 'input':
+            g.sequence(library, SequencingPlan(
+                acquired_roles=('Read 1',),
+                limitation=INPUT_RUN + ' Read length, index mask and occupied primers remain open.',
+            ))
+        else:
+            g.sequence(library, SequencingPlan(
+                acquisition='unspecified',
+                limitation='The published Methods report HiSeq 2000. Physical IP library ends, '
+                           'read layout and primer placement remain open.',
+            ))
     # Literal independently reviewed source inventory. The two branch labels are
     # the actual matched input/IP source scopes, not graph-discovered targets.
     g.declare_reviewed_scope(('nuclei','hela_extract','describe_extract','dig_dutp','initiate','stop_stock','stop','nuclei_recovery_condition','nuclei_recovery_step','proteolyze_stock','proteolyze','organic_first_condition','organic_first_step','rnase_stock','rnase','organic_second_condition','organic_second_step','shear_stock','shear','debris_spin_condition','debris_spin_step','allocate_input','capture_stock','capture','ip_wash_condition','ip_wash_step','elute_stock','elute_1','elute_2','recover_eluates'),g.authority)
     for k in ('ip','input'):
         g.declare_reviewed_scope(tuple(k+t for t in ('_organic_condition','_organic_step','_ethanol_condition','_ethanol_step','_kit','_library_boundary')),g.authority)
+    g.declare_reviewed_scope(('library', 'input_library'),
+                             'Published ini-seq Methods, Illumina library preparation and sequencing.')
     g.add_source_item(SourceItem('pending_originals','Full nuclei preparation and historical Illumina ChIP-seq kit applicability','Main Methods cite Krude for the cell-free assay, but exact EJ30 nuclei-preparation adaptations and the applicability of Illumina guide 11257047 A remain open.'))
     return g

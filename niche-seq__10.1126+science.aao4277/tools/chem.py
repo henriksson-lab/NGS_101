@@ -8,8 +8,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, SequencingPlan, SourceItem,
-                            Terminal, Disposition, DetailView)
-from chemdraw import Scene, Segment, feature
+                            Terminal, Disposition, DetailView, AnnotationSlot)
+from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_model import molecule, role
 PHOTOACTIVATION_NM = 820
 IMAGING_NM = 940
@@ -18,6 +18,26 @@ AUTHORITY = ('Associated author manuscript PMC7234837/EMS86422, main47/49/51, '
              'The final published Results corroborate the naive lymph-node MARS-seq handoff.')
 MARS_SOURCE = ('Jaitin et al. 2014, doi:10.1126/science.1247651, Results and supplementary Table S7; '
                'the NICHE-seq Results identify this delegate for sorted cells.')
+
+PAGE_FILE = 'niche-seq.html'
+
+
+def render_page():
+    from page import head, info
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    title = 'NICHE-seq — private naive lymph-node schematic'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_niche-seq.html">Research notes</a></p>',
+        info('The first-strand view follows the cited 2014 MARS-seq architecture. '
+             'The local supplement, oligo assignments and downstream geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
+
 
 def mars_reference_contact():
     """Representative subinterval of the cited MARS-seq poly(A) contact."""
@@ -72,13 +92,16 @@ def protocol_graph():
     cdna = g.product('first_strand_cdna', 'Barcoded first-strand cDNA from sorted niche-cell mRNA',
                      K.MOLECULAR,
                      state=molecule('Delegated first-strand precursor', (
+                         Segment('T7 promoter in cited MARS-seq primer', 'TAATACGACTCACTATAGGG',
+                                 inferred=True),
+                         role('other fixed primer-arm bases; local sequence unassigned'),
                          Segment('cell barcode', '[cell barcode]', placeholder=True,
                                  feature=feature('niche.mars_cell', 'cell_barcode', 'unknown')),
                          Segment('molecular tag', '[molecular tag]', placeholder=True,
                                  feature=feature('niche.mars_umi', 'umi', 'unknown')),
                          role('transcript-derived cDNA'),
                      )))
-    g.react('mars_first_strand', 'Copy sorted-cell mRNA into barcoded first-strand cDNA',
+    g.react('mars_first_strand', 'INFERRED — copy sorted-cell mRNA with the cited barcoded RT primer',
             S.REVERSE_TRANSCRIPTION,
             ((selected, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)), (cdna,))
     g.annotate(DetailView(

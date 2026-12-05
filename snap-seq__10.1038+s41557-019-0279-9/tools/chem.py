@@ -113,6 +113,28 @@ def ap_facing_copy_end():
     return sc
 
 
+def ap_facing_p5_seal():
+    """Trace the one seal supported by the AP-derived 5′ phosphate."""
+    precursor = ap_facing_copy_end()
+    adapter = p5_adapter()
+    original = precursor.strands['original'].segs[0]
+    copy = precursor.strands['copy'].segs
+    top = adapter.strands['top'].segs
+    bottom = adapter.strands['bottom'].segs
+    product = Scene()
+    product.strand('sealed original', (*top, original),
+                   label='INFERRED — P5top sealed to the AP-derived original strand')
+    product.anneal('P7-initiated copy', copy, to='sealed original',
+                    pair=(copy[0].name, original.name),
+                    label='Copy terminates in the Figure 2c dA')
+    product.anneal('P5bottom', bottom, to='sealed original',
+                    pair=('P5 body complement', 'P5 paired body'), mod5='phosphate')
+    product.junction('sealed original', 'P5 terminal dT', original.name,
+                     'P5top 3′ hydroxyl to the AP-derived genomic 5′ phosphate')
+    product.note('P5bottom', 'The opposing backbone is left unsealed in this reference view.')
+    return product
+
+
 def p7_pcr_reference():
     """A local sequence comparison on the ordered adapter, outside the native PCR."""
     target = Segment('P7-bottom PCR contact', P7_BOTTOM[-len(PCR_REVERSE):])
@@ -278,14 +300,14 @@ def protocol_graph():
     lig=g.product('p5_mix_enzyme','Actual ligase component of the same prepared master stock',K.CATALYST)
     lig_buffer=g.product('p5_mix_buffer','Copresent master-stock reaction-buffer components; exact formulation unassembled',K.CONDITION)
     g.react('p5_mix_inventory','Same prepared Blunt/TA stock components; no extra independent dose',S.GENERIC,((lig_stock,R.TEMPLATE),),(lig,lig_buffer),changes_molecule=False)
-    ligated=g.product('p5_ligated','source customP5-bearing DNA; full sealed geometry unassembled',K.MOLECULAR,state=APHistory('p5_ligated'))
+    ligated=g.product('p5_ligated','source customP5-bearing DNA; full sealed geometry unassembled',K.MOLECULAR,state=ap_facing_p5_seal())
     g.react('ligate_p5', 'INFERRED — ligate P5 at the depicted AP-facing dA/dT contact', S.LIGATION,
             ((clean, R.TEMPLATE), (p5, R.STRUCTURAL), (lig, R.CATALYST), (lig_buffer, R.CONDITION)),
             (ligated,), geometry=AdapterLigationGeometry.known(
                 'cohesive', ap_facing_copy_end(), p5.state,
                 statement='Figure 2c depicts a terminal A opposite the original AP-derived 5′ phosphate '
                           'after primer extension. Publisher Supplementary Table 1 establishes the '
-                          'complementary 3′ dT on P5. Exact installation of the A, junction completion '
+                          'complementary 3′ dT on P5. A selected seal is shown. Exact installation of the A, opposite-backbone completion '
                           'and other product classes remain unresolved.'))
     clean=cleanup(g,'p5_clean','1.5xAMPure cleanup',ligated,ligated.state)
     forward=g.input('pcr_forward','source library forwardPCR primer',K.OLIGO,state=reagent('ForwardPCR',PCR_FORWARD))

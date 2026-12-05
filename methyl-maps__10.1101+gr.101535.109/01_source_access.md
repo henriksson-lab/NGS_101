@@ -37,3 +37,15 @@ on a representative duplex with a symbolic mate-pair center. The study
 names the same primer classes. The exact study guide revision and native
 bead-bound precursor and sequencing contacts remain open.
 [SOLiD 3 Plus guide, Appendix D](https://documents.thermofisher.com/TFS-Assets/LSG/Package-Inserts/4442697A.pdf#page=218)
+
+### SOLiD bead preparation after production PCR
+
+The defining Methods delegate emulsion PCR to the SOLiD standard
+procedure. The period Applied Biosystems Templated Bead Preparation
+Guide 4442695A identifies P1 DNA beads and separates emulsion break
+and wash, enrichment of templated beads, and 3′ end modification.
+The private schematic follows those reference operations and identifies
+the terminal transferase and dUTP inputs for the last operation.
+The study-specific historical revision, preparation scale, occupied
+contacts and raw sequencing geometry remain open.
+[Applied Biosystems 4442695A, pp. 1–3 and 8–11](https://tools.thermofisher.com/content/sfs/manuals/4442695.pdf#page=9)

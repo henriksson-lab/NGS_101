@@ -104,3 +104,20 @@ complement that would be produced if extension from the opposite junction
 traversed the long arm. The remaining 5′ primer sequence is unpaired.
 The study-specific adapter and extent of extension remain open.
 [Illumina sequence letter, p. 10](https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10)
+
+The final Online Methods describe a separate analytical PCR to choose
+the preparative cycle count. The graph allocates 0.5 µl of converted
+DNA to that assay, then follows the retained DNA into preparative PCR.
+The analytical product has a QC terminal.
+[Final Online Methods, MspI RRBS library construction](https://moodle2.units.it/pluginfile.php/465591/mod_folder/content/0/Meissner2008.pdf?forcedownload=1#page=6)
+
+### The historical primer pair on one conditional molecule
+
+The December 2008 Illumina Genome Analyzer letter corroborates the exact
+genomic adapter and primer bodies previously checked in the 2012 letter.
+The diagram now follows the inferred primer 2.1 copy from the retained
+donor junction, across the converted insert, to the full complementary
+long arm. Primer 1.1 pairs on that same computed daughter. The definite
+vendor orders support the reference geometry, while the actual study
+adapter stock and occupied primers remain unresolved.
+[Illumina December 2008 letter, p. 1](https://www.seqanswers.com/filedata/fetch?id=303216#page=1)

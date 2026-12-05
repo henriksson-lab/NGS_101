@@ -55,3 +55,17 @@ and 21-base randomized binding region in the product that enters
 protein binding. Complete flanks, the reverse-primer order, and the
 later production normalization and read geometry remain open.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2794170/)
+
+## Normalized pool into sequencing
+
+The original Sequencing and Experimental design sections identify the
+combined normalized outputs as the sequencing pool. The graph now types
+both the normalized DNA and pooled output as library material and carries
+a representative leader, condition barcode and binding region into the
+sequencing endpoint. The original specifies GA I and GA II runs with
+version 1 reagents. The 93-mer flanks, production-PCR conditions and
+native sequencing primer contacts remain unresolved. The 2012
+polyamide application specifies a separate normalization and amplification
+procedure and was not used to fill the original protocol's gaps.
+[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2794170/)
+[2012 polyamide application, Experimental Section](https://pmc.ncbi.nlm.nih.gov/articles/PMC3483022/)

@@ -234,18 +234,21 @@ def protocol_graph():
                          bead_bound, bead_bound.state, kind=K.LIBRARY, inferred=True)
     cleaned = cleanup(g, 'library', 'INFERRED — collect the kit-buffer eluate for loading',
                       abb_washed, abb_washed.state, kind=K.LIBRARY, inferred=True)
-    loaded = g.product('loaded_library', 'Selected native library for one flow cell',
-                       K.LIBRARY, state=cleaned.state)
+    loading_source = 'Associated author manuscript PMC7704922, Nanopore sequencing Methods'
+    loaded = g.product('loaded_library', 'More than 400 ng of adapter-ligated DNA for one flow cell',
+                       K.LIBRARY, state=cleaned.state, source=loading_source)
     remainder = g.product('library_remainder', 'Library stock outside the selected loading',
                           K.LIBRARY, state=cleaned.state)
-    g.react('allocate_loading', 'Allocate the selected flow-cell input from the cleaned library',
-            S.SPLIT, ((cleaned, R.TEMPLATE),), (loaded, remainder))
+    g.react('allocate_loading', 'Load more than 400 ng of adapter-ligated DNA per flow cell',
+            S.SPLIT, ((cleaned, R.TEMPLATE),), (loaded, remainder),
+            changes_molecule=False, source=loading_source)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Untransferred library amount and subsequent fate are unassigned.'))
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         limitation=ACQUISITION + ' The source loaded greater than 400 ng per flow cell. '
                    'Full leader adapter orders and the study kit revision remain unresolved.'))
+    g.declare_reviewed_scope(('loaded_library',), loading_source)
     # Literal associated-main operational scope; no graph-enumerated coverage.
     g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_stock','shear','end_prep_stock','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)
     g.declare_reviewed_scope(

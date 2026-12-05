@@ -76,3 +76,14 @@ The preview now tracks the RT primer at the 5′ end of the first-strand cDNA an
 The directly cited eCLIP original confirms the general RNA-end repair, RNA adapter, reverse transcription, cDNA 3′ adapter and silane-cleanup architecture. Its AffinityScript, ExoSAP-IT, qPCR and acquisition settings remain specific to eCLIP. The source-qualified m1A-MAP graph follows its own printed oligos and TGIRT procedure. [eCLIP original, eCLIP-seq library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4887338/).
 
 The defining Methods S1 is still unverified. A renewed PMC request returned HTML and the attempted Elsevier CDN PDF returned HTTP 404. The directly cited 2016 m1A-ID-seq immunoprecipitation method also remains open. Actual PCR conditions, exact index members, physical sequencing-primer geometry and final-version comparison remain outside the scope of this repair. The published manuscript identifies GSE102040; no raw reads were sampled before resolving those procedural sources.
+
+## Paired reads on the selected PCR duplex
+
+The defining manuscript reports HiSeq X Ten paired-end 150 bp and
+places the ten-base barcode at the beginning of Read 2. On the computed
+duplex, the reference Read 2 primer matches across the PCR reverse
+suffix and one additional base derived from the cDNA adapter. The
+calculated Read 2 starts with the ten-base barcode. The reference
+Read 1 primer matches the opposite end. The loaded run primers,
+sample index and exact index acquisition remain open.
+[Defining manuscript STAR Methods and read preprocessing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5722686/)

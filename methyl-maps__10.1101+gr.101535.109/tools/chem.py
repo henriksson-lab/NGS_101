@@ -128,14 +128,52 @@ def protocol_graph():
     graph.react("select_band", "Recover the 156-base production-library band", StepKind.SELECTION,
                 ((production_product, InputRole.TEMPLATE), (page, InputRole.SELECTION)), (selected, waste))
     graph.discard(waste, "Outside the source-selected gel fraction.")
-    epcr = graph.input("solid_emulsion", "Applied Biosystems SOLiD emulsion PCR supplies",
+    bead_guide = 'Applied Biosystems SOLiD 3 Plus Templated Bead Preparation Guide 4442695A, pp. 1–3, 8–11'
+    epcr = graph.input("solid_emulsion", "SOLiD emulsion PCR conditions, exact study scale unassigned",
                        MaterialKind.CONDITION)
+    beads = graph.input("solid_p1_beads", "Guide-reference P1 DNA beads", MaterialKind.SELECTION)
+    emulsion = graph.product("solid_emulsion_product", "Emulsion with templated and untemplated beads",
+                             MaterialKind.MOLECULAR)
+    graph.react("emulsion_pcr", "Prepare bead-bound templates by SOLiD emulsion PCR",
+                StepKind.MAGIC, ((selected, InputRole.TEMPLATE), (epcr, InputRole.CONDITION),
+                                 (beads, InputRole.SELECTION)),
+                (emulsion,), reason="The guide comparison establishes the P1 bead role. "
+                                     "The study's historical ePCR stock and contact remain open.",
+                source=bead_guide)
+    wash = graph.input("solid_bead_recovery", "Guide-reference emulsion break and bead wash",
+                       MaterialKind.CONDITION)
+    recovered = graph.product("solid_recovered_beads", "Recovered bead preparation",
+                              MaterialKind.MOLECULAR)
+    emulsion_waste = graph.product("solid_emulsion_waste", "Removed emulsion and wash fractions",
+                                   MaterialKind.WASTE)
+    graph.react("solid_recover", "INFERRED — break the emulsion and recover the bead fraction",
+                StepKind.CLEANUP, ((emulsion, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+                (recovered, emulsion_waste), source=bead_guide)
+    graph.discard(emulsion_waste, "Removed emulsion and wash material.")
+    enrichment = graph.input("solid_enrichment", "Guide-reference templated-bead enrichment",
+                             MaterialKind.SELECTION)
+    retained = graph.product("solid_enriched_beads", "Enriched bead-bound library preparation",
+                             MaterialKind.MOLECULAR)
+    other_beads = graph.product("solid_unretained_beads", "Unretained bead fraction", MaterialKind.WASTE)
+    graph.react("solid_enrich", "INFERRED — enrich beads carrying amplified templates",
+                StepKind.SELECTION, ((recovered, InputRole.TEMPLATE),
+                                     (enrichment, InputRole.SELECTION)),
+                (retained, other_beads), source=bead_guide)
+    graph.discard(other_beads, "Fraction excluded by the reference bead enrichment.")
+    end_enzyme = graph.input("solid_end_enzyme", "Guide-reference terminal transferase",
+                             MaterialKind.CATALYST)
+    end_dutp = graph.input("solid_end_dutp", "Guide-reference dUTP end-modification supply",
+                           MaterialKind.MOLECULAR)
     library = graph.product("library", "Bead-amplified SOLiD mate-pair sequencing preparation",
                             MaterialKind.LIBRARY)
-    graph.react("emulsion_pcr", "Prepare bead-bound templates by SOLiD emulsion PCR",
-                StepKind.MAGIC, ((selected, InputRole.TEMPLATE), (epcr, InputRole.CONDITION)),
-                (library,), reason="The study delegates the emulsion PCR to the SOLiD protocol. "
-                                     "Its exact historical revision and molecular inventory remain open.")
+    graph.react("solid_end_modify", "INFERRED — modify bead-bound template ends for deposition",
+                StepKind.TAILING, ((retained, InputRole.TEMPLATE),
+                                   (end_enzyme, InputRole.CATALYST),
+                                   (end_dutp, InputRole.STRUCTURAL)),
+                (library,), source=bead_guide)
+    graph.declare_reviewed_scope(
+        ("solid_p1_beads", "solid_bead_recovery", "solid_recover", "solid_enrichment",
+         "solid_enrich", "solid_end_enzyme", "solid_end_dutp", "solid_end_modify"), bead_guide)
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":25, "Read 2":25},
         limitation="The SOLiD acquisition reports 25-base R2 and F2 tags. "

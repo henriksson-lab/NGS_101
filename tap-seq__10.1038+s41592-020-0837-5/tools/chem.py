@@ -154,7 +154,7 @@ def protocol_graph():
     lib=qc(g,'final_bioanalyzer',lib,'PublishedSI1ng final eluate forBioAnalyzer; transfer volume unassigned')
     lib=aliquot(g,'loading',lib,'Selected source sequencing contribution; loading amounts/untransferred stock unassigned')
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1'),read_lengths=READ_LENGTHS,
-        limitation='Main Methods: Read1 cell barcode+UMI26cycles; Read2 cDNA approximately58cycles; i7 sample index8cycles. Read2=58 is the representative approximate source schedule, not a fixed mandatory run length. Read 1 identifier cycles are checked on the selected PCR3 strand. Complete native strand and opposing sequencing geometry remain open.'))
+        limitation='Main Methods: Read1 cell barcode+UMI26cycles; Read2 cDNA approximately58cycles; i7 sample index8cycles. Read2=58 is the representative approximate source schedule, not a fixed mandatory run length. Read 1 identifier cycles and the opposite Read 2 and i7 contacts are checked on the conditional ARFIP2 PCR3 strand. Actual native flanks, run stocks and index assignment remain open.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(ADDITIONAL_REVIEWED,SOURCE)
     g.add_source_item(SourceItem('unassembled_source','Full source primer-pool, intermediate and final-strand assembly',LIMIT+' Source material is available for follow-up; not an absence finding.'))
@@ -225,6 +225,15 @@ def render_page():
     graph = protocol_graph()
     library = Construct(graph.materials['loading_selected'].state.strands['top'].segs)
     r1 = sp.TRUSEQ['R1']
+    r2 = sp.NEXTERA['R2']
+    i7 = sp.NEXTERA['I1']
+    read2_site = sp.locate(library, r2)
+    index_site = sp.locate(library, i7)
+    if (read2_site is None or read2_site.free5 or read2_site.strand != 'top'
+            or read2_site.reads_from != 'Retained nested primer-derived region'
+            or index_site is None or index_site.free5 or index_site.strand != 'bottom'
+            or index_site.reads_from != "sample index'"):
+        raise ValueError('The reference Read 2 and i7 primers must face the target and index respectively')
     read1_spans = sp.feature_spans(library, (r1,), {r1.role: READ_LENGTHS[r1.role]})
     read1_label = ', '.join(f'{span.segment} cycles {span.cycles}' for span in read1_spans)
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
@@ -232,6 +241,11 @@ def render_page():
         info(LIMIT),info(SOURCE_NOTICES),handoff_section(graph),markup(graph),
         workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
         info('INFERRED — Read 1 from the selected PCR3 strand. ' + read1_label + '.'),
+        sp.diagram(library, (r1, r2, i7),
+                   caption='INFERRED — Read 1, Read 2 and i7 contacts on the selected ARFIP2 PCR3 strand.'),
+        info('The Read 2 contact faces the remaining ARFIP2 primer-derived interval. The '
+             'i7 contact faces the eight-base sample index. Actual run primer stocks '
+             'and the target transcript register remain open.'),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</div>'])
 
 def selftest():

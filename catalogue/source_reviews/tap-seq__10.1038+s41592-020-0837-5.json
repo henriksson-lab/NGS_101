@@ -90,6 +90,20 @@
       ],
       "oligo_scraper": "Ran whole-bundle scraper and checked relevant PCR3 primers in published Table S6, excluding perturbation reagents.",
       "verification": "21 tests, private build, visible sequence, pairing lint, source review and source-oligo guard. Existing required full-assembly hold stays active."
+    },
+    {
+      "round": "post-3140",
+      "reviewer": "checkpoint_3140_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "ARFIP2 reference PCR3 strand and reported Read 2/i7 acquisition.",
+      "locations": "Associated study PMC7610614 PDF lines 710–713; Table S1 Panel 1 ARFIP2 outer/inner order row and Table S6 Targeted10X and N7XX rows.",
+      "findings": "Full Nextera Read 2 and Index 1 contacts pair in opposite orientations on the selected calculated product. Read 2 faces the retained ARFIP2 primer-derived interval, while Index 1 reads the sample index first. This does not assign physical study stocks.",
+      "deferred": [
+        "Exact GENCODE target register and gene-panel assemblies, actual final library and run primer stocks, study index assignments. Required unassembled_source still blocks promotion."
+      ],
+      "oligo_scraper": "Cached bundle scraped; fixed study orders were checked in original tables.",
+      "verification": "25 protocol checks, explicit full primer contacts, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
     }
   ],
   "linked_information": {

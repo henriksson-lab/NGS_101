@@ -7,10 +7,10 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'lib'))
-from chemdraw import Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
-from illumina import INDEX2_PRIMER_RC, INDEX1_PRIMER, TRUSEQ_READ2
+from chemdraw import Construct, Scene, Segment, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
+from illumina import INDEX2_PRIMER_RC, INDEX1_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
     StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem,
     AnnotationSlot, SourceClaim, SourceCoverage, SourceDiscrepancy)
@@ -147,6 +147,31 @@ def vendor_index_contact():
                  pair=(footprint.name, adapter.name), unpaired=(extension.name,),
                  label='Conditional NEB E7335-family contact')
     return scene
+
+def vendor_universal_contact():
+    """Reference contact after copying the RT-derived end of the ligated cDNA."""
+    template = Construct(adapted_cdna_view().strands["cDNA"].segs,
+                         name="Representative adapter-ligated first strand")
+    index_contact = Construct([
+        Segment("Index primer 5′ region; index unassigned", "[index and 5′ region]",
+                placeholder=True, inferred=True),
+        Segment("NEB-family index 3′ tract", TRUSEQ_READ2[-len(DNA_ADAPTER_BODY):],
+                inferred=True),
+    ])
+    indexed_copy = PrimerExtension(
+        template, index_contact, len(DNA_ADAPTER_BODY),
+        "The indexed contact can initiate copying of the cDNA through the RT-primer arm.",
+        template_mod3="SpC3",
+    ).product("Reference index-initiated first copy")
+    universal = Construct([
+        Segment("NEB universal PCR primer", TRUSEQ_P5_FULL, inferred=True,
+                note="Vendor order includes a phosphorothioate bond before the terminal T"),
+    ])
+    return PrimerExtension(
+        indexed_copy, universal, len(RT_PRIMER),
+        "The universal primer’s terminal tract pairs to the copied RT-primer region.",
+    )
+
 
 def sequence_of(sc):
     return ''.join(s.top for strand in sc.strands.values() for s in strand.segs)
@@ -294,7 +319,7 @@ def protocol_graph():
     pr=g.input('neb_index','Source1ulNEBindexprimer; wholebody/indexchoiceunassembled',K.OLIGO)
     op('pcr','Source50ul:23cDNA/25master/1universal/1index;98C30s,98C10s65C75scyclescuedbyqPCR,65C5min4Chold',S.PCR,
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(cycles,R.CONDITION)),
-       geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. A conditional vendor-family reference has a local adapter-body contact. The actual NEB set, index and occupied first-cycle contacts remain open.'))
+       geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. A conditional vendor-family pair supports consecutive contacts on the adapter body and the copied RT handle. Actual reagent assignments and occupied products remain open.'))
     cleanup('pcr_clean','Source45ulVAHTSbeads on50ulPCR(.9x),two80percentEtOHwashes/elute23ul.1xTE')
     transfer('final_transfer', 'Transfer 21 µL of 23 µL eluate to a new tube for storage at −20 °C')
     lib=g.product('library','Selectedm6AORLHiSeqXTenlibrary; wholemolecules/index/readlandingunassembled',K.LIBRARY)
@@ -345,11 +370,15 @@ def render_page():
         '<h2>RT primer binding</h2>',
         panel(rt_binding_scene().rows(),
               caption='INFERRED — the source-defined local linker–primer duplex, with the upstream RNA unassembled.'),
-        '<h2>Conditional preparative PCR contact</h2>',
+        '<h2>Conditional preparative PCR contacts</h2>',
         panel(vendor_index_contact().rows(),
               caption='INFERRED — the documented NEB E7335-family index primer tail can '
                       'pair to the published cDNA adapter body. The study primer set, '
                       'index choice and exact occupied substrate remain open.'),
+        panel(vendor_universal_contact().rows(),
+              caption='INFERRED — the documented NEB universal primer pairs to the '
+                      'RT-primer region after index-initiated copying. This is a '
+                      'vendor-family reference with no study index assignment.'),
         '</main>',
     ))
 

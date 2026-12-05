@@ -53,6 +53,18 @@ The associated manuscript’s “Design considerations for RNA Bind-n-Seq experi
 
 🟡 The private RT view derives the contiguous 15-base contact at the primer 3′ end from the printed sequences. The distal primer sequence differs from the expected complement of the printed RNA flank, and the primer extends one base further. The source RNA flank also agrees with the complement of the printed transcription template. The model preserves both stocks as printed and leaves actual distal pairing, extension extent and full cDNA/PCR geometry open.
 
-🟢 PCR uses Phusion for 8–10 cycles, with `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGACGATC` (RP1) and one of RPI1–RPI10. The common indexed-primer form is `CAAGCAGAAGACGGCATACGAGAT[6-nt index]GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`. The printed index intervals, in primer order, are `GTGATG`, `ACATCG`, `GCCTAA`, `TGGTCA`, `CACTGT`, `ATTGGC`, `GATCTG`, `TCAAGT`, `CTGATC`, and `AAGCTA`. The 8% TBE polyacrylamide gel separates the selected final library from the PCR mixture.
+🟢 PCR uses Phusion for 8–10 cycles, with `AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGACGATC` (RP1) and one of RPI1–RPI10. The common indexed-primer form is `CAAGCAGAAGACGGCATACGAGAT[6-nt index]GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA`. The printed index intervals, in primer order, are `CGTGAT`, `ACATCG`, `GCCTAA`, `TGGTCA`, `CACTGT`, `ATTGGC`, `GATCTG`, `TCAAGT`, `CTGATC`, and `AAGCTA`. The 8% TBE polyacrylamide gel separates the selected final library from the PCR mixture.
 
 The historical SuperScript III instructions cited in §1.3 still need version-specific review, along with the graph’s prepared RNA and input-comparator routes, final main Methods applicability, per-library index assignments, PCR landing geometry, complete library and sequencer read geometry. No public reads were sampled.
+
+## Sequential PCR contacts
+
+The defining supplement prints the N40 RNA’s two fixed flanks and the
+RP1 and indexed RPI orders. If reverse transcription reaches the RNA’s
+5′ flank, RP1 pairs to its complement on the first-strand cDNA. Copying
+through the RT primer then provides the 21-base RPI contact. The private
+view checks both contacts in order and leaves the selected sample index
+unassigned. RPI1 is transcribed as `CGTGAT`, as printed in the
+supplement. Actual full-length occupancy, sequencing primer placement,
+and the historical RT procedural instructions remain open.
+[Published Supplemental Methods §§1.2–1.3](https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf)

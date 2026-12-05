@@ -76,3 +76,16 @@ The June 2016 NEB E6200 v6.0 manual is a candidate locator whose relationship
 to the study version remains unverified. No reads were sampled while the
 procedural source review remains open. The native reaction steps still lack an
 assigned exact sequence and the model remains a private preview.
+
+### Experiment 1 NEBNext library preparation
+
+The original Results name NEBNext ChIP-Seq Library Prep for experiment 1.
+The accessible E6200 v6.0 manual, dated June 2016, establishes the
+kit-family sequence from end repair and dA tailing through adapter
+ligation, USER treatment for the offered NEBNext adapter route, PCR,
+and bead recovery. The private schematic uses these operations as an
+inferred reference for the experiment 1 workflow. The exact study
+revision, adapter option, PCR and sequencing contacts remain open.
+Experiment 2 retains its separate IntegenX PrepX workflow.
+[Original NSCR Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC4381527/)
+[NEB E6200 v6.0 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale6200.pdf)

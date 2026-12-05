@@ -20,7 +20,12 @@ FINAL_CAPTION='Native library roles; sample barcode6nt is source-positive, compl
 REPORTED_CYCLES=101
 REPORTED_READ_NT=100
 SEQUENCING_INTRO=f'The paper reports{REPORTED_CYCLES}cycles on HiSeq2000/2500/4000 and{REPORTED_READ_NT}nt reads. SE/PE mode and native index acquisition remain unassigned; pulldown/input enrichment supplies the distance signal.'
-SEQUENCING_UNAVAILABLE='Native sequencing-primer sites, read mode and index acquisition remain unassigned.'
+SEQUENCING_UNAVAILABLE = (
+    'The archive lists SON condition 1 pulldown GSM2157131/SRR3538917 as single-end '
+    'HiSeq 2000. GEO identifies GSM2157133/SRR3538919 as the shared input for this '
+    'pull-down and the second pull-down. The input read layout, native primer sites '
+    'and index acquisition remain open.'
+)
 SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
 SHOW_READ_CONTENT=False
 READ_SPECS=tuple(sp.read_spec(r,'unassigned','Source101sequencing cycles/100nt reads; role/mode unassigned' if r.startswith('Read') else 'Physical6nt sample barcode does not assign index acquisition','undetermined') for r in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))

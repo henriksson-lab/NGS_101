@@ -99,6 +99,20 @@
       ],
       "oligo_scraper": "Ran on current cache, zero hits, no absence conclusion.",
       "verification": "13 focused tests, private build, pairing lint, docs and scope review. No exact oligos asserted."
+    },
+    {
+      "round": "post-3140",
+      "reviewer": "checkpoint_3140_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Selected CELF1 and zero-protein library PCR contact references.",
+      "locations": "Published Molecular Cell supplement S109727651400327X-mmc1, Supplemental Methods §§1.2–1.3 pp. 3–5, text lines 989–1035 and rendered RPI1 ordering across the printed line break.",
+      "findings": "RP1 has a 21-base terminal contact on the copied RNA flank. Its daughter provides a 21-base RPI contact on the copied RT arm. Corrected repository RPI1 transcription to the printed CGTGAT.",
+      "deferred": [
+        "Exact historical SuperScript III procedural source, actual extent/occupancy of copied products, per-library index and read geometry, original input comparator preparation. The unassembled graph source item remains open."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped; fixed orders and index were checked in final supplement.",
+      "verification": "13 protocol checks, explicit two 21-base contacts, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
     }
   ],
   "linked_information": {

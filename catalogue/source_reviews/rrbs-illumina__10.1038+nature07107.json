@@ -3,6 +3,20 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "illumina_dec2008_genomic_oligos",
+      "role": "vendor",
+      "locator": "https://www.seqanswers.com/filedata/fetch?id=303216",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Genome Analyzer Sequence Information for Customers, December 2008",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Page 1, Genomic DNA oligonucleotide sequences; compared with Meissner final Online Methods p. 6",
+        "finding": "The older letter independently corroborates the vendor reference used in the model. Conditional primer 2.1 copying creates the full complementary long-arm site later checked for primer 1.1. The source does not establish exact study stock or native contacts. The defining GSE11034 series metadata reader returned a verification gate. No reads were sampled."
+      }
+    },
+    {
       "id": "article",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/rrbs-illumina__10.1038+nature07107/nature07107_PMC2896277.xml.txt",

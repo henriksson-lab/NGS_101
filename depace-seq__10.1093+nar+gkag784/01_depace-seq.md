@@ -96,3 +96,12 @@ and P7 geometry, and indexing remain unresolved. No reads were
 sampled.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC13443447/)
 [Vazyme ND607 manual](https://cellagentech.com/content/product_files/Vazyme/ND607_VAHTS_Universal_Library_Prep-Kit_V3.pdf)
+
+The published L-library Methods specify post-PCR bead selection and a
+Qubit concentration measurement. The graph allocates material to that
+measurement and retains the production library. The separate R-library
+Methods carry the R preparation through its reported PCR program to the
+sequencing handoff and leave any additional R post-PCR workup open.
+Both endpoints are typed as libraries with the reported paired-end
+150 bp acquisition.
+[Published L-library, R-library and Sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13443447/)

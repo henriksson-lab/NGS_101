@@ -135,6 +135,23 @@ def additive_extension_view():
         anneal_nt=len(ADDITIVE_SI),
         statement='The full published SI additive primer pairs within the copied tag handle.')
 
+def rpi_contact_reference():
+    """Compare the RPIX footprint when the SI additive primer supplies the handle."""
+    additive, adjacent_base, tag, *_ = additive_extension_view().product().segments
+    interval = additive.top + adjacent_base.top
+    template = Construct((
+        Segment('Sample tag on the candidate template', tag.top, placeholder=True,
+                feature=tag.feature, inferred=True),
+        Segment('Copy of the SI additive-primer interval and its first extended base',
+                revcomp(interval), inferred=True),
+    ))
+    return PrimerExtension(
+        template, rpi_primer(), anneal_nt=len(interval),
+        statement='The RPIX primer can pair across the copied SI additive-primer interval '
+                  'and the first base extended from it if this strand survives enrichment.',
+    )
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     cells=g.input('cells','Source prepared single-cell suspension; independent sample label per pool',K.BIOLOGICAL,primary=True)
@@ -258,6 +275,8 @@ def detail():
                'MULTI-seq tag library is still open.')
         + panel(additive_extension_view().rows(),
                 caption='INFERRED — the SI additive primer pairs within the representative bead-primed tag copy')
+        + panel(rpi_contact_reference().rows(),
+                caption='INFERRED — the RPIX contact on a copy of the SI additive primer')
         + panel(MembraneComplex().scene().rows(), caption='Published SI molecular-interface variant')
         + panel(MembraneComplex('published_main').scene().rows(),
                 caption='Final main-article molecular-interface variant')

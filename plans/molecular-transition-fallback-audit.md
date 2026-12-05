@@ -2132,3 +2132,14 @@ test a proposed contact, then carry it into the main reaction only when
 the study source supports that assignment. For each disabled entry,
 check the publication gates after repair and record the precise reason
 for keeping it disabled if a required gate still fails.
+
+### Checkpoint 3140 source priorities
+
+Each of the 839 current catalogue entries appears in a transition audit
+ledger. A ledger entry records a pass at a defined scope. Start this round
+with disabled entries whose cached originals support a plausible repair
+of their remaining publication gate. Read the actual verifier output and
+source checklist together, and distinguish an unrecorded procedural
+dependency from a modelling or presentation error. Repair and rerun the
+gate. Promote only after the normal schematic and catalogue checks pass.
+Keep other disabled and published entries in the rolling audit.

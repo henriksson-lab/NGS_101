@@ -111,3 +111,15 @@ The same kit reference prints Index Primer 1 on p. 18. The model
 copies the selected first strand from the SR primer and checks the
 indexed primer's 3′ tract on the copied RT-primer region. Index 1 is
 a vendor example. The exact study oligos and occupied sites remain open.
+
+## Size QC and single-end acquisition
+
+The authors’ detailed protocol, steps 60–62, follows the purified
+DNA through analytical sizing and single-end 75-base sequencing on
+the NextSeq 500. Its example identifies the original murine TRAC-seq
+dataset. The private page now follows a kit-reference PCR duplex
+through cleanup and allocation of a size-QC aliquot, then identifies
+the retained library as the single-end sequencing input. The illustrated
+index is a NEB vendor example. Actual study index assignments and
+sequencing-primer placement remain open.
+[Authors’ detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/)

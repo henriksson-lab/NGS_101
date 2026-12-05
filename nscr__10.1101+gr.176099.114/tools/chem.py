@@ -8,6 +8,7 @@ from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, 
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from page import head, info
 
@@ -134,6 +135,73 @@ def seqplex(g, template, experiment):
     return cleaned
 
 
+def nebnext_reference(g, x):
+    source = 'NEBNext ChIP-Seq Library Prep Reagent Set E6200, v6.0 June 2016, §§1.1–1.8'
+    core = Segment('Unknown paired SeqPlex DNA window', 'XXXX', placeholder=True)
+    blunt = Scene.duplex((core,), label='Inferred selected blunt repair product')
+    repaired = op(g, 'chip_end_repair', 'INFERRED — polish the selected WGA duplex',
+                  S.END_REPAIR, x, blunt, 'T4 DNA polymerase, PNK and DNA polymerase I',
+                  K.CATALYST, R.CATALYST)
+    recovered = cleanup(g, 'chip_repair_clean', 'INFERRED — bead cleanup after end repair',
+                        repaired, repaired.state)
+    tailed = dA_tailed_scene(EndPreparedDuplex(Construct((core,)), five_prime_phosphate=True,
+                                               overhang_inferred=True))
+    tail_enzyme = g.input('chip_tail_stock', 'Klenow exo-minus in the E6200 reference', K.CATALYST,
+                          inferred=True, source=source)
+    tail_nt = g.input('chip_tail_datp', 'Kit dATP for A-tailing', K.MOLECULAR,
+                      inferred=True, source=source)
+    extended = g.product('chip_tailed', 'Inferred duplex with opposing 3′ dA ends',
+                         K.MOLECULAR, state=tailed, inferred=True)
+    g.react('chip_tail', 'INFERRED — add opposing 3′ dA ends', S.TAILING,
+            ((recovered, R.TEMPLATE), (tail_enzyme, R.CATALYST), (tail_nt, R.STRUCTURAL)),
+            (extended,), source=source)
+    tail_clean = cleanup(g, 'chip_tail_clean', 'INFERRED — recover the dA-tailed DNA',
+                         extended, extended.state)
+    geometry = reported_adapter_end(
+        'Reference NEBNext Adaptor', kind='cohesive', polarity='3-prime',
+        terminal_sequence='T', substrate_scenes=(tailed,), inferred=True,
+        statement='E6200 v6.0 ligates a NEBNext adaptor to dA-tailed DNA. Study oligo choice is unknown.',
+    )
+    adapter = g.input('chip_adapter', 'Compatible NEBNext hairpin adapter family', K.ADAPTER,
+                      state=geometry.scenes[0], inferred=True, source=source)
+    ligase = g.input('chip_ligase', 'Quick T4 DNA Ligase in the E6200 reference', K.CATALYST,
+                     inferred=True, source=source)
+    ligated = g.product('chip_ligated', 'Adapter-bearing SeqPlex DNA in the candidate kit route',
+                        K.MOLECULAR, state=pop('End-ligated DNA; complete sealed junctions unresolved'),
+                        inferred=True)
+    g.react('chip_ligate', 'INFERRED — ligate adapters to the prepared DNA', S.LIGATION,
+            ((tail_clean, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (ligated,), geometry=geometry, source=source)
+    opened = op(g, 'chip_user', 'INFERRED — open the attached NEBNext adapter with USER',
+                S.DIGESTION, ligated, pop('Opened adapter-bearing DNA with unknown primer sites'),
+                'USER in the E6200 NEBNext-adapter option', K.CATALYST, R.CATALYST)
+    ready = cleanup(g, 'chip_ligation_clean', 'INFERRED — clean the opened ligation product',
+                    opened, opened.state)
+    f = g.input('chip_forward', 'Unassigned NEBNext PCR primer component', K.OLIGO)
+    r = g.input('chip_reverse', 'Unassigned NEBNext indexed primer component', K.OLIGO)
+    enzyme = g.input('chip_pcr_enzyme', 'Reference NEBNext Q5 Hot Start HiFi PCR mix',
+                     K.CATALYST, inferred=True, source=source)
+    pcr = g.product('chip_pcr', 'Amplified reference library and remaining reaction species',
+                    K.MOLECULAR, state=ready.state, inferred=True)
+    g.react('library_prep', 'INFERRED — amplify the NEBNextChIPSeq experiment 1 library',
+            S.PCR, ((ready, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST)),
+            (pcr,), geometry=PCRGeometry.unavailable(
+                ready.state, reason='The E6200 manual supports several oligo sets. The historical '
+                                    'study set, index and occupied primer contacts remain unassigned.'),
+            source=source)
+    result = cleanup(g, 'chip_pcr_clean', 'INFERRED — recover the amplified library with beads',
+                     pcr, pcr.state)
+    g.declare_reviewed_scope((
+        'chip_end_repair_stock', 'chip_end_repair', 'chip_repair_clean_condition',
+        'chip_repair_clean_step', 'chip_tail_stock', 'chip_tail_datp', 'chip_tail', 'chip_tail_clean_condition',
+        'chip_tail_clean_step', 'chip_adapter', 'chip_ligase', 'chip_ligate', 'chip_user_stock',
+        'chip_user', 'chip_ligation_clean_condition', 'chip_ligation_clean_step',
+        'chip_forward', 'chip_reverse', 'chip_pcr_enzyme', 'library_prep',
+        'chip_pcr_clean_condition', 'chip_pcr_clean_step',
+    ), source)
+    return result
+
+
 def pending(g,label):
     g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
 
@@ -213,7 +281,12 @@ def experiment_graph(experiment):
     g.react('split_r','Source unamplified R control aliquot separation before amplification',S.GENERIC,((released,R.TEMPLATE),(splitcond,R.CONDITION)),(control,wga_input),changes_molecule=False,reason='Physical source aliquot division, exact fraction unassigned.')
     g.mark_terminal(Terminal(control.id,Disposition.STORED,'Source saved unamplified R control; no synthetic library route assigned.'))
     x = seqplex(g, wga_input, experiment)
-    x=op(g,'library_prep','Source '+('NEBNextChIPSeq experiment1' if experiment==1 else 'IntegenXPrepXDNAChIP experiment2')+' library preparation',S.MAGIC,x,pop('source Illumina library preparation; historical geometry and workup internals unreviewed'),'Aggregate historical library reagent allocations; manufacturing/packaging unreviewed',K.MOLECULAR,R.STRUCTURAL)
+    if experiment == 1:
+        x = nebnext_reference(g, x)
+    else:
+        x = op(g, 'library_prep', 'Source IntegenXPrepXDNAChIP experiment2 library preparation',
+               S.MAGIC, x, pop('Source library preparation; historical geometry and workup unreviewed'),
+               'Aggregate historical PrepX reagent allocations', K.MOLECULAR, R.STRUCTURAL)
     final=g.product('library','source sequencing library handoff',K.LIBRARY,state=x.state)
     cond=g.input('handoff_condition','source library handoff; no invented additional purification',K.CONDITION)
     g.react('handoff','Original source library endpoint',S.GENERIC,((x,R.TEMPLATE),(cond,R.CONDITION)),(final,),changes_molecule=False,reason='Typed acquisition handoff only; not a new chemical operation.')

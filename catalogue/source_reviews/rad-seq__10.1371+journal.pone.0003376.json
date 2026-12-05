@@ -3,6 +3,34 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "coyne_y_design_original",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC520878/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Coyne et al., 2004, doi:10.1128/AEM.70.9.5298-5304.2004",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Results, Modified SAGE protocol and Fig. 1 caption",
+        "finding": "The Y-linker design requires a founding extension from the Heel side before a linker primer can bind. Baird Fig. 1 cites this selective principle and prints its own DNA library reagents. The Coyne SAGE linkers, cDNA and enzyme recipe are outside the selected RAD route."
+      }
+    },
+    {
+      "id": "illumina_dec2008_genomic_reference",
+      "role": "vendor",
+      "locator": "https://www.seqanswers.com/filedata/fetch?id=303216",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Sequence Information for Customers, December 2008, Genome Analyzer",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Page 1, Genomic DNA Sequencing Primer",
+        "finding": "The period genomic sequencing primer contacts the selected RAD library and would read the inline barcode first. The exact study kit configuration and acquired run lengths remain open. No reads were sampled."
+      }
+    },
+    {
       "id": "published_main",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/rad-seq__10.1371+journal.pone.0003376/journal.pone.0003376_PMC2557064.xml.txt",

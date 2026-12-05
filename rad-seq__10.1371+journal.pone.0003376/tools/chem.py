@@ -7,8 +7,9 @@ import illumina as il
 from chemdraw import Scene, Segment, Construct, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from page import head, info
+import seqprimers as sp
 
 PAGE_FILE = 'rad-seq.html'
 SOURCE = 'Baird et al.2008 DOI10.1371/journal.pone.0003376;published PMC2557064 Results72/Fig1 and Methods141/145.'
@@ -114,6 +115,26 @@ def p2_prepared_end():
     return sc
 
 
+
+def selected_pcr_copy():
+    # The P2-B 3′ end joins the genomic 5′ end opposite the distal dA.
+    # This original strand then leads across the insert to the P1-forward site.
+    p1_bottom = p1_genomic_end(joined=True).strands['bottom'].segs
+    original = Construct([Segment('Original P2-B arm', P2_B), *p1_bottom],
+                         name='Conditional P2-B–insert–P1 original strand')
+    primer = Construct([Segment('Source P1-forward primer', FORWARD)])
+    return PrimerExtension(original, primer, len(FORWARD),
+                           'Inferred P1-forward copy across the selected SbfI insert into P2-B.')
+
+
+def selective_pcr_reference():
+    first = selected_pcr_copy()
+    daughter = first.product('P1-initiated daughter')
+    reverse = Construct([Segment('Source P2-reverse primer', REVERSE)])
+    second = PrimerExtension(daughter, reverse, len(REVERSE),
+                            'The reverse primer contacts the copied P2-B arm on the daughter.')
+    return first, second
+
 def protocol_graph():
     g = ProtocolGraph('RAD-seq — original SbfI library route', authority=SOURCE, representation='published_instance')
     def op(key,label,kind,material,reagent_label,*,molecular=False,additional=(),drawing=None):
@@ -180,17 +201,48 @@ def protocol_graph():
     copied=g.product('pcr','New P1-initiated PCR copies plus original templates,unligated/non-P1 background and reaction remnants',K.MOLECULAR)
     g.react('amplify','P1-initiated copying creates complementary P2 reverse-primer site before selective amplification;not guaranteed background elimination',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL)),(copied,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Known intended Y-adapter gate is distinct from a checked whole molecular PCR relation;source background/yield not predicted.'))
     dna=cleanup('final_gel',copied,'Source final300–700bp gel purification and10nM dilution')
-    lib=g.product('library','Source original RAD library;full acquired primer/end/run geometry unassembled',K.LIBRARY)
+    daughter = selected_pcr_copy().product('Representative first RAD library strand')
+    lib=g.product('library','Source original RAD library; representative amplified duplex',
+                  K.LIBRARY,
+                  state=Scene.duplex(list(daughter), label='Conditional full traversal of P1 to P2'),
+                  inferred=True)
     g.react('dilute','Source final dilution for acquisition',S.GENERIC,((dna,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Source Illumina Genome Analyzer/Solexa protocols;actual acquired cycles and complete primer geometry not yet assigned. Barcode+26nt computational trimming is not a physical run length.'))
-    g.declare_reviewed_scope(('dna','digest_reagent','digest','digest_inactivation_reagent','digest_inactivation','p1','p1_atp','p1_supplement','p1_ligate_ligase','p1_ligate','ligation_inactivation_reagent','ligation_inactivation','other_samples','sample_pool','shear_reagent','shear','first_gel_procedure','first_gel_step','blunt_reagent','blunt','blunt_cleanup_procedure','blunt_cleanup_step','adenine_supply','a_tail_reagent','a_tail','tail_cleanup_procedure','tail_cleanup_step','p2','p2_ligate','p2_cleanup_procedure','p2_cleanup_step','pcr_split','pcr_primer_mix','primer_components','pcr_mastermix','pcr_components','pcr_water','amplify','final_gel_procedure','final_gel_step','dilute'),SOURCE+' Literal main141 operational scope; whole Y-product/kit/readout obligations unfulfilled.')
+    g.sequence(lib,SequencingPlan(
+        library=daughter, acquired_roles=('Read 1',),
+        limitation='Source Illumina Genome Analyzer/Solexa protocols. The genomic primer '
+                   'reference is compatible with the selected library. Exact acquired cycles '
+                   'and run-level primer identity remain open. Barcode plus 26 nt is a trimming rule.'))
+    g.declare_reviewed_scope(('dna','digest_reagent','digest','digest_inactivation_reagent','digest_inactivation','p1','p1_atp','p1_supplement','p1_ligate_ligase','p1_ligate','ligation_inactivation_reagent','ligation_inactivation','other_samples','sample_pool','shear_reagent','shear','first_gel_procedure','first_gel_step','blunt_reagent','blunt','blunt_cleanup_procedure','blunt_cleanup_step','adenine_supply','a_tail_reagent','a_tail','tail_cleanup_procedure','tail_cleanup_step','p2','p2_ligate','p2_cleanup_procedure','p2_cleanup_step','pcr_split','pcr_primer_mix','primer_components','pcr_mastermix','pcr_components','pcr_water','amplify','final_gel_procedure','final_gel_step','dilute','library'),SOURCE+' Literal main141 operational scope; whole Y-product/kit/readout obligations unfulfilled.')
     g.declare_reviewed_scope(('p2_ligate_ligase',),SOURCE+' Inferred functional ligase requirement for reported P2 joining; no historical enzyme identity/dose asserted.')
-    g.add_source_item(SourceItem('historical_readout','Historical Solexa/Phusion protocols and complete source library geometry','Main141 refers to historical product guidelines;not replaced by a modern kit. Source Fig1 references Coyne2004 for Y-adapter design;direct predecessor original unreviewed.'))
+    g.add_source_item(SourceItem('historical_readout','Historical Solexa/Phusion protocols and complete source library geometry','Main141 refers to historical product guidelines;not replaced by a modern kit. Coyne 2004 modified SAGE Results explains the selective Y-linker design; its actual SAGE linker and amplification are outside the RAD preparation.'))
     return g
 
 
 def render_page():
-    return '\n'.join([head('RAD-seq'),'<main class="wrap"><h1>RAD-seq</h1>','<p><a href="01_rad_seq.html">Research notes</a></p>',info(SOURCE),info('Private incomplete source model. INFERRED — P2 functional ligase is required for reported joining; its actual identity/dose remains unreviewed. Original restriction tagging then random shearing differs from ddRAD. The derived P2 stem and ligated distal end are inferred from the source strands. The selected P1 junction uses the source adapter and NEB SbfI cut geometry. Exact genomic interiors, the first PCR copy and historical readout still need evidence. No absence or full-validation claim.'),panel(p1_scene().rows(),caption='Source SbfI P1 adapter component'),panel(p2_ordering().rows(),caption='Separate P2 ordering strands'),panel(p2_binding_reference().rows(),caption='INFERRED — P2 Y adapter derived from both printed strands'),workflow_panel(workflow_from_protocol_graph(protocol_graph(),'library')),'</main>'])
+    graph = protocol_graph()
+    first, second = selective_pcr_reference()
+    daughter = first.product()
+    read1 = sp.locate(daughter, sp.TRUSEQ['R1'])
+    barcode = next(s for s in daughter if s.feature == INDEX)
+    if read1 is None or not read1.reads.startswith(barcode.top):
+        raise ValueError('The period genomic sequencing primer must read the inline barcode first')
+    return '\n'.join([
+        head('RAD-seq'), '<main class="wrap"><h1>RAD-seq</h1>',
+        '<p><a href="01_rad_seq.html">Research notes</a></p>', info(SOURCE),
+        info('Private incomplete source model. INFERRED — the regional junctions and founding '
+             'PCR copies describe a selected fragment with P1 and P2. The P2 ligase identity, '
+             'exact acquired cycles and loaded historical primer remain open.'),
+        panel(p1_scene().rows(), caption='Source SbfI P1 adapter component'),
+        panel(p2_ordering().rows(), caption='Separate P2 ordering strands'),
+        panel(p2_binding_reference().rows(), caption='INFERRED — P2 Y adapter from both printed strands'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        panel(first.rows(), caption='INFERRED — P1-forward primer creates the first RAD library strand'),
+        panel(second.rows(), caption='INFERRED — P2-reverse primer contacts the copied P2 arm'),
+        info('The December 2008 Illumina genomic sequencing primer is compatible with the '
+             'selected RAD product. It starts at the inline barcode and then reads the '
+             'restriction-site remnant. The particular kit lot and run cycles remain unassigned.'),
+        '</main>',
+    ])
 
 
 def selftest():

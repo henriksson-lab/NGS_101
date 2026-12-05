@@ -117,3 +117,14 @@ Publisher Supplementary Table 1 supplies the custom P5 strands and
 their 3′ dT overhang. The private page relates those two depicted
 terminal bases in a local ligation-ready view. The mechanism that
 installs the A and the complete sealed junction remain unresolved.
+
+## AP-facing P5 seal
+
+The associated manuscript's Results identify the exposed AP-derived
+5′ phosphate as the ligation site. Figure 2c and the published
+Supplementary Table 1 support a representative seal from the
+P5top terminal 3′ hydroxyl to that exposed end. The private model
+carries the same local product through cleanup into PCR. The
+opposing backbone and the origin of the depicted terminal A
+remain open, along with exact PCR and sequencing geometry.
+[Published supplementary information, Table 1](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41557-019-0279-9/MediaObjects/41557_2019_279_MOESM1_ESM.pdf)

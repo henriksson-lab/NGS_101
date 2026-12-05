@@ -55,3 +55,13 @@ of the oligo(dT)–poly(A) contact. The Supplementary Materials PDF linked
 from PMC7234837 returned a download interstitial on this pass. It
 remains unread, so exact NICHE-seq implementation and downstream
 assembly stay open. No reads were sampled.
+
+## Transcription handle in the cited first-strand architecture
+
+Jaitin et al. 2014 Supplementary Table S7 places a T7 promoter in
+the first-strand primer upstream of the cell and molecular tags.
+The private NICHE-seq view now shows that promoter as an inferred
+region of the delegated precursor. The exact local primer order and
+remaining fixed-arm sequence are unassigned, as are the subsequent
+pooling, library construction and read geometry.
+[Cited MARS-seq article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4412462/)

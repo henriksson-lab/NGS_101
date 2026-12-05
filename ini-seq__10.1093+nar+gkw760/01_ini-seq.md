@@ -95,3 +95,10 @@ ini-seq stock. The exact local reaction concentrations, full nuclei
 preparation, occupied genomic synthesis geometry, and historical kit
 revision remain open. No sequencing reads were examined.
 [Krude et al. (1997), Experimental Procedures](https://www.cell.com/article/S0092867400818632/pdf#page=9)
+
+
+The physical input and IP libraries now have separate sequencing
+endpoints. The input endpoint uses the single-end layout in the deposited
+run. The IP endpoint records reported HiSeq 2000 acquisition with its
+layout unassigned. The exact kit lot, primer contacts and cycle and index
+settings remain open.

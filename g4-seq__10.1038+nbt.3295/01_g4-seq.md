@@ -80,3 +80,9 @@ priming handoff and inter-read denaturant. They leave the HP102 mixture
 assignment, historical kit geometry, physical primer contacts and
 study-specific index acquisition open.
 [Published MOESM32 XML](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.3295/MediaObjects/41587_2015_BFnbt3295_MOESM32_ESM.xml)
+
+Both stabilizing-condition graphs now declare the two acquisitions as
+reads of the same original template. The graph records the reviewed
+priming and turnaround operations. Read lengths remain instrument
+specific, and the original scripts do not resolve the exact occupied
+primer sites.
