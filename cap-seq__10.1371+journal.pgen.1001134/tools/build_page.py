@@ -16,7 +16,7 @@ def render_private():
         f'<main class="wrap"><h1>{chem.TITLE}</h1>',
         f'<p><a href="{chem.NOTES}">Research notes</a></p>',
         info(chem.SOURCE), info(chem.CAVEAT),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'flowcell_library')),
         info(chem.SEQUENCING_ENDING),
         '</main>',
     ))

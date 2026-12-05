@@ -139,3 +139,5 @@ pellet and dissolved DNA through those operations. The two-volume bead
 proportion is explicit here and at each subsequent Illumina library
 cleanup. The study-specific PCR assembly and acquisition remain open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/)
+
+🟢 Published Methods report sequencing outsourced to Novogene after VAHTS cleanup and Qubit concentration measurement. The schematic follows the retained library into that provider handoff. The source does not establish a separate loading aliquot, loading volume or retained remainder.

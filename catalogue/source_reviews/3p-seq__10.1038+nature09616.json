@@ -318,7 +318,7 @@
         "locations": "Original PDF pp. 2, 8 and 9, Oligonucleotides, Step 5d and Sequencing",
         "finding": "The printed Solexa RT and both PCR primers match the private graph. Step 5d assigns these stocks to the finishing reactions. The reverse primer does not exactly match the expected RT-primer prefix and the exact Illumina genomic DNA sequencing primer sequence remains open."
       },
-      "reason": "The browser-accessible original was checked; local fetch manifest still reports a TLS certificate failure, so this source does not yet satisfy the offline transcription guard."
+      "reason": "The browser-accessible original was checked; local fetch manifest still reports a TLS certificate failure, so this source does not yet satisfy the offline transcription guard. Checkpoint 3520 rechecked the indexed rendering of original PDF p. 2, which exposes the full three finishing orders and identifies the original by date, authors and DOI. The local PDF fixture is still unavailable."
     }
   ],
   "linked_information": {

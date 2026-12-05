@@ -116,3 +116,11 @@ base extended from it. The private reference keeps the adjacent
 biological sample tag distinct from the index carried by the RPIX
 primer. Whether the amplified barcode fraction contains that occupied
 strand remains open.
+
+### Barcode cDNA input to library PCR
+
+The main library preparation Methods quantify the recovered barcode
+cDNA on a Qubit before assigning 3.5 ng to indexing PCR. The graph
+uses the concentration measurement to guide allocation of the retained
+barcode cDNA. It leaves the analytical volume and unused stock open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6837808/)

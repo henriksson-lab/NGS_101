@@ -32,3 +32,13 @@ stocks. Its example uses a smaller gel band and 18 PCR cycles.
 The three modeled preparations use the study’s 300 bp band and
 14 cycles, and each reports its own 36-base GAII read.
 [Historical Illumina guide, pp. 9–12](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf#page=9)
+
+### Legacy adapter and PCR primer references
+
+The kit guide identifies adapter mix 1000521 and PCR primers
+1000537/1000538. The Illumina Genomic DNA list prints the legacy
+adapter arms and full primer references. The private workflow checks
+the adapter’s paired stem and shows its single 3′ dT overhang against
+the dA-tailed DNA. Study-lot identity, occupied PCR sites and the sealed
+product remain unresolved.
+[Illumina legacy oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)

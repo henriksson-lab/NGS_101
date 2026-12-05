@@ -153,3 +153,15 @@ TERA library or establish the occupied motor junction. The article
 also reports RNA001. Its exact applicable vendor original and the
 outstanding delegated RNA depletion details remain open.
 [ONT RNA002 DRS_9080_v2_revR_14Aug2019, steps 24–32](https://crtp.ccr.cancer.gov/sf/wp-content/uploads/sites/2/2024/08/direct-rna-sequencing-sqk-rna002-DRS_9080_v2_revR_14Aug2019-minion.pdf.pdf#page=8)
+
+### Mass-based flow-cell allocation
+
+The published TERA-seq Methods quantify one microliter of each cleaned
+library by Qubit DNA HS. The discussion of sequencing bias states that
+libraries were loaded based on total sample mass, without prior size
+selection. The model now uses the analytical estimate as a condition
+for allocating retained library to the flow cell. It keeps both the
+assayed aliquot and any stock outside loading separate. The study's
+exact loading mass, kit-to-library assignment and running mixture
+remain open.
+[Published TERA-seq Methods and discussion](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/)

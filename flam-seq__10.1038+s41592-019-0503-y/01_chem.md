@@ -87,3 +87,5 @@ copy of the isoTSO handle from MOESM3. The SMART kit manual establishes
 a same-name reference oligo and does not specify the study's stock
 revision. The Univ. RV relationship and full native duplex remain open.
 [Clontech PT3041-1, p. 8](https://takara.co.kr/file/manual/pdf/PT3041-1.pdf#page=8)
+
+🟢 The Supplementary Protocol distinguishes preparing 85 µL per SMRT cell and loading that mixture. The acquisition plan keeps the Sequel movie separate from the computational CCS pass criterion.

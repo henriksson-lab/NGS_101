@@ -19,13 +19,6 @@ def cleanup(g,key,x,label,procedure,state=None,*,kind=K.MOLECULAR):
     g.discard(waste,'Source-described physical separation; purity and quantitative recovery are not assumed')
     return kept
 
-def aliquot(g,key,x,label):
-    chosen=g.product(key+'_chosen',label,K.MOLECULAR,state=x.state)
-    rest=g.product(key+'_remainder','Untransferred '+key+' material',K.MOLECULAR,state=x.state)
-    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(chosen,rest))
-    g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source aliquot remainder fate is not specified in the inspected section; no disposal inferred'))
-    return chosen
-
 def render_page():
     g=protocol_graph()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
@@ -231,7 +224,31 @@ def protocol_graph():
     g.mark_terminal(Terminal(endogenous.id,Disposition.UNRESOLVED,'Original10x endogenous library preparation and run geometry remain unassembled; this fraction is physically retained'))
     clean=cleanup(g,'barcode_enrichment',tags,'Recovered barcode-derived cDNA','3.2×finalSPRI plus1.8×isopropanol;ethanol washes;EBelution',
                   state=unknown('Recovered barcode-derived cDNA'))
-    selected=aliquot(g,'barcode_aliquot',clean,'3.5ng barcode-derived cDNA into libraryPCR')
+    yield_source = 'Published MULTI-seq Methods, scRNA-seq and snRNA-seq library preparation (PMC6837808)'
+    sample = g.product('tag_qubit_aliquot', 'Separate barcode cDNA quantitation sample', K.QC)
+    retained = g.product('tag_cdna_retained', 'Barcode cDNA retained for indexing',
+                        K.MOLECULAR, state=clean.state)
+    g.react('allocate_tag_quantitation', 'Separate a barcode cDNA sample for Qubit',
+            S.SPLIT, ((clean,R.TEMPLATE),), (retained,sample), source=yield_source)
+    qubit = g.input('tag_qubit_instrument', 'Qubit library input quantitation', K.CONDITION,
+                    source=yield_source)
+    measured = g.product('tag_qubit_measurement', 'Measured barcode cDNA concentration', K.QC)
+    concentration = g.product('tag_cdna_concentration', 'Concentration for selecting the PCR input',
+                              K.CONDITION)
+    g.react('measure_tag_concentration', 'Measure purified barcode cDNA by Qubit',
+            S.GENERIC, ((sample,R.TEMPLATE),(qubit,R.CONDITION)), (measured,concentration),
+            changes_molecule=False, source=yield_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical sample.'))
+    selected = g.product('barcode_aliquot_chosen', '3.5 ng barcode cDNA for indexing PCR',
+                         K.MOLECULAR, state=retained.state)
+    remainder = g.product('barcode_aliquot_remainder', 'Barcode cDNA outside the selected PCR',
+                          K.MOLECULAR, state=retained.state)
+    g.react('barcode_aliquot', 'Select 3.5 ng barcode-derived cDNA for library PCR',
+            S.SPLIT, ((retained,R.TEMPLATE),(concentration,R.CONDITION)),
+            (selected,remainder), source=yield_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Untransferred sample; fate unassigned.'))
+    g.declare_reviewed_scope(('allocate_tag_quantitation','tag_qubit_instrument',
+                              'measure_tag_concentration'), yield_source)
     p5=g.input('p5','Published SI UniversalI5/P5 primer',K.OLIGO,state=Construct([Segment('P5 primer',P5)]))
     rpi=g.input('rpi','Published SI TruSeqRPIX with unassigned6base library index',K.OLIGO,state=rpi_primer())
     kapa=g.input('kapa','KAPAHiFiHotStart;SI prints repeat98/60/72°C steps8–12times; total-cycle interpretation unassigned',K.CATALYST)

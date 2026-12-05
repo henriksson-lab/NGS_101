@@ -133,3 +133,5 @@ The private graph keeps a required source item for native library
 geometry. The computed legacy PE reference supplies a visible product
 in the PCR step. The native stock, occupied primer sites and run
 settings must still be verified before publication.
+
+🟢 The cited Solexa procedure captures the gel-recovered library on the flow cell for cluster generation. The private CAP schematic includes this transfer while leaving CAP-specific cluster geometry and acquisition details open.

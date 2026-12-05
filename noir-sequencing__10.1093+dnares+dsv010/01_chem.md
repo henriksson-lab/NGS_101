@@ -82,3 +82,14 @@ adapter. That strand is shown in the bead-cleared mixture feeding
 PCR. The representative strand carries the same molecular barcode
 through the handoff. Exact native first-copy occupancy, cohesive
 junction, and the sample index assignment remain open.
+
+### Indexed duplex through the two Illumina recoveries
+
+Supplementary Table S3 supplies the TK102U and adapter oligos, ILMPCR1
+and the indexed PCR primer family. The modeled Illumina product now
+uses the computed conditional Index 1 daughter as a paired reference.
+It carries the molecule barcode and separate sample index through both
+1× AMPure cleanups and the reported 20 µL eluate into the MiSeq
+handoff. The insert sequence and length, actual index member, occupied
+native contacts and read cycles remain open.
+[Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4535617/)

@@ -201,8 +201,22 @@ def protocol_graph():
                     S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
                                  (ligase, R.CATALYST)), (adapted,), geometry=geometry)
             reviewed.extend((branch + '_end_prep', branch + '_adapter', branch + '_ligation'))
+            bead_stock = g.input(branch + '_post_ligation_beads',
+                                 'KR0961-compatible DNA capture beads; actual stock unresolved',
+                                 K.SELECTION, source=KAPA_GUIDE)
+            recovered = g.product(branch + '_post_ligation_library',
+                                  'Representative recovered ligation products',
+                                  K.MOLECULAR, state=adapted.state, inferred=True, source=KAPA_GUIDE)
+            excluded = g.product(branch + '_post_ligation_rejects',
+                                 'Excluded fractions of the guide cleanup', K.WASTE)
+            g.react(branch + '_post_ligation_cleanup',
+                    'INFERRED — recover adapter-ligated DNA by bead cleanup',
+                    S.CLEANUP, ((adapted, R.TEMPLATE), (bead_stock, R.SELECTION)),
+                    (recovered, excluded), source=KAPA_GUIDE, changes_molecule=False)
+            g.discard(excluded, 'Physical cleanup fractions of this kit reference; native recovery unassigned.')
+            reviewed.extend((bead_stock.id, branch + '_post_ligation_cleanup'))
             library=g.product(prefix+suffix+'_library','source '+prefix+suffix+' KAPA library roles',K.LIBRARY,state=DamageHistory('library',exposed))
-            g.react(prefix+suffix+'_kit','Remaining KAPA library preparation boundary',S.MAGIC,((adapted,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Study cleanup, indexing and whether the optional amplification was used remain unresolved.')
+            g.react(prefix+suffix+'_kit','Remaining KAPA library preparation boundary',S.MAGIC,((recovered,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='The kit reference supports a post-ligation cleanup. Study-specific settings, indexing and whether the optional amplification was used remain unresolved.')
             g.sequence(library, SequencingPlan(
                 acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
                 limitation='Source HiSeq 2000 paired-end 125 bp. Exact KAPA library assembly, '

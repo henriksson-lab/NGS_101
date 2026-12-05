@@ -96,3 +96,11 @@ hairpin-bearing DNA into MinElute cleanup. Proteinase K and NaCl are
 qualified by their companion-protocol source.
 [Defining ChIP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6281648/)
 [Protocol Exchange v1, section 6](https://www.researchsquare.com/article/nprot-6973/v1.pdf#page=7)
+
+### Barcoded chromatin released from pooled nuclei
+
+The published Nuclei pooling and chromatin release Methods describe
+Covaris sonication as nuclei lysis to release barcoded chromatin into
+the preparation used for ChIP. The model carries one representative
+hairpin-bearing fragment from the combined pellets through release and
+dilution. How much chromatin is recovered or additionally sheared is open.

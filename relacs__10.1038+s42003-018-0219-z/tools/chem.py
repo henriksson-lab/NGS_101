@@ -258,8 +258,24 @@ def protocol_graph():
     pellet2=g.product('pellet_rescue','Actual11000g5min20CrescuepelletfromFIRSTsupernatant',K.MOLECULAR);super2=g.product('super_final','Actualpostrescuefinalsupernatant; fateunassigned',K.MOLECULAR)
     g.react('rescue_spin','Re-spinactualfirstsupernatantat11000g5min20C',S.SPLIT,((super1,R.TEMPLATE),),(pellet2,super2));g.mark_terminal(Terminal(super2.id,Disposition.UNRESOLVED,'Postrescuesupernatantnotautomaticallyreturnedtochromatin'))
     pellets=g.product('combined_pellets','Actualcombinedfirst+rescuednucleipellets',K.MOLECULAR);g.react('combine_pellets','PoolBOTHactualpellets',S.POOL,((pellet1,R.TEMPLATE),(pellet2,R.TEMPLATE)),(pellets,));x=pellets
-    op('release_chromatin','Sourceapprox130ulshearingbufferper<=500000nuclei/Covaris105W2percent200cycles5min',(inp('shear_buffer','Actual10mMTris8/.1percentSDS/1mMEDTA/sourceprogramme'),))
-    op('chip_dilute','Source1:2dilutioniniC1plusPIC',ports=(inp('ic1_stock','ActualiC1/PICstocks; kitformulationunassembled',K.MOLECULAR,R.STRUCTURAL),),kind=S.GENERIC)
+    release_source = "Published PMC6281648 Methods, Nuclei pooling and chromatin release, line 173"
+    buffer = g.input('shear_buffer', 'Shearing buffer for resuspending the combined pellets',
+                     K.CONDITION, source=release_source)
+    sonication = g.input('release_sonication', 'Source Covaris treatment for nuclei lysis',
+                         K.CONDITION, source=release_source)
+    released = g.product('released_chromatin', 'Released barcoded chromatin and lysis companions',
+                         K.MOLECULAR, state=closed, inferred=True, source=release_source)
+    g.react('release_chromatin', 'Release the barcoded chromatin by sonication-assisted nuclei lysis',
+            S.EXTRACTION, ((x, R.TEMPLATE), (buffer, R.CONDITION), (sonication, R.CONDITION)),
+            (released,), source=release_source, changes_molecule=False,
+            reason='Retains one illustrative hairpin-bearing fragment. Shearing or loss of other '
+                   'molecules and chromatin recovery are unassigned.')
+    g.declare_reviewed_scope(('shear_buffer', 'release_sonication', 'release_chromatin'), release_source)
+    x = released
+    op('chip_dilute', 'Dilute released barcoded chromatin in iC1 plus protease inhibitor',
+       ports=(inp('ic1_stock','Actual iC1 and protease-inhibitor supplies',K.MOLECULAR,R.STRUCTURAL),),
+       kind=S.GENERIC, state=x.state,
+       product='Diluted barcoded chromatin preparation for ChIP')
     alloc('chip_aliquot','Actual200ulChIPaliquot','Actualotherbarcodedchromatinstock/otherChIPcontributions; amounts/fatesunassigned')
     op('antibody','SelectedsourceH3K27ac1–2ugaccordinginputcount/10h4C',(inp('h3k27ac','ActualsourceH3K27acantibody; specificinputcountbranchunassigned',K.MOLECULAR,R.STRUCTURAL),),kind=S.BINDING)
     bound=g.product('chip_bound','ActualproteinA-beadboundimmunocomplexes',K.MOLECULAR);unbound=g.product('chip_unbound','ActualunboundChIPfraction',K.WASTE)

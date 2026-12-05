@@ -191,16 +191,32 @@ def protocol_graph():
     g.discard(residual, 'Excluded bead matrix after library recovery.')
     g.declare_reviewed_scope(('selected_library_elution_buffer','elute_selected_library'),
                              'Published PMC8979432 JATS Methods line 157')
-    x = eluate
-    allocate('qubit_qc','ActualQubitfluorometeraliquot; volumeunassigned',qc=True)
-    allocate('qpcr_qc','ActualqPCRagainstIlluminaprimersaliquot; volumeunassigned',qc=True)
-    allocate('loading','ActualNextSeqloadingallocation; volumeunassigned')
-    lib=g.product('library','ActualHiCuTNextSeqDNAsequencinglibrary; wholemoleculargeometryunassembled',K.LIBRARY)
-    g.react('load','SourceNextSeq75bppairedend',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    assay_source = 'Published PMC8979432 JATS Methods line 157, Library amplification'
+    qubit = g.product('qubit_fraction', 'Library portion for Qubit fluorometry', K.MOLECULAR)
+    qpcr = g.product('qpcr_fraction', 'Library portion for qPCR', K.MOLECULAR)
+    lib = g.product('library', 'HiCuT library retained for paired-end NextSeq acquisition', K.LIBRARY)
+    g.react('allocate_library_qc', 'Allocate Qubit and qPCR portions from recovered indexed DNA',
+            S.SPLIT, ((eluate, R.TEMPLATE),), (qubit, qpcr, lib),
+            changes_molecule=False, source=assay_source)
+    qubit_used = g.product('qubit_qc_used', 'Qubit analytical material', K.QC)
+    g.react('measure_qubit', 'Measure library concentration by Qubit fluorometry',
+            S.GENERIC, ((qubit, R.TEMPLATE),), (qubit_used,),
+            changes_molecule=False, source=assay_source)
+    g.mark_terminal(Terminal(qubit_used.id, Disposition.QC, 'Assay volume and reagent formulation unresolved.'))
+    assay_primers = g.input('quantification_primers', 'Illumina qPCR primers; orders unassigned',
+                            K.OLIGO, source=assay_source)
+    qpcr_used = g.product('qpcr_qc_used', 'qPCR analytical material', K.QC)
+    g.react('measure_qpcr', 'Quantify the library aliquot by qPCR against Illumina primers',
+            S.GENERIC, ((qpcr, R.TEMPLATE), (assay_primers, R.STRUCTURAL)), (qpcr_used,),
+            changes_molecule=False, source=assay_source)
+    g.mark_terminal(Terminal(qpcr_used.id, Disposition.QC,
+        'Assay volume, physical primer contacts and detailed reaction remain unresolved.'))
+    g.declare_reviewed_scope(('allocate_library_qc', 'measure_qubit', 'quantification_primers',
+                              'measure_qpcr', lib.id), assay_source)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 75, 'Read 2': 75},
         limitation='The published library method uses NextSeq paired-end 75-base reads. '
-                   'Exact loaded Tn5 strands, mature library, primer placement and index cycles remain open.'))
+                   'Exact loaded Tn5 strands, mature library, primer placement, loading allocation and index cycles remain open.'))
     g.add_source_item(SourceItem('release_edta','Main153ReleaseBufferlistsboth.2mMEDTAand22.5mMEDTA.','Bothretained; intendedconcentrationunassignedwithoutnormalization/publicationerrorclaim.'))
     g.add_source_item(SourceItem('universal_wrap','OriginalS4p1universali5Sequencecell55nt+GTGTATwrap=61nt; i7_11/12rowsrepeatidentically.','Samecellwrapnotbarcodecolumn/error.12uniquei7; canonicaldecompositiondoesnotestablishloadedvendoroligos.'))
     return g

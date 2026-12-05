@@ -84,5 +84,10 @@
       "oligo_scraper": "6hits in1representation, TableS1 actual original XML verified",
       "verification": "6 PASS via tools/protocol.py test; no wrapper selftest exists in closed preflight; actual normal source/terminal gate remains false. No complete chemical or absence audit."
     }
-  ]
+  ],
+  "checkpoint_3520": {
+    "source": "Published AP-seq PMC6284305 Methods line 183; named KAPA KK8504 technical data sheet KR0961 v5.16, pp. 5 and 11 Step 3.",
+    "finding": "Added conditional physical post-ligation bead recovery across both assays and their inputs, retaining the representative adapter junction state and unresolved native library finishing.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  }
 }

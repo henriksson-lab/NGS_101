@@ -274,6 +274,14 @@ def protocol_graph():
                   K.MOLECULAR, state=denatured.state)
     g.react('neutralize', 'Neutralize with HT1 before loading the flow cell', S.QUENCHING,
             ((denatured, R.TEMPLATE), (ht1, R.CONDITION)), (x,), source=SOURCE)
+    loading = g.input('flowcell_loading_conditions', 'Source typical loading concentration 1.0–1.2 pM',
+                      K.CONDITION, source=SOURCE)
+    loaded = g.product('loaded_cbot_flowcell', 'Flow cell receiving the neutralized cDNA preparation',
+                       K.MOLECULAR)
+    g.react('load_cbot', 'Apply neutralized cDNA to the cBot flow cell', S.GENERIC,
+            ((x, R.TEMPLATE), (loading, R.CONDITION)), (loaded,), changes_molecule=False,
+            source=SOURCE)
+    x = loaded
     x=op(g,'cluster',x,'SourcecBotclustergeneration/linearization/3endblocking/primerhybridization',reagent='HistoricalcBotflowcell/reagents/primer; fullmolecularclustergeometryunassembled',product='PhysicalflowcellDNAclusterspluswash/reagentcompanionswithfatesunassembled')
     run_source = SOURCE
     transferred = g.product('cluster_station_flowcell', 'Clustered flow cell on the Genome Analyzer Cluster Station',
@@ -305,6 +313,12 @@ def protocol_graph():
         ('transfer_flowcell', 'tail_extension_reagent', 'tail_extension_nucleotides',
          'tail_extension_components', 'tail_extension_flow_in', 'tail_extension'),
         'Published PAL-seq Methods and Fig. 1a; compatible legacy Read 1 from Illumina 1000000002694 v01')
+    acquired = g.product('genome_analyzer_flowcell', 'Extended PAL-seq flow cell on the Genome Analyzer II',
+                         K.MOLECULAR, state=x.state, inferred=True)
+    g.react('transfer_to_sequencer', 'Transfer the tail-extended flow cell for sequencing by synthesis',
+            S.GENERIC, ((x, R.TEMPLATE),), (acquired,), changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope(('flowcell_loading_conditions', 'load_cbot', 'transfer_to_sequencer'), run_source)
+    x = acquired
     return finish(g,x,'PhysicalPALflowcellDNAtemplate/extendedprimerinterface; exactgeometryunassembled','SourceGenomeAnalyzerII36cycles SBS follows tail-extension. Fluorescentstreptavidin tail-length imaging occurs after SBS; fluorescence is separatequantitation,notbasecalledtailsequence. Source35ntArabidopsisbranch excludeslowqualityfirstcycle. Exactcluster/primerlandingandfullfatesunassembled.')
 
 PAGE_FILE = 'pal-seq.html'

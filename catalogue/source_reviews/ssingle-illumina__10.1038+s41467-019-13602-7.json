@@ -107,5 +107,10 @@
     "original": "Published PMC6925131 JATS Methods, Library construction (line 223) and Illumina raw-read analysis (line 229)",
     "finding": "The cleaned library went to paired-end 150-base sequencing. Selected raw pairs have a 10G Read 1 prefix and a 12T Read 2 prefix. The first base after the latter defines the break coordinate. Retained stock and loading preserve the conditional library view.",
     "remaining": "Full native PCR product, exact run primer and index geometry, and pending source coverage remain under remaining_source_and_assembly."
+  },
+  "checkpoint_3520": {
+    "source": "Published PMC6925131, Library construction Methods XML line 223, final VAHTS/Qubit/Novogene paragraph; raw-read analysis line 229.",
+    "finding": "Replaced an unsupported loading/remainder split with the source-confirmed outsourced provider handoff. Preserved distinct reported PE150 plan and deposited length evidence. Pending native primer, barcode/index and preparation continuity remain unresolved.",
+    "scope": "Private selected analytical library acquisition handoff. No public sequencing reads sampled."
   }
 }

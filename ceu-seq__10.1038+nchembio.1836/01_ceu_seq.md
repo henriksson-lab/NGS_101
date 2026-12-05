@@ -147,6 +147,12 @@ pp. 2–4, independently give the same four orders. These matches verify
 the reagent sequences. Native occupancy and final library geometry
 remain under review.
 
+The private PCR view computes a representative duplex from the
+second primer extension on the selected cDNA. It shows the two
+primer-derived arms with the insert and sample barcode represented
+symbolically. The production library and its sequencing contacts
+remain open.
+
 The author-hosted article could be inspected in the browser. The
 download routes returned a ResearchGate 403, a publisher HTML response
 or an expired certificate at the laboratory website. The standard fetcher recovered both

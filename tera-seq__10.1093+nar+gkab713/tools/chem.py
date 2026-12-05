@@ -49,11 +49,13 @@ def quantify_library(g, library):
     assay = g.input('qubit_dna_hs', 'Thermo Fisher Qubit DNA HS assay reagents', K.CONDITION)
     measured = g.product('qubit_measured', 'Library aliquot after the Qubit DNA HS measurement',
                          K.QC)
+    mass_estimate = g.product('library_mass_estimate', 'Qubit DNA HS result for the library preparation',
+                              K.CONDITION)
     g.react('qubit_assay', 'Quantify the separate aliquot with the Qubit DNA HS assay',
-            S.GENERIC, ((aliquot, R.ANALYTE), (assay, R.CONDITION)), (measured,),
+            S.GENERIC, ((aliquot, R.ANALYTE), (assay, R.CONDITION)), (measured, mass_estimate),
             changes_molecule=False)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Source analytical assay.'))
-    return retained
+    return retained, mass_estimate
 
 from dataclasses import dataclass
 from illumina import P5, TRUSEQ_READ1
@@ -378,10 +380,19 @@ def protocol_graph_for(mode='both'):
         'final_clean_beads', 'final_capture', 'final_wash_buffer',
         *wash_steps, 'final_clean_condition', 'final_clean',
     ), cleanup_source)
-    x = quantify_library(g, x)
-    lib=g.product('library','Physical native RNA-containing TERA library; motor attachment geometry unassigned',
-                  K.LIBRARY, state=x.state)
-    g.react('identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    x, mass_estimate = quantify_library(g, x)
+    loading_source = 'Published TERA-seq Methods and discussion of sequencing bias, JATS lines 73 and 141.'
+    lib = g.product('library', 'Native RNA library allocated to the MinION flow cell',
+                    K.LIBRARY, state=x.state)
+    reserve = g.product('library_loading_remainder', 'Recovered library outside the loading allocation, if any',
+                        K.MOLECULAR)
+    g.react('identity', 'Allocate the measured library by sample mass for flow-cell loading',
+            S.SPLIT, ((x,R.TEMPLATE), (mass_estimate,R.CONDITION)), (lib, reserve),
+            changes_molecule=False, source=loading_source,
+            reason='The study describes loading by total sample mass. Exact loading mass, '
+                   'remaining stock and historical running-buffer preparation are unassigned.')
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             'Amount and fate of stock outside loading remain unassigned.'))
     g.sequence(lib,SequencingPlan(limitation='PublishedMinION/R9.4FLO-MIN10648or72h;directRNA3prime-to5primereadout,notIllumina/PCR. AdapterdetectionandRNAselectioninsoftware occurafteracquisition.'))
     g.declare_reviewed_scope(('total_rna','rna_integrity'),
                              'Published TERA-Seq RNA preparation (PMC8599856 JATS line 61). The graph starts after DNase-treated RNA recovery.')

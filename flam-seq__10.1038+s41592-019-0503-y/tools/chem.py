@@ -52,12 +52,7 @@ def qc(g, key, x, label):
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
 
-def finish(g, x, label, limitation):
-    lib = g.product('library', label, K.LIBRARY)
-    g.react('library_identity', 'Physical library interface; complete molecular state unassembled', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
-    g.sequence(lib, SequencingPlan(limitation=limitation))
-    g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry', 'Private partial graph; no full source audit or accepted absence.'))
-    return g
+
 
 SOURCE_OLIGO_EXCEPTIONS = {'iso_tso': 'Independent DNA implementation reader verified published MOESM3 original p2 literal iCiGiCAAGCAGTGGTATCAACGCAGAGTACATrGrGrG on2026-10-29. Guard macro-normalization cannot match physical noncanonical iC/iG/iC placeholders; exact DNA body ACAT and terminal RNA retained. Narrow input-only text-match exception, no ordinary CGC substitution.'}
 SOURCE = 'Published2019 supplementary protocol MOESM3 all preparative/setup sections; published SI MOESM1 pp1–2 selected tail-anchoring limits. Main final text inaccessible; no preprint recipe.'
@@ -282,9 +277,25 @@ def protocol_graph():
     x=qc(g,'recovered_qc',x,'SourceQubitrecoveredDNAaliquotbeforeloadingmix')
     control=g.input('internal_control','SourceDILUTEDINTERNALCONTROL stock; actualidentity/amountunassigned',K.MOLECULAR)
     load_mix=g.input('load_mix','SourceDTT/SequelAdditive/SequelComplexDilutionBuffer',K.CONDITION)
-    loaded=g.product('loaded_preparation','Sourcepreparedtemplateplusindependentinternalcontrolandloadingreagents',K.MOLECULAR)
-    g.react('loading_pool','Source85ulperSMRTcellphysicaltemplate/controlloadingmix',S.POOL,((x,R.TEMPLATE),(control,R.TEMPLATE),(load_mix,R.CONDITION)),(loaded,))
-    return finish(g,loaded,'PhysicalFLAMSMRTbell/polymerasepreparation; fullgeometryunassembled','SourceSequel/SMRTCell1Mv3/SequencingKit3.0; diffusionloading360–600minmovies and CCSminimum3passes. N10identifiermeaning/adapter/primergeometryunassigned; G/Iandnativeguanylationnotseparable. AnchoredTTTexcludesnative3primeendmodifications in source-selectedscope.')
+    loaded = g.product('loaded_preparation', 'Prepared template and internal control mixed for the SMRT cell',
+                       K.MOLECULAR)
+    g.react('loading_pool', 'Make an 85 µL template and control mix per SMRT cell', S.POOL,
+            ((x, R.TEMPLATE), (control, R.TEMPLATE), (load_mix, R.CONDITION)), (loaded,))
+    cell = g.input('smrt_cell_loading', 'Sequel SMRT Cell 1M v3; one 85 µL prepared mixture',
+                   K.CONDITION)
+    library = g.product('library', 'Prepared SMRTbell and polymerase mixture loaded into the SMRT cell',
+                        K.LIBRARY, state=loaded.state)
+    g.react('load_smrt_cell', 'Load the 85 µL prepared mixture into the SMRT cell',
+            S.GENERIC, ((loaded, R.TEMPLATE), (cell, R.CONDITION)), (library,),
+            changes_molecule=False, source=f'{setup_source}, steps 13–17')
+    g.sequence(library, SequencingPlan(
+        acquisition='unspecified',
+        limitation='Sequel Sequencing Kit 3.0 with diffusion loading and a 360–600 min movie. '
+                   'CCS applies a minimum of three passes. Exact SMRTbell and priming geometry '
+                   'and N10 identifier assignment remain open.'))
+    g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry', 'Private partial graph; no full source audit or accepted absence.'))
+    return g
+
 
 def selftest():
     from checks import Check,Source,have

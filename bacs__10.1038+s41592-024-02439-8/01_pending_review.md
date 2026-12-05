@@ -70,3 +70,12 @@ Published Methods specifies EDTA after excess-primer digestion, heated
 NaOH to hydrolyze the RNA template, HCl to neutralize the mixture, and
 then Silane recovery. The private control graph now distinguishes those
 chemical steps from the subsequent physical cleanup.
+
+### Retained HeLa control library and Qubit sample
+
+The published library preparation and processing Methods support
+following the selected cDNA and six-base UMI into an inferred amplified
+duplex and through AMPure recovery. A separate aliquot enters the named
+Qubit dsDNA HS assay. The retained library keeps that duplex view into
+the paired-end run. Study-specific indexed primer orders and contacts
+remain unresolved.

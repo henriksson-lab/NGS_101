@@ -2338,3 +2338,13 @@ section against the recorded blocker before changing the graph. Use direct
 publication validation and visible-reaction checks to decide whether the
 supported repair is sufficient for restoration. Record exact remaining
 requirements when another original or molecular relation is still open.
+
+### Checkpoint 3540 source priorities
+
+Start with disabled graphs that already show sequence in a visible
+reaction and have a single remaining publication finding. Use the
+finding to name the original or molecular relation that would resolve it.
+If the original is still inaccessible, record the access outcome and
+move to another case with a reachable original. Continue correcting
+physical handoffs where the checked source establishes a missing
+transition. Re-run the publication gate after each candidate repair.

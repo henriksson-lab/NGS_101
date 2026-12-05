@@ -166,8 +166,19 @@ def protocol_graph():
             source=lysis_scope)
     g.discard(residual, 'Excluded from the drained lysate transferred to sonication.')
     sonic = g.input('sonication', 'Bioruptor high: 15 min, 30s on/off, 4C; source alternative kept separate', K.CONDITION)
+    tube_rule = g.input('sonication_tube_rule', '300 µL lysate per 1.5 mL tube', K.CONDITION)
+    sonication_input = g.product('sonication_input', 'Representative 300 µL lysate tube',
+                                 K.MOLECULAR, state=recovered.state)
+    tube_peers = g.product('parallel_lysate_tubes', 'Other prepared lysate tubes',
+                           K.MOLECULAR, state=recovered.state)
+    g.react('allocate_sonication_tubes', 'Dispense the recovered lysate into 300 µL tubes',
+            S.SAMPLING, ((recovered, R.TEMPLATE), (tube_rule, R.CONDITION)),
+            (sonication_input, tube_peers), changes_molecule=False, source=lysis_scope)
+    g.mark_terminal(Terminal(tube_peers.id, Disposition.UNRESOLVED,
+        'Parallel aliquots are not followed through this representative tube.'))
+    g.declare_reviewed_scope(('sonication_tube_rule', 'allocate_sonication_tubes'), lysis_scope)
     sheared = g.product('sheared', 'sonicated chromatin; bulk aliquot 100–1000 bp', K.MOLECULAR, state=chromatin(True, True))
-    g.react('shear', 'Sonicate fixed chromatin', S.FRAGMENTATION, ((recovered, R.TEMPLATE), (sonic, R.CONDITION)), (sheared,))
+    g.react('shear', 'Sonicate fixed chromatin', S.FRAGMENTATION, ((sonication_input, R.TEMPLATE), (sonic, R.CONDITION)), (sheared,))
     cleared = cleanup(g, 'clear', '15000g, 5 min, 4C; transfer supernatant from cellular debris', sheared, sheared.state)
     qc = g.product('sonication_qc', 'Agarose sizing aliquot equivalent to 500 ng total genomic DNA', K.QC,
                    state=cleared.state)

@@ -292,6 +292,20 @@ def add_linearization(graph, prepared):
                            ('P7 on the full P5 copy', second_copy)):
         graph.annotate(DetailView('pcr', 'INFERRED — ' + label, contact.statement,
                                   state=contact))
+    daughter = second_copy.product('Conditional CeU-seq PCR daughter')
+    duplex_parts = [
+        replace(part, inferred=True, bottom=None,
+                top=('X' * part.length_bp if part.length_bp else 'XXX...XXX'))
+        if part.is_role_token() else replace(part, inferred=True)
+        for part in daughter
+    ]
+    graph.annotate(DetailView(
+        'pcr', 'INFERRED — primer-derived duplex on the selected reference',
+        'The two successive primer copies determine one daughter strand and its '
+        'complement. The insert and sample barcode remain symbolic. Native '
+        'occupancy and the composition of the gel-purified material remain open.',
+        state=Scene.duplex(duplex_parts, label='Conditional CeU-seq amplicon'),
+    ))
     gel = graph.input('library_gel', 'Final library gel purification', K.SELECTION)
     retained = graph.product('purified_cdna', 'Gel-purified CeU-seq PCR product', K.LIBRARY)
     excluded = graph.product('library_gel_reject', 'Excluded gel material and cleanup fractions', K.WASTE)

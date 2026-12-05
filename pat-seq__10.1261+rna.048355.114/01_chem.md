@@ -142,3 +142,14 @@ primer contact remain open. No reads were sampled.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX395575%2CSRX395576)
 
 🟢 Supplemental Methods Step 7 specifies that the facility cleans the pooled libraries with a bead reagent to remove primers, then quantifies the cleaned pool. The schematic follows that pool directly to sequencing after the analytical allocation. Bead product identity, quantification method and allocation volume remain open.
+
+### Conditional indexed duplex through pooled recovery
+
+The published Supplemental Methods Step 7, together with the
+source-printed universal oligo and the existing ScriptSeq primer
+reference, support a conditional product after both primer copies.
+The model carries that representative duplex through the production
+aliquot, pool cleanup and sequencing handoff. The analytical gel and
+quantification aliquots remain separate. The actual ScriptSeq index,
+occupied native precursor and mixed-ribose tract chemistry remain open.
+[Published article and supplementary protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)

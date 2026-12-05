@@ -101,5 +101,10 @@
     ],
     "verification": "Current actual publication_problems independently checked: unreviewed_original unaccounted. Existing graph/render smoke passes;16unresolved narrow relations/0contradictory. Module unchanged, no page rebuild needed.",
     "absence_claims": []
+  },
+  "checkpoint_3520": {
+    "source": "Associated PMC2710428 Methods, Sonication, JATS line 61.",
+    "finding": "Added physical 300 µL lysate allocation before chromatin sonication. Original cultured-cell supplement remains unresolved.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

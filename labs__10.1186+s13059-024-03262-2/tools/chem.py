@@ -86,7 +86,6 @@ def protocol_graph():
     def split(key,label,rest_label,disposition=Disposition.UNRESOLVED):
         nonlocal x
         y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
-    def qc(key,label):split(key,'Production preparation retained after separate analytical aliquot',label,Disposition.QC)
     def external_anneal(key,primer,label,enzyme,programme,product,rt=False):
         nonlocal x
         p=stock(key+'_primer',primer);c=g.input(key+'_anneal_condition',label,K.CONDITION)
@@ -135,8 +134,30 @@ def protocol_graph():
     op('ivt','SourceHiScribeT7HighYield+SUPERaseIn37C12–16h',S.TRANSCRIPTION,'Source HiScribeT7RNApolymerase/nucleotidekit andRNaseinhibitor','Source linear RNA copies and templateDNA/proteolysis products; no exact amplification yield')
     op('dnase','SourceDNaseI/buffer37C10min',S.DIGESTION,'Source NEBDNaseIM0303S','Source RNA and DNA digestion products; digestion is notphysicalDNAremoval')
     clean('rna_clean','SourceRNACleanandConcentratorR1013')
-    qc('rna_quant','Separate source QubitRNAHS analytical aliquot')
-    split('rna_aliquot','Source maximum100ngRNA allocated to librarykit','Remaining RNA mass/fate unassigned; no allRNA assumption')
+    quant_source = "Published LABS Methods, PMC11177480, line 237"
+    quant_sample = g.product('rna_quant_rest', 'Separate purified-RNA concentration sample', K.QC)
+    production = g.product('rna_quant_used', 'Purified RNA retained for library construction',
+                           K.MOLECULAR, state=x.state)
+    g.react('rna_quant', 'Separate a sample for RNA yield measurement', S.SPLIT,
+            ((x, R.TEMPLATE),), (production, quant_sample), source=quant_source)
+    kit = g.input('rna_qubit_kit', 'Qubit 2.0 RNA HS Assay Kit (Q32855)', K.CONDITION,
+                  source=quant_source)
+    measurement = g.product('rna_quant_measurement', 'Measured purified-RNA yield', K.QC)
+    rna_yield = g.product('rna_available_mass', 'Measured RNA yield for input allocation', K.CONDITION)
+    g.react('measure_rna_yield', 'Measure purified RNA yield by Qubit',
+            S.GENERIC, ((quant_sample, R.TEMPLATE), (kit, R.CONDITION)),
+            (measurement, rna_yield), changes_molecule=False, source=quant_source)
+    g.mark_terminal(Terminal(measurement.id, Disposition.QC, 'Separate analytical sample.'))
+    selected = g.product('rna_aliquot_used', 'Up to 100 ng RNA for KAPA library preparation',
+                         K.MOLECULAR, state=production.state)
+    remainder = g.product('rna_aliquot_rest', 'RNA outside the selected library preparation',
+                          K.MOLECULAR, state=production.state)
+    g.react('rna_aliquot', 'Allocate up to 100 ng of the quantified RNA',
+            S.SPLIT, ((production, R.TEMPLATE), (rna_yield, R.CONDITION)),
+            (selected, remainder), source=quant_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Residual RNA amount and fate unassigned.'))
+    g.declare_reviewed_scope(('rna_quant', 'rna_qubit_kit', 'measure_rna_yield', 'rna_aliquot'), quant_source)
+    x = selected
     op('rna_fragmentation','Prepare RNA fragments for random priming',S.FRAGMENTATION,
        'KAPA fragmentation, priming and elution buffer','IVT RNA fragments',
        state=molecule("IVT RNA", (role("transcribed bisulfite-derived RNA fragment"),)),source=RNA_KIT)

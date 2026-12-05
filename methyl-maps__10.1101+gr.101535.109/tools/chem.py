@@ -133,6 +133,21 @@ def protocol_graph():
     graph.mark_terminal(Terminal(test_product.id, Disposition.QC,
                                  "Analytical product stays out of the production library."))
     band_source = 'Edwards et al., Methods, Paired-end library preparation.'
+    pooled = graph.product("pooled_production_pcr", "Combined production PCR reactions",
+                           MaterialKind.MOLECULAR, state=amplified, inferred=True)
+    graph.react("pool_production_pcr", "Combine the parallel production PCR reactions",
+                StepKind.GENERIC, ((production_product, InputRole.TEMPLATE),), (pooled,),
+                changes_molecule=False, source=band_source)
+    pre_page_ethanol = graph.input("pre_page_ethanol", "Ethanol precipitation before PAGE",
+                                   MaterialKind.SELECTION, source=band_source)
+    recovered_pool = graph.product("recovered_pcr_pool", "Recovered DNA from the production pool",
+                                   MaterialKind.MOLECULAR, state=amplified, inferred=True)
+    pool_waste = graph.product("pre_page_supernatant", "Removed precipitation supernatant",
+                               MaterialKind.WASTE)
+    graph.react("recover_pcr_pool", "Precipitate the combined PCR products before PAGE",
+                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (pre_page_ethanol, InputRole.SELECTION)),
+                (recovered_pool, pool_waste), source=band_source)
+    graph.discard(pool_waste, "Removed during recovery of the pooled PCR DNA.")
     page = graph.input("page_selection", "Preparative 6% DNA retardation PAGE",
                        MaterialKind.SELECTION, source=band_source)
     band_view = molecule("Selected mate-pair DNA", (role("156-base library class"),))
@@ -141,7 +156,7 @@ def protocol_graph():
     waste = graph.product("gel_remainder", "DNA and gel outside the recovered fraction",
                           MaterialKind.WASTE)
     graph.react("select_band", "Excise the 156-base production-library band", StepKind.SELECTION,
-                ((production_product, InputRole.TEMPLATE), (page, InputRole.SELECTION)),
+                ((recovered_pool, InputRole.TEMPLATE), (page, InputRole.SELECTION)),
                 (gel_slice, waste), source=band_source)
     graph.discard(waste, "Outside the source-selected gel fraction.")
     gel_workup = graph.input("page_elution_supply", "Ammonium acetate in TE and a 0.45 µm spin filter",
@@ -172,7 +187,8 @@ def protocol_graph():
                 StepKind.CLEANUP, ((redissolved, InputRole.TEMPLATE), (minelute, InputRole.SELECTION)),
                 (selected, column_waste), source=band_source)
     graph.discard(column_waste, "Excluded by the named column cleanup.")
-    graph.declare_reviewed_scope(("page_elution_supply", "elute_band", "post_page_ethanol",
+    graph.declare_reviewed_scope(("pool_production_pcr", "pre_page_ethanol", "recover_pcr_pool",
+                                  "page_elution_supply", "elute_band", "post_page_ethanol",
                                   "precipitate_band", "minelute_stock", "cleanup_selected_band"),
                                  band_source)
     bead_guide = 'Applied Biosystems SOLiD 3 Plus Templated Bead Preparation Guide 4442695A, pp. 1–3, 8–11'

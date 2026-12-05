@@ -207,5 +207,10 @@
     "date": "2026-10-29",
     "scope": "Selected cached originals only; no additional acquisition or full source/absence audit. TIF associatedmain217–290/publishedSIoverview/Table2; FLAMpublishedprotocol allpreparative/setupsections/originalp2; PALassociatedAM425–482/originalp8.",
     "finding": "31localchecks10+11+10pass. Corrected FLAM primer conditioning/addition temperatures and independentinternalcontrol physicalloadingpool; TIF SAP operation typeddephosphorylation. FixedTSO ACATtranscription and independentlyapproved iso_tso-only macro-normalizationtextmatchexemption; actualnoncanonicalbasesandterminalRNAretained. TIF fixedA/Binlinecontrolfeaturecoordinatesexplicitlyunassembled, actualwholeoligoskept. No consequential remaining defect in selected scope; no accepted absence. Final TIFpublishedSI NotI-beforepool order adopted; AMpool-beforeNotIdifference retained as versionqualification, exactintermediateconditions/workupunassembled."
+  },
+  "checkpoint_3520": {
+    "source": "Published MOESM3 Supplementary Protocol, Sample setup and sequencing steps 11–17, text lines 223–237.",
+    "finding": "Replaced terminal-only identity conversion with actual Sequel SMRT cell loading following prepared sample/control mixing.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

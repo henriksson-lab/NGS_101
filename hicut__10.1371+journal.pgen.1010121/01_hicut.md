@@ -95,3 +95,5 @@ the column workup and uses the study's 21 µL eluate. The number of study
 elution passes remains open.
 [Zymo D5209/D5210 manual](https://files.zymoresearch.com/protocols/_d5209_d5210_zymo-spin_chip_kit.pdf)
 [Zymo D5201/D5205 guide](https://files.zymoresearch.com/protocols/_d5201_d5205_chip_dna_clean_concentrator_kit.pdf)
+
+🟢 Published Library amplification Methods report Qubit fluorometry and qPCR using Illumina primers after 15 µL recovery from AMPure XP. The indexed library retained after analytical allocation proceeds to paired-end 75-base NextSeq sequencing. Exact assay primer orders, assay volumes and loading allocation remain open.

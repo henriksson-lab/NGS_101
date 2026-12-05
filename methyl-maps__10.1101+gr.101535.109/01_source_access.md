@@ -78,3 +78,8 @@ resuspended pellet and purified DNA through those steps in order. SOLiD
 emulsion PCR receives the purified product. The exact ordered adaptors,
 bead-bound primer contact and study-specific SOLiD revision remain open.
 [Edwards et al., Paired-end library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC2892098/)
+
+The production reactions are combined and ethanol-precipitated before
+PAGE. The private graph carries the recovered pool into the 156-base
+band selection and keeps the separate test PCR outside that pool.
+[Publisher Methods, p. 7](https://genome.cshlp.org/content/early/2010/05/20/gr.101535.109.full.pdf#page=7)

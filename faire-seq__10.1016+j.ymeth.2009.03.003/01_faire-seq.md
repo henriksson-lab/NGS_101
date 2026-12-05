@@ -152,3 +152,5 @@ agarose gel. The 100–1,000 bp criterion is for this bulk QC sample.
 The remaining cleared lysate proceeds to phenol extraction. The later
 125–275 bp library gel slice is a distinct preparative selection.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/)
+
+🟢 Sonication starts after dispensing the recovered lysate into 300 µL portions in 1.5 mL tubes. The schematic follows a representative tube through sonication and clearing.

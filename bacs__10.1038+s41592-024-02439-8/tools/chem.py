@@ -145,7 +145,16 @@ def protocol_graph():
     graph.react("declare_q5_components", "Identify the components supplied by one Q5 stock",
                 StepKind.GENERIC, ((master_mix, InputRole.TEMPLATE),), (q5, q5_nts, q5_buffer),
                 changes_molecule=False, source=q5_source)
-    indexed = graph.product("indexed_cdna", "Dual-indexed control cDNA", MaterialKind.MOLECULAR)
+    product_view = Scene.duplex(
+        (Segment("Unassigned library arm", "XXXX", placeholder=True),
+         Segment("HeLa RNA-derived cDNA window", "XXXXXXXX", placeholder=True),
+         UMI, Segment("Unassigned library arm at UMI end", "XXXX", placeholder=True)),
+        label="INFERRED — representative amplified cDNA and UMI interval",
+    )
+    product_view.note("top", "The source adds dual indexes by PCR and processes a six-base UMI. "
+                            "Placeholder arm and insert widths are symbolic. Primer-derived ends and index locations remain open.")
+    indexed = graph.product("indexed_cdna", "Dual-indexed control cDNA", MaterialKind.MOLECULAR,
+                            state=product_view, inferred=True, source=SOURCE)
     graph.react("index_pcr", "Amplify with a unique dual-index pair for 10–12 cycles",
                 StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
@@ -154,7 +163,8 @@ def protocol_graph():
                 (indexed,), geometry=PCRGeometry.unavailable(
                     recovered.state, reason="Actual index-pair assignment and primer footprints remain open."))
     ampure = graph.input("ampure", "0.8× AMPure XP cleanup", MaterialKind.SELECTION)
-    cleaned = graph.product("cleaned_indexed_cdna", "Purified control library", MaterialKind.LIBRARY)
+    cleaned = graph.product("cleaned_indexed_cdna", "Purified control library", MaterialKind.LIBRARY,
+                            state=indexed.state)
     cleanup_waste = graph.product("ampure_waste", "AMPure-separated fraction", MaterialKind.WASTE)
     graph.react("cleanup_indexed_cdna", "Purify the indexed cDNA", StepKind.CLEANUP,
                 ((indexed, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
@@ -163,11 +173,18 @@ def protocol_graph():
     qubit = graph.product("qubit_sample", "Aliquot for Qubit dsDNA HS quantification",
                           MaterialKind.QC)
     library = graph.product("sequencing_library", "Retained control library for sequencing",
-                            MaterialKind.LIBRARY)
-    graph.react("allocate_qubit", "Quantify a separate aliquot with the Qubit dsDNA HS assay",
+                            MaterialKind.LIBRARY, state=cleaned.state)
+    graph.react("allocate_qubit", "Separate a sample for final library quantitation",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (library, qubit),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Outside the sequencing contribution."))
+    qubit_assay = graph.input("qubit_assay", "Qubit dsDNA HS Assay Kit", MaterialKind.CONDITION,
+                              source=SOURCE)
+    measured = graph.product("qubit_measurement", "Final library concentration measured",
+                              MaterialKind.QC)
+    graph.react("measure_qubit", "Measure purified control-library concentration by Qubit",
+                StepKind.GENERIC, ((qubit, InputRole.TEMPLATE), (qubit_assay, InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 60, "Read 2": 60},
@@ -184,7 +201,7 @@ def protocol_graph():
          "cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "adapter_ligation_atp", "adapter_ligation_conditions", "attach_cdna_adapter",
          "after_ligation_beads", "after_ligation", "dual_index_stock", "declare_index_components",
          "q5_master_mix", "declare_q5_components", "index_pcr", "ampure", "cleanup_indexed_cdna",
-         "allocate_qubit", "sequencing_library"),
+         "allocate_qubit", "qubit_assay", "measure_qubit", "sequencing_library"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("indexing", "Dual-index PCR and read geometry",

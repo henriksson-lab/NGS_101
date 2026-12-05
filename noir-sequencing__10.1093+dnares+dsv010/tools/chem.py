@@ -19,9 +19,9 @@ class Operations:
     def join(self,key,inputs,label,state=None,chemical_state=None):
         g=self.g;y=g.product(key+'_out',label+'; reaction components remain until an explicit separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
         g.react(key,label,S.GENERIC,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,));return y
-    def clean(self,key,x,label):
+    def clean(self,key,x,label,*,state=None):
         g=self.g;z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Source physically retained fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Source physically retained fraction: '+label,K.MOLECULAR,state=state)
         w=g.product(key+'_removed','Source physically removed fractions; exact composition/purity unassigned',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Only the source physical separation; no perfect selectivity asserted.');return y
     def split(self,key,x,label,other_label,other=Disposition.UNRESOLVED):
@@ -190,7 +190,17 @@ def protocol_graph():
                            'for TP53 or 63 °C for KRAS/CTNNB1'
                            if platform == 'Ion' else 'Study-specific Illumina cycling conditions open')
         programme = g.input(k+'_pcr_programme', programme_label, K.CONDITION, source=pcr_source)
-        x = g.product(k+'_pcr_out', 'Amplified library mixture before product cleanup', K.MOLECULAR)
+        reference_duplex = None
+        if platform == "Illumina":
+            daughter = indexed.product("Conditional TK102U Index 1 PCR daughter")
+            reference_duplex = Scene.duplex(
+                [replace(part, top="X" * 24, bottom=None, inferred=True)
+                 if part.is_role_token() else replace(part, inferred=True)
+                 for part in daughter],
+                label="INFERRED — conditional TK102U indexed duplex",
+            )
+        x = g.product(k+'_pcr_out', 'Amplified library mixture before product cleanup',
+                      K.MOLECULAR, state=reference_duplex, inferred=platform == "Illumina")
         g.react(k+'_pcr', 'Amplify the bead-cleared library with Platinum Taq High Fidelity',
                 S.PCR, ((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
                         (enzyme,R.CATALYST),(in_buffer,R.CONDITION),(in_nts,R.STRUCTURAL),
@@ -205,16 +215,19 @@ def protocol_graph():
                         'the selected sample route is unassigned')
         else:
             x = o.clean('illumina_purify_first', x,
-                        'Recover the final Illumina PCR products with the first 1× AMPure XP cleanup')
+                        'Recover the final Illumina PCR products with the first 1× AMPure XP cleanup',
+                        state=x.state)
             x = o.clean('illumina_purify', x,
-                        'Repeat the 1× AMPure XP cleanup and elute in nuclease-free water')
+                        'Repeat the 1× AMPure XP cleanup and elute in 20 µL nuclease-free water',
+                        state=x.state)
         if platform == 'Ion':
             x = o.opaque('ion_load', x,
                          'Source Ion OneTouch emulsion PCR and bead enrichment; exact historical geometry open')
             g.sequence(x, SequencingPlan(acquisition='unspecified',
                 limitation='Source Ion Proton acquisition. Actual cycle and variant allocations remain open.'))
         else:
-            library = g.product('illumina_load_out', 'Purified human DNA library supplied to MiSeq', K.LIBRARY)
+            library = g.product('illumina_load_out', 'Purified human DNA library supplied to MiSeq',
+                                K.LIBRARY, state=x.state, inferred=True)
             g.react('illumina_load', 'Supply the recovered indexed library to MiSeq', S.GENERIC,
                     ((x, R.TEMPLATE),), (library,), changes_molecule=False, source=SOURCE)
             g.sequence(library, SequencingPlan(acquired_roles=('Read 1',),

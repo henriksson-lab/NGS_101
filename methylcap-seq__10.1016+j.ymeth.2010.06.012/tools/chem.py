@@ -5,7 +5,8 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
+from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
@@ -19,6 +20,26 @@ KIT_GUIDE = (
     "Illumina ChIP-Seq Sample Prep Kit IP-102-1001, guide 11257047 Rev. A, pp. 7–12. "
     "The article names the catalog number. The guide revision used by the study remains open."
 )
+OLIGO_REFERENCE = ("Illumina Genomic DNA oligo listing, doc. 1000000002694 v22; "
+                   "historical kit guide 11257047 Rev. A lists matching component IDs on pp. 5–6")
+LEGACY_PHOSPHORYLATED_ARM = "GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG"
+LEGACY_REVERSE_PRIMER = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
+
+
+def legacy_adapter_view():
+    stem = Segment("dT strand stem", TRUSEQ_READ1[-13:-1], inferred=True)
+    overhang = Segment("3′ dT", TRUSEQ_READ1[-1], inferred=True)
+    fork = Segment("dT strand fork", TRUSEQ_READ1[:-13], inferred=True)
+    p_stem = Segment("Phosphorylated strand stem", LEGACY_PHOSPHORYLATED_ARM[:12], inferred=True)
+    p_fork = Segment("Phosphorylated strand fork", LEGACY_PHOSPHORYLATED_ARM[12:], inferred=True)
+    scene = Scene()
+    scene.strand("dT strand", (fork, stem, overhang))
+    scene.anneal("phosphorylated strand", (p_stem, p_fork), to="dT strand",
+                 pair=(p_stem.name, stem.name), unpaired=(p_fork.name,), mod5="phosphate")
+    scene.ligation_end("dT strand", overhang.name, kind="cohesive", polarity="3-prime", owner="adapter")
+    return scene
+
+
 FRACTIONS = (("low", 500), ("medium", 600), ("high", 800))
 
 
@@ -120,7 +141,8 @@ def protocol_graph():
 
         ligation_input = recover('_ligation_input', tailed, 'Guide MinElute recovery after A-tailing')
         adapter = graph.input(name + '_adapter', 'Kit Adapter Oligo Mix 1000521',
-                              MaterialKind.ADAPTER, source=KIT_GUIDE)
+                              MaterialKind.ADAPTER, state=legacy_adapter_view(),
+                              inferred=True, source=OLIGO_REFERENCE)
         ligase = graph.input(name + '_ligase', 'Kit DNA ligase', MaterialKind.CATALYST,
                              source=KIT_GUIDE)
         precursor = Scene()
@@ -135,16 +157,18 @@ def protocol_graph():
                     StepKind.LIGATION,
                     ((ligation_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                      (ligase, InputRole.CATALYST)), (adapted,),
-                    geometry=reported_adapter_end(
-                        'IP-102-1001 adapter', kind='cohesive', polarity='3-prime',
-                        terminal_sequence='T', substrate_scenes=(ligation_input.state,),
-                        statement='Guide reports a single 3′ dT overhang. Full ordered adapter and sealed junction remain open.'),
+                    geometry=AdapterLigationGeometry.known(
+                        "cohesive", ligation_input.state, adapter.state,
+                        statement="Illustrative legacy Genomic DNA fork and source dA/dT contact. "
+                                  "Historical study lot and complete sealed product remain unresolved."),
                     source=KIT_GUIDE)
         gel = recover('_gel_template', adapted, 'Recover the study 300 bp gel band')
         primer1 = graph.input(name + '_primer1', 'Guide PCR Primer 1.1', MaterialKind.OLIGO,
-                              source=KIT_GUIDE)
+                              state=Construct([Segment('Legacy primer 1.1', TRUSEQ_P5_FULL, inferred=True)]),
+                              inferred=True, source=OLIGO_REFERENCE)
         primer2 = graph.input(name + '_primer2', 'Guide PCR Primer 2.1', MaterialKind.OLIGO,
-                              source=KIT_GUIDE)
+                              state=Construct([Segment('Legacy primer 2.1', LEGACY_REVERSE_PRIMER, inferred=True)]),
+                              inferred=True, source=OLIGO_REFERENCE)
         pcr_enzyme = graph.input(name + '_pcr_enzyme', 'Guide Phusion polymerase',
                                  MaterialKind.CATALYST, source=KIT_GUIDE)
         amplified = graph.product(name + '_amplified', f'Amplified {label} library mixture',
@@ -153,7 +177,7 @@ def protocol_graph():
                     StepKind.PCR, ((gel, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
                                    (primer2, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)),
                     (amplified,), geometry=PCRGeometry.unavailable(
-                        precursor, reason='Native primer orders and binding sites remain open.'),
+                        precursor, reason='Legacy complete primer references are shown. Study-lot identity and occupied sites remain open.'),
                     source=SOURCE + '; primer stock roles from ' + KIT_GUIDE)
         library = recover('_library', amplified, 'Guide MinElute recovery after PCR',
                           kind=MaterialKind.LIBRARY)

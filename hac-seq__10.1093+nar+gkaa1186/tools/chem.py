@@ -286,6 +286,44 @@ def graph_for_group(group):
  g.annotate(DetailView('kit_pcr', 'INFERRED — Index Primer 1 on the conditional first PCR copy',
      reverse.statement + ' The example index is a vendor reference.',
      state=reverse.rows()))
+ reference_source = 'NEB E7300 May 2018 v5.0, pp. 10–16, sections 6A–6C, conditional kit reference.'
+ amplicon = reverse.product('Conditional E7300 Index Primer 1 amplicon')
+ reference_duplex = Scene.duplex(list(amplicon), label='INFERRED — conditional vendor amplicon duplex')
+ g.annotate(DetailView('kit_pcr', 'INFERRED — representative duplex from the two reference PCR copies',
+     'The representative duplex preserves both primer-derived arms and the example six-base index. '
+     'The actual study oligos, amplification occupancy and insert remain unresolved.',
+     state=reference_duplex))
+ column = g.input('reference_post_pcr_column', 'Reference Monarch PCR & DNA Cleanup Kit',
+                  K.SELECTION, inferred=True, source=reference_source)
+ eluate = g.product('reference_pcr_eluate', 'Recovered amplified DNA before sizing',
+                    K.MOLECULAR, inferred=True)
+ waste = g.product('reference_pcr_column_waste', 'Separated column flow-through and washes',
+                   K.WASTE, inferred=True)
+ g.react('reference_post_pcr_recovery', 'INFERRED — clean up PCR products on the reference column',
+         S.CLEANUP, ((x, R.TEMPLATE), (column, R.SELECTION)), (eluate, waste),
+         source=reference_source)
+ g.discard(waste, 'The guide-reference cleanup removes these fractions.')
+ sizing = g.product('reference_sizing_aliquot', 'Separate aliquot for Bioanalyzer sizing', K.QC)
+ retained = g.product('reference_sizing_remainder', 'Amplified DNA retained for size selection',
+                      K.MOLECULAR, inferred=True)
+ g.react('reference_allocate_sizing', 'INFERRED — sample the recovered library for Bioanalyzer sizing',
+         S.SPLIT, ((eluate, R.TEMPLATE),), (sizing, retained), source=reference_source)
+ g.mark_terminal(Terminal(sizing.id, Disposition.QC, 'The reference sizing aliquot is excluded from production.'))
+ reference_selection = g.input('reference_size_selection', 'Guide size selection; study procedure unassigned',
+                               K.SELECTION, inferred=True, source=reference_source)
+ x = g.product('reference_selected_library', 'Reference selected library fraction', K.MOLECULAR,
+               inferred=True)
+ excluded = g.product('reference_size_excluded', 'Material outside the guide-reference selected fraction',
+                      K.MOLECULAR, inferred=True)
+ g.react('reference_selected_size', 'INFERRED — retain the library size fraction',
+         S.SELECTION, ((retained, R.TEMPLATE), (reference_selection, R.SELECTION)), (x, excluded),
+         source=reference_source, changes_molecule=False,
+         reason='E7300 offers gel, Pippin Prep or bead selection; the HAC-seq choice and retained interval remain open.')
+ g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
+                          'Outside the selected fraction; study handling remains open.'))
+ g.declare_reviewed_scope(('reference_post_pcr_column', 'reference_post_pcr_recovery',
+                           'reference_allocate_sizing', 'reference_size_selection',
+                           'reference_selected_size'), reference_source)
  return finish(g, x, 'GEO GSE157682 and NCBI RunInfo identify two single-read NextSeq 500 '
                'deposits for each of the control, HAC and DM-HAC preparations. Stored read '
                'lengths vary by replicate. The physical cycle mask, index acquisition and '

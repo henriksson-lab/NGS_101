@@ -111,5 +111,10 @@
   "size_selection_elution_handoff_review": {
     "locator": "Published PMC8979432 JATS Methods line 157, library amplification, quantification and sequencing",
     "finding": "The selected AMPure-bound library feeds an explicit 15 µL Qiagen-buffer elution before Qubit, qPCR and loading allocations. The spent bead matrix is excluded. No manufacturer bead ratio or extra wash choice was inferred."
+  },
+  "checkpoint_3520": {
+    "source": "Published PMC8979432 JATS Methods line 157, Library amplification.",
+    "finding": "Represented Qubit and Illumina-primer qPCR as distinct assay branches from the same recovered DNA and directly routed retained library to NextSeq PE75. No source assignment of downstream loading aliquot, assay oligo orders or occupied sites.",
+    "scope": "Private human analytical library QC/acquisition only. No public sequencing reads sampled."
   }
 }

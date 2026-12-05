@@ -306,7 +306,9 @@ def protocol_graph():
     index = g.input("index_primer", "ScriptSeq Index PCR reverse primer, member unresolved",
                     K.OLIGO, state=scriptseq_index_primer())
     polymerase = g.input("pcr_reagent", "AmpliTaq Gold 360 master mix", K.CATALYST)
-    x = g.product("pcr_product", "Indexed PCR products with reaction companions", K.MOLECULAR)
+    amplicon = conditional_indexed_product()
+    x = g.product("pcr_product", "Indexed PCR products with reaction companions",
+                  K.MOLECULAR, state=amplicon, inferred=True)
     g.react("pcr", "Amplify and index the size-selected cDNA (16 cycles)", S.PCR,
             ((production, R.TEMPLATE), (polymerase, R.CATALYST),
              (f, R.STRUCTURAL), (index, R.STRUCTURAL)), (x,),
@@ -317,7 +319,7 @@ def protocol_graph():
                        "conditional on RT reaching the Splint A DNA arm. Actual cDNA extent "
                        "and the selected index remain unresolved."))
     aliquot = g.product('agarose_aliquot', '10% of amplified product for the agarose assay', K.QC)
-    retained = g.product('agarose_kept', 'Production stock after removing the agarose aliquot', K.MOLECULAR)
+    retained = g.product('agarose_kept', 'Production stock after removing the agarose aliquot', K.MOLECULAR, state=amplicon, inferred=True)
     g.react('agarose', 'Withdraw the analytical agarose aliquot',
             S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False)
     gel = g.input('agarose_assay_gel', 'High-resolution 2% agarose gel', K.CONDITION)
@@ -329,7 +331,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analyzed material outside the library pool.'))
     other = g.input('other_libraries', 'Other separately prepared PAT libraries for the same pool',
                     K.LIBRARY, primary=True)
-    pool = g.product('pooled', 'Pooled PAT libraries', K.MOLECULAR)
+    pool = g.product('pooled', 'Pooled PAT libraries', K.MOLECULAR, state=amplicon, inferred=True)
     g.react('pool', 'Pool indexed libraries using the separate gel measurements',
             S.POOL, ((retained, R.TEMPLATE), (other, R.TEMPLATE), (intensity, R.CONDITION)),
             (pool,), changes_molecule=False)
@@ -337,13 +339,14 @@ def protocol_graph():
     cleanup_beads = g.input('facility_cleanup_condition',
                             'Sequencing facility bead reagent for primer removal',
                             K.SELECTION, source=facility)
-    cleaned_pool = g.product('facility_cleanup_kept', 'Cleaned PAT-seq DNA pool', K.MOLECULAR)
+    cleaned_pool = g.product('facility_cleanup_kept', 'Cleaned PAT-seq DNA pool', K.MOLECULAR, state=amplicon, inferred=True)
     cleanup_waste = g.product('facility_cleanup_waste', 'Excluded bead cleanup fraction', K.WASTE)
     g.react('facility_cleanup', 'Remove leftover primers from the pooled PAT-seq libraries',
             S.CLEANUP, ((pool, R.TEMPLATE), (cleanup_beads, R.SELECTION)),
             (cleaned_pool, cleanup_waste), changes_molecule=False, source=facility)
     g.discard(cleanup_waste, 'The bead cleanup removes free primers from the retained DNA pool.')
-    lib = g.product('library', 'Quantified PAT-seq DNA pool retained for sequencing', K.LIBRARY)
+    lib = g.product('library', 'Quantified PAT-seq DNA pool retained for sequencing', K.LIBRARY,
+                    state=amplicon, inferred=True)
     assay = g.product('quantify_aliquot', 'Analytical material for facility quantification', K.QC)
     g.react('quantify', 'Allocate cleaned pool material for facility quantification',
             S.SPLIT, ((cleaned_pool, R.TEMPLATE),), (lib, assay),

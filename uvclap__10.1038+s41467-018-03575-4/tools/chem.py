@@ -104,8 +104,20 @@ def protocol_graph():
     linear = Scene()
     linear.strand('cDNA', circle_parts, label='INFERRED — circle-competent cDNA class',
                   mod5='P', mod3='OH')
-    x = separate(g, 'urea_page', pool, 'Fractionate pooled cDNA on the source denaturing gel',
-                 state=linear)
+    gel_source = 'Published uvCLAP Methods, human uvCLAP procedure, PMC5861125 line 171.'
+    gel_matrix = g.input('cdna_gel_matrix', '6% polyacrylamide and 6 M urea', K.SELECTION,
+                         source=gel_source)
+    selected_gel = g.product('selected_cdna_gel', 'Selected pooled cDNA gel fractions',
+                             K.MOLECULAR, state=linear)
+    other_regions = g.product('other_cdna_gel_regions', 'Gel regions outside the chosen cDNA fractions',
+                              K.WASTE)
+    g.react('urea_page', 'Separate the pooled cDNA by denaturing PAGE', S.SELECTION,
+            ((pool, R.TEMPLATE), (gel_matrix, R.SELECTION)), (selected_gel, other_regions),
+            source=gel_source, changes_molecule=False)
+    g.discard(other_regions, 'Outside the selected denaturing gel fractions.')
+    x = separate(g, 'cdna_recover_from_gel', selected_gel,
+                 'Recover the selected cDNA from the gel for circularization', state=linear)
+    g.declare_reviewed_scope(('cdna_gel_matrix', 'cdna_recover_from_gel'), gel_source)
     ligase = g.input('circle_stock', 'Source CircLigase', K.CATALYST)
     circularized = g.product(
         'circle_product', 'Circularized selected cDNA and co-present reaction products',

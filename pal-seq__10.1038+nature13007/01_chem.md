@@ -84,3 +84,15 @@ dTTP and biotin-dUTP. The historical primer lot, occupied geometry and
 individual biotin distribution remain open.
 [Published PAL-seq Methods](https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf#page=7),
 [Illumina oligo table](https://studylib.net/doc/18346262/illumina-adapter-sequences)
+
+### Flow-cell transfers before acquisition
+
+Published PAL-seq Methods distinguish applying neutralized cDNA to the
+flow cell, cluster generation on the cBot, extension on the Cluster
+Station, and transfer to the Genome Analyzer II. The private model
+now shows the cDNA loading step with the reported typical concentration
+of 1.0–1.2 pM, and the transfer after tail-directed extension. The
+extension and later biotin fluorescence readout remain distinct from
+standard sequencing by synthesis. Exact cluster topology and study
+primer occupancy remain open.
+[Published PAL-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4086860/)

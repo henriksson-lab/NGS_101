@@ -52,3 +52,11 @@ first-strand cDNA. It remains visible through the final bead cleanup and
 sequencing handoff. Original molecules remain possible reaction companions.
 The source-specific primer contacts, adapter orders and acquisition
 configuration remain open.
+
+### RNA yield and allocation to KAPA
+
+The published LABS Methods measure purified IVT RNA yield with Qubit
+RNA HS (Q32855) before allocating up to 100 ng to KAPA RNA HyperPrep.
+The graph separates the analytical sample from the retained RNA and uses
+the measurement to guide input allocation. The actual aliquot volume and
+unused RNA mass remain unassigned.

@@ -262,7 +262,15 @@ def protocol_graph():
          ((selected, I.TEMPLATE), (extraction, I.CONDITION)), (lib,),
          changes_molecule=False, source=gel_source)
  g.declare_reviewed_scope(("gel_extraction", "recover_library"), gel_source)
- g.sequence(lib, SequencingPlan(acquired_roles=("Read 1",), limitation=SEQUENCING_ENDING))
+ cluster_loading = g.input("solexa_flowcell", "Illumina flow cell for the cited Solexa preparation",
+                           M.SELECTION, source=gel_source)
+ captured = g.product("flowcell_library", "CAP library transferred to the flow cell for cluster generation",
+                      M.LIBRARY, state=lib.state)
+ g.react("transfer_for_cluster_generation", "Capture the recovered library on the Solexa flow cell",
+         K.BINDING, ((lib, I.TEMPLATE), (cluster_loading, I.SELECTION)), (captured,),
+         changes_molecule=False, source=gel_source)
+ g.declare_reviewed_scope(("solexa_flowcell", "transfer_for_cluster_generation", captured.id), gel_source)
+ g.sequence(captured, SequencingPlan(acquired_roles=("Read 1",), limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope((
      "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "klenow", "a_tail", "tail_workup", "recover_tailed",
      "adapters", "ligase", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",
